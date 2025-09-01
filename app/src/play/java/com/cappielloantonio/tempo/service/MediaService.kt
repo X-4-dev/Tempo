@@ -180,6 +180,27 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
                 .build()
     }
 
+    private fun getQueueFromPlayer(player: Player): List<MediaItem> {
+        val queue = mutableListOf<MediaItem>()
+        for (i in 0 until player.mediaItemCount) {
+            queue.add(player.getMediaItemAt(i))
+        }
+        return queue
+    }
+
+    private fun transferPlayback(oldPlayer: Player, newPlayer: Player) {
+        val queue = getQueueFromPlayer(oldPlayer)
+        val index = oldPlayer.currentMediaItemIndex
+        val position = oldPlayer.currentPosition
+        val playWhenReady = oldPlayer.playWhenReady
+
+        setPlayer(oldPlayer, newPlayer)
+
+        newPlayer.setMediaItems(queue, index, position)
+        newPlayer.playWhenReady = playWhenReady
+        newPlayer.prepare()
+    }
+
     private fun setPlayer(oldPlayer: Player?, newPlayer: Player) {
         if (oldPlayer === newPlayer) return
         oldPlayer?.stop()
@@ -201,10 +222,10 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
             DefaultMediaSourceFactory(this).setDataSourceFactory(DownloadUtil.getDataSourceFactory(this))
 
     override fun onCastSessionAvailable() {
-        setPlayer(player, castPlayer)
+        transferPlayback(player, castPlayer)
     }
 
     override fun onCastSessionUnavailable() {
-        setPlayer(castPlayer, player)
+        transferPlayback(castPlayer, player)
     }
 }
