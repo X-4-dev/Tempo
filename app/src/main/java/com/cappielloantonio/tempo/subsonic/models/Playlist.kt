@@ -35,6 +35,7 @@ open class Playlist(
     var created: Date? = null
     @Ignore
     var changed: Date? = null
+    @SerializedName("coverArt")
     @ColumnInfo(name = "coverArt")
     var coverArtId: String? = null
     @Ignore
