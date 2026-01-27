@@ -196,7 +196,7 @@ public class SongRepository {
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             List<Child> songs = new ArrayList<>();
 
-                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSongsByGenre() != null) {
+                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSongsByGenre() != null && response.body().getSubsonicResponse().getSongsByGenre().getSongs() != null) {
                                 songs.addAll(response.body().getSubsonicResponse().getSongsByGenre().getSongs());
                             }
 
