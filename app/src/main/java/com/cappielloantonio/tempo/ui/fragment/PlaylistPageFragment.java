@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -41,9 +42,12 @@ import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
+
 
 @UnstableApi
 public class PlaylistPageFragment extends Fragment implements ClickCallback {
@@ -199,18 +203,25 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void initMusicButton() {
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null) {
-                bind.playlistPagePlayButton.setOnClickListener(v -> {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                });
+            if (bind == null || songs == null) return;
 
-                bind.playlistPageShuffleButton.setOnClickListener(v -> {
-                    Collections.shuffle(songs);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                });
-            }
+            // Buttons stay disabled (and the placeholder visible) until the songs have loaded
+            bind.playlistPagePlayButton.setEnabled(true);
+            bind.playlistPageShuffleButton.setEnabled(true);
+            bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
+
+            bind.playlistPagePlayButton.setOnClickListener(v -> {
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                activity.setBottomSheetInPeek(true);
+            });
+
+            bind.playlistPageShuffleButton.setOnClickListener(v -> {
+                // Shuffle a copy so the displayed list keeps its order
+                List<Child> shuffled = new ArrayList<>(songs);
+                Collections.shuffle(shuffled);
+                MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
+                activity.setBottomSheetInPeek(true);
+            });
         });
     }
 
