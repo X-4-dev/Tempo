@@ -76,6 +76,12 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
         View view = bind.getRoot();
         directoryViewModel = new ViewModelProvider(requireActivity()).get(DirectoryViewModel.class);
 
+        Bundle args = getArguments();
+        if (args == null) {
+            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            return view;
+        }
+
         initAppBar();
         initDirectoryListView();
 
