@@ -102,8 +102,11 @@ public class QueueRepository {
                 mediaList = getMediaThreadSafe.getMedia();
             }
 
+            // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
+            int insertionIndex = Math.max(0, Math.min(afterIndex, mediaList.size()));
+
             Queue queueItem = new Queue(media);
-            mediaList.add(afterIndex, queueItem);
+            mediaList.add(insertionIndex, queueItem);
 
             for (int i = 0; i < mediaList.size(); i++) {
                 mediaList.get(i).setTrackOrder(i);
@@ -134,9 +137,12 @@ public class QueueRepository {
                 media = getMediaThreadSafe.getMedia();
             }
 
+            // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
+            int insertionIndex = Math.max(0, Math.min(afterIndex, media.size()));
+
             for (int i = 0; i < toAdd.size(); i++) {
                 Queue queueItem = new Queue(toAdd.get(i));
-                media.add(afterIndex + i, queueItem);
+                media.add(insertionIndex + i, queueItem);
             }
 
             for (int i = 0; i < media.size(); i++) {
