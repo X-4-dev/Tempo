@@ -55,7 +55,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        MusicFolder musicFolder = getArguments().getParcelable(Constants.MUSIC_FOLDER_OBJECT);
+        MusicFolder musicFolder = getArguments() != null ? getArguments().getParcelable(Constants.MUSIC_FOLDER_OBJECT) : null;
 
         if (musicFolder != null) {
             indexViewModel.setMusicFolder(musicFolder);
@@ -85,7 +85,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
     }
 
     private void initDirectoryListView() {
-        MusicFolder musicFolder = getArguments().getParcelable(Constants.MUSIC_FOLDER_OBJECT);
+        MusicFolder musicFolder = getArguments() != null ? getArguments().getParcelable(Constants.MUSIC_FOLDER_OBJECT) : null;
 
         bind.indexRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.indexRecyclerView.setHasFixedSize(true);
