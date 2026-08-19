@@ -168,7 +168,9 @@ public final class DownloadUtil {
         if (streamingCacheDirectory == null) {
             if (Preferences.getStreamingCacheStoragePreference() == 0) {
                 streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
-                if (streamingCacheDirectory == null) {
+                // Some ROMs (e.g. crDroid on Android 16) can't write to the default external files dir;
+                // fall back to internal storage if it's missing or not writable
+                if (streamingCacheDirectory == null || !streamingCacheDirectory.canWrite()) {
                     streamingCacheDirectory = context.getFilesDir();
                 }
             } else {
@@ -189,7 +191,9 @@ public final class DownloadUtil {
         if (downloadDirectory == null) {
             if (Preferences.getDownloadStoragePreference() == 0) {
                 downloadDirectory = context.getExternalFilesDirs(null)[0];
-                if (downloadDirectory == null) {
+                // Some ROMs (e.g. crDroid on Android 16) can't write to the default external files dir;
+                // fall back to internal storage if it's missing or not writable
+                if (downloadDirectory == null || !downloadDirectory.canWrite()) {
                     downloadDirectory = context.getFilesDir();
                 }
             } else {
