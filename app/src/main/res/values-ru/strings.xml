@@ -403,4 +403,5 @@
     <string name="settings_scan_result">Сканирование: %1$d треков</string>
     <string name="settings_system_language">Системный язык</string>
     <string name="share_no_expiration">Бессрочно</string>
+    <string name="playlist_page_empty">В плейлисте нет треков</string>
 </resources>

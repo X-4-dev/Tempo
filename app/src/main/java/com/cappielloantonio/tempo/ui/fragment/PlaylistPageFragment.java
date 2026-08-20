@@ -206,9 +206,10 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             if (bind == null || songs == null) return;
 
             // Buttons stay disabled (and the placeholder visible) until the songs have loaded
-            bind.playlistPagePlayButton.setEnabled(true);
-            bind.playlistPageShuffleButton.setEnabled(true);
+            bind.playlistPagePlayButton.setEnabled(!songs.isEmpty());
+            bind.playlistPageShuffleButton.setEnabled(!songs.isEmpty());
             bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
+            bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
 
             bind.playlistPagePlayButton.setOnClickListener(v -> {
                 MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
