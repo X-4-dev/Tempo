@@ -117,7 +117,7 @@ public class HomeViewModel extends AndroidViewModel {
 
             albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
                 if (albums != null) {
-                    albums.sort(Comparator.comparing(AlbumID3::getCreated).reversed());
+                    albums.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                     newReleasedAlbum.postValue(albums.subList(0, Math.min(20, albums.size())));
                 }
             });
