@@ -60,7 +60,11 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
     public View onCreateView(LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         View view = inflater.inflate(R.layout.bottom_sheet_album_dialog, container, false);
 
-        album = this.requireArguments().getParcelable(Constants.ALBUM_OBJECT);
+        Bundle args = getArguments();
+        if (args == null || (album = args.getParcelable(Constants.ALBUM_OBJECT)) == null) {
+            dismissAllowingStateLoss();
+            return view;
+        }
 
         homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
         albumBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(AlbumBottomSheetViewModel.class);
@@ -75,12 +79,16 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
     public void onStart() {
         super.onStart();
 
-        initializeMediaBrowser();
+        if (album != null) {
+            initializeMediaBrowser();
+        }
     }
 
     @Override
     public void onStop() {
-        releaseMediaBrowser();
+        if (mediaBrowserListenableFuture != null) {
+            releaseMediaBrowser();
+        }
         super.onStop();
     }
 
