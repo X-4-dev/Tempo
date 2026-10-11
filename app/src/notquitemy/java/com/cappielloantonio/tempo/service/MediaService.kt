@@ -190,7 +190,7 @@ class MediaService : MediaLibraryService() {
                 MediaManager.scrobble(player.currentMediaItem, false)
 
                 if (player.currentMediaItemIndex + 1 == player.mediaItemCount)
-                    MediaManager.continuousPlay(player.currentMediaItem)
+                    MediaManager.continuousPlay(player.currentMediaItem, player)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {

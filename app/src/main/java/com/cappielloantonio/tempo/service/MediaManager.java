@@ -5,7 +5,9 @@ import android.content.ComponentName;
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
@@ -307,9 +309,15 @@ public class MediaManager {
         }
     }
 
+    /**
+     * Appends an instant mix for {@code mediaItem} to the service's own player.
+     * The queue is edited on the player directly: building a MediaBrowser to the service from
+     * inside the service (as before) left a controller connected that was never released, which
+     * kept the service and its notification alive after the app was closed.
+     */
     @OptIn(markerClass = UnstableApi.class)
-    public static void continuousPlay(MediaItem mediaItem) {
-        if (mediaItem != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
+    public static void continuousPlay(MediaItem mediaItem, Player player) {
+        if (mediaItem != null && player != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
             Preferences.setLastInstantMix();
 
             LiveData<List<Child>> instantMix = getSongRepository().getInstantMix(mediaItem.mediaId, 10);
@@ -317,12 +325,14 @@ public class MediaManager {
                 @Override
                 public void onChanged(List<Child> media) {
                     if (media != null) {
-                        ListenableFuture<MediaBrowser> mediaBrowserListenableFuture = new MediaBrowser.Builder(
-                                App.getContext(),
-                                new SessionToken(App.getContext(), new ComponentName(App.getContext(), MediaService.class))
-                        ).buildAsync();
-
-                        enqueue(mediaBrowserListenableFuture, media, true);
+                        int nextIndex = player.getNextMediaItemIndex();
+                        if (nextIndex != C.INDEX_UNSET) {
+                            enqueueDatabase(media, false, nextIndex);
+                            player.addMediaItems(nextIndex, MappingUtil.mapMediaItems(media));
+                        } else {
+                            enqueueDatabase(media, false, player.getMediaItemCount());
+                            player.addMediaItems(MappingUtil.mapMediaItems(media));
+                        }
                     }
 
                     instantMix.removeObserver(this);
