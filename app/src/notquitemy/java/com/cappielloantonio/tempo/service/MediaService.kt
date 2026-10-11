@@ -31,6 +31,7 @@ class MediaService : MediaLibraryService() {
     private val librarySessionCallback = CustomMediaLibrarySessionCallback()
 
     private lateinit var player: ExoPlayer
+    private lateinit var playbackRecovery: PlaybackRecovery
     private lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var customCommands: List<CommandButton>
 
@@ -50,6 +51,7 @@ class MediaService : MediaLibraryService() {
         initializePlayer()
         initializeMediaLibrarySession()
         initializePlayerListener()
+        playbackRecovery = PlaybackRecovery(this, player)
 
         setPlayer(player)
     }
@@ -59,6 +61,7 @@ class MediaService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        if (this::playbackRecovery.isInitialized) playbackRecovery.release()
         releasePlayer()
         super.onDestroy()
     }
@@ -212,27 +215,6 @@ class MediaService : MediaLibraryService() {
                 ) {
                     MediaManager.scrobble(player.currentMediaItem, true)
                     MediaManager.saveChronology(player.currentMediaItem)
-                }
-            }
-
-            // Recover from transient network errors (e.g. a Wi-Fi <-> mobile switch) instead of
-            // leaving the player stuck until the app is restarted; throttled so a permanent
-            // failure can't loop
-            private var lastErrorRecoveryMs = 0L
-
-            override fun onPlayerError(error: androidx.media3.common.PlaybackException) {
-                val recoverable = when (error.errorCode) {
-                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_FAILED,
-                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_NETWORK_CONNECTION_TIMEOUT,
-                    androidx.media3.common.PlaybackException.ERROR_CODE_IO_UNSPECIFIED -> true
-                    else -> false
-                }
-                if (!recoverable) return
-
-                val now = android.os.SystemClock.elapsedRealtime()
-                if (now - lastErrorRecoveryMs >= 5_000L) {
-                    lastErrorRecoveryMs = now
-                    player.prepare()
                 }
             }
 
