@@ -65,7 +65,9 @@ public class PlaylistRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getPlaylist() != null) {
                             List<Child> songs = response.body().getSubsonicResponse().getPlaylist().getEntries();
-                            listLivePlaylistSongs.setValue(songs);
+                            // Servers (e.g. Navidrome) omit "entry" for an empty playlist; that is a loaded,
+                            // empty playlist, not a failed load, so report it as an empty list
+                            listLivePlaylistSongs.setValue(songs != null ? songs : new ArrayList<>());
                         }
                     }
 
