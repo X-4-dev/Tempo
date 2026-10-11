@@ -55,7 +55,7 @@ public class MusicUtil {
 
         uri.append("&id=").append(id);
 
-        Log.d(TAG, "getStreamUri: " + uri);
+        Log.d(TAG, "getStreamUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }
@@ -89,7 +89,7 @@ public class MusicUtil {
             uri.append(download.getDownloadUri());
         }
 
-        Log.d(TAG, "getDownloadUri: " + uri);
+        Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }
@@ -122,7 +122,7 @@ public class MusicUtil {
 
         uri.append("&id=").append(id);
 
-        Log.d(TAG, "getTranscodedDownloadUri: " + uri);
+        Log.d(TAG, "getTranscodedDownloadUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }

@@ -104,7 +104,7 @@ public class CustomGlideRequest {
 
         uri.append("&id=").append(item);
 
-        Log.d(TAG, "createUrl() " + uri);
+        Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
 
         return uri.toString();
     }

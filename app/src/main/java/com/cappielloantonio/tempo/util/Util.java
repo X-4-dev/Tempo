@@ -7,8 +7,17 @@ import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Function;
 import java.util.function.Predicate;
+import java.util.regex.Pattern;
 
 public class Util {
+    // Subsonic auth query parameters: p = password, t = token, s = salt
+    private static final Pattern CREDENTIAL_PARAMS = Pattern.compile("([?&](?:p|t|s)=)[^&\\s]*");
+
+    /** Masks Subsonic credentials in a URL (or any text containing one) so it can be logged safely. */
+    public static String redactCredentials(String text) {
+        return text == null ? null : CREDENTIAL_PARAMS.matcher(text).replaceAll("$1***");
+    }
+
     public static <T> Predicate<T> distinctByKey(Function<? super T, Object> keyExtractor) {
         try {
             Map<Object, Boolean> uniqueMap = new ConcurrentHashMap<>();

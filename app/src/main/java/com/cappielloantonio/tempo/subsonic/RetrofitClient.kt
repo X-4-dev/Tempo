@@ -1,8 +1,10 @@
 package com.cappielloantonio.tempo.subsonic
 
 import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.BuildConfig
 import com.cappielloantonio.tempo.subsonic.utils.CacheUtil
 import com.cappielloantonio.tempo.subsonic.utils.EmptyDateTypeAdapter
+import com.cappielloantonio.tempo.util.Util
 import com.google.gson.GsonBuilder
 import okhttp3.Cache
 import okhttp3.OkHttpClient
@@ -54,8 +56,14 @@ class RetrofitClient(subsonic: Subsonic) {
     }
 
     private fun getHttpLoggingInterceptor(): HttpLoggingInterceptor {
-        val loggingInterceptor = HttpLoggingInterceptor()
-        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY)
+        // Every request URL carries the Subsonic credentials (u, p/t, s), so mask them, and log
+        // only in debug builds: release builds must not write credentials or response bodies to logcat
+        val loggingInterceptor = HttpLoggingInterceptor { message ->
+            HttpLoggingInterceptor.Logger.DEFAULT.log(Util.redactCredentials(message))
+        }
+        loggingInterceptor.setLevel(
+            if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
+        )
         return loggingInterceptor
     }
 
