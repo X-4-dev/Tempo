@@ -46,8 +46,12 @@ class DynamicMediaSourceFactory(
 
             else -> {
                 val extractorsFactory: ExtractorsFactory = DefaultExtractorsFactory()
-                ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
-                    .createMediaSource(mediaItem)
+                // A transcode sent without a Content-Length reports no duration, so the player
+                // showed 0:00; the wrapper fills it from the song's metadata only in that case.
+                MetadataDurationMediaSource(
+                    ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
+                        .createMediaSource(mediaItem)
+                )
             }
         }
     }
