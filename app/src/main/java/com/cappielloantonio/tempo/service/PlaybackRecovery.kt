@@ -31,6 +31,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         override fun onAvailable(network: Network) {
             handler.post {
                 if (recovering) {
+                    Log.d(TAG, "Network available, retrying now")
                     handler.removeCallbacks(retry)
                     tryRecover()
                 }
@@ -50,6 +51,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
 
     override fun onPlayerError(error: PlaybackException) {
         if (!isRecoverable(error)) {
+            if (recovering) Log.d(TAG, "Stopping recovery: not a network error (${error.errorCodeName})")
             stop()
             return
         }
@@ -65,12 +67,17 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
             return
         }
 
+        val delay = RETRY_DELAYS_MS[attempt++]
+        Log.d(TAG, "Network error (${error.errorCodeName}), retry $attempt/${RETRY_DELAYS_MS.size} in ${delay / 1000} s")
         handler.removeCallbacks(retry)
-        handler.postDelayed(retry, RETRY_DELAYS_MS[attempt++])
+        handler.postDelayed(retry, delay)
     }
 
     override fun onPlaybackStateChanged(playbackState: Int) {
-        if (playbackState == Player.STATE_READY) stop()
+        if (playbackState == Player.STATE_READY) {
+            if (recovering) Log.d(TAG, "Recovered after $attempt attempt(s)")
+            stop()
+        }
     }
 
     fun release() {
