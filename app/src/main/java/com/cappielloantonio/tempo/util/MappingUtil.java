@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.util;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Log;
 
 import androidx.annotation.OptIn;
 import androidx.media3.common.MediaItem;
@@ -22,6 +23,8 @@ import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
 public class MappingUtil {
+    private static final String TAG = "MappingUtil";
+
     public static List<MediaItem> mapMediaItems(List<Child> items) {
         ArrayList<MediaItem> mediaItems = new ArrayList<>();
 
