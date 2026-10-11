@@ -367,11 +367,11 @@
     <string name="home_section_music">Música</string>
     <string name="home_section_podcast">Podcast</string>
     <string name="home_section_radio">Rádio</string>
-    <string name="player_queue_save_queue_success">Fila de reprodução guardada</string>
+    <string name="player_queue_save_queue_success">Fila de reprodução salva</string>
     <string name="playlist_page_empty">Sem músicas nesta playlist</string>
     <string name="podcast_release_no_date">Sem data</string>
     <string name="podcast_release_unknown_duration">Duração desconhecida</string>
-    <string name="settings_scan_result">A analisar: a contar %1$d faixas</string>
+    <string name="settings_scan_result">Analisando: contando %1$d faixas</string>
     <string name="settings_system_language">Idioma do sistema</string>
     <string name="share_no_expiration">Nunca</string>
 </resources>
