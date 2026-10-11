@@ -12,6 +12,7 @@ import androidx.appcompat.content.res.AppCompatResources;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.ItemHorizontalTrackBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -48,6 +49,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             List<Child> filteredList = new ArrayList<>();
 
             if (constraint == null || constraint.length() == 0) {
+                // Clearing the filter must stick, or the next setItems filters by the old text
+                currentFilter = "";
                 filteredList.addAll(songsFull);
             } else {
                 String filterPattern = constraint.toString().toLowerCase().trim();
@@ -136,6 +139,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
             if (songs.get(position).getDiscNumber() != null && !Objects.requireNonNull(songs.get(position).getDiscNumber()).toString().isBlank()) {
                 holder.item.discTitleTextView.setText(holder.itemView.getContext().getString(R.string.disc_titleless, songs.get(position).getDiscNumber().toString()));
+            } else {
+                holder.item.discTitleTextView.setText(null);
             }
 
             if (album.getDiscTitles() != null) {
@@ -145,12 +150,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                     holder.item.discTitleTextView.setText(holder.itemView.getContext().getString(R.string.disc_titlefull, discTitle.get().getDisc().toString() , discTitle.get().getTitle()));
                 }
             }
+        } else {
+            // Rows are recycled, so every bind sets what the last song on this view may have changed
+            holder.item.differentDiskDividerSector.setVisibility(View.GONE);
         }
 
         if (Preferences.showItemRating()) {
-            if (song.getStarred() == null && song.getUserRating() == null) {
-                holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
-            }
+            holder.item.ratingIndicatorImageView.setVisibility(song.getStarred() == null && song.getUserRating() == null ? View.GONE : View.VISIBLE);
 
             holder.item.preferredIcon.setVisibility(song.getStarred() != null ? View.VISIBLE : View.GONE);
             holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
@@ -172,16 +178,22 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         return songs.size();
     }
 
+    @Override
+    public void onViewRecycled(@NonNull ViewHolder holder) {
+        super.onViewRecycled(holder);
+        // Let the cover's bitmap go while the row waits in the pool
+        Glide.with(holder.itemView).clear(holder.item.songCoverImageView);
+    }
+
+    // The filter publishes the list and notifies the change, so this doesn't notify itself.
     public void setItems(List<Child> songs) {
         this.songsFull = songs != null ? songs : Collections.emptyList();
         filtering.filter(currentFilter);
-        notifyDataSetChanged();
     }
 
-    @Override
-    public int getItemViewType(int position) {
-        return position;
-    }
+    // There's no getItemViewType override. It returned the position, so no row view could be
+    // reused for another song, and scrolling a large list kept inflating new rows until it ran
+    // out of memory.
 
     @Override
     public long getItemId(int position) {
