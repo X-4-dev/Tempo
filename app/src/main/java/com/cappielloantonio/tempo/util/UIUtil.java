@@ -85,6 +85,9 @@ public class UIUtil {
     }
 
     public static void navigateUpWhenReady(Fragment fragment, View view) {
+        // The page is being left; don't let its empty placeholders show while the navigation waits
+        // for the main thread, which can be busy for a while during a cold restore
+        view.setVisibility(View.INVISIBLE);
         view.post(() -> {
             if (fragment.isAdded()) NavHostFragment.findNavController(fragment).navigateUp();
         });
