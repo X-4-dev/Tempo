@@ -1,0 +1,82 @@
+package com.cappielloantonio.tempo.util
+
+import com.cappielloantonio.tempo.util.ServerAddressCheck.Action
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class ServerAddressCheckTest {
+
+    private val scheduled = mutableListOf<Runnable>()
+    private val check = ServerAddressCheck { task, _ -> scheduled.add(task) }
+
+    @Test
+    fun noCredentialsDoesNothing() {
+        assertEquals(Action.NONE, ServerAddressCheck.decide(false, false, true, true, true))
+    }
+
+    @Test
+    fun aCheckInFlightStopsASecondOne() {
+        assertEquals(Action.NONE, ServerAddressCheck.decide(true, true, true, false, true))
+    }
+
+    @Test
+    fun localInUseIsProbedNotPingedThroughTheSharedClient() {
+        // away from home the local address has no route; testing it must not route everything there
+        assertEquals(Action.PROBE_LOCAL, ServerAddressCheck.decide(true, false, true, true, false))
+    }
+
+    @Test
+    fun publicInUseProbesLocalOnceTheWindowIsOpen() {
+        assertEquals(Action.PROBE_LOCAL, ServerAddressCheck.decide(true, false, true, false, true))
+    }
+
+    @Test
+    fun publicInUseInsideTheWindowPingsPublic() {
+        assertEquals(Action.PING_IN_USE, ServerAddressCheck.decide(true, false, true, false, false))
+    }
+
+    @Test
+    fun noLocalAddressPingsTheAddressInUse() {
+        assertEquals(Action.PING_IN_USE, ServerAddressCheck.decide(true, false, false, false, true))
+    }
+
+    @Test
+    fun runsAtOnceWhenNothingIsOutstanding() {
+        var ran = false
+        check.runWhenSettled({ ran = true }, 1000)
+        assertTrue(ran)
+        assertTrue(scheduled.isEmpty())
+    }
+
+    @Test
+    fun waitsForTheAnswerThenRunsOnce() {
+        var runs = 0
+        check.begin()
+        check.runWhenSettled({ runs++ }, 1000)
+        assertEquals(0, runs)
+
+        check.settle()
+        assertEquals(1, runs)
+
+        // the time cap firing afterwards must not run it again
+        scheduled.forEach { it.run() }
+        assertEquals(1, runs)
+        assertFalse(check.isSettling)
+    }
+
+    @Test
+    fun theTimeCapRunsItWhenNoAnswerComes() {
+        var runs = 0
+        check.begin()
+        check.runWhenSettled({ runs++ }, 1000)
+
+        scheduled.forEach { it.run() }
+        assertEquals(1, runs)
+
+        // a late answer must not run it a second time
+        check.settle()
+        assertEquals(1, runs)
+    }
+}

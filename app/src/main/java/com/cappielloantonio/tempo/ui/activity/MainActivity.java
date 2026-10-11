@@ -6,6 +6,7 @@ import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.util.Log;
 import android.view.View;
 
@@ -33,6 +34,7 @@ import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
@@ -57,6 +59,10 @@ public class MainActivity extends BaseActivity {
     private BottomSheetBehavior bottomSheetBehavior;
 
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
+
+    private final Handler addressCheckHandler = new Handler(Looper.getMainLooper());
+    private final ServerAddressCheck serverAddressCheck = new ServerAddressCheck(addressCheckHandler::postDelayed);
+    private boolean addressCheckInFlight;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -83,6 +89,9 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onStart() {
         super.onStart();
+        // Before initService, so the queue restore can wait for the address check this starts.
+        // onResume's ping then finds it outstanding and sends nothing.
+        pingServer();
         initService();
     }
 
@@ -95,6 +104,7 @@ public class MainActivity extends BaseActivity {
     @Override
     protected void onDestroy() {
         super.onDestroy();
+        addressCheckHandler.removeCallbacksAndMessages(null);
         connectivityStatusReceiverManager(false);
         bind = null;
     }
@@ -252,7 +262,11 @@ public class MainActivity extends BaseActivity {
     }
 
     private void initService() {
-        MediaManager.check(getMediaBrowserListenableFuture());
+        // The restored queue's stream URLs carry the server address, so they are not built from
+        // one that is still being tested
+        serverAddressCheck.runWhenSettled(
+                () -> MediaManager.check(getMediaBrowserListenableFuture()),
+                ServerAddressCheck.PROBE_TIMEOUT_MS + 1000);
 
         getMediaBrowserListenableFuture().addListener(() -> {
             try {
@@ -361,38 +375,75 @@ public class MainActivity extends BaseActivity {
     }
 
     private void pingServer() {
-        if (Preferences.getToken() == null && Preferences.getPassword() == null) return;
+        String localAddress = Preferences.getLocalAddress();
+        boolean localConfigured = localAddress != null && !localAddress.isEmpty();
 
-        if (Preferences.isInUseServerAddressLocal()) {
-            mainViewModel.ping().observe(this, subsonicResponse -> {
-                if (subsonicResponse == null) {
-                    Preferences.setServerSwitchableTimer();
+        ServerAddressCheck.Action action = ServerAddressCheck.decide(
+                Preferences.getToken() != null || Preferences.getPassword() != null,
+                addressCheckInFlight,
+                localConfigured,
+                localConfigured && Preferences.isInUseServerAddressLocal(),
+                Preferences.isServerSwitchable());
+
+        switch (action) {
+            case PROBE_LOCAL:
+                probeLocalAddress();
+                break;
+            case PING_IN_USE:
+                pingInUseAddress();
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The local address is tested through its own client and becomes the one in use only once it
+    // answers. Switching onto it first to find out sent every request to an address with no route
+    // while away from home, and a queue restored meanwhile was built with dead stream URLs.
+    private void probeLocalAddress() {
+        addressCheckInFlight = true;
+        serverAddressCheck.begin();
+
+        mainViewModel.probeLocalAddress(response -> {
+            addressCheckInFlight = false;
+            // Stamped on the answer, not when sent: the window outlives the activity and a probe
+            // does not, so stamping at send could leave a recreated activity unable to probe
+            Preferences.setServerSwitchableTimer();
+
+            if (response != null) {
+                if (!Preferences.isInUseServerAddressLocal()) {
                     Preferences.switchInUseServerAddress();
                     App.refreshSubsonicClient();
-                    pingServer();
-                } else {
-                    Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
                 }
-            });
-        } else {
-            if (Preferences.isServerSwitchable()) {
-                Preferences.setServerSwitchableTimer();
-                Preferences.switchInUseServerAddress();
-                App.refreshSubsonicClient();
-                pingServer();
+                Preferences.setOpenSubsonic(response.getOpenSubsonic() != null && response.getOpenSubsonic());
+                serverAddressCheck.settle();
             } else {
-                mainViewModel.ping().observe(this, subsonicResponse -> {
-                    if (subsonicResponse == null) {
-                        if (Preferences.showServerUnreachableDialog()) {
-                            ServerUnreachableDialog dialog = new ServerUnreachableDialog();
-                            dialog.show(getSupportFragmentManager(), null);
-                        }
-                    } else {
-                        Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
-                    }
-                });
+                if (Preferences.isInUseServerAddressLocal()) {
+                    Preferences.switchInUseServerAddress();
+                    App.refreshSubsonicClient();
+                }
+                serverAddressCheck.settle();
+                // The local address is out of reach; ask the public one itself
+                pingInUseAddress();
             }
-        }
+        });
+    }
+
+    private void pingInUseAddress() {
+        addressCheckInFlight = true;
+
+        mainViewModel.ping().observe(this, subsonicResponse -> {
+            addressCheckInFlight = false;
+
+            if (subsonicResponse == null) {
+                if (Preferences.showServerUnreachableDialog()) {
+                    ServerUnreachableDialog dialog = new ServerUnreachableDialog();
+                    dialog.show(getSupportFragmentManager(), null);
+                }
+            } else {
+                Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
+            }
+        });
     }
 
     private void getOpenSubsonicExtensions() {

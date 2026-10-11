@@ -8,12 +8,14 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.github.models.LatestRelease;
 import com.cappielloantonio.tempo.interfaces.SystemCallback;
+import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 
 import java.util.List;
+import java.util.concurrent.TimeUnit;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -49,6 +51,36 @@ public class SystemRepository {
                         callback.onError(new Exception(t.getMessage()));
                     }
                 });
+    }
+
+    public interface PingAnswer {
+        /** The server's response, or null when it didn't answer or refused. */
+        void onAnswer(SubsonicResponse response);
+    }
+
+    /**
+     * Pings through {@code client} rather than the shared one, giving up after {@code timeoutMs}.
+     * Answers on the main thread, exactly once.
+     */
+    public void probe(Subsonic client, long timeoutMs, PingAnswer answer) {
+        Call<ApiResponse> call = client.getSystemClient().ping();
+        call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS);
+        call.enqueue(new Callback<ApiResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                // As ping(): any Subsonic answer means the address reaches the server
+                if (response.isSuccessful() && response.body() != null) {
+                    answer.onAnswer(response.body().getSubsonicResponse());
+                } else {
+                    answer.onAnswer(null);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                answer.onAnswer(null);
+            }
+        });
     }
 
     public MutableLiveData<SubsonicResponse> ping() {

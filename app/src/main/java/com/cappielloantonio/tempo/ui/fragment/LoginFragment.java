@@ -30,6 +30,8 @@ import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LoginViewModel;
 
+import java.util.Objects;
+
 @UnstableApi
 public class LoginFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LoginFragment";
@@ -145,9 +147,18 @@ public class LoginFragment extends Fragment implements ClickCallback {
     }
 
     private void saveServerPreference(String serverId, String server, String localAddress, String user, String password, boolean isLowSecurity) {
+        // Logout leaves the in-use address behind, so a login to another server would talk to the
+        // previous one. Written only when the stored address belongs to another server: tapping
+        // the same one again has to keep the flip onError made, which is how a second attempt
+        // reaches the local address. The server id cannot be the test, because onError clears it.
+        String inUseAddress = Preferences.getInUseServerAddress();
+        boolean addressIsThisServers = Objects.equals(inUseAddress, server)
+                || Objects.equals(inUseAddress, localAddress);
+
         Preferences.setServerId(serverId);
         Preferences.setServer(server);
         Preferences.setLocalAddress(localAddress);
+        if (!addressIsThisServers) Preferences.setInUseServerAddress(server);
         Preferences.setUser(user);
         Preferences.setPassword(password);
         Preferences.setLowSecurity(isLowSecurity);

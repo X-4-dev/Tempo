@@ -98,6 +98,16 @@ public class App extends Application {
         return new Subsonic(preferences);
     }
 
+    /**
+     * A client for {@code server} with the stored credentials. It changes no preference and is not
+     * the shared client, so an address can be tested without making it the one in use.
+     */
+    public static Subsonic getSubsonicClientFor(String server) {
+        SubsonicPreferences preferences = getSubsonicPreferences();
+        preferences.setServerUrl(server);
+        return new Subsonic(preferences);
+    }
+
     public static Github getGithubClientInstance() {
         if (github == null) {
             github = new Github();
