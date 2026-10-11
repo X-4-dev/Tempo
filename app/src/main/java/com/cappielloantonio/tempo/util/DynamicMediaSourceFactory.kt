@@ -53,11 +53,13 @@ class DynamicMediaSourceFactory(
     }
 
     override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory {
-        TODO("Not yet implemented")
+        // Not used: this factory builds its own sources and ignores DRM / error-policy overrides.
+        return this
     }
 
     override fun setLoadErrorHandlingPolicy(loadErrorHandlingPolicy: LoadErrorHandlingPolicy): MediaSource.Factory {
-        TODO("Not yet implemented")
+        // Not used: this factory builds its own sources and ignores DRM / error-policy overrides.
+        return this
     }
 
     override fun getSupportedTypes(): IntArray {
