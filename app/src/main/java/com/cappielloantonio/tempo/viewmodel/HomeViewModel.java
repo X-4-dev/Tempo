@@ -453,4 +453,14 @@ public class HomeViewModel extends AndroidViewModel {
             });
         }
     }
+
+    private Integer seenPlaylistsVersion;
+
+    /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
+    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+        if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
+            getPinnedPlaylists(owner);
+        }
+        seenPlaylistsVersion = version;
+    }
 }

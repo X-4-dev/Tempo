@@ -111,4 +111,14 @@ public class LibraryViewModel extends AndroidViewModel {
     public void refreshPlaylistSample(LifecycleOwner owner) {
         playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
     }
+
+    private Integer seenPlaylistsVersion;
+
+    /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
+    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+        if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
+            refreshPlaylistSample(owner);
+        }
+        seenPlaylistsVersion = version;
+    }
 }

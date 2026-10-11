@@ -41,4 +41,14 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
     public String getType() {
         return type;
     }
+
+    private Integer seenPlaylistsVersion;
+
+    /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
+    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+        if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
+            playlistRepository.getPlaylists(false, -1).observe(owner, playlistList::postValue);
+        }
+        seenPlaylistsVersion = version;
+    }
 }

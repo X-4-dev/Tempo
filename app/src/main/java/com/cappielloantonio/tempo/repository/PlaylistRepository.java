@@ -24,6 +24,19 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class PlaylistRepository {
+    // Bumped after every successful create, rename or delete, so playlist lists can refetch once the
+    // server has applied the change (refreshing when the editor closes raced the write)
+    private static final MutableLiveData<Integer> playlistsChanged = new MutableLiveData<>(0);
+
+    public static LiveData<Integer> getPlaylistsChanged() {
+        return playlistsChanged;
+    }
+
+    private static void notifyPlaylistsChanged() {
+        Integer version = playlistsChanged.getValue();
+        playlistsChanged.setValue(version == null ? 1 : version + 1);
+    }
+
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>(new ArrayList<>());
@@ -95,7 +108,7 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .createPlaylist(playlistId, name, songsId)
-                .enqueue(reportFailure(R.string.playlist_editor_dialog_action_save_failure));
+                .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
     }
 
     /**
@@ -105,7 +118,7 @@ public class PlaylistRepository {
      *
      * @param songsId the new contents in order; null leaves the contents untouched
      */
-    public void updatePlaylist(String playlistId, String name, Boolean isPublic, ArrayList<String> songsId) {
+    public void renameAndReplaceSongs(String playlistId, String name, Boolean isPublic, ArrayList<String> songsId, Runnable onRenamed) {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, name, visibility(isPublic), null, null)
@@ -113,6 +126,8 @@ public class PlaylistRepository {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (isAccepted(response)) {
+                            if (onRenamed != null) onRenamed.run();
+                            notifyPlaylistsChanged();
                             replacePlaylistSongs(playlistId, isPublic, songsId);
                         } else {
                             showFailure(R.string.playlist_editor_dialog_action_save_failure);
@@ -179,7 +194,7 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .deletePlaylist(playlistId)
-                .enqueue(reportFailure(R.string.playlist_editor_dialog_action_delete_failure));
+                .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, PlaylistRepository::notifyPlaylistsChanged));
     }
 
     /** Only ever send true; omit the parameter otherwise so the server keeps the current visibility. */
@@ -196,10 +211,18 @@ public class PlaylistRepository {
     }
 
     private static Callback<ApiResponse> reportFailure(int messageRes) {
+        return reportResult(messageRes, null);
+    }
+
+    private static Callback<ApiResponse> reportResult(int messageRes, Runnable onSuccess) {
         return new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (!isAccepted(response)) showFailure(messageRes);
+                if (!isAccepted(response)) {
+                    showFailure(messageRes);
+                } else if (onSuccess != null) {
+                    onSuccess.run();
+                }
             }
 
             @Override

@@ -41,7 +41,10 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     }
 
     public void updatePlaylist(String name) {
-        playlistRepository.updatePlaylist(toEdit.getId(), name, toEdit.isUniversal(), getPlaylistSongIds());
+        Playlist edited = toEdit;
+        // The editor is given the same Playlist instance the calling list/page shows; keep its name
+        // current so editing it again doesn't pre-fill (and save back) the old name
+        playlistRepository.renameAndReplaceSongs(edited.getId(), name, edited.isUniversal(), getPlaylistSongIds(), () -> edited.setName(name));
     }
 
     public void deletePlaylist() {
