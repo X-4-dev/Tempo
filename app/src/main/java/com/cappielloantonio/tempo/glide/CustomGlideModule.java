@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.glide;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 
@@ -23,6 +24,9 @@ public class CustomGlideModule extends AppGlideModule {
         int diskCacheSize = Preferences.getImageCacheSize() * 1024 * 1024;
         builder.setDiskCache(new InternalCacheDiskCacheFactory(context, "cache", diskCacheSize));
         builder.setDefaultRequestOptions(new RequestOptions().format(DecodeFormat.PREFER_RGB_565));
+        // Glide's "Load failed for [model]" warning prints the full cover-art URL, including the
+        // Subsonic token and salt; only let errors through
+        builder.setLogLevel(Log.ERROR);
     }
 
     @Override
