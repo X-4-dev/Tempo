@@ -61,7 +61,6 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>(null);
 
     private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> mediaInstantMix = new MutableLiveData<>(null);
     private final MutableLiveData<List<Child>> artistInstantMix = new MutableLiveData<>(null);
     private final MutableLiveData<List<Child>> artistBestOf = new MutableLiveData<>(null);
     private final MutableLiveData<List<Playlist>> pinnedPlaylists = new MutableLiveData<>(null);
@@ -204,14 +203,6 @@ public class HomeViewModel extends AndroidViewModel {
         }
 
         return recentlyPlayedAlbumSample;
-    }
-
-    public LiveData<List<Child>> getMediaInstantMix(LifecycleOwner owner, Child media) {
-        mediaInstantMix.setValue(Collections.emptyList());
-
-        songRepository.getInstantMix(media.getId(), 20).observe(owner, mediaInstantMix::postValue);
-
-        return mediaInstantMix;
     }
 
     public LiveData<List<Child>> getArtistInstantMix(LifecycleOwner owner, ArtistID3 artist) {

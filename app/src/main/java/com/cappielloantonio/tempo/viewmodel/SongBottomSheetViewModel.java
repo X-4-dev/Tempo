@@ -5,7 +5,6 @@ import android.content.Context;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.media3.common.util.UnstableApi;
@@ -16,7 +15,6 @@ import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
-import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -26,13 +24,10 @@ import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
-import java.util.Collections;
 import java.util.Date;
-import java.util.List;
 
 @UnstableApi
 public class SongBottomSheetViewModel extends AndroidViewModel {
-    private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final FavoriteRepository favoriteRepository;
@@ -40,12 +35,9 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
 
     private Child song;
 
-    private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
-
     public SongBottomSheetViewModel(@NonNull Application application) {
         super(application);
 
-        songRepository = new SongRepository();
         albumRepository = new AlbumRepository();
         artistRepository = new ArtistRepository();
         favoriteRepository = new FavoriteRepository();
@@ -123,14 +115,6 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
 
     public LiveData<ArtistID3> getArtist() {
         return artistRepository.getArtist(song.getArtistId());
-    }
-
-    public LiveData<List<Child>> getInstantMix(LifecycleOwner owner, Child media) {
-        instantMix.setValue(Collections.emptyList());
-
-        songRepository.getInstantMix(media.getId(), 20).observe(owner, instantMix::postValue);
-
-        return instantMix;
     }
 
     public MutableLiveData<Share> shareTrack() {

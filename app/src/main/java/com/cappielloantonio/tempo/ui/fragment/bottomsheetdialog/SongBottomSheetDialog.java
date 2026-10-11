@@ -32,7 +32,6 @@ import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
@@ -119,22 +118,17 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         TextView playRadio = view.findViewById(R.id.play_radio_text_view);
         playRadio.setOnClickListener(v -> {
-            MediaManager.startQueue(mediaBrowserListenableFuture, song);
-            ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
+            MainActivity activity = (MainActivity) requireActivity();
 
-            songBottomSheetViewModel.getInstantMix(getViewLifecycleOwner(), song).observe(getViewLifecycleOwner(), songs -> {
-                MusicUtil.ratingFilter(songs);
-
-                if (songs == null) {
-                    dismissBottomSheet();
-                    return;
-                }
-
-                if (!songs.isEmpty()) {
-                    MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
-                    dismissBottomSheet();
-                }
-            });
+            // Play the seed and close the sheet at once; the similar songs are added when they
+            // arrive. That outlives this sheet, so it uses the activity's browser (the sheet's
+            // own is released on close) and the empty-result toast must not touch the sheet.
+            Context appContext = requireContext().getApplicationContext();
+            Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
+            MediaManager.startInstantMix(activity.getMediaBrowserListenableFuture(), song, 20, () ->
+                    Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show());
+            activity.setBottomSheetInPeek(true);
+            dismissBottomSheet();
         });
 
         TextView playNext = view.findViewById(R.id.play_next_text_view);

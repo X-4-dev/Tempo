@@ -1,7 +1,10 @@
 package com.cappielloantonio.tempo.service;
 
 import android.content.ComponentName;
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LiveData;
@@ -23,15 +26,25 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 import com.cappielloantonio.tempo.util.MappingUtil;
+import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 public class MediaManager {
     private static final String TAG = "MediaManager";
+
+    private static final ExecutorService mixExecutor = Executors.newSingleThreadExecutor();
 
     public static void reset(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         if (mediaBrowserListenableFuture != null) {
@@ -134,6 +147,85 @@ public class MediaManager {
                         mediaBrowserListenableFuture.get().prepare();
                         mediaBrowserListenableFuture.get().play();
                         enqueueDatabase(media, true, 0);
+                    }
+                } catch (ExecutionException | InterruptedException e) {
+                    e.printStackTrace();
+                }
+            }, MoreExecutors.directExecutor());
+        }
+    }
+
+    /**
+     * Instant mix from one track: plays {@code seed} at once, then adds up to {@code count}
+     * similar songs after it when the server answers, which can take tens of seconds on a
+     * large library. {@code onEmpty} runs on the main thread when nothing came back.
+     */
+    public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
+        // A one-song queue would set off Continuous Play, whose artist-similar songs could
+        // land ahead of the mix; marking the mix as just started holds it off.
+        Preferences.setLastInstantMix();
+        startQueue(mediaBrowserListenableFuture, seed);
+
+        getSongRepository().getSimilarToTrack(seed, count, songs -> {
+            MusicUtil.ratingFilter(songs);
+            if (songs.isEmpty()) {
+                onEmpty.run();
+                return;
+            }
+            addMixIfQueueStartsWith(mediaBrowserListenableFuture, seed.getId(), songs);
+        });
+    }
+
+    // Instant mix plays the seed at once and adds the similar songs when the server answers,
+    // which can take tens of seconds. If the user has started something else by then, the
+    // queue no longer starts with the seed and the late songs are dropped. A one-song queue
+    // also sets off Continuous Play, which may already have queued artist-similar songs; the
+    // mix goes in ahead of them, without repeating any.
+    private static void addMixIfQueueStartsWith(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String seedId, List<Child> media) {
+        if (mediaBrowserListenableFuture != null) {
+            mediaBrowserListenableFuture.addListener(() -> {
+                try {
+                    if (mediaBrowserListenableFuture.isDone()) {
+                        MediaBrowser browser = mediaBrowserListenableFuture.get();
+
+                        // Mapping looks up every downloaded song in the database, so do it
+                        // before touching the queue and off the main thread, where this lands.
+                        mixExecutor.execute(() -> {
+                            Map<String, MediaItem> mapped = new HashMap<>();
+                            for (MediaItem item : MappingUtil.mapMediaItems(media)) {
+                                mapped.put(item.mediaId, item);
+                            }
+
+                            new Handler(Looper.getMainLooper()).post(() -> {
+                                // The browser is released if its screen went away meanwhile
+                                if (!browser.isConnected() || browser.getMediaItemCount() == 0 || !seedId.equals(browser.getMediaItemAt(0).mediaId)) {
+                                    Log.d(TAG, "addMixIfQueueStartsWith: queue changed, dropping " + media.size() + " items");
+                                    return;
+                                }
+
+                                Set<String> queued = new HashSet<>();
+                                for (int i = 0; i < browser.getMediaItemCount(); i++) {
+                                    queued.add(browser.getMediaItemAt(i).mediaId);
+                                }
+
+                                List<Child> fresh = new ArrayList<>();
+                                List<MediaItem> items = new ArrayList<>();
+                                for (Child song : media) {
+                                    MediaItem item = mapped.get(song.getId());
+                                    if (item != null && queued.add(song.getId())) {
+                                        fresh.add(song);
+                                        items.add(item);
+                                    }
+                                }
+
+                                Log.d(TAG, "addMixIfQueueStartsWith: adding " + fresh.size() + " of " + media.size() + " items");
+                                if (!fresh.isEmpty()) {
+                                    int index = browser.getCurrentMediaItemIndex() + 1;
+                                    enqueueDatabase(fresh, false, index);
+                                    browser.addMediaItems(index, items);
+                                }
+                            });
+                        });
                     }
                 } catch (ExecutionException | InterruptedException e) {
                     e.printStackTrace();
