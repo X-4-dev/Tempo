@@ -374,4 +374,6 @@
     <string name="settings_scan_result">Analisando: contando %1$d faixas</string>
     <string name="settings_system_language">Idioma do sistema</string>
     <string name="share_no_expiration">Nunca</string>
+    <string name="playlist_editor_dialog_action_save_failure">Falha ao salvar a playlist</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Falha ao excluir a playlist</string>
 </resources>

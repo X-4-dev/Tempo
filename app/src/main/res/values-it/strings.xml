@@ -421,4 +421,6 @@
     <string name="playlist_page_empty">Nessun brano in questa playlist</string>
     <string name="podcast_release_no_date">Nessuna data</string>
     <string name="podcast_release_unknown_duration">Durata sconosciuta</string>
+    <string name="playlist_editor_dialog_action_save_failure">Impossibile salvare la playlist</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Impossibile eliminare la playlist</string>
 </resources>

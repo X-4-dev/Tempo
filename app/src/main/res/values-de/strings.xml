@@ -418,4 +418,6 @@
     <string name="playlist_page_empty">Keine Titel in dieser Playlist</string>
     <string name="podcast_release_no_date">Kein Datum</string>
     <string name="podcast_release_unknown_duration">Unbekannte Dauer</string>
+    <string name="playlist_editor_dialog_action_save_failure">Wiedergabeliste konnte nicht gespeichert werden</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Wiedergabeliste konnte nicht gelöscht werden</string>
 </resources>
