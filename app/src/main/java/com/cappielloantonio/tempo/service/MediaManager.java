@@ -341,6 +341,12 @@ public class MediaManager {
         }
     }
 
+    /** Last.fm-style scrobble rule: tracks over 30s count once half (or 4 minutes) has been played. */
+    public static boolean meetsScrobbleThreshold(long positionMs, long durationMs) {
+        if (durationMs <= 30_000L) return false;
+        return positionMs >= Math.min(durationMs / 2, 240_000L);
+    }
+
     public static void saveChronology(MediaItem mediaItem) {
         if (mediaItem != null) {
             getChronologyRepository().insert(new Chronology(mediaItem));
