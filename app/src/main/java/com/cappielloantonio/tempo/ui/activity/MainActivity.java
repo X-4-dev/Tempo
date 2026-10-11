@@ -39,6 +39,7 @@ import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.color.DynamicColors;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.util.Collections;
 import java.util.Objects;
 import java.util.concurrent.ExecutionException;
 
@@ -304,6 +305,12 @@ public class MainActivity extends BaseActivity {
     public void goFromLogin() {
         setBottomSheetInPeek(mainViewModel.isQueueLoaded());
         goToHome();
+
+        // onCreate/onResume ran before there were credentials, so the server's OpenSubsonic support
+        // and extensions (e.g. synced lyrics) were never fetched; without this they only appear
+        // after the app is restarted
+        pingServer();
+        getOpenSubsonicExtensions();
     }
 
     public void quit() {
@@ -324,6 +331,7 @@ public class MainActivity extends BaseActivity {
 
         // TODO Enter all settings to be reset
         Preferences.setOpenSubsonic(false);
+        Preferences.setOpenSubsonicExtensions(Collections.emptyList());
         Preferences.setPlaybackSpeed(Constants.MEDIA_PLAYBACK_SPEED_100);
         Preferences.setSkipSilenceMode(false);
         Preferences.setDataSavingMode(false);
