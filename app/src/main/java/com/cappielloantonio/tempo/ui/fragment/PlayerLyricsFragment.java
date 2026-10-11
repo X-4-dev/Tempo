@@ -255,8 +255,7 @@ public class PlayerLyricsFragment extends Fragment {
 
             StringBuilder lyricsBuilder = new StringBuilder();
             for (Line line : lines) {
-                lyricsBuilder.append(line.getValue().trim()).append("
-");
+                lyricsBuilder.append(line.getValue().trim()).append("\n");
             }
 
             String lyrics = lyricsBuilder.toString();
