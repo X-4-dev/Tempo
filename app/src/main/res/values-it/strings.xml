@@ -417,4 +417,5 @@
     <string name="settings_scan_result">Scansione: conteggio di %1$d brani</string>
     <string name="settings_system_language">Lingua di sistema</string>
     <string name="share_no_expiration">Mai</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Impossibile aggiungere un brano alla playlist</string>
 </resources>

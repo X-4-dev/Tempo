@@ -41,7 +41,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     }
 
     public void updatePlaylist(String name) {
-        playlistRepository.updatePlaylist(toEdit.getId(), name, getPlaylistSongIds());
+        playlistRepository.updatePlaylist(toEdit.getId(), name, toEdit.isUniversal(), getPlaylistSongIds());
     }
 
     public void deletePlaylist() {
@@ -84,11 +84,14 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         songLiveList.postValue(songs);
     }
 
+    /** @return the edited song ids, or null if the playlist's songs never loaded (so they must not be overwritten) */
     private ArrayList<String> getPlaylistSongIds() {
         List<Child> songs = songLiveList.getValue();
+        if (songs == null) return null;
+
         ArrayList<String> ids = new ArrayList<>();
 
-        if (songs != null && !songs.isEmpty()) {
+        if (!songs.isEmpty()) {
             for (Child song : songs) {
                 ids.add(song.getId());
             }

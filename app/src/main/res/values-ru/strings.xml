@@ -404,4 +404,7 @@
     <string name="settings_system_language">Системный язык</string>
     <string name="share_no_expiration">Бессрочно</string>
     <string name="playlist_page_empty">В плейлисте нет треков</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Ошибка добавления</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Ошибка удаления</string>
+    <string name="playlist_editor_dialog_action_save_failure">Ошибка сохранения</string>
 </resources>

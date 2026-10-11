@@ -404,4 +404,5 @@
     <string name="settings_scan_result">正在扫描：已发现 %1$d 首歌曲</string>
     <string name="settings_system_language">系统语言</string>
     <string name="share_no_expiration">永不过期</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">未能将歌曲添加到播放列表</string>
 </resources>

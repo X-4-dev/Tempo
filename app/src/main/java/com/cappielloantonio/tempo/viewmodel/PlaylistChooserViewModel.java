@@ -33,8 +33,8 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         return playlists;
     }
 
-    public void addSongToPlaylist(String playlistId) {
-        playlistRepository.addSongToPlaylist(playlistId, new ArrayList(Collections.singletonList(toAdd.getId())));
+    public void addSongToPlaylist(Playlist playlist) {
+        playlistRepository.addSongToPlaylist(playlist.getId(), playlist.isUniversal(), new ArrayList(Collections.singletonList(toAdd.getId())));
     }
 
     public void setSongToAdd(Child song) {

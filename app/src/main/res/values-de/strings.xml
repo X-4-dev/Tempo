@@ -414,4 +414,5 @@
     <string name="settings_scan_result">Einlesen: zähle %1$d Titel</string>
     <string name="settings_system_language">Systemsprache</string>
     <string name="share_no_expiration">Nie</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Titel konnten nicht zu Wiedergabeliste hinzugefügt werden</string>
 </resources>

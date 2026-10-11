@@ -368,4 +368,7 @@
     <string name="settings_scan_result">Analyse : comptage de %1$d pistes</string>
     <string name="settings_system_language">Langue du système</string>
     <string name="share_no_expiration">Jamais</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Échec d\'ajout du titre à la playlist</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Échec de suppression de la playlist</string>
+    <string name="playlist_editor_dialog_action_save_failure">Échec de sauvegarde de la playlist</string>
 </resources>

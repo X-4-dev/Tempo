@@ -426,4 +426,7 @@
     <string name="undraw_page">unDraw</string>
     <string name="undraw_thanks">A special thanks goes to unDraw without whose illustrations we could not have made this application more beautiful.</string>
     <string name="undraw_url">https://undraw.co/</string>
+    <string name="playlist_chooser_dialog_toast_add_failure">Failed to add song(s) to playlist</string>
+    <string name="playlist_editor_dialog_action_delete_failure">Failed to delete playlist</string>
+    <string name="playlist_editor_dialog_action_save_failure">Failed to save playlist</string>
 </resources>
