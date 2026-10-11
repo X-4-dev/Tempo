@@ -1,10 +1,12 @@
 package com.cappielloantonio.tempo.service
 
 import android.net.Uri
+import androidx.annotation.OptIn
 import androidx.lifecycle.LifecycleOwner
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaItem.SubtitleConfiguration
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.LibraryResult
 import com.cappielloantonio.tempo.repository.AutomotiveRepository
 import com.cappielloantonio.tempo.util.Preferences.getServerId
@@ -469,6 +471,7 @@ object MediaBrowserTree {
      * whole list the song was shown in plus the song's position, so the queue keeps the songs before
      * it too; null if the request is not a single browsed song.
      */
+    @OptIn(UnstableApi::class)
     fun getItemsWithStartIndex(mediaItems: List<MediaItem>): Pair<List<MediaItem>, Int>? {
         if (mediaItems.size != 1) return null
 
@@ -482,6 +485,7 @@ object MediaBrowserTree {
         return if (index >= 0) Pair(all, index) else null
     }
 
+    @OptIn(UnstableApi::class)
     fun getItems(mediaItems: List<MediaItem>): List<MediaItem> {
         val updatedMediaItems = ArrayList<MediaItem>()
 
