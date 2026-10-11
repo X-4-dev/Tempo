@@ -361,6 +361,8 @@
 	<string name="song_bottom_sheet_go_to_album">Vai all\'album</string>
 	<string name="song_bottom_sheet_go_to_artist">Vai all\'artista</string>
 	<string name="song_bottom_sheet_instant_mix">Mix istantaneo</string>
+    <string name="song_bottom_sheet_instant_mix_generating">Generazione del mix istantaneo…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">Impossibile recuperare i brani dal server.</string>
 	<string name="song_bottom_sheet_play_next">Riproduci dopo</string>
 	<string name="song_bottom_sheet_rate">Valuta</string>
 	<string name="song_bottom_sheet_remove">Rimuovi</string>

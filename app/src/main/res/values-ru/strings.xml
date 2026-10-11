@@ -352,6 +352,8 @@
     <string name="song_bottom_sheet_go_to_album">Перейти в альбом</string>
     <string name="song_bottom_sheet_go_to_artist">Перейти к исполнителю</string>
     <string name="song_bottom_sheet_instant_mix">Мгновенный микс</string>
+    <string name="song_bottom_sheet_instant_mix_generating">Создание микса…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">Не удалось получить треки с сервера.</string>
     <string name="song_bottom_sheet_play_next">Играть дальше</string>
     <string name="song_bottom_sheet_rate">Оценить</string>
     <string name="song_bottom_sheet_remove">Удалить</string>

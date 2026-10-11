@@ -317,6 +317,8 @@
     <string name="song_bottom_sheet_go_to_album">Aller à l\'album</string>
     <string name="song_bottom_sheet_go_to_artist">Aller à l\'artiste</string>
     <string name="song_bottom_sheet_instant_mix">Mix instantané</string>
+    <string name="song_bottom_sheet_instant_mix_generating">Génération du mix instantané…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">Échec de récupération de pistes du serveur Subsonic.</string>
     <string name="song_bottom_sheet_play_next">Lire juste après</string>
     <string name="song_bottom_sheet_rate">Noter</string>
     <string name="song_bottom_sheet_remove">Retirer</string>

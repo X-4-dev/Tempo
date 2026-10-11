@@ -320,6 +320,8 @@
     <string name="song_bottom_sheet_go_to_album">앨범으로 이동</string>
     <string name="song_bottom_sheet_go_to_artist">아티스트로 이동</string>
     <string name="song_bottom_sheet_instant_mix">인스턴트 믹스</string>
+    <string name="song_bottom_sheet_instant_mix_generating">인스턴트 믹스 생성 중…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">서버에서 트랙을 가져올 수 없습니다.</string>
     <string name="song_bottom_sheet_play_next">다음 재생</string>
     <string name="song_bottom_sheet_rate">별점</string>
     <string name="song_bottom_sheet_remove">제거</string>

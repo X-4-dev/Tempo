@@ -319,6 +319,8 @@
     <string name="song_bottom_sheet_go_to_album">Ir para álbum</string>
     <string name="song_bottom_sheet_go_to_artist">Ir para artista</string>
     <string name="song_bottom_sheet_instant_mix">Mixagem instantânea</string>
+    <string name="song_bottom_sheet_instant_mix_generating">Gerando mixagem instantânea…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">Não foi possível obter as faixas do servidor.</string>
     <string name="song_bottom_sheet_play_next">Tocar em seguida</string>
     <string name="song_bottom_sheet_rate">Avaliar</string>
     <string name="song_bottom_sheet_remove">Remover</string>

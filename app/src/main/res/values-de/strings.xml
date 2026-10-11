@@ -358,6 +358,8 @@
     <string name="song_bottom_sheet_go_to_artist">Zum Künstler gehen</string>
     <string name="song_bottom_sheet_share">Teilen</string>
     <string name="song_bottom_sheet_instant_mix">Sofort-Mix</string>
+    <string name="song_bottom_sheet_instant_mix_generating">Erstelle Sofort-Mix…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">Titel konnten nicht vom Server abgerufen werden.</string>
     <string name="song_bottom_sheet_play_next">Nächsten Titel spielen</string>
     <string name="song_bottom_sheet_rate">Bewerten</string>
     <string name="song_bottom_sheet_remove">Entfernen</string>

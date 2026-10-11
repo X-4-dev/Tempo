@@ -332,6 +332,8 @@
     <string name="song_bottom_sheet_go_to_album">前往该专辑</string>
     <string name="song_bottom_sheet_go_to_artist">前往该艺术家</string>
     <string name="song_bottom_sheet_instant_mix">即时混合</string>
+    <string name="song_bottom_sheet_instant_mix_generating">正在生成即时混合…</string>
+    <string name="song_bottom_sheet_instant_mix_empty">无法从服务器获取曲目。</string>
     <string name="song_bottom_sheet_play_next">下一首播放</string>
     <string name="song_bottom_sheet_rate">评分</string>
     <string name="song_bottom_sheet_remove">移除</string>
