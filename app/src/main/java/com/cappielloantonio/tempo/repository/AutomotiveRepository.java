@@ -45,6 +45,8 @@ import com.google.common.util.concurrent.SettableFuture;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 import retrofit2.Call;
@@ -52,6 +54,14 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class AutomotiveRepository {
+    // Radio stations last shown to Android Auto, by id. Android Auto plays an item by sending back only
+    // its id (the stream URL does not cross the session), so a tapped station is resolved from here.
+    private static final Map<String, MediaItem> radioStationCache = new ConcurrentHashMap<>();
+
+    public MediaItem getCachedRadioStation(String id) {
+        return id == null ? null : radioStationCache.get(id);
+    }
+
     private final SessionMediaItemDao sessionMediaItemDao = AppDatabase.getInstance().sessionMediaItemDao();
     private final ChronologyDao chronologyDao = AppDatabase.getInstance().chronologyDao();
 
@@ -608,19 +618,16 @@ public class AutomotiveRepository {
                             List<MediaItem> mediaItems = new ArrayList<>();
 
                             for (InternetRadioStation radioStation : radioStations) {
-                                MediaMetadata mediaMetadata = new MediaMetadata.Builder()
-                                        .setTitle(radioStation.getName())
-                                        .setIsBrowsable(false)
-                                        .setIsPlayable(true)
-                                        .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                                // Same mapping as the phone UI, so the item carries the radio "type" extra
+                                // (the media source factory streams radio without the song cache)
+                                MediaItem mapped = MappingUtil.mapInternetRadioStation(radioStation);
+                                MediaItem mediaItem = mapped.buildUpon()
+                                        .setMediaMetadata(mapped.mediaMetadata.buildUpon()
+                                                .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION)
+                                                .build())
                                         .build();
 
-                                MediaItem mediaItem = new MediaItem.Builder()
-                                        .setMediaId(radioStation.getId())
-                                        .setMediaMetadata(mediaMetadata)
-                                        .setUri(radioStation.getStreamUrl())
-                                        .build();
-
+                                radioStationCache.put(radioStation.getId(), mediaItem);
                                 mediaItems.add(mediaItem);
                             }
 

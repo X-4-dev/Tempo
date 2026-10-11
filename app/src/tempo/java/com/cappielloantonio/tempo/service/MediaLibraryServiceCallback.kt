@@ -16,10 +16,11 @@ import com.cappielloantonio.tempo.repository.AutomotiveRepository
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 
 open class MediaLibrarySessionCallback(
     context: Context,
-    automotiveRepository: AutomotiveRepository
+    private val automotiveRepository: AutomotiveRepository
 ) :
     MediaLibraryService.MediaLibrarySession.Callback {
 
@@ -125,10 +126,18 @@ open class MediaLibrarySessionCallback(
         controller: MediaSession.ControllerInfo,
         mediaItems: List<MediaItem>
     ): ListenableFuture<List<MediaItem>> {
-        return super.onAddMediaItems(
-            mediaSession,
-            controller,
-            MediaBrowserTree.getItems(mediaItems)
+        val resolved = MediaBrowserTree.getItems(mediaItems)
+
+        if (resolved.isNotEmpty() || mediaItems.isEmpty()) {
+            return super.onAddMediaItems(mediaSession, controller, resolved)
+        }
+
+        // Nothing resolved: most likely a radio station tapped after the service was restarted, so
+        // the station cache is empty. Reload the stations, then resolve again.
+        return Futures.transform(
+            automotiveRepository.internetRadioStations,
+            { MediaBrowserTree.getItems(mediaItems) },
+            MoreExecutors.directExecutor()
         )
     }
 

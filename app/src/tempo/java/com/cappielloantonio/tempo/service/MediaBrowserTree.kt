@@ -480,6 +480,9 @@ object MediaBrowserTree {
                     toAdd = toAdd.subList(index, toAdd.size)
 
                     updatedMediaItems.addAll(toAdd)
+                } else {
+                    // Not a song from a browsed list: may be an internet radio station
+                    automotiveRepository.getCachedRadioStation(it.mediaId)?.let { station -> updatedMediaItems.add(station) }
                 }
             }
         }
