@@ -464,6 +464,24 @@ object MediaBrowserTree {
     }
 
     // https://github.com/androidx/media/issues/156
+    /**
+     * When Android Auto plays a single browsed song it sends back only that song's id. Returns the
+     * whole list the song was shown in plus the song's position, so the queue keeps the songs before
+     * it too; null if the request is not a single browsed song.
+     */
+    fun getItemsWithStartIndex(mediaItems: List<MediaItem>): Pair<List<MediaItem>, Int>? {
+        if (mediaItems.size != 1) return null
+
+        val requested = mediaItems[0]
+        if (requested.localConfiguration?.uri != null) return null
+
+        val sessionMediaItem = automotiveRepository.getSessionMediaItem(requested.mediaId) ?: return null
+        val all = automotiveRepository.getMetadatas(sessionMediaItem.timestamp!!)
+        val index = all.indexOfFirst { mediaItem -> mediaItem.mediaId == requested.mediaId }
+
+        return if (index >= 0) Pair(all, index) else null
+    }
+
     fun getItems(mediaItems: List<MediaItem>): List<MediaItem> {
         val updatedMediaItems = ArrayList<MediaItem>()
 

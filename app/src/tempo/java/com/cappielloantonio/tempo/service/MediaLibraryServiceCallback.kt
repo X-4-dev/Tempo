@@ -121,6 +121,26 @@ open class MediaLibrarySessionCallback(
         return MediaBrowserTree.getChildren(parentId)
     }
 
+    @OptIn(UnstableApi::class)
+    override fun onSetMediaItems(
+        mediaSession: MediaSession,
+        controller: MediaSession.ControllerInfo,
+        mediaItems: MutableList<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long
+    ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+        // Android Auto plays a tapped song by sending only that song. Queue the whole list it was shown
+        // in and start at it, so the earlier songs are still there for Previous. (onAddMediaItems can
+        // only return the song and the ones after it.)
+        MediaBrowserTree.getItemsWithStartIndex(mediaItems)?.let { (items, index) ->
+            return Futures.immediateFuture(
+                MediaSession.MediaItemsWithStartPosition(items, index, startPositionMs)
+            )
+        }
+
+        return super.onSetMediaItems(mediaSession, controller, mediaItems, startIndex, startPositionMs)
+    }
+
     override fun onAddMediaItems(
         mediaSession: MediaSession,
         controller: MediaSession.ControllerInfo,
