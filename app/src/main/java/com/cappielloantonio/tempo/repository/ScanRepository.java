@@ -34,9 +34,10 @@ public class ScanRepository {
     }
 
     public void getScanStatus(ScanCallback callback) {
+        // getScanStatus, not startScan: each status check used to ask the server for a new scan.
         App.getSubsonicClientInstance(false)
                 .getMediaLibraryScanningClient()
-                .startScan()
+                .getScanStatus()
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {

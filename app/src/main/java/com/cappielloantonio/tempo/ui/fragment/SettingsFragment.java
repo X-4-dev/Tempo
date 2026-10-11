@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.media.audiofx.AudioEffect;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -105,6 +106,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onStop() {
         super.onStop();
         activity.setBottomSheetVisibility(true);
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        scanStatusHandler.removeCallbacksAndMessages(null);
     }
 
     @Override
@@ -237,13 +244,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             settingViewModel.launchScan(new ScanCallback() {
                 @Override
                 public void onError(Exception exception) {
+                    if (isViewGone()) return;
                     findPreference("scan_library").setSummary(exception.getMessage());
                 }
 
                 @Override
                 public void onSuccess(boolean isScanning, long count) {
+                    // As in getScanStatus: polling must not start for a page that has gone.
+                    if (isViewGone()) return;
                     findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                    if (isScanning) getScanStatus();
+                    if (isScanning) scheduleScanStatus();
                 }
             });
 
@@ -307,17 +317,39 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
+    // While a scan runs, its status is checked this often. The next check used to go out as soon
+    // as the last answered, back to back for the whole scan.
+    private static final long SCAN_STATUS_INTERVAL_MS = 2000;
+    private final Handler scanStatusHandler = new Handler(Looper.getMainLooper());
+
+    /**
+     * True once the page is gone. isAdded alone stays true while Settings sits on the back stack
+     * without a view, so an answer arriving then would schedule the next check after
+     * onDestroyView had stopped the polling.
+     */
+    private boolean isViewGone() {
+        return !isAdded() || getView() == null;
+    }
+
+    private void scheduleScanStatus() {
+        scanStatusHandler.removeCallbacksAndMessages(null);
+        scanStatusHandler.postDelayed(this::getScanStatus, SCAN_STATUS_INTERVAL_MS);
+    }
+
     private void getScanStatus() {
         settingViewModel.getScanStatus(new ScanCallback() {
             @Override
             public void onError(Exception exception) {
+                if (isViewGone()) return;
                 findPreference("scan_library").setSummary(exception.getMessage());
             }
 
             @Override
             public void onSuccess(boolean isScanning, long count) {
+                // Stops once the page is gone; reopening Settings shows the last count.
+                if (isViewGone()) return;
                 findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                if (isScanning) getScanStatus();
+                if (isScanning) scheduleScanStatus();
             }
         });
     }
