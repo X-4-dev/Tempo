@@ -19,6 +19,7 @@ import androidx.media3.session.SessionToken;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
+import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
@@ -106,9 +107,18 @@ public class MediaManager {
             mediaBrowserListenableFuture.addListener(() -> {
                 try {
                     if (mediaBrowserListenableFuture.isDone()) {
+                        List<MediaItem> items = MappingUtil.mapMediaItems(media);
+
+                        // mapMediaItems drops songs it cannot map, so the stored track order
+                        // is not a position in this list; find the song by id instead.
+                        Queue lastPlayed = getQueueRepository().getLastPlayedMedia();
+                        int found = lastPlayed != null ? MappingUtil.indexOfMediaId(items, lastPlayed.getId()) : -1;
+                        int index = found >= 0 ? found : 0;
+                        long position = found >= 0 ? Math.max(0, lastPlayed.getPlayingChanged()) : 0;
+
                         mediaBrowserListenableFuture.get().clearMediaItems();
-                        mediaBrowserListenableFuture.get().setMediaItems(MappingUtil.mapMediaItems(media));
-                        mediaBrowserListenableFuture.get().seekTo(getQueueRepository().getLastPlayedMediaIndex(), getQueueRepository().getLastPlayedMediaTimestamp());
+                        mediaBrowserListenableFuture.get().setMediaItems(items);
+                        mediaBrowserListenableFuture.get().seekTo(index, position);
                         mediaBrowserListenableFuture.get().prepare();
                     }
                 } catch (ExecutionException | InterruptedException e) {
@@ -391,9 +401,9 @@ public class MediaManager {
         if (mediaItem != null) getQueueRepository().setLastPlayedTimestamp(mediaItem.mediaId);
     }
 
-    public static void setPlayingPausedTimestamp(MediaItem mediaItem, long ms) {
+    public static void setResumePoint(MediaItem mediaItem, long ms) {
         if (mediaItem != null)
-            getQueueRepository().setPlayingPausedTimestamp(mediaItem.mediaId, ms);
+            getQueueRepository().setResumePoint(mediaItem.mediaId, ms);
     }
 
     // Several player events fire when a track starts (tracks changed, playback started), each

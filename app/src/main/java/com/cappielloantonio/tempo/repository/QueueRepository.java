@@ -196,46 +196,31 @@ public class QueueRepository {
         thread.start();
     }
 
-    public void setPlayingPausedTimestamp(String id, long ms) {
-        SetPlayingPausedTimestampThreadSafe timestamp = new SetPlayingPausedTimestampThreadSafe(queueDao, id, ms);
-        Thread thread = new Thread(timestamp);
+    /**
+     * Marks a song as the one to come back to, and stores how far into it playback had got.
+     * This write moves both columns together, so a pause cannot leave the pointer on one row
+     * and the position on another. setLastPlayedTimestamp moves last_play on its own, so a
+     * song reached by a track change can still carry a position from an earlier pause.
+     */
+    public void setResumePoint(String id, long positionMs) {
+        SetResumePointThreadSafe resumePoint = new SetResumePointThreadSafe(queueDao, id, positionMs);
+        Thread thread = new Thread(resumePoint);
         thread.start();
     }
 
-    public int getLastPlayedMediaIndex() {
-        int index = 0;
-
+    /** The queue row to resume, or null when there is none. */
+    public Queue getLastPlayedMedia() {
         GetLastPlayedMediaThreadSafe getLastPlayedMediaThreadSafe = new GetLastPlayedMediaThreadSafe(queueDao);
         Thread thread = new Thread(getLastPlayedMediaThreadSafe);
         thread.start();
 
         try {
             thread.join();
-            Queue lastMediaPlayed = getLastPlayedMediaThreadSafe.getQueueItem();
-            index = lastMediaPlayed.getTrackOrder();
+            return getLastPlayedMediaThreadSafe.getQueueItem();
         } catch (InterruptedException e) {
             e.printStackTrace();
+            return null;
         }
-
-        return index;
-    }
-
-    public long getLastPlayedMediaTimestamp() {
-        long timestamp = 0;
-
-        GetLastPlayedMediaThreadSafe getLastPlayedMediaThreadSafe = new GetLastPlayedMediaThreadSafe(queueDao);
-        Thread thread = new Thread(getLastPlayedMediaThreadSafe);
-        thread.start();
-
-        try {
-            thread.join();
-            Queue lastMediaPlayed = getLastPlayedMediaThreadSafe.getQueueItem();
-            timestamp = lastMediaPlayed.getPlayingChanged();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-        return timestamp;
     }
 
     private static class GetMediaThreadSafe implements Runnable {
@@ -332,20 +317,20 @@ public class QueueRepository {
         }
     }
 
-    private static class SetPlayingPausedTimestampThreadSafe implements Runnable {
+    private static class SetResumePointThreadSafe implements Runnable {
         private final QueueDao queueDao;
         private final String mediaId;
-        private final long ms;
+        private final long positionMs;
 
-        public SetPlayingPausedTimestampThreadSafe(QueueDao queueDao, String mediaId, long ms) {
+        public SetResumePointThreadSafe(QueueDao queueDao, String mediaId, long positionMs) {
             this.queueDao = queueDao;
             this.mediaId = mediaId;
-            this.ms = ms;
+            this.positionMs = positionMs;
         }
 
         @Override
         public void run() {
-            queueDao.setPlayingChanged(mediaId, ms);
+            queueDao.setResumePoint(mediaId, System.currentTimeMillis(), positionMs);
         }
     }
 

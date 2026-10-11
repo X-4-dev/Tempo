@@ -198,7 +198,7 @@ class MediaService : MediaLibraryService() {
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {
                 if (!isPlaying) {
-                    MediaManager.setPlayingPausedTimestamp(
+                    MediaManager.setResumePoint(
                         player.currentMediaItem,
                         player.currentPosition
                     )
