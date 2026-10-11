@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.service;
 
 import android.content.ComponentName;
+import android.os.SystemClock;
 
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LiveData;
@@ -303,9 +304,26 @@ public class MediaManager {
             getQueueRepository().setPlayingPausedTimestamp(mediaItem.mediaId, ms);
     }
 
+    // Several player events fire when a track starts (tracks changed, playback started), each
+    // reporting "now playing"; send it once per track start instead of three times
+    private static final long NOW_PLAYING_DEDUP_MS = 10_000;
+    private static String lastNowPlayingId;
+    private static long lastNowPlayingAtMs;
+
     public static void scrobble(MediaItem mediaItem, boolean submission) {
         if (mediaItem != null && mediaItem.mediaMetadata.extras != null && Preferences.isScrobblingEnabled()) {
-            getSongRepository().scrobble(mediaItem.mediaMetadata.extras.getString("id"), submission);
+            String id = mediaItem.mediaMetadata.extras.getString("id");
+
+            if (!submission) {
+                long now = SystemClock.elapsedRealtime();
+                if (id != null && id.equals(lastNowPlayingId) && now - lastNowPlayingAtMs < NOW_PLAYING_DEDUP_MS) {
+                    return;
+                }
+                lastNowPlayingId = id;
+                lastNowPlayingAtMs = now;
+            }
+
+            getSongRepository().scrobble(id, submission);
         }
     }
 
