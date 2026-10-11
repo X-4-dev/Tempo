@@ -32,6 +32,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumListPageViewModel;
 
 import java.util.List;
@@ -60,7 +61,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
 
         Bundle args = getArguments();
         if (args == null) {
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 

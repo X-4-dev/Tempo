@@ -5,7 +5,11 @@ import android.content.res.TypedArray;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 
+import android.view.View;
+
 import androidx.core.os.LocaleListCompat;
+import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.recyclerview.widget.DividerItemDecoration;
 
 import com.cappielloantonio.tempo.App;
@@ -25,6 +29,18 @@ import java.util.Locale;
 import java.util.Map;
 
 public class UIUtil {
+    /**
+     * Leaves a destination that cannot be shown, e.g. because its arguments were lost when the
+     * process was killed and the fragment restored. Posted to the view: during restoration the
+     * fragment's view is created before MainActivity has set up its NavController, so navigating
+     * synchronously from onCreateView does nothing and leaves a blank page.
+     */
+    public static void navigateUpWhenReady(Fragment fragment, View view) {
+        view.post(() -> {
+            if (fragment.isAdded()) NavHostFragment.findNavController(fragment).navigateUp();
+        });
+    }
+
     public static int getSpanCount(int itemCount, int maxSpan) {
         int itemSize = itemCount == 0 ? 1 : itemCount;
 

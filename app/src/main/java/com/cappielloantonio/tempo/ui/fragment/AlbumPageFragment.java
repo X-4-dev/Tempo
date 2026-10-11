@@ -35,6 +35,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -73,7 +74,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         Bundle args = getArguments();
         if (args == null || args.getParcelable(Constants.ALBUM_OBJECT) == null) {
             // Arguments can be missing when the fragment is restored after process death
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 

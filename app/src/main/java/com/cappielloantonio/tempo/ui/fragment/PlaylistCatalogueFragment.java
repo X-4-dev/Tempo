@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistCatalogueViewModel;
 
 @UnstableApi
@@ -56,7 +57,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
 
         Bundle args = getArguments();
         if (args == null) {
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 

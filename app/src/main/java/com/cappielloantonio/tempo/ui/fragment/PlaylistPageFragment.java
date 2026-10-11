@@ -39,6 +39,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -103,7 +104,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         Bundle args = getArguments();
         Playlist playlistArg = args != null ? args.getParcelable(Constants.PLAYLIST_OBJECT) : null;
         if (playlistArg == null) {
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 

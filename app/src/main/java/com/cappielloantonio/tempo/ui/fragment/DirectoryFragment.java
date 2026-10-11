@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.ui.dialog.DownloadDirectoryDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.DirectoryViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -78,7 +79,7 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
 
         Bundle args = getArguments();
         if (args == null) {
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 

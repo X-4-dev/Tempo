@@ -37,6 +37,7 @@ import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -67,7 +68,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         Bundle args = getArguments();
         if (args == null || args.getParcelable(Constants.ARTIST_OBJECT) == null) {
             // Arguments can be missing when the fragment is restored after process death
-            if (activity != null && activity.navController != null) activity.navController.navigateUp();
+            UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
 
