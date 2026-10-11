@@ -56,7 +56,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         playlistCatalogueViewModel = new ViewModelProvider(requireActivity()).get(PlaylistCatalogueViewModel.class);
 
         Bundle args = getArguments();
-        if (args == null) {
+        if (args == null || UIUtil.hasLostArguments(args)) {
             UIUtil.navigateUpWhenReady(this, view);
             return view;
         }

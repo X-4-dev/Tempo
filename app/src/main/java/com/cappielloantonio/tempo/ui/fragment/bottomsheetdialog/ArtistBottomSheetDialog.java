@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -44,7 +45,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         View view = inflater.inflate(R.layout.bottom_sheet_artist_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (artist = args.getParcelable(Constants.ARTIST_OBJECT)) == null) {
+        if (args == null || (artist = args.getParcelable(Constants.ARTIST_OBJECT)) == null || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

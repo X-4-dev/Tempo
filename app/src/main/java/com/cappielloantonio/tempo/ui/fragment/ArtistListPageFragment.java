@@ -60,7 +60,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         artistListPageViewModel = new ViewModelProvider(requireActivity()).get(ArtistListPageViewModel.class);
 
         Bundle args = getArguments();
-        if (args == null) {
+        if (args == null || UIUtil.hasLostArguments(args)) {
             UIUtil.navigateUpWhenReady(this, view);
             return view;
         }

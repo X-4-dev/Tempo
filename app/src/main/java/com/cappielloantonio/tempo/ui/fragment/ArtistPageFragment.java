@@ -66,7 +66,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         artistPageViewModel = new ViewModelProvider(requireActivity()).get(ArtistPageViewModel.class);
 
         Bundle args = getArguments();
-        if (args == null || args.getParcelable(Constants.ARTIST_OBJECT) == null) {
+        if (args == null || args.getParcelable(Constants.ARTIST_OBJECT) == null || UIUtil.hasLostArguments(args)) {
             // Arguments can be missing when the fragment is restored after process death
             UIUtil.navigateUpWhenReady(this, view);
             return view;

@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.util;
 
 import android.content.Context;
 import android.content.res.TypedArray;
+import android.os.Bundle;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 
@@ -14,6 +15,17 @@ import androidx.recyclerview.widget.DividerItemDecoration;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.Artist;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Directory;
+import com.cappielloantonio.tempo.subsonic.models.Genre;
+import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
+import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
+import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 
 import org.xmlpull.v1.XmlPullParser;
 import org.xmlpull.v1.XmlPullParserException;
@@ -35,6 +47,43 @@ public class UIUtil {
      * fragment's view is created before MainActivity has set up its NavController, so navigating
      * synchronously from onCreateView does nothing and leaves a blank page.
      */
+    /**
+     * True if a navigation argument came back empty after the process was killed and the screen
+     * restored. Most of Tempo's Subsonic models are @Parcelize classes whose properties live in the
+     * class body, and Parcelize only writes primary-constructor properties, so such an object
+     * survives normal navigation (the Bundle stays in memory) but is restored with every field null.
+     * Checks each value in the bundle (and in lists) by the field its screen cannot work without.
+     */
+    @SuppressWarnings("deprecation")
+    public static boolean hasLostArguments(Bundle args) {
+        for (String key : args.keySet()) {
+            Object value = args.get(key);
+            if (value instanceof List) {
+                for (Object item : (List<?>) value) {
+                    if (isRestoredEmpty(item)) return true;
+                }
+            } else if (isRestoredEmpty(value)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static boolean isRestoredEmpty(Object value) {
+        if (value instanceof AlbumID3) return ((AlbumID3) value).getId() == null;
+        if (value instanceof ArtistID3) return ((ArtistID3) value).getId() == null;
+        if (value instanceof Artist) return ((Artist) value).getId() == null;
+        if (value instanceof Playlist) return ((Playlist) value).getName() == null; // id survives, name does not
+        if (value instanceof PodcastChannel) return ((PodcastChannel) value).getId() == null;
+        if (value instanceof PodcastEpisode) return ((PodcastEpisode) value).getId() == null;
+        if (value instanceof Share) return ((Share) value).getId() == null;
+        if (value instanceof Genre) return ((Genre) value).getGenre() == null;
+        if (value instanceof MusicFolder) return ((MusicFolder) value).getId() == null;
+        if (value instanceof Directory) return ((Directory) value).getId() == null;
+        if (value instanceof InternetRadioStation) return ((InternetRadioStation) value).getId() == null;
+        return false;
+    }
+
     public static void navigateUpWhenReady(Fragment fragment, View view) {
         view.post(() -> {
             if (fragment.isAdded()) NavHostFragment.findNavController(fragment).navigateUp();

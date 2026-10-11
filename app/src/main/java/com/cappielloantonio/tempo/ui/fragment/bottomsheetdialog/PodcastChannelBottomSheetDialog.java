@@ -20,6 +20,7 @@ import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PodcastChannelBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -37,7 +38,7 @@ public class PodcastChannelBottomSheetDialog extends BottomSheetDialogFragment i
         View view = inflater.inflate(R.layout.bottom_sheet_podcast_channel_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (podcastChannel = args.getParcelable(Constants.PODCAST_CHANNEL_OBJECT)) == null) {
+        if (args == null || (podcastChannel = args.getParcelable(Constants.PODCAST_CHANNEL_OBJECT)) == null || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

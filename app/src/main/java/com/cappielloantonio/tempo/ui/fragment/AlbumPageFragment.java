@@ -72,7 +72,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         albumPageViewModel = new ViewModelProvider(requireActivity()).get(AlbumPageViewModel.class);
 
         Bundle args = getArguments();
-        if (args == null || args.getParcelable(Constants.ALBUM_OBJECT) == null) {
+        if (args == null || args.getParcelable(Constants.ALBUM_OBJECT) == null || UIUtil.hasLostArguments(args)) {
             // Arguments can be missing when the fragment is restored after process death
             UIUtil.navigateUpWhenReady(this, view);
             return view;

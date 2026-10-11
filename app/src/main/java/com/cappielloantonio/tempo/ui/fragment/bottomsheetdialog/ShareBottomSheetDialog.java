@@ -40,7 +40,7 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment implements
         View view = inflater.inflate(R.layout.bottom_sheet_share_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (share = args.getParcelable(Constants.SHARE_OBJECT)) == null) {
+        if (args == null || (share = args.getParcelable(Constants.SHARE_OBJECT)) == null || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

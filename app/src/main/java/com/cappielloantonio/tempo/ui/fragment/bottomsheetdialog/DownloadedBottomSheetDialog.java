@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -47,7 +48,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         View view = inflater.inflate(R.layout.bottom_sheet_downloaded_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (songs = args.getParcelableArrayList(Constants.DOWNLOAD_GROUP)) == null) {
+        if (args == null || (songs = args.getParcelableArrayList(Constants.DOWNLOAD_GROUP)) == null || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

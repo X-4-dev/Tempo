@@ -103,7 +103,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         Bundle args = getArguments();
         Playlist playlistArg = args != null ? args.getParcelable(Constants.PLAYLIST_OBJECT) : null;
-        if (playlistArg == null) {
+        if (playlistArg == null || UIUtil.hasLostArguments(args)) {
             UIUtil.navigateUpWhenReady(this, view);
             return view;
         }

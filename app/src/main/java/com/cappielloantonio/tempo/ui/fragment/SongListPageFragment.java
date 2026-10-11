@@ -72,7 +72,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         songListPageViewModel = new ViewModelProvider(requireActivity()).get(SongListPageViewModel.class);
 
         Bundle args = getArguments();
-        if (args == null) {
+        if (args == null || UIUtil.hasLostArguments(args)) {
             UIUtil.navigateUpWhenReady(this, view);
             return view;
         }

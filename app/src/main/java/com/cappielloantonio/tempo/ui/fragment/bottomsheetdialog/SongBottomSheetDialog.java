@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
 import com.cappielloantonio.tempo.viewmodel.SongBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -53,7 +54,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         View view = inflater.inflate(R.layout.bottom_sheet_song_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (song = args.getParcelable(Constants.TRACK_OBJECT)) == null) {
+        if (args == null || (song = args.getParcelable(Constants.TRACK_OBJECT)) == null || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

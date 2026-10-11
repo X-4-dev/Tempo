@@ -54,7 +54,7 @@ public class PodcastChannelPageFragment extends Fragment implements ClickCallbac
 
         Bundle args = getArguments();
         PodcastChannel channelArg = args != null ? args.getParcelable(Constants.PODCAST_CHANNEL_OBJECT) : null;
-        if (channelArg == null) {
+        if (channelArg == null || UIUtil.hasLostArguments(args)) {
             UIUtil.navigateUpWhenReady(this, view);
             return view;
         }
