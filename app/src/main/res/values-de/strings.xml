@@ -415,4 +415,7 @@
     <string name="settings_system_language">Systemsprache</string>
     <string name="share_no_expiration">Nie</string>
     <string name="playlist_chooser_dialog_toast_add_failure">Titel konnten nicht zu Wiedergabeliste hinzugefügt werden</string>
+    <string name="playlist_page_empty">Keine Titel in dieser Playlist</string>
+    <string name="podcast_release_no_date">Kein Datum</string>
+    <string name="podcast_release_unknown_duration">Unbekannte Dauer</string>
 </resources>

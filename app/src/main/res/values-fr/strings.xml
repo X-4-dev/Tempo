@@ -371,4 +371,7 @@
     <string name="playlist_chooser_dialog_toast_add_failure">Échec d\'ajout du titre à la playlist</string>
     <string name="playlist_editor_dialog_action_delete_failure">Échec de suppression de la playlist</string>
     <string name="playlist_editor_dialog_action_save_failure">Échec de sauvegarde de la playlist</string>
+    <string name="playlist_page_empty">Aucun morceau dans cette playlist</string>
+    <string name="podcast_release_no_date">Pas de date</string>
+    <string name="podcast_release_unknown_duration">Durée inconnue</string>
 </resources>

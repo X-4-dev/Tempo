@@ -369,4 +369,10 @@
     <string name="home_section_radio">라디오</string>
     <string name="settings_system_language">시스템 언어</string>
     <string name="playlist_chooser_dialog_toast_add_failure">재생 목록에 음악을 추가하지 못했습니다.</string>
+    <string name="player_queue_save_queue_success">재생 대기열 저장됨</string>
+    <string name="playlist_page_empty">이 플레이리스트에 곡이 없습니다</string>
+    <string name="podcast_release_no_date">날짜 없음</string>
+    <string name="podcast_release_unknown_duration">재생 시간 알 수 없음</string>
+    <string name="settings_scan_result">스캔 중: 트랙 %1$d개 집계 중</string>
+    <string name="share_no_expiration">만료 없음</string>
 </resources>

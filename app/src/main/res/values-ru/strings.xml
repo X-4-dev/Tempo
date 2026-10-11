@@ -407,4 +407,6 @@
     <string name="playlist_chooser_dialog_toast_add_failure">Ошибка добавления</string>
     <string name="playlist_editor_dialog_action_delete_failure">Ошибка удаления</string>
     <string name="playlist_editor_dialog_action_save_failure">Ошибка сохранения</string>
+    <string name="podcast_release_no_date">Без даты</string>
+    <string name="podcast_release_unknown_duration">Длительность неизвестна</string>
 </resources>
