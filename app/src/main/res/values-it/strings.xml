@@ -410,4 +410,11 @@
 	<string name="undraw_page">unDraw</string>
 	<string name="undraw_thanks">Un ringraziamento speciale va a unDraw, senza le cui illustrazioni non avremmo potuto rendere questa applicazione più bella.</string>
 	<string name="undraw_url">https://undraw.co/</string>
+    <string name="filter_artist">Filtra artisti</string>
+    <string name="home_section_music">Musica</string>
+    <string name="home_section_podcast">Podcast</string>
+    <string name="home_section_radio">Radio</string>
+    <string name="settings_scan_result">Scansione: conteggio di %1$d brani</string>
+    <string name="settings_system_language">Lingua di sistema</string>
+    <string name="share_no_expiration">Mai</string>
 </resources>

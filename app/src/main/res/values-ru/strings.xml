@@ -395,4 +395,12 @@
     <string name="undraw_page">Развернуть</string>
     <string name="undraw_thanks">Особая благодарность — команде unDraw, без иллюстраций которой мы не смогли бы сделать это приложение красивее.</string>
     <string name="undraw_url">https://undraw.co/</string>
+    <string name="filter_artist">Фильтр исполнителей</string>
+    <string name="home_section_music">Музыка</string>
+    <string name="home_section_podcast">Подкасты</string>
+    <string name="home_section_radio">Радио</string>
+    <string name="player_queue_save_queue_success">Очередь сохранена</string>
+    <string name="settings_scan_result">Сканирование: %1$d треков</string>
+    <string name="settings_system_language">Системный язык</string>
+    <string name="share_no_expiration">Бессрочно</string>
 </resources>

@@ -360,4 +360,12 @@
     <string name="undraw_page">unDraw</string>
     <string name="undraw_thanks">Un grand merci à unDraw, nous n\'aurions pas pu rendre cette application aussi belle sans leurs illustrations.</string>
     <string name="undraw_url">https://undraw.co/</string>
+    <string name="filter_artist">Filtrer par artiste</string>
+    <string name="home_section_music">Musique</string>
+    <string name="home_section_podcast">Podcast</string>
+    <string name="home_section_radio">Radio</string>
+    <string name="player_queue_save_queue_success">File d\'attente sauvegardée</string>
+    <string name="settings_scan_result">Analyse : comptage de %1$d pistes</string>
+    <string name="settings_system_language">Langue du système</string>
+    <string name="share_no_expiration">Jamais</string>
 </resources>

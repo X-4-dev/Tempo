@@ -396,4 +396,12 @@
     <string name="playlist_editor_dialog_action_delete_toast">长按删除</string>
     <string name="server_signup_dialog_action_delete_toast">长按删除</string>
     <string name="server_signup_dialog_hint_local_address">本地 URL</string>
+    <string name="filter_artist">筛选艺术家</string>
+    <string name="home_section_music">音乐</string>
+    <string name="home_section_podcast">播客</string>
+    <string name="home_section_radio">电台</string>
+    <string name="player_queue_save_queue_success">保存队列</string>
+    <string name="settings_scan_result">正在扫描：已发现 %1$d 首歌曲</string>
+    <string name="settings_system_language">系统语言</string>
+    <string name="share_no_expiration">永不过期</string>
 </resources>
