@@ -35,6 +35,22 @@ public class DownloadRepository {
         return download;
     }
 
+    /** Every row, whatever its state. Blocks until the query has run. */
+    public List<Download> getAllDownloads() {
+        List<Download> downloads = new ArrayList<>();
+
+        Thread thread = new Thread(() -> downloads.addAll(downloadDao.getEvery()));
+        thread.start();
+
+        try {
+            thread.join();
+        } catch (InterruptedException e) {
+            e.printStackTrace();
+        }
+
+        return downloads;
+    }
+
     private static class GetDownloadThreadSafe implements Runnable {
         private final DownloadDao downloadDao;
         private final String id;

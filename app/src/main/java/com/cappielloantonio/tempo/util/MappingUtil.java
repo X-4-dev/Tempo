@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.util;
 
 import android.net.Uri;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.OptIn;
@@ -19,7 +20,9 @@ import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @OptIn(markerClass = UnstableApi.class)
 public class MappingUtil {
@@ -253,8 +256,31 @@ public class MappingUtil {
                 : MusicUtil.getStreamUri(podcastEpisode.getStreamId());
     }
 
+    // One second memo of the download table's uris, so mapping a queue of downloaded songs runs
+    // one query instead of a Thread spawn, join and query per song. A download that finishes
+    // inside the window is looked up the old way.
+    private static final long DOWNLOAD_CACHE_TTL_MS = 1000;
+    private static volatile Map<String, String> cachedDownloadUris;
+    private static volatile long cachedDownloadsAt = -1;
+
+    private static Map<String, String> getDownloadUris() {
+        Map<String, String> cache = cachedDownloadUris;
+        long now = SystemClock.elapsedRealtime();
+        if (cache != null && cachedDownloadsAt >= 0 && now - cachedDownloadsAt < DOWNLOAD_CACHE_TTL_MS)
+            return cache;
+
+        Map<String, String> map = new HashMap<>();
+        for (Download download : new DownloadRepository().getAllDownloads()) {
+            if (download.getId() != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty())
+                map.put(download.getId(), download.getDownloadUri());
+        }
+        cachedDownloadUris = map;
+        cachedDownloadsAt = now;
+        return map;
+    }
+
     private static Uri getDownloadUri(String id) {
-        Download download = new DownloadRepository().getDownload(id);
-        return download != null && !download.getDownloadUri().isEmpty() ? Uri.parse(download.getDownloadUri()) : MusicUtil.getDownloadUri(id);
+        String localUri = getDownloadUris().get(id);
+        return localUri != null ? Uri.parse(localUri) : MusicUtil.getDownloadUri(id);
     }
 }

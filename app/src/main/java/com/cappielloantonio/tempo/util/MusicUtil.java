@@ -5,6 +5,7 @@ import android.net.ConnectivityManager;
 import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
+import android.os.SystemClock;
 import android.text.Html;
 import android.util.Log;
 
@@ -244,36 +245,47 @@ public class MusicUtil {
         return "enc:" + plainPassword.chars().mapToObj(Integer::toHexString).collect(Collectors.joining());
     }
 
-    public static String getBitratePreference() {
+    // One second memo of the active network transport. Every stream URL asks for the bitrate
+    // and the format, which made four getActiveNetwork binder calls per song when mapping a queue.
+    private static final int TRANSPORT_NONE = -1;
+    private static final int TRANSPORT_OTHER = -2;
+    private static final long NETWORK_CACHE_TTL_MS = 1000;
+    private static volatile int cachedTransport = TRANSPORT_NONE;
+    private static volatile long cachedTransportAt = -1;
+
+    private static int getActiveTransport() {
+        long now = SystemClock.elapsedRealtime();
+        if (cachedTransportAt >= 0 && now - cachedTransportAt < NETWORK_CACHE_TTL_MS) return cachedTransport;
+
         Network network = getConnectivityManager().getActiveNetwork();
-        NetworkCapabilities networkCapabilities = getConnectivityManager().getNetworkCapabilities(network);
-        String audioTranscodeFormat = getTranscodingFormatPreference();
+        NetworkCapabilities caps = network == null ? null : getConnectivityManager().getNetworkCapabilities(network);
 
-        if (audioTranscodeFormat.equals("raw") || network == null || networkCapabilities == null)
+        int transport;
+        if (network == null || caps == null) transport = TRANSPORT_NONE;
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = NetworkCapabilities.TRANSPORT_WIFI;
+        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = NetworkCapabilities.TRANSPORT_CELLULAR;
+        else transport = TRANSPORT_OTHER;
+
+        cachedTransport = transport;
+        cachedTransportAt = now;
+        return transport;
+    }
+
+    public static String getBitratePreference() {
+        int transport = getActiveTransport();
+        if (getTranscodingFormatPreference().equals("raw") || transport == TRANSPORT_NONE)
             return "0";
-
-        if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            return Preferences.getMaxBitrateWifi();
-        } else if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+        if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getMaxBitrateMobile();
-        } else {
-            return Preferences.getMaxBitrateWifi();
-        }
+        return Preferences.getMaxBitrateWifi();
     }
 
     public static String getTranscodingFormatPreference() {
-        Network network = getConnectivityManager().getActiveNetwork();
-        NetworkCapabilities networkCapabilities = getConnectivityManager().getNetworkCapabilities(network);
-
-        if (network == null || networkCapabilities == null) return "raw";
-
-        if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) {
-            return Preferences.getAudioTranscodeFormatWifi();
-        } else if (networkCapabilities.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) {
+        int transport = getActiveTransport();
+        if (transport == TRANSPORT_NONE) return "raw";
+        if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getAudioTranscodeFormatMobile();
-        } else {
-            return Preferences.getAudioTranscodeFormatWifi();
-        }
+        return Preferences.getAudioTranscodeFormatWifi();
     }
 
     public static String getBitratePreferenceForDownload() {

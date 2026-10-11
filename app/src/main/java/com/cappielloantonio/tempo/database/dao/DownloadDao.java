@@ -18,6 +18,9 @@ public interface DownloadDao {
     @Query("SELECT * FROM download WHERE id = :id")
     Download getOne(String id);
 
+    @Query("SELECT * FROM download")
+    List<Download> getEvery();
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Download download);
 
