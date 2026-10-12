@@ -434,14 +434,17 @@ public class ArtistRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getTopSongs() != null && response.body().getSubsonicResponse().getTopSongs().getSongs() != null) {
-                            topSongs.setValue(response.body().getSubsonicResponse().getTopSongs().getSongs());
+                        List<Child> fetched = null;
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getTopSongs() != null) {
+                            fetched = response.body().getSubsonicResponse().getTopSongs().getSongs();
                         }
+                        // A new list even when empty, so callers can tell the answer from the placeholder
+                        topSongs.setValue(fetched != null ? fetched : new ArrayList<>());
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
+                        topSongs.setValue(new ArrayList<>());
                     }
                 });
 

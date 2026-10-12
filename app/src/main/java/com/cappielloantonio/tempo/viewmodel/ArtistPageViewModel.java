@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class ArtistPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
@@ -30,6 +31,11 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final StarredSyncRepository starredSyncRepository;
 
     private ArtistID3 artist;
+
+    // One artist's top songs, kept so returning to the page draws them without asking again.
+    private String topSongsArtistId;
+    private LiveData<List<Child>> topSongs;
+    private List<Child> topSongsPlaceholder;
 
     public ArtistPageViewModel(@NonNull Application application) {
         super(application);
@@ -48,8 +54,21 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return artistRepository.getArtistFullInfo(id);
     }
 
+    /**
+     * The current artist's top songs. Asks the server once per artist; an empty answer, which is
+     * also what a failed request gives, is asked for again next time instead of being kept.
+     */
     public LiveData<List<Child>> getArtistTopSongList() {
-        return artistRepository.getTopSongs(artist.getName(), 20);
+        List<Child> current = topSongs != null ? topSongs.getValue() : null;
+        boolean answeredEmpty = current != null && current != topSongsPlaceholder && current.isEmpty();
+
+        if (topSongs == null || answeredEmpty || !Objects.equals(topSongsArtistId, artist.getId())) {
+            topSongsArtistId = artist.getId();
+            topSongs = artistRepository.getTopSongs(artist.getName(), 20);
+            topSongsPlaceholder = topSongs.getValue();
+        }
+
+        return topSongs;
     }
 
     public LiveData<List<Child>> getArtistShuffleList() {
