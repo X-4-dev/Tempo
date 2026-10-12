@@ -23,6 +23,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private String albumId;
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
+    private LiveData<List<Child>> albumTracks;
 
     public AlbumPageViewModel(@NonNull Application application) {
         super(application);
@@ -31,8 +32,13 @@ public class AlbumPageViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
     }
 
+    /**
+     * The album's songs, fetched once per page: every call used to start a new request, so the
+     * page fetched them twice and the menu's getValue() always found nothing (B11).
+     */
     public LiveData<List<Child>> getAlbumSongLiveList() {
-        return albumRepository.getAlbumTracks(albumId);
+        if (albumTracks == null) albumTracks = albumRepository.getAlbumTracks(albumId);
+        return albumTracks;
     }
 
     public MutableLiveData<AlbumID3> getAlbum() {
@@ -41,6 +47,8 @@ public class AlbumPageViewModel extends AndroidViewModel {
 
     public void setAlbum(LifecycleOwner owner, AlbumID3 album) {
         this.albumId = album.getId();
+        // A page (re)opening fetches its songs afresh
+        this.albumTracks = null;
         this.album.postValue(album);
         this.artistId = album.getArtistId();
 
