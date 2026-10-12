@@ -18,6 +18,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
 
     private Playlist playlist;
+    private LiveData<List<Child>> songLiveList;
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
@@ -26,16 +27,23 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         playlistRepository = new PlaylistRepository();
     }
 
+    /**
+     * The songs fetched by the last {@link #setPlaylist}. Every observer on the page shares this
+     * one fetch: a separate request per observer downloaded a large playlist several times over,
+     * and when one of them failed the Play buttons stayed disabled beside a filled song list.
+     */
     public LiveData<List<Child>> getPlaylistSongLiveList() {
-        return playlistRepository.getPlaylistSongs(playlist.getId());
+        return songLiveList;
     }
 
     public Playlist getPlaylist() {
         return playlist;
     }
 
+    /** Sets the playlist and starts fetching its songs, once each time the page is created. */
     public void setPlaylist(Playlist playlist) {
         this.playlist = playlist;
+        songLiveList = playlistRepository.getPlaylistSongs(playlist.getId());
     }
 
     public LiveData<Boolean> isPinned(LifecycleOwner owner) {

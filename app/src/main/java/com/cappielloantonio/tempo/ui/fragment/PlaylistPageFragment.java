@@ -235,8 +235,10 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         // heap climbed with every playlist opened until OOM. getViewLifecycleOwner()
         // removes the observer at onDestroyView so the view tree can be collected.
         // See issue #696.
-        playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null && songs != null && !songs.isEmpty()) {
+        playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), loaded -> {
+            if (bind != null && loaded != null && !loaded.isEmpty()) {
+                // Shuffle a copy: the list is shared with the song list and the Play button
+                List<Child> songs = new ArrayList<>(loaded);
                 Collections.shuffle(songs);
 
                 // Pic top-left
