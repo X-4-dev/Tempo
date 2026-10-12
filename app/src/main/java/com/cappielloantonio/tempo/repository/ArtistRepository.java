@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 
@@ -113,7 +114,14 @@ public class ArtistRepository {
                                     ? response.body().getSubsonicResponse().getAlbumList2().getAlbums()
                                     : null;
 
-                            getArtistInfoByIds(sampleArtistIds(albums, size), listLiveArtists);
+                            List<String> artistIds = sampleArtistIds(albums, size);
+                            if (artistIds.isEmpty() && albums != null && !albums.isEmpty()) {
+                                // The server leaves artistId out of album lists, so pick from the
+                                // full artist index as before.
+                                sampleFromArtistIndex(size, listLiveArtists);
+                            } else {
+                                getArtistInfoByIds(artistIds, listLiveArtists);
+                            }
                         }
                     }
 
@@ -123,6 +131,33 @@ public class ArtistRepository {
                 });
 
         return listLiveArtists;
+    }
+
+    private void sampleFromArtistIndex(int size, MutableLiveData<List<ArtistID3>> listLiveArtists) {
+        App.getSubsonicClientInstance(false)
+                .getBrowsingClient()
+                .getArtists()
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (!response.isSuccessful() || response.body() == null) return;
+
+                        List<String> artistIds = new ArrayList<>();
+                        if (response.body().getSubsonicResponse().getArtists() != null && response.body().getSubsonicResponse().getArtists().getIndices() != null) {
+                            for (IndexID3 index : response.body().getSubsonicResponse().getArtists().getIndices()) {
+                                if (index.getArtists() == null) continue;
+                                for (ArtistID3 artist : index.getArtists()) artistIds.add(artist.getId());
+                            }
+                        }
+
+                        Collections.shuffle(artistIds);
+                        getArtistInfoByIds(artistIds.subList(0, Math.min(size, artistIds.size())), listLiveArtists);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                    }
+                });
     }
 
     static List<String> sampleArtistIds(List<AlbumID3> albums, int size) {
