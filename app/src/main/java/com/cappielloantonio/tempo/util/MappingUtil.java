@@ -281,6 +281,12 @@ public class MappingUtil {
 
     private static Uri getDownloadUri(String id) {
         String localUri = getDownloadUris().get(id);
+        if (localUri == null) {
+            // Not in the memo: finished inside its window. Read its own row, as before the memo.
+            Download download = new DownloadRepository().getDownload(id);
+            if (download != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty())
+                localUri = download.getDownloadUri();
+        }
         return localUri != null ? Uri.parse(localUri) : MusicUtil.getDownloadUri(id);
     }
 }
