@@ -526,4 +526,5 @@
     <string name="folder_play_collecting">Сбор треков из папки…</string>
     <string name="folder_play_playing">Играет %d треков</string>
     <string name="folder_play_no_songs">В папке нет треков</string>
+    <string name="home_title_new_releases_see_all_button">Увидеть все</string>
 </resources>

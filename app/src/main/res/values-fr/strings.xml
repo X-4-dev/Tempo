@@ -520,4 +520,5 @@
     <string name="folder_play_collecting">Collecte des titres du répertoire…</string>
     <string name="folder_play_playing">Lecture de %d titres</string>
     <string name="folder_play_no_songs">Aucun titre trouvé dans le répertoire</string>
+    <string name="home_title_new_releases_see_all_button">Voir tout</string>
 </resources>

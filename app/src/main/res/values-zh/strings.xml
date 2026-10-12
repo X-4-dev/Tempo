@@ -511,4 +511,5 @@
     <string name="folder_play_collecting">正在读取文件夹中的歌曲...</string>
     <string name="folder_play_playing">正在播放 %d 首歌曲</string>
     <string name="folder_play_no_songs">文件夹内未发现歌曲</string>
+    <string name="home_title_new_releases_see_all_button">查看全部</string>
 </resources>

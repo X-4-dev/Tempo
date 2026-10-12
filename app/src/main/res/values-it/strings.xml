@@ -523,4 +523,5 @@
     <string name="folder_play_collecting">Raccolta dei brani dalla cartella…</string>
     <string name="folder_play_playing">Riproduzione di %d brani</string>
     <string name="folder_play_no_songs">Nessun brano trovato nella cartella</string>
+    <string name="home_title_new_releases_see_all_button">Vedi tutto</string>
 </resources>

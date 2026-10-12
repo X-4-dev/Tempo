@@ -210,6 +210,13 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             activity.navController.navigate(R.id.action_homeFragment_to_artistListPageFragment, bundle);
         });
 
+        // B16: every album released this year, newest first
+        bind.newReleasesTextViewClickable.setOnClickListener(v -> {
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.ALBUM_NEW_RELEASES, Constants.ALBUM_NEW_RELEASES);
+            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
+        });
+
         bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.ALBUM_RECENTLY_ADDED, Constants.ALBUM_RECENTLY_ADDED);

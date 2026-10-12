@@ -137,6 +137,7 @@
     <string name="home_title_most_played">Most played</string>
     <string name="home_title_most_played_see_all_button">See all</string>
     <string name="home_title_new_releases">New releases</string>
+    <string name="home_title_new_releases_see_all_button">See all</string>
     <string name="home_title_newest_podcasts">Newest podcasts</string>
     <string name="home_title_pinned_playlists">Playlists</string>
     <string name="home_title_podcast_channels">Channels</string>
