@@ -2,11 +2,13 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -66,6 +68,23 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         super.onResume();
         setMediaBrowserListenableFuture();
         updateNowPlayingItem();
+        scrollToPlayingSong();
+    }
+
+    // Opening the queue shows the song playing now (Tempus #247), once the controller is connected:
+    // waiting on the main thread for it soft-locked the screen (Tempus 3721484d)
+    private void scrollToPlayingSong() {
+        ListenableFuture<MediaBrowser> future = mediaBrowserListenableFuture;
+        if (future == null) return;
+        future.addListener(() -> {
+            if (bind == null || future.isCancelled()) return;
+            try {
+                int index = future.get().getCurrentMediaItemIndex();
+                if (index >= 0) bind.playerQueueRecyclerView.scrollToPosition(index);
+            } catch (Exception e) {
+                Log.e(TAG, "scrollToPlayingSong: no controller", e);
+            }
+        }, ContextCompat.getMainExecutor(requireContext()));
     }
 
     @Override
