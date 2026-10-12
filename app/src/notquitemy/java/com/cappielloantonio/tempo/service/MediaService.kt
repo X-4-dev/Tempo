@@ -7,7 +7,6 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.session.*
 import androidx.media3.session.MediaSession.ControllerInfo
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.util.Preferences
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -18,7 +17,8 @@ import com.google.common.util.concurrent.ListenableFuture
 class MediaService : BasePlaybackService() {
     private val librarySessionCallback = CustomMediaLibrarySessionCallback()
 
-    private lateinit var customCommands: List<CommandButton>
+    private lateinit var shuffleCommands: List<CommandButton>
+    private lateinit var repeatCommands: List<CommandButton>
 
     private var customLayout = ImmutableList.of<CommandButton>()
 
@@ -27,6 +27,12 @@ class MediaService : BasePlaybackService() {
             "android.media3.session.demo.SHUFFLE_ON"
         private const val CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF =
             "android.media3.session.demo.SHUFFLE_OFF"
+        private const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_OFF =
+            "android.media3.session.demo.REPEAT_OFF"
+        private const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE =
+            "android.media3.session.demo.REPEAT_ONE"
+        private const val CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL =
+            "android.media3.session.demo.REPEAT_ALL"
     }
 
     override fun createSessionCallback(): MediaLibrarySession.Callback = librarySessionCallback
@@ -36,9 +42,25 @@ class MediaService : BasePlaybackService() {
     }
 
     override fun onSessionCreated() {
-        if (!customLayout.isEmpty()) {
-            mediaLibrarySession.setCustomLayout(customLayout)
+        customLayout = buildCustomLayout(player)
+        mediaLibrarySession.setCustomLayout(customLayout)
+    }
+
+    // The notification's shuffle/repeat buttons follow a change made in the app
+    override fun onPlayerModesChanged() {
+        customLayout = buildCustomLayout(player)
+        mediaLibrarySession.setCustomLayout(customLayout)
+    }
+
+    /** The notification's shuffle and repeat buttons, showing the player's current modes. */
+    private fun buildCustomLayout(player: Player): ImmutableList<CommandButton> {
+        val shuffle = shuffleCommands[if (player.shuffleModeEnabled) 1 else 0]
+        val repeat = when (player.repeatMode) {
+            Player.REPEAT_MODE_ONE -> repeatCommands[1]
+            Player.REPEAT_MODE_ALL -> repeatCommands[2]
+            else -> repeatCommands[0]
         }
+        return ImmutableList.of(shuffle, repeat)
     }
 
     private inner class CustomMediaLibrarySessionCallback : MediaLibrarySession.Callback {
@@ -50,15 +72,16 @@ class MediaService : BasePlaybackService() {
             val connectionResult = super.onConnect(session, controller)
             val availableSessionCommands = connectionResult.availableSessionCommands.buildUpon()
 
-            customCommands.forEach { commandButton ->
-                // TODO: Aggiungere i comandi personalizzati
-                // commandButton.sessionCommand?.let { availableSessionCommands.add(it) }
+            // Without these the notification's buttons send commands the session refuses
+            (shuffleCommands + repeatCommands).forEach { commandButton ->
+                commandButton.sessionCommand?.let { availableSessionCommands.add(it) }
             }
 
-            return MediaSession.ConnectionResult.accept(
-                availableSessionCommands.build(),
-                connectionResult.availablePlayerCommands
-            )
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+                .setAvailableSessionCommands(availableSessionCommands.build())
+                .setAvailablePlayerCommands(connectionResult.availablePlayerCommands)
+                .setCustomLayout(buildCustomLayout(session.player))
+                .build()
         }
 
         override fun onPostConnect(session: MediaSession, controller: ControllerInfo) {
@@ -73,14 +96,20 @@ class MediaService : BasePlaybackService() {
             customCommand: SessionCommand,
             args: Bundle
         ): ListenableFuture<SessionResult> {
-            if (CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON == customCommand.customAction) {
-                player.shuffleModeEnabled = true
-                customLayout = ImmutableList.of(customCommands[1])
-                session.setCustomLayout(customLayout)
-            } else if (CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF == customCommand.customAction) {
-                player.shuffleModeEnabled = false
-                customLayout = ImmutableList.of(customCommands[0])
-                session.setCustomLayout(customLayout)
+            // The layout follows through onPlayerModesChanged
+            when (customCommand.customAction) {
+                CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON -> player.shuffleModeEnabled = true
+                CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF -> player.shuffleModeEnabled = false
+                CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_OFF,
+                CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE,
+                CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL -> {
+                    player.repeatMode = when (player.repeatMode) {
+                        Player.REPEAT_MODE_OFF -> Player.REPEAT_MODE_ONE
+                        Player.REPEAT_MODE_ONE -> Player.REPEAT_MODE_ALL
+                        else -> Player.REPEAT_MODE_OFF
+                    }
+                }
+                else -> return Futures.immediateFuture(SessionResult(SessionError.ERROR_NOT_SUPPORTED))
             }
 
             return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -112,7 +141,7 @@ class MediaService : BasePlaybackService() {
     }
 
     private fun initializeCustomCommands() {
-        customCommands =
+        shuffleCommands =
             listOf(
                 getShuffleCommandButton(
                     SessionCommand(CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON, Bundle.EMPTY)
@@ -122,8 +151,18 @@ class MediaService : BasePlaybackService() {
                 )
             )
 
-        // The button shows the restored shuffle mode (BasePlaybackService restores it)
-        customLayout = ImmutableList.of(customCommands[if (Preferences.isShuffleModeEnabled()) 1 else 0])
+        repeatCommands =
+            listOf(
+                getRepeatCommandButton(
+                    SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_OFF, Bundle.EMPTY)
+                ),
+                getRepeatCommandButton(
+                    SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE, Bundle.EMPTY)
+                ),
+                getRepeatCommandButton(
+                    SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL, Bundle.EMPTY)
+                )
+            )
     }
 
     @SuppressLint("PrivateResource")
@@ -138,6 +177,25 @@ class MediaService : BasePlaybackService() {
             )
             .setSessionCommand(sessionCommand)
             .setIconResId(if (isOn) R.drawable.exo_icon_shuffle_off else R.drawable.exo_icon_shuffle_on)
+            .build()
+    }
+
+    @SuppressLint("PrivateResource")
+    private fun getRepeatCommandButton(sessionCommand: SessionCommand): CommandButton {
+        val icon = when (sessionCommand.customAction) {
+            CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE -> R.drawable.exo_icon_repeat_one
+            CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL -> R.drawable.exo_icon_repeat_all
+            else -> R.drawable.exo_icon_repeat_off
+        }
+        val description = when (sessionCommand.customAction) {
+            CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE -> R.string.exo_controls_repeat_one_description
+            CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL -> R.string.exo_controls_repeat_all_description
+            else -> R.string.exo_controls_repeat_off_description
+        }
+        return CommandButton.Builder()
+            .setDisplayName(getString(description))
+            .setSessionCommand(sessionCommand)
+            .setIconResId(icon)
             .build()
     }
 

@@ -16,9 +16,16 @@ import com.google.android.gms.common.GoogleApiAvailability
 class MediaService : BasePlaybackService(), SessionAvailabilityListener {
     private lateinit var automotiveRepository: AutomotiveRepository
     private lateinit var castPlayer: CastPlayer
+    private lateinit var sessionCallback: MediaLibrarySessionCallback
 
     override fun createSessionCallback(): MediaLibrarySession.Callback {
-        return MediaLibrarySessionCallback(this, automotiveRepository)
+        sessionCallback = MediaLibrarySessionCallback(this, automotiveRepository)
+        return sessionCallback
+    }
+
+    // The notification's shuffle/repeat buttons follow a change made in the app or Android Auto
+    override fun onPlayerModesChanged() {
+        mediaLibrarySession.setCustomLayout(sessionCallback.buildCustomLayout(mediaLibrarySession.player))
     }
 
     override fun onPlayerCreated() {

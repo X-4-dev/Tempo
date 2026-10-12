@@ -47,6 +47,9 @@ abstract class BasePlaybackService : MediaLibraryService() {
     /** Before the ExoPlayer and the session are released (the flavor's own players and data). */
     protected open fun onReleasePlayers() {}
 
+    /** Shuffle or repeat changed, from anywhere (app, notification, Android Auto): e.g. refresh the notification buttons. */
+    protected open fun onPlayerModesChanged() {}
+
     override fun onCreate() {
         super.onCreate()
 
@@ -140,10 +143,12 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                 Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+                onPlayerModesChanged()
             }
 
             override fun onRepeatModeChanged(repeatMode: Int) {
                 Preferences.setRepeatMode(repeatMode)
+                onPlayerModesChanged()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
