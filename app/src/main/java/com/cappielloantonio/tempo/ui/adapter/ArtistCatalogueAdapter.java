@@ -19,7 +19,9 @@ import com.cappielloantonio.tempo.util.MusicUtil;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogueAdapter.ViewHolder> implements Filterable {
     private final ClickCallback click;
@@ -35,7 +37,7 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
                 String filterPattern = constraint.toString().toLowerCase().trim();
 
                 for (ArtistID3 item : artistFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
+                    if (item.getName() != null && item.getName().toLowerCase().contains(filterPattern)) {
                         filteredList.add(item);
                     }
                 }
@@ -49,8 +51,8 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
-            artists.clear();
-            if (results.count > 0) artists.addAll((List) results.values);
+            // results.count is never set, so the values decide; replace the list rather than clear it
+            artists = results.values != null ? (List<ArtistID3>) results.values : new ArrayList<>();
             notifyDataSetChanged();
         }
     };
@@ -91,8 +93,9 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
         return artists.get(position);
     }
 
+    // Copied: sort and filter change this list, and the caller's is the view model's LiveData value
     public void setItems(List<ArtistID3> artists) {
-        this.artists = artists;
+        this.artists = new ArrayList<>(artists);
         this.artistFull = new ArrayList<>(artists);
         notifyDataSetChanged();
     }
@@ -138,15 +141,21 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
         }
     }
 
+    // Orders the full list and lets the shown (possibly filtered) one follow it, so the order
+    // survives clearing a search
     public void sort(String order) {
         switch (order) {
             case Constants.ARTIST_ORDER_BY_NAME:
-                artists.sort(Comparator.comparing(ArtistID3::getName,String.CASE_INSENSITIVE_ORDER));
+                artistFull.sort(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
                 break;
             case Constants.ARTIST_ORDER_BY_RANDOM:
-                Collections.shuffle(artists);
+                Collections.shuffle(artistFull);
                 break;
         }
+
+        Map<ArtistID3, Integer> position = new IdentityHashMap<>();
+        for (int i = 0; i < artistFull.size(); i++) position.put(artistFull.get(i), i);
+        artists.sort(Comparator.comparingInt(artist -> position.getOrDefault(artist, Integer.MAX_VALUE)));
 
         notifyDataSetChanged();
     }

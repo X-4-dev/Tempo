@@ -32,10 +32,6 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCatalogueAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.ArtistCatalogueViewModel;
-import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-
-import java.util.ArrayList;
-import java.util.List;
 
 @UnstableApi
 public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
@@ -137,41 +133,18 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 searchView.clearFocus();
-                filterArtists(query);
+                artistAdapter.getFilter().filter(query);
                 return true;
             }
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                filterArtists(newText);
+                artistAdapter.getFilter().filter(newText);
                 return true;
             }
         });
 
         searchView.setPadding(-32, 0, 0, 0);
-    }
-
-    private void filterArtists(String query) {
-        List<ArtistID3> allArtists = artistCatalogueViewModel.getArtistList().getValue();
-        
-        if (allArtists == null || allArtists.isEmpty()) {
-            return;
-        }
-        
-        if (query == null || query.trim().isEmpty()) {
-            artistAdapter.setItems(allArtists);
-        } else {
-            String searchQuery = query.toLowerCase().trim();
-            List<ArtistID3> filteredArtists = new ArrayList<>();
-            
-            for (ArtistID3 artist : allArtists) {
-                if (artist.getName() != null && 
-                    artist.getName().toLowerCase().contains(searchQuery)) {
-                    filteredArtists.add(artist);
-                }
-            }
-            artistAdapter.setItems(filteredArtists);
-        }
     }
 
     private void hideKeyboard(View view) {
