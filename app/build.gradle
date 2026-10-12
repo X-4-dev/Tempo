@@ -27,28 +27,19 @@ android {
 
     flavorDimensions += "default"
 
+    // The same two builds as Tempus: tempo (Cast, Android Auto; sources in src/tempo, like Tempus's
+    // src/tempus) and degoogled (no Google Play services; src/degoogled). The degoogled build keeps
+    // the app id it had as "notquitemy", which upstream's F-Droid listing uses.
     productFlavors {
         tempo {
             dimension = "default"
             applicationId 'com.cappielloantonio.tempo'
         }
 
-        notquitemy {
+        degoogled {
             dimension = "default"
             applicationId "com.cappielloantonio.notquitemy.tempo"
         }
-
-        play {
-            dimension = "default"
-            applicationId "com.cappielloantonio.play.tempo"
-        }
-    }
-
-    // tempo and play differ only in applicationId: both build the Cast/Android Auto sources from
-    // one directory, so a change to them is made once (notquitemy has its own in src/notquitemy)
-    sourceSets {
-        tempo.java.srcDirs += 'src/cast/java'
-        play.java.srcDirs += 'src/cast/java'
     }
 
     buildTypes {
@@ -105,7 +96,6 @@ dependencies {
     implementation 'androidx.media3:media3-ui:1.5.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
     tempoImplementation 'androidx.media3:media3-cast:1.5.1'
-    playImplementation 'androidx.media3:media3-cast:1.5.1'
 
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
     annotationProcessor 'androidx.room:room-compiler:2.6.1'

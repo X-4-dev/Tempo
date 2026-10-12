@@ -11,7 +11,7 @@ import com.cappielloantonio.tempo.R
 import com.google.common.collect.ImmutableList
 
 /**
- * The media notification's shuffle and repeat buttons (B6), shared by the cast and notquitemy
+ * The media notification's shuffle and repeat buttons (B6), shared by the tempo and degoogled
  * session callbacks: the buttons, the commands the session must accept for them, the layout
  * showing the player's current modes, and what a tap does.
  */

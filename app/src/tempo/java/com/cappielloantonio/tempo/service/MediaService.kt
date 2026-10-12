@@ -11,7 +11,7 @@ import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
 
-// The tempo and play flavors' service: the shared player and session (BasePlaybackService)
+// The tempo flavor's service: the shared player and session (BasePlaybackService)
 // plus Cast and Android Auto browsing
 @UnstableApi
 class MediaService : BasePlaybackService(), SessionAvailabilityListener {

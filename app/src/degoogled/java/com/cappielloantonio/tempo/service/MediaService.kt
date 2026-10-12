@@ -9,7 +9,7 @@ import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 
-// The notquitemy flavor's service (no Google Play services): the shared player and session
+// The degoogled flavor's service (no Google Play services): the shared player and session
 // (BasePlaybackService) plus shuffle and repeat buttons in the media notification
 @UnstableApi
 class MediaService : BasePlaybackService() {
