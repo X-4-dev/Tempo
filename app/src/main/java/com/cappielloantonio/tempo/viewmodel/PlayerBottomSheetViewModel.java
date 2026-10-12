@@ -67,6 +67,15 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     // B17: the song whose lyrics are shown, its saved copy, and whether the server has answered
     // with lyrics for it (which then win over the saved copy)
     private String lyricsSongId;
+    // The song whose lyrics were last requested from the server. The controller asks again
+    // whenever its view is rebuilt or the song's details arrive again; the song keeps its answer.
+    private String lyricsFetchedFor;
+    // The player calls setLiveMedia/Album/Artist on every metadata change, which comes more than
+    // once per track, and each call sent getSong, getAlbum and getArtist again. These hold what
+    // was last asked for, so only a new track, album or artist asks the server.
+    private String liveMediaKey;
+    private String liveAlbumKey;
+    private String liveArtistKey;
     private OfflineLyrics.Cached cachedLyrics;
     private boolean serverLyricsShown;
     private LiveData<LyricsCache> cachedLyricsSource;
@@ -158,6 +167,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     public void refreshMediaInfo(LifecycleOwner owner, Child media) {
         // Details that arrive after the song changed: the newer song's lyrics stay
         if (media == null || !Objects.equals(media.getId(), lyricsSongId)) return;
+        // Once per track (Tempus f8cbdc6e)
+        if (Objects.equals(media.getId(), lyricsFetchedFor)) return;
+        lyricsFetchedFor = media.getId();
 
         if (OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable()) {
             openRepository.getLyricsBySongId(media.getId()).observe(owner, lyricsList -> onServerLyrics(media, null, lyricsList));
@@ -187,6 +199,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     // straight away (also offline, where the song's details never load)
     private void startLyrics(LifecycleOwner owner, String mediaId, boolean isMusic) {
         lyricsSongId = mediaId;
+        lyricsFetchedFor = null;
         cachedLyrics = null;
         serverLyricsShown = false;
         showLyrics(null, null);
@@ -258,10 +271,16 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
             cachedLyricsSource.observe(owner, cachedLyricsObserver);
         }
 
+        String key = mediaType + ":" + mediaId;
+        if (key.equals(liveMediaKey)) return;
+        liveMediaKey = key;
+
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    songRepository.getSong(mediaId).observe(owner, liveMedia::postValue);
+                    observeOnce(songRepository.getSong(mediaId), song -> {
+                        if (key.equals(liveMediaKey)) liveMedia.postValue(song);
+                    });
                     descriptionLiveData.postValue(null);
                     break;
                 case Constants.MEDIA_TYPE_PODCAST:
@@ -271,15 +290,35 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
+    /**
+     * Observes {@code source} until its first value. A request is now sent once per track, so its
+     * answer must not be lost when the view that asked is destroyed before it arrives.
+     */
+    private static <T> void observeOnce(LiveData<T> source, Observer<T> onAnswer) {
+        source.observeForever(new Observer<T>() {
+            @Override
+            public void onChanged(T value) {
+                source.removeObserver(this);
+                onAnswer.onChanged(value);
+            }
+        });
+    }
+
     public LiveData<AlbumID3> getLiveAlbum() {
         return liveAlbum;
     }
 
     public void setLiveAlbum(LifecycleOwner owner, String mediaType, String AlbumId) {
+        String key = mediaType + ":" + AlbumId;
+        if (key.equals(liveAlbumKey)) return;
+        liveAlbumKey = key;
+
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    albumRepository.getAlbum(AlbumId).observe(owner, liveAlbum::postValue);
+                    observeOnce(albumRepository.getAlbum(AlbumId), album -> {
+                        if (key.equals(liveAlbumKey)) liveAlbum.postValue(album);
+                    });
                     break;
                 case Constants.MEDIA_TYPE_PODCAST:
                     liveAlbum.postValue(null);
@@ -293,10 +332,16 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setLiveArtist(LifecycleOwner owner, String mediaType, String ArtistId) {
+        String key = mediaType + ":" + ArtistId;
+        if (key.equals(liveArtistKey)) return;
+        liveArtistKey = key;
+
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    artistRepository.getArtist(ArtistId).observe(owner, liveArtist::postValue);
+                    observeOnce(artistRepository.getArtist(ArtistId), artist -> {
+                        if (key.equals(liveArtistKey)) liveArtist.postValue(artist);
+                    });
                     break;
                 case Constants.MEDIA_TYPE_PODCAST:
                     liveArtist.postValue(null);
