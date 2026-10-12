@@ -15,6 +15,7 @@ import com.google.common.collect.ImmutableList
  * session callbacks: the buttons, the commands the session must accept for them, the layout
  * showing the player's current modes, and what a tap does.
  */
+@SuppressLint("PrivateResource") // the exo_* strings and icons are Media3's own resources
 @UnstableApi
 class NotificationModeButtons(context: Context) {
     // Shuffle: the button shows the current mode and turns it the other way
@@ -67,7 +68,6 @@ class NotificationModeButtons(context: Context) {
             else -> Player.REPEAT_MODE_OFF
         }
 
-        @SuppressLint("PrivateResource")
         private fun button(context: Context, action: String, description: Int, icon: Int): CommandButton =
             CommandButton.Builder()
                 .setDisplayName(context.getString(description))

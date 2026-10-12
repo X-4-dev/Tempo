@@ -6,6 +6,7 @@ import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import com.cappielloantonio.tempo.repository.AutomotiveRepository
+import com.cappielloantonio.tempo.util.Preferences
 import com.google.android.gms.cast.framework.CastContext
 import com.google.android.gms.common.ConnectionResult
 import com.google.android.gms.common.GoogleApiAvailability
@@ -72,6 +73,13 @@ class MediaService : BasePlaybackService(), SessionAvailabilityListener {
         val position = oldPlayer.currentPosition
         val playWhenReady = oldPlayer.playWhenReady
 
+        // Back on the phone: a repeat mode changed while casting was saved, so the local player takes
+        // it up (shuffle can't change on the Cast player, so the saved one is still the local one)
+        if (newPlayer === player) {
+            player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
+            player.repeatMode = Preferences.getRepeatMode()
+        }
+
         setPlayer(oldPlayer, newPlayer)
 
         // A cast session can end with the remote queue already cleared; handing that empty queue
@@ -87,6 +95,8 @@ class MediaService : BasePlaybackService(), SessionAvailabilityListener {
         if (oldPlayer === newPlayer) return
         oldPlayer?.stop()
         mediaLibrarySession.player = newPlayer
+        // The notification's buttons show the modes of the player now in use
+        onPlayerModesChanged()
     }
 
     override fun onCastSessionAvailable() {

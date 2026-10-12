@@ -257,7 +257,7 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {
-        initPlaybackSpeedButton(mediaBrowser);
+        initPlaybackSpeedButton();
 
         if (mediaBrowser.getMediaMetadata().extras != null) {
             switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
@@ -379,7 +379,7 @@ public class PlayerControllerFragment extends Fragment {
         });
     }
 
-    private void initPlaybackSpeedButton(MediaBrowser mediaBrowser) {
+    private void initPlaybackSpeedButton() {
         // Each change comes back through applySavedPlaybackSpeed (a fragment result)
         playbackSpeedButton.setOnClickListener(view ->
                 new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
@@ -413,7 +413,11 @@ public class PlayerControllerFragment extends Fragment {
     private void applySavedPlaybackSpeed() {
         if (bind == null || mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) return;
         try {
-            setPlaybackParameters(mediaBrowserListenableFuture.get());
+            MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
+            // Radio stays at normal speed (as the service keeps it), even if the dialog outlived the song
+            Bundle extras = mediaBrowser.getMediaMetadata().extras;
+            if (extras != null && Constants.MEDIA_TYPE_RADIO.equals(extras.getString("type"))) return;
+            setPlaybackParameters(mediaBrowser);
         } catch (Exception e) {
             e.printStackTrace();
         }

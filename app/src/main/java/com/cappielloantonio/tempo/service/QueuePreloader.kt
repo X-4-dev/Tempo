@@ -137,7 +137,6 @@ object QueuePreloader {
         // Shared with the player, which may be reading or writing the same song: only the last
         // one to let go of a partial may delete it
         val soleUser = StreamingCacheKeyUsers.acquire(cacheKey)
-        var failed = false
         try {
             // A partial of unknown length left by an earlier run can't be resumed: start clean,
             // unless the player is using it right now
@@ -156,17 +155,17 @@ object QueuePreloader {
                 Log.d(TAG, "Pre-cached $cacheKey")
             } catch (exception: Exception) {
                 Log.d(TAG, "Pre-cache stopped for $cacheKey: $exception")
-                failed = true
             } finally {
                 synchronized(this) {
                     if (activeWriter === writer) activeWriter = null
                 }
             }
         } finally {
-            val lastUser = StreamingCacheKeyUsers.release(cacheKey)
-            // Offline: keep what got cached, a valid prefix an offline skip can play. Online: drop
-            // it as the player would, so playback never resumes into a different transcode.
-            if (failed && lastUser && hasActiveNetwork(context)) {
+            // The last user cleans up, whoever left the partial (e.g. the player, which let go
+            // first); a fully cached song has a known length and is kept. Offline: keep what got
+            // cached, a valid prefix an offline skip can play. Online: drop it as the player
+            // would, so playback never resumes into a different transcode.
+            if (StreamingCacheKeyUsers.release(cacheKey) && hasActiveNetwork(context)) {
                 removePartialResource(context, cacheKey)
             }
         }

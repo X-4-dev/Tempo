@@ -16,7 +16,9 @@ class StreamingCacheDataSource private constructor(
 ): DataSource {
     private val TAG = "StreamingCacheDataSource"
 
-    private var currentDataSpec: DataSpec? = null
+    // The key registered in open(), released in close(): kept rather than rebuilt, since the key
+    // depends on the current server and must be the one acquired
+    private var currentCacheKey: String? = null
 
     class Factory(private val cacheDatasourceFactory: CacheDataSource.Factory): DataSource.Factory {
         override fun createDataSource(): DataSource {
@@ -33,11 +35,13 @@ class StreamingCacheDataSource private constructor(
     }
 
     override fun open(dataSpec: DataSpec): Long {
-        val ret = cacheDataSource.open(dataSpec)
-        currentDataSpec = dataSpec
-        // Shared with the queue pre-cache, so neither drops a part the other is writing
-        StreamingCacheKeyUsers.acquire(cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec))
-        return ret
+        // Shared with the queue pre-cache, so neither drops a part the other is writing. Registered
+        // before opening, so the pre-cache never sees the key as free while it is being opened;
+        // close(), which follows even a failed open, lets go of it.
+        val cacheKey = cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec)
+        StreamingCacheKeyUsers.acquire(cacheKey)
+        currentCacheKey = cacheKey
+        return cacheDataSource.open(dataSpec)
     }
 
     override fun getUri(): Uri? {
@@ -45,14 +49,13 @@ class StreamingCacheDataSource private constructor(
     }
 
     override fun close() {
-        val dataSpec = currentDataSpec
-        currentDataSpec = null
-        if (dataSpec == null) {
+        val cacheKey = currentCacheKey
+        currentCacheKey = null
+        if (cacheKey == null) {
             cacheDataSource.close()
             return
         }
 
-        val cacheKey = cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec)
         var lastUser = false
         try {
             cacheDataSource.close()
