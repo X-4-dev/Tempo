@@ -35,6 +35,9 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.util.ArrayList;
+import java.util.Collections;
+
 @UnstableApi
 public class PlayerCoverFragment extends Fragment {
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -124,7 +127,7 @@ public class PlayerCoverFragment extends Fragment {
 
                 bind.innerButtonTopRight.setOnClickListener(view -> {
                             Bundle bundle = new Bundle();
-                            bundle.putParcelable(Constants.TRACK_OBJECT, song);
+                            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(Collections.singletonList(song)));
 
                             PlaylistChooserDialog dialog = new PlaylistChooserDialog();
                             dialog.setArguments(bundle);

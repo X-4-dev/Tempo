@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The whole artist (all their songs, album by album) into the queue or a playlist (B9) -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto">
+    <item
+        android:id="@+id/action_play_next"
+        android:title="@string/artist_bottom_sheet_play_next"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_add_to_queue"
+        android:title="@string/artist_bottom_sheet_add_to_queue"
+        app:showAsAction="never" />
+    <item
+        android:id="@+id/action_add_to_playlist"
+        android:title="@string/artist_bottom_sheet_add_to_playlist"
+        app:showAsAction="never" />
+</menu>

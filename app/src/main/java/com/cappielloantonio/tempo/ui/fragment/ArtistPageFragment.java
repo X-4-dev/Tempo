@@ -5,11 +5,15 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuInflater;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -34,6 +38,7 @@ import com.cappielloantonio.tempo.ui.adapter.AlbumCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistSimilarAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -56,6 +61,49 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     private ArtistCatalogueAdapter artistCatalogueAdapter;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    // Set while the artist's songs are being fetched for a menu action, so taps don't stack up
+    private boolean loadingAllSongs;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        setHasOptionsMenu(true);
+    }
+
+    @Override
+    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
+        super.onCreateOptionsMenu(menu, inflater);
+        inflater.inflate(R.menu.artist_page_menu, menu);
+    }
+
+    /** Play next, Add to queue or Add to playlist with all of the artist's songs (B9). */
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        int id = item.getItemId();
+        if (id != R.id.action_play_next && id != R.id.action_add_to_queue && id != R.id.action_add_to_playlist) {
+            return false;
+        }
+        if (loadingAllSongs || artistPageViewModel.getArtist() == null) return true;
+
+        loadingAllSongs = true;
+        Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
+        artistPageViewModel.getArtistAllSongs().observe(getViewLifecycleOwner(), songs -> {
+            if (!loadingAllSongs) return;
+            loadingAllSongs = false;
+            if (songs == null || songs.isEmpty()) {
+                Toast.makeText(requireContext(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            if (id == R.id.action_add_to_playlist) {
+                PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
+            } else {
+                MediaManager.enqueue(mediaBrowserListenableFuture, songs, id == R.id.action_play_next);
+                activity.setBottomSheetInPeek(true);
+            }
+        });
+        return true;
+    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -100,6 +148,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        // A fetch still running is dropped with the view; the page coming back starts afresh
+        loadingAllSongs = false;
     }
 
     private void init() {

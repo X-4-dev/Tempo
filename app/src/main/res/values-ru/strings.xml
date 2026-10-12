@@ -453,4 +453,23 @@
     <string name="settings_precache_tracks_summary">Полностью кэшировать следующие треки в фоне: переключение будет мгновенным, а воспроизведение не прервётся при кратковременной потере сети.</string>
     <string name="settings_precache_wifi_only">Предкэш только по Wi-Fi</string>
     <string name="settings_precache_wifi_only_summary">Приостанавливать предкэш в мобильной сети.</string>
+    <string name="album_bottom_sheet_add_to_playlist">В плейлист</string>
+    <string name="menu_add_to_playlist_button">В плейлист</string>
+    <string name="artist_bottom_sheet_play_next">Играть следующим</string>
+    <string name="artist_bottom_sheet_add_to_queue">В очередь</string>
+    <string name="artist_bottom_sheet_add_to_playlist">В плейлист</string>
+    <string name="artist_bottom_sheet_loading_tracks">Загрузка треков…</string>
+    <string name="song_bottom_sheet_remove_from_playlist">Из плейлиста</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">Трек удалён</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">Ошибка удаления</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Все треки пропущены (дубликаты)</string>
+    <string name="settings_allow_playlist_duplicates">Разрешить дубликаты в плейлистах</string>
+    <plurals name="playlist_chooser_dialog_toast_added">
+        <item quantity="one">%d трек добавлен в плейлист</item>
+        <item quantity="few">%d трека добавлены в плейлист</item>
+        <item quantity="many">%d треков добавлено в плейлист</item>
+        <item quantity="other">%d трека добавлено в плейлист</item>
+    </plurals>
+    <string name="playlist_editor_dialog_public">Публичный</string>
+    <string name="settings_allow_playlist_duplicates_summary">Если включено, треки, которые уже есть в плейлисте, добавляются снова, а не пропускаются.</string>
 </resources>

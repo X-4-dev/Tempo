@@ -32,6 +32,7 @@ object Preferences {
     private const val REPEAT_MODE = "repeat_mode"
     private const val IMAGE_CACHE_SIZE = "image_cache_size"
     private const val STREAMING_CACHE_SIZE = "streaming_cache_size"
+    private const val ALLOW_PLAYLIST_DUPLICATES = "allow_playlist_duplicates"
     private const val PRECACHE_TRACKS_COUNT = "precache_tracks_count"
     private const val PRECACHE_WIFI_ONLY = "precache_wifi_only"
     private const val IMAGE_SIZE = "image_size"
@@ -317,6 +318,12 @@ object Preferences {
     @JvmStatic
     fun getStreamingCacheSize(): Long {
         return App.getInstance().preferences.getString(STREAMING_CACHE_SIZE, "256")!!.toLong()
+    }
+
+    /** Off (the default): songs already in a playlist are skipped when adding to it. */
+    @JvmStatic
+    fun allowPlaylistDuplicates(): Boolean {
+        return App.getInstance().preferences.getBoolean(ALLOW_PLAYLIST_DUPLICATES, false)
     }
 
     /** How many upcoming queue tracks to pre-cache; 0 = off (the default). */

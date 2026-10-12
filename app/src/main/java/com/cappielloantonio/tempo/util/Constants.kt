@@ -11,6 +11,9 @@ object Constants {
     const val ARTIST_OBJECT = "ARTIST_OBJECT"
     const val GENRE_OBJECT = "GENRE_OBJECT"
     const val PLAYLIST_OBJECT = "PLAYLIST_OBJECT"
+    // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
+    const val PLAYLIST_ID = "PLAYLIST_ID"
+    const val PLAYLIST_INDEX = "PLAYLIST_INDEX"
     const val PODCAST_OBJECT = "PODCAST_OBJECT"
     const val PODCAST_CHANNEL_OBJECT = "PODCAST_CHANNEL_OBJECT"
     const val INTERNET_RADIO_STATION_OBJECT = "INTERNET_RADIO_STATION_OBJECT"

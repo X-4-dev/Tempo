@@ -10,6 +10,12 @@
             android:key="scan_library"
             android:title="@string/settings_scan_title" />
 
+        <SwitchPreference
+            android:title="@string/settings_allow_playlist_duplicates"
+            android:defaultValue="false"
+            android:summary="@string/settings_allow_playlist_duplicates_summary"
+            android:key="allow_playlist_duplicates" />
+
         <Preference
             android:key="logout"
             android:title="@string/settings_logout_title"/>

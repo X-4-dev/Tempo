@@ -451,4 +451,21 @@
     <string name="settings_precache_tracks_summary">Die nächsten Titel der Warteschlange im Hintergrund vollständig zwischenspeichern, damit Sprünge sofort starten und die Wiedergabe kurze Funklöcher übersteht</string>
     <string name="settings_precache_wifi_only">Nur über WLAN vorab speichern</string>
     <string name="settings_precache_wifi_only_summary">Vorab-Speichern bei getakteter Verbindung pausieren</string>
+    <string name="album_bottom_sheet_add_to_playlist">Zu Wiedergabeliste hinzufügen</string>
+    <string name="menu_add_to_playlist_button">Zu Wiedergabeliste hinzufügen</string>
+    <string name="song_bottom_sheet_remove_from_playlist">Aus Wiedergabeliste entfernen</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">Titel aus Wiedergabeliste entfernt</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">Titel konnte nicht aus Wiedergabeliste entfernt werden</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Alle Titel als Duplikate übersprungen</string>
+    <string name="settings_allow_playlist_duplicates">Duplikate in Wiedergabelisten erlauben</string>
+    <string name="artist_bottom_sheet_play_next">Als Nächstes spielen</string>
+    <string name="artist_bottom_sheet_add_to_queue">Zur Warteschlange hinzufügen</string>
+    <string name="artist_bottom_sheet_add_to_playlist">Zur Playlist hinzufügen</string>
+    <string name="artist_bottom_sheet_loading_tracks">Titel werden geladen…</string>
+    <plurals name="playlist_chooser_dialog_toast_added">
+        <item quantity="one">%d Titel zur Playlist hinzugefügt</item>
+        <item quantity="other">%d Titel zur Playlist hinzugefügt</item>
+    </plurals>
+    <string name="playlist_editor_dialog_public">Öffentlich</string>
+    <string name="settings_allow_playlist_duplicates_summary">Wenn aktiviert, werden Titel, die schon in einer Playlist sind, erneut hinzugefügt statt übersprungen.</string>
 </resources>

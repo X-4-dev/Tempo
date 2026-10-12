@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
+import com.cappielloantonio.tempo.util.PlaylistSongIds;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -93,22 +94,105 @@ public class PlaylistRepository {
     }
 
     /**
+     * Adds songs to the end of a playlist, a batch per request (every id goes in the URL, so a
+     * whole artist in one request is too long), and confirms with the number added. Adding never
+     * changes the playlist's visibility.
+     *
      * @param isPublic true if the playlist is known to be public, otherwise null. Some servers
      *                 make a playlist private when "public" is omitted, so a known-public playlist
      *                 must send true; sending a hardcoded true would publish private playlists.
      */
-    public void addSongToPlaylist(String playlistId, Boolean isPublic, ArrayList<String> songsId) {
-        App.getSubsonicClientInstance(false)
-                .getPlaylistClient()
-                .updatePlaylist(playlistId, null, visibility(isPublic), songsId, null)
-                .enqueue(reportFailure(R.string.playlist_chooser_dialog_toast_add_failure));
+    public void addSongsToPlaylist(String playlistId, Boolean isPublic, List<String> songIds) {
+        int count = songIds.size();
+        addBatches(playlistId, visibility(isPublic), PlaylistSongIds.batches(songIds), 0,
+                R.string.playlist_chooser_dialog_toast_add_failure,
+                () -> Toast.makeText(App.getContext(), App.getContext().getResources()
+                        .getQuantityString(R.plurals.playlist_chooser_dialog_toast_added, count, count), Toast.LENGTH_SHORT).show());
     }
 
-    public void createPlaylist(String playlistId, String name, ArrayList<String> songsId) {
+    private void addBatches(String playlistId, Boolean publicParam, List<List<String>> batches, int index, int failureRes, Runnable onDone) {
+        if (index >= batches.size()) {
+            notifyPlaylistsChanged();
+            if (onDone != null) onDone.run();
+            return;
+        }
+
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
-                .createPlaylist(playlistId, name, songsId)
-                .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                .updatePlaylist(playlistId, null, publicParam, new ArrayList<>(batches.get(index)), null)
+                .enqueue(reportResult(failureRes, () -> addBatches(playlistId, publicParam, batches, index + 1, failureRes, onDone)));
+    }
+
+    /**
+     * Creates a playlist with the given songs, public or private (B10). The first batch goes with
+     * the create; the rest, and the visibility, follow on the new playlist's id.
+     */
+    public void createPlaylist(String name, List<String> songIds, boolean makePublic) {
+        List<List<String>> batches = PlaylistSongIds.batches(songIds);
+        ArrayList<String> first = batches.isEmpty() ? new ArrayList<>() : new ArrayList<>(batches.get(0));
+        List<List<String>> rest = batches.size() > 1 ? batches.subList(1, batches.size()) : Collections.emptyList();
+
+        App.getSubsonicClientInstance(false)
+                .getPlaylistClient()
+                .createPlaylist(null, name, first)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        if (!isAccepted(response)) {
+                            showFailure(R.string.playlist_editor_dialog_action_save_failure);
+                            return;
+                        }
+
+                        // Servers before Subsonic 1.14 don't return the new playlist: then only the
+                        // first batch and the default visibility apply
+                        Playlist created = response.body().getSubsonicResponse().getPlaylist();
+                        if (created == null || created.getId() == null || (rest.isEmpty() && !makePublic)) {
+                            notifyPlaylistsChanged();
+                            return;
+                        }
+
+                        Boolean publicParam = makePublic ? Boolean.TRUE : null;
+                        if (rest.isEmpty()) {
+                            App.getSubsonicClientInstance(false)
+                                    .getPlaylistClient()
+                                    .updatePlaylist(created.getId(), null, publicParam, null, null)
+                                    .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                        } else {
+                            addBatches(created.getId(), publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
+                        }
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        showFailure(R.string.playlist_editor_dialog_action_save_failure);
+                    }
+                });
+    }
+
+    /**
+     * Removes the song at {@code index} (its position in the whole playlist) (B8). Keeps the
+     * playlist's visibility, where Tempus sent public=true on every removal.
+     */
+    public void removeSongFromPlaylist(String playlistId, Boolean isPublic, int index, java.util.function.Consumer<Boolean> onDone) {
+        ArrayList<Integer> indexes = new ArrayList<>(Collections.singletonList(index));
+        App.getSubsonicClientInstance(false)
+                .getPlaylistClient()
+                .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        boolean removed = isAccepted(response);
+                        if (removed) notifyPlaylistsChanged();
+                        else showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
+                        onDone.accept(removed);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
+                        onDone.accept(false);
+                    }
+                });
     }
 
     /**
@@ -116,19 +200,22 @@ public class PlaylistRepository {
      * server stores against it). Previously the playlist was deleted and recreated, which gave it a
      * new id and dropped its visibility and comment.
      *
+     * @param publicParam the "public" value to send as is: {@link #keepVisibility} of the current
+     *                    visibility, or true/false when the user changed it in the editor
      * @param songsId the new contents in order; null leaves the contents untouched
      */
-    public void renameAndReplaceSongs(String playlistId, String name, Boolean isPublic, ArrayList<String> songsId, Runnable onRenamed) {
+    public void renameAndReplaceSongs(String playlistId, String name, Boolean publicParam, ArrayList<String> songsId, Runnable onRenamed) {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
-                .updatePlaylist(playlistId, name, visibility(isPublic), null, null)
+                .updatePlaylist(playlistId, name, publicParam, null, null)
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (isAccepted(response)) {
                             if (onRenamed != null) onRenamed.run();
                             notifyPlaylistsChanged();
-                            replacePlaylistSongs(playlistId, isPublic, songsId);
+                            // The visibility is set by now; the song changes leave it alone
+                            replacePlaylistSongs(playlistId, Boolean.TRUE.equals(publicParam) ? Boolean.TRUE : null, songsId);
                         } else {
                             showFailure(R.string.playlist_editor_dialog_action_save_failure);
                         }
@@ -146,8 +233,14 @@ public class PlaylistRepository {
         if (songsId == null) return;
 
         if (!songsId.isEmpty()) {
-            // createPlaylist with an existing playlistId replaces the contents in the given order
-            createPlaylist(playlistId, null, songsId);
+            // createPlaylist with an existing playlistId replaces the contents in the given order;
+            // songs past the first batch are then added in order
+            List<List<String>> batches = PlaylistSongIds.batches(songsId);
+            App.getSubsonicClientInstance(false)
+                    .getPlaylistClient()
+                    .createPlaylist(playlistId, null, new ArrayList<>(batches.get(0)))
+                    .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, () ->
+                            addBatches(playlistId, visibility(isPublic), batches, 1, R.string.playlist_editor_dialog_action_save_failure, null)));
             return;
         }
 
@@ -200,6 +293,11 @@ public class PlaylistRepository {
     /** Only ever send true; omit the parameter otherwise so the server keeps the current visibility. */
     private static Boolean visibility(Boolean isPublic) {
         return Boolean.TRUE.equals(isPublic) ? Boolean.TRUE : null;
+    }
+
+    /** The "public" value that leaves a playlist's visibility as it is (for {@link #renameAndReplaceSongs}). */
+    public static Boolean keepVisibility(Boolean isPublic) {
+        return visibility(isPublic);
     }
 
     /** Subsonic reports a refusal as HTTP 200 with status "failed", so the HTTP status alone is not enough. */

@@ -44,6 +44,11 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return artistRepository.getRandomSong(artist, 50);
     }
 
+    /** All of the artist's songs, album by album (B9): for Play next, Add to queue and Add to playlist. */
+    public LiveData<List<Child>> getArtistAllSongs() {
+        return artistRepository.getArtistAllSongs(artist.getId());
+    }
+
     public LiveData<List<Child>> getArtistInstantMix() {
         return artistRepository.getInstantMix(artist, 20);
     }

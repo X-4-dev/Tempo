@@ -35,9 +35,13 @@ import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.cappielloantonio.tempo.viewmodel.SongBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.common.util.concurrent.ListenableFuture;
+
+import java.util.ArrayList;
+import java.util.Collections;
 
 @UnstableApi
 public class SongBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
@@ -180,12 +184,27 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         TextView addToPlaylist = view.findViewById(R.id.add_to_playlist_text_view);
         addToPlaylist.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, song);
+            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(Collections.singletonList(song)));
 
             PlaylistChooserDialog dialog = new PlaylistChooserDialog();
             dialog.setArguments(bundle);
             dialog.show(requireActivity().getSupportFragmentManager(), null);
 
+            dismissBottomSheet();
+        });
+
+        // Opened from a playlist page: remove this song (by its index in the whole playlist) (B8)
+        TextView removeFromPlaylist = view.findViewById(R.id.remove_from_playlist_text_view);
+        String playlistId = requireArguments().getString(Constants.PLAYLIST_ID);
+        int playlistIndex = requireArguments().getInt(Constants.PLAYLIST_INDEX, -1);
+        PlaylistPageViewModel playlistPageViewModel = new ViewModelProvider(requireActivity()).get(PlaylistPageViewModel.class);
+        boolean fromThatPlaylist = playlistId != null && playlistIndex >= 0
+                && playlistPageViewModel.getPlaylist() != null && playlistId.equals(playlistPageViewModel.getPlaylist().getId());
+        removeFromPlaylist.setVisibility(fromThatPlaylist ? View.VISIBLE : View.GONE);
+        removeFromPlaylist.setOnClickListener(v -> {
+            Context context = requireContext().getApplicationContext();
+            playlistPageViewModel.removeSong(playlistIndex, () ->
+                    Toast.makeText(context, R.string.playlist_chooser_dialog_toast_remove_success, Toast.LENGTH_SHORT).show());
             dismissBottomSheet();
         });
 

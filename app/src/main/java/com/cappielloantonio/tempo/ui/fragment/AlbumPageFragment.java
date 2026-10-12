@@ -35,6 +35,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
@@ -134,6 +135,17 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
             if (songs == null || songs.isEmpty()) return true;
             DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownloads(songs), songs.stream().map(Download::new).collect(Collectors.toList()));
+            return true;
+        }
+        if (item.getItemId() == R.id.action_add_to_playlist) {
+            List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+            if (songs == null || songs.isEmpty()) return true;
+            Bundle bundle = new Bundle();
+            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
+
+            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
+            dialog.setArguments(bundle);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         }
         if (item.getItemId() == R.id.action_play_next || item.getItemId() == R.id.action_add_to_queue) {

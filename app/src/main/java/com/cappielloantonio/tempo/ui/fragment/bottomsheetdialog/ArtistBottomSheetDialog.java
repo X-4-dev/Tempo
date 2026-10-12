@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -129,6 +130,34 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
                 dismissBottomSheet();
             });
         });
+
+        // All of the artist's songs, album by album, into the queue or a playlist (B9, Tempus c8c28d44)
+        TextView playNext = view.findViewById(R.id.play_next_text_view);
+        TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
+        TextView addToPlaylist = view.findViewById(R.id.add_to_playlist_text_view);
+        View.OnClickListener allSongsAction = v -> {
+            // One fetch at a time: the items stay disabled until it answers
+            playNext.setEnabled(false);
+            addToQueue.setEnabled(false);
+            addToPlaylist.setEnabled(false);
+            Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
+
+            int clicked = v.getId();
+            new ArtistRepository().getArtistAllSongs(artist.getId()).observe(getViewLifecycleOwner(), songs -> {
+                if (songs == null || songs.isEmpty()) {
+                    Toast.makeText(requireContext(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
+                } else if (clicked == R.id.add_to_playlist_text_view) {
+                    PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
+                } else {
+                    MediaManager.enqueue(mediaBrowserListenableFuture, songs, clicked == R.id.play_next_text_view);
+                    ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
+                }
+                dismissBottomSheet();
+            });
+        };
+        playNext.setOnClickListener(allSongsAction);
+        addToQueue.setOnClickListener(allSongsAction);
+        addToPlaylist.setOnClickListener(allSongsAction);
     }
 
     @Override

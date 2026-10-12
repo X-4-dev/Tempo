@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 
@@ -24,7 +23,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
     private final SharingRepository sharingRepository;
 
-    private Child toAdd;
+    private ArrayList<Child> songsToAdd;
     private Playlist toEdit;
 
     private MutableLiveData<List<Child>> songLiveList = new MutableLiveData<>();
@@ -36,27 +35,39 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         sharingRepository = new SharingRepository();
     }
 
-    public void createPlaylist(String name) {
-        playlistRepository.createPlaylist(null, name, new ArrayList(Collections.singletonList(toAdd.getId())));
+    /** Creates a playlist with the songs to add, public or private as chosen in the editor (B10). */
+    public void createPlaylist(String name, boolean isPublic) {
+        List<String> ids = new ArrayList<>();
+        for (Child song : songsToAdd) ids.add(song.getId());
+        playlistRepository.createPlaylist(name, ids, isPublic);
     }
 
-    public void updatePlaylist(String name) {
+    /**
+     * Saves the edited name and songs. The visibility changes only when the editor's Public switch
+     * was changed (B10); otherwise it is left as it is.
+     */
+    public void updatePlaylist(String name, boolean isPublic) {
         Playlist edited = toEdit;
+        boolean wasPublic = Boolean.TRUE.equals(edited.isUniversal());
+        Boolean publicParam = isPublic != wasPublic ? Boolean.valueOf(isPublic) : PlaylistRepository.keepVisibility(edited.isUniversal());
         // The editor is given the same Playlist instance the calling list/page shows; keep its name
-        // current so editing it again doesn't pre-fill (and save back) the old name
-        playlistRepository.renameAndReplaceSongs(edited.getId(), name, edited.isUniversal(), getPlaylistSongIds(), () -> edited.setName(name));
+        // and visibility current so editing it again doesn't pre-fill (and save back) the old ones
+        playlistRepository.renameAndReplaceSongs(edited.getId(), name, publicParam, getPlaylistSongIds(), () -> {
+            edited.setName(name);
+            edited.setUniversal(isPublic);
+        });
     }
 
     public void deletePlaylist() {
         if (toEdit != null) playlistRepository.deletePlaylist(toEdit.getId());
     }
 
-    public Child getSongToAdd() {
-        return toAdd;
+    public ArrayList<Child> getSongsToAdd() {
+        return songsToAdd;
     }
 
-    public void setSongToAdd(Child song) {
-        this.toAdd = song;
+    public void setSongsToAdd(ArrayList<Child> songs) {
+        this.songsToAdd = songs;
     }
 
     public Playlist getPlaylistToEdit() {

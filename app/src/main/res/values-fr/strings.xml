@@ -452,4 +452,22 @@
     <string name="settings_precache_tracks_summary">Mettre entièrement en cache les prochains titres de la file en arrière-plan, pour que les sauts démarrent immédiatement et que la lecture survive aux courtes pertes de réseau</string>
     <string name="settings_precache_wifi_only">Pré-charger en Wi-Fi uniquement</string>
     <string name="settings_precache_wifi_only_summary">Suspendre le pré-chargement sur une connexion limitée</string>
+    <string name="album_bottom_sheet_add_to_playlist">Ajouter à une playlist</string>
+    <string name="menu_add_to_playlist_button">Ajouter à une playlist</string>
+    <string name="song_bottom_sheet_remove_from_playlist">Retirer de la playlist</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">Titre supprimé de la playlist</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">Échec de la suppression du titre de la playlist</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Tous les titres ont été traités comme des doublons et ignorés</string>
+    <string name="settings_allow_playlist_duplicates">Autoriser l\'ajout de doublons à une playlist</string>
+    <string name="artist_bottom_sheet_play_next">Lire ensuite</string>
+    <string name="artist_bottom_sheet_add_to_queue">Ajouter à la file d\'attente</string>
+    <string name="artist_bottom_sheet_add_to_playlist">Ajouter à une playlist</string>
+    <string name="artist_bottom_sheet_loading_tracks">Chargement des titres…</string>
+    <plurals name="playlist_chooser_dialog_toast_added">
+        <item quantity="one">%d titre ajouté à la playlist</item>
+        <item quantity="many">%d titres ajoutés à la playlist</item>
+        <item quantity="other">%d titres ajoutés à la playlist</item>
+    </plurals>
+    <string name="playlist_editor_dialog_public">Publique</string>
+    <string name="settings_allow_playlist_duplicates_summary">Si activé, les titres déjà présents dans une playlist sont ajoutés à nouveau au lieu d\'être ignorés.</string>
 </resources>

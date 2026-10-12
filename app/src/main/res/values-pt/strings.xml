@@ -452,4 +452,22 @@
     <string name="settings_precache_tracks_summary">Armazena por completo em segundo plano as próximas músicas da fila, para que os pulos comecem na hora e a reprodução resista a quedas curtas de sinal</string>
     <string name="settings_precache_wifi_only">Pré-armazenar só no Wi-Fi</string>
     <string name="settings_precache_wifi_only_summary">Pausa o pré-armazenamento em conexões limitadas</string>
+    <string name="album_bottom_sheet_add_to_playlist">Adicionar a uma playlist</string>
+    <string name="menu_add_to_playlist_button">Adicionar a uma playlist</string>
+    <string name="artist_bottom_sheet_play_next">Tocar em seguida</string>
+    <string name="artist_bottom_sheet_add_to_queue">Adicionar à fila</string>
+    <string name="artist_bottom_sheet_add_to_playlist">Adicionar a uma playlist</string>
+    <string name="artist_bottom_sheet_loading_tracks">Carregando as músicas…</string>
+    <string name="song_bottom_sheet_remove_from_playlist">Remover da playlist</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">Música removida da playlist</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">Falha ao remover a música da playlist</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">Todas as músicas foram puladas por já estarem na playlist</string>
+    <plurals name="playlist_chooser_dialog_toast_added">
+        <item quantity="one">%d música adicionada à playlist</item>
+        <item quantity="many">%d músicas adicionadas à playlist</item>
+        <item quantity="other">%d músicas adicionadas à playlist</item>
+    </plurals>
+    <string name="playlist_editor_dialog_public">Pública</string>
+    <string name="settings_allow_playlist_duplicates">Permitir duplicatas na playlist</string>
+    <string name="settings_allow_playlist_duplicates_summary">Se ativado, músicas que já estão em uma playlist são adicionadas de novo em vez de puladas.</string>
 </resources>

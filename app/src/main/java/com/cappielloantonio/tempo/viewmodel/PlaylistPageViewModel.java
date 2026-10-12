@@ -12,13 +12,16 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class PlaylistPageViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
 
     private Playlist playlist;
-    private LiveData<List<Child>> songLiveList;
+    private MutableLiveData<List<Child>> songLiveList;
+    // Set while a removal is with the server: indexes on the page are stale until it answers
+    private boolean removing;
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
@@ -44,6 +47,48 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     public void setPlaylist(Playlist playlist) {
         this.playlist = playlist;
         songLiveList = playlistRepository.getPlaylistSongs(playlist.getId());
+    }
+
+    /**
+     * The position of {@code song} in the whole playlist, or -1 if it can't be told. The page may
+     * show a filtered list, so the row's position is not the playlist index: look for this very
+     * song object, or else a song id that appears only once.
+     */
+    public int indexInPlaylist(Child song) {
+        List<Child> songs = songLiveList != null ? songLiveList.getValue() : null;
+        if (songs == null || song == null || removing) return -1;
+
+        for (int i = 0; i < songs.size(); i++) {
+            if (songs.get(i) == song) return i;
+        }
+
+        int found = -1;
+        for (int i = 0; i < songs.size(); i++) {
+            if (songs.get(i).getId().equals(song.getId())) {
+                if (found != -1) return -1;
+                found = i;
+            }
+        }
+        return found;
+    }
+
+    /** Removes the song at {@code index} of the playlist, then from the page's list (B8). */
+    public void removeSong(int index, Runnable onRemoved) {
+        if (removing) return;
+        removing = true;
+        Playlist removingFrom = playlist;
+        playlistRepository.removeSongFromPlaylist(removingFrom.getId(), removingFrom.isUniversal(), index, removed -> {
+            removing = false;
+            if (!removed) return;
+            List<Child> songs = songLiveList.getValue();
+            if (removingFrom == playlist && songs != null && index < songs.size()) {
+                List<Child> updated = new ArrayList<>(songs);
+                updated.remove(index);
+                songLiveList.setValue(updated);
+                removingFrom.setSongCount(updated.size());
+            }
+            if (onRemoved != null) onRemoved.run();
+        });
     }
 
     public LiveData<Boolean> isPinned(LifecycleOwner owner) {

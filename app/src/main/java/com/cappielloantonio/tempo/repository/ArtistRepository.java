@@ -9,9 +9,11 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
+import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
+import com.cappielloantonio.tempo.util.ArtistSongs;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -289,24 +291,64 @@ public class ArtistRepository {
         void onSongsCollected(List<Child> songs);
     }
 
+    /**
+     * All of the artist's songs, for adding to the queue or a playlist (B9, Tempus c8c28d44):
+     * album by album in the server's order, in track order within each, and on compilations only
+     * the artist's own tracks. Answers an empty list when the artist can't be loaded.
+     */
+    public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
+        MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();
+
+        App.getSubsonicClientInstance(false)
+                .getBrowsingClient()
+                .getArtist(artistId)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
+                                ? response.body().getSubsonicResponse().getArtist() : null;
+                        if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
+                            allSongs.setValue(new ArrayList<>());
+                            return;
+                        }
+
+                        String name = artist.getName();
+                        fetchAllAlbumSongsWithCallback(artist.getAlbums(), songs ->
+                                allSongs.setValue(ArtistSongs.ownTracks(songs, artistId, name)));
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        allSongs.setValue(new ArrayList<>());
+                    }
+                });
+
+        return allSongs;
+    }
+
     private void fetchAllAlbumSongsWithCallback(List<AlbumID3> albums, AlbumSongsCallback callback) {
         if (albums == null || albums.isEmpty()) {
             callback.onSongsCollected(new ArrayList<>());
             return;
         }
 
-        List<Child> allSongs = Collections.synchronizedList(new ArrayList<>());
+        // One slot per album, so the songs come back album by album in the given order (the
+        // requests run in parallel and answer in any order)
+        List<List<Child>> songsPerAlbum = new ArrayList<>(Collections.nCopies(albums.size(), Collections.<Child>emptyList()));
         AtomicInteger remainingAlbums = new AtomicInteger(albums.size());
 
-        for (AlbumID3 album : albums) {
+        for (int i = 0; i < albums.size(); i++) {
+            final int slot = i;
             App.getSubsonicClientInstance(false)
                     .getBrowsingClient()
-                    .getAlbum(album.getId())
+                    .getAlbum(albums.get(i).getId())
                     .enqueue(new Callback<ApiResponse>() {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbum() != null && response.body().getSubsonicResponse().getAlbum().getSongs() != null) {
-                                allSongs.addAll(response.body().getSubsonicResponse().getAlbum().getSongs());
+                                synchronized (songsPerAlbum) {
+                                    songsPerAlbum.set(slot, response.body().getSubsonicResponse().getAlbum().getSongs());
+                                }
                             }
                             onAlbumDone();
                         }
@@ -318,7 +360,11 @@ public class ArtistRepository {
 
                         private void onAlbumDone() {
                             if (remainingAlbums.decrementAndGet() == 0) {
-                                callback.onSongsCollected(new ArrayList<>(allSongs));
+                                List<Child> allSongs = new ArrayList<>();
+                                synchronized (songsPerAlbum) {
+                                    for (List<Child> songs : songsPerAlbum) allSongs.addAll(songs);
+                                }
+                                callback.onSongsCollected(allSongs);
                             }
                         }
                     });

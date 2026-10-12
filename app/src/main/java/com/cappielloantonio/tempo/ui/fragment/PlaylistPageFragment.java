@@ -301,6 +301,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
+        // Lets the song sheet offer "Remove from playlist" (B8); not for offline (downloaded) playlists
+        if (!requireArguments().getBoolean("is_offline", false) && playlistPageViewModel.getPlaylist() != null) {
+            int index = playlistPageViewModel.indexInPlaylist(bundle.getParcelable(Constants.TRACK_OBJECT));
+            if (index >= 0) {
+                bundle.putString(Constants.PLAYLIST_ID, playlistPageViewModel.getPlaylist().getId());
+                bundle.putInt(Constants.PLAYLIST_INDEX, index);
+            }
+        }
         Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
     }
 }

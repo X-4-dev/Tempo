@@ -453,4 +453,20 @@
     <string name="settings_precache_tracks_summary">대기열의 다음 곡을 백그라운드에서 미리 캐시하여 건너뛰기가 즉시 시작되고 잠깐 신호가 끊겨도 재생이 계속됩니다</string>
     <string name="settings_precache_wifi_only">Wi-Fi에서만 미리 캐시</string>
     <string name="settings_precache_wifi_only_summary">데이터 요금이 부과되는 연결에서는 미리 캐시를 일시 중지</string>
+    <string name="album_bottom_sheet_add_to_playlist">플레이리스트에 추가</string>
+    <string name="menu_add_to_playlist_button">플레이리스트에 추가</string>
+    <string name="artist_bottom_sheet_play_next">다음에 재생</string>
+    <string name="artist_bottom_sheet_add_to_queue">대기열에 추가</string>
+    <string name="artist_bottom_sheet_add_to_playlist">플레이리스트에 추가</string>
+    <string name="artist_bottom_sheet_loading_tracks">곡을 불러오는 중…</string>
+    <string name="song_bottom_sheet_remove_from_playlist">플레이리스트에서 제거</string>
+    <string name="playlist_chooser_dialog_toast_remove_success">플레이리스트에서 곡을 제거했습니다</string>
+    <string name="playlist_chooser_dialog_toast_remove_failure">플레이리스트에서 곡을 제거하지 못했습니다</string>
+    <string name="playlist_chooser_dialog_toast_all_skipped">모든 곡이 중복이라 건너뛰었습니다</string>
+    <plurals name="playlist_chooser_dialog_toast_added">
+        <item quantity="other">플레이리스트에 %d곡을 추가했습니다</item>
+    </plurals>
+    <string name="playlist_editor_dialog_public">공개</string>
+    <string name="settings_allow_playlist_duplicates">플레이리스트에 중복 추가 허용</string>
+    <string name="settings_allow_playlist_duplicates_summary">켜면 이미 플레이리스트에 있는 곡도 건너뛰지 않고 다시 추가합니다.</string>
 </resources>

@@ -74,15 +74,19 @@ public class PlaylistEditorDialog extends DialogFragment {
     }
 
     private void setParameterInfo() {
-        if (requireArguments().getParcelable(Constants.TRACK_OBJECT) != null) {
-            playlistEditorViewModel.setSongToAdd(requireArguments().getParcelable(Constants.TRACK_OBJECT));
+        if (requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT) != null) {
+            // Creating, with these songs: private unless switched on; no playlist yet to share or delete
+            playlistEditorViewModel.setSongsToAdd(requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT));
             playlistEditorViewModel.setPlaylistToEdit(null);
+            bind.playlistPublicSwitch.setChecked(false);
+            bind.playlistShareButton.setVisibility(View.GONE);
         } else if (requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null) {
-            playlistEditorViewModel.setSongToAdd(null);
+            playlistEditorViewModel.setSongsToAdd(null);
             playlistEditorViewModel.setPlaylistToEdit(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT));
 
             if (playlistEditorViewModel.getPlaylistToEdit() != null) {
                 bind.playlistNameTextView.setText(playlistEditorViewModel.getPlaylistToEdit().getName());
+                bind.playlistPublicSwitch.setChecked(Boolean.TRUE.equals(playlistEditorViewModel.getPlaylistToEdit().isUniversal()));
             }
         }
     }
@@ -92,10 +96,11 @@ public class PlaylistEditorDialog extends DialogFragment {
 
         alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
             if (validateInput()) {
-                if (playlistEditorViewModel.getSongToAdd() != null) {
-                    playlistEditorViewModel.createPlaylist(playlistName);
+                boolean isPublic = bind.playlistPublicSwitch.isChecked();
+                if (playlistEditorViewModel.getSongsToAdd() != null) {
+                    playlistEditorViewModel.createPlaylist(playlistName, isPublic);
                 } else if (playlistEditorViewModel.getPlaylistToEdit() != null) {
-                    playlistEditorViewModel.updatePlaylist(playlistName);
+                    playlistEditorViewModel.updatePlaylist(playlistName, isPublic);
                 }
 
                 dialogDismiss();
@@ -118,7 +123,10 @@ public class PlaylistEditorDialog extends DialogFragment {
             });
         });
 
-        bind.playlistShareButton.setVisibility(Preferences.isSharingEnabled() ? View.VISIBLE : View.GONE);
+        // Only an existing playlist can be shared (sharing a new one crashed: it has no id yet)
+        bind.playlistShareButton.setVisibility(Preferences.isSharingEnabled() && playlistEditorViewModel.getPlaylistToEdit() != null ? View.VISIBLE : View.GONE);
+        // Nothing to delete while creating
+        alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setVisibility(playlistEditorViewModel.getPlaylistToEdit() != null ? View.VISIBLE : View.GONE);
     }
 
     private void initSongsView() {
