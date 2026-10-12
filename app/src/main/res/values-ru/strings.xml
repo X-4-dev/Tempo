@@ -434,4 +434,19 @@
     <string name="playback_speed_dialog_reset_button">Сброс</string>
     <string name="playback_speed_dialog_negative_button">Отмена</string>
     <string name="playback_speed_pitch_follows_switch_title">Менять тон вместе со скоростью</string>
+    <string name="sleep_timer_dialog_title">Таймер сна</string>
+    <string name="sleep_timer_dialog_active_message">Таймер активен - осталось %1$s</string>
+    <string name="sleep_timer_dialog_cancel_timer">Отменить таймер</string>
+    <string name="sleep_timer_dialog_close">Закрыть</string>
+    <string name="sleep_timer_custom_hint">Введите минуты</string>
+    <string name="sleep_timer_custom_set">Установить</string>
+    <string name="sleep_timer_dialog_end_of_track_active">Остановить после этого трека</string>
+    <string name="sleep_timer_end_of_track_label">Конец трека</string>
+    <string name="sleep_timer_custom">Задать время…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d минута</item>
+        <item quantity="few">%d минуты</item>
+        <item quantity="many">%d минут</item>
+        <item quantity="other">%d минуты</item>
+    </plurals>
 </resources>

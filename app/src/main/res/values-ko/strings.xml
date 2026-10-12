@@ -437,4 +437,16 @@
     <string name="playback_speed_manual_pitch_increase_button_content_description">음높이 높이기</string>
     <string name="playback_speed_dialog_reset_button">초기화</string>
     <string name="playback_speed_dialog_negative_button">취소</string>
+    <string name="sleep_timer_dialog_title">수면 타이머</string>
+    <string name="sleep_timer_dialog_active_message">타이머 작동 중 — %1$s 남음</string>
+    <string name="sleep_timer_dialog_cancel_timer">타이머 취소</string>
+    <string name="sleep_timer_dialog_close">닫기</string>
+    <string name="sleep_timer_custom_hint">분 입력</string>
+    <string name="sleep_timer_custom_set">설정</string>
+    <string name="sleep_timer_dialog_end_of_track_active">이 곡이 끝나면 정지</string>
+    <string name="sleep_timer_end_of_track_label">곡 끝</string>
+    <string name="sleep_timer_custom">직접 입력…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d분</item>
+    </plurals>
 </resources>

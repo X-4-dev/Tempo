@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.ComponentName;
+import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -12,6 +13,7 @@ import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
 import androidx.constraintlayout.widget.ConstraintLayout;
+import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaMetadata;
@@ -30,14 +32,17 @@ import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.PlaybackSpeedDialog;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
+import com.cappielloantonio.tempo.ui.dialog.SleepTimerDialog;
 import com.cappielloantonio.tempo.ui.dialog.TrackInfoDialog;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPager;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.SleepTimerManager;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.android.material.chip.Chip;
+import com.google.android.material.color.MaterialColors;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -59,6 +64,8 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerMediaBitrate;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
+    private ImageButton playerSleepTimerButton;
+    private TextView playerSleepTimerLabel;
     private ImageButton playerTrackInfo;
 
     private MainActivity activity;
@@ -89,10 +96,12 @@ public class PlayerControllerFragment extends Fragment {
         super.onStart();
         initializeBrowser();
         bindMediaController();
+        SleepTimerManager.getInstance().setTickListener(this::updateSleepTimerUI);
     }
 
     @Override
     public void onStop() {
+        SleepTimerManager.getInstance().setTickListener(null);
         releaseBrowser();
         super.onStop();
     }
@@ -114,6 +123,8 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaBitrate = bind.getRoot().findViewById(R.id.player_media_bitrate);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
+        playerSleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
+        playerSleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
     }
 
@@ -126,6 +137,27 @@ public class PlayerControllerFragment extends Fragment {
                 playerBottomSheetFragment.goToQueuePage();
             }
         });
+
+        playerSleepTimerButton.setOnClickListener(view ->
+                new SleepTimerDialog().show(requireActivity().getSupportFragmentManager(), null));
+    }
+
+    /** The sleep timer button is highlighted while a timer runs, with the time left (or "End of track") below it. */
+    private void updateSleepTimerUI() {
+        if (bind == null) return;
+
+        SleepTimerManager timer = SleepTimerManager.getInstance();
+        boolean active = timer.isActive();
+
+        playerSleepTimerLabel.setText(active
+                ? (timer.isEndOfTrack() ? getString(R.string.sleep_timer_end_of_track_label) : timer.getRemainingFormatted())
+                : "");
+        playerSleepTimerLabel.setVisibility(active ? View.VISIBLE : View.GONE);
+
+        int color = MaterialColors.getColor(playerSleepTimerButton, active
+                ? com.google.android.material.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOnSurface);
+        ImageViewCompat.setImageTintList(playerSleepTimerButton, ColorStateList.valueOf(color));
     }
 
     private void initializeBrowser() {

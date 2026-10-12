@@ -434,4 +434,17 @@
     <string name="playback_speed_manual_pitch_decrease_button_content_description">Tonhöhe senken</string>
     <string name="playback_speed_manual_pitch_increase_button_content_description">Tonhöhe erhöhen</string>
     <string name="playback_speed_dialog_reset_button">Zurücksetzen</string>
+    <string name="sleep_timer_dialog_title">Schlaftimer</string>
+    <string name="sleep_timer_dialog_active_message">Timer aktiv — noch %1$s</string>
+    <string name="sleep_timer_dialog_cancel_timer">Timer abbrechen</string>
+    <string name="sleep_timer_dialog_close">Schließen</string>
+    <string name="sleep_timer_custom_hint">Minuten eingeben</string>
+    <string name="sleep_timer_custom_set">Festlegen</string>
+    <string name="sleep_timer_dialog_end_of_track_active">Nach diesem Titel anhalten</string>
+    <string name="sleep_timer_end_of_track_label">Ende des Titels</string>
+    <string name="sleep_timer_custom">Benutzerdefiniert…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d Minute</item>
+        <item quantity="other">%d Minuten</item>
+    </plurals>
 </resources>

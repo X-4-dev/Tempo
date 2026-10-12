@@ -437,4 +437,16 @@
     <string name="playback_speed_manual_pitch_increase_button_content_description">提高音调</string>
     <string name="playback_speed_dialog_reset_button">重置</string>
     <string name="playback_speed_dialog_negative_button">取消</string>
+    <string name="sleep_timer_dialog_title">睡眠定时器</string>
+    <string name="sleep_timer_dialog_active_message">定时器运行中 — 剩余 %1$s</string>
+    <string name="sleep_timer_dialog_cancel_timer">取消定时器</string>
+    <string name="sleep_timer_dialog_close">关闭</string>
+    <string name="sleep_timer_custom_hint">输入分钟数</string>
+    <string name="sleep_timer_custom_set">设置</string>
+    <string name="sleep_timer_dialog_end_of_track_active">播完这首歌后停止</string>
+    <string name="sleep_timer_end_of_track_label">本曲结束</string>
+    <string name="sleep_timer_custom">自定义…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="other">%d 分钟</item>
+    </plurals>
 </resources>

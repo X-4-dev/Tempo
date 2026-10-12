@@ -434,4 +434,18 @@
     <string name="playback_speed_manual_pitch_increase_button_content_description">Aumentar o tom</string>
     <string name="playback_speed_dialog_reset_button">Redefinir</string>
     <string name="playback_speed_dialog_negative_button">Cancelar</string>
+    <string name="sleep_timer_dialog_title">Timer de desligamento</string>
+    <string name="sleep_timer_dialog_active_message">Timer ativo — faltam %1$s</string>
+    <string name="sleep_timer_dialog_cancel_timer">Cancelar timer</string>
+    <string name="sleep_timer_dialog_close">Fechar</string>
+    <string name="sleep_timer_custom_hint">Digite os minutos</string>
+    <string name="sleep_timer_custom_set">Definir</string>
+    <string name="sleep_timer_dialog_end_of_track_active">Parar depois desta música</string>
+    <string name="sleep_timer_end_of_track_label">Fim da música</string>
+    <string name="sleep_timer_custom">Personalizado…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minutos</item>
+        <item quantity="other">%d minutos</item>
+    </plurals>
 </resources>

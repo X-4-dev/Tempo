@@ -437,4 +437,18 @@
     <string name="playback_speed_manual_pitch_increase_button_content_description">Alza il tono</string>
     <string name="playback_speed_dialog_reset_button">Ripristina</string>
     <string name="playback_speed_dialog_negative_button">Annulla</string>
+    <string name="sleep_timer_dialog_title">Timer di spegnimento</string>
+    <string name="sleep_timer_dialog_active_message">Timer attivo — %1$s rimanenti</string>
+    <string name="sleep_timer_dialog_cancel_timer">Annulla timer</string>
+    <string name="sleep_timer_dialog_close">Chiudi</string>
+    <string name="sleep_timer_custom_hint">Inserisci i minuti</string>
+    <string name="sleep_timer_custom_set">Imposta</string>
+    <string name="sleep_timer_dialog_end_of_track_active">Interrompi dopo questo brano</string>
+    <string name="sleep_timer_end_of_track_label">Fine del brano</string>
+    <string name="sleep_timer_custom">Personalizzato…</string>
+    <plurals name="sleep_timer_minutes">
+        <item quantity="one">%d minuto</item>
+        <item quantity="many">%d minuti</item>
+        <item quantity="other">%d minuti</item>
+    </plurals>
 </resources>

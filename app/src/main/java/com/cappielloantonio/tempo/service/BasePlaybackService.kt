@@ -28,6 +28,7 @@ import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
 import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ReplayGainUtil
+import com.cappielloantonio.tempo.util.SleepTimerManager
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import kotlin.random.Random
@@ -72,6 +73,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
         initializePlayerListener()
         playbackRecovery = PlaybackRecovery(this, player)
         onSessionCreated()
+        initializeSleepTimer()
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
@@ -148,6 +150,8 @@ abstract class BasePlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        SleepTimerManager.getInstance().detachPlayer()
+        SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
         onReleasePlayers()
         player.release()
@@ -198,6 +202,13 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     MediaManager.setLastPlayedTimestamp(mediaItem)
+                }
+
+                // End of track: the song ended before the fade finished (or its length was unknown), so
+                // stop here, at the start of the next one
+                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && SleepTimerManager.getInstance().isEndOfTrack) {
+                    SleepTimerManager.getInstance().cancelTimer()
+                    player.pause()
                 }
             }
 
@@ -270,6 +281,22 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 }
             }
         })
+    }
+
+    // The sleep timer's fade and pause happen here, with or without the player screen (Tempus #730)
+    private fun initializeSleepTimer() {
+        val sleepTimer = SleepTimerManager.getInstance()
+        sleepTimer.setServiceActionListener(object : SleepTimerManager.ServiceActionListener {
+            override fun onExpired() {
+                sleepTimer.startFadeOutThenPause(mediaLibrarySession.player)
+            }
+
+            override fun onEndOfTrackArmed() {
+                sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player)
+            }
+        })
+        // Armed before the service (re)started, e.g. restored after the process was killed
+        if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player)
     }
 
     private fun initializeLoadControl(): DefaultLoadControl {
