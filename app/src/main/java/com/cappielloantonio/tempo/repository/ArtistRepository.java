@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 
@@ -69,32 +68,27 @@ public class ArtistRepository {
         return starredArtists;
     }
 
-    public MutableLiveData<List<ArtistID3>> getArtists(boolean random, int size) {
+    /*
+     * Random artists, taken from the artists of random albums. getArtists returns every artist in
+     * the library (14 MB of JSON for ~30k artists), which made the Library page wait seconds for a
+     * sample of ten. Artists with more albums are a little more likely to be picked.
+     */
+    public MutableLiveData<List<ArtistID3>> getRandomArtists(int size) {
         MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
 
+        // Twice the size, so duplicate artists and albums without an artist id still leave enough.
         App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtists()
+                .getAlbumSongListClient()
+                .getAlbumList2("random", size * 2, 0, null, null)
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && response.body() != null) {
-                            List<ArtistID3> artists = new ArrayList<>();
+                            List<AlbumID3> albums = response.body().getSubsonicResponse().getAlbumList2() != null
+                                    ? response.body().getSubsonicResponse().getAlbumList2().getAlbums()
+                                    : null;
 
-                            if(response.body().getSubsonicResponse().getArtists() != null && response.body().getSubsonicResponse().getArtists().getIndices() != null) {
-                                for (IndexID3 index : response.body().getSubsonicResponse().getArtists().getIndices()) {
-                                    if(index != null && index.getArtists() != null) {
-                                        artists.addAll(index.getArtists());
-                                    }
-                                }
-                            }
-
-                            if (random) {
-                                Collections.shuffle(artists);
-                                getArtistInfo(artists.subList(0, artists.size() / size > 0 ? size : artists.size()), listLiveArtists);
-                            } else {
-                                listLiveArtists.setValue(artists);
-                            }
+                            getArtistInfoByIds(sampleArtistIds(albums, size), listLiveArtists);
                         }
                     }
 
@@ -106,18 +100,33 @@ public class ArtistRepository {
         return listLiveArtists;
     }
 
+    static List<String> sampleArtistIds(List<AlbumID3> albums, int size) {
+        if (albums == null) return Collections.emptyList();
+
+        return albums.stream()
+                .map(AlbumID3::getArtistId)
+                .filter(id -> id != null && !id.isEmpty())
+                .distinct()
+                .limit(size)
+                .collect(Collectors.toList());
+    }
+
     /*
      * Method that returns essential artist information (cover, album number, etc.)
      */
     public void getArtistInfo(List<ArtistID3> artists, MutableLiveData<List<ArtistID3>> list) {
+        getArtistInfoByIds(artists.stream().map(ArtistID3::getId).collect(Collectors.toList()), list);
+    }
+
+    private void getArtistInfoByIds(List<String> artistIds, MutableLiveData<List<ArtistID3>> list) {
         List<ArtistID3> liveArtists = list.getValue();
         if (liveArtists == null) liveArtists = new ArrayList<>();
         list.setValue(liveArtists);
 
-        for (ArtistID3 artist : artists) {
+        for (String artistId : artistIds) {
             App.getSubsonicClientInstance(false)
                     .getBrowsingClient()
-                    .getArtist(artist.getId())
+                    .getArtist(artistId)
                     .enqueue(new Callback<ApiResponse>() {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {

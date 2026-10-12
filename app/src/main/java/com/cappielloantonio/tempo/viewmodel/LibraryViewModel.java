@@ -118,7 +118,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
     public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
         if (sampleArtist.getValue() == null) {
-            artistRepository.getArtists(true, 10).observe(owner, setIfCurrentGeneration(sampleArtist));
+            artistRepository.getRandomArtists(10).observe(owner, setIfCurrentGeneration(sampleArtist));
         }
 
         return sampleArtist;
@@ -145,7 +145,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshArtistSample(LifecycleOwner owner) {
-        artistRepository.getArtists(true, 10).observe(owner, setIfCurrentGeneration(sampleArtist));
+        artistRepository.getRandomArtists(10).observe(owner, setIfCurrentGeneration(sampleArtist));
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {
