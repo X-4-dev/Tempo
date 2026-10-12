@@ -67,8 +67,14 @@ class RetrofitClient(subsonic: Subsonic) {
         return loggingInterceptor
     }
 
-    private fun getCache(): Cache {
-        val cacheSize = 10 * 1024 * 1024
-        return Cache(App.getContext().cacheDir, cacheSize.toLong())
+    // One Cache for every client: OkHttp does not allow two Cache instances on the same directory,
+    // and a client is built per address probe and per share as well as on every refresh
+    private fun getCache(): Cache = sharedCache
+
+    companion object {
+        private val sharedCache: Cache by lazy {
+            val cacheSize = 10 * 1024 * 1024
+            Cache(App.getContext().cacheDir, cacheSize.toLong())
+        }
     }
 }
