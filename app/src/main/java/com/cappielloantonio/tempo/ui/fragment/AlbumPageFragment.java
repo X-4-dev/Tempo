@@ -15,6 +15,8 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -27,6 +29,8 @@ import com.cappielloantonio.tempo.databinding.FragmentAlbumPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -39,7 +43,9 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -50,6 +56,9 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     private AlbumPageViewModel albumPageViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    // The artist lookup started by the latest tap on the artist name; only one runs at a time
+    private LiveData<ArtistID3> pendingArtist;
+    private Observer<ArtistID3> pendingArtistObserver;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -104,16 +113,35 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onDestroyView() {
+        removePendingArtistObserver();
         super.onDestroyView();
         bind = null;
     }
 
+    private void removePendingArtistObserver() {
+        if (pendingArtist != null && pendingArtistObserver != null) {
+            pendingArtist.removeObserver(pendingArtistObserver);
+        }
+        pendingArtist = null;
+        pendingArtistObserver = null;
+    }
+
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        // The songs already loaded: observing here added an observer per tap, which acted again
+        // on every later update of the list (Tempus #1137)
         if (item.getItemId() == R.id.action_download_album) {
-            albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-                DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownloads(songs), songs.stream().map(Download::new).collect(Collectors.toList()));
-            });
+            List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+            if (songs == null || songs.isEmpty()) return true;
+            DownloadUtil.getDownloadTracker(requireContext()).download(MappingUtil.mapDownloads(songs), songs.stream().map(Download::new).collect(Collectors.toList()));
+            return true;
+        }
+        if (item.getItemId() == R.id.action_play_next || item.getItemId() == R.id.action_add_to_queue) {
+            List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
+            if (songs == null || songs.isEmpty()) return true;
+            // Play next goes through MediaManager's play-next path, so it also plays next under shuffle (B3)
+            MediaManager.enqueue(mediaBrowserListenableFuture, songs, item.getItemId() == R.id.action_play_next);
+            activity.setBottomSheetInPeek(true);
             return true;
         }
 
@@ -182,14 +210,24 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAlbumInfoTextButton() {
-        bind.albumArtistLabel.setOnClickListener(v -> albumPageViewModel.getArtist().observe(getViewLifecycleOwner(), artist -> {
-            if (artist != null) {
+        // A new tap replaces the lookup in flight, so a double tap navigates once; a failed lookup
+        // now answers null, which shows the error instead of doing nothing (Tempus #1156)
+        bind.albumArtistLabel.setOnClickListener(v -> {
+            removePendingArtistObserver();
+            pendingArtist = albumPageViewModel.getArtist();
+            pendingArtistObserver = artist -> {
+                removePendingArtistObserver();
+                if (artist == null) {
+                    Toast.makeText(requireContext(), R.string.album_error_retrieving_artist, Toast.LENGTH_SHORT).show();
+                    return;
+                }
+
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
                 activity.navController.navigate(R.id.action_albumPageFragment_to_artistPageFragment, bundle);
-            } else
-                Toast.makeText(requireContext(), getString(R.string.album_error_retrieving_artist), Toast.LENGTH_SHORT).show();
-        }));
+            };
+            pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
+        });
     }
 
     private void initAlbumNotes() {
@@ -214,20 +252,23 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     private void initMusicButton() {
         albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null && !songs.isEmpty()) {
+            if (bind != null && songs != null && !songs.isEmpty()) {
                 bind.albumPagePlayButton.setOnClickListener(v -> {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
                     activity.setBottomSheetInPeek(true);
                 });
 
+                // A shuffled copy: shuffling the list itself left the album out of order for
+                // Play, Play next and Add to queue afterwards
                 bind.albumPageShuffleButton.setOnClickListener(v -> {
-                    Collections.shuffle(songs);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    List<Child> shuffled = new ArrayList<>(songs);
+                    Collections.shuffle(shuffled);
+                    MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
                     activity.setBottomSheetInPeek(true);
                 });
             }
 
-            if (bind != null && songs.isEmpty()) {
+            if (bind != null && (songs == null || songs.isEmpty())) {
                 bind.albumPagePlayButton.setEnabled(false);
                 bind.albumPageShuffleButton.setEnabled(false);
             }

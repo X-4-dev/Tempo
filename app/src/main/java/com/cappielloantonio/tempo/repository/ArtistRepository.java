@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.IndexID3;
+import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -121,6 +122,7 @@ public class ArtistRepository {
         }
     }
 
+    /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
     public MutableLiveData<ArtistID3> getArtistInfo(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
 
@@ -130,14 +132,18 @@ public class ArtistRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null) {
-                            artist.setValue(response.body().getSubsonicResponse().getArtist());
+                        ApiResponse apiResponse = response.body();
+                        ArtistID3 result = null;
+                        if (response.isSuccessful() && apiResponse != null && apiResponse.getSubsonicResponse() != null
+                                && ResponseStatus.OK.equals(apiResponse.getSubsonicResponse().getStatus())) {
+                            result = apiResponse.getSubsonicResponse().getArtist();
                         }
+                        artist.setValue(result);
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
+                        artist.setValue(null);
                     }
                 });
 
