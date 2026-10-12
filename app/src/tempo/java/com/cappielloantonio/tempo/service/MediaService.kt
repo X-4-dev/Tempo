@@ -208,6 +208,10 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
 
         setPlayer(oldPlayer, newPlayer)
 
+        // A cast session can end with the remote queue already cleared; handing that empty queue
+        // over would wipe the local one, so the new player keeps what it has
+        if (queue.isEmpty()) return
+
         newPlayer.setMediaItems(queue, index, position)
         newPlayer.playWhenReady = playWhenReady
         newPlayer.prepare()
