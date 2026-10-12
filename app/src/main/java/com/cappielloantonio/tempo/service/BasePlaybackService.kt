@@ -44,8 +44,8 @@ private const val TAG = "BasePlaybackService"
 /**
  * The playback service code every flavor shares: the ExoPlayer, its listener (scrobbling,
  * continuous play, resume point, shuffle/repeat), error recovery and the media session.
- * The flavors' MediaService (src/cast, shared by tempo and play) adds Cast and Android Auto
- * browsing.
+ * Each flavor's MediaService adds only what differs: Cast and Android Auto browsing
+ * (src/cast) or the notification's custom shuffle button (src/notquitemy).
  *
  * Tempo's own base, not Tempus's BaseMediaService (handoff/PHASE_B_PLAN.md, F2).
  */
