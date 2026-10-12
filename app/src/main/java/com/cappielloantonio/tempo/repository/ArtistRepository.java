@@ -46,15 +46,51 @@ public class ArtistRepository {
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist.
             List<ArtistID3> artists = new ArrayList<>(starred.getArtists());
-            if (!random) {
-                starredArtists.setValue(artists);
-            } else {
+            if (random) {
                 Collections.shuffle(artists);
-                starredArtists.setValue(artists.subList(0, Math.min(size, artists.size())));
+                artists = new ArrayList<>(artists.subList(0, Math.min(size, artists.size())));
             }
+
+            starredArtists.setValue(artists);
+            fetchMissingCovers(artists, starredArtists);
         });
 
         return starredArtists;
+    }
+
+    /*
+     * The cover is optional in the starred answer. Navidrome always sends it, but for a server that
+     * leaves it out, the artists without one are fetched and replaced as their details arrive.
+     */
+    private void fetchMissingCovers(List<ArtistID3> artists, MutableLiveData<List<ArtistID3>> list) {
+        for (ArtistID3 artist : artists) {
+            if (artist.getCoverArtId() != null || artist.getId() == null) continue;
+
+            App.getSubsonicClientInstance(false)
+                    .getBrowsingClient()
+                    .getArtist(artist.getId())
+                    .enqueue(new Callback<ApiResponse>() {
+                        @Override
+                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                            if (!response.isSuccessful() || response.body() == null || response.body().getSubsonicResponse() == null) return;
+
+                            ArtistID3 details = response.body().getSubsonicResponse().getArtist();
+                            List<ArtistID3> shown = list.getValue();
+                            if (details == null || shown == null) return;
+
+                            // A new list, so adapters holding the old one are not changed under them.
+                            List<ArtistID3> updated = new ArrayList<>(shown);
+                            for (int i = 0; i < updated.size(); i++) {
+                                if (artist.getId().equals(updated.get(i).getId())) updated.set(i, details);
+                            }
+                            list.setValue(updated);
+                        }
+
+                        @Override
+                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        }
+                    });
+        }
     }
 
     /*
