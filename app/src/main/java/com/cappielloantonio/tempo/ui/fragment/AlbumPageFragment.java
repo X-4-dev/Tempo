@@ -150,22 +150,19 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     bind.albumGenresTextview.setVisibility(View.GONE);
                 }
 
-                if (album.getReleaseDate() != null && album.getOriginalReleaseDate() != null) {
-                    if (album.getReleaseDate().getFormattedDate() != null || album.getOriginalReleaseDate().getFormattedDate() != null)
-                        bind.albumReleaseYearsTextview.setVisibility(View.VISIBLE);
-                    else
-                        bind.albumReleaseYearsTextview.setVisibility(View.GONE);
+                // Either date may be missing or empty (Navidrome sends "releaseDate": {}); show what there is
+                String releaseDate = album.getReleaseDate() != null ? album.getReleaseDate().getFormattedDate() : null;
+                String originalReleaseDate = album.getOriginalReleaseDate() != null ? album.getOriginalReleaseDate().getFormattedDate() : null;
 
-                    if (album.getReleaseDate().getFormattedDate() == null || album.getOriginalReleaseDate().getFormattedDate() == null) {
-                        bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_date_label, album.getReleaseDate() != null ? album.getReleaseDate().getFormattedDate() : album.getOriginalReleaseDate().getFormattedDate()));
-                    }
+                if (releaseDate == null && originalReleaseDate == null) {
+                    bind.albumReleaseYearsTextview.setVisibility(View.GONE);
+                } else {
+                    bind.albumReleaseYearsTextview.setVisibility(View.VISIBLE);
 
-                    if (album.getReleaseDate().getFormattedDate() != null && album.getOriginalReleaseDate().getFormattedDate() != null) {
-                        if (Objects.equals(album.getReleaseDate().getYear(), album.getOriginalReleaseDate().getYear()) && Objects.equals(album.getReleaseDate().getMonth(), album.getOriginalReleaseDate().getMonth()) && Objects.equals(album.getReleaseDate().getDay(), album.getOriginalReleaseDate().getDay())) {
-                            bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_date_label, album.getReleaseDate().getFormattedDate()));
-                        } else {
-                            bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_dates_label, album.getReleaseDate().getFormattedDate(), album.getOriginalReleaseDate().getFormattedDate()));
-                        }
+                    if (releaseDate == null || originalReleaseDate == null || releaseDate.equals(originalReleaseDate)) {
+                        bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_date_label, releaseDate != null ? releaseDate : originalReleaseDate));
+                    } else {
+                        bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_dates_label, releaseDate, originalReleaseDate));
                     }
                 }
             }
