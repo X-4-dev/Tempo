@@ -25,6 +25,12 @@ android {
         }
     }
 
+    // As in Tempus: the ported tests reach Android stubs (TextUtils through Glide's Option, the main
+    // Looper in StarredLoader), which must answer defaults rather than throw.
+    testOptions {
+        unitTests.returnDefaultValues = true
+    }
+
     flavorDimensions += "default"
 
     // The same two builds as Tempus: tempo (Cast, Android Auto; sources in src/tempo, like Tempus's
