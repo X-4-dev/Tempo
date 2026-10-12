@@ -41,8 +41,11 @@ public class MusicFolderAdapter extends RecyclerView.Adapter<MusicFolderAdapter.
 
         holder.item.musicFolderTitleTextView.setText(musicFolder.getName());
 
+        // Music folders have no cover art. Asking the server with the folder's name failed twice
+        // (sized, then plain) before the folder icon showed, on every visit; a null item shows
+        // the icon straight away.
         CustomGlideRequest.Builder
-                .from(holder.itemView.getContext(), musicFolder.getName(), CustomGlideRequest.ResourceType.Folder)
+                .from(holder.itemView.getContext(), null, CustomGlideRequest.ResourceType.Folder)
                 .build()
                 .into(holder.item.musicFolderCoverImageView);
     }

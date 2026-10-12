@@ -25,7 +25,9 @@ import retrofit2.Response;
 
 public class AlbumRepository {
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
-        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>(new ArrayList<>());
+        // No initial value, as in PlaylistRepository.getPlaylists: an empty list delivered before
+        // the answer made a caller that hides a section on an empty list blank it on every refresh.
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()

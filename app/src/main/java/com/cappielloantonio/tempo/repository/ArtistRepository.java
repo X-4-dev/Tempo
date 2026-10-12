@@ -177,26 +177,48 @@ public class ArtistRepository {
     /*
      * Method that returns essential artist information (cover, album number, etc.)
      */
+    /**
+     * Posts the artists once every request has answered, in the order of {@code artistIds} and
+     * without the ones that failed. Posting each as it arrived redrew the list ten times, and a
+     * refresh emptied it first.
+     */
     private void getArtistInfoByIds(List<String> artistIds, MutableLiveData<List<ArtistID3>> list) {
-        List<ArtistID3> liveArtists = list.getValue();
-        if (liveArtists == null) liveArtists = new ArrayList<>();
-        list.setValue(liveArtists);
+        if (artistIds.isEmpty()) {
+            list.setValue(new ArrayList<>());
+            return;
+        }
 
-        for (String artistId : artistIds) {
+        ArtistID3[] answers = new ArtistID3[artistIds.size()];
+        int[] pending = {artistIds.size()};
+
+        for (int i = 0; i < artistIds.size(); i++) {
+            int index = i;
             App.getSubsonicClientInstance(false)
                     .getBrowsingClient()
-                    .getArtist(artistId)
+                    .getArtist(artistIds.get(i))
                     .enqueue(new Callback<ApiResponse>() {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                             if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null) {
-                                addToMutableLiveData(list, response.body().getSubsonicResponse().getArtist());
+                                answers[index] = response.body().getSubsonicResponse().getArtist();
                             }
+                            onAnswered();
                         }
 
                         @Override
                         public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                            onAnswered();
+                        }
 
+                        // Retrofit calls back on the main thread, so the count needs no lock.
+                        private void onAnswered() {
+                            if (--pending[0] > 0) return;
+
+                            List<ArtistID3> artists = new ArrayList<>();
+                            for (ArtistID3 artist : answers) {
+                                if (artist != null) artists.add(artist);
+                            }
+                            list.setValue(artists);
                         }
                     });
         }
@@ -424,11 +446,5 @@ public class ArtistRepository {
                 });
 
         return topSongs;
-    }
-
-    private void addToMutableLiveData(MutableLiveData<List<ArtistID3>> liveData, ArtistID3 artist) {
-        List<ArtistID3> liveArtists = liveData.getValue();
-        if (liveArtists != null) liveArtists.add(artist);
-        liveData.setValue(liveArtists);
     }
 }

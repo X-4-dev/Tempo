@@ -289,7 +289,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
     private static <T> void preloadCovers(FragmentActivity activity, LiveData<List<T>> sample, Function<T, String> coverArtId, CustomGlideRequest.ResourceType type, int size) {
 
-        // Artists arrive one at a time, so this keeps watching until enough covers are on their way.
+        // Keeps watching until enough covers are on their way, in case a sample comes up short.
         sample.observe(activity, new Observer<List<T>>() {
             private int preloaded = 0;
 

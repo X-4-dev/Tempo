@@ -183,12 +183,22 @@ public class LibraryViewModel extends AndroidViewModel {
         return playlistSample;
     }
 
+    /**
+     * A refresh that comes back empty, as a failed one does, leaves the current sample on screen
+     * instead of hiding its section.
+     */
+    private static <T> Observer<List<T>> unlessEmpty(Observer<List<T>> set) {
+        return value -> {
+            if (value != null && !value.isEmpty()) set.onChanged(value);
+        };
+    }
+
     public void refreshAlbumSample(LifecycleOwner owner) {
-        albumRepository.getAlbums("random", 10, null, null).observe(owner, setIfCurrentGeneration(sampleAlbum));
+        albumRepository.getAlbums("random", 10, null, null).observe(owner, unlessEmpty(setIfCurrentGeneration(sampleAlbum)));
     }
 
     public void refreshArtistSample(LifecycleOwner owner) {
-        artistRepository.getRandomArtists(10).observe(owner, setIfCurrentGeneration(sampleArtist));
+        artistRepository.getRandomArtists(10).observe(owner, unlessEmpty(setIfCurrentGeneration(sampleArtist)));
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {
