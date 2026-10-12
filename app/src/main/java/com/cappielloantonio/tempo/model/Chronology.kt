@@ -37,6 +37,9 @@ class Chronology(@PrimaryKey override val id: String) : Child(id) {
         transcodedSuffix = mediaItem.mediaMetadata.extras!!.getString("transcodedSuffix")
         duration = mediaItem.mediaMetadata.extras!!.getInt("duration")
         bitrate = mediaItem.mediaMetadata.extras!!.getInt("bitrate")
+        // 0 is what an item mapped without them carries; stored as unknown, not as 0 Hz / 0 bits
+        samplingRate = mediaItem.mediaMetadata.extras!!.getInt("samplingRate").takeIf { it != 0 }
+        bitDepth = mediaItem.mediaMetadata.extras!!.getInt("bitDepth").takeIf { it != 0 }
         path = mediaItem.mediaMetadata.extras!!.getString("path")
         isVideo = mediaItem.mediaMetadata.extras!!.getBoolean("isVideo")
         userRating = mediaItem.mediaMetadata.extras!!.getInt("userRating")

@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.content.ComponentName;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
+import android.text.TextUtils;
+import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -16,9 +18,11 @@ import androidx.constraintlayout.widget.ConstraintLayout;
 import androidx.core.widget.ImageViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
 import androidx.media3.common.util.RepeatModeUtil;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -48,6 +52,11 @@ import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
 import java.util.Objects;
 
 @UnstableApi
@@ -205,6 +214,18 @@ public class PlayerControllerFragment extends Fragment {
                 setMetadata(mediaMetadata);
                 setMediaInfo(mediaMetadata);
             }
+
+            @Override
+            public void onTracksChanged(@NonNull Tracks tracks) {
+                setMediaFormatFromFileReturnedByServer();
+            }
+
+            @Override
+            public void onPlaybackStateChanged(int playbackState) {
+                if (playbackState == Player.STATE_READY) {
+                    setMediaFormatFromFileReturnedByServer();
+                }
+            }
         });
     }
 
@@ -228,33 +249,90 @@ public class PlayerControllerFragment extends Fragment {
                         : View.GONE);
     }
 
+    // B21 (Tempus 181af686, 98a45b60, 29c9d79b, dec72868): the format and quality from the item's
+    // metadata (bitrate • bit depth • sample rate), then, for a stream, what the decoder actually
+    // plays. It used to show "Transcoding requested" whenever a transcode was set, whether or not
+    // the server transcoded.
     private void setMediaInfo(MediaMetadata mediaMetadata) {
+        boolean isLocal = MusicUtil.isCurrentTrackLocal(getBrowser());
+
         if (mediaMetadata.extras != null) {
-            String extension = mediaMetadata.extras.getString("suffix", "Unknown format");
-            String bitrate = mediaMetadata.extras.getInt("bitrate", 0) != 0 ? mediaMetadata.extras.getInt("bitrate", 0) + "kbps" : "Original";
+            String extension = mediaMetadata.extras.getString("suffix", getString(R.string.player_unknown_format));
+            int bitrate = mediaMetadata.extras.getInt("bitrate", 0);
+            int samplingRate = mediaMetadata.extras.getInt("samplingRate", 0);
+            int bitDepth = mediaMetadata.extras.getInt("bitDepth", 0);
 
             playerMediaExtension.setText(extension);
 
-            if (bitrate.equals("Original")) {
+            if (bitrate == 0 && !isLocal) {
                 playerMediaBitrate.setVisibility(View.GONE);
             } else {
-                playerMediaBitrate.setVisibility(View.VISIBLE);
-                playerMediaBitrate.setText(bitrate);
+                List<String> mediaQualityItems = new ArrayList<>();
+                if (bitrate != 0) mediaQualityItems.add(bitrate + "kbps");
+                if (bitDepth != 0) mediaQualityItems.add(bitDepth + "b");
+                if (samplingRate != 0) mediaQualityItems.add(new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(samplingRate / 1000.0) + "kHz");
+
+                playerMediaBitrate.setText(TextUtils.join(" • ", mediaQualityItems));
+                playerMediaBitrate.setVisibility(mediaQualityItems.isEmpty() ? View.GONE : View.VISIBLE);
             }
         }
 
-        boolean isTranscodingExtension = !MusicUtil.getTranscodingFormatPreference().equals("raw");
-        boolean isTranscodingBitrate = !MusicUtil.getBitratePreference().equals("0");
-
-        if (isTranscodingExtension || isTranscodingBitrate) {
-            playerMediaExtension.setText("Transcoding");
-            playerMediaBitrate.setText("requested");
+        if (!isLocal) {
+            setMediaFormatFromFileReturnedByServer();
         }
 
         playerTrackInfo.setOnClickListener(view -> {
             TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);
             dialog.show(activity.getSupportFragmentManager(), null);
         });
+    }
+
+    private MediaBrowser getBrowser() {
+        if (mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) return null;
+        try {
+            return mediaBrowserListenableFuture.get();
+        } catch (Exception e) {
+            Log.e(TAG, "Unable to resolve media browser", e);
+            return null;
+        }
+    }
+
+    // What the server actually sent, read from the decoder: tagged "(Transcoding)" only when it
+    // differs from the source format. A file played from the device keeps its metadata.
+    private void setMediaFormatFromFileReturnedByServer() {
+        if (bind == null || playerMediaExtension == null) return;
+
+        MediaBrowser browser = getBrowser();
+        if (browser == null || MusicUtil.isCurrentTrackLocal(browser)) return;
+
+        Format format = MusicUtil.getCurrentAudioFormat(browser);
+        if (format == null) return;
+
+        Bundle extras = browser.getMediaMetadata().extras;
+        String actual = MusicUtil.audioFormatLabel(format.sampleMimeType);
+        String original = extras != null ? extras.getString("suffix", null) : null;
+        boolean transcoded = MusicUtil.isTranscodedFormat(actual, original);
+
+        if (actual != null && !actual.isEmpty()) {
+            playerMediaExtension.setText(transcoded
+                    ? actual + " (" + getString(R.string.player_transcoding) + ")"
+                    : actual);
+        }
+
+        boolean isRadio = extras != null && Constants.MEDIA_TYPE_RADIO.equals(extras.getString("type"));
+        boolean decoderKnowsBitrate = format.bitrate != Format.NO_VALUE && format.bitrate > 0;
+        if (isRadio || transcoded) {
+            // The source's bitrate, sample rate and bit depth no longer apply
+            if (decoderKnowsBitrate) {
+                playerMediaBitrate.setText((format.bitrate / 1000) + "kbps");
+                playerMediaBitrate.setVisibility(View.VISIBLE);
+            } else if (transcoded && !MusicUtil.getBitratePreference().equals("0")) {
+                playerMediaBitrate.setText(MusicUtil.getBitratePreference() + "kbps");
+                playerMediaBitrate.setVisibility(View.VISIBLE);
+            } else {
+                playerMediaBitrate.setVisibility(View.GONE);
+            }
+        }
     }
 
     private void setMediaControllerUI(MediaBrowser mediaBrowser) {

@@ -508,4 +508,8 @@
         <item quantity="many">Загрузка %d треков</item>
         <item quantity="other">Загрузка %d треков</item>
     </plurals>
+    <string name="track_info_bit_depth">Разрядность</string>
+    <string name="track_info_sampling_rate">Частота дискр.</string>
+    <string name="player_unknown_format">Неизв. формат</string>
+    <string name="player_transcoding">Транскод</string>
 </resources>

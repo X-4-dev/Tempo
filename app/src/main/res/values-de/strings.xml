@@ -496,4 +496,8 @@
         <item quantity="one">Lade %d Lied</item>
         <item quantity="other">Lade %d Lieder</item>
     </plurals>
+    <string name="track_info_bit_depth">Bittiefe</string>
+    <string name="track_info_sampling_rate">Abtastrate</string>
+    <string name="player_unknown_format">Unbekanntes Format</string>
+    <string name="player_transcoding">Umwandeln</string>
 </resources>

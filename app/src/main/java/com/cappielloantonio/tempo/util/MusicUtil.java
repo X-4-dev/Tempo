@@ -9,6 +9,11 @@ import android.os.SystemClock;
 import android.text.Html;
 import android.util.Log;
 
+import androidx.media3.common.C;
+import androidx.media3.common.Format;
+import androidx.media3.common.Player;
+import androidx.media3.common.Tracks;
+
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.model.Download;
@@ -16,6 +21,8 @@ import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 
 import java.text.CharacterIterator;
+import java.text.DecimalFormat;
+import java.text.DecimalFormatSymbols;
 import java.text.StringCharacterIterator;
 import java.util.ArrayList;
 import java.util.List;
@@ -158,14 +165,35 @@ public class MusicUtil {
     }
 
     public static String getReadableAudioQualityString(Child child) {
-        if (!Preferences.showAudioQuality() || child.getBitrate() == null) return "";
+        if (!Preferences.showAudioQuality()) return "";
 
-        return "•" +
-                " " +
-                child.getBitrate() +
-                "kbps" +
-                " " +
-                child.getSuffix();
+        return formatAudioQuality(child.getBitrate(), child.getBitDepth(), child.getSamplingRate(), child.getSuffix());
+    }
+
+    /**
+     * The quality badge, e.g. "• 1411kbps • 16/44 flac" or "• 320kbps • 44.1kHz mp3": the bitrate,
+     * then bit depth/sample rate (or the sample rate alone) and the format, each part left out when
+     * unknown (B21, Tempus 181af686 and be9576fc). A transcode with no bitrate ceiling still shows
+     * its format. Empty when neither the bitrate nor the format is known.
+     */
+    static String formatAudioQuality(Integer bitrate, Integer bitDepth, Integer samplingRate, String suffix) {
+        boolean hasBitrate = bitrate != null && bitrate != 0;
+        boolean hasSuffix = suffix != null && !suffix.isEmpty();
+        if (!hasBitrate && !hasSuffix) return "";
+
+        boolean hasSamplingRate = samplingRate != null && samplingRate != 0;
+        String detail = bitDepth != null && bitDepth != 0
+                ? bitDepth + "/" + (hasSamplingRate ? String.valueOf(samplingRate / 1000) : "")
+                : hasSamplingRate ? new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(samplingRate / 1000.0) + "kHz" : "";
+
+        if (hasSuffix) {
+            detail = detail.isEmpty() ? suffix : detail + " " + suffix;
+        }
+
+        return "• " +
+                (hasBitrate ? bitrate + "kbps" : "") +
+                (hasBitrate && !detail.isEmpty() ? " • " : "") +
+                detail;
     }
 
     public static String getReadablePodcastDurationString(long duration) {
@@ -269,6 +297,125 @@ public class MusicUtil {
         cachedTransport = transport;
         cachedTransportAt = now;
         return transport;
+    }
+
+    /**
+     * A client transcode leaves a Download row's inherited metadata describing the source, not the
+     * file on disk: give it the transcode's format, and its bitrate ceiling when one is set. Sample
+     * rate and bit depth are cleared, since a lossy transcode no longer has the source's. Call
+     * before the row is inserted (B21, Tempus be9576fc, #502).
+     */
+    public static void applyTranscodedDownloadMetadata(Download download) {
+        if (download == null) return;
+        if (!Preferences.preferTranscodedDownload() || Preferences.isServerPrioritizedInTranscodedDownload())
+            return;
+
+        String format = getTranscodingFormatPreferenceForDownload();
+        if (format == null || format.equals("raw")) return;
+
+        download.setSuffix(format);
+        // Moves with the suffix, since the track info dialog shows it
+        String mime = audioMimeTypeForFormat(format);
+        if (mime != null) download.setContentType(mime);
+        download.setSamplingRate(null);
+        download.setBitDepth(null);
+
+        // The configured ceiling; "0" means no limit, so the real bitrate is unknown
+        Integer bitrate = null;
+        try {
+            int parsed = Integer.parseInt(getBitratePreferenceForDownload());
+            if (parsed > 0) bitrate = parsed;
+        } catch (NumberFormatException ignored) {
+        }
+        download.setBitrate(bitrate);
+    }
+
+    /** The mime type of a transcode format; null for one not known here, so callers keep theirs. */
+    public static String audioMimeTypeForFormat(String format) {
+        if (format == null) return null;
+        switch (format.toLowerCase(Locale.ROOT)) {
+            case "opus":
+                return "audio/opus";
+            case "aac":
+                return "audio/aac";
+            case "mp3":
+                return "audio/mpeg";
+            case "flac":
+                return "audio/flac";
+            default:
+                return null;
+        }
+    }
+
+    /**
+     * A short label ("flac", "aac") for a decoder's sample mime type ("audio/flac",
+     * "audio/mp4a-latm"), to show the format actually playing rather than the one requested
+     * (B21, Tempus 29c9d79b). Null for a null mime.
+     */
+    public static String audioFormatLabel(String sampleMimeType) {
+        if (sampleMimeType == null) return null;
+        String mime = sampleMimeType.toLowerCase(Locale.ROOT);
+        if (mime.contains("flac")) return "flac";
+        if (mime.contains("opus")) return "opus";
+        if (mime.contains("vorbis")) return "vorbis";
+        if (mime.contains("mp4a") || mime.contains("aac")) return "aac";
+        if (mime.contains("mpeg") || mime.contains("mp3")) return "mp3";
+        if (mime.contains("alac")) return "alac";
+        // eac3 before ac3, which it contains
+        if (mime.contains("eac3")) return "eac3";
+        if (mime.contains("ac3")) return "ac3";
+        if (mime.contains("pcm") || mime.contains("raw") || mime.contains("wav")) return "wav";
+        if (mime.contains("ogg")) return "ogg";
+        int slash = mime.indexOf('/');
+        return slash >= 0 && slash < mime.length() - 1 ? mime.substring(slash + 1) : mime;
+    }
+
+    /**
+     * Whether the decoded codec differs from the source. The source suffix is often a container
+     * (m4a, ogg) that holds the decoded codec (aac, vorbis), which is not a transcode
+     * (Tempus 29c9d79b). False when either is unknown.
+     */
+    public static boolean isTranscodedFormat(String decodedLabel, String sourceSuffix) {
+        if (decodedLabel == null || decodedLabel.isEmpty()) return false;
+        if (sourceSuffix == null || sourceSuffix.isEmpty()) return false;
+        if (decodedLabel.equalsIgnoreCase(sourceSuffix)) return false;
+        switch (sourceSuffix.toLowerCase(Locale.ROOT)) {
+            case "m4a":
+            case "m4b":
+            case "mp4":
+                return !decodedLabel.equals("aac") && !decodedLabel.equals("alac");
+            case "ogg":
+            case "oga":
+                return !decodedLabel.equals("vorbis") && !decodedLabel.equals("opus") && !decodedLabel.equals("flac");
+            default:
+                return true;
+        }
+    }
+
+    /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
+    public static boolean isCurrentTrackLocal(Player player) {
+        if (player == null || player.getCurrentMediaItem() == null) return false;
+        Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;
+        if (currentUri == null) return false;
+        String scheme = currentUri.getScheme();
+        return "content".equals(scheme) || "file".equals(scheme);
+    }
+
+    /**
+     * The audio format being decoded: the selected audio track's, or the first audio track's
+     * before one is marked selected (on the first load). Null when there is no audio track yet.
+     */
+    public static Format getCurrentAudioFormat(Player player) {
+        if (player == null) return null;
+        Format firstAudio = null;
+        for (Tracks.Group group : player.getCurrentTracks().getGroups()) {
+            if (group.getType() != C.TRACK_TYPE_AUDIO) continue;
+            for (int i = 0; i < group.length; i++) {
+                if (group.isTrackSelected(i)) return group.getTrackFormat(i);
+                if (firstAudio == null) firstAudio = group.getTrackFormat(i);
+            }
+        }
+        return firstAudio;
     }
 
     public static String getBitratePreference() {
