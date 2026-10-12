@@ -9,18 +9,25 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.bumptech.glide.Priority;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
@@ -34,7 +41,9 @@ import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.util.List;
 import java.util.Objects;
+import java.util.function.Function;
 
 @UnstableApi
 public class LibraryFragment extends Fragment implements ClickCallback {
@@ -257,6 +266,46 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         };
 
         handler.postDelayed(runnable, 100);
+    }
+
+    /**
+     * Loads the Library samples and the covers the page shows first, so the first visit draws from
+     * memory. Covers load at low priority, behind any image the current page is waiting for.
+     */
+    public static void prefetch(FragmentActivity activity) {
+        LibraryViewModel viewModel = new ViewModelProvider(activity).get(LibraryViewModel.class);
+        viewModel.prefetch(activity);
+
+        preloadCovers(activity, viewModel.getAlbumSample(activity), AlbumID3::getCoverArtId, CustomGlideRequest.ResourceType.Album);
+        preloadCovers(activity, viewModel.getArtistSample(activity), ArtistID3::getCoverArtId, CustomGlideRequest.ResourceType.Artist);
+    }
+
+    // Enough to fill the first screen of a horizontal list on a phone or tablet.
+    private static final int PRELOADED_COVERS = 4;
+
+    private static <T> void preloadCovers(FragmentActivity activity, LiveData<List<T>> sample, Function<T, String> coverArtId, CustomGlideRequest.ResourceType type) {
+        // The album and artist tiles are 172dp square (item_library_album, item_library_artist).
+        int size = Math.round(172 * activity.getResources().getDisplayMetrics().density);
+
+        // Artists arrive one at a time, so this keeps watching until enough covers are on their way.
+        sample.observe(activity, new Observer<List<T>>() {
+            private int preloaded = 0;
+
+            @Override
+            public void onChanged(List<T> items) {
+                if (items == null) return;
+
+                for (; preloaded < Math.min(items.size(), PRELOADED_COVERS); preloaded++) {
+                    CustomGlideRequest.Builder
+                            .from(activity, coverArtId.apply(items.get(preloaded)), type)
+                            .build()
+                            .priority(Priority.LOW)
+                            .preload(size, size);
+                }
+
+                if (preloaded == PRELOADED_COVERS) sample.removeObserver(this);
+            }
+        });
     }
 
     @Override

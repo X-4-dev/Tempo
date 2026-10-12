@@ -12,6 +12,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
@@ -31,6 +32,7 @@ import com.cappielloantonio.tempo.ui.activity.base.BaseActivity;
 import com.cappielloantonio.tempo.ui.dialog.ConnectionAlertDialog;
 import com.cappielloantonio.tempo.ui.dialog.GithubTempoUpdateDialog;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
+import com.cappielloantonio.tempo.ui.fragment.LibraryFragment;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
@@ -308,6 +310,21 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    private static final long LIBRARY_PREFETCH_DELAY_MS = 3000;
+
+    /**
+     * Loads the Library page's samples in the background, so its first visit doesn't wait on the
+     * network. Starts a few seconds after Home's first frame, leaving that time to Home's own
+     * requests and images.
+     */
+    private void prefetchLibraryAfterHomeDraws() {
+        View root = bind.getRoot();
+        OneShotPreDrawListener.add(root, () -> root.postDelayed(() -> {
+            boolean authenticated = Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
+            if (!isDestroyed() && authenticated) LibraryFragment.prefetch(this);
+        }, LIBRARY_PREFETCH_DELAY_MS));
+    }
+
     private void goToHome() {
         bottomNavigationView.setVisibility(View.VISIBLE);
 
@@ -321,6 +338,7 @@ public class MainActivity extends BaseActivity {
     public void goFromLogin() {
         setBottomSheetInPeek(mainViewModel.isQueueLoaded());
         goToHome();
+        prefetchLibraryAfterHomeDraws();
 
         // onCreate/onResume ran before there were credentials, so the server's OpenSubsonic support
         // and extensions (e.g. synced lyrics) were never fetched; without this they only appear

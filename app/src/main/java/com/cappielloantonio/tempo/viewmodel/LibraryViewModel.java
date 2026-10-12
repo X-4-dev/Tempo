@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -22,8 +23,12 @@ import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Preferences;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 public class LibraryViewModel extends AndroidViewModel {
     private static final String TAG = "LibraryViewModel";
@@ -44,8 +49,20 @@ public class LibraryViewModel extends AndroidViewModel {
     private String cachedMusicFolderId = Preferences.getActiveMusicFolderId();
     private int musicFolderGeneration = 0;
 
+    // A request counts as in flight until it answers or this long has passed. The repositories stay
+    // silent when a request fails, so without the limit a failed prefetch would block the page's
+    // own request for the rest of the session.
+    private static final long IN_FLIGHT_TIMEOUT_MS = 30_000;
+    private final LongSupplier clock;
+    private final Map<LiveData<?>, Long> inFlight = new HashMap<>();
+
     public LibraryViewModel(@NonNull Application application) {
+        this(application, SystemClock::elapsedRealtime);
+    }
+
+    LibraryViewModel(@NonNull Application application, LongSupplier clock) {
         super(application);
+        this.clock = clock;
 
         directoryRepository = new DirectoryRepository();
         albumRepository = new AlbumRepository();
@@ -67,6 +84,9 @@ public class LibraryViewModel extends AndroidViewModel {
 
         sampleAlbum.setValue(null);
         sampleArtist.setValue(null);
+        // An answer still on its way belongs to the old folder and is dropped, so ask again.
+        inFlight.remove(sampleAlbum);
+        inFlight.remove(sampleArtist);
 
         return true;
     }
@@ -92,11 +112,38 @@ public class LibraryViewModel extends AndroidViewModel {
         };
     }
 
-    public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
-        if (musicFolders.getValue() == null) {
-            directoryRepository.getMusicFolders().observe(owner, musicFolders::postValue);
-        }
+    /**
+     * Loads the samples before the Library page is first opened, so it draws them from memory
+     * instead of waiting on the network. The page doesn't send them again while they're in flight.
+     */
+    public void prefetch(LifecycleOwner owner) {
+        if (Preferences.isMusicDirectorySectionVisible()) getMusicFolders(owner);
+        getAlbumSample(owner);
+        getArtistSample(owner);
+        getGenreSample(owner);
+        getPlaylistSample(owner);
+    }
 
+    /**
+     * Sends the request unless the target already has a value or an earlier request for it is
+     * still in flight.
+     */
+    private <T> void requestIfNeeded(MutableLiveData<T> target, LifecycleOwner owner, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
+        if (target.getValue() != null) return;
+
+        long now = clock.getAsLong();
+        Long sentAt = inFlight.get(target);
+        if (sentAt != null && now - sentAt < IN_FLIGHT_TIMEOUT_MS) return;
+
+        inFlight.put(target, now);
+        request.get().observe(owner, value -> {
+            inFlight.remove(target, now);
+            onAnswer.onChanged(value);
+        });
+    }
+
+    public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
+        requestIfNeeded(musicFolders, owner, directoryRepository::getMusicFolders, musicFolders::postValue);
         return musicFolders;
     }
 
@@ -109,34 +156,22 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
-        if (sampleAlbum.getValue() == null) {
-            albumRepository.getAlbums("random", 10, null, null).observe(owner, setIfCurrentGeneration(sampleAlbum));
-        }
-
+        requestIfNeeded(sampleAlbum, owner, () -> albumRepository.getAlbums("random", 10, null, null), setIfCurrentGeneration(sampleAlbum));
         return sampleAlbum;
     }
 
     public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
-        if (sampleArtist.getValue() == null) {
-            artistRepository.getRandomArtists(10).observe(owner, setIfCurrentGeneration(sampleArtist));
-        }
-
+        requestIfNeeded(sampleArtist, owner, () -> artistRepository.getRandomArtists(10), setIfCurrentGeneration(sampleArtist));
         return sampleArtist;
     }
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
-        if (sampleGenres.getValue() == null) {
-            genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
-        }
-
+        requestIfNeeded(sampleGenres, owner, () -> genreRepository.getGenres(true, 15), sampleGenres::postValue);
         return sampleGenres;
     }
 
     public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
-        if (playlistSample.getValue() == null) {
-            playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
-        }
-
+        requestIfNeeded(playlistSample, owner, () -> playlistRepository.getPlaylists(true, 10), playlistSample::postValue);
         return playlistSample;
     }
 
