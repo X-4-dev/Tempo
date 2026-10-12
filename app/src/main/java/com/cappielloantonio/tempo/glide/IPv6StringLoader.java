@@ -10,6 +10,7 @@ import com.bumptech.glide.load.model.ModelLoader;
 import com.bumptech.glide.load.model.ModelLoaderFactory;
 import com.bumptech.glide.load.model.MultiModelLoaderFactory;
 import com.bumptech.glide.signature.ObjectKey;
+import com.cappielloantonio.tempo.util.Preferences;
 
 import java.io.IOException;
 import java.io.InputStream;
@@ -29,6 +30,9 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
     public LoadData<InputStream> buildLoadData(@NonNull String model, int width, int height, @NonNull Options options) {
         if (!handles(model)) {
             return null;
+        }
+        if (CoverArtSize.isCoverArtUrl(model)) {
+            model = CoverArtSize.withSize(model, CoverArtSize.forTarget(width, height, Preferences.getImageSize()));
         }
         return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model));
     }

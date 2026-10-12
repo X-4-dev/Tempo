@@ -1,0 +1,56 @@
+package com.cappielloantonio.tempo.glide;
+
+/*
+ * Picks the getCoverArt size for the view an image is loaded into. Without it every thumbnail
+ * downloaded the original artwork (often several hundred KB) to show it at a few hundred pixels.
+ * Sizes are rounded up to a few steps so the server and Glide caches are shared between views.
+ */
+public final class CoverArtSize {
+    /** Matches the "size" values meaning "original" in the image resolution setting. */
+    public static final int ORIGINAL = -1;
+
+    private static final int[] STEPS = {300, 600, 1200};
+
+    private CoverArtSize() {
+    }
+
+    /**
+     * @param width   target width in pixels, or Glide's SIZE_ORIGINAL when unknown
+     * @param height  target height in pixels, or Glide's SIZE_ORIGINAL when unknown
+     * @param maxSize the image resolution setting, which stays the largest size requested
+     */
+    public static int forTarget(int width, int height, int maxSize) {
+        if (width <= 0 || height <= 0) return maxSize;
+
+        int size = ORIGINAL;
+        int longest = Math.max(width, height);
+        for (int step : STEPS) {
+            if (step >= longest) {
+                size = step;
+                break;
+            }
+        }
+
+        if (maxSize == ORIGINAL) return size;
+        if (size == ORIGINAL) return maxSize;
+        return Math.min(size, maxSize);
+    }
+
+    public static boolean isCoverArtUrl(String url) {
+        return url.contains("/getCoverArt?");
+    }
+
+    public static String withSize(String url, int size) {
+        int query = url.indexOf('?');
+        StringBuilder result = new StringBuilder(url.substring(0, query + 1));
+
+        for (String param : url.substring(query + 1).split("&")) {
+            if (param.isEmpty() || param.startsWith("size=")) continue;
+            if (result.length() > query + 1) result.append('&');
+            result.append(param);
+        }
+
+        if (size != ORIGINAL) result.append("&size=").append(size);
+        return result.toString();
+    }
+}
