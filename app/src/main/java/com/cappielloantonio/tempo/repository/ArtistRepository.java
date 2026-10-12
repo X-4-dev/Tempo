@@ -27,6 +27,16 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class ArtistRepository {
+    private final AlbumRepository albumRepository;
+
+    public ArtistRepository() {
+        this.albumRepository = new AlbumRepository();
+    }
+
+    public interface ArtistSongsCallback {
+        void onSongsCollected(List<Child> songs);
+    }
+
     public MutableLiveData<List<ArtistID3>> getStarredArtists(boolean random, int size) {
         MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>(new ArrayList<>());
 
@@ -97,7 +107,7 @@ public class ArtistRepository {
     }
 
     /*
-     * Metodo che mi restituisce le informazioni essenzionali dell'artista (cover, numero di album...)
+     * Method that returns essential artist information (cover, album number, etc.)
      */
     public void getArtistInfo(List<ArtistID3> artists, MutableLiveData<List<ArtistID3>> list) {
         List<ArtistID3> liveArtists = list.getValue();
@@ -269,7 +279,7 @@ public class ArtistRepository {
                             albumLimit = Math.min(albumLimit + 1, albums.size());
                             Log.d("ArtistRepository", String.format("Retaining %d/%d albums", albumLimit, albums.size()));
 
-                            fetchAllAlbumSongsWithCallback(albums.stream().limit(albumLimit).collect(Collectors.toList()), songs -> {
+                            albumRepository.getTracksOfAlbums(albums.stream().limit(albumLimit).collect(Collectors.toList()), songs -> {
                                 Collections.shuffle(songs);
                                 randomSongs.setValue(songs.stream().limit(count).collect(Collectors.toList()));
                             });
@@ -287,10 +297,6 @@ public class ArtistRepository {
         return randomSongs;
     }
 
-    private interface AlbumSongsCallback {
-        void onSongsCollected(List<Child> songs);
-    }
-
     /**
      * All of the artist's songs, for adding to the queue or a playlist (B9, Tempus c8c28d44):
      * album by album in the server's order, in track order within each, and on compilations only
@@ -298,7 +304,12 @@ public class ArtistRepository {
      */
     public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
         MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();
+        getArtistAllSongs(artistId, allSongs::setValue);
+        return allSongs;
+    }
 
+    /** As {@link #getArtistAllSongs(String)}, answered once on the main thread. */
+    public void getArtistAllSongs(String artistId, ArtistSongsCallback callback) {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtist(artistId)
@@ -308,67 +319,20 @@ public class ArtistRepository {
                         ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
                                 ? response.body().getSubsonicResponse().getArtist() : null;
                         if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
-                            allSongs.setValue(new ArrayList<>());
+                            callback.onSongsCollected(new ArrayList<>());
                             return;
                         }
 
                         String name = artist.getName();
-                        fetchAllAlbumSongsWithCallback(artist.getAlbums(), songs ->
-                                allSongs.setValue(ArtistSongs.ownTracks(songs, artistId, name)));
+                        albumRepository.getTracksOfAlbums(artist.getAlbums(), songs ->
+                                callback.onSongsCollected(ArtistSongs.ownTracks(songs, artistId, name)));
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        allSongs.setValue(new ArrayList<>());
+                        callback.onSongsCollected(new ArrayList<>());
                     }
                 });
-
-        return allSongs;
-    }
-
-    private void fetchAllAlbumSongsWithCallback(List<AlbumID3> albums, AlbumSongsCallback callback) {
-        if (albums == null || albums.isEmpty()) {
-            callback.onSongsCollected(new ArrayList<>());
-            return;
-        }
-
-        // One slot per album, so the songs come back album by album in the given order (the
-        // requests run in parallel and answer in any order)
-        List<List<Child>> songsPerAlbum = new ArrayList<>(Collections.nCopies(albums.size(), Collections.<Child>emptyList()));
-        AtomicInteger remainingAlbums = new AtomicInteger(albums.size());
-
-        for (int i = 0; i < albums.size(); i++) {
-            final int slot = i;
-            App.getSubsonicClientInstance(false)
-                    .getBrowsingClient()
-                    .getAlbum(albums.get(i).getId())
-                    .enqueue(new Callback<ApiResponse>() {
-                        @Override
-                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbum() != null && response.body().getSubsonicResponse().getAlbum().getSongs() != null) {
-                                synchronized (songsPerAlbum) {
-                                    songsPerAlbum.set(slot, response.body().getSubsonicResponse().getAlbum().getSongs());
-                                }
-                            }
-                            onAlbumDone();
-                        }
-
-                        @Override
-                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            onAlbumDone();
-                        }
-
-                        private void onAlbumDone() {
-                            if (remainingAlbums.decrementAndGet() == 0) {
-                                List<Child> allSongs = new ArrayList<>();
-                                synchronized (songsPerAlbum) {
-                                    for (List<Child> songs : songsPerAlbum) allSongs.addAll(songs);
-                                }
-                                callback.onSongsCollected(allSongs);
-                            }
-                        }
-                    });
-        }
     }
 
     public MutableLiveData<List<Child>> getTopSongs(String artistName, int count) {

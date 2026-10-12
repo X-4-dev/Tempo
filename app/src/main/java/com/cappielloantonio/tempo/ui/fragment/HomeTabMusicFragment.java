@@ -16,7 +16,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
-import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -30,13 +29,14 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentHomeTabMusicBinding;
+import com.cappielloantonio.tempo.databinding.LayoutHomeSyncStarredBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
-import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.HomeSector;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.service.DownloaderManager;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
@@ -58,9 +58,9 @@ import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
 import com.google.android.material.snackbar.Snackbar;
@@ -267,54 +267,41 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private void initSyncStarredView() {
-        if (Preferences.isStarredSyncEnabled()) {
-            homeViewModel.getAllStarredTracks().observeForever(new Observer<List<Child>>() {
-                @Override
-                public void onChanged(List<Child> songs) {
-                    if (songs != null) {
-                        DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
-                        List<String> toSync = new ArrayList<>();
+        initSyncStarredCard(bind.homeSyncStarredTracks, StarredSync.Kind.TRACKS, Preferences.isStarredSyncEnabled(),
+                R.string.home_sync_starred_title, R.string.home_sync_starred_subtitle, R.plurals.home_sync_starred_songs_count);
+        initSyncStarredCard(bind.homeSyncStarredAlbums, StarredSync.Kind.ALBUMS, Preferences.isStarredAlbumsSyncEnabled(),
+                R.string.home_sync_starred_albums_title, R.string.home_sync_starred_albums_subtitle, R.plurals.home_sync_starred_albums_count);
+        initSyncStarredCard(bind.homeSyncStarredArtists, StarredSync.Kind.ARTISTS, Preferences.isStarredArtistsSyncEnabled(),
+                R.string.home_sync_starred_artists_title, R.string.home_sync_starred_artists_subtitle, R.plurals.home_sync_starred_artists_count);
+    }
 
-                        for (Child song : songs) {
-                            if (!manager.isDownloaded(song.getId())) {
-                                toSync.add(song.getTitle());
-                            }
-                        }
+    // One card per kind (B20 adds albums and artists, Tempus 6a16159c and 47380a79), shown while
+    // starred items still have songs to download: up to three names, then how many
+    private void initSyncStarredCard(LayoutHomeSyncStarredBinding card, StarredSync.Kind kind, boolean enabled, int title, int subtitle, int countPlural) {
+        card.syncStarredTitle.setText(title);
+        card.syncStarredSubtitle.setText(subtitle);
+        card.syncStarredCancel.setOnClickListener(v -> card.getRoot().setVisibility(View.GONE));
 
-                        if (!toSync.isEmpty()) {
-                            bind.homeSyncStarredCard.setVisibility(View.VISIBLE);
-                            bind.homeSyncStarredTracksToSync.setText(String.join(", ", toSync));
-                        }
-                    }
+        if (!enabled) return;
 
-                    homeViewModel.getAllStarredTracks().removeObserver(this);
-                }
-            });
-        }
+        homeViewModel.getStarredToSync(kind).observe(getViewLifecycleOwner(), groups -> {
+            DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
+            List<String> names = StarredSync.namesNeedingSync(groups, manager::isDownloaded);
 
-        bind.homeSyncStarredCancel.setOnClickListener(v -> bind.homeSyncStarredCard.setVisibility(View.GONE));
-
-        bind.homeSyncStarredDownload.setOnClickListener(new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                homeViewModel.getAllStarredTracks().observeForever(new Observer<List<Child>>() {
-                    @Override
-                    public void onChanged(List<Child> songs) {
-                        if (songs != null) {
-                            DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
-
-                            for (Child song : songs) {
-                                if (!manager.isDownloaded(song.getId())) {
-                                    manager.download(MappingUtil.mapDownload(song), new Download(song));
-                                }
-                            }
-                        }
-
-                        homeViewModel.getAllStarredTracks().removeObserver(this);
-                        bind.homeSyncStarredCard.setVisibility(View.GONE);
-                    }
-                });
+            if (names.isEmpty()) {
+                card.getRoot().setVisibility(View.GONE);
+                return;
             }
+
+            card.syncStarredToSync.setText(StarredSync.sample(names, 3) + "\n" + getResources().getQuantityString(countPlural, names.size(), names.size()));
+            card.syncStarredDownload.setOnClickListener(v -> {
+                int started = StarredSyncRepository.downloadMissing(requireContext(), groups);
+                if (started > 0) {
+                    Toast.makeText(requireContext(), getResources().getQuantityString(R.plurals.songs_download_started, started, started), Toast.LENGTH_SHORT).show();
+                }
+                card.getRoot().setVisibility(View.GONE);
+            });
+            card.getRoot().setVisibility(View.VISIBLE);
         });
     }
 

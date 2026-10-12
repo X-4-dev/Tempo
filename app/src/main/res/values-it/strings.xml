@@ -473,4 +473,36 @@
     </plurals>
     <string name="playlist_editor_dialog_public">Pubblica</string>
     <string name="settings_allow_playlist_duplicates_summary">Se attivo, i brani già presenti in una playlist vengono aggiunti di nuovo invece di essere saltati.</string>
+    <string name="home_sync_starred_albums_title">Sincronizza Album Preferiti</string>
+    <string name="home_sync_starred_albums_subtitle">Gli album preferiti saranno disponibili offline</string>
+    <string name="home_sync_starred_artists_title">Sincronizza Artisti Preferiti</string>
+    <string name="home_sync_starred_artists_subtitle">Hai artisti preferiti con musica non scaricata</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">Se abilitato, gli artisti preferiti verranno scaricati per l\'uso offline.</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">Sincronizza artisti preferiti per uso offline</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">Se abilitato, gli album preferiti verranno scaricati per l\'uso offline.</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">Sincronizza album preferiti per uso offline</string>
+    <string name="starred_artist_sync_dialog_summary">Scaricare gli artisti preferiti potrebbe richiedere una grande quantità di dati.</string>
+    <string name="starred_artist_sync_dialog_title">Sincronizza artisti preferiti</string>
+    <string name="starred_album_sync_dialog_summary">Scaricare gli album preferiti potrebbe richiedere una grande quantità di dati.</string>
+    <string name="starred_album_sync_dialog_title">Sincronizza album preferiti</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="one">%d brano da sincronizzare</item>
+        <item quantity="many">%d brani da sincronizzare</item>
+        <item quantity="other">%d brani da sincronizzare</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="one">%d album da sincronizzare</item>
+        <item quantity="many">%d album da sincronizzare</item>
+        <item quantity="other">%d album da sincronizzare</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="one">%d artista da sincronizzare</item>
+        <item quantity="many">%d artisti da sincronizzare</item>
+        <item quantity="other">%d artisti da sincronizzare</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="one">Scaricando %d canzone</item>
+        <item quantity="many">Scaricando %d canzoni</item>
+        <item quantity="other">Scaricando %d canzoni</item>
+    </plurals>
 </resources>

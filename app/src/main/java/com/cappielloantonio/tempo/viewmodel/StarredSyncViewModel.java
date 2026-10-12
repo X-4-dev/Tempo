@@ -4,28 +4,24 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.repository.SongRepository;
-import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.util.StarredSync;
 
 import java.util.List;
 
 public class StarredSyncViewModel extends AndroidViewModel {
-    private final SongRepository songRepository;
-
-    private final MutableLiveData<List<Child>> starredTracks = new MutableLiveData<>(null);
+    private final StarredSyncRepository starredSyncRepository;
 
     public StarredSyncViewModel(@NonNull Application application) {
         super(application);
 
-        songRepository = new SongRepository();
+        starredSyncRepository = new StarredSyncRepository();
     }
 
-    public LiveData<List<Child>> getStarredTracks(LifecycleOwner owner) {
-        songRepository.getStarredSongs(false, -1).observe(owner, starredTracks::postValue);
-        return starredTracks;
+    /** The starred items of the kind with their songs, fetched anew on each call. */
+    public LiveData<List<StarredSync.Group>> getGroups(StarredSync.Kind kind) {
+        return starredSyncRepository.getGroups(kind);
     }
 }

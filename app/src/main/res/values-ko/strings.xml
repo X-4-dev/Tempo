@@ -469,4 +469,28 @@
     <string name="playlist_editor_dialog_public">공개</string>
     <string name="settings_allow_playlist_duplicates">플레이리스트에 중복 추가 허용</string>
     <string name="settings_allow_playlist_duplicates_summary">켜면 이미 플레이리스트에 있는 곡도 건너뛰지 않고 다시 추가합니다.</string>
+    <string name="home_sync_starred_albums_title">즐겨찾기한 앨범 동기화</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">활성화 시, 즐겨찾기 앨범을 오프라인으로 사용할 수 있도록 다운로드합니다.</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">오프라인 사용을 위해 즐겨찾기 앨범 동기화</string>
+    <string name="starred_album_sync_dialog_summary">즐겨찾기한 앨범을 다운로드할 시 많은 양의 데이터가 필요할 수 있습니다.</string>
+    <string name="starred_album_sync_dialog_title">즐겨찾기 한 앨범 동기화</string>
+    <string name="home_sync_starred_albums_subtitle">즐겨찾기한 앨범을 오프라인으로 사용할 수 있습니다</string>
+    <string name="home_sync_starred_artists_title">즐겨찾기한 아티스트 동기화</string>
+    <string name="home_sync_starred_artists_subtitle">다운로드하지 않은 곡이 있는 즐겨찾기 아티스트가 있습니다</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">활성화 시, 즐겨찾기 아티스트를 오프라인으로 사용할 수 있도록 다운로드합니다.</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">오프라인 사용을 위해 즐겨찾기 아티스트 동기화</string>
+    <string name="starred_artist_sync_dialog_summary">즐겨찾기한 아티스트를 다운로드할 시 많은 양의 데이터가 필요할 수 있습니다.</string>
+    <string name="starred_artist_sync_dialog_title">즐겨찾기 한 아티스트 동기화</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="other">동기화할 트랙 %d개</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="other">동기화할 앨범 %d개</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="other">동기화할 아티스트 %d명</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="other">트랙 %d개 다운로드 중</item>
+    </plurals>
 </resources>

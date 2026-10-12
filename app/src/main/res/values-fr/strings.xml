@@ -470,4 +470,36 @@
     </plurals>
     <string name="playlist_editor_dialog_public">Publique</string>
     <string name="settings_allow_playlist_duplicates_summary">Si activé, les titres déjà présents dans une playlist sont ajoutés à nouveau au lieu d\'être ignorés.</string>
+    <string name="home_sync_starred_albums_title">Synchroniser les albums favoris</string>
+    <string name="home_sync_starred_albums_subtitle">Les albums favoris seront disponibles hors-ligne</string>
+    <string name="home_sync_starred_artists_title">Synchroniser les artistes favoris</string>
+    <string name="home_sync_starred_artists_subtitle">Pour certains de vos artistes favoris, il reste des titres à télécharger</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">Si activé, les titres des artistes favoris seront téléchargés pour l\'écoute hors-ligne.</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">Synchronisation des artistes favoris pour écoute hors-ligne</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">Si activé, les albums favoris seront téléchargés pour l\'écoute hors-ligne.</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">Synchronisation des albums favoris pour écoute hors-ligne</string>
+    <string name="starred_artist_sync_dialog_summary">Le téléchargement des titres d\'artistes favoris pourrait consommer beaucoup de données.</string>
+    <string name="starred_artist_sync_dialog_title">Synchroniser les artistes favoris</string>
+    <string name="starred_album_sync_dialog_summary">Le téléchargement des albums favoris pourrait consommer beaucoup de données.</string>
+    <string name="starred_album_sync_dialog_title">Synchroniser les albums favoris</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="one">%d titre doit être synchronisé</item>
+        <item quantity="many">%d titres doivent être synchronisés</item>
+        <item quantity="other">%d titres doivent être synchronisés</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="one">%d album à synchroniser</item>
+        <item quantity="many">%d albums à synchroniser</item>
+        <item quantity="other">%d albums à synchroniser</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="one">%d artiste à synchroniser</item>
+        <item quantity="many">%d artistes à synchroniser</item>
+        <item quantity="other">%d artistes à synchroniser</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="one">Téléchargement de %d titre</item>
+        <item quantity="many">Téléchargement de %d titres</item>
+        <item quantity="other">Téléchargement de %d titres</item>
+    </plurals>
 </resources>

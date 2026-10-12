@@ -472,4 +472,40 @@
     </plurals>
     <string name="playlist_editor_dialog_public">Публичный</string>
     <string name="settings_allow_playlist_duplicates_summary">Если включено, треки, которые уже есть в плейлисте, добавляются снова, а не пропускаются.</string>
+    <string name="home_sync_starred_albums_title">Синхронизация избранных альбомов</string>
+    <string name="home_sync_starred_albums_subtitle">Избранные альбомы будут доступны офлайн</string>
+    <string name="home_sync_starred_artists_title">Синхронизация избранных исполнителей</string>
+    <string name="home_sync_starred_artists_subtitle">У вас есть избранные исполнители без скачанных треков</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">Автоматически скачивать избранных исполнителей для офлайна.</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">Синхронизация избранных исполнителей</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">Автоматически скачивать избранные альбомы для офлайна.</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">Синхронизация избранных альбомов</string>
+    <string name="starred_artist_sync_dialog_summary">Скачивание избранных исполнителей может потребовать много трафика.</string>
+    <string name="starred_artist_sync_dialog_title">Синхронизация избранных исполнителей</string>
+    <string name="starred_album_sync_dialog_summary">Скачивание избранных альбомов может потребовать много трафика.</string>
+    <string name="starred_album_sync_dialog_title">Синхронизация избранных альбомов</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="one">%d трек требует синхронизации</item>
+        <item quantity="few">%d трека требуют синхронизации</item>
+        <item quantity="many">%d треков требуют синхронизации</item>
+        <item quantity="other">%d треков требуют синхронизации</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="one">%d альбом для синхронизации</item>
+        <item quantity="few">%d альбома для синхронизации</item>
+        <item quantity="many">%d альбомов для синхронизации</item>
+        <item quantity="other">%d альбомов для синхронизации</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="one">%d исполнитель для синхронизации</item>
+        <item quantity="few">%d исполнителя для синхронизации</item>
+        <item quantity="many">%d исполнителей для синхронизации</item>
+        <item quantity="other">%d исполнителей для синхронизации</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="one">Загрузка %d трека</item>
+        <item quantity="few">Загрузка %d треков</item>
+        <item quantity="many">Загрузка %d треков</item>
+        <item quantity="other">Загрузка %d треков</item>
+    </plurals>
 </resources>

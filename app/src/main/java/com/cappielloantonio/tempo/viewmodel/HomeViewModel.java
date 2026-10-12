@@ -19,12 +19,14 @@ import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.StarredSync;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 
@@ -32,6 +34,7 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -46,6 +49,9 @@ public class HomeViewModel extends AndroidViewModel {
     private final FavoriteRepository favoriteRepository;
     private final PlaylistRepository playlistRepository;
     private final SharingRepository sharingRepository;
+    private final StarredSyncRepository starredSyncRepository;
+
+    private final EnumMap<StarredSync.Kind, LiveData<List<StarredSync.Group>>> starredToSync = new EnumMap<>(StarredSync.Kind.class);
 
     private final MutableLiveData<List<Child>> dicoverSongSample = new MutableLiveData<>(null);
     private final MutableLiveData<List<AlbumID3>> newReleasedAlbum = new MutableLiveData<>(null);
@@ -80,6 +86,7 @@ public class HomeViewModel extends AndroidViewModel {
         favoriteRepository = new FavoriteRepository();
         playlistRepository = new PlaylistRepository();
         sharingRepository = new SharingRepository();
+        starredSyncRepository = new StarredSyncRepository();
 
         setOfflineFavorite();
     }
@@ -247,8 +254,18 @@ public class HomeViewModel extends AndroidViewModel {
         return shares;
     }
 
-    public LiveData<List<Child>> getAllStarredTracks() {
-        return songRepository.getStarredSongs(false, -1);
+    /**
+     * Starred items of the kind with their songs, for the Home sync cards (B20). Kept for the
+     * session, since an artist takes a request per album; an empty answer (also what a failed
+     * fetch gives) is fetched again next time.
+     */
+    public LiveData<List<StarredSync.Group>> getStarredToSync(StarredSync.Kind kind) {
+        LiveData<List<StarredSync.Group>> groups = starredToSync.get(kind);
+        if (groups == null || (groups.getValue() != null && groups.getValue().isEmpty())) {
+            groups = starredSyncRepository.getGroups(kind);
+            starredToSync.put(kind, groups);
+        }
+        return groups;
     }
 
     public void changeChronologyPeriod(LifecycleOwner owner, int period) {

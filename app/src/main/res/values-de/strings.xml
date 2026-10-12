@@ -468,4 +468,32 @@
     </plurals>
     <string name="playlist_editor_dialog_public">Öffentlich</string>
     <string name="settings_allow_playlist_duplicates_summary">Wenn aktiviert, werden Titel, die schon in einer Playlist sind, erneut hinzugefügt statt übersprungen.</string>
+    <string name="home_sync_starred_albums_title">Lieblingsalben synchronisieren</string>
+    <string name="home_sync_starred_albums_subtitle">Lieblingsalben offline verfügbar machen</string>
+    <string name="home_sync_starred_artists_title">Lieblingsinterpreten synchronisieren</string>
+    <string name="home_sync_starred_artists_subtitle">Lieblingsinterpreten offline verfügbar machen</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">Stellt Lieblingsinterpreten offline zur Verfügung</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">Lieblingsinterpreten herunterladen</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">Stellt Lieblingsalben offline zur Verfügung</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">Lieblingsalben herunterladen</string>
+    <string name="starred_artist_sync_dialog_summary">Beim Herunterladen von Lieblingsinterpreten können große Datenmengen anfallen.</string>
+    <string name="starred_artist_sync_dialog_title">Lieblingsinterpreten synchronisieren</string>
+    <string name="starred_album_sync_dialog_summary">Beim Herunterladen von Lieblingsalben können große Datenmengen anfallen.</string>
+    <string name="starred_album_sync_dialog_title">Lieblingsalben synchronisieren</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="one">%d Lied zu synchronisieren</item>
+        <item quantity="other">%d Lieder zu synchronisieren</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="one">%d Album zu synchronisieren</item>
+        <item quantity="other">%d Alben zu synchronisieren</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="one">%d Interpret zu synchronisieren</item>
+        <item quantity="other">%d Interpreten zu synchronisieren</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="one">Lade %d Lied</item>
+        <item quantity="other">Lade %d Lieder</item>
+    </plurals>
 </resources>

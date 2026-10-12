@@ -469,4 +469,28 @@
     </plurals>
     <string name="playlist_editor_dialog_public">公开</string>
     <string name="settings_allow_playlist_duplicates_summary">开启后，播放列表中已有的歌曲会再次添加，而不是跳过。</string>
+    <string name="home_sync_starred_albums_title">同步收藏的专辑</string>
+    <string name="home_sync_starred_albums_subtitle">标记为收藏的专辑可离线使用</string>
+    <string name="home_sync_starred_artists_title">同步收藏的艺术家</string>
+    <string name="home_sync_starred_artists_subtitle">你收藏的艺术家有未下载的歌曲</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">启用后将自动下载收藏的艺术家以供离线使用。</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">同步收藏的艺术家以供离线使用</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">启用后将下载收藏的专辑以供离线使用。</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">下载收藏的专辑以供离线使用</string>
+    <string name="starred_artist_sync_dialog_summary">下载收藏的艺术家可能会消耗大量移动数据流量。</string>
+    <string name="starred_artist_sync_dialog_title">同步收藏的艺术家</string>
+    <string name="starred_album_sync_dialog_summary">下载收藏的专辑可能会消耗大量移动数据流量。</string>
+    <string name="starred_album_sync_dialog_title">同步收藏的专辑</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="other">%d 首待同步歌曲</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="other">%d 个待同步专辑</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="other">%d 个待同步艺术家</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="other">正在下载 %d 首歌曲</item>
+    </plurals>
 </resources>

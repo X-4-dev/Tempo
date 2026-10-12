@@ -22,6 +22,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.preference.ListPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
+import androidx.preference.TwoStatePreference;
 
 import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.R;
@@ -35,6 +36,7 @@ import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
 import com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.SettingViewModel;
 
@@ -58,6 +60,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                 new ActivityResultContracts.StartActivityForResult(),
                 result -> {
                 });
+
+        listenForStarredSyncCancel();
     }
 
     @Override
@@ -95,7 +99,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         actionLogout();
         actionScan();
-        actionSyncStarredTracks();
+        actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
+        actionSyncStarred("sync_starred_albums_for_offline_use", StarredSync.Kind.ALBUMS);
+        actionSyncStarred("sync_starred_artists_for_offline_use", StarredSync.Kind.ARTISTS);
         actionChangeStreamingCacheStorage();
         actionChangeDownloadStorage();
         actionDeleteDownloadStorage();
@@ -261,15 +267,33 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
-    private void actionSyncStarredTracks() {
-        findPreference("sync_starred_tracks_for_offline_use").setOnPreferenceChangeListener((preference, newValue) -> {
-            if (newValue instanceof Boolean) {
-                if ((Boolean) newValue) {
-                    StarredSyncDialog dialog = new StarredSyncDialog();
-                    dialog.show(activity.getSupportFragmentManager(), null);
-                }
+    // B20: the sync of starred tracks, albums and artists asks first; Cancel in its dialog turns
+    // the switch back off (Tempus e24063e4)
+    private void actionSyncStarred(String key, StarredSync.Kind kind) {
+        findPreference(key).setOnPreferenceChangeListener((preference, newValue) -> {
+            if (Boolean.TRUE.equals(newValue)) {
+                StarredSyncDialog.newInstance(kind).show(getChildFragmentManager(), null);
             }
             return true;
+        });
+    }
+
+    private void listenForStarredSyncCancel() {
+        getChildFragmentManager().setFragmentResultListener(StarredSyncDialog.REQUEST_CANCELLED, this, (requestKey, result) -> {
+            String key;
+            switch (StarredSync.Kind.valueOf(result.getString(StarredSyncDialog.ARG_KIND))) {
+                case ALBUMS:
+                    key = "sync_starred_albums_for_offline_use";
+                    break;
+                case ARTISTS:
+                    key = "sync_starred_artists_for_offline_use";
+                    break;
+                default:
+                    key = "sync_starred_tracks_for_offline_use";
+                    break;
+            }
+            TwoStatePreference preference = findPreference(key);
+            if (preference != null) preference.setChecked(false);
         });
     }
 

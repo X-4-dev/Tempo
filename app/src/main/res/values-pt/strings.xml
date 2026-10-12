@@ -470,4 +470,36 @@
     <string name="playlist_editor_dialog_public">Pública</string>
     <string name="settings_allow_playlist_duplicates">Permitir duplicatas na playlist</string>
     <string name="settings_allow_playlist_duplicates_summary">Se ativado, músicas que já estão em uma playlist são adicionadas de novo em vez de puladas.</string>
+    <string name="home_sync_starred_albums_title">Sincronizar álbuns favoritos</string>
+    <string name="home_sync_starred_albums_subtitle">Os álbuns favoritos ficarão disponíveis offline</string>
+    <string name="home_sync_starred_artists_title">Sincronizar artistas favoritos</string>
+    <string name="home_sync_starred_artists_subtitle">Você tem artistas favoritos com músicas não baixadas</string>
+    <string name="settings_sync_starred_artists_for_offline_use_summary">Se ativado, os artistas favoritados serão baixados para uso offline.</string>
+    <string name="settings_sync_starred_artists_for_offline_use_title">Sincronizar artistas favoritos para uso offline</string>
+    <string name="settings_sync_starred_albums_for_offline_use_summary">Se ativado, os álbuns favoritados serão baixados para uso offline.</string>
+    <string name="settings_sync_starred_albums_for_offline_use_title">Sincronizar álbuns favoritos para uso offline</string>
+    <string name="starred_artist_sync_dialog_summary">O download de artistas favoritados pode exigir uma grande quantidade de dados.</string>
+    <string name="starred_artist_sync_dialog_title">Sincronizar artistas favoritos</string>
+    <string name="starred_album_sync_dialog_summary">O download de álbuns favoritados pode exigir uma grande quantidade de dados.</string>
+    <string name="starred_album_sync_dialog_title">Sincronizar álbuns favoritos</string>
+    <plurals name="home_sync_starred_songs_count">
+        <item quantity="one">%d faixa para sincronizar</item>
+        <item quantity="many">%d faixas para sincronizar</item>
+        <item quantity="other">%d faixas para sincronizar</item>
+    </plurals>
+    <plurals name="home_sync_starred_albums_count">
+        <item quantity="one">%d álbum para sincronizar</item>
+        <item quantity="many">%d álbuns para sincronizar</item>
+        <item quantity="other">%d álbuns para sincronizar</item>
+    </plurals>
+    <plurals name="home_sync_starred_artists_count">
+        <item quantity="one">%d artista para sincronizar</item>
+        <item quantity="many">%d artistas para sincronizar</item>
+        <item quantity="other">%d artistas para sincronizar</item>
+    </plurals>
+    <plurals name="songs_download_started">
+        <item quantity="one">Baixando %d faixa</item>
+        <item quantity="many">Baixando %d faixas</item>
+        <item quantity="other">Baixando %d faixas</item>
+    </plurals>
 </resources>

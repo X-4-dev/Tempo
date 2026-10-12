@@ -17,6 +17,7 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -130,6 +131,58 @@ public class AlbumRepository {
                 });
 
         return albumTracks;
+    }
+
+    public interface AlbumsTracksCallback {
+        void onSongsCollected(List<Child> songs);
+    }
+
+    /**
+     * The tracks of every album in [albums], album by album in the given order (the requests run
+     * in parallel and answer in any order). An album that fails to load adds nothing. Answered
+     * once, on the main thread.
+     */
+    public void getTracksOfAlbums(List<AlbumID3> albums, AlbumsTracksCallback callback) {
+        if (albums == null || albums.isEmpty()) {
+            callback.onSongsCollected(new ArrayList<>());
+            return;
+        }
+
+        List<List<Child>> songsPerAlbum = new ArrayList<>(Collections.nCopies(albums.size(), Collections.<Child>emptyList()));
+        AtomicInteger remainingAlbums = new AtomicInteger(albums.size());
+
+        for (int i = 0; i < albums.size(); i++) {
+            final int slot = i;
+            App.getSubsonicClientInstance(false)
+                    .getBrowsingClient()
+                    .getAlbum(albums.get(i).getId())
+                    .enqueue(new Callback<ApiResponse>() {
+                        @Override
+                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbum() != null && response.body().getSubsonicResponse().getAlbum().getSongs() != null) {
+                                synchronized (songsPerAlbum) {
+                                    songsPerAlbum.set(slot, response.body().getSubsonicResponse().getAlbum().getSongs());
+                                }
+                            }
+                            onAlbumDone();
+                        }
+
+                        @Override
+                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                            onAlbumDone();
+                        }
+
+                        private void onAlbumDone() {
+                            if (remainingAlbums.decrementAndGet() == 0) {
+                                List<Child> allSongs = new ArrayList<>();
+                                synchronized (songsPerAlbum) {
+                                    for (List<Child> songs : songsPerAlbum) allSongs.addAll(songs);
+                                }
+                                callback.onSongsCollected(allSongs);
+                            }
+                        }
+                    });
+        }
     }
 
     public MutableLiveData<List<AlbumID3>> getArtistAlbums(String id) {
