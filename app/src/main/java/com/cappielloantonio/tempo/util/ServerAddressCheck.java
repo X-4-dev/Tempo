@@ -17,6 +17,16 @@ public final class ServerAddressCheck {
     /** A LAN server answers in milliseconds; one that hasn't by now is not reachable. */
     public static final long PROBE_TIMEOUT_MS = 3000;
 
+    /**
+     * The connection check's deadline in seconds (B19, Tempus 8d215a7f): the configured base for a
+     * local address, twice it (at most 10) for a public one. The local-address probe keeps its own
+     * {@link #PROBE_TIMEOUT_MS}.
+     */
+    public static int pingTimeoutSeconds(int baseSeconds, boolean localAddress) {
+        int base = Math.max(baseSeconds, 1);
+        return localAddress ? base : Math.min(base * 2, 10);
+    }
+
     public enum Action {
         /** No credentials, or a check is already outstanding. */
         NONE,

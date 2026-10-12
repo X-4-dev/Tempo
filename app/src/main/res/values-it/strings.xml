@@ -515,4 +515,9 @@
     <string name="player_lyrics_download_failure">I testi non sono disponibili per il download.</string>
     <string name="settings_auto_download_lyrics">Scarica automaticamente i testi</string>
     <string name="settings_auto_download_lyrics_summary">Salva automaticamente i testi quando sono disponibili in modo che possano essere mostrati offline.</string>
+    <string name="settings_ping_timeout_title">Timeout del ping al server</string>
+    <string name="settings_ping_timeout_dialog">Imposta il timeout di base in secondi.</string>
+    <string name="settings_ping_timeout_summary">Secondi di attesa della risposta del server al controllo della connessione (predefinito 2). L\'indirizzo pubblico ha il doppio del tempo, fino a 10 secondi.</string>
+    <string name="settings_download_wifi_only_title">Scarica solo con Wi-Fi</string>
+    <string name="settings_download_wifi_only_summary">I download si mettono in pausa con i dati mobili e riprendono automaticamente con il Wi-Fi.</string>
 </resources>

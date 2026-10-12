@@ -518,4 +518,9 @@
     <string name="player_lyrics_download_failure">Текст недоступен для скачивания.</string>
     <string name="settings_auto_download_lyrics">Автозагрузка текстов</string>
     <string name="settings_auto_download_lyrics_summary">Сохранять тексты для офлайн-просмотра.</string>
+    <string name="settings_ping_timeout_title">Таймаут пинга</string>
+    <string name="settings_ping_timeout_dialog">Базовый таймаут (сек)</string>
+    <string name="settings_download_wifi_only_summary">Приостанавливать загрузки в моб. сети и продолжать по Wi-Fi.</string>
+    <string name="settings_download_wifi_only_title">Скачивать только по Wi-Fi</string>
+    <string name="settings_ping_timeout_summary">Сколько секунд ждать ответа сервера при проверке соединения (по умолчанию 2). Для публичного адреса вдвое дольше, до 10 секунд.</string>
 </resources>

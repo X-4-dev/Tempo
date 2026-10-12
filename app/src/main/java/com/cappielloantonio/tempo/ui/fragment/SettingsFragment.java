@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.content.Intent;
 import android.media.audiofx.AudioEffect;
 import android.os.Bundle;
+import android.text.InputType;
+import android.text.InputFilter;
 import android.os.Handler;
 import android.os.Looper;
 import android.view.LayoutInflater;
@@ -19,7 +21,11 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.scheduler.Requirements;
+import androidx.media3.exoplayer.offline.DownloadService;
+import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.preference.ListPreference;
+import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.TwoStatePreference;
@@ -30,6 +36,7 @@ import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.DownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
@@ -99,6 +106,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         actionLogout();
         actionScan();
+        actionDownloadWifiOnly();
+        actionNetworkPingTimeout();
         actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
         actionSyncStarred("sync_starred_albums_for_offline_use", StarredSync.Kind.ALBUMS);
         actionSyncStarred("sync_starred_artists_for_offline_use", StarredSync.Kind.ARTISTS);
@@ -264,6 +273,39 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             });
 
             return true;
+        });
+    }
+
+    // B18 (Tempus 0a80e9ed): running and queued downloads follow the switch at once. The value is
+    // saved by the switch itself; the download service gets it here, and DownloadUtil at start
+    private void actionDownloadWifiOnly() {
+        Preference preference = findPreference("download_wifi_only");
+        if (preference == null) return;
+
+        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+            Requirements requirements = Boolean.TRUE.equals(newValue)
+                    ? new Requirements(Requirements.NETWORK_UNMETERED)
+                    : DownloadManager.DEFAULT_REQUIREMENTS;
+            DownloadService.sendSetRequirements(requireContext(), DownloaderService.class, requirements, false);
+            return true;
+        });
+    }
+
+    // B19 (Tempus 8d215a7f): whole seconds, at least 1
+    private void actionNetworkPingTimeout() {
+        EditTextPreference preference = findPreference("network_ping_timeout_base");
+        if (preference == null) return;
+
+        preference.setOnBindEditTextListener(editText -> {
+            editText.setInputType(InputType.TYPE_CLASS_NUMBER);
+            editText.setFilters(new InputFilter[]{new InputFilter.LengthFilter(2)});
+        });
+        preference.setOnPreferenceChangeListener((pref, newValue) -> {
+            try {
+                return Integer.parseInt(String.valueOf(newValue).trim()) >= 1;
+            } catch (NumberFormatException e) {
+                return false;
+            }
         });
     }
 

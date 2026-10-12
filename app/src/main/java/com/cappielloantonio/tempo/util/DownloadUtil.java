@@ -21,6 +21,7 @@ import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
+import androidx.media3.exoplayer.scheduler.Requirements;
 
 import com.cappielloantonio.tempo.service.DownloaderManager;
 
@@ -143,6 +144,13 @@ public final class DownloadUtil {
         return downloadManager;
     }
 
+    /** What a download waits for: any network, or an unmetered one with "Download only on Wi-Fi" (B18). */
+    public static Requirements downloadRequirements() {
+        return Preferences.isDownloadWifiOnly()
+                ? new Requirements(Requirements.NETWORK_UNMETERED)
+                : DownloadManager.DEFAULT_REQUIREMENTS;
+    }
+
     public static synchronized DownloaderManager getDownloadTracker(Context context) {
         ensureDownloadManagerInitialized(context);
         return downloaderManager;
@@ -180,6 +188,9 @@ public final class DownloadUtil {
                     getHttpDataSourceFactory(),
                     Executors.newFixedThreadPool(6)
             );
+
+            // B18: with "Download only on Wi-Fi", downloads wait for an unmetered network
+            downloadManager.setRequirements(downloadRequirements());
 
             downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
         }

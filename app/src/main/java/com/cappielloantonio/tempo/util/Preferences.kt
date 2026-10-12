@@ -41,6 +41,8 @@ object Preferences {
     private const val AUDIO_TRANSCODE_FORMAT_WIFI = "audio_transcode_format_wifi"
     private const val AUDIO_TRANSCODE_FORMAT_MOBILE = "audio_transcode_format_mobile"
     private const val WIFI_ONLY = "wifi_only"
+    private const val DOWNLOAD_WIFI_ONLY = "download_wifi_only"
+    private const val NETWORK_PING_TIMEOUT = "network_ping_timeout_base"
     private const val DATA_SAVING_MODE = "data_saving_mode"
     private const val SERVER_UNREACHABLE = "server_unreachable"
     private const val SYNC_STARRED_ARTISTS_FOR_OFFLINE_USE = "sync_starred_artists_for_offline_use"
@@ -374,6 +376,19 @@ object Preferences {
     fun setDataSavingMode(isDataSavingModeEnabled: Boolean) {
         App.getInstance().preferences.edit().putBoolean(DATA_SAVING_MODE, isDataSavingModeEnabled)
                 .apply()
+    }
+
+    /** B18 (Tempus 0a80e9ed): downloads wait for an unmetered network (Wi-Fi). */
+    @JvmStatic
+    fun isDownloadWifiOnly(): Boolean {
+        return App.getInstance().preferences.getBoolean(DOWNLOAD_WIFI_ONLY, false)
+    }
+
+    /** B19 (Tempus 8d215a7f): the connection check's base timeout in seconds, at least 1 (default 2). */
+    @JvmStatic
+    fun getNetworkPingTimeout(): Int {
+        val timeoutString = App.getInstance().preferences.getString(NETWORK_PING_TIMEOUT, "2") ?: "2"
+        return (timeoutString.toIntOrNull() ?: 2).coerceAtLeast(1)
     }
 
     @JvmStatic

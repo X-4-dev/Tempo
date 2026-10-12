@@ -79,4 +79,25 @@ class ServerAddressCheckTest {
         check.settle()
         assertEquals(1, runs)
     }
+
+    // B19: the connection check's deadline
+
+    @Test
+    fun aLocalAddressGetsTheBaseTimeout() {
+        assertEquals(2, ServerAddressCheck.pingTimeoutSeconds(2, true))
+        assertEquals(7, ServerAddressCheck.pingTimeoutSeconds(7, true))
+    }
+
+    @Test
+    fun aPublicAddressGetsTwiceAsLongUpToTenSeconds() {
+        assertEquals(4, ServerAddressCheck.pingTimeoutSeconds(2, false))
+        assertEquals(10, ServerAddressCheck.pingTimeoutSeconds(5, false))
+        assertEquals(10, ServerAddressCheck.pingTimeoutSeconds(30, false))
+    }
+
+    @Test
+    fun theTimeoutIsAtLeastOneSecond() {
+        assertEquals(1, ServerAddressCheck.pingTimeoutSeconds(0, true))
+        assertEquals(2, ServerAddressCheck.pingTimeoutSeconds(-3, false))
+    }
 }

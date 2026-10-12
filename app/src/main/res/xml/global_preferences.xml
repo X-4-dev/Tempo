@@ -10,6 +10,15 @@
             android:key="scan_library"
             android:title="@string/settings_scan_title" />
 
+        <EditTextPreference
+            android:key="network_ping_timeout_base"
+            android:title="@string/settings_ping_timeout_title"
+            android:summary="@string/settings_ping_timeout_summary"
+            android:dialogTitle="@string/settings_ping_timeout_dialog"
+            android:inputType="number"
+            android:singleLine="true"
+            android:defaultValue="2" />
+
         <SwitchPreference
             android:title="@string/settings_allow_playlist_duplicates"
             android:defaultValue="false"
@@ -142,6 +151,12 @@
             android:defaultValue="false"
             android:summary="@string/settings_wifi_only_summary"
             android:key="wifi_only" />
+
+        <SwitchPreference
+            android:title="@string/settings_download_wifi_only_title"
+            android:defaultValue="false"
+            android:summary="@string/settings_download_wifi_only_summary"
+            android:key="download_wifi_only" />
 
         <SwitchPreference
             android:title="@string/settings_data_saving_mode_title"

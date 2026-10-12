@@ -13,6 +13,8 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.ServerAddressCheck;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -68,42 +70,46 @@ public class SystemRepository {
         call.enqueue(new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                // As ping(): any Subsonic answer means the address reaches the server
+        // As ping(): any Subsonic answer means the address reaches the server
+        if (response.isSuccessful() && response.body() != null) {
+            answer.onAnswer(response.body().getSubsonicResponse());
+        } else {
+            answer.onAnswer(null);
+        }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+        answer.onAnswer(null);
+            }
+        });
+    }
+
+    /**
+     * Checks that the address in use reaches the server, giving up after the configured timeout
+     * (B19): a server that doesn't answer shows "server unreachable" sooner. The login check and the
+     * local-address probe keep their own deadlines.
+     */
+    public MutableLiveData<SubsonicResponse> ping() {
+        MutableLiveData<SubsonicResponse> pingResult = new MutableLiveData<>();
+
+        Call<ApiResponse> call = App.getSubsonicClientInstance(false).getSystemClient().ping();
+        call.timeout().timeout(ServerAddressCheck.pingTimeoutSeconds(Preferences.getNetworkPingTimeout(), Preferences.isInUseServerAddressLocal()), TimeUnit.SECONDS);
+        call.enqueue(new Callback<ApiResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                 if (response.isSuccessful() && response.body() != null) {
-                    answer.onAnswer(response.body().getSubsonicResponse());
+                    pingResult.postValue(response.body().getSubsonicResponse());
                 } else {
-                    answer.onAnswer(null);
+                    pingResult.postValue(null);
                 }
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                answer.onAnswer(null);
+                pingResult.postValue(null);
             }
         });
-    }
-
-    public MutableLiveData<SubsonicResponse> ping() {
-        MutableLiveData<SubsonicResponse> pingResult = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getSystemClient()
-                .ping()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            pingResult.postValue(response.body().getSubsonicResponse());
-                        } else {
-                            pingResult.postValue(null);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        pingResult.postValue(null);
-                    }
-                });
 
         return pingResult;
     }

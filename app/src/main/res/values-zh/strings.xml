@@ -503,4 +503,9 @@
     <string name="player_lyrics_download_failure">暂无歌词可供下载。</string>
     <string name="settings_auto_download_lyrics">自动下载歌词</string>
     <string name="settings_auto_download_lyrics_summary">自动保存可用歌词，以便离线时查看。</string>
+    <string name="settings_ping_timeout_title">服务器 Ping 超时</string>
+    <string name="settings_ping_timeout_dialog">设置基础超时（秒）。</string>
+    <string name="settings_ping_timeout_summary">连接检查时等待服务器响应的秒数（默认 2）。公网地址等待两倍时间，最多 10 秒。</string>
+    <string name="settings_download_wifi_only_title">仅通过 Wi-Fi 下载</string>
+    <string name="settings_download_wifi_only_summary">使用移动数据时暂停下载，连接 Wi-Fi 后自动继续。</string>
 </resources>

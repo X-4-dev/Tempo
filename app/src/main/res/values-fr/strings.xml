@@ -512,4 +512,9 @@
     <string name="player_lyrics_download_failure">Impossible de télécharger les paroles.</string>
     <string name="settings_auto_download_lyrics">Téléchargement automatique des paroles</string>
     <string name="settings_auto_download_lyrics_summary">Ce paramètre active la sauvegarde automatique des paroles pour affichage hors-ligne, si elles sont disponibles.</string>
+    <string name="settings_ping_timeout_title">Délai de réponse du serveur</string>
+    <string name="settings_ping_timeout_dialog">Changer le délai par défaut, en secondes.</string>
+    <string name="settings_download_wifi_only_summary">Les téléchargements seront mis en pause sur données mobiles et reprendront automatiquement sur Wi-Fi.</string>
+    <string name="settings_download_wifi_only_title">Télécharger seulement sur Wi-Fi</string>
+    <string name="settings_ping_timeout_summary">Secondes d\'attente de la réponse du serveur lors de la vérification de connexion (2 par défaut). L\'adresse publique dispose du double, jusqu\'à 10 secondes.</string>
 </resources>

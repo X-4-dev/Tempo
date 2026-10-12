@@ -318,6 +318,9 @@
     <string name="settings_github_title">Github</string>
     <string name="settings_image_size">Set image resolution</string>
     <string name="settings_language">Language</string>
+    <string name="settings_ping_timeout_title">Server Ping Timeout</string>
+    <string name="settings_ping_timeout_summary">Seconds to wait for the server to answer the connection check (default 2). The public address gets twice as long, up to 10 seconds.</string>
+    <string name="settings_ping_timeout_dialog">Set base timeout in seconds.</string>
     <string name="settings_logout_title">Log out</string>
     <string name="settings_max_bitrate_download">Bitrate for downloads</string>
     <string name="settings_max_bitrate_mobile">Bitrate in mobile</string>
@@ -382,6 +385,8 @@
     <string name="settings_transcoded_download">Transcoded download</string>
     <string name="settings_version_summary" translatable="false">3.1.0</string>
     <string name="settings_version_title">Version</string>
+    <string name="settings_download_wifi_only_summary">Downloads will pause on mobile data and resume automatically on Wi-Fi.</string>
+    <string name="settings_download_wifi_only_title">Download only on Wi-Fi</string>
     <string name="settings_wifi_only_summary">Ask for user confirmation before streaming over mobile network.</string>
     <string name="settings_wifi_only_title">Stream via Wi-Fi only alert</string>
     <string name="share_bottom_sheet_copy_link">Copy link</string>
