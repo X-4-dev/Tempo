@@ -158,12 +158,22 @@ public class MediaManager {
                         backgroundExecutor.execute(() -> {
                             List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
+                            // mapMediaItems drops songs it cannot map, which shifts the positions
+                            // after them; then find the chosen song by id (only then: a playlist
+                            // can hold the same song twice)
+                            int index = startIndex;
+                            if (items.size() != snapshot.size() && startIndex >= 0 && startIndex < snapshot.size()) {
+                                int found = MappingUtil.indexOfMediaId(items, snapshot.get(startIndex).getId());
+                                index = found >= 0 ? found : 0;
+                            }
+                            int seekIndex = index;
+
                             mainHandler.post(() -> {
                                 if (!browser.isConnected()) return;
                                 browser.clearMediaItems();
                                 browser.setMediaItems(items);
                                 browser.prepare();
-                                browser.seekTo(startIndex, 0);
+                                browser.seekTo(seekIndex, 0);
                                 browser.play();
                             });
 
@@ -518,18 +528,22 @@ public class MediaManager {
             instantMix.observeForever(new Observer<List<Child>>() {
                 @Override
                 public void onChanged(List<Child> media) {
-                    if (media != null) {
-                        int nextIndex = player.getNextMediaItemIndex();
-                        if (nextIndex != C.INDEX_UNSET) {
-                            enqueueDatabase(media, false, nextIndex);
-                            player.addMediaItems(nextIndex, MappingUtil.mapMediaItems(media));
-                        } else {
-                            enqueueDatabase(media, false, player.getMediaItemCount());
-                            player.addMediaItems(MappingUtil.mapMediaItems(media));
-                        }
-                    }
-
                     instantMix.removeObserver(this);
+                    if (media == null) return;
+
+                    // Mapping looks up every song, so it runs in the background like startQueue's;
+                    // the insert position is read when the items reach the player
+                    List<Child> snapshot = new ArrayList<>(media);
+                    backgroundExecutor.execute(() -> {
+                        List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+
+                        mainHandler.post(() -> {
+                            int nextIndex = player.getNextMediaItemIndex();
+                            int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
+                            enqueueDatabase(snapshot, false, insertAt);
+                            player.addMediaItems(insertAt, items);
+                        });
+                    });
                 }
             });
         }
