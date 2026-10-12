@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -102,8 +103,15 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void initViewPager() {
-        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
-        bind.playerBodyLayout.playerBodyBottomSheetViewPager.setAdapter(new PlayerControllerVerticalPager(this));
+        ViewPager2 viewPager = bind.playerBodyLayout.playerBodyBottomSheetViewPager;
+        viewPager.setOrientation(ViewPager2.ORIENTATION_VERTICAL);
+
+        // The full player is built just after the first frame instead of in it. It starts collapsed
+        // behind the mini player, and building it took about as long as the whole Home page,
+        // delaying the app's first frame. A page change asked for before then is kept by the pager.
+        OneShotPreDrawListener.add(viewPager, () -> viewPager.post(() -> {
+            if (bind != null) viewPager.setAdapter(new PlayerControllerVerticalPager(this));
+        }));
     }
 
     private void initializeMediaBrowser() {
