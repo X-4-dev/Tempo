@@ -128,9 +128,15 @@ public class CustomGlideRequest {
         }
 
         public RequestBuilder<Drawable> build() {
-            return requestManager
+            RequestBuilder<Drawable> builder = requestManager
                     .load(item)
                     .transition(DrawableTransitionOptions.withCrossFade());
+            if (item == null || !CoverArtSize.isCoverArtUrl(item)) return builder;
+
+            // A cover asked for at the view's size can fail where the plain address would not: a
+            // slow server may take longer to resize it than the image client waits for the first
+            // byte. So a failure tries the plain address, as loaded before.
+            return builder.error(requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true));
         }
     }
 }
