@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager;
 
 import com.cappielloantonio.tempo.github.Github;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
+import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
@@ -106,6 +107,8 @@ public class App extends Application {
         // the client again, so before it that load went to the old server, or, with no client yet,
         // back in here without end.
         if (hadClient) StarredLoader.getInstance().invalidate();
+        // Artists remembered from the previous server must not stand in for this one's.
+        ArtistRepository.forgetArtists();
     }
 
     private static Subsonic getSubsonicClient() {

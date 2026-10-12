@@ -1,7 +1,9 @@
 package com.cappielloantonio.tempo.repository;
 
+import android.os.SystemClock;
 import android.util.Log;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
@@ -18,7 +20,9 @@ import com.cappielloantonio.tempo.util.ArtistSongs;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
@@ -224,9 +228,60 @@ public class ArtistRepository {
         }
     }
 
+    // Recent getArtist answers. Opening an artist from an album page or the player asked for the
+    // artist to have something to open, then the artist page asked for the same artist again
+    // straight away for its albums. An answer this recent is reused. Answers are posted, not set,
+    // so observeAnswer does not take one for a placeholder.
+    private static final long ARTIST_MEMO_MS = 60_000;
+    private static final int ARTIST_MEMO_SIZE = 8;
+
+    private static final class MemoArtist {
+        final ArtistWithAlbumsID3 artist;
+        final long at;
+
+        MemoArtist(ArtistWithAlbumsID3 artist, long at) {
+            this.artist = artist;
+            this.at = at;
+        }
+    }
+
+    private static final Map<String, MemoArtist> artistMemo = new LinkedHashMap<String, MemoArtist>() {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, MemoArtist> eldest) {
+            return size() > ARTIST_MEMO_SIZE;
+        }
+    };
+
+    /** A getArtist answer for this artist from the last minute, or null. */
+    @Nullable
+    static synchronized ArtistWithAlbumsID3 memoArtist(String id) {
+        MemoArtist memo = artistMemo.get(id);
+        if (memo == null) return null;
+        if (SystemClock.elapsedRealtime() - memo.at >= ARTIST_MEMO_MS) {
+            artistMemo.remove(id);
+            return null;
+        }
+        return memo.artist;
+    }
+
+    static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist) {
+        if (id != null && artist != null) artistMemo.put(id, new MemoArtist(artist, SystemClock.elapsedRealtime()));
+    }
+
+    /** Drops the remembered artists, as when the server or account changes. */
+    public static synchronized void forgetArtists() {
+        artistMemo.clear();
+    }
+
     /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
     public MutableLiveData<ArtistID3> getArtistInfo(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
+
+        ArtistID3 remembered = memoArtist(id);
+        if (remembered != null) {
+            artist.postValue(remembered);
+            return artist;
+        }
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
@@ -239,6 +294,7 @@ public class ArtistRepository {
                         if (response.isSuccessful() && apiResponse != null && apiResponse.getSubsonicResponse() != null
                                 && ResponseStatus.OK.equals(apiResponse.getSubsonicResponse().getStatus())) {
                             result = apiResponse.getSubsonicResponse().getArtist();
+                            rememberArtist(id, apiResponse.getSubsonicResponse().getArtist());
                         }
                         artist.setValue(result);
                     }
@@ -295,6 +351,12 @@ public class ArtistRepository {
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
 
+        ArtistID3 remembered = memoArtist(id);
+        if (remembered != null) {
+            artist.postValue(remembered);
+            return artist;
+        }
+
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtist(id)
@@ -302,6 +364,7 @@ public class ArtistRepository {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null) {
+                            rememberArtist(id, response.body().getSubsonicResponse().getArtist());
                             artist.setValue(response.body().getSubsonicResponse().getArtist());
                         }
                     }
