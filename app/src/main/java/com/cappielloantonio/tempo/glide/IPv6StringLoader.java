@@ -18,6 +18,7 @@ import java.net.URL;
 
 public class IPv6StringLoader implements ModelLoader<String, InputStream> {
     private static final int DEFAULT_TIMEOUT_MS = 2500;
+    private static final int MAX_REDIRECTS = 5;
 
     @Override
     public boolean handles(@NonNull String model) {
@@ -45,16 +46,29 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         public void loadData(@NonNull Priority priority, @NonNull DataCallback<? super InputStream> callback) {
             try {
                 URL url = new URL(model);
-                connection = (HttpURLConnection) url.openConnection();
-                connection.setConnectTimeout(DEFAULT_TIMEOUT_MS);
-                connection.setReadTimeout(DEFAULT_TIMEOUT_MS);
-                connection.setUseCaches(true);
-                connection.setDoInput(true);
-                connection.connect();
 
-                if (connection.getResponseCode() / 100 != 2) {
-                    callback.onLoadFailed(new IOException("Request failed with status code: " + connection.getResponseCode()));
-                    return;
+                // Redirects are followed here, as Glide's own fetcher does: HttpURLConnection
+                // will not follow one that changes protocol (a proxy sending http to https)
+                for (int redirects = 0; ; redirects++) {
+                    connection = (HttpURLConnection) url.openConnection();
+                    connection.setConnectTimeout(DEFAULT_TIMEOUT_MS);
+                    connection.setReadTimeout(DEFAULT_TIMEOUT_MS);
+                    connection.setUseCaches(true);
+                    connection.setDoInput(true);
+                    connection.setInstanceFollowRedirects(false);
+                    connection.connect();
+
+                    int status = connection.getResponseCode();
+                    if (status / 100 == 2) break;
+
+                    String location = connection.getHeaderField("Location");
+                    if (status / 100 != 3 || location == null || location.isEmpty() || redirects >= MAX_REDIRECTS) {
+                        callback.onLoadFailed(new IOException("Request failed with status code: " + status));
+                        return;
+                    }
+
+                    connection.disconnect();
+                    url = new URL(url, location);
                 }
 
                 stream = connection.getInputStream();
