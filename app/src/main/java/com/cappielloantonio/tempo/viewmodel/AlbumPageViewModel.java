@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -23,6 +24,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class AlbumPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
@@ -30,6 +32,14 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private final FavoriteRepository favoriteRepository;
     private final StarredSyncRepository starredSyncRepository;
     private String albumId;
+
+    // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking
+    // again. The repository posts nothing on failure, so a request with no answer counts as in
+    // flight for this long and is then sent again, as in ArtistPageViewModel.
+    private static final long ALBUM_INFO_IN_FLIGHT_MS = 30_000;
+    private String albumInfoId;
+    private LiveData<AlbumInfo> albumInfo;
+    private long albumInfoSentAt;
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;
@@ -131,7 +141,21 @@ public class AlbumPageViewModel extends AndroidViewModel {
         return artistRepository.getArtistInfo(artistId);
     }
 
+    /**
+     * The album's notes from getAlbumInfo2, asked for once per album. Navidrome answers it from
+     * external sources, and every redraw of the page used to ask again.
+     */
     public LiveData<AlbumInfo> getAlbumInfo() {
-        return albumRepository.getAlbumInfo(albumId);
+        long now = SystemClock.elapsedRealtime();
+        boolean unanswered = albumInfo != null && albumInfo.getValue() == null;
+
+        if (albumInfo == null || !Objects.equals(albumInfoId, albumId)
+                || (unanswered && now - albumInfoSentAt >= ALBUM_INFO_IN_FLIGHT_MS)) {
+            albumInfoId = albumId;
+            albumInfo = albumRepository.getAlbumInfo(albumId);
+            albumInfoSentAt = now;
+        }
+
+        return albumInfo;
     }
 }
