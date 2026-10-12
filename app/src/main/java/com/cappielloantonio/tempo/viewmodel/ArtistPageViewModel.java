@@ -41,6 +41,15 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private LiveData<ArtistInfo2> artistInfo;
     private long artistInfoSentAt;
 
+    // One artist's album list, kept for redrawing the page and for Shuffle. The repository starts
+    // it with an empty placeholder and posts nothing on failure, so a request still on the
+    // placeholder counts as in flight for this long and is then sent again.
+    private static final long ARTIST_ALBUMS_IN_FLIGHT_MS = 30_000;
+    private String albumsRequestedFor;
+    private LiveData<List<AlbumID3>> artistAlbums;
+    private List<AlbumID3> artistAlbumsPlaceholder;
+    private long artistAlbumsSentAt;
+
     // One artist's top songs, kept so returning to the page draws them without asking again.
     private String topSongsArtistId;
     private LiveData<List<Child>> topSongs;
@@ -55,8 +64,23 @@ public class ArtistPageViewModel extends AndroidViewModel {
         starredSyncRepository = new StarredSyncRepository();
     }
 
+    /**
+     * The artist's albums, asked for once per artist. The page asked again on every redraw; only a
+     * new artist, or an earlier request that never answered, sends getArtist now.
+     */
     public LiveData<List<AlbumID3>> getAlbumList() {
-        return albumRepository.getArtistAlbums(artist.getId());
+        long now = SystemClock.elapsedRealtime();
+        boolean unanswered = artistAlbums != null && artistAlbums.getValue() == artistAlbumsPlaceholder;
+
+        if (artistAlbums == null || !Objects.equals(albumsRequestedFor, artist.getId())
+                || (unanswered && now - artistAlbumsSentAt >= ARTIST_ALBUMS_IN_FLIGHT_MS)) {
+            albumsRequestedFor = artist.getId();
+            artistAlbums = albumRepository.getArtistAlbums(albumsRequestedFor);
+            artistAlbumsPlaceholder = artistAlbums.getValue();
+            artistAlbumsSentAt = now;
+        }
+
+        return artistAlbums;
     }
 
     /**
@@ -94,7 +118,13 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return topSongs;
     }
 
+    /** Shuffles from the albums the page has loaded, without asking for the artist again. */
     public LiveData<List<Child>> getArtistShuffleList() {
+        List<AlbumID3> albums = artistAlbums != null && Objects.equals(albumsRequestedFor, artist.getId())
+                ? artistAlbums.getValue() : null;
+        if (albums != null && albums != artistAlbumsPlaceholder && !albums.isEmpty()) {
+            return artistRepository.getRandomSong(albums, 50);
+        }
         return artistRepository.getRandomSong(artist, 50);
     }
 

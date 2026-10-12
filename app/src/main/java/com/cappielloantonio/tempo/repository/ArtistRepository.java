@@ -338,6 +338,39 @@ public class ArtistRepository {
         return instantMix;
     }
 
+    /**
+     * As {@link #getRandomSong(ArtistID3, int)}, from an album list the caller already has, such
+     * as the artist page's, so the artist is not asked for again.
+     */
+    public MutableLiveData<List<Child>> getRandomSong(List<AlbumID3> albums, int count) {
+        MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
+        randomSongsFromAlbums(new ArrayList<>(albums), count, randomSongs);
+        return randomSongs;
+    }
+
+    private void randomSongsFromAlbums(List<AlbumID3> albums, int count, MutableLiveData<List<Child>> randomSongs) {
+        if (albums.isEmpty()) {
+            Log.d("ArtistRepository", "No albums found in artist response");
+            return;
+        }
+
+        Collections.shuffle(albums);
+        int[] counts = albums.stream().mapToInt(album -> album.getSongCount() != null ? album.getSongCount() : 0).toArray();
+        Arrays.parallelPrefix(counts, Integer::sum);
+        int multiplier = 4; // get more than the limit so we can shuffle them
+        int albumLimit = 0;
+        while (albumLimit < albums.size() && counts[albumLimit] < count * multiplier)
+            albumLimit++;
+        // Include the album that crosses the target, so a single large album is never dropped
+        albumLimit = Math.min(albumLimit + 1, albums.size());
+        Log.d("ArtistRepository", String.format("Retaining %d/%d albums", albumLimit, albums.size()));
+
+        albumRepository.getTracksOfAlbums(albums.stream().limit(albumLimit).collect(Collectors.toList()), songs -> {
+            Collections.shuffle(songs);
+            randomSongs.setValue(songs.stream().limit(count).collect(Collectors.toList()));
+        });
+    }
+
     public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
 
@@ -353,26 +386,7 @@ public class ArtistRepository {
 
                             List<AlbumID3> albums = response.body().getSubsonicResponse().getArtist().getAlbums();
                             Log.d("ArtistRepository", "Got albums directly: " + albums.size());
-                            if (albums.isEmpty()) {
-                                Log.d("ArtistRepository", "No albums found in artist response");
-                                return;
-                            }
-
-                            Collections.shuffle(albums);
-                            int[] counts = albums.stream().mapToInt(album -> album.getSongCount() != null ? album.getSongCount() : 0).toArray();
-                            Arrays.parallelPrefix(counts, Integer::sum);
-                            int multiplier = 4; // get more than the limit so we can shuffle them
-                            int albumLimit = 0;
-                            while (albumLimit < albums.size() && counts[albumLimit] < count * multiplier)
-                                albumLimit++;
-                            // Include the album that crosses the target, so a single large album is never dropped
-                            albumLimit = Math.min(albumLimit + 1, albums.size());
-                            Log.d("ArtistRepository", String.format("Retaining %d/%d albums", albumLimit, albums.size()));
-
-                            albumRepository.getTracksOfAlbums(albums.stream().limit(albumLimit).collect(Collectors.toList()), songs -> {
-                                Collections.shuffle(songs);
-                                randomSongs.setValue(songs.stream().limit(count).collect(Collectors.toList()));
-                            });
+                            randomSongsFromAlbums(albums, count, randomSongs);
                         } else {
                             Log.d("ArtistRepository", "Failed to get artist info");
                         }
