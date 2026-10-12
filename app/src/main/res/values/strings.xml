@@ -91,8 +91,8 @@
     <string name="filter_title">Filter</string>
     <string name="filter_artist">Filter artists</string>
     <string name="filter_title_expanded">Filter Genres</string>
-    <string name="generic_list_page_count">(%1$d)</string>
-    <string name="generic_list_page_count_unknown">(+%1$d)</string>
+    <string name="generic_list_page_count" translatable="false">(%1$d)</string>
+    <string name="generic_list_page_count_unknown" translatable="false">(+%1$d)</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_catalogue_title_expanded">Browse Genres</string>
     <string name="github_update_dialog_negative_button">Remind me later</string>
@@ -401,7 +401,7 @@
     <string name="streaming_cache_storage_dialog_title">Select storage option</string>
     <string name="streaming_cache_storage_external_dialog_positive_button">External</string>
     <string name="streaming_cache_storage_internal_dialog_negative_button">Internal</string>
-    <string name="support_url">https://buymeacoffee.com/a.cappiello</string>
+    <string name="support_url" translatable="false">https://buymeacoffee.com/a.cappiello</string>
     <string name="track_info_album">Album</string>
     <string name="track_info_artist">Artist</string>
     <string name="track_info_bitrate">Bitrate</string>

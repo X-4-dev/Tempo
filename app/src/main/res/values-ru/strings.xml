@@ -411,4 +411,18 @@
     <string name="playlist_editor_dialog_action_save_failure">Ошибка сохранения</string>
     <string name="podcast_release_no_date">Без даты</string>
     <string name="podcast_release_unknown_duration">Длительность неизвестна</string>
+    <string name="home_title_pinned_playlists">Плейлисты</string>
+    <string name="menu_last_week_name">Прошлая неделя</string>
+    <string name="menu_last_month_name">Прошлый месяц</string>
+    <string name="menu_last_year_name">Прошлый год</string>
+    <string name="settings_continuous_play_summary">Музыка продолжает играть после окончания плейлиста: воспроизводятся похожие песни</string>
+    <string name="settings_continuous_play_title">Непрерывное воспроизведение</string>
+    <string name="settings_streaming_cache_size">Размер кэша потоковой передачи</string>
+    <string name="settings_streaming_cache_storage_title">Хранилище кэша потоковой передачи</string>
+    <string name="settings_summary_streaming_cache_size">%1$s \nСейчас используется:   %2$s MiB</string>
+    <string name="streaming_cache_storage_dialog_sub_summary">Чтобы изменения вступили в силу, перезапустите приложение.</string>
+    <string name="streaming_cache_storage_dialog_summary">Перенос кэшированных файлов из одного хранилища в другое может привести к удалению файлов, ранее сохранённых в кэше другого хранилища.</string>
+    <string name="streaming_cache_storage_dialog_title">Выберите хранилище</string>
+    <string name="streaming_cache_storage_external_dialog_positive_button">Внешнее</string>
+    <string name="streaming_cache_storage_internal_dialog_negative_button">Внутреннее</string>
 </resources>

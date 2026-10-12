@@ -412,4 +412,20 @@
     <string name="podcast_release_unknown_duration">时长未知</string>
     <string name="playlist_editor_dialog_action_save_failure">保存播放列表失败</string>
     <string name="playlist_editor_dialog_action_delete_failure">删除播放列表失败</string>
+    <string name="album_page_release_dates_label">发行于 %1$s，最初发行于 %2$s</string>
+    <string name="content_description_shuffle_button">随机播放</string>
+    <string name="github_update_dialog_neutral_button">支持我</string>
+    <string name="github_update_dialog_summary">GitHub 上有新版本的应用可用。</string>
+    <string name="home_rearrangement_dialog_title">重新排列主页</string>
+    <string name="home_rearrangement_dialog_subtitle">请注意，需要重新启动应用才能使更改生效。</string>
+    <string name="home_option_reorganize">重新排列</string>
+    <string name="menu_sort_recently_played">最近播放</string>
+    <string name="menu_sort_most_played">最常播放</string>
+    <string name="menu_sort_most_recently_starred">最近收藏</string>
+    <string name="menu_sort_least_recently_starred">最早收藏</string>
+    <string name="settings_streaming_cache_storage_title">流媒体缓存存储位置</string>
+    <string name="settings_title_skip_min_star_rating_dialog">评分为以下的歌曲：</string>
+    <string name="streaming_cache_storage_dialog_sub_summary">重启应用以使更改生效。</string>
+    <string name="streaming_cache_storage_dialog_summary">将缓存文件从一个存储位置更改到另一个存储位置，可能会删除另一个存储中先前缓存的文件。</string>
+    <string name="streaming_cache_storage_dialog_title">选择存储位置</string>
 </resources>

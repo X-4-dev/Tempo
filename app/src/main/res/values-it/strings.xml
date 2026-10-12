@@ -385,7 +385,6 @@
 	<string name="streaming_cache_storage_dialog_title">Seleziona opzione di archiviazione</string>
 	<string name="streaming_cache_storage_external_dialog_positive_button">Esterno</string>
 	<string name="streaming_cache_storage_internal_dialog_negative_button">Interno</string>
-	<string name="support_url">https://buymeacoffee.com/a.cappiello</string>
 	<string name="track_info_album">Album</string>
 	<string name="track_info_artist">Artista</string>
 	<string name="track_info_bitrate">Bitrate</string>
@@ -425,4 +424,8 @@
     <string name="podcast_release_unknown_duration">Durata sconosciuta</string>
     <string name="playlist_editor_dialog_action_save_failure">Impossibile salvare la playlist</string>
     <string name="playlist_editor_dialog_action_delete_failure">Impossibile eliminare la playlist</string>
+    <string name="menu_sort_recently_played">Ascoltati di recente</string>
+    <string name="menu_sort_most_played">Più ascoltati</string>
+    <string name="menu_sort_most_recently_starred">Aggiunti ai preferiti più di recente</string>
+    <string name="menu_sort_least_recently_starred">Aggiunti ai preferiti meno di recente</string>
 </resources>
