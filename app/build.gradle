@@ -33,11 +33,6 @@ android {
             applicationId 'com.cappielloantonio.tempo'
         }
 
-        notquitemy {
-            dimension = "default"
-            applicationId "com.cappielloantonio.notquitemy.tempo"
-        }
-
         play {
             dimension = "default"
             applicationId "com.cappielloantonio.play.tempo"
@@ -45,7 +40,7 @@ android {
     }
 
     // tempo and play differ only in applicationId: both build the Cast/Android Auto sources from
-    // one directory, so a change to them is made once (notquitemy has its own in src/notquitemy)
+    // one directory, so a change to them is made once
     sourceSets {
         tempo.java.srcDirs += 'src/cast/java'
         play.java.srcDirs += 'src/cast/java'

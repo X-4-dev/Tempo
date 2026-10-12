@@ -11,9 +11,8 @@ import com.cappielloantonio.tempo.R
 import com.google.common.collect.ImmutableList
 
 /**
- * The media notification's shuffle and repeat buttons (B6), shared by the cast and notquitemy
- * session callbacks: the buttons, the commands the session must accept for them, the layout
- * showing the player's current modes, and what a tap does.
+ * The media notification's shuffle and repeat buttons (B6): the buttons, the commands the session
+ * must accept for them, the layout showing the player's current modes, and what a tap does.
  */
 @SuppressLint("PrivateResource") // the exo_* strings and icons are Media3's own resources
 @UnstableApi
