@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionToken;
@@ -84,15 +85,34 @@ public class PlayerLyricsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         bindMediaController();
-        requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
     }
 
     @Override
     public void onPause() {
         super.onPause();
         releaseHandler();
-        if (!Preferences.isDisplayAlwaysOn()) {
-            requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        if (mediaBrowser != null) mediaBrowser.removeListener(playingListener);
+        updateKeepScreenOn();
+    }
+
+    // The screen stays on while the lyrics are on screen and playing. This page is only resumed
+    // while it is the player's current page with the sheet expanded (collapsing the sheet returns
+    // the player to its first page); a paused song no longer keeps the screen on.
+    private final Player.Listener playingListener = new Player.Listener() {
+        @Override
+        public void onIsPlayingChanged(boolean isPlaying) {
+            updateKeepScreenOn();
+        }
+    };
+
+    private void updateKeepScreenOn() {
+        if (getActivity() == null) return;
+
+        boolean keepOn = isResumed() && mediaBrowser != null && mediaBrowser.isPlaying();
+        if (keepOn) {
+            getActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        } else if (!Preferences.isDisplayAlwaysOn()) {
+            getActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         }
     }
 
@@ -134,6 +154,12 @@ public class PlayerLyricsFragment extends Fragment {
             try {
                 mediaBrowser = mediaBrowserListenableFuture.get();
                 defineProgressHandler();
+
+                // Resolved after onPause: the listener would outlive the page
+                if (isResumed()) {
+                    mediaBrowser.addListener(playingListener);
+                    updateKeepScreenOn();
+                }
             } catch (Exception e) {
                 e.printStackTrace();
             }
