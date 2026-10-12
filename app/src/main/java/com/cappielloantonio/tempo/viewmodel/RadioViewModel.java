@@ -10,6 +10,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.RadioRepository;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 
 import java.util.List;
 
@@ -17,6 +18,7 @@ public class RadioViewModel extends AndroidViewModel {
     private final RadioRepository radioRepository;
 
     private final MutableLiveData<List<InternetRadioStation>> internetRadioStations = new MutableLiveData<>(null);
+    private boolean internetRadioStationsRequested = false;
 
     public RadioViewModel(@NonNull Application application) {
         super(application);
@@ -24,8 +26,16 @@ public class RadioViewModel extends AndroidViewModel {
         radioRepository = new RadioRepository();
     }
 
+    /**
+     * The stations, asked for once; the tab used to ask on every visit. Changes made in the app
+     * call refreshInternetRadioStations.
+     */
     public LiveData<List<InternetRadioStation>> getInternetRadioStations(LifecycleOwner owner) {
-        radioRepository.getInternetRadioStations().observe(owner, internetRadioStations::postValue);
+        if (!internetRadioStationsRequested) {
+            internetRadioStationsRequested = true;
+            // Kept even if the tab is left before the answer arrives, since it is not asked again.
+            LiveDataUtils.observeAnswer(radioRepository.getInternetRadioStations(), internetRadioStations::postValue);
+        }
         return internetRadioStations;
     }
 

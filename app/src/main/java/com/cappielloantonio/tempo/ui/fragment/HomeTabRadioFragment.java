@@ -87,7 +87,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
         });
 
         bind.internetRadioStationTitleTextView.setOnLongClickListener(v -> {
-            radioViewModel.getInternetRadioStations(getViewLifecycleOwner());
+            radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner());
             return true;
         });
 
@@ -134,7 +134,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
         RadioEditorDialog dialog = new RadioEditorDialog(new RadioCallback() {
             @Override
             public void onDismiss() {
-                radioViewModel.getInternetRadioStations(getViewLifecycleOwner());
+                radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner());
             }
         });
         dialog.setArguments(bundle);

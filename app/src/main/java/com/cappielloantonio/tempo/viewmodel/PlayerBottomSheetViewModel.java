@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.OfflineLyrics;
@@ -278,7 +279,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    observeOnce(songRepository.getSong(mediaId), song -> {
+                    LiveDataUtils.observeAnswer(songRepository.getSong(mediaId), song -> {
                         if (key.equals(liveMediaKey)) liveMedia.postValue(song);
                     });
                     descriptionLiveData.postValue(null);
@@ -288,20 +289,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
                     break;
             }
         }
-    }
-
-    /**
-     * Observes {@code source} until its first value. A request is now sent once per track, so its
-     * answer must not be lost when the view that asked is destroyed before it arrives.
-     */
-    private static <T> void observeOnce(LiveData<T> source, Observer<T> onAnswer) {
-        source.observeForever(new Observer<T>() {
-            @Override
-            public void onChanged(T value) {
-                source.removeObserver(this);
-                onAnswer.onChanged(value);
-            }
-        });
     }
 
     public LiveData<AlbumID3> getLiveAlbum() {
@@ -316,7 +303,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    observeOnce(albumRepository.getAlbum(AlbumId), album -> {
+                    LiveDataUtils.observeAnswer(albumRepository.getAlbum(AlbumId), album -> {
                         if (key.equals(liveAlbumKey)) liveAlbum.postValue(album);
                     });
                     break;
@@ -339,7 +326,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:
-                    observeOnce(artistRepository.getArtist(ArtistId), artist -> {
+                    LiveDataUtils.observeAnswer(artistRepository.getArtist(ArtistId), artist -> {
                         if (key.equals(liveArtistKey)) liveArtist.postValue(artist);
                     });
                     break;
