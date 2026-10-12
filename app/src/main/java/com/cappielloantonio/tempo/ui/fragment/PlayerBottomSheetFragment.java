@@ -12,6 +12,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaMetadata;
@@ -304,10 +305,13 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     private void setHeaderBookmarksButton() {
         if (Preferences.isSyncronizationEnabled()) {
-            playerBottomSheetViewModel.getPlayQueue().observeForever(new Observer<PlayQueue>() {
+            // One getPlayQueue: removing the observer from a second call sent another request and
+            // left this one attached for good.
+            LiveData<PlayQueue> savedQueue = playerBottomSheetViewModel.getPlayQueue();
+            savedQueue.observeForever(new Observer<PlayQueue>() {
                 @Override
                 public void onChanged(PlayQueue playQueue) {
-                    playerBottomSheetViewModel.getPlayQueue().removeObserver(this);
+                    savedQueue.removeObserver(this);
 
                     if (bind == null) return;
 
