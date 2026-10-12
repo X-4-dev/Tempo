@@ -88,7 +88,9 @@ public class AlbumPageViewModel extends AndroidViewModel {
             return;
         }
 
-        this.album.postValue(album);
+        // setValue, not postValue: the page observes right after this call, and a posted value
+        // arrives after the observers have drawn the previous album.
+        this.album.setValue(album);
         albumRepository.getAlbumWithSongs(requestedId, loaded -> {
             // An answer for an album the page has since left is dropped.
             if (!Objects.equals(this.albumId, requestedId)) return;
@@ -101,8 +103,9 @@ public class AlbumPageViewModel extends AndroidViewModel {
         });
     }
 
+    // A copy, so a list the page reorders, as Shuffle does, is not the one kept for the next visit.
     private static List<Child> songsOf(AlbumWithSongsID3 album) {
-        return album != null && album.getSongs() != null ? album.getSongs() : new ArrayList<>();
+        return album != null && album.getSongs() != null ? new ArrayList<>(album.getSongs()) : new ArrayList<>();
     }
 
     public void setFavorite() {

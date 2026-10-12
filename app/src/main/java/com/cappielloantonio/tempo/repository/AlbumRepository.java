@@ -117,7 +117,8 @@ public class AlbumRepository {
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
+                        // Answered as an empty list, so a caller can ask again
+                        albumTracks.setValue(new ArrayList<>());
                     }
                 });
 

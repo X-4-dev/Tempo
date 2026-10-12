@@ -61,10 +61,15 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
 
     /**
      * The album's tracks, from one getAlbum shared by the whole menu. The menu reads them twice
-     * when it opens and again on every button, and each read used to send its own request.
+     * when it opens and again on every button, and each read used to send its own request. A
+     * failed request answers with an empty list, which is asked for again rather than kept, or
+     * the menu's buttons would do nothing for this album until another album's menu was opened.
      */
     public MutableLiveData<List<Child>> getAlbumTracks() {
-        if (albumTracks == null) albumTracks = albumRepository.getAlbumTracks(album.getId());
+        List<Child> held = albumTracks != null ? albumTracks.getValue() : null;
+        if (albumTracks == null || (held != null && held.isEmpty())) {
+            albumTracks = albumRepository.getAlbumTracks(album.getId());
+        }
         return albumTracks;
     }
 
