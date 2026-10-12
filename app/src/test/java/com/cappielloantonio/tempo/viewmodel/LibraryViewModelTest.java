@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -26,6 +27,7 @@ import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import org.junit.After;
@@ -43,6 +45,7 @@ public class LibraryViewModelTest {
     public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
     private MockedStatic<Preferences> preferences;
+    private MockedStatic<NetworkUtil> connectivity;
     private MockedConstruction<AlbumRepository> albumRepositories;
     private MockedConstruction<ArtistRepository> artistRepositories;
     private MockedConstruction<DirectoryRepository> directoryRepositories;
@@ -61,6 +64,8 @@ public class LibraryViewModelTest {
         preferences = mockStatic(Preferences.class);
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn(null);
         preferences.when(Preferences::isMusicDirectorySectionVisible).thenReturn(true);
+        connectivity = mockStatic(NetworkUtil.class);
+        connectivity.when(NetworkUtil::isOffline).thenReturn(false);
 
         albumRepositories = mockConstruction(AlbumRepository.class, (repository, context) ->
                 when(repository.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> new MutableLiveData<>()));
@@ -87,6 +92,7 @@ public class LibraryViewModelTest {
         directoryRepositories.close();
         artistRepositories.close();
         albumRepositories.close();
+        connectivity.close();
         preferences.close();
     }
 
@@ -152,6 +158,26 @@ public class LibraryViewModelTest {
         viewModel.getArtistSample(owner);
 
         verify(artistRepository(), times(2)).getRandomArtists(10);
+    }
+
+    @Test
+    public void prefetchIsSkippedWhenSavingData() {
+        preferences.when(Preferences::isDataSavingMode).thenReturn(true);
+
+        viewModel.prefetch(owner);
+
+        verify(artistRepository(), never()).getRandomArtists(anyInt());
+        verify(albumRepositories.constructed().get(0), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
+    }
+
+    @Test
+    public void prefetchIsSkippedWhenOffline() {
+        connectivity.when(NetworkUtil::isOffline).thenReturn(true);
+
+        viewModel.prefetch(owner);
+
+        verify(artistRepository(), never()).getRandomArtists(anyInt());
+        verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
     }
 
     private static class TestOwner implements LifecycleOwner {

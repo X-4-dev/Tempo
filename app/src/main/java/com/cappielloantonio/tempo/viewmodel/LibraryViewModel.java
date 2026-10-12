@@ -21,6 +21,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Indexes;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.HashMap;
@@ -117,6 +118,10 @@ public class LibraryViewModel extends AndroidViewModel {
      * instead of waiting on the network. The page doesn't send them again while they're in flight.
      */
     public void prefetch(LifecycleOwner owner) {
+        // Skipped when it would spend data the user may never need, or could only fail. The page
+        // then loads its samples when opened, as it always did.
+        if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return;
+
         if (Preferences.isMusicDirectorySectionVisible()) getMusicFolders(owner);
         getAlbumSample(owner);
         getArtistSample(owner);
