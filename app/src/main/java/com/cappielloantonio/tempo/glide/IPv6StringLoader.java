@@ -31,9 +31,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (!handles(model)) {
             return null;
         }
-        if (CoverArtSize.isCoverArtUrl(model)) {
-            model = CoverArtSize.withSize(model, CoverArtSize.forTarget(width, height, Preferences.getImageSize()));
-        }
+        model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), Preferences.isDataSavingMode());
         return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model));
     }
 

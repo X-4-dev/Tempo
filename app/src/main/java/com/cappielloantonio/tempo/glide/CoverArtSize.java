@@ -36,6 +36,17 @@ public final class CoverArtSize {
         return Math.min(size, maxSize);
     }
 
+    /**
+     * The address to load for a request of the given target size.
+     *
+     * @param cacheOnly true when only the cache may be used (data saving). Covers cached before
+     *                  sizing existed are stored under the plain address, so it is kept as is.
+     */
+    public static String forRequest(String url, int width, int height, int maxSize, boolean cacheOnly) {
+        if (cacheOnly || !isCoverArtUrl(url)) return url;
+        return withSize(url, forTarget(width, height, maxSize));
+    }
+
     public static boolean isCoverArtUrl(String url) {
         return url.contains("/getCoverArt?");
     }

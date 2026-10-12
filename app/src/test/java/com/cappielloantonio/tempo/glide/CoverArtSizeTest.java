@@ -75,6 +75,25 @@ public class CoverArtSizeTest {
     }
 
     @Test
+    public void requestGetsTheSizeForItsView() {
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=600",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=al-1", 530, 530, ORIGINAL, false));
+    }
+
+    @Test
+    public void requestIsUnchangedWhenOnlyTheCacheIsUsed() {
+        // Data saving loads only from the cache, which holds covers under the addresses used before.
+        assertEquals("https://h/rest/getCoverArt?u=a&size=500&id=al-1",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 530, 530, 500, true));
+    }
+
+    @Test
+    public void otherRequestsAreUnchanged() {
+        assertEquals("https://radio.example/logo.png",
+                CoverArtSize.forRequest("https://radio.example/logo.png", 530, 530, ORIGINAL, false));
+    }
+
+    @Test
     public void otherUrlsAreNotCoverArt() {
         assertEquals(false, CoverArtSize.isCoverArtUrl("https://radio.example/logo.png"));
         assertEquals(true, CoverArtSize.isCoverArtUrl("https://h/rest/getCoverArt?u=a&id=al-1"));
