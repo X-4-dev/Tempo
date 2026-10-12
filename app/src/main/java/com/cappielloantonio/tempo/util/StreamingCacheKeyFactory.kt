@@ -15,13 +15,21 @@ import java.net.URLDecoder
  */
 @UnstableApi
 class StreamingCacheKeyFactory : CacheKeyFactory {
-    override fun buildCacheKey(dataSpec: DataSpec): String {
-        dataSpec.key?.let { return it }
-        val url = dataSpec.uri.toString()
-        return keyFor(url, Preferences.getServerId()) ?: url
-    }
+    override fun buildCacheKey(dataSpec: DataSpec): String =
+        keyFor(dataSpec.key, dataSpec.uri.toString(), Preferences.getServerId())
 
     companion object {
+        /**
+         * The key for a request: a key the request already carries wins, unless it is just the URL.
+         * The downloads cache layer in front of the streaming cache (DownloadUtil) stamps every
+         * request with its own key, the URL, so taking that as given threw the stable key away.
+         */
+        @JvmStatic
+        fun keyFor(existingKey: String?, url: String, serverId: String?): String {
+            if (existingKey != null && existingKey != url) return existingKey
+            return keyFor(url, serverId) ?: url
+        }
+
         /** The key for a stream URL, or null when it isn't an http(s) URL with a song id. */
         @JvmStatic
         fun keyFor(url: String, serverId: String?): String? {

@@ -55,4 +55,13 @@ class SleepTimerManagerTest {
         assertEquals(SleepTimerManager.RESTORE_COUNTDOWN, SleepTimerManager.restoredMode(false, now + 60_000L, now))
         assertEquals(SleepTimerManager.RESTORE_NONE, SleepTimerManager.restoredMode(false, now, now))
     }
+
+    @Test
+    fun fasterPlaybackLeavesLessRealTime() {
+        assertEquals(10_000L, SleepTimerManager.realTimeLeftMs(115_000L, 100_000L, 1.5f))
+        assertEquals(15_000L, SleepTimerManager.realTimeLeftMs(115_000L, 100_000L, 1.0f))
+        assertEquals(30_000L, SleepTimerManager.realTimeLeftMs(115_000L, 100_000L, 0.5f))
+        // No speed reported: the song time as it is
+        assertEquals(15_000L, SleepTimerManager.realTimeLeftMs(115_000L, 100_000L, 0f))
+    }
 }

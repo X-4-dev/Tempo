@@ -108,9 +108,11 @@ object QueuePreloader {
         val uris = ArrayList<Uri>(count)
         var index = currentIndex
 
-        // In play order: follows shuffle, and wraps around with repeat all
+        // In play order: follows shuffle, and wraps around with repeat all. Repeat one counts as off:
+        // it would only name the current song again, and Next still goes on to the following ones
+        val repeatMode = if (player.repeatMode == Player.REPEAT_MODE_ONE) Player.REPEAT_MODE_OFF else player.repeatMode
         while (uris.size < count) {
-            index = timeline.getNextWindowIndex(index, player.repeatMode, player.shuffleModeEnabled)
+            index = timeline.getNextWindowIndex(index, repeatMode, player.shuffleModeEnabled)
             if (index == C.INDEX_UNSET || index == currentIndex) break
 
             val mediaItem = player.getMediaItemAt(index)

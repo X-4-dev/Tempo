@@ -55,4 +55,17 @@ class StreamingCacheKeyFactoryTest {
         assertNull(StreamingCacheKeyFactory.keyFor("file:///sdcard/song.flac?id=1", "srv"))
         assertNull(StreamingCacheKeyFactory.keyFor("not a url", "srv"))
     }
+
+    @Test
+    fun aKeyThatIsJustTheUrlIsReplacedByTheStableOne() {
+        // The downloads cache layer in front stamps every request with the URL as its key
+        val url = stream("h", "t", "s")
+        assertEquals("srv|stream|song42|||", StreamingCacheKeyFactory.keyFor(url, url, "srv"))
+        assertEquals("srv|stream|song42|||", StreamingCacheKeyFactory.keyFor(null, url, "srv"))
+    }
+
+    @Test
+    fun aRealCustomKeyIsKept() {
+        assertEquals("custom", StreamingCacheKeyFactory.keyFor("custom", stream("h", "t", "s"), "srv"))
+    }
 }

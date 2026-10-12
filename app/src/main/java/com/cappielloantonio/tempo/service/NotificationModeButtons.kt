@@ -18,9 +18,11 @@ import com.google.common.collect.ImmutableList
 @SuppressLint("PrivateResource") // the exo_* strings and icons are Media3's own resources
 @UnstableApi
 class NotificationModeButtons(context: Context) {
-    // Shuffle: the button shows the current mode and turns it the other way
-    private val shuffleOff = button(context, SHUFFLE_ON, R.string.exo_controls_shuffle_on_description, R.drawable.exo_icon_shuffle_off)
-    private val shuffleOn = button(context, SHUFFLE_OFF, R.string.exo_controls_shuffle_off_description, R.drawable.exo_icon_shuffle_on)
+    // Shuffle: the button shows the current mode and turns it the other way. Media3 names its
+    // descriptions after the current mode: "shuffle_off" is "Enable shuffle mode", the action
+    // offered while shuffle is off (the two were swapped, so screen readers said the opposite)
+    private val shuffleOff = button(context, SHUFFLE_ON, R.string.exo_controls_shuffle_off_description, R.drawable.exo_icon_shuffle_off)
+    private val shuffleOn = button(context, SHUFFLE_OFF, R.string.exo_controls_shuffle_on_description, R.drawable.exo_icon_shuffle_on)
 
     // Repeat: one button per mode, showing the current one; a tap moves to the next mode
     private val repeatOff = button(context, REPEAT_OFF, R.string.exo_controls_repeat_off_description, R.drawable.exo_icon_repeat_off)

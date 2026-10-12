@@ -189,7 +189,7 @@ public class SleepTimerManager {
 
     /**
      * While end of track is armed, checks the position every 500 ms and starts the fade when
-     * {@link #FADE_DURATION_MS} or less of the song is left.
+     * {@link #FADE_DURATION_MS} or less of the song is left, in real time at the current speed.
      */
     public void armEndOfTrackFadePoller(Player player, @Nullable Runnable restoreVolume) {
         stopEndOfTrackPoller();
@@ -201,7 +201,7 @@ public class SleepTimerManager {
 
                 long duration = player.getDuration();
                 if (duration > 0 && duration != C.TIME_UNSET) {
-                    long remaining = duration - player.getCurrentPosition();
+                    long remaining = realTimeLeftMs(duration, player.getCurrentPosition(), player.getPlaybackParameters().speed);
                     if (remaining >= 1 && remaining <= FADE_DURATION_MS) {
                         endOfTrackPoller = null;
                         startFadeOutThenPause(player, restoreVolume);
@@ -212,6 +212,15 @@ public class SleepTimerManager {
             }
         };
         handler.post(endOfTrackPoller);
+    }
+
+    /**
+     * Wall-clock time left in a song: faster playback leaves less (1.5x turns 15 s of song into
+     * 10 s), so the fade starts in time to end with the song.
+     */
+    static long realTimeLeftMs(long durationMs, long positionMs, float speed) {
+        long left = durationMs - positionMs;
+        return speed > 0f ? (long) (left / speed) : left;
     }
 
     /** The service's player is going away: stop watching and fading it (the timer itself stays). */

@@ -242,9 +242,12 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 applyPlaybackParameters(mediaItem)
 
                 // End of track: the song ended before the fade finished (or its length was unknown), so
-                // stop here, at the start of the next one. Paused first: cancelling puts back the
-                // volume of a fade in progress, which would otherwise play the next song loud for a moment.
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && SleepTimerManager.getInstance().isEndOfTrack) {
+                // stop here, at the start of the next one, or of the same one again with repeat one.
+                // Paused first: cancelling puts back the volume of a fade in progress, which would
+                // otherwise play the next song loud for a moment.
+                val songEnded = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+                if (songEnded && SleepTimerManager.getInstance().isEndOfTrack) {
                     player.pause()
                     SleepTimerManager.getInstance().cancelTimer()
                 }
