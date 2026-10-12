@@ -34,7 +34,16 @@ public class ArtistRepositoryStarredTest {
 
     @Before
     public void setUp() {
-        StarredLoader loader = new StarredLoader(requests::add, () -> 0);
+        StarredLoader loader = new StarredLoader(requests::add, new StarredLoader.MainThread() {
+            @Override
+            public void post(Runnable task) {
+                task.run();
+            }
+
+            @Override
+            public void postDelayed(Runnable task, long delayMs) {
+            }
+        });
         loaders = mockStatic(StarredLoader.class);
         loaders.when(StarredLoader::getInstance).thenReturn(loader);
     }

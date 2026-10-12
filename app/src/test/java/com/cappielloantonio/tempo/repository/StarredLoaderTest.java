@@ -19,8 +19,26 @@ import retrofit2.Response;
 
 public class StarredLoaderTest {
     private final List<Callback<ApiResponse>> requests = new ArrayList<>();
-    private long now = 0;
-    private final StarredLoader loader = new StarredLoader(requests::add, () -> now);
+    // Stands in for the main thread: posts run at once, delayed posts wait until the test runs them.
+    private final List<Runnable> delayed = new ArrayList<>();
+    private final StarredLoader.MainThread mainThread = new StarredLoader.MainThread() {
+        @Override
+        public void post(Runnable task) {
+            task.run();
+        }
+
+        @Override
+        public void postDelayed(Runnable task, long delayMs) {
+            assertEquals(StarredLoader.SHARE_FOR_MS, delayMs);
+            delayed.add(task);
+        }
+    };
+
+    private void windowEnds() {
+        for (Runnable task : new ArrayList<>(delayed)) task.run();
+        delayed.clear();
+    }
+    private final StarredLoader loader = new StarredLoader(requests::add, mainThread);
 
     private final List<Starred2> answers = new ArrayList<>();
 
@@ -56,7 +74,7 @@ public class StarredLoaderTest {
         loader.load(answers::add);
         Starred2 starred = new Starred2();
         answer(0, starred);
-        now += StarredLoader.SHARE_FOR_MS - 1;
+        // Still inside the window.
 
         loader.load(answers::add);
 
@@ -68,7 +86,7 @@ public class StarredLoaderTest {
     public void loadAfterTheWindowRequestsAgain() {
         loader.load(answers::add);
         answer(0, new Starred2());
-        now += StarredLoader.SHARE_FOR_MS;
+        windowEnds();
 
         loader.load(answers::add);
 
@@ -97,6 +115,46 @@ public class StarredLoaderTest {
 
         assertEquals(1, answers.size());
         assertSame(fresh, answers.get(0));
+    }
+
+    @Test
+    public void reusedAnswerArrivesThroughTheMainThread() {
+        List<Runnable> posted = new ArrayList<>();
+        StarredLoader.MainThread queued = new StarredLoader.MainThread() {
+            @Override
+            public void post(Runnable task) {
+                posted.add(task);
+            }
+
+            @Override
+            public void postDelayed(Runnable task, long delayMs) {
+            }
+        };
+        StarredLoader queuedLoader = new StarredLoader(requests::add, queued);
+        queuedLoader.load(answers::add);
+        requests.get(0).onResponse(null, responseWith(new Starred2()));
+        answers.clear();
+
+        queuedLoader.load(answers::add);
+
+        assertTrue(answers.isEmpty());
+        posted.forEach(Runnable::run);
+        assertEquals(1, answers.size());
+    }
+
+    @Test
+    public void windowEndingFromAnOlderAnswerKeepsTheNewerOne() {
+        loader.load(answers::add);
+        answer(0, new Starred2());
+        loader.invalidate();
+        loader.load(answers::add);
+        answer(1, new Starred2());
+
+        // The first answer's window ends while the second one's is still running.
+        delayed.remove(0).run();
+        loader.load(answers::add);
+
+        assertEquals(2, requests.size());
     }
 
     @Test
