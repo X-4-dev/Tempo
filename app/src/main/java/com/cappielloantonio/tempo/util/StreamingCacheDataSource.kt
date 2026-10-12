@@ -35,6 +35,8 @@ class StreamingCacheDataSource private constructor(
     override fun open(dataSpec: DataSpec): Long {
         val ret = cacheDataSource.open(dataSpec)
         currentDataSpec = dataSpec
+        // Shared with the queue pre-cache, so neither drops a part the other is writing
+        StreamingCacheKeyUsers.acquire(cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec))
         return ret
     }
 
@@ -43,20 +45,31 @@ class StreamingCacheDataSource private constructor(
     }
 
     override fun close() {
-        cacheDataSource.close()
-
         val dataSpec = currentDataSpec
+        currentDataSpec = null
+        if (dataSpec == null) {
+            cacheDataSource.close()
+            return
+        }
 
-        if (dataSpec != null) {
-            val cacheKey = cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec)
-            val contentLength = ContentMetadata.getContentLength(cacheDataSource.cache.getContentMetadata(cacheKey));
+        val cacheKey = cacheDataSource.cacheKeyFactory.buildCacheKey(dataSpec)
+        var lastUser = false
+        try {
+            cacheDataSource.close()
+        } finally {
+            // Released even if closing throws, or the key would look in use for good
+            lastUser = StreamingCacheKeyUsers.release(cacheKey)
+        }
+        // Still being pre-cached (or read by another source): its part isn't ours to drop
+        if (!lastUser) return
 
-            if (contentLength == C.LENGTH_UNSET.toLong()) {
-                Log.d(TAG, "Removing partial cache for $cacheKey")
-                cacheDataSource.cache.removeResource(cacheKey)
-            } else {
-                Log.d(TAG, "Key $cacheKey has been fully cached")
-            }
+        val contentLength = ContentMetadata.getContentLength(cacheDataSource.cache.getContentMetadata(cacheKey))
+
+        if (contentLength == C.LENGTH_UNSET.toLong()) {
+            Log.d(TAG, "Removing partial cache for $cacheKey")
+            cacheDataSource.cache.removeResource(cacheKey)
+        } else {
+            Log.d(TAG, "Key $cacheKey has been fully cached")
         }
     }
 }

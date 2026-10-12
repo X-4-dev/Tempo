@@ -426,7 +426,7 @@
     <string name="streaming_cache_storage_external_dialog_positive_button">Externe</string>
     <string name="streaming_cache_storage_internal_dialog_negative_button">Interne</string>
     <string name="playback_speed_dialog_title">Vitesse de lecture</string>
-    <string name="playback_speed_dialog_negative_button">Annuler</string>
+    <string name="playback_speed_dialog_negative_button">Fermer</string>
     <string name="playback_speed_decrease_button_content_description">Diminuer la vitesse de lecture</string>
     <string name="playback_speed_increase_button_content_description">Augmenter la vitesse de lecture</string>
     <string name="playback_speed_pitch_follows_switch_title">Modifier la hauteur avec la vitesse</string>

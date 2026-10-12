@@ -16,7 +16,7 @@ class StreamingCacheKeyFactoryTest {
         val public = StreamingCacheKeyFactory.keyFor(stream("my.music.com", "bbb", "s2"), "srv")
 
         assertEquals(local, public)
-        assertEquals("srv|song42|||", local)
+        assertEquals("srv|stream|song42|||", local)
     }
 
     @Test
@@ -25,7 +25,15 @@ class StreamingCacheKeyFactoryTest {
         val mp3 = StreamingCacheKeyFactory.keyFor(stream("h", "t", "s", "&maxBitRate=128&format=mp3"), "srv")
 
         assertNotEquals(raw, mp3)
-        assertEquals("srv|song42|128|mp3|", mp3)
+        assertEquals("srv|stream|song42|128|mp3|", mp3)
+    }
+
+    @Test
+    fun theOriginalFileIsNotTheDefaultTranscode() {
+        assertNotEquals(
+            StreamingCacheKeyFactory.keyFor("https://h/rest/stream?u=a&id=song42", "srv"),
+            StreamingCacheKeyFactory.keyFor("https://h/rest/download?u=a&id=song42", "srv")
+        )
     }
 
     @Test
@@ -38,7 +46,7 @@ class StreamingCacheKeyFactoryTest {
 
     @Test
     fun encodedIdsAreDecoded() {
-        assertEquals("srv|a b|||", StreamingCacheKeyFactory.keyFor("https://h/rest/stream?id=a%20b", "srv"))
+        assertEquals("srv|stream|a b|||", StreamingCacheKeyFactory.keyFor("https://h/rest/stream?id=a%20b", "srv"))
     }
 
     @Test

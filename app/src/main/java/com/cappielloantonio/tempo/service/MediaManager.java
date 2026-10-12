@@ -351,8 +351,9 @@ public class MediaManager {
 
                             mainHandler.post(() -> {
                                 if (!browser.isConnected()) return;
+                                // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                                 int current = browser.getCurrentMediaItemIndex();
-                                if (playImmediatelyAfter && current != C.INDEX_UNSET) {
+                                if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
                                     enqueueDatabase(snapshot, false, current + 1);
                                     insertPlayNext(browser, items);
                                 } else {
@@ -381,8 +382,9 @@ public class MediaManager {
 
                             mainHandler.post(() -> {
                                 if (!browser.isConnected()) return;
+                                // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                                 int current = browser.getCurrentMediaItemIndex();
-                                if (playImmediatelyAfter && current != C.INDEX_UNSET) {
+                                if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
                                     enqueueDatabase(media, false, current + 1);
                                     insertPlayNext(browser, Collections.singletonList(item));
                                 } else {

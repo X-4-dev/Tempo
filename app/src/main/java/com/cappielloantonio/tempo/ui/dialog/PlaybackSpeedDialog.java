@@ -21,13 +21,15 @@ import com.google.android.material.slider.Slider;
 /**
  * Playback speed with a slider and -/+ steps, an optional pitch change, and Reset (Tempus #413,
  * #857). Every change is saved and applied at once; the dialog only closes.
+ *
+ * Each change is announced as a fragment result ({@link #RESULT_KEY}) rather than through a
+ * listener set by the caller: a listener is lost when the dialog is recreated (e.g. rotated) and
+ * would hold a media controller released when the player screen stops, so changes were saved but
+ * not applied.
  */
 public class PlaybackSpeedDialog extends DialogFragment {
-    public interface PlaybackSpeedListener {
-        void onSpeedSelected(float speed);
-    }
-
-    private PlaybackSpeedListener listener;
+    /** Fragment result sent after every change; the speed and pitch are already saved in Preferences. */
+    public static final String RESULT_KEY = "playback_speed_changed";
 
     private TextView speedValue;
     private Slider speedSlider;
@@ -46,10 +48,6 @@ public class PlaybackSpeedDialog extends DialogFragment {
     private float pitch;
     // Set while the controls are moved in code, so their listeners don't save or apply anything
     private boolean updating;
-
-    public void setPlaybackSpeedListener(PlaybackSpeedListener listener) {
-        this.listener = listener;
-    }
 
     @NonNull
     @Override
@@ -166,7 +164,7 @@ public class PlaybackSpeedDialog extends DialogFragment {
     }
 
     private void apply() {
-        if (listener != null) listener.onSpeedSelected(speed);
+        getParentFragmentManager().setFragmentResult(RESULT_KEY, Bundle.EMPTY);
     }
 
     /** Shows the current speed, pitch and switches on every control. */

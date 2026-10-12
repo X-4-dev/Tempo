@@ -40,6 +40,16 @@ public class SleepTimerManager {
     private static final String PREF_END_TIME_MS = "sleep_timer_end_time_ms";
     private static final String PREF_END_OF_TRACK = "sleep_timer_end_of_track";
 
+    /**
+     * How long an armed "end of track" survives the process being killed. Without a limit it came
+     * back whenever the app next started, maybe days later, and stopped the first song played.
+     */
+    static final long END_OF_TRACK_RESTORE_WINDOW_MS = 3 * 60 * 60 * 1000L;
+
+    static final int RESTORE_NONE = 0;
+    static final int RESTORE_COUNTDOWN = 1;
+    static final int RESTORE_END_OF_TRACK = 2;
+
     /** How long the volume takes to fade out. */
     static final long FADE_DURATION_MS = 10_000L;
     /** Volume steps in the fade. */
@@ -50,10 +60,9 @@ public class SleepTimerManager {
     private final Handler handler = new Handler(Looper.getMainLooper());
     private Runnable scheduledTick;
     private Runnable fadeStep;
-    // The player being faded and its volume before the fade, to restore if the fade is stopped
+    // Puts the volume back if the fade is stopped early
     @Nullable
-    private Player fadePlayer;
-    private float fadeStartVolume = 1f;
+    private Runnable fadeRestore;
     private Runnable endOfTrackPoller;
 
     private long endTimeMs = 0;
@@ -91,6 +100,8 @@ public class SleepTimerManager {
         cancelInternal();
         endOfTrack = true;
         active = true;
+        // Not a countdown: saved as the time after which a restart no longer restores it
+        endTimeMs = System.currentTimeMillis() + END_OF_TRACK_RESTORE_WINDOW_MS;
         persistState();
         notifyTick();
         if (serviceActionListener != null) serviceActionListener.onEndOfTrackArmed();
@@ -139,16 +150,17 @@ public class SleepTimerManager {
 
     /**
      * Lowers the volume to zero over {@link #FADE_DURATION_MS}, then cancels the timer, pauses and
-     * puts the volume back. Starts from the player's current volume (ReplayGain sets it), and
-     * restores that, not full volume.
+     * puts the volume back. Starts from the player's current volume (ReplayGain sets it). The volume
+     * is put back by [restoreVolume] (the service re-applies ReplayGain for the song then playing,
+     * which may have changed during the fade), or else to the starting volume.
      */
-    public void startFadeOutThenPause(Player player) {
+    public void startFadeOutThenPause(Player player, @Nullable Runnable restoreVolume) {
         stopFade();
         final float startVolume = player.getVolume();
         final long stepMs = FADE_DURATION_MS / FADE_STEPS;
+        final Runnable restore = restoreVolume != null ? restoreVolume : () -> player.setVolume(startVolume);
 
-        fadePlayer = player;
-        fadeStartVolume = startVolume;
+        fadeRestore = restore;
         fadeStep = new Runnable() {
             int step = 0;
 
@@ -160,10 +172,10 @@ public class SleepTimerManager {
                     handler.postDelayed(this, stepMs);
                 } else {
                     fadeStep = null;
-                    fadePlayer = null;
+                    fadeRestore = null;
                     cancelTimer();
                     player.pause();
-                    handler.postDelayed(() -> player.setVolume(startVolume), 300);
+                    handler.postDelayed(restore, 300);
                 }
             }
         };
@@ -179,7 +191,7 @@ public class SleepTimerManager {
      * While end of track is armed, checks the position every 500 ms and starts the fade when
      * {@link #FADE_DURATION_MS} or less of the song is left.
      */
-    public void armEndOfTrackFadePoller(Player player) {
+    public void armEndOfTrackFadePoller(Player player, @Nullable Runnable restoreVolume) {
         stopEndOfTrackPoller();
 
         endOfTrackPoller = new Runnable() {
@@ -192,7 +204,7 @@ public class SleepTimerManager {
                     long remaining = duration - player.getCurrentPosition();
                     if (remaining >= 1 && remaining <= FADE_DURATION_MS) {
                         endOfTrackPoller = null;
-                        startFadeOutThenPause(player);
+                        startFadeOutThenPause(player, restoreVolume);
                         return;
                     }
                 }
@@ -219,16 +231,22 @@ public class SleepTimerManager {
     // Internal
     // -------------------------------------------------------------------------
 
-    /** Stops a fade in progress and puts the volume back where it started. */
+    /** Stops a fade in progress and puts the volume back. */
     private void stopFade() {
         if (fadeStep != null) {
             handler.removeCallbacks(fadeStep);
             fadeStep = null;
         }
-        if (fadePlayer != null) {
-            fadePlayer.setVolume(fadeStartVolume);
-            fadePlayer = null;
+        if (fadeRestore != null) {
+            Runnable restore = fadeRestore;
+            fadeRestore = null;
+            restore.run();
         }
+    }
+
+    /** Whether a fade is lowering the volume (the service then leaves the volume alone). */
+    public boolean isFading() {
+        return fadeStep != null;
     }
 
     private void cancelInternal() {
@@ -297,17 +315,27 @@ public class SleepTimerManager {
         boolean savedEndOfTrack = prefs.getBoolean(PREF_END_OF_TRACK, false);
         long savedEndTime = prefs.getLong(PREF_END_TIME_MS, 0);
 
-        if (savedEndOfTrack) {
-            endOfTrack = true;
-            active = true;
-        } else if (savedEndTime > System.currentTimeMillis()) {
-            endTimeMs = savedEndTime;
-            active = true;
-            scheduleNextTick();
-        } else {
-            // Ran out while the process was dead
-            clearPersistedState();
+        switch (restoredMode(savedEndOfTrack, savedEndTime, System.currentTimeMillis())) {
+            case RESTORE_END_OF_TRACK:
+                endOfTrack = true;
+                endTimeMs = savedEndTime;
+                active = true;
+                break;
+            case RESTORE_COUNTDOWN:
+                endTimeMs = savedEndTime;
+                active = true;
+                scheduleNextTick();
+                break;
+            default:
+                // Ran out while the process was dead (or none was set)
+                clearPersistedState();
         }
+    }
+
+    /** What a saved timer comes back as at [now]: either mode only until its saved end time. */
+    static int restoredMode(boolean savedEndOfTrack, long savedEndTime, long now) {
+        if (savedEndTime <= now) return RESTORE_NONE;
+        return savedEndOfTrack ? RESTORE_END_OF_TRACK : RESTORE_COUNTDOWN;
     }
 
     @Nullable

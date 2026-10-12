@@ -14,6 +14,7 @@ import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
@@ -182,7 +183,8 @@ abstract class BasePlaybackService : MediaLibraryService() {
         // from the notification or Android Auto survives a restart too
         player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
         player.repeatMode = Preferences.getRepeatMode()
-        // The saved speed and pitch, for playback started without the app's player screen (e.g. Android Auto)
+        // The saved speed and pitch, for playback started without the app's player screen (e.g. Android
+        // Auto); each item then gets them, or normal speed for radio, in onMediaItemTransition
         player.playbackParameters = PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
     }
 
@@ -199,7 +201,31 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 .build()
     }
 
+    /**
+     * Saves shuffle and repeat (restored on start) and refreshes the notification's buttons. On every
+     * player the session uses: the ExoPlayer here, and the Cast player in the cast flavor.
+     */
+    protected val playerModesListener = object : Player.Listener {
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+            onPlayerModesChanged()
+        }
+
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            Preferences.setRepeatMode(repeatMode)
+            onPlayerModesChanged()
+        }
+    }
+
+    // The saved speed for music and podcasts; radio always at normal speed (a live stream can't go faster)
+    private fun applyPlaybackParameters(mediaItem: MediaItem) {
+        val radio = mediaItem.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_RADIO
+        player.playbackParameters =
+            if (radio) PlaybackParameters.DEFAULT else PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
+    }
+
     private fun initializePlayerListener() {
+        player.addListener(playerModesListener)
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 tryApplyPlayNextFixup()
@@ -213,17 +239,20 @@ abstract class BasePlaybackService : MediaLibraryService() {
                     MediaManager.setLastPlayedTimestamp(mediaItem)
                 }
                 preloadQueue()
+                applyPlaybackParameters(mediaItem)
 
                 // End of track: the song ended before the fade finished (or its length was unknown), so
-                // stop here, at the start of the next one
+                // stop here, at the start of the next one. Paused first: cancelling puts back the
+                // volume of a fade in progress, which would otherwise play the next song loud for a moment.
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO && SleepTimerManager.getInstance().isEndOfTrack) {
-                    SleepTimerManager.getInstance().cancelTimer()
                     player.pause()
+                    SleepTimerManager.getInstance().cancelTimer()
                 }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
-                ReplayGainUtil.setReplayGain(player, tracks)
+                // Not while the sleep timer fades: it would jump back up; the fade re-applies it at the end
+                if (!SleepTimerManager.getInstance().isFading) ReplayGainUtil.setReplayGain(player, tracks)
                 MediaManager.scrobble(player.currentMediaItem, false)
 
                 if (player.currentMediaItemIndex + 1 == player.mediaItemCount)
@@ -239,16 +268,6 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 } else {
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }
-            }
-
-            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-                Preferences.setShuffleModeEnabled(shuffleModeEnabled)
-                onPlayerModesChanged()
-            }
-
-            override fun onRepeatModeChanged(repeatMode: Int) {
-                Preferences.setRepeatMode(repeatMode)
-                onPlayerModesChanged()
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -298,15 +317,22 @@ abstract class BasePlaybackService : MediaLibraryService() {
         val sleepTimer = SleepTimerManager.getInstance()
         sleepTimer.setServiceActionListener(object : SleepTimerManager.ServiceActionListener {
             override fun onExpired() {
-                sleepTimer.startFadeOutThenPause(mediaLibrarySession.player)
+                sleepTimer.startFadeOutThenPause(mediaLibrarySession.player, restoreVolumeAfterFade())
             }
 
             override fun onEndOfTrackArmed() {
-                sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player)
+                sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player, restoreVolumeAfterFade())
             }
         })
         // Armed before the service (re)started, e.g. restored after the process was killed
-        if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player)
+        if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player, restoreVolumeAfterFade())
+    }
+
+    // After a fade the local player gets the ReplayGain of the song now current (the song may have
+    // changed during the fade); null leaves another player (Cast) at its volume from before the fade
+    private fun restoreVolumeAfterFade(): Runnable? {
+        if (mediaLibrarySession.player !== player) return null
+        return Runnable { ReplayGainUtil.setReplayGain(player, player.currentTracks) }
     }
 
     // Pre-cache of the next queue tracks (Tempus #866): only for the local player; a Cast device streams itself

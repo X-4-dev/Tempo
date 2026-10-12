@@ -92,6 +92,16 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     @Override
+    public void onViewCreated(@NonNull View view, Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+
+        // The speed dialog saves each change; it is applied here with the current controller, which
+        // also works for a dialog recreated after a rotation or reopened after the screen stopped
+        requireActivity().getSupportFragmentManager().setFragmentResultListener(
+                PlaybackSpeedDialog.RESULT_KEY, getViewLifecycleOwner(), (requestKey, result) -> applySavedPlaybackSpeed());
+    }
+
+    @Override
     public void onStart() {
         super.onStart();
         initializeBrowser();
@@ -370,15 +380,9 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initPlaybackSpeedButton(MediaBrowser mediaBrowser) {
-        playbackSpeedButton.setOnClickListener(view -> {
-            // The dialog saves each change; applying it here keeps the player and the button in step
-            PlaybackSpeedDialog dialog = new PlaybackSpeedDialog();
-            dialog.setPlaybackSpeedListener(speed -> {
-                mediaBrowser.setPlaybackParameters(PlaybackSpeed.parameters(speed));
-                playbackSpeedButton.setText(getString(R.string.player_playback_speed, speed));
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-        });
+        // Each change comes back through applySavedPlaybackSpeed (a fragment result)
+        playbackSpeedButton.setOnClickListener(view ->
+                new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
 
         skipSilenceToggleButton.setOnClickListener(view -> {
             Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
@@ -403,6 +407,16 @@ public class PlayerControllerFragment extends Fragment {
 
         // TODO Skippare il silenzio
         skipSilenceToggleButton.setChecked(skipSilence);
+    }
+
+    /** Applies the saved speed and pitch (just changed in the speed dialog) to the connected player. */
+    private void applySavedPlaybackSpeed() {
+        if (bind == null || mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) return;
+        try {
+            setPlaybackParameters(mediaBrowserListenableFuture.get());
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 
     private void resetPlaybackParameters(MediaBrowser mediaBrowser) {

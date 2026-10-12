@@ -426,7 +426,7 @@
     <string name="menu_sort_most_recently_starred">Zuletzt favorisiert</string>
     <string name="menu_sort_least_recently_starred">Zuerst favorisiert</string>
     <string name="playback_speed_dialog_title">Wiedergabegeschwindigkeit</string>
-    <string name="playback_speed_dialog_negative_button">Abbrechen</string>
+    <string name="playback_speed_dialog_negative_button">Schließen</string>
     <string name="playback_speed_decrease_button_content_description">Wiedergabegeschwindigkeit verringern</string>
     <string name="playback_speed_increase_button_content_description">Wiedergabegeschwindigkeit erhöhen</string>
     <string name="playback_speed_pitch_follows_switch_title">Tonhöhe mit dem Tempo ändern</string>

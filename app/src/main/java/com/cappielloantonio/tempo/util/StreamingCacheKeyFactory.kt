@@ -10,8 +10,8 @@ import java.net.URLDecoder
  * Streaming cache keys from what identifies the audio (server, song id, requested transcode)
  * instead of the full URL (Tempus #865). The URL carries the auth token and salt and whichever
  * server address (local or public) is in use, so a cached song became a miss, and a duplicate
- * entry, whenever one of those changed. maxBitRate and format stay in the key: a different
- * transcode is different audio.
+ * entry, whenever one of those changed. The endpoint (stream or download), maxBitRate and format
+ * stay in the key: a different transcode, or the original file, is different audio.
  */
 @UnstableApi
 class StreamingCacheKeyFactory : CacheKeyFactory {
@@ -41,11 +41,13 @@ class StreamingCacheKeyFactory : CacheKeyFactory {
                 }
             }
 
+            // "stream" and "download" serve different bytes for the same id (a transcode or the original)
+            val endpoint = uri.rawPath.orEmpty().substringAfterLast('/')
             val id = params["id"]?.takeIf { it.isNotEmpty() } ?: return null
             val bitrate = params["maxBitRate"].orEmpty()
             val format = params["format"].orEmpty()
             val timeOffset = params["timeOffset"].orEmpty()
-            return "${serverId.orEmpty()}|$id|$bitrate|$format|$timeOffset"
+            return "${serverId.orEmpty()}|$endpoint|$id|$bitrate|$format|$timeOffset"
         }
 
         private fun decode(value: String): String = try {

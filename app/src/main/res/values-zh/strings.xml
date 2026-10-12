@@ -436,7 +436,7 @@
     <string name="playback_speed_manual_pitch_decrease_button_content_description">降低音调</string>
     <string name="playback_speed_manual_pitch_increase_button_content_description">提高音调</string>
     <string name="playback_speed_dialog_reset_button">重置</string>
-    <string name="playback_speed_dialog_negative_button">取消</string>
+    <string name="playback_speed_dialog_negative_button">关闭</string>
     <string name="sleep_timer_dialog_title">睡眠定时器</string>
     <string name="sleep_timer_dialog_active_message">定时器运行中 — 剩余 %1$s</string>
     <string name="sleep_timer_dialog_cancel_timer">取消定时器</string>

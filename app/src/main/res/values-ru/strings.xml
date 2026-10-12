@@ -432,7 +432,7 @@
     <string name="playback_speed_manual_pitch_decrease_button_content_description">Понизить тон</string>
     <string name="playback_speed_manual_pitch_increase_button_content_description">Повысить тон</string>
     <string name="playback_speed_dialog_reset_button">Сброс</string>
-    <string name="playback_speed_dialog_negative_button">Отмена</string>
+    <string name="playback_speed_dialog_negative_button">Закрыть</string>
     <string name="playback_speed_pitch_follows_switch_title">Менять тон вместе со скоростью</string>
     <string name="sleep_timer_dialog_title">Таймер сна</string>
     <string name="sleep_timer_dialog_active_message">Таймер активен - осталось %1$s</string>

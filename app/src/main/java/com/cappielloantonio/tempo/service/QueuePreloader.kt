@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
+import com.cappielloantonio.tempo.util.StreamingCacheKeyUsers
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -133,30 +134,40 @@ object QueuePreloader {
         val dataSource = DownloadUtil.getStreamingCacheWriterFactory(context).createDataSource()
         val cacheKey = dataSource.cacheKeyFactory.buildCacheKey(dataSpec)
 
-        // A partial of unknown length left by an earlier run can't be resumed: start clean
-        removePartialResource(context, cacheKey)
-
-        val writer = CacheWriter(dataSource, dataSpec, null, null)
-
-        // Checked under the lock cancel() takes, so a cancel() in between can't miss this writer
-        synchronized(this) {
-            if (generation.get() != myGeneration) return
-            activeWriter = writer
-        }
-
+        // Shared with the player, which may be reading or writing the same song: only the last
+        // one to let go of a partial may delete it
+        val soleUser = StreamingCacheKeyUsers.acquire(cacheKey)
+        var failed = false
         try {
-            writer.cache()
-            Log.d(TAG, "Pre-cached $cacheKey")
-        } catch (exception: Exception) {
-            Log.d(TAG, "Pre-cache stopped for $cacheKey: $exception")
-            // Offline: keep what got cached, a valid prefix an offline skip can play. Online: drop
-            // it as the player would, so playback never resumes into a different transcode.
-            if (hasActiveNetwork(context)) {
-                removePartialResource(context, cacheKey)
+            // A partial of unknown length left by an earlier run can't be resumed: start clean,
+            // unless the player is using it right now
+            if (soleUser) removePartialResource(context, cacheKey)
+
+            val writer = CacheWriter(dataSource, dataSpec, null, null)
+
+            // Checked under the lock cancel() takes, so a cancel() in between can't miss this writer
+            synchronized(this) {
+                if (generation.get() != myGeneration) return
+                activeWriter = writer
+            }
+
+            try {
+                writer.cache()
+                Log.d(TAG, "Pre-cached $cacheKey")
+            } catch (exception: Exception) {
+                Log.d(TAG, "Pre-cache stopped for $cacheKey: $exception")
+                failed = true
+            } finally {
+                synchronized(this) {
+                    if (activeWriter === writer) activeWriter = null
+                }
             }
         } finally {
-            synchronized(this) {
-                if (activeWriter === writer) activeWriter = null
+            val lastUser = StreamingCacheKeyUsers.release(cacheKey)
+            // Offline: keep what got cached, a valid prefix an offline skip can play. Online: drop
+            // it as the player would, so playback never resumes into a different transcode.
+            if (failed && lastUser && hasActiveNetwork(context)) {
+                removePartialResource(context, cacheKey)
             }
         }
     }

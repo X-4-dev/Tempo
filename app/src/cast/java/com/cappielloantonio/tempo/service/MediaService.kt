@@ -42,6 +42,7 @@ class MediaService : BasePlaybackService(), SessionAvailabilityListener {
 
     override fun onReleasePlayers() {
         if (this::castPlayer.isInitialized) castPlayer.setSessionAvailabilityListener(null)
+        if (this::castPlayer.isInitialized) castPlayer.removeListener(playerModesListener)
         if (this::castPlayer.isInitialized) castPlayer.release()
         automotiveRepository.deleteMetadata()
     }
@@ -52,6 +53,8 @@ class MediaService : BasePlaybackService(), SessionAvailabilityListener {
         ) {
             castPlayer = CastPlayer(CastContext.getSharedInstance(this))
             castPlayer.setSessionAvailabilityListener(this)
+            // Shuffle/repeat changed while casting are saved and shown in the notification too
+            castPlayer.addListener(playerModesListener)
         }
     }
 

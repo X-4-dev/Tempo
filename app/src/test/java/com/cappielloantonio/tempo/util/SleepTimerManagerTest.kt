@@ -37,4 +37,22 @@ class SleepTimerManagerTest {
             previous = volume
         }
     }
+
+    @Test
+    fun endOfTrackComesBackOnlyForAWhile() {
+        val now = 1_000_000_000L
+        val armedJustNow = now + SleepTimerManager.END_OF_TRACK_RESTORE_WINDOW_MS
+        assertEquals(SleepTimerManager.RESTORE_END_OF_TRACK, SleepTimerManager.restoredMode(true, armedJustNow, now))
+        // Armed the day before: gone, so it doesn't stop the first song of the day
+        assertEquals(SleepTimerManager.RESTORE_NONE, SleepTimerManager.restoredMode(true, now - 1, now))
+        // A saved end-of-track from before this limit has no end time at all
+        assertEquals(SleepTimerManager.RESTORE_NONE, SleepTimerManager.restoredMode(true, 0L, now))
+    }
+
+    @Test
+    fun aCountdownComesBackUntilItsEndTime() {
+        val now = 1_000_000_000L
+        assertEquals(SleepTimerManager.RESTORE_COUNTDOWN, SleepTimerManager.restoredMode(false, now + 60_000L, now))
+        assertEquals(SleepTimerManager.RESTORE_NONE, SleepTimerManager.restoredMode(false, now, now))
+    }
 }
