@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.ui.dialog.GithubTempoUpdateDialog;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
@@ -336,6 +337,8 @@ public class MainActivity extends BaseActivity {
     }
 
     private void resetUserSession() {
+        FavoriteRegistry.clear();
+
         Preferences.setServerId(null);
         Preferences.setSalt(null);
         Preferences.setToken(null);

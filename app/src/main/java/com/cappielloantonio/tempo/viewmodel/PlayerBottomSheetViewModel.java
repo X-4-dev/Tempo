@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.subsonic.models.LyricsList;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
@@ -74,7 +75,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
     public void setFavorite(Context context, Child media) {
         if (media != null) {
-            if (media.getStarred() != null) {
+            if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, media.getId(), media.getStarred() != null)) {
                 if (NetworkUtil.isOffline()) {
                     removeFavoriteOffline(media);
                 } else {
@@ -99,7 +100,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         favoriteRepository.unstar(media.getId(), null, null, new StarCallback() {
             @Override
             public void onError() {
-                // media.setStarred(new Date());
                 favoriteRepository.starLater(media.getId(), null, null, false);
             }
         });
@@ -116,7 +116,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         favoriteRepository.star(media.getId(), null, null, new StarCallback() {
             @Override
             public void onError() {
-                // media.setStarred(null);
                 favoriteRepository.starLater(media.getId(), null, null, true);
             }
         });

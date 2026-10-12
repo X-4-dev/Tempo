@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
@@ -73,7 +74,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (artist.getStarred() != null) {
+        if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artist.getId(), artist.getStarred() != null)) {
             if (NetworkUtil.isOffline()) {
                 removeFavoriteOffline();
             } else {
