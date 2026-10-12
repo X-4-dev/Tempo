@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -198,6 +200,28 @@ public class AlbumRepository {
                 });
 
         return artistsAlbum;
+    }
+
+    /**
+     * The album with its tracks, from one getAlbum. Calls back with null when the request fails.
+     */
+    public void getAlbumWithSongs(String id, Consumer<AlbumWithSongsID3> onResult) {
+        App.getSubsonicClientInstance(false)
+                .getBrowsingClient()
+                .getAlbum(id)
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                        onResult.accept(response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
+                                ? response.body().getSubsonicResponse().getAlbum()
+                                : null);
+                    }
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        onResult.accept(null);
+                    }
+                });
     }
 
     public MutableLiveData<AlbumID3> getAlbum(String id) {

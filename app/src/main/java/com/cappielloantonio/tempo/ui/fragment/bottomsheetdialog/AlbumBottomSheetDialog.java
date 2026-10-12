@@ -140,8 +140,9 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView playRandom = view.findViewById(R.id.play_random_text_view);
         playRandom.setOnClickListener(v -> {
-            AlbumRepository albumRepository = new AlbumRepository();
-            albumRepository.getAlbumTracks(album.getId()).observe(getViewLifecycleOwner(), songs -> {
+            albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), tracks -> {
+                // A copy: the menu's other buttons share the list.
+                List<Child> songs = new ArrayList<>(tracks);
                 Collections.shuffle(songs);
 
                 MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);

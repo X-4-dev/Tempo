@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 
 public class AlbumBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
@@ -33,6 +34,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
     private final StarredSyncRepository starredSyncRepository;
 
     private AlbumID3 album;
+    private MutableLiveData<List<Child>> albumTracks;
 
     public AlbumBottomSheetViewModel(@NonNull Application application) {
         super(application);
@@ -49,6 +51,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setAlbum(AlbumID3 album) {
+        if (this.album == null || !Objects.equals(this.album.getId(), album.getId())) albumTracks = null;
         this.album = album;
     }
 
@@ -56,8 +59,13 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         return artistRepository.getArtist(album.getArtistId());
     }
 
+    /**
+     * The album's tracks, from one getAlbum shared by the whole menu. The menu reads them twice
+     * when it opens and again on every button, and each read used to send its own request.
+     */
     public MutableLiveData<List<Child>> getAlbumTracks() {
-        return albumRepository.getAlbumTracks(album.getId());
+        if (albumTracks == null) albumTracks = albumRepository.getAlbumTracks(album.getId());
+        return albumTracks;
     }
 
     public void setFavorite(Context context) {

@@ -16,12 +16,14 @@ import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
+import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 import java.util.Objects;
@@ -43,6 +45,8 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;
+    // The last album the page loaded, details and tracks.
+    private AlbumWithSongsID3 loadedAlbum;
 
     public AlbumPageViewModel(@NonNull Application application) {
         super(application);
@@ -54,11 +58,11 @@ public class AlbumPageViewModel extends AndroidViewModel {
     }
 
     /**
-     * The album's songs, fetched once per page: every call used to start a new request, so the
-     * page fetched them twice and the menu's getValue() always found nothing (B11).
+     * The album's songs, loaded by setAlbum with the album's details (one getAlbum per page): every
+     * call used to start a new request, so the page fetched them twice and the menu's getValue()
+     * always found nothing (B11).
      */
     public LiveData<List<Child>> getAlbumSongLiveList() {
-        if (albumTracks == null) albumTracks = albumRepository.getAlbumTracks(albumId);
         return albumTracks;
     }
 
@@ -66,16 +70,39 @@ public class AlbumPageViewModel extends AndroidViewModel {
         return album;
     }
 
+    /**
+     * Shows {@code album} and loads its details and tracks with one getAlbum. The page used to send
+     * two, one for each, and both again on every redraw; returning to the album last loaded now
+     * draws it from memory.
+     */
     public void setAlbum(LifecycleOwner owner, AlbumID3 album) {
-        this.albumId = album.getId();
-        // A page (re)opening fetches its songs afresh
-        this.albumTracks = null;
-        this.album.postValue(album);
+        String requestedId = album.getId();
+        this.albumId = requestedId;
         this.artistId = album.getArtistId();
+        MutableLiveData<List<Child>> songs = new MutableLiveData<>();
+        this.albumTracks = songs;
 
-        albumRepository.getAlbum(album.getId()).observe(owner, albums -> {
-            if (albums != null) this.album.setValue(albums);
+        if (loadedAlbum != null && Objects.equals(loadedAlbum.getId(), requestedId)) {
+            this.album.setValue(loadedAlbum);
+            songs.setValue(songsOf(loadedAlbum));
+            return;
+        }
+
+        this.album.postValue(album);
+        albumRepository.getAlbumWithSongs(requestedId, loaded -> {
+            // An answer for an album the page has since left is dropped.
+            if (!Objects.equals(this.albumId, requestedId)) return;
+
+            if (loaded != null) {
+                loadedAlbum = loaded;
+                this.album.setValue(loaded);
+            }
+            songs.setValue(songsOf(loaded));
         });
+    }
+
+    private static List<Child> songsOf(AlbumWithSongsID3 album) {
+        return album != null && album.getSongs() != null ? album.getSongs() : new ArrayList<>();
     }
 
     public void setFavorite() {
