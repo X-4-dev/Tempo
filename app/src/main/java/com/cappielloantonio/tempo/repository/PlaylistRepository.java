@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.database.dao.PlaylistDao;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 
@@ -145,8 +146,10 @@ public class PlaylistRepository {
 
                         // Servers before Subsonic 1.14 don't return the new playlist: then only the
                         // first batch and the default visibility apply
-                        Playlist created = response.body().getSubsonicResponse().getPlaylist();
-                        if (created == null || created.getId() == null || (rest.isEmpty() && !makePublic)) {
+                        PlaylistWithSongs created = response.body().getSubsonicResponse().getPlaylist();
+                        // serverId, not getId(): see PlaylistWithSongs
+                        String createdId = created != null ? created.getServerId() : null;
+                        if (createdId == null || (rest.isEmpty() && !makePublic)) {
                             notifyPlaylistsChanged();
                             return;
                         }
@@ -155,10 +158,10 @@ public class PlaylistRepository {
                         if (rest.isEmpty()) {
                             App.getSubsonicClientInstance(false)
                                     .getPlaylistClient()
-                                    .updatePlaylist(created.getId(), null, publicParam, null, null)
+                                    .updatePlaylist(createdId, null, publicParam, null, null)
                                     .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
                         } else {
-                            addBatches(created.getId(), publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
+                            addBatches(createdId, publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
                         }
                     }
 

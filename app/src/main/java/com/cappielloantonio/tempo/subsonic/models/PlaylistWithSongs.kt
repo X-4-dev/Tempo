@@ -13,4 +13,12 @@ class PlaylistWithSongs(
 ) : Playlist(id), Parcelable {
     @SerializedName("entry")
     var entries: List<Child>? = null
+
+    /**
+     * The playlist's id as the server sent it. This class's own [id] is mapped to "_id" (two Gson
+     * fields named "id" would clash), so for a parsed response it stays empty and the server's "id"
+     * lands in [Playlist]'s field instead.
+     */
+    val serverId: String?
+        get() = super.id
 }
