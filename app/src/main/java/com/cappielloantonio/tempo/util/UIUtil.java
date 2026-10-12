@@ -42,12 +42,6 @@ import java.util.Map;
 
 public class UIUtil {
     /**
-     * Leaves a destination that cannot be shown, e.g. because its arguments were lost when the
-     * process was killed and the fragment restored. Posted to the view: during restoration the
-     * fragment's view is created before MainActivity has set up its NavController, so navigating
-     * synchronously from onCreateView does nothing and leaves a blank page.
-     */
-    /**
      * True if a navigation argument came back empty after the process was killed and the screen
      * restored. Most of Tempo's Subsonic models are @Parcelize classes whose properties live in the
      * class body, and Parcelize only writes primary-constructor properties, so such an object
@@ -84,6 +78,12 @@ public class UIUtil {
         return false;
     }
 
+    /**
+     * Leaves a destination that cannot be shown, e.g. because its arguments were lost when the
+     * process was killed and the fragment restored. Posted to the view: during restoration the
+     * fragment's view is created before MainActivity has set up its NavController, so navigating
+     * synchronously from onCreateView does nothing and leaves a blank page.
+     */
     public static void navigateUpWhenReady(Fragment fragment, View view) {
         // The page is being left; don't let its empty placeholders show while the navigation waits
         // for the main thread, which can be busy for a while during a cold restore
