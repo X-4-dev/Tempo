@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.model
 import android.net.Uri
 import android.os.Bundle
 import androidx.annotation.Keep
+import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaItem.RequestMetadata
 import androidx.media3.common.MediaMetadata
@@ -20,7 +21,6 @@ import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.Preferences.getImageSize
 import java.util.Date
 
-@UnstableApi
 @Keep
 @Entity(tableName = "session_media_item")
 class SessionMediaItem() {
@@ -194,6 +194,9 @@ class SessionMediaItem() {
         type = Constants.MEDIA_TYPE_RADIO
     }
 
+    // MimeTypes.BASE_TYPE_AUDIO is unstable media3 API; opting in here keeps the entity, and the
+    // database that lists it, out of the opt-in requirement
+    @OptIn(UnstableApi::class)
     fun getMediaItem(): MediaItem {
         val uri: Uri = getStreamUri()
         val artworkUri = Uri.parse(CustomGlideRequest.createUrl(coverArtId, getImageSize()))

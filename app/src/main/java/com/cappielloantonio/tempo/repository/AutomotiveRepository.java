@@ -13,6 +13,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.LibraryResult;
+import androidx.media3.session.SessionError;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.AppDatabase;
@@ -53,6 +54,8 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+// The error codes (SessionError) are unstable media3 API, used throughout
+@OptIn(markerClass = UnstableApi.class)
 public class AutomotiveRepository {
     // Radio stations last shown to Android Auto, by id. Android Auto plays an item by sending back only
     // its id (the stream URL does not cross the session), so a tapped station is resolved from here.
@@ -106,7 +109,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -139,7 +142,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -172,7 +175,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -202,7 +205,7 @@ public class AutomotiveRepository {
 
                     listenableFuture.set(libraryResult);
                 } else {
-                    listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                    listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                 }
 
                 chronologyDao.getLastPlayed(server, count).removeObserver(this);
@@ -252,7 +255,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -305,7 +308,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -353,7 +356,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -435,7 +438,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -488,7 +491,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -536,7 +539,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -589,7 +592,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -637,7 +640,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -670,7 +673,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -724,7 +727,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -757,7 +760,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -790,7 +793,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
@@ -872,7 +875,7 @@ public class AutomotiveRepository {
 
                             listenableFuture.set(libraryResult);
                         } else {
-                            listenableFuture.set(LibraryResult.ofError(LibraryResult.RESULT_ERROR_BAD_VALUE));
+                            listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
                         }
                     }
 
