@@ -107,6 +107,27 @@ public class ArtistRepositoryRandomTest {
     }
 
     @Test
+    public void shortSampleFromPartlyMissingArtistIdsFallsBackToTheArtistIndex() {
+        // A server that sends artistId on only some albums would leave the sample short.
+        new ArtistRepository().getRandomArtists(10);
+        answerAlbumList(albums(albumBy("a"), albumBy(null), albumBy("b"), albumBy(null)));
+
+        verify(browsing).getArtists();
+        verify(browsing, never()).getArtist("a");
+    }
+
+    @Test
+    public void shortSampleFromASmallLibraryDoesNotFallBack() {
+        // Every album has its artist; the library just has fewer artists than the sample size.
+        new ArtistRepository().getRandomArtists(10);
+        answerAlbumList(albums(albumBy("a"), albumBy("a"), albumBy("b")));
+
+        verify(browsing, never()).getArtists();
+        verify(browsing).getArtist("a");
+        verify(browsing).getArtist("b");
+    }
+
+    @Test
     public void answerWithoutAlbumsDoesNotFallBack() {
         // An empty library, or an error answer, which has no album list.
         new ArtistRepository().getRandomArtists(10);

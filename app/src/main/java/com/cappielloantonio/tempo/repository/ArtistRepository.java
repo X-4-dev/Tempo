@@ -115,9 +115,12 @@ public class ArtistRepository {
                                     : null;
 
                             List<String> artistIds = sampleArtistIds(albums, size);
-                            if (artistIds.isEmpty() && albums != null && !albums.isEmpty()) {
-                                // The server leaves artistId out of album lists, so pick from the
-                                // full artist index as before.
+                            boolean missingIds = albums != null && albums.stream()
+                                    .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
+                            if (artistIds.size() < size && missingIds) {
+                                // artistId is optional in album lists, and this server left it out
+                                // of some, so the sample came up short. Pick from the full artist
+                                // index as before.
                                 sampleFromArtistIndex(size, listLiveArtists);
                             } else {
                                 getArtistInfoByIds(artistIds, listLiveArtists);
