@@ -105,6 +105,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         View view = bind.getRoot();
         homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
 
+        homeViewModel.clearCacheIfMusicFolderChanged();
+
         init();
 
         return view;

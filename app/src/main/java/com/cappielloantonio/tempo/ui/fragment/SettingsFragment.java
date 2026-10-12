@@ -20,6 +20,7 @@ import androidx.annotation.OptIn;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.lifecycle.Observer;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.offline.DownloadService;
@@ -37,6 +38,7 @@ import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.service.DownloaderService;
+import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.DownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
@@ -49,6 +51,8 @@ import com.cappielloantonio.tempo.viewmodel.SettingViewModel;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.ArrayList;
+import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
 public class SettingsFragment extends PreferenceFragmentCompat {
@@ -58,6 +62,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private SettingViewModel settingViewModel;
 
     private ActivityResultLauncher<Intent> someActivityResultLauncher;
+
+    // B15: the folder observer is attached once per view
+    private boolean musicFoldersObserved = false;
+
+    // Null until the server answers with its folder list
+    private Integer musicFolderCount = null;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -102,6 +112,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         setStreamingCacheSize();
         setAppLanguage();
+        setMusicLibrary();
         setVersion();
 
         actionLogout();
@@ -126,6 +137,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // The flag means "this view already has the observer"
+        musicFoldersObserved = false;
         scanStatusHandler.removeCallbacksAndMessages(null);
     }
 
@@ -241,6 +254,103 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
             return true;
         });
+    }
+
+    // B15 (Tempus 67a1a92a): General > "Music library" scopes browsing and search to one of the
+    // server's music folders, or all of them (the default)
+    private void setMusicLibrary() {
+        ListPreference libraryPref = findPreference("active_music_folder_id");
+        if (libraryPref == null) return;
+
+        // Opening a ListPreference whose entries are still null throws, and the server folders are
+        // asynchronous and may never arrive, so seed the one entry that needs no server.
+        if (libraryPref.getEntries() == null) {
+            libraryPref.setEntries(new CharSequence[]{getString(R.string.settings_music_library_all)});
+            libraryPref.setEntryValues(new CharSequence[]{Preferences.MUSIC_FOLDER_ALL});
+        }
+
+        // The widget's own key is shared by every server; show this server's choice
+        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
+        libraryPref.setValue(activeMusicFolderId != null ? activeMusicFolderId : Preferences.MUSIC_FOLDER_ALL);
+
+        setMusicLibrarySummary(libraryPref);
+        checkMusicLibrary();
+
+        libraryPref.setOnPreferenceChangeListener((preference, newValue) -> {
+            libraryPref.setValue((String) newValue);
+            Preferences.setActiveMusicFolderId((String) newValue);
+            setMusicLibrarySummary(libraryPref);
+            return true;
+        });
+
+        // onResume runs this on every return; ask the server once per view
+        if (musicFoldersObserved) return;
+        musicFoldersObserved = true;
+
+        settingViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolderObserver);
+    }
+
+    private final Observer<List<MusicFolder>> musicFolderObserver = new Observer<List<MusicFolder>>() {
+        @Override
+        public void onChanged(List<MusicFolder> folders) {
+            ListPreference libraryPref = findPreference("active_music_folder_id");
+            if (libraryPref == null || folders == null) return;
+
+            List<CharSequence> entries = new ArrayList<>();
+            List<CharSequence> entryValues = new ArrayList<>();
+
+            entries.add(getString(R.string.settings_music_library_all));
+            entryValues.add(Preferences.MUSIC_FOLDER_ALL);
+
+            List<String> ids = new ArrayList<>();
+            for (MusicFolder folder : folders) {
+                if (folder.getId() == null) continue;
+                ids.add(folder.getId());
+                entries.add(folder.getName() != null ? folder.getName() : folder.getId());
+                entryValues.add(folder.getId());
+            }
+
+            libraryPref.setEntries(entries.toArray(new CharSequence[0]));
+            libraryPref.setEntryValues(entryValues.toArray(new CharSequence[0]));
+
+            // A library removed, or one this account can no longer see, leaves a stale id that
+            // would filter everything away. Discarding the choice takes positive evidence: other
+            // libraries came back and this one was not among them.
+            String storedMusicFolderId = Preferences.getActiveMusicFolderId();
+            if (storedMusicFolderId != null && !ids.isEmpty() && !ids.contains(storedMusicFolderId)) {
+                libraryPref.setValue(Preferences.MUSIC_FOLDER_ALL);
+                Preferences.setActiveMusicFolderId(null);
+            }
+
+            musicFolderCount = ids.size();
+            checkMusicLibrary();
+            setMusicLibrarySummary(libraryPref);
+        }
+    };
+
+    // Below two libraries there is nothing to choose between. Still shown while a filter is in
+    // force (the only way to clear it) and before the server has answered.
+    private void checkMusicLibrary() {
+        Preference libraryPref = findPreference("active_music_folder_id");
+        if (libraryPref == null) return;
+
+        libraryPref.setVisible(musicFolderCount == null
+                || musicFolderCount > 1
+                || Preferences.getActiveMusicFolderId() != null);
+    }
+
+    private void setMusicLibrarySummary(ListPreference libraryPref) {
+        CharSequence entry = libraryPref.getEntry();
+        if (entry != null) {
+            libraryPref.setSummary(entry);
+            return;
+        }
+
+        // The value is not among the entries yet: name the id rather than claim "all libraries"
+        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
+        libraryPref.setSummary(activeMusicFolderId != null
+                ? activeMusicFolderId
+                : getString(R.string.settings_music_library_all));
     }
 
     private void setVersion() {

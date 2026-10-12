@@ -521,4 +521,6 @@
     <string name="folder_play_playing">Tocando %d músicas</string>
     <string name="folder_play_no_songs">Nenhuma música encontrada na pasta</string>
     <string name="home_title_new_releases_see_all_button">Ver todos</string>
+    <string name="settings_music_library">Biblioteca de músicas</string>
+    <string name="settings_music_library_all">Todas as bibliotecas</string>
 </resources>

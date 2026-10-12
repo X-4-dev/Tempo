@@ -512,4 +512,6 @@
     <string name="folder_play_playing">正在播放 %d 首歌曲</string>
     <string name="folder_play_no_songs">文件夹内未发现歌曲</string>
     <string name="home_title_new_releases_see_all_button">查看全部</string>
+    <string name="settings_music_library">音乐库</string>
+    <string name="settings_music_library_all">所有音乐库</string>
 </resources>

@@ -515,4 +515,6 @@
     <string name="folder_play_playing">Spiele %d Titel</string>
     <string name="folder_play_no_songs">Keine Titel in Ordner gefunden</string>
     <string name="home_title_new_releases_see_all_button">Alle zeigen</string>
+    <string name="settings_music_library">Musikbibliothek</string>
+    <string name="settings_music_library_all">Alle Bibliotheken</string>
 </resources>

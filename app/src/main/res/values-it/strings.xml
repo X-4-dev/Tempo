@@ -524,4 +524,6 @@
     <string name="folder_play_playing">Riproduzione di %d brani</string>
     <string name="folder_play_no_songs">Nessun brano trovato nella cartella</string>
     <string name="home_title_new_releases_see_all_button">Vedi tutto</string>
+    <string name="settings_music_library">Libreria musicale</string>
+    <string name="settings_music_library_all">Tutte le librerie</string>
 </resources>
