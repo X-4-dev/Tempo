@@ -42,13 +42,15 @@ public class ArtistRepository {
         StarredLoader.getInstance().load(starred -> {
             if (starred.getArtists() == null) return;
 
-            // A copy: the other starred sections share these lists.
+            // A copy: the other starred sections share these lists. The starred answer already has
+            // each artist's name, cover and album count, which is all the starred lists show, so no
+            // getArtist request per artist.
             List<ArtistID3> artists = new ArrayList<>(starred.getArtists());
             if (!random) {
-                getArtistInfo(artists, starredArtists);
+                starredArtists.setValue(artists);
             } else {
                 Collections.shuffle(artists);
-                getArtistInfo(artists.subList(0, Math.min(size, artists.size())), starredArtists);
+                starredArtists.setValue(artists.subList(0, Math.min(size, artists.size())));
             }
         });
 
