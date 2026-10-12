@@ -70,17 +70,17 @@ public class SystemRepository {
         call.enqueue(new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-        // As ping(): any Subsonic answer means the address reaches the server
-        if (response.isSuccessful() && response.body() != null) {
-            answer.onAnswer(response.body().getSubsonicResponse());
-        } else {
-            answer.onAnswer(null);
-        }
+                // As ping(): any Subsonic answer means the address reaches the server
+                if (response.isSuccessful() && response.body() != null) {
+                    answer.onAnswer(response.body().getSubsonicResponse());
+                } else {
+                    answer.onAnswer(null);
+                }
             }
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-        answer.onAnswer(null);
+                answer.onAnswer(null);
             }
         });
     }

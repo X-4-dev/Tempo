@@ -92,8 +92,14 @@ public class MusicDirectoryAdapter extends RecyclerView.Adapter<MusicDirectoryAd
                 bundle.putString(Constants.MUSIC_DIRECTORY_ID, children.get(getBindingAdapterPosition()).getId());
                 click.onMusicDirectoryClick(bundle);
             } else {
-                bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(children));
-                bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());
+                // The folder's files only: subfolders, listed first since B12, are not tracks
+                Child tapped = children.get(getBindingAdapterPosition());
+                ArrayList<Child> files = new ArrayList<>();
+                for (Child child : children) {
+                    if (!child.isDir()) files.add(child);
+                }
+                bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, files);
+                bundle.putInt(Constants.ITEM_POSITION, files.indexOf(tapped));
                 click.onMediaClick(bundle);
             }
         }

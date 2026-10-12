@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
 import android.app.Dialog;
+import android.content.DialogInterface;
 import android.os.Bundle;
 import android.widget.Button;
 
@@ -102,13 +103,24 @@ public class StarredSyncDialog extends DialogFragment {
 
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
-                setSyncEnabled(kind, false);
-                Bundle result = new Bundle();
-                result.putString(ARG_KIND, kind.name());
-                getParentFragmentManager().setFragmentResult(REQUEST_CANCELLED, result);
+                cancelSync();
                 dialog.dismiss();
             });
         }
+    }
+
+    // Back or a tap outside the dialog: as Cancel, or the switch would stay on without having asked
+    @Override
+    public void onCancel(@NonNull DialogInterface dialog) {
+        super.onCancel(dialog);
+        cancelSync();
+    }
+
+    private void cancelSync() {
+        setSyncEnabled(kind, false);
+        Bundle result = new Bundle();
+        result.putString(ARG_KIND, kind.name());
+        getParentFragmentManager().setFragmentResult(REQUEST_CANCELLED, result);
     }
 
     private static void setSyncEnabled(StarredSync.Kind kind, boolean enabled) {

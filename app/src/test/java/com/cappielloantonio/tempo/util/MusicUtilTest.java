@@ -100,6 +100,11 @@ public class MusicUtilTest {
         assertEquals("• 320kbps", MusicUtil.formatAudioQuality(320, null, null, null));
     }
 
+    @Test
+    public void formatAudioQuality_bitDepthWithoutSampleRate() {
+        assertEquals("• 1411kbps • 16b flac", MusicUtil.formatAudioQuality(1411, 16, null, "flac"));
+    }
+
     // A transcoded download with no bitrate ceiling has no bitrate, but its format is known
     @Test
     public void formatAudioQuality_formatWithoutBitrate() {

@@ -174,7 +174,7 @@ public class MusicUtil {
 
     /**
      * The quality badge, e.g. "• 1411kbps • 16/44 flac" or "• 320kbps • 44.1kHz mp3": the bitrate,
-     * then bit depth/sample rate (or the sample rate alone) and the format, each part left out when
+     * then bit depth/sample rate (or either alone) and the format, each part left out when
      * unknown (B21, Tempus 181af686 and be9576fc). A transcode with no bitrate ceiling still shows
      * its format. Empty when neither the bitrate nor the format is known.
      */
@@ -184,8 +184,10 @@ public class MusicUtil {
         if (!hasBitrate && !hasSuffix) return "";
 
         boolean hasSamplingRate = samplingRate != null && samplingRate != 0;
-        String detail = bitDepth != null && bitDepth != 0
-                ? bitDepth + "/" + (hasSamplingRate ? String.valueOf(samplingRate / 1000) : "")
+        boolean hasBitDepth = bitDepth != null && bitDepth != 0;
+        String detail = hasBitDepth && hasSamplingRate
+                ? bitDepth + "/" + samplingRate / 1000
+                : hasBitDepth ? bitDepth + "b"
                 : hasSamplingRate ? new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(samplingRate / 1000.0) + "kHz" : "";
 
         if (hasSuffix) {

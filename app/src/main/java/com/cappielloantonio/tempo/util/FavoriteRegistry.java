@@ -56,6 +56,7 @@ public final class FavoriteRegistry {
     }
 
     public static synchronized void strike(Record record) {
+        if (record == null) return;
         for (Record r = record; r != null; r = r.previous) {
             if (r.struck) continue;
             if (r.accepted || r.starred != record.starred) break;
