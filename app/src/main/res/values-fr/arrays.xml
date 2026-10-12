@@ -14,11 +14,13 @@
         <item>Grand</item>
         <item>Moyen</item>
         <item>Petit</item>
+        <item>Très grand (1 Gio)</item>
     </string-array>
     <string-array name="pref_cache_size_values">
         <item>500</item>
         <item>250</item>
         <item>125</item>
+        <item>1024</item>
     </string-array>
 
     <string-array name="pref_image_size_titles">
@@ -238,5 +240,12 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
+    </string-array>
+    <string-array name="precache_tracks_titles">
+        <item>Désactivé</item>
+        <item>Titre suivant</item>
+        <item>2 titres suivants</item>
+        <item>3 titres suivants</item>
+        <item>5 titres suivants</item>
     </string-array>
 </resources>

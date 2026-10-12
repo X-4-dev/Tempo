@@ -449,4 +449,8 @@
     <plurals name="sleep_timer_minutes">
         <item quantity="other">%d분</item>
     </plurals>
+    <string name="settings_precache_tracks">다음 곡 미리 캐시 [실험적]</string>
+    <string name="settings_precache_tracks_summary">대기열의 다음 곡을 백그라운드에서 미리 캐시하여 건너뛰기가 즉시 시작되고 잠깐 신호가 끊겨도 재생이 계속됩니다</string>
+    <string name="settings_precache_wifi_only">Wi-Fi에서만 미리 캐시</string>
+    <string name="settings_precache_wifi_only_summary">데이터 요금이 부과되는 연결에서는 미리 캐시를 일시 중지</string>
 </resources>

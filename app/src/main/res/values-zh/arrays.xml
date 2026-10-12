@@ -14,11 +14,13 @@
         <item>高</item>
         <item>中</item>
         <item>低</item>
+        <item>很高 (1 GiB)</item>
     </string-array>
     <string-array name="pref_cache_size_values">
         <item>500</item>
         <item>250</item>
         <item>125</item>
+        <item>1024</item>
     </string-array>
 
     <string-array name="pref_image_size_titles">
@@ -223,5 +225,12 @@
         <item>1</item>
         <item>4</item>
         <item>8</item>
+    </string-array>
+    <string-array name="precache_tracks_titles">
+        <item>已禁用</item>
+        <item>下一首</item>
+        <item>接下来 2 首</item>
+        <item>接下来 3 首</item>
+        <item>接下来 5 首</item>
     </string-array>
 </resources>

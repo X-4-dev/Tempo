@@ -449,4 +449,8 @@
         <item quantity="many">%d минут</item>
         <item quantity="other">%d минуты</item>
     </plurals>
+    <string name="settings_precache_tracks">Предкэш следующих треков [Бета]</string>
+    <string name="settings_precache_tracks_summary">Полностью кэшировать следующие треки в фоне: переключение будет мгновенным, а воспроизведение не прервётся при кратковременной потере сети.</string>
+    <string name="settings_precache_wifi_only">Предкэш только по Wi-Fi</string>
+    <string name="settings_precache_wifi_only_summary">Приостанавливать предкэш в мобильной сети.</string>
 </resources>

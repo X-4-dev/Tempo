@@ -14,11 +14,13 @@
         <item>Hoch</item>
         <item>Mittel</item>
         <item>Niedrig</item>
+        <item>Sehr hoch (1 GiB)</item>
     </string-array>
     <string-array name="pref_cache_size_values">
         <item>500</item>
         <item>250</item>
         <item>125</item>
+        <item>1024</item>
     </string-array>
 
     <string-array name="pref_image_size_titles">
@@ -153,5 +155,12 @@
         <item>Titel</item>
         <item>Album</item>
         <item>Automatisch</item>
+    </string-array>
+    <string-array name="precache_tracks_titles">
+        <item>Deaktiviert</item>
+        <item>Nächster Titel</item>
+        <item>Nächste 2 Titel</item>
+        <item>Nächste 3 Titel</item>
+        <item>Nächste 5 Titel</item>
     </string-array>
 </resources>

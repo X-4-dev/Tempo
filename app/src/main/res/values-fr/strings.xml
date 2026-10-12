@@ -448,4 +448,8 @@
         <item quantity="many">%d minutes</item>
         <item quantity="other">%d minutes</item>
     </plurals>
+    <string name="settings_precache_tracks">Pré-charger les titres suivants [Expérimental]</string>
+    <string name="settings_precache_tracks_summary">Mettre entièrement en cache les prochains titres de la file en arrière-plan, pour que les sauts démarrent immédiatement et que la lecture survive aux courtes pertes de réseau</string>
+    <string name="settings_precache_wifi_only">Pré-charger en Wi-Fi uniquement</string>
+    <string name="settings_precache_wifi_only_summary">Suspendre le pré-chargement sur une connexion limitée</string>
 </resources>

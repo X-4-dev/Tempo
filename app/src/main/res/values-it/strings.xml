@@ -451,4 +451,8 @@
         <item quantity="many">%d minuti</item>
         <item quantity="other">%d minuti</item>
     </plurals>
+    <string name="settings_precache_tracks">Pre-carica i brani successivi [Sperimentale]</string>
+    <string name="settings_precache_tracks_summary">Memorizza completamente in background i prossimi brani della coda, così i salti partono subito e la riproduzione supera brevi cali di segnale</string>
+    <string name="settings_precache_wifi_only">Pre-carica solo con Wi-Fi</string>
+    <string name="settings_precache_wifi_only_summary">Sospendi il pre-caricamento su una connessione a consumo</string>
 </resources>

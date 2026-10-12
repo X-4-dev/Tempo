@@ -4,7 +4,12 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -74,6 +79,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
         playbackRecovery = PlaybackRecovery(this, player)
         onSessionCreated()
         initializeSleepTimer()
+        registerNetworkCallback()
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
@@ -150,6 +156,8 @@ abstract class BasePlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        QueuePreloader.cancel()
+        unregisterNetworkCallback()
         SleepTimerManager.getInstance().detachPlayer()
         SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
@@ -195,6 +203,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 tryApplyPlayNextFixup()
+                preloadQueue()
             }
 
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -203,6 +212,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     MediaManager.setLastPlayedTimestamp(mediaItem)
                 }
+                preloadQueue()
 
                 // End of track: the song ended before the fade finished (or its length was unknown), so
                 // stop here, at the start of the next one
@@ -297,6 +307,50 @@ abstract class BasePlaybackService : MediaLibraryService() {
         })
         // Armed before the service (re)started, e.g. restored after the process was killed
         if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(mediaLibrarySession.player)
+    }
+
+    // Pre-cache of the next queue tracks (Tempus #866): only for the local player; a Cast device streams itself
+    private fun preloadQueue() {
+        if (mediaLibrarySession.player === player) QueuePreloader.preload(this, player)
+    }
+
+    private var networkCallback: ConnectivityManager.NetworkCallback? = null
+    private var wasUnmetered: Boolean? = null
+
+    // Moving on or off Wi-Fi re-checks the pre-cache: preload() stops it on a metered network
+    // (when Wi-Fi only) and restarts it on an unmetered one
+    private fun registerNetworkCallback() {
+        val connectivityManager = getSystemService(ConnectivityManager::class.java) ?: return
+        val mainHandler = Handler(Looper.getMainLooper())
+        val callback = object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
+                val unmetered = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
+                if (unmetered == wasUnmetered) return
+                wasUnmetered = unmetered
+                mainHandler.post { preloadQueue() }
+            }
+
+            override fun onLost(network: Network) {
+                wasUnmetered = null
+                mainHandler.post { preloadQueue() }
+            }
+        }
+        try {
+            connectivityManager.registerDefaultNetworkCallback(callback)
+            networkCallback = callback
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Network callback not registered: $e")
+        }
+    }
+
+    private fun unregisterNetworkCallback() {
+        val callback = networkCallback ?: return
+        networkCallback = null
+        try {
+            getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
+        } catch (e: RuntimeException) {
+            Log.w(TAG, "Network callback not unregistered: $e")
+        }
     }
 
     private fun initializeLoadControl(): DefaultLoadControl {

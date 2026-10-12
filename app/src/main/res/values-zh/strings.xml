@@ -449,4 +449,8 @@
     <plurals name="sleep_timer_minutes">
         <item quantity="other">%d 分钟</item>
     </plurals>
+    <string name="settings_precache_tracks">预缓存接下来的歌曲 [实验性]</string>
+    <string name="settings_precache_tracks_summary">在后台完整缓存队列中接下来的歌曲，切歌立即开始，短暂断网也能继续播放</string>
+    <string name="settings_precache_wifi_only">仅在 Wi-Fi 下预缓存</string>
+    <string name="settings_precache_wifi_only_summary">使用按流量计费的网络时暂停预缓存</string>
 </resources>

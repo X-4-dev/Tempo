@@ -32,6 +32,8 @@ object Preferences {
     private const val REPEAT_MODE = "repeat_mode"
     private const val IMAGE_CACHE_SIZE = "image_cache_size"
     private const val STREAMING_CACHE_SIZE = "streaming_cache_size"
+    private const val PRECACHE_TRACKS_COUNT = "precache_tracks_count"
+    private const val PRECACHE_WIFI_ONLY = "precache_wifi_only"
     private const val IMAGE_SIZE = "image_size"
     private const val MAX_BITRATE_WIFI = "max_bitrate_wifi"
     private const val MAX_BITRATE_MOBILE = "max_bitrate_mobile"
@@ -315,6 +317,17 @@ object Preferences {
     @JvmStatic
     fun getStreamingCacheSize(): Long {
         return App.getInstance().preferences.getString(STREAMING_CACHE_SIZE, "256")!!.toLong()
+    }
+
+    /** How many upcoming queue tracks to pre-cache; 0 = off (the default). */
+    @JvmStatic
+    fun getPrecacheTracksCount(): Int {
+        return App.getInstance().preferences.getString(PRECACHE_TRACKS_COUNT, "0")!!.toInt()
+    }
+
+    @JvmStatic
+    fun isPrecacheWifiOnly(): Boolean {
+        return App.getInstance().preferences.getBoolean(PRECACHE_WIFI_ONLY, true)
     }
 
     @JvmStatic

@@ -14,11 +14,13 @@
         <item>Alta</item>
         <item>Média</item>
         <item>Baixa</item>
+        <item>Muito alta (1 GiB)</item>
     </string-array>
     <string-array name="pref_cache_size_values">
         <item>500</item>
         <item>250</item>
         <item>125</item>
+        <item>1024</item>
     </string-array>
 
     <string-array name="pref_image_size_titles">
@@ -238,5 +240,12 @@
         <item>2</item>
         <item>3</item>
         <item>4</item>
+    </string-array>
+    <string-array name="precache_tracks_titles">
+        <item>Desativado</item>
+        <item>Próxima música</item>
+        <item>Próximas 2 músicas</item>
+        <item>Próximas 3 músicas</item>
+        <item>Próximas 5 músicas</item>
     </string-array>
 </resources>

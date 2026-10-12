@@ -447,4 +447,8 @@
         <item quantity="one">%d Minute</item>
         <item quantity="other">%d Minuten</item>
     </plurals>
+    <string name="settings_precache_tracks">Nächste Titel vorab zwischenspeichern [Experimentell]</string>
+    <string name="settings_precache_tracks_summary">Die nächsten Titel der Warteschlange im Hintergrund vollständig zwischenspeichern, damit Sprünge sofort starten und die Wiedergabe kurze Funklöcher übersteht</string>
+    <string name="settings_precache_wifi_only">Nur über WLAN vorab speichern</string>
+    <string name="settings_precache_wifi_only_summary">Vorab-Speichern bei getakteter Verbindung pausieren</string>
 </resources>

@@ -1,0 +1,197 @@
+package com.cappielloantonio.tempo.service
+
+import android.content.Context
+import android.net.ConnectivityManager
+import android.net.Uri
+import android.util.Log
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSpec
+import androidx.media3.datasource.cache.CacheWriter
+import androidx.media3.datasource.cache.ContentMetadata
+import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.DownloadUtil
+import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Pre-caches the next tracks of the queue into the streaming cache (Tempus #866), so skips start
+ * at once and playback survives short signal drops. The player reads the same cache with the same
+ * keys (StreamingCacheKeyFactory), so what is written here is used without anything else knowing.
+ *
+ * Only when turned on in Settings (off by default), only on unmetered networks unless the user
+ * allows otherwise, and never for radio or downloaded songs. Cached audio lands in the
+ * size-limited streaming cache, not in downloads.
+ */
+@UnstableApi
+object QueuePreloader {
+    private const val TAG = "QueuePreloader"
+
+    private val executor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "queue-preloader").apply { priority = Thread.MIN_PRIORITY }
+    }
+    private val generation = AtomicInteger(0)
+
+    @Volatile
+    private var activeWriter: CacheWriter? = null
+
+    /** What the queued or running task is caching; empty when idle. */
+    @Volatile
+    private var runningUris: List<Uri> = emptyList()
+
+    /**
+     * Brings the pre-cache in line with the queue, the settings and the network. Cheap to call
+     * often: a task already working on the same tracks is left alone. Call on the player's thread.
+     */
+    fun preload(context: Context, player: Player) {
+        val count = Preferences.getPrecacheTracksCount()
+        // With the streaming cache off the player bypasses it, so caching would be wasted
+        if (count <= 0 || Preferences.getStreamingCacheSize() <= 0L) {
+            cancel()
+            return
+        }
+
+        val appContext = context.applicationContext
+
+        if (Preferences.isPrecacheWifiOnly() && isMetered(appContext)) {
+            cancel()
+            return
+        }
+
+        val uris = collectUpcomingStreamUris(appContext, player, count)
+
+        val myGeneration: Int
+        synchronized(this) {
+            // Restarting would throw away progress on a transcode of unknown length (it can't be
+            // resumed), and this is called on every timeline, track and network change
+            if (uris == runningUris) return
+
+            myGeneration = generation.incrementAndGet()
+            runningUris = uris
+            activeWriter?.cancel()
+        }
+
+        if (uris.isEmpty()) return
+
+        executor.execute {
+            for (uri in uris) {
+                if (generation.get() != myGeneration) return@execute
+                if (isFullyCached(appContext, uri)) continue
+                cacheTrack(appContext, uri, myGeneration)
+            }
+            // Idle again, so the next call retries tracks that failed (cached ones are skipped)
+            synchronized(this) {
+                if (generation.get() == myGeneration) runningUris = emptyList()
+            }
+        }
+    }
+
+    fun cancel() {
+        synchronized(this) {
+            generation.incrementAndGet()
+            runningUris = emptyList()
+            activeWriter?.cancel()
+        }
+    }
+
+    private fun collectUpcomingStreamUris(context: Context, player: Player, count: Int): List<Uri> {
+        val timeline = player.currentTimeline
+        if (timeline.isEmpty) return emptyList()
+
+        val currentIndex = player.currentMediaItemIndex
+        if (currentIndex == C.INDEX_UNSET) return emptyList()
+
+        val uris = ArrayList<Uri>(count)
+        var index = currentIndex
+
+        // In play order: follows shuffle, and wraps around with repeat all
+        while (uris.size < count) {
+            index = timeline.getNextWindowIndex(index, player.repeatMode, player.shuffleModeEnabled)
+            if (index == C.INDEX_UNSET || index == currentIndex) break
+
+            val mediaItem = player.getMediaItemAt(index)
+
+            if (mediaItem.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_RADIO) continue
+            if (DownloadUtil.getDownloadTracker(context).isDownloaded(mediaItem.mediaId)) continue
+
+            val uri = mediaItem.localConfiguration?.uri
+                ?: mediaItem.requestMetadata.mediaUri
+                ?: continue
+            if (uri.scheme != "http" && uri.scheme != "https") continue
+
+            uris.add(uri)
+        }
+
+        return uris
+    }
+
+    private fun cacheTrack(context: Context, uri: Uri, myGeneration: Int) {
+        val dataSpec = DataSpec.Builder().setUri(uri).build()
+        val dataSource = DownloadUtil.getStreamingCacheWriterFactory(context).createDataSource()
+        val cacheKey = dataSource.cacheKeyFactory.buildCacheKey(dataSpec)
+
+        // A partial of unknown length left by an earlier run can't be resumed: start clean
+        removePartialResource(context, cacheKey)
+
+        val writer = CacheWriter(dataSource, dataSpec, null, null)
+
+        // Checked under the lock cancel() takes, so a cancel() in between can't miss this writer
+        synchronized(this) {
+            if (generation.get() != myGeneration) return
+            activeWriter = writer
+        }
+
+        try {
+            writer.cache()
+            Log.d(TAG, "Pre-cached $cacheKey")
+        } catch (exception: Exception) {
+            Log.d(TAG, "Pre-cache stopped for $cacheKey: $exception")
+            // Offline: keep what got cached, a valid prefix an offline skip can play. Online: drop
+            // it as the player would, so playback never resumes into a different transcode.
+            if (hasActiveNetwork(context)) {
+                removePartialResource(context, cacheKey)
+            }
+        } finally {
+            synchronized(this) {
+                if (activeWriter === writer) activeWriter = null
+            }
+        }
+    }
+
+    private fun isFullyCached(context: Context, uri: Uri): Boolean {
+        return try {
+            val cache = DownloadUtil.getStreamingCache(context)
+            val cacheKey = StreamingCacheKeyFactory().buildCacheKey(DataSpec.Builder().setUri(uri).build())
+            val contentLength = ContentMetadata.getContentLength(cache.getContentMetadata(cacheKey))
+            contentLength != C.LENGTH_UNSET.toLong() && cache.isCached(cacheKey, 0, contentLength)
+        } catch (exception: Exception) {
+            false
+        }
+    }
+
+    /** As StreamingCacheDataSource.close(): a resource whose length never became known is dropped. */
+    private fun removePartialResource(context: Context, cacheKey: String) {
+        try {
+            val cache = DownloadUtil.getStreamingCache(context)
+            val contentLength = ContentMetadata.getContentLength(cache.getContentMetadata(cacheKey))
+            if (contentLength == C.LENGTH_UNSET.toLong()) {
+                cache.removeResource(cacheKey)
+            }
+        } catch (exception: Exception) {
+            Log.w(TAG, "Failed to clean up partial cache entry $cacheKey: $exception")
+        }
+    }
+
+    private fun isMetered(context: Context): Boolean {
+        val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return true
+        return connectivityManager.isActiveNetworkMetered
+    }
+
+    private fun hasActiveNetwork(context: Context): Boolean {
+        val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return false
+        return connectivityManager.activeNetwork != null
+    }
+}

@@ -96,6 +96,7 @@ public final class DownloadUtil {
 
             CacheDataSource.Factory streamCacheFactory = new CacheDataSource.Factory()
                     .setCache(getStreamingCache(context))
+                    .setCacheKeyFactory(new StreamingCacheKeyFactory())
                     .setUpstreamDataSourceFactory(getNetworkDataSourceFactory(context));
 
             ResolvingDataSource.Factory resolvingFactory = new ResolvingDataSource.Factory(
@@ -114,6 +115,19 @@ public final class DownloadUtil {
 
     private static DataSource.Factory getNetworkDataSourceFactory(Context context) {
         return new DefaultDataSource.Factory(context, getHttpDataSourceFactory());
+    }
+
+    /**
+     * Writes into the streaming cache the player reads, with the same keys, for the queue
+     * pre-cache (QueuePreloader). A plain CacheDataSource, as CacheWriter needs, without the
+     * download-cache and resolving layers of {@link #getCacheDataSourceFactory(Context)}.
+     */
+    public static synchronized CacheDataSource.Factory getStreamingCacheWriterFactory(Context context) {
+        context = context.getApplicationContext();
+        return new CacheDataSource.Factory()
+                .setCache(getStreamingCache(context))
+                .setCacheKeyFactory(new StreamingCacheKeyFactory())
+                .setUpstreamDataSourceFactory(getNetworkDataSourceFactory(context));
     }
 
     public static synchronized DownloadNotificationHelper getDownloadNotificationHelper(Context context) {
@@ -143,7 +157,7 @@ public final class DownloadUtil {
         return downloadCache;
     }
 
-    private static synchronized SimpleCache getStreamingCache(Context context) {
+    public static synchronized SimpleCache getStreamingCache(Context context) {
         if (streamingCache == null) {
             File streamingCacheDirectory = new File(getStreamingCacheDirectory(context), STREAMING_CACHE_CONTENT_DIRECTORY);
 

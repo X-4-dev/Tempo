@@ -448,4 +448,8 @@
         <item quantity="many">%d minutos</item>
         <item quantity="other">%d minutos</item>
     </plurals>
+    <string name="settings_precache_tracks">Pré-armazenar as próximas músicas [Experimental]</string>
+    <string name="settings_precache_tracks_summary">Armazena por completo em segundo plano as próximas músicas da fila, para que os pulos comecem na hora e a reprodução resista a quedas curtas de sinal</string>
+    <string name="settings_precache_wifi_only">Pré-armazenar só no Wi-Fi</string>
+    <string name="settings_precache_wifi_only_summary">Pausa o pré-armazenamento em conexões limitadas</string>
 </resources>
