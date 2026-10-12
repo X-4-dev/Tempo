@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.ComponentName;
 import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
@@ -50,6 +52,11 @@ public class SearchFragment extends Fragment implements ClickCallback {
     private ArtistAdapter artistAdapter;
     private AlbumAdapter albumAdapter;
     private SongHorizontalAdapter songHorizontalAdapter;
+    // Suggestions wait until typing pauses this long, instead of sending a search3 per keystroke.
+    private static final long SUGGESTION_DELAY_MS = 300;
+    private final Handler suggestionHandler = new Handler(Looper.getMainLooper());
+    // Bumped by every change to the text, so a suggestion answer for older text is dropped.
+    private int suggestionRequest = 0;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -84,6 +91,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        suggestionHandler.removeCallbacksAndMessages(null);
         bind = null;
     }
 
@@ -142,8 +150,11 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
                     @Override
                     public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
+                        suggestionHandler.removeCallbacksAndMessages(null);
+                        suggestionRequest++;
                         if (start + count > 1) {
-                            setSearchSuggestions(charSequence.toString());
+                            String query = charSequence.toString();
+                            suggestionHandler.postDelayed(() -> setSearchSuggestions(query), SUGGESTION_DELAY_MS);
                         } else {
                             setRecentSuggestions();
                         }
@@ -181,7 +192,10 @@ public class SearchFragment extends Fragment implements ClickCallback {
     }
 
     public void setSearchSuggestions(String query) {
+        int request = suggestionRequest;
         searchViewModel.getSearchSuggestion(query).observe(getViewLifecycleOwner(), suggestions -> {
+            // Answers can arrive out of order; only the one for the current text is shown.
+            if (request != suggestionRequest || bind == null) return;
             bind.searchViewSuggestionContainer.removeAllViews();
 
             for (String suggestion : suggestions) {
