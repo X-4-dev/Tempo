@@ -31,6 +31,9 @@ public class App extends Application {
         instance = new App();
         context = getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
+
+        // Before any request: no screen or service may start on an untested local address
+        Preferences.startOnPublicAddress();
     }
 
     public static App getInstance() {

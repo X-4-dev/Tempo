@@ -189,6 +189,20 @@ object Preferences {
         App.getInstance().preferences.edit().putString(IN_USE_SERVER_ADDRESS, inUseAddress).apply()
     }
 
+    /**
+     * Called once per process start. The address in use is not trusted across a restart: if the
+     * local one was in use when the app was last open, starting there away from home sent every
+     * request to an address with no route until it timed out. Start on the public address and let
+     * the first probe, due at once, move to the local one if it answers.
+     */
+    @JvmStatic
+    fun startOnPublicAddress() {
+        App.getInstance().preferences.edit()
+            .remove(IN_USE_SERVER_ADDRESS)
+            .remove(NEXT_SERVER_SWITCH)
+            .apply()
+    }
+
     @JvmStatic
     fun isServerSwitchable(): Boolean {
         return App.getInstance().preferences.getLong(
