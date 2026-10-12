@@ -103,10 +103,6 @@ public class ArtistRepository {
     /*
      * Method that returns essential artist information (cover, album number, etc.)
      */
-    public void getArtistInfo(List<ArtistID3> artists, MutableLiveData<List<ArtistID3>> list) {
-        getArtistInfoByIds(artists.stream().map(ArtistID3::getId).collect(Collectors.toList()), list);
-    }
-
     private void getArtistInfoByIds(List<String> artistIds, MutableLiveData<List<ArtistID3>> list) {
         List<ArtistID3> liveArtists = list.getValue();
         if (liveArtists == null) liveArtists = new ArrayList<>();
