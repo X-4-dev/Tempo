@@ -134,6 +134,9 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
         RadioEditorDialog dialog = new RadioEditorDialog(new RadioCallback() {
             @Override
             public void onDismiss() {
+                // The editor can close after the tab's view is gone, where getViewLifecycleOwner
+                // throws.
+                if (getView() == null) return;
                 radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner());
             }
         });
@@ -144,7 +147,8 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
     @Override
     public void onDismiss() {
         new Handler().postDelayed(() -> {
-            if (radioViewModel != null)
+            // A second later the tab's view may be gone, where getViewLifecycleOwner throws.
+            if (radioViewModel != null && getView() != null)
                 radioViewModel.refreshInternetRadioStations(getViewLifecycleOwner());
         }, 1000);
     }
