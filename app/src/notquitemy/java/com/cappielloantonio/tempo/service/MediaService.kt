@@ -76,6 +76,8 @@ class MediaService : BasePlaybackService() {
             (shuffleCommands + repeatCommands).forEach { commandButton ->
                 commandButton.sessionCommand?.let { availableSessionCommands.add(it) }
             }
+            // and the app's own (play next under shuffle)
+            appSessionCommands(session, controller).forEach { availableSessionCommands.add(it) }
 
             return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
                 .setAvailableSessionCommands(availableSessionCommands.build())
@@ -96,6 +98,8 @@ class MediaService : BasePlaybackService() {
             customCommand: SessionCommand,
             args: Bundle
         ): ListenableFuture<SessionResult> {
+            handleAppCommand(customCommand, args)?.let { return it }
+
             // The layout follows through onPlayerModesChanged
             when (customCommand.customAction) {
                 CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON -> player.shuffleModeEnabled = true

@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.service
 
-import android.content.Context
 import android.os.Bundle
 import androidx.annotation.OptIn
 import androidx.media3.common.MediaItem
@@ -20,8 +19,9 @@ import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
 import com.google.common.util.concurrent.MoreExecutors
 
+@OptIn(UnstableApi::class)
 open class MediaLibrarySessionCallback(
-    context: Context,
+    private val service: BasePlaybackService,
     private val automotiveRepository: AutomotiveRepository
 ) :
     MediaLibraryService.MediaLibrarySession.Callback {
@@ -32,7 +32,7 @@ open class MediaLibrarySessionCallback(
 
     private val shuffleCommandButtons: List<CommandButton> = listOf(
         CommandButton.Builder()
-            .setDisplayName(context.getString(R.string.exo_controls_shuffle_on_description))
+            .setDisplayName(service.getString(R.string.exo_controls_shuffle_on_description))
             .setSessionCommand(
                 SessionCommand(
                     CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON, Bundle.EMPTY
@@ -40,7 +40,7 @@ open class MediaLibrarySessionCallback(
             ).setIconResId(R.drawable.exo_icon_shuffle_off).build(),
 
         CommandButton.Builder()
-            .setDisplayName(context.getString(R.string.exo_controls_shuffle_off_description))
+            .setDisplayName(service.getString(R.string.exo_controls_shuffle_off_description))
             .setSessionCommand(
                 SessionCommand(
                     CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF, Bundle.EMPTY
@@ -51,17 +51,17 @@ open class MediaLibrarySessionCallback(
     // One button per repeat mode, showing the current one; tapping it moves to the next mode
     private val repeatCommandButtons: List<CommandButton> = listOf(
         CommandButton.Builder()
-            .setDisplayName(context.getString(R.string.exo_controls_repeat_off_description))
+            .setDisplayName(service.getString(R.string.exo_controls_repeat_off_description))
             .setSessionCommand(SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_OFF, Bundle.EMPTY))
             .setIconResId(R.drawable.exo_icon_repeat_off)
             .build(),
         CommandButton.Builder()
-            .setDisplayName(context.getString(R.string.exo_controls_repeat_one_description))
+            .setDisplayName(service.getString(R.string.exo_controls_repeat_one_description))
             .setSessionCommand(SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ONE, Bundle.EMPTY))
             .setIconResId(R.drawable.exo_icon_repeat_one)
             .build(),
         CommandButton.Builder()
-            .setDisplayName(context.getString(R.string.exo_controls_repeat_all_description))
+            .setDisplayName(service.getString(R.string.exo_controls_repeat_all_description))
             .setSessionCommand(SessionCommand(CUSTOM_COMMAND_TOGGLE_REPEAT_MODE_ALL, Bundle.EMPTY))
             .setIconResId(R.drawable.exo_icon_repeat_all)
             .build()
@@ -100,7 +100,13 @@ open class MediaLibrarySessionCallback(
                 .setCustomLayout(buildCustomLayout(session.player)).build()
         }
 
-        return MediaSession.ConnectionResult.AcceptedResultBuilder(session).build()
+        // The app itself: the default commands plus its own (play next under shuffle)
+        val sessionCommands = MediaSession.ConnectionResult.DEFAULT_SESSION_AND_LIBRARY_COMMANDS.buildUpon()
+        service.appSessionCommands(session, controller).forEach { sessionCommands.add(it) }
+
+        return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            .setAvailableSessionCommands(sessionCommands.build())
+            .build()
     }
 
     @OptIn(UnstableApi::class)
@@ -110,6 +116,8 @@ open class MediaLibrarySessionCallback(
         customCommand: SessionCommand,
         args: Bundle
     ): ListenableFuture<SessionResult> {
+        service.handleAppCommand(customCommand, args)?.let { return it }
+
         when (customCommand.customAction) {
             CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_ON -> session.player.shuffleModeEnabled = true
             CUSTOM_COMMAND_TOGGLE_SHUFFLE_MODE_OFF -> session.player.shuffleModeEnabled = false

@@ -1,11 +1,13 @@
 package com.cappielloantonio.tempo.service;
 
 import android.content.ComponentName;
+import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
@@ -14,6 +16,8 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
+import androidx.media3.session.SessionCommand;
+import androidx.media3.session.SessionResult;
 import androidx.media3.session.SessionToken;
 
 import com.cappielloantonio.tempo.App;
@@ -26,13 +30,17 @@ import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
+import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.google.common.util.concurrent.FutureCallback;
+import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -343,10 +351,10 @@ public class MediaManager {
 
                             mainHandler.post(() -> {
                                 if (!browser.isConnected()) return;
-                                if (playImmediatelyAfter && browser.getNextMediaItemIndex() != -1) {
-                                    int index = browser.getNextMediaItemIndex();
-                                    enqueueDatabase(snapshot, false, index);
-                                    browser.addMediaItems(index, items);
+                                int current = browser.getCurrentMediaItemIndex();
+                                if (playImmediatelyAfter && current != C.INDEX_UNSET) {
+                                    enqueueDatabase(snapshot, false, current + 1);
+                                    insertPlayNext(browser, items);
                                 } else {
                                     enqueueDatabase(snapshot, false, browser.getMediaItemCount());
                                     browser.addMediaItems(items);
@@ -373,10 +381,10 @@ public class MediaManager {
 
                             mainHandler.post(() -> {
                                 if (!browser.isConnected()) return;
-                                if (playImmediatelyAfter && browser.getNextMediaItemIndex() != -1) {
-                                    int index = browser.getNextMediaItemIndex();
-                                    enqueueDatabase(media, false, index);
-                                    browser.addMediaItem(index, item);
+                                int current = browser.getCurrentMediaItemIndex();
+                                if (playImmediatelyAfter && current != C.INDEX_UNSET) {
+                                    enqueueDatabase(media, false, current + 1);
+                                    insertPlayNext(browser, Collections.singletonList(item));
                                 } else {
                                     enqueueDatabase(media, false, browser.getMediaItemCount());
                                     browser.addMediaItem(item);
@@ -389,6 +397,39 @@ public class MediaManager {
                 }
             }, MoreExecutors.directExecutor());
         }
+    }
+
+    /**
+     * "Play next": inserts the items right after the current one on the timeline, and asks the
+     * service to move them next in the shuffle order too (only it can set the order; a no-op with
+     * shuffle off). The command and the insert aren't ordered relative to each other, so the
+     * service holds the request until the insert shows in its timeline (Tempus #910).
+     */
+    private static void insertPlayNext(MediaBrowser browser, List<MediaItem> items) {
+        if (items.isEmpty()) return;
+        int insertPos = browser.getCurrentMediaItemIndex() + 1;
+
+        Bundle args = new Bundle();
+        args.putInt(Constants.PLAY_NEXT_INSERT_POS, insertPos);
+        args.putInt(Constants.PLAY_NEXT_COUNT, items.size());
+        args.putInt(Constants.PLAY_NEXT_TARGET_COUNT, browser.getMediaItemCount() + items.size());
+        ListenableFuture<SessionResult> fixup = browser.sendCustomCommand(
+                new SessionCommand(Constants.CUSTOM_COMMAND_PLAY_NEXT, Bundle.EMPTY), args);
+        Futures.addCallback(fixup, new FutureCallback<SessionResult>() {
+            @Override
+            public void onSuccess(SessionResult result) {
+                if (result.resultCode != SessionResult.RESULT_SUCCESS) {
+                    Log.e(TAG, "insertPlayNext: play-next fixup rejected with code " + result.resultCode);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Throwable t) {
+                Log.e(TAG, "insertPlayNext: play-next fixup command failed", t);
+            }
+        }, MoreExecutors.directExecutor());
+
+        browser.addMediaItems(insertPos, items);
     }
 
     public static void shuffle(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, int endIndex) {

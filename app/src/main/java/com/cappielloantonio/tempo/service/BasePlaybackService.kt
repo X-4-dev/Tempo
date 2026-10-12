@@ -4,22 +4,34 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
+import android.os.Bundle
+import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
 import androidx.media3.session.MediaLibraryService
+import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ReplayGainUtil
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
+import kotlin.random.Random
+
+private const val TAG = "BasePlaybackService"
 
 /**
  * The playback service code every flavor shares: the ExoPlayer, its listener (scrobbling,
@@ -63,6 +75,66 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
         return mediaLibrarySession
+    }
+
+    /** The custom commands the app's own controller may send; each flavor's onConnect adds them. */
+    fun appSessionCommands(session: MediaSession, controller: ControllerInfo): List<SessionCommand> {
+        if (controller.packageName != packageName || session.isMediaNotificationController(controller)) {
+            return emptyList()
+        }
+        return listOf(SessionCommand(Constants.CUSTOM_COMMAND_PLAY_NEXT, Bundle.EMPTY))
+    }
+
+    /** Runs an app command from either flavor's onCustomCommand; null when the command isn't one. */
+    fun handleAppCommand(command: SessionCommand, args: Bundle): ListenableFuture<SessionResult>? {
+        when (command.customAction) {
+            Constants.CUSTOM_COMMAND_PLAY_NEXT -> requestPlayNextFixup(
+                args.getInt(Constants.PLAY_NEXT_INSERT_POS, -1),
+                args.getInt(Constants.PLAY_NEXT_COUNT, 0),
+                args.getInt(Constants.PLAY_NEXT_TARGET_COUNT, -1)
+            )
+            else -> return null
+        }
+        return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+    }
+
+    // "Play next" under shuffle (Tempus #910): the app inserts items at current+1 on the timeline
+    // and asks for them to be moved to just after the current item in the shuffle order too. The
+    // insert lands asynchronously, so requests wait here until onTimelineChanged shows the target count.
+    private data class PlayNextRequest(val insertPos: Int, val count: Int, val target: Int)
+    private val playNextQueue = ArrayDeque<PlayNextRequest>()
+
+    private fun requestPlayNextFixup(insertPos: Int, count: Int, target: Int) {
+        if (insertPos < 0 || count <= 0 || target < 0) return
+        // Only the ExoPlayer's shuffle order can be set; a Cast session plays in its own order
+        if (mediaLibrarySession.player !== player) return
+        playNextQueue.addLast(PlayNextRequest(insertPos, count, target))
+        tryApplyPlayNextFixup()
+    }
+
+    private fun tryApplyPlayNextFixup() {
+        while (playNextQueue.isNotEmpty()) {
+            val req = playNextQueue.first()
+            if (player.mediaItemCount < req.target) return  // insert not visible yet: wait for onTimelineChanged
+            playNextQueue.removeFirst()
+
+            // A count that drifted means a stale request; with shuffle off, play order is the timeline
+            if (player.mediaItemCount != req.target || !player.shuffleModeEnabled) continue
+            val current = player.currentMediaItemIndex
+            if (current == C.INDEX_UNSET || req.insertPos + req.count > req.target) continue
+
+            val timeline = player.currentTimeline
+            val playOrder = ArrayList<Int>(req.target)
+            var w = timeline.getFirstWindowIndex(true)
+            while (w != C.INDEX_UNSET) {
+                playOrder.add(w)
+                w = timeline.getNextWindowIndex(w, Player.REPEAT_MODE_OFF, true)
+            }
+
+            val newOrder = PlayNextOrder.splice(playOrder, current, req.insertPos, req.count) ?: continue
+            player.setShuffleOrder(DefaultShuffleOrder(newOrder, Random.nextLong()))
+            Log.d(TAG, "playNextFixup: ${req.count} item(s) moved next in the shuffle order")
+        }
     }
 
     // Swiping the app away with nothing playing stops the service, so its notification goes too
@@ -114,6 +186,10 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
     private fun initializePlayerListener() {
         player.addListener(object : Player.Listener {
+            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+                tryApplyPlayNextFixup()
+            }
+
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
                 if (mediaItem == null) return
 

@@ -116,4 +116,11 @@ object Constants {
     const val HOME_SECTOR_RECENTLY_ADDED = "HOME_SECTOR_RECENTLY_ADDED"
     const val HOME_SECTOR_PINNED_PLAYLISTS = "HOME_SECTOR_PINNED_PLAYLISTS"
     const val HOME_SECTOR_SHARED = "HOME_SECTOR_SHARED"
+
+    // "Play next" shuffle-order fixup: the app inserts the items on the timeline, then
+    // asks the service (which owns the ExoPlayer) to move them next in the shuffle order.
+    const val CUSTOM_COMMAND_PLAY_NEXT = "com.cappielloantonio.tempo.PLAY_NEXT_FIXUP"
+    const val PLAY_NEXT_INSERT_POS = "play_next_insert_pos"
+    const val PLAY_NEXT_COUNT = "play_next_count"
+    const val PLAY_NEXT_TARGET_COUNT = "play_next_target_count"
 }
