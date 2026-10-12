@@ -71,6 +71,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     // The song whose lyrics were last requested from the server. The controller asks again
     // whenever its view is rebuilt or the song's details arrive again; the song keeps its answer.
     private String lyricsFetchedFor;
+    // That request. The controller passes the activity as its owner, and this view model outlives
+    // it on rotation, so the request's observer can go with the old activity before it answers.
+    private LiveData<?> serverLyricsRequest;
     // The player calls setLiveMedia/Album/Artist on every metadata change, which comes more than
     // once per track, and each call sent getSong, getAlbum and getArtist again. These hold what
     // was last asked for, so only a new track, album or artist asks the server.
@@ -168,14 +171,21 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     public void refreshMediaInfo(LifecycleOwner owner, Child media) {
         // Details that arrive after the song changed: the newer song's lyrics stay
         if (media == null || !Objects.equals(media.getId(), lyricsSongId)) return;
-        // Once per track (Tempus f8cbdc6e)
-        if (Objects.equals(media.getId(), lyricsFetchedFor)) return;
+        // Once per track (Tempus f8cbdc6e), but only while the owner that asked is alive, which is
+        // while its observer is still on the request (Tempus 6d2cdd16): after a rotation that
+        // observer went with the old activity, and an answer still on its way would be lost.
+        if (Objects.equals(media.getId(), lyricsFetchedFor)
+                && serverLyricsRequest != null && serverLyricsRequest.hasObservers()) return;
         lyricsFetchedFor = media.getId();
 
         if (OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable()) {
-            openRepository.getLyricsBySongId(media.getId()).observe(owner, lyricsList -> onServerLyrics(media, null, lyricsList));
+            LiveData<LyricsList> request = openRepository.getLyricsBySongId(media.getId());
+            serverLyricsRequest = request;
+            request.observe(owner, lyricsList -> onServerLyrics(media, null, lyricsList));
         } else {
-            songRepository.getSongLyrics(media).observe(owner, lyrics -> onServerLyrics(media, lyrics, null));
+            LiveData<String> request = songRepository.getSongLyrics(media);
+            serverLyricsRequest = request;
+            request.observe(owner, lyrics -> onServerLyrics(media, lyrics, null));
         }
     }
 
