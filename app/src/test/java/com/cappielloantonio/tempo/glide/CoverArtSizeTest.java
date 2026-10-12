@@ -81,10 +81,18 @@ public class CoverArtSizeTest {
     }
 
     @Test
-    public void requestIsUnchangedWhenOnlyTheCacheIsUsed() {
-        // Data saving loads only from the cache, which holds covers under the addresses used before.
+    public void requestIsUnchangedWhenThePlainAddressIsAskedFor() {
+        // Data saving falls back to the cache holding covers under the addresses used before.
         assertEquals("https://h/rest/getCoverArt?u=a&size=500&id=al-1",
                 CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 530, 530, 500, true));
+    }
+
+    @Test
+    public void requestOfUnknownSizeKeepsTheCallersSize() {
+        // The widget asks for 512 into a target of unknown size, and must not get the original.
+        assertEquals("https://h/rest/getCoverArt?u=a&size=512&id=al-1",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=512&id=al-1",
+                        Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL, ORIGINAL, false));
     }
 
     @Test

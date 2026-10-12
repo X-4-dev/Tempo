@@ -116,17 +116,20 @@ public class LibraryViewModel extends AndroidViewModel {
     /**
      * Loads the samples before the Library page is first opened, so it draws them from memory
      * instead of waiting on the network. The page doesn't send them again while they're in flight.
+     *
+     * @return false when skipped, so the caller doesn't ask for the samples itself either
      */
-    public void prefetch(LifecycleOwner owner) {
+    public boolean prefetch(LifecycleOwner owner) {
         // Skipped when it would spend data the user may never need, or could only fail. The page
         // then loads its samples when opened, as it always did.
-        if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return;
+        if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return false;
 
         if (Preferences.isMusicDirectorySectionVisible()) getMusicFolders(owner);
         getAlbumSample(owner);
         getArtistSample(owner);
         getGenreSample(owner);
         getPlaylistSample(owner);
+        return true;
     }
 
     /**

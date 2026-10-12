@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.glide;
 
+import com.bumptech.glide.load.Option;
+
 /*
  * Picks the getCoverArt size for the view an image is loaded into. Without it every thumbnail
  * downloaded the original artwork (often several hundred KB) to show it at a few hundred pixels.
@@ -37,13 +39,21 @@ public final class CoverArtSize {
     }
 
     /**
+     * Set on a request to load the address as given. Data saving falls back to it, because covers
+     * cached before sizing existed are stored under the plain address.
+     */
+    public static final Option<Boolean> PLAIN_ADDRESS =
+            Option.memory("com.cappielloantonio.tempo.glide.CoverArtSize.PlainAddress", false);
+
+    /**
      * The address to load for a request of the given target size.
      *
-     * @param cacheOnly true when only the cache may be used (data saving). Covers cached before
-     *                  sizing existed are stored under the plain address, so it is kept as is.
+     * @param plainAddress true to keep the address as is (see {@link #PLAIN_ADDRESS}).
      */
-    public static String forRequest(String url, int width, int height, int maxSize, boolean cacheOnly) {
-        if (cacheOnly || !isCoverArtUrl(url)) return url;
+    public static String forRequest(String url, int width, int height, int maxSize, boolean plainAddress) {
+        // A target of unknown size keeps the size its caller put in the address, such as the
+        // widget's, which is limited by how large a bitmap a widget may hold.
+        if (plainAddress || width <= 0 || height <= 0 || !isCoverArtUrl(url)) return url;
         return withSize(url, forTarget(width, height, maxSize));
     }
 

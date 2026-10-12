@@ -274,18 +274,20 @@ public class LibraryFragment extends Fragment implements ClickCallback {
      */
     public static void prefetch(FragmentActivity activity) {
         LibraryViewModel viewModel = new ViewModelProvider(activity).get(LibraryViewModel.class);
-        viewModel.prefetch(activity);
+        // Skipped when saving data or offline. Asking for the samples below would send them anyway.
+        if (!viewModel.prefetch(activity)) return;
 
-        preloadCovers(activity, viewModel.getAlbumSample(activity), AlbumID3::getCoverArtId, CustomGlideRequest.ResourceType.Album);
-        preloadCovers(activity, viewModel.getArtistSample(activity), ArtistID3::getCoverArtId, CustomGlideRequest.ResourceType.Artist);
+        // The album and artist tiles are 172dp square (item_library_album, item_library_artist).
+        int size = Math.round(172 * activity.getResources().getDisplayMetrics().density);
+
+        preloadCovers(activity, viewModel.getAlbumSample(activity), AlbumID3::getCoverArtId, CustomGlideRequest.ResourceType.Album, size);
+        preloadCovers(activity, viewModel.getArtistSample(activity), ArtistID3::getCoverArtId, CustomGlideRequest.ResourceType.Artist, size);
     }
 
     // Enough to fill the first screen of a horizontal list on a phone or tablet.
     private static final int PRELOADED_COVERS = 4;
 
-    private static <T> void preloadCovers(FragmentActivity activity, LiveData<List<T>> sample, Function<T, String> coverArtId, CustomGlideRequest.ResourceType type) {
-        // The album and artist tiles are 172dp square (item_library_album, item_library_artist).
-        int size = Math.round(172 * activity.getResources().getDisplayMetrics().density);
+    private static <T> void preloadCovers(FragmentActivity activity, LiveData<List<T>> sample, Function<T, String> coverArtId, CustomGlideRequest.ResourceType type, int size) {
 
         // Artists arrive one at a time, so this keeps watching until enough covers are on their way.
         sample.observe(activity, new Observer<List<T>>() {

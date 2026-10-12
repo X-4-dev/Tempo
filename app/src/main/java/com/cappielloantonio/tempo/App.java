@@ -55,7 +55,7 @@ public class App extends Application {
 
     public static Subsonic getSubsonicClientInstance(boolean override) {
         if (subsonic == null || override) {
-            subsonic = getSubsonicClient();
+            replaceSubsonicClient();
         }
         return subsonic;
     }
@@ -94,13 +94,21 @@ public class App extends Application {
     }
 
     public static void refreshSubsonicClient() {
+        replaceSubsonicClient();
+    }
+
+    private static void replaceSubsonicClient() {
+        boolean hadClient = subsonic != null;
         subsonic = getSubsonicClient();
+
+        // Starred items loaded for the previous server or account must not be shown for this one.
+        // Only once the new client is in place: invalidating resends a waiting load, which asks for
+        // the client again, so before it that load went to the old server, or, with no client yet,
+        // back in here without end.
+        if (hadClient) StarredLoader.getInstance().invalidate();
     }
 
     private static Subsonic getSubsonicClient() {
-        // Starred items loaded for the previous server or account must not be shown for this one.
-        StarredLoader.getInstance().invalidate();
-
         SubsonicPreferences preferences = getSubsonicPreferences();
 
         if (preferences.getAuthentication() != null) {

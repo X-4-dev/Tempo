@@ -110,7 +110,10 @@ public class PlayerBottomSheetFragment extends Fragment {
         // behind the mini player, and building it took about as long as the whole Home page,
         // delaying the app's first frame. A page change asked for before then is kept by the pager.
         OneShotPreDrawListener.add(viewPager, () -> viewPager.post(() -> {
-            if (bind != null) viewPager.setAdapter(new PlayerControllerVerticalPager(this));
+            // Only on the pager it was asked for: a view built since has a pager of its own.
+            if (bind != null && bind.playerBodyLayout.playerBodyBottomSheetViewPager == viewPager) {
+                viewPager.setAdapter(new PlayerControllerVerticalPager(this));
+            }
         }));
     }
 
