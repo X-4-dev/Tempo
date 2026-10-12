@@ -90,7 +90,10 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         searchView.setPadding(-32, 0, 0, 0);
 
-        initMenuOption(menu);
+        // Not when the page is leaving for lost arguments: the view model then has no playlist
+        if (playlistPageViewModel != null && playlistPageViewModel.getPlaylist() != null && getView() != null) {
+            initMenuOption(menu);
+        }
     }
 
     @Override
