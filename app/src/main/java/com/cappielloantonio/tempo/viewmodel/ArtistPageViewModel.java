@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
 import android.content.Context;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -32,6 +33,14 @@ public class ArtistPageViewModel extends AndroidViewModel {
 
     private ArtistID3 artist;
 
+    // One artist's getArtistInfo2 answer, shared by the bio and Similar artists and kept for
+    // returning to the page. The repository posts nothing on failure, so a request with no answer
+    // counts as in flight for this long and is then sent again, as in LibraryViewModel.
+    private static final long ARTIST_INFO_IN_FLIGHT_MS = 30_000;
+    private String artistInfoId;
+    private LiveData<ArtistInfo2> artistInfo;
+    private long artistInfoSentAt;
+
     // One artist's top songs, kept so returning to the page draws them without asking again.
     private String topSongsArtistId;
     private LiveData<List<Child>> topSongs;
@@ -50,8 +59,22 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return albumRepository.getArtistAlbums(artist.getId());
     }
 
+    /**
+     * The artist's info: bio, image and similar artists. The page reads it twice, for the bio and
+     * for Similar artists, and each read used to send its own getArtistInfo2.
+     */
     public LiveData<ArtistInfo2> getArtistInfo(String id) {
-        return artistRepository.getArtistFullInfo(id);
+        long now = SystemClock.elapsedRealtime();
+        boolean unanswered = artistInfo != null && artistInfo.getValue() == null;
+
+        if (artistInfo == null || !Objects.equals(artistInfoId, id)
+                || (unanswered && now - artistInfoSentAt >= ARTIST_INFO_IN_FLIGHT_MS)) {
+            artistInfoId = id;
+            artistInfo = artistRepository.getArtistFullInfo(id);
+            artistInfoSentAt = now;
+        }
+
+        return artistInfo;
     }
 
     /**
