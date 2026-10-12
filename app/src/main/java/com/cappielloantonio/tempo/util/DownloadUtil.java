@@ -41,7 +41,8 @@ public final class DownloadUtil {
     private static final String STREAMING_CACHE_CONTENT_DIRECTORY = "streaming_cache";
     private static final String DOWNLOAD_CONTENT_DIRECTORY = "downloads";
 
-    private static DataSource.Factory dataSourceFactory;
+    private static DataSource.Factory upstreamDataSourceFactory;
+    private static DataSource.Factory cacheDataSourceFactory;
     private static DataSource.Factory httpDataSourceFactory;
     private static DatabaseProvider databaseProvider;
     private static File streamingCacheDirectory;
@@ -78,27 +79,41 @@ public final class DownloadUtil {
         return httpDataSourceFactory;
     }
 
+    // Downloads first, then the network. Built once: the media source factory asks for one per item.
     public static synchronized DataSource.Factory getUpstreamDataSourceFactory(Context context) {
-        DefaultDataSource.Factory upstreamFactory = new DefaultDataSource.Factory(context, getHttpDataSourceFactory());
-        dataSourceFactory = buildReadOnlyCacheDataSource(upstreamFactory, getDownloadCache(context));
-        return dataSourceFactory;
+        if (upstreamDataSourceFactory == null) {
+            context = context.getApplicationContext();
+            upstreamDataSourceFactory = buildReadOnlyCacheDataSource(getNetworkDataSourceFactory(context), getDownloadCache(context));
+        }
+
+        return upstreamDataSourceFactory;
     }
 
+    // Downloads first, then the streaming cache, then the network. Built once, like the one above.
     public static synchronized DataSource.Factory getCacheDataSourceFactory(Context context) {
-        CacheDataSource.Factory streamCacheFactory = new CacheDataSource.Factory()
-                .setCache(getStreamingCache(context))
-                .setUpstreamDataSourceFactory(getUpstreamDataSourceFactory(context));
+        if (cacheDataSourceFactory == null) {
+            context = context.getApplicationContext();
 
-        ResolvingDataSource.Factory resolvingFactory = new ResolvingDataSource.Factory(
-                new StreamingCacheDataSource.Factory(streamCacheFactory),
-                dataSpec -> {
-                    DataSpec.Builder builder = dataSpec.buildUpon();
-                    builder.setFlags(dataSpec.flags & ~DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN);
-                    return builder.build();
-                }
-        );
-        dataSourceFactory = buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context));
-        return dataSourceFactory;
+            CacheDataSource.Factory streamCacheFactory = new CacheDataSource.Factory()
+                    .setCache(getStreamingCache(context))
+                    .setUpstreamDataSourceFactory(getNetworkDataSourceFactory(context));
+
+            ResolvingDataSource.Factory resolvingFactory = new ResolvingDataSource.Factory(
+                    new StreamingCacheDataSource.Factory(streamCacheFactory),
+                    dataSpec -> {
+                        DataSpec.Builder builder = dataSpec.buildUpon();
+                        builder.setFlags(dataSpec.flags & ~DataSpec.FLAG_DONT_CACHE_IF_LENGTH_UNKNOWN);
+                        return builder.build();
+                    }
+            );
+            cacheDataSourceFactory = buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context));
+        }
+
+        return cacheDataSourceFactory;
+    }
+
+    private static DataSource.Factory getNetworkDataSourceFactory(Context context) {
+        return new DefaultDataSource.Factory(context, getHttpDataSourceFactory());
     }
 
     public static synchronized DownloadNotificationHelper getDownloadNotificationHelper(Context context) {

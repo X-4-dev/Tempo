@@ -22,15 +22,8 @@ class DynamicMediaSourceFactory(
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
         val mediaType: String? = mediaItem.mediaMetadata.extras?.getString("type", "")
 
-        val streamingCacheSize = Preferences.getStreamingCacheSize()
-        val bypassCache = mediaType == Constants.MEDIA_TYPE_RADIO
-
-        val useUpstream = when {
-            streamingCacheSize.toInt() == 0 -> true
-            streamingCacheSize > 0 && bypassCache -> true
-            streamingCacheSize > 0 && !bypassCache -> false
-            else -> true
-        }
+        // Radio never goes through the streaming cache
+        val useUpstream = Preferences.getStreamingCacheSize() <= 0 || mediaType == Constants.MEDIA_TYPE_RADIO
 
         val dataSourceFactory: DataSource.Factory = if (useUpstream) {
             DownloadUtil.getUpstreamDataSourceFactory(context)
