@@ -47,6 +47,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.util.UIUtil;
+import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.viewmodel.SettingViewModel;
 
 import java.util.Locale;
@@ -60,6 +61,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private MainActivity activity;
     private SettingViewModel settingViewModel;
+    private MainViewModel mainViewModel;
 
     private ActivityResultLauncher<Intent> someActivityResultLauncher;
 
@@ -87,6 +89,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         View view = super.onCreateView(inflater, container, savedInstanceState);
         settingViewModel = new ViewModelProvider(requireActivity()).get(SettingViewModel.class);
+        mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         if (view != null) {
             getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
@@ -278,7 +281,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         libraryPref.setOnPreferenceChangeListener((preference, newValue) -> {
             libraryPref.setValue((String) newValue);
-            Preferences.setActiveMusicFolderId((String) newValue);
+            mainViewModel.setActiveMusicFolderId((String) newValue);
             setMusicLibrarySummary(libraryPref);
             return true;
         });
@@ -319,7 +322,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             String storedMusicFolderId = Preferences.getActiveMusicFolderId();
             if (storedMusicFolderId != null && !ids.isEmpty() && !ids.contains(storedMusicFolderId)) {
                 libraryPref.setValue(Preferences.MUSIC_FOLDER_ALL);
-                Preferences.setActiveMusicFolderId(null);
+                mainViewModel.setActiveMusicFolderId(null);
             }
 
             musicFolderCount = ids.size();

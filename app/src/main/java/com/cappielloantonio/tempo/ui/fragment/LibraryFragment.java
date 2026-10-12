@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
+import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
 import java.util.Objects;
@@ -42,6 +43,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private FragmentLibraryBinding bind;
     private MainActivity activity;
     private LibraryViewModel libraryViewModel;
+    private MainViewModel mainViewModel;
 
     private MusicFolderAdapter musicFolderAdapter;
     private AlbumAdapter albumAdapter;
@@ -59,6 +61,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind = FragmentLibraryBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
         libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
+        mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         libraryViewModel.clearCacheIfMusicFolderChanged();
 
@@ -77,6 +80,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         initArtistView();
         initGenreView();
         initPlaylistView();
+        initMusicFolderChangeListener();
     }
 
     @Override
@@ -95,6 +99,12 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+    }
+
+    // B15: a library chosen from the toolbar refetches this screen's library scoped sections
+    private void initMusicFolderChangeListener() {
+        mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
+                libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
     }
 
     private void init() {

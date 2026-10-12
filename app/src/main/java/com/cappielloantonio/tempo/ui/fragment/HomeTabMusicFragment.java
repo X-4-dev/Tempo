@@ -63,6 +63,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -77,6 +78,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private FragmentHomeTabMusicBinding bind;
     private MainActivity activity;
     private HomeViewModel homeViewModel;
+    private MainViewModel mainViewModel;
 
     private DiscoverSongAdapter discoverSongAdapter;
     private SimilarTrackAdapter similarMusicAdapter;
@@ -104,6 +106,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind = FragmentHomeTabMusicBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
         homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
+        mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         homeViewModel.clearCacheIfMusicFolderChanged();
 
@@ -133,6 +136,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         initPinnedPlaylistsView();
         initSharesView();
         initHomeReorganizer();
+        initMusicFolderChangeListener();
 
         reorder();
     }
@@ -729,6 +733,11 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                         requireContext().getResources().getColor(R.color.titleTextColor, null),
                         requireContext().getResources().getColor(R.color.titleTextColor, null))
         );
+    }
+
+    private void initMusicFolderChangeListener() {
+        mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
+                homeViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
     }
 
     private void initHomeReorganizer() {
