@@ -58,31 +58,18 @@ public class AlbumRepository {
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
         MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>(new ArrayList<>());
 
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getStarred2()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getStarred2() != null) {
-                            List<AlbumID3> albums = response.body().getSubsonicResponse().getStarred2().getAlbums();
+        StarredLoader.getInstance().load(starred -> {
+            if (starred.getAlbums() == null) return;
 
-                            if (albums != null) {
-                                if (random) {
-                                    Collections.shuffle(albums);
-                                    starredAlbums.setValue(albums.subList(0, Math.min(size, albums.size())));
-                                } else {
-                                    starredAlbums.setValue(albums);
-                                }
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+            // A copy: the other starred sections share these lists.
+            List<AlbumID3> albums = new ArrayList<>(starred.getAlbums());
+            if (random) {
+                Collections.shuffle(albums);
+                starredAlbums.setValue(albums.subList(0, Math.min(size, albums.size())));
+            } else {
+                starredAlbums.setValue(albums);
+            }
+        });
 
         return starredAlbums;
     }

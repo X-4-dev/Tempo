@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager;
 
 import com.cappielloantonio.tempo.github.Github;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
+import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -97,6 +98,9 @@ public class App extends Application {
     }
 
     private static Subsonic getSubsonicClient() {
+        // Starred items loaded for the previous server or account must not be shown for this one.
+        StarredLoader.getInstance().invalidate();
+
         SubsonicPreferences preferences = getSubsonicPreferences();
 
         if (preferences.getAuthentication() != null) {

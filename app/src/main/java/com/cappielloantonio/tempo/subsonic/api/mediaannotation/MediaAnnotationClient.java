@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.subsonic.api.mediaannotation;
 
 import android.util.Log;
 
+import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.subsonic.RetrofitClient;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
@@ -21,11 +22,14 @@ public class MediaAnnotationClient {
 
     public Call<ApiResponse> star(String id, String albumId, String artistId) {
         Log.d(TAG, "star()");
+        // Starred lists loaded before this are out of date. FavoriteRepository drops them again once the server answers.
+        StarredLoader.getInstance().invalidate();
         return mediaAnnotationService.star(subsonic.getParams(), id, albumId, artistId);
     }
 
     public Call<ApiResponse> unstar(String id, String albumId, String artistId) {
         Log.d(TAG, "unstar()");
+        StarredLoader.getInstance().invalidate();
         return mediaAnnotationService.unstar(subsonic.getParams(), id, albumId, artistId);
     }
 

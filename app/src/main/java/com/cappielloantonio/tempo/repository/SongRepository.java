@@ -25,31 +25,18 @@ public class SongRepository {
     public MutableLiveData<List<Child>> getStarredSongs(boolean random, int size) {
         MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>(Collections.emptyList());
 
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getStarred2()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getStarred2() != null) {
-                            List<Child> songs = response.body().getSubsonicResponse().getStarred2().getSongs();
+        StarredLoader.getInstance().load(starred -> {
+            if (starred.getSongs() == null) return;
 
-                            if (songs != null) {
-                                if (!random) {
-                                    starredSongs.setValue(songs);
-                                } else {
-                                    Collections.shuffle(songs);
-                                    starredSongs.setValue(songs.subList(0, Math.min(size, songs.size())));
-                                }
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+            // A copy: the other starred sections share these lists.
+            List<Child> songs = new ArrayList<>(starred.getSongs());
+            if (!random) {
+                starredSongs.setValue(songs);
+            } else {
+                Collections.shuffle(songs);
+                starredSongs.setValue(songs.subList(0, Math.min(size, songs.size())));
+            }
+        });
 
         return starredSongs;
     }

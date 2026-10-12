@@ -60,6 +60,8 @@ public class FavoriteRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && !serverRefused(response)) {
                             FavoriteRegistry.accept(record);
+                            // Again on the answer: a load sent while this was on its way may have missed it.
+                            StarredLoader.getInstance().invalidate();
                             starCallback.onSuccess();
                         } else if (serverRefused(response)) {
                             FavoriteRegistry.strike(record);
@@ -87,6 +89,8 @@ public class FavoriteRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         if (response.isSuccessful() && !serverRefused(response)) {
                             FavoriteRegistry.accept(record);
+                            // Again on the answer: a load sent while this was on its way may have missed it.
+                            StarredLoader.getInstance().invalidate();
                             starCallback.onSuccess();
                         } else if (serverRefused(response)) {
                             FavoriteRegistry.strike(record);
