@@ -82,6 +82,11 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
                 .setWakeMode(C.WAKE_MODE_NETWORK)
                 .setLoadControl(initializeLoadControl())
                 .build()
+
+        // Restored here, where every change is also saved (the player listener), so a mode set
+        // from the notification or Android Auto survives a restart too
+        player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
+        player.repeatMode = Preferences.getRepeatMode()
     }
 
     private fun initializeCastPlayer() {
@@ -137,6 +142,14 @@ class MediaService : MediaLibraryService(), SessionAvailabilityListener {
                 } else {
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                Preferences.setRepeatMode(repeatMode)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {

@@ -147,7 +147,8 @@ class MediaService : MediaLibraryService() {
                 )
             )
 
-        customLayout = ImmutableList.of(customCommands[0])
+        // The button shows the restored shuffle mode (see initializePlayer)
+        customLayout = ImmutableList.of(customCommands[if (Preferences.isShuffleModeEnabled()) 1 else 0])
     }
 
     private fun initializePlayer() {
@@ -159,6 +160,11 @@ class MediaService : MediaLibraryService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(initializeLoadControl())
             .build()
+
+        // Restored here, where every change is also saved (the player listener), so a mode set
+        // from the notification survives a restart too
+        player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
+        player.repeatMode = Preferences.getRepeatMode()
     }
 
     private fun initializeMediaLibrarySession() {
@@ -205,6 +211,14 @@ class MediaService : MediaLibraryService() {
                 } else {
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+            }
+
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                Preferences.setRepeatMode(repeatMode)
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
