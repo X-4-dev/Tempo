@@ -497,4 +497,10 @@
     <string name="track_info_sampling_rate">采样率</string>
     <string name="player_unknown_format">未知格式</string>
     <string name="player_transcoding">正在转码</string>
+    <string name="player_lyrics_download_content_description">下载离线歌词</string>
+    <string name="player_lyrics_downloaded_content_description">已下载的离线歌词</string>
+    <string name="player_lyrics_download_success">离线歌词已保存。</string>
+    <string name="player_lyrics_download_failure">暂无歌词可供下载。</string>
+    <string name="settings_auto_download_lyrics">自动下载歌词</string>
+    <string name="settings_auto_download_lyrics_summary">自动保存可用歌词，以便离线时查看。</string>
 </resources>

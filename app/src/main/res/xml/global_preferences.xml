@@ -167,6 +167,12 @@
             android:summary="@string/settings_sync_starred_artists_for_offline_use_summary"
             android:key="sync_starred_artists_for_offline_use" />
 
+        <SwitchPreference
+            android:title="@string/settings_auto_download_lyrics"
+            android:defaultValue="false"
+            android:summary="@string/settings_auto_download_lyrics_summary"
+            android:key="auto_download_lyrics" />
+
         <ListPreference
             app:defaultValue="1"
             app:dialogTitle="@string/settings_buffering_strategy"

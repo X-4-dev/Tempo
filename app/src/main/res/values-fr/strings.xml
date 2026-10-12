@@ -506,4 +506,10 @@
     <string name="track_info_sampling_rate">Fréquence d\'échantillonnage</string>
     <string name="player_unknown_format">Format inconnu</string>
     <string name="player_transcoding">Transcodage</string>
+    <string name="player_lyrics_download_content_description">Télécharger les paroles pour lecture hors-ligne</string>
+    <string name="player_lyrics_downloaded_content_description">Paroles téléchargées pour lecture hors-ligne</string>
+    <string name="player_lyrics_download_success">Paroles sauvegardées pour lecture hors-ligne.</string>
+    <string name="player_lyrics_download_failure">Impossible de télécharger les paroles.</string>
+    <string name="settings_auto_download_lyrics">Téléchargement automatique des paroles</string>
+    <string name="settings_auto_download_lyrics_summary">Ce paramètre active la sauvegarde automatique des paroles pour affichage hors-ligne, si elles sont disponibles.</string>
 </resources>

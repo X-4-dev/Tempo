@@ -509,4 +509,10 @@
     <string name="track_info_sampling_rate">Frequenza di campionamento</string>
     <string name="player_unknown_format">Formato sconosciuto</string>
     <string name="player_transcoding">Transcodifica</string>
+    <string name="player_lyrics_download_content_description">Scarica i testi delle canzoni per riprodurli offline</string>
+    <string name="player_lyrics_downloaded_content_description">Testi scaricati per la riproduzione offline</string>
+    <string name="player_lyrics_download_success">Testi salvati per la riproduzione offline.</string>
+    <string name="player_lyrics_download_failure">I testi non sono disponibili per il download.</string>
+    <string name="settings_auto_download_lyrics">Scarica automaticamente i testi</string>
+    <string name="settings_auto_download_lyrics_summary">Salva automaticamente i testi quando sono disponibili in modo che possano essere mostrati offline.</string>
 </resources>

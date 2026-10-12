@@ -500,4 +500,10 @@
     <string name="track_info_sampling_rate">Abtastrate</string>
     <string name="player_unknown_format">Unbekanntes Format</string>
     <string name="player_transcoding">Umwandeln</string>
+    <string name="player_lyrics_download_content_description">Liedtexte für Offline-Wiedergabe herunterladen</string>
+    <string name="player_lyrics_downloaded_content_description">Liedtexte für Offline-Wiedergabe heruntergeladen</string>
+    <string name="player_lyrics_download_success">Liedtexte heruntergeladen.</string>
+    <string name="player_lyrics_download_failure">Keine Liedtexte verfügbar.</string>
+    <string name="settings_auto_download_lyrics">Liedtexte automatisch laden</string>
+    <string name="settings_auto_download_lyrics_summary">Verfügbare Liedtexte automatisch herunterladen, um sie offline verfügbar zu machen</string>
 </resources>

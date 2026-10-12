@@ -506,4 +506,10 @@
     <string name="track_info_sampling_rate">Taxa de amostragem</string>
     <string name="player_unknown_format">Formato desconhecido</string>
     <string name="player_transcoding">Transcodificando</string>
+    <string name="player_lyrics_download_content_description">Baixar a letra para reprodução offline</string>
+    <string name="player_lyrics_downloaded_content_description">Letra baixada para reprodução offline</string>
+    <string name="player_lyrics_download_success">Letra salva para reprodução offline.</string>
+    <string name="player_lyrics_download_failure">Não há letra disponível para baixar.</string>
+    <string name="settings_auto_download_lyrics">Baixar letras automaticamente</string>
+    <string name="settings_auto_download_lyrics_summary">Salva as letras automaticamente quando disponíveis, para que possam ser exibidas offline.</string>
 </resources>

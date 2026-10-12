@@ -46,6 +46,7 @@ object Preferences {
     private const val SYNC_STARRED_ARTISTS_FOR_OFFLINE_USE = "sync_starred_artists_for_offline_use"
     private const val SYNC_STARRED_ALBUMS_FOR_OFFLINE_USE = "sync_starred_albums_for_offline_use"
     private const val SYNC_STARRED_TRACKS_FOR_OFFLINE_USE = "sync_starred_tracks_for_offline_use"
+    private const val AUTO_DOWNLOAD_LYRICS = "auto_download_lyrics"
     private const val QUEUE_SYNCING = "queue_syncing"
     private const val QUEUE_SYNCING_COUNTDOWN = "queue_syncing_countdown"
     private const val ROUNDED_CORNER = "rounded_corner"
@@ -373,6 +374,11 @@ object Preferences {
     fun setDataSavingMode(isDataSavingModeEnabled: Boolean) {
         App.getInstance().preferences.edit().putBoolean(DATA_SAVING_MODE, isDataSavingModeEnabled)
                 .apply()
+    }
+
+    @JvmStatic
+    fun isAutoDownloadLyricsEnabled(): Boolean {
+        return App.getInstance().preferences.getBoolean(AUTO_DOWNLOAD_LYRICS, false)
     }
 
     @JvmStatic

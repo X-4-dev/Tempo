@@ -9,14 +9,17 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.model.LyricsCache;
 import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.LyricsRepository;
 import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
@@ -30,12 +33,14 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NetworkUtil;
+import com.cappielloantonio.tempo.util.OfflineLyrics;
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Collections;
 import java.util.Date;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -48,14 +53,24 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final QueueRepository queueRepository;
     private final FavoriteRepository favoriteRepository;
     private final OpenRepository openRepository;
+    private final LyricsRepository lyricsRepository;
     private final MutableLiveData<String> lyricsLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<LyricsList> lyricsListLiveData = new MutableLiveData<>(null);
+    private final MutableLiveData<Boolean> lyricsCachedLiveData = new MutableLiveData<>(false);
     private final MutableLiveData<String> descriptionLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Child> liveMedia = new MutableLiveData<>(null);
     private final MutableLiveData<AlbumID3> liveAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<ArtistID3> liveArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
     private boolean lyricsSyncState = true;
+
+    // B17: the song whose lyrics are shown, its saved copy, and whether the server has answered
+    // with lyrics for it (which then win over the saved copy)
+    private String lyricsSongId;
+    private OfflineLyrics.Cached cachedLyrics;
+    private boolean serverLyricsShown;
+    private LiveData<LyricsCache> cachedLyricsSource;
+    private final Observer<LyricsCache> cachedLyricsObserver = this::onCachedLyricsChanged;
 
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
@@ -67,6 +82,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         queueRepository = new QueueRepository();
         favoriteRepository = new FavoriteRepository();
         openRepository = new OpenRepository();
+        lyricsRepository = new LyricsRepository();
     }
 
     public LiveData<List<Queue>> getQueueSong() {
@@ -138,14 +154,96 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return lyricsListLiveData;
     }
 
+    /** Fetches the song's lyrics from the server; called once the song's details have loaded. */
     public void refreshMediaInfo(LifecycleOwner owner, Child media) {
+        // Details that arrive after the song changed: the newer song's lyrics stay
+        if (media == null || !Objects.equals(media.getId(), lyricsSongId)) return;
+
         if (OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable()) {
-            openRepository.getLyricsBySongId(media.getId()).observe(owner, lyricsListLiveData::postValue);
-            lyricsLiveData.postValue(null);
+            openRepository.getLyricsBySongId(media.getId()).observe(owner, lyricsList -> onServerLyrics(media, null, lyricsList));
         } else {
-            songRepository.getSongLyrics(media).observe(owner, lyricsLiveData::postValue);
-            lyricsListLiveData.postValue(null);
+            songRepository.getSongLyrics(media).observe(owner, lyrics -> onServerLyrics(media, lyrics, null));
         }
+    }
+
+    // Lyrics from the server replace the saved copy; an answer without lyrics (or a failed
+    // request, which answers nothing) leaves the saved copy, if any, on screen. They are saved when
+    // "Auto download lyrics" is on, and refresh a copy saved earlier, so it doesn't go stale.
+    private void onServerLyrics(Child media, String lyrics, LyricsList lyricsList) {
+        if (!Objects.equals(media.getId(), lyricsSongId)) return;
+
+        boolean structured = OfflineLyrics.hasStructuredLyrics(lyricsList);
+        if (!structured && !OfflineLyrics.hasText(lyrics)) return;
+
+        serverLyricsShown = true;
+        showLyrics(structured ? null : lyrics, structured ? lyricsList : null);
+
+        if (Preferences.isAutoDownloadLyricsEnabled() || cachedLyrics != null) {
+            saveLyrics(media.getId(), media.getArtist(), media.getTitle(), lyrics, lyricsList);
+        }
+    }
+
+    // A new song: clear the previous song's lyrics and show this one's saved copy, if any,
+    // straight away (also offline, where the song's details never load)
+    private void startLyrics(LifecycleOwner owner, String mediaId, boolean isMusic) {
+        lyricsSongId = mediaId;
+        cachedLyrics = null;
+        serverLyricsShown = false;
+        showLyrics(null, null);
+        lyricsCachedLiveData.postValue(false);
+
+        if (cachedLyricsSource != null) {
+            cachedLyricsSource.removeObserver(cachedLyricsObserver);
+            cachedLyricsSource = null;
+        }
+
+        if (isMusic && mediaId != null && owner != null) {
+            cachedLyricsSource = lyricsRepository.observeLyrics(mediaId);
+            cachedLyricsSource.observe(owner, cachedLyricsObserver);
+        }
+    }
+
+    private void onCachedLyricsChanged(LyricsCache lyricsCache) {
+        cachedLyrics = OfflineLyrics.fromCache(lyricsCache);
+        lyricsCachedLiveData.postValue(cachedLyrics != null);
+
+        if (cachedLyrics != null && !serverLyricsShown) {
+            showLyrics(cachedLyrics.lyrics, cachedLyrics.lyricsList);
+        }
+    }
+
+    private void showLyrics(String lyrics, LyricsList lyricsList) {
+        lyricsListLiveData.postValue(lyricsList);
+        lyricsLiveData.postValue(lyrics);
+    }
+
+    private boolean saveLyrics(String songId, String artist, String title, String lyrics, LyricsList lyricsList) {
+        LyricsCache lyricsCache = songId != null ? OfflineLyrics.toCache(songId, artist, title, lyrics, lyricsList) : null;
+        if (lyricsCache == null) return false;
+
+        lyricsRepository.insert(lyricsCache);
+        return true;
+    }
+
+    /**
+     * Saves the lyrics on screen for offline use (the lyrics page's download button). False when
+     * there are none to save.
+     */
+    public boolean downloadCurrentLyrics() {
+        if (cachedLyrics != null && !serverLyricsShown) return true;
+
+        Child media = liveMedia.getValue();
+        boolean mediaIsCurrent = media != null && Objects.equals(media.getId(), lyricsSongId);
+        return saveLyrics(lyricsSongId,
+                mediaIsCurrent ? media.getArtist() : null,
+                mediaIsCurrent ? media.getTitle() : null,
+                lyricsLiveData.getValue(),
+                lyricsListLiveData.getValue());
+    }
+
+    /** Whether the current song's lyrics are saved for offline use. */
+    public LiveData<Boolean> getLyricsCachedState() {
+        return lyricsCachedLiveData;
     }
 
     public LiveData<Child> getLiveMedia() {
@@ -153,6 +251,13 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setLiveMedia(LifecycleOwner owner, String mediaType, String mediaId) {
+        if (!Objects.equals(mediaId, lyricsSongId)) {
+            startLyrics(owner, mediaId, Constants.MEDIA_TYPE_MUSIC.equals(mediaType));
+        } else if (cachedLyricsSource != null && !cachedLyricsSource.hasObservers() && owner != null) {
+            // Same song, new player view (e.g. after a rotation): keep following its saved copy
+            cachedLyricsSource.observe(owner, cachedLyricsObserver);
+        }
+
         if (mediaType != null) {
             switch (mediaType) {
                 case Constants.MEDIA_TYPE_MUSIC:

@@ -15,6 +15,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -132,6 +133,11 @@ public class PlayerLyricsFragment extends Fragment {
         bind.syncLyricsTapButton.setOnClickListener(view -> {
             playerBottomSheetViewModel.changeSyncLyricsState();
         });
+
+        bind.downloadLyricsButton.setOnClickListener(view -> {
+            boolean saved = playerBottomSheetViewModel.downloadCurrentLyrics();
+            Toast.makeText(requireContext(), saved ? R.string.player_lyrics_download_success : R.string.player_lyrics_download_failure, Toast.LENGTH_SHORT).show();
+        });
     }
 
     private void initializeBrowser() {
@@ -184,6 +190,14 @@ public class PlayerLyricsFragment extends Fragment {
             currentDescription = description;
             updatePanelContent();
         });
+
+        // B17: the download button shows a tick once this song's lyrics are saved
+        playerBottomSheetViewModel.getLyricsCachedState().observe(getViewLifecycleOwner(), cached -> {
+            if (bind == null) return;
+            boolean isCached = Boolean.TRUE.equals(cached);
+            bind.downloadLyricsButton.setIconResource(isCached ? R.drawable.ic_done : R.drawable.ic_download);
+            bind.downloadLyricsButton.setContentDescription(getString(isCached ? R.string.player_lyrics_downloaded_content_description : R.string.player_lyrics_download_content_description));
+        });
     }
 
     private void updatePanelContent() {
@@ -197,23 +211,27 @@ public class PlayerLyricsFragment extends Fragment {
             bind.emptyDescriptionImageView.setVisibility(View.GONE);
             bind.titleEmptyDescriptionLabel.setVisibility(View.GONE);
             bind.syncLyricsTapButton.setVisibility(View.GONE);
+            bind.downloadLyricsButton.setVisibility(View.VISIBLE);
         } else if (currentLyricsList != null && currentLyricsList.getStructuredLyrics() != null) {
             setSyncLirics(currentLyricsList);
             bind.nowPlayingSongLyricsTextView.setVisibility(View.VISIBLE);
             bind.emptyDescriptionImageView.setVisibility(View.GONE);
             bind.titleEmptyDescriptionLabel.setVisibility(View.GONE);
             bind.syncLyricsTapButton.setVisibility(View.VISIBLE);
+            bind.downloadLyricsButton.setVisibility(View.VISIBLE);
         } else if (currentDescription != null && !currentDescription.trim().equals("")) {
             bind.nowPlayingSongLyricsTextView.setText(MusicUtil.getReadableLyrics(currentDescription));
             bind.nowPlayingSongLyricsTextView.setVisibility(View.VISIBLE);
             bind.emptyDescriptionImageView.setVisibility(View.GONE);
             bind.titleEmptyDescriptionLabel.setVisibility(View.GONE);
             bind.syncLyricsTapButton.setVisibility(View.GONE);
+            bind.downloadLyricsButton.setVisibility(View.GONE);
         } else {
             bind.nowPlayingSongLyricsTextView.setVisibility(View.GONE);
             bind.emptyDescriptionImageView.setVisibility(View.VISIBLE);
             bind.titleEmptyDescriptionLabel.setVisibility(View.VISIBLE);
             bind.syncLyricsTapButton.setVisibility(View.GONE);
+            bind.downloadLyricsButton.setVisibility(View.GONE);
         }
     }
 
@@ -247,6 +265,9 @@ public class PlayerLyricsFragment extends Fragment {
                     return;
                 }
 
+                // The saved copy and then the server's answer can both arrive for one song: one
+                // ticking handler, not one per update
+                releaseHandler();
                 syncLyricsHandler = new Handler();
                 syncLyricsRunnable = () -> {
                     if (syncLyricsHandler != null) {
