@@ -520,4 +520,7 @@
     <string name="settings_ping_timeout_summary">Secondi di attesa della risposta del server al controllo della connessione (predefinito 2). L\'indirizzo pubblico ha il doppio del tempo, fino a 10 secondi.</string>
     <string name="settings_download_wifi_only_title">Scarica solo con Wi-Fi</string>
     <string name="settings_download_wifi_only_summary">I download si mettono in pausa con i dati mobili e riprendono automaticamente con il Wi-Fi.</string>
+    <string name="folder_play_collecting">Raccolta dei brani dalla cartella…</string>
+    <string name="folder_play_playing">Riproduzione di %d brani</string>
+    <string name="folder_play_no_songs">Nessun brano trovato nella cartella</string>
 </resources>

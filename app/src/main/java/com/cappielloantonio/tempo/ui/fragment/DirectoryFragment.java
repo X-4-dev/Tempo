@@ -8,6 +8,7 @@ import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -25,6 +26,7 @@ import com.cappielloantonio.tempo.databinding.FragmentDirectoryBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -197,5 +199,29 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
     @Override
     public void onMusicDirectoryClick(Bundle bundle) {
         Navigation.findNavController(requireView()).navigate(R.id.directoryFragment, bundle);
+    }
+
+    @Override
+    public void onMusicDirectoryPlay(Bundle bundle) {
+        playFolder(bundle.getString(Constants.MUSIC_DIRECTORY_ID));
+    }
+
+    // B12 (Tempus be33401b): the play button on a folder queues every song under it
+    private void playFolder(String directoryId) {
+        if (directoryId == null) return;
+
+        Toast.makeText(requireContext(), getString(R.string.folder_play_collecting), Toast.LENGTH_SHORT).show();
+        new DirectoryRepository().getFolderSongs(directoryId, songs -> {
+            if (!isAdded() || bind == null) return;
+
+            if (songs.isEmpty()) {
+                Toast.makeText(requireContext(), getString(R.string.folder_play_no_songs), Toast.LENGTH_SHORT).show();
+                return;
+            }
+
+            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+            activity.setBottomSheetInPeek(true);
+            Toast.makeText(requireContext(), getString(R.string.folder_play_playing, songs.size()), Toast.LENGTH_SHORT).show();
+        });
     }
 }

@@ -508,4 +508,7 @@
     <string name="settings_ping_timeout_summary">连接检查时等待服务器响应的秒数（默认 2）。公网地址等待两倍时间，最多 10 秒。</string>
     <string name="settings_download_wifi_only_title">仅通过 Wi-Fi 下载</string>
     <string name="settings_download_wifi_only_summary">使用移动数据时暂停下载，连接 Wi-Fi 后自动继续。</string>
+    <string name="folder_play_collecting">正在读取文件夹中的歌曲...</string>
+    <string name="folder_play_playing">正在播放 %d 首歌曲</string>
+    <string name="folder_play_no_songs">文件夹内未发现歌曲</string>
 </resources>

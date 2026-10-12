@@ -511,4 +511,7 @@
     <string name="settings_ping_timeout_summary">Sekunden, die auf die Antwort des Servers bei der Verbindungsprüfung gewartet wird (Vorgabe 2). Die öffentliche Adresse erhält doppelt so lange, höchstens 10 Sekunden.</string>
     <string name="settings_download_wifi_only_title">Nur über WLAN herunterladen</string>
     <string name="settings_download_wifi_only_summary">Downloads pausieren bei mobilen Daten und werden im WLAN automatisch fortgesetzt.</string>
+    <string name="folder_play_collecting">Sammle Titel aus Ordner…</string>
+    <string name="folder_play_playing">Spiele %d Titel</string>
+    <string name="folder_play_no_songs">Keine Titel in Ordner gefunden</string>
 </resources>

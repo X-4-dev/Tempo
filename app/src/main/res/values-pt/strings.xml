@@ -517,4 +517,7 @@
     <string name="settings_ping_timeout_summary">Segundos de espera pela resposta do servidor na verificação de conexão (padrão 2). O endereço público tem o dobro, até 10 segundos.</string>
     <string name="settings_download_wifi_only_title">Baixar somente no Wi-Fi</string>
     <string name="settings_download_wifi_only_summary">Os downloads pausam nos dados móveis e continuam automaticamente no Wi-Fi.</string>
+    <string name="folder_play_collecting">Reunindo as músicas da pasta…</string>
+    <string name="folder_play_playing">Tocando %d músicas</string>
+    <string name="folder_play_no_songs">Nenhuma música encontrada na pasta</string>
 </resources>

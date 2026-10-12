@@ -508,4 +508,7 @@
     <string name="settings_ping_timeout_summary">연결 확인 시 서버 응답을 기다리는 시간(초, 기본값 2). 공용 주소는 두 배(최대 10초)를 기다립니다.</string>
     <string name="settings_download_wifi_only_title">Wi-Fi에서만 다운로드</string>
     <string name="settings_download_wifi_only_summary">모바일 데이터에서는 다운로드가 일시 중지되고 Wi-Fi에서 자동으로 다시 시작됩니다.</string>
+    <string name="folder_play_collecting">폴더에서 곡을 모으는 중…</string>
+    <string name="folder_play_playing">%d곡 재생 중</string>
+    <string name="folder_play_no_songs">폴더에 곡이 없습니다</string>
 </resources>

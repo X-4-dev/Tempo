@@ -517,4 +517,7 @@
     <string name="settings_download_wifi_only_summary">Les téléchargements seront mis en pause sur données mobiles et reprendront automatiquement sur Wi-Fi.</string>
     <string name="settings_download_wifi_only_title">Télécharger seulement sur Wi-Fi</string>
     <string name="settings_ping_timeout_summary">Secondes d\'attente de la réponse du serveur lors de la vérification de connexion (2 par défaut). L\'adresse publique dispose du double, jusqu\'à 10 secondes.</string>
+    <string name="folder_play_collecting">Collecte des titres du répertoire…</string>
+    <string name="folder_play_playing">Lecture de %d titres</string>
+    <string name="folder_play_no_songs">Aucun titre trouvé dans le répertoire</string>
 </resources>

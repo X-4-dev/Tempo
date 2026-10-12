@@ -93,6 +93,9 @@
     <string name="filter_title_expanded">Filter Genres</string>
     <string name="generic_list_page_count" translatable="false">(%1$d)</string>
     <string name="generic_list_page_count_unknown" translatable="false">(+%1$d)</string>
+    <string name="folder_play_collecting">Collecting songs from folder…</string>
+    <string name="folder_play_playing">Playing %d songs</string>
+    <string name="folder_play_no_songs">No songs found in folder</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_catalogue_title_expanded">Browse Genres</string>
     <string name="github_update_dialog_negative_button">Remind me later</string>
