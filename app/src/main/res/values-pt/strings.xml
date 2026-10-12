@@ -425,4 +425,13 @@
     <string name="streaming_cache_storage_dialog_title">Selecione o armazenamento</string>
     <string name="streaming_cache_storage_external_dialog_positive_button">Externo</string>
     <string name="streaming_cache_storage_internal_dialog_negative_button">Interno</string>
+    <string name="playback_speed_dialog_title">Velocidade de reprodução</string>
+    <string name="playback_speed_decrease_button_content_description">Diminuir a velocidade de reprodução</string>
+    <string name="playback_speed_increase_button_content_description">Aumentar a velocidade de reprodução</string>
+    <string name="playback_speed_pitch_follows_switch_title">Alterar o tom com a velocidade</string>
+    <string name="playback_speed_manual_pitch_switch_title">Tom manual</string>
+    <string name="playback_speed_manual_pitch_decrease_button_content_description">Diminuir o tom</string>
+    <string name="playback_speed_manual_pitch_increase_button_content_description">Aumentar o tom</string>
+    <string name="playback_speed_dialog_reset_button">Redefinir</string>
+    <string name="playback_speed_dialog_negative_button">Cancelar</string>
 </resources>

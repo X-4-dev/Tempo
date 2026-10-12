@@ -24,6 +24,9 @@ object Preferences {
     private const val IN_USE_SERVER_ADDRESS = "in_use_server_address"
     private const val NEXT_SERVER_SWITCH = "next_server_switch"
     private const val PLAYBACK_SPEED = "playback_speed"
+    private const val PLAYBACK_SPEED_PITCH = "playback_speed_pitch"
+    private const val PLAYBACK_SPEED_MANUAL_PITCH = "playback_speed_manual_pitch"
+    private const val PLAYBACK_SPEED_MANUAL_PITCH_VALUE = "playback_speed_manual_pitch_value"
     private const val SKIP_SILENCE = "skip_silence"
     private const val SHUFFLE_MODE = "shuffle_mode"
     private const val REPEAT_MODE = "repeat_mode"
@@ -236,6 +239,37 @@ object Preferences {
     @JvmStatic
     fun setPlaybackSpeed(playbackSpeed: Float) {
         App.getInstance().preferences.edit().putFloat(PLAYBACK_SPEED, playbackSpeed).apply()
+    }
+
+    /** Pitch changes with the speed (or follows the manual pitch), instead of staying as recorded. */
+    @JvmStatic
+    fun isPlaybackSpeedPitchEnabled(): Boolean {
+        return App.getInstance().preferences.getBoolean(PLAYBACK_SPEED_PITCH, false)
+    }
+
+    @JvmStatic
+    fun setPlaybackSpeedPitchEnabled(isEnabled: Boolean) {
+        App.getInstance().preferences.edit().putBoolean(PLAYBACK_SPEED_PITCH, isEnabled).apply()
+    }
+
+    @JvmStatic
+    fun isPlaybackSpeedManualPitchEnabled(): Boolean {
+        return App.getInstance().preferences.getBoolean(PLAYBACK_SPEED_MANUAL_PITCH, false)
+    }
+
+    @JvmStatic
+    fun setPlaybackSpeedManualPitchEnabled(isEnabled: Boolean) {
+        App.getInstance().preferences.edit().putBoolean(PLAYBACK_SPEED_MANUAL_PITCH, isEnabled).apply()
+    }
+
+    @JvmStatic
+    fun getPlaybackSpeedManualPitch(): Float {
+        return App.getInstance().preferences.getFloat(PLAYBACK_SPEED_MANUAL_PITCH_VALUE, 1f)
+    }
+
+    @JvmStatic
+    fun setPlaybackSpeedManualPitch(pitch: Float) {
+        App.getInstance().preferences.edit().putFloat(PLAYBACK_SPEED_MANUAL_PITCH_VALUE, pitch).apply()
     }
 
     @JvmStatic

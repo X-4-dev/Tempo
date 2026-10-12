@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
+import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ReplayGainUtil
 import com.google.common.util.concurrent.Futures
@@ -169,6 +170,8 @@ abstract class BasePlaybackService : MediaLibraryService() {
         // from the notification or Android Auto survives a restart too
         player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
         player.repeatMode = Preferences.getRepeatMode()
+        // The saved speed and pitch, for playback started without the app's player screen (e.g. Android Auto)
+        player.playbackParameters = PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
     }
 
     private fun initializeMediaLibrarySession() {

@@ -428,4 +428,13 @@
     <string name="menu_sort_most_played">Più ascoltati</string>
     <string name="menu_sort_most_recently_starred">Aggiunti ai preferiti più di recente</string>
     <string name="menu_sort_least_recently_starred">Aggiunti ai preferiti meno di recente</string>
+    <string name="playback_speed_dialog_title">Velocità di riproduzione</string>
+    <string name="playback_speed_decrease_button_content_description">Riduci la velocità di riproduzione</string>
+    <string name="playback_speed_increase_button_content_description">Aumenta la velocità di riproduzione</string>
+    <string name="playback_speed_pitch_follows_switch_title">Cambia il tono con la velocità</string>
+    <string name="playback_speed_manual_pitch_switch_title">Tono manuale</string>
+    <string name="playback_speed_manual_pitch_decrease_button_content_description">Abbassa il tono</string>
+    <string name="playback_speed_manual_pitch_increase_button_content_description">Alza il tono</string>
+    <string name="playback_speed_dialog_reset_button">Ripristina</string>
+    <string name="playback_speed_dialog_negative_button">Annulla</string>
 </resources>

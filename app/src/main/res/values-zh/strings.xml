@@ -428,4 +428,13 @@
     <string name="streaming_cache_storage_dialog_sub_summary">重启应用以使更改生效。</string>
     <string name="streaming_cache_storage_dialog_summary">将缓存文件从一个存储位置更改到另一个存储位置，可能会删除另一个存储中先前缓存的文件。</string>
     <string name="streaming_cache_storage_dialog_title">选择存储位置</string>
+    <string name="playback_speed_dialog_title">播放速度</string>
+    <string name="playback_speed_decrease_button_content_description">降低播放速度</string>
+    <string name="playback_speed_increase_button_content_description">提高播放速度</string>
+    <string name="playback_speed_pitch_follows_switch_title">音调随速度变化</string>
+    <string name="playback_speed_manual_pitch_switch_title">手动音调</string>
+    <string name="playback_speed_manual_pitch_decrease_button_content_description">降低音调</string>
+    <string name="playback_speed_manual_pitch_increase_button_content_description">提高音调</string>
+    <string name="playback_speed_dialog_reset_button">重置</string>
+    <string name="playback_speed_dialog_negative_button">取消</string>
 </resources>
