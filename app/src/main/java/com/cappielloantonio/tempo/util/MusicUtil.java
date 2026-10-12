@@ -9,10 +9,12 @@ import android.os.SystemClock;
 import android.text.Html;
 import android.util.Log;
 
+import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
+import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
@@ -393,6 +395,7 @@ public class MusicUtil {
     }
 
     /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
+    @OptIn(markerClass = UnstableApi.class)
     public static boolean isCurrentTrackLocal(Player player) {
         if (player == null || player.getCurrentMediaItem() == null) return false;
         Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;
@@ -405,6 +408,7 @@ public class MusicUtil {
      * The audio format being decoded: the selected audio track's, or the first audio track's
      * before one is marked selected (on the first load). Null when there is no audio track yet.
      */
+    @OptIn(markerClass = UnstableApi.class)
     public static Format getCurrentAudioFormat(Player player) {
         if (player == null) return null;
         Format firstAudio = null;

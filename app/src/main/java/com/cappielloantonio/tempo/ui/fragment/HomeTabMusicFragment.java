@@ -782,6 +782,12 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         if (bind != null && homeViewModel.getHomeSectorList() != null) {
             bind.homeLinearLayoutContainer.removeAllViews();
 
+            // The starred-sync cards are not sectors but live in the same container: put them back
+            // on top (they show and hide themselves). They used to vanish once Home was rearranged.
+            bind.homeLinearLayoutContainer.addView(bind.homeSyncStarredTracks.getRoot());
+            bind.homeLinearLayoutContainer.addView(bind.homeSyncStarredAlbums.getRoot());
+            bind.homeLinearLayoutContainer.addView(bind.homeSyncStarredArtists.getRoot());
+
             for (HomeSector sector : homeViewModel.getHomeSectorList()) {
                 if (!sector.isVisible()) continue;
 
