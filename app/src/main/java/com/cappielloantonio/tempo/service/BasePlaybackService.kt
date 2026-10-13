@@ -4,6 +4,7 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
+import android.media.audiofx.AudioEffect
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
@@ -53,6 +54,15 @@ private const val TAG = "BasePlaybackService"
  */
 @UnstableApi
 abstract class BasePlaybackService : MediaLibraryService() {
+    companion object {
+        // The player's audio session as announced to equalizer apps; unset while there is none.
+        // Settings opens the equalizer on it, so changes apply to what is playing at once.
+        @JvmStatic
+        @Volatile
+        var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
+            private set
+    }
+
     protected lateinit var player: ExoPlayer
     protected lateinit var mediaLibrarySession: MediaLibrarySession
     private lateinit var playbackRecovery: PlaybackRecovery
@@ -165,6 +175,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
         SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
         onReleasePlayers()
+        closeAudioSession()
         player.release()
         mediaLibrarySession.release()
         clearListener()
@@ -188,6 +199,35 @@ abstract class BasePlaybackService : MediaLibraryService() {
         // The saved speed and pitch, for playback started without the app's player screen (e.g. Android
         // Auto); each item then gets them, or normal speed for radio, in onMediaItemTransition
         player.playbackParameters = PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
+
+        announceAudioSession(player.audioSessionId)
+    }
+
+    // Equalizer apps (Settings > Equalizer opens the system's) work on the audio sessions players
+    // announce, and apply what was set for this app to them (as Tempus's external equalizer does)
+    private fun announceAudioSession(sessionId: Int) {
+        if (sessionId == audioSessionId) return
+        closeAudioSession()
+        if (sessionId == C.AUDIO_SESSION_ID_UNSET) return
+
+        sendBroadcast(
+            Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION)
+                .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, sessionId)
+                .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+                .putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC)
+        )
+        audioSessionId = sessionId
+    }
+
+    private fun closeAudioSession() {
+        if (audioSessionId == C.AUDIO_SESSION_ID_UNSET) return
+
+        sendBroadcast(
+            Intent(AudioEffect.ACTION_CLOSE_AUDIO_EFFECT_CONTROL_SESSION)
+                .putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId)
+                .putExtra(AudioEffect.EXTRA_PACKAGE_NAME, packageName)
+        )
+        audioSessionId = C.AUDIO_SESSION_ID_UNSET
     }
 
     private fun initializeMediaLibrarySession() {
@@ -270,6 +310,10 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
                 MediaManager.continuousPlayIfQueueEnds(player)
+            }
+
+            override fun onAudioSessionIdChanged(audioSessionId: Int) {
+                announceAudioSession(audioSessionId)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {

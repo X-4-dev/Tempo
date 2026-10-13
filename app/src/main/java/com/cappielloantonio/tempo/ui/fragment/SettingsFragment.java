@@ -21,6 +21,7 @@ import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.Observer;
+import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.offline.DownloadService;
@@ -39,6 +40,7 @@ import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.service.BasePlaybackService;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
@@ -244,6 +246,13 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         if ((intent.resolveActivity(requireActivity().getPackageManager()) != null)) {
             equalizer.setOnPreferenceClickListener(preference -> {
+                // The player's session, so the equalizer changes what is playing straight away
+                int audioSessionId = BasePlaybackService.getAudioSessionId();
+                if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
+                    intent.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId);
+                }
+                intent.putExtra(AudioEffect.EXTRA_PACKAGE_NAME, requireContext().getPackageName());
+                intent.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC);
                 someActivityResultLauncher.launch(intent);
                 return true;
             });
