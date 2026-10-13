@@ -189,14 +189,25 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
-    fun songsByGenresAnswersAfterEachGenre() {
-        val songs = repository.getSongsByGenres(arrayListOf("Jazz", "Blues"))
+    fun songsByGenresAreEveryGenresSongsInTheChosenOrder() {
+        val songs = repository.getSongsByGenres(arrayListOf("Jazz", "Blues", "Funk"))
 
-        assertEquals(2, server.count("getSongsByGenre"))
-        server.calls("getSongsByGenre")[0].reply { it.songsByGenre = Songs().apply { this.songs = songs("a") } }
-        server.calls("getSongsByGenre")[1].reply { it.songsByGenre = Songs() }
+        val calls = server.calls("getSongsByGenre")
+        assertEquals(listOf("Jazz", "Blues", "Funk"), calls.map { it.arg<String>(0) })
+        calls[1].reply { it.songsByGenre = Songs().apply { this.songs = songs("b1", "both") } }
+        calls[2].fail()
+        assertFalse(songs.isInitialized)
+        calls[0].reply { it.songsByGenre = Songs().apply { this.songs = songs("j1", "both") } }
+
+        assertEquals(listOf("j1", "both", "b1"), ids(songs.value))
+    }
+
+    @Test
+    fun songsByNoGenresAnswerAtOnce() {
+        val songs = repository.getSongsByGenres(arrayListOf())
 
         assertEquals(emptyList<String>(), ids(songs.value))
+        assertEquals(0, server.count("getSongsByGenre"))
     }
 
     @Test

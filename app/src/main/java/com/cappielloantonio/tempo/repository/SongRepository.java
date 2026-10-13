@@ -257,30 +257,56 @@ public class SongRepository {
         return songsByGenre;
     }
 
+    /**
+     * The songs of every genre in {@code genresId}, genre by genre in that order, each song once
+     * (a song tagged with two of the genres is in both answers). Answers once every genre has, a
+     * failed one adding nothing. Each genre's answer used to replace the last one, so the list
+     * showed whichever genre happened to answer last.
+     */
     public MutableLiveData<List<Child>> getSongsByGenres(ArrayList<String> genresId) {
         MutableLiveData<List<Child>> songsByGenre = new MutableLiveData<>();
+        if (genresId.isEmpty()) {
+            songsByGenre.setValue(new ArrayList<>());
+            return songsByGenre;
+        }
 
-        for (String id : genresId)
+        List<List<Child>> songsPerGenre = new ArrayList<>(Collections.nCopies(genresId.size(), Collections.<Child>emptyList()));
+        int[] pending = {genresId.size()};
+
+        for (int i = 0; i < genresId.size(); i++) {
+            int slot = i;
             App.getSubsonicClientInstance(false)
                     .getAlbumSongListClient()
-                    .getSongsByGenre(id, 500, 0)
+                    .getSongsByGenre(genresId.get(i), 500, 0)
                     .enqueue(new Callback<ApiResponse>() {
                         @Override
                         public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            List<Child> songs = new ArrayList<>();
-
                             if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSongsByGenre() != null && response.body().getSubsonicResponse().getSongsByGenre().getSongs() != null) {
-                                songs.addAll(response.body().getSubsonicResponse().getSongsByGenre().getSongs());
+                                songsPerGenre.set(slot, response.body().getSubsonicResponse().getSongsByGenre().getSongs());
                             }
-
-                            songsByGenre.setValue(songs);
+                            onGenreDone();
                         }
 
                         @Override
                         public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                            onGenreDone();
+                        }
 
+                        // Answers come on the main thread, so the count needs no lock
+                        private void onGenreDone() {
+                            if (--pending[0] > 0) return;
+
+                            List<Child> songs = new ArrayList<>();
+                            Set<String> seen = new HashSet<>();
+                            for (List<Child> genre : songsPerGenre) {
+                                for (Child song : genre) {
+                                    if (seen.add(song.getId())) songs.add(song);
+                                }
+                            }
+                            songsByGenre.setValue(songs);
                         }
                     });
+        }
 
         return songsByGenre;
     }
