@@ -46,7 +46,22 @@ public class SongListPageViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
     }
 
+    /**
+     * A page (re)opening, its title and arguments set: the next {@link #getSongList()} fetches its
+     * songs afresh. This view model is shared by every song list page.
+     */
+    public void clearSongList() {
+        songList = null;
+    }
+
+    /**
+     * The page's songs, fetched once per page: every call used to start a new request, and the
+     * page reads the list twice (its buttons and its list), so each genre or decade page sent two
+     * 500-song random requests and Shuffle played a different sample from the one on screen.
+     */
     public LiveData<List<Child>> getSongList() {
+        if (songList != null) return songList;
+
         songList = new MutableLiveData<>(new ArrayList<>());
 
         switch (title) {
@@ -73,6 +88,8 @@ public class SongListPageViewModel extends AndroidViewModel {
     public void getSongsByPage(LifecycleOwner owner) {
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
+                if (songList == null) return;
+
                 int songCount = songList.getValue() != null ? songList.getValue().size() : 0;
 
                 if (songCount > 0 && songCount % maxNumberByGenre != 0) return;

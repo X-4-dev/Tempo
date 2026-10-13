@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -23,6 +24,7 @@ import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
+import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
@@ -71,22 +73,52 @@ class SongListPageViewModelTest {
 
         viewModel.artist = ArtistID3().apply { name = "Name" }
         viewModel.title = Constants.MEDIA_BY_ARTIST
+        viewModel.clearSongList()
         viewModel.songList
         verify(artists.constructed()[0]).getTopSongs("Name", 50)
 
         viewModel.filters = arrayListOf("Jazz", "Blues")
         viewModel.title = Constants.MEDIA_BY_GENRES
+        viewModel.clearSongList()
         viewModel.songList
         verify(songRepository()).getSongsByGenres(arrayListOf("Jazz", "Blues"))
 
         viewModel.year = 1990
         viewModel.title = Constants.MEDIA_BY_YEAR
+        viewModel.clearSongList()
         viewModel.songList
         verify(songRepository()).getRandomSample(500, 1990, 2000)
 
         viewModel.title = Constants.MEDIA_STARRED
+        viewModel.clearSongList()
         viewModel.songList
         verify(songRepository()).getStarredSongs(false, -1)
+    }
+
+    @Test
+    fun aPageReadingItsListTwiceSendsOneRequest() {
+        viewModel.year = 1990
+        viewModel.title = Constants.MEDIA_BY_YEAR
+        viewModel.clearSongList()
+
+        val first = viewModel.songList
+        val second = viewModel.songList
+
+        assertSame(first, second)
+        verify(songRepository(), times(1)).getRandomSample(500, 1990, 2000)
+    }
+
+    @Test
+    fun aPageOpeningAgainFetchesAfresh() {
+        viewModel.genre = Genre().apply { genre = "Jazz" }
+        viewModel.title = Constants.MEDIA_BY_GENRE
+        viewModel.clearSongList()
+        viewModel.songList
+
+        viewModel.clearSongList()
+        viewModel.songList
+
+        verify(songRepository(), times(2)).getRandomSampleWithGenre(500, 0, 3000, "Jazz")
     }
 
     @Test

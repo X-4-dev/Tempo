@@ -75,6 +75,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         }
 
         init(args);
+        songListPageViewModel.clearSongList();
         initAppBar();
         initButtons();
         initSongListView();
