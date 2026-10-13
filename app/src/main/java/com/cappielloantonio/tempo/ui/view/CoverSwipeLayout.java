@@ -108,41 +108,30 @@ public class CoverSwipeLayout extends FrameLayout {
                 velocityTracker.addMovement(event);
                 return true;
 
-            case MotionEvent.ACTION_MOVE: {
-                if (velocityTracker != null) velocityTracker.addMovement(event);
-                float dx = event.getX() - downX;
-                float dy = event.getY() - downY;
-
-                if (!dragging && !leftToSheet) {
-                    if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
-                        dragging = true;
-                        // Measured from where the drag began, so the cover doesn't jump by the slop
-                        downX += Math.signum(dx) * touchSlop;
-                        if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-                    } else if (Math.abs(dy) > touchSlop) {
-                        leftToSheet = true;
-                    }
-                }
-
-                if (dragging) applyOffset(dragOffset(event.getX() - downX));
+            case MotionEvent.ACTION_MOVE:
+                follow(event);
                 return true;
-            }
 
-            case MotionEvent.ACTION_UP:
+            case MotionEvent.ACTION_UP: {
+                // The lift counts as the last move: a quick flick can arrive with no move in
+                // between (a busy phone), and it is still a swipe, not a tap
+                follow(event);
                 if (dragging) {
                     float velocityX = 0;
                     if (velocityTracker != null) {
-                        velocityTracker.addMovement(event);
                         velocityTracker.computeCurrentVelocity(1000);
                         velocityX = velocityTracker.getXVelocity();
                     }
                     settle(CoverSwipe.settle(offset, velocityX, getWidth(), flingVelocity,
                             callback.hasTrack(CoverSwipe.NEXT), callback.hasTrack(CoverSwipe.PREVIOUS)));
-                } else if (!leftToSheet) {
+                } else if (!leftToSheet
+                        && Math.abs(event.getX() - downX) <= touchSlop
+                        && Math.abs(event.getY() - downY) <= touchSlop) {
                     performClick();
                 }
                 endGesture();
                 return true;
+            }
 
             case MotionEvent.ACTION_CANCEL:
                 if (dragging) settle(CoverSwipe.NONE);
@@ -164,6 +153,27 @@ public class CoverSwipeLayout extends FrameLayout {
         cancelSettle();
         endGesture();
         super.onDetachedFromWindow();
+    }
+
+    // A sideways move past the slop makes the gesture a drag, which the cover then follows; an
+    // upright one first leaves it to the player sheet
+    private void follow(MotionEvent event) {
+        if (velocityTracker != null) velocityTracker.addMovement(event);
+        float dx = event.getX() - downX;
+        float dy = event.getY() - downY;
+
+        if (!dragging && !leftToSheet) {
+            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
+                dragging = true;
+                // Measured from where the drag began, so the cover doesn't jump by the slop
+                downX += Math.signum(dx) * touchSlop;
+                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
+            } else if (Math.abs(dy) > touchSlop) {
+                leftToSheet = true;
+            }
+        }
+
+        if (dragging) applyOffset(dragOffset(event.getX() - downX));
     }
 
     // Towards a track that isn't there the cover only gives a little, to show it can't go
