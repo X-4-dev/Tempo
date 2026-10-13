@@ -312,7 +312,10 @@ abstract class BasePlaybackService : MediaLibraryService() {
             override fun onTracksChanged(tracks: Tracks) {
                 // Not while the sleep timer fades: it would jump back up; the fade re-applies it at the end
                 if (!SleepTimerManager.getInstance().isFading) ReplayGainUtil.setReplayGain(player, tracks)
-                MediaManager.scrobble(player.currentMediaItem, false)
+                // Not for a paused player: restoring the queue at start-up, or after the service was
+                // stopped, told the server a song was playing that wasn't. onIsPlayingChanged reports
+                // it when it starts.
+                if (player.playWhenReady) MediaManager.scrobble(player.currentMediaItem, false)
 
                 MediaManager.continuousPlayIfQueueEnds(player)
             }
