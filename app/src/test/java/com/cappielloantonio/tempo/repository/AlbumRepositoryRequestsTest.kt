@@ -252,12 +252,38 @@ class AlbumRepositoryRequestsTest {
         assertEquals(emptyList<Any>(), answer)
     }
 
+    // getDecades' two requests: the oldest album (from 1900) and the newest (down to 1900)
+    private fun firstAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(3) == 1900 }
+    private fun lastAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(4) == 1900 }
+
+    @Test
+    fun decadesAskForBothYearsAtOnce() {
+        repository.getDecades()
+
+        // Both sent before either answers, not one after the other
+        assertEquals(2, server.count("getAlbumList2"))
+        assertTrue(firstAlbumCall().isSent)
+        assertTrue(lastAlbumCall().isSent)
+    }
+
     @Test
     fun decadesSpanTheFirstAndLastAlbumYears() {
         val decades = repository.getDecades()
 
-        server.only("getAlbumList2").reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("first", 1974)) } }
-        server.last("getAlbumList2").reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
+        firstAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("first", 1974)) } }
+        assertFalse(decades.isInitialized)
+        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
+
+        assertEquals(listOf(1970, 1980, 1990, 2000), decades.value)
+    }
+
+    @Test
+    fun decadesWaitForBothYearsWhicheverAnswersFirst() {
+        val decades = repository.getDecades()
+
+        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
+        assertFalse(decades.isInitialized)
+        firstAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("first", 1974)) } }
 
         assertEquals(listOf(1970, 1980, 1990, 2000), decades.value)
     }
@@ -266,8 +292,8 @@ class AlbumRepositoryRequestsTest {
     fun decadesAreNotAnsweredWithoutAlbums() {
         val decades = repository.getDecades()
 
-        server.only("getAlbumList2").fail()
-        server.last("getAlbumList2").reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
+        firstAlbumCall().fail()
+        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
 
         assertFalse(decades.isInitialized)
     }

@@ -210,7 +210,15 @@ public class AlbumRepository {
     public MutableLiveData<List<Integer>> getDecades() {
         MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
 
-        getFirstAlbum(first -> getLastAlbum(last -> {
+        // Both years asked for at once: one after the other, the decades waited for two of the
+        // server's slowest answers in a row (over a second each on a large library). Answers come on
+        // the main thread, so the years need no lock.
+        int[] years = {0, 0};
+        boolean[] answered = {false, false};
+        Runnable onBoth = () -> {
+            if (!answered[0] || !answered[1]) return;
+            int first = years[0];
+            int last = years[1];
             if (first != -1 && last != -1) {
                 List<Integer> decadeList = new ArrayList<>();
 
@@ -224,7 +232,18 @@ public class AlbumRepository {
 
                 decades.setValue(decadeList);
             }
-        }));
+        };
+
+        getFirstAlbum(first -> {
+            years[0] = first;
+            answered[0] = true;
+            onBoth.run();
+        });
+        getLastAlbum(last -> {
+            years[1] = last;
+            answered[1] = true;
+            onBoth.run();
+        });
 
         return decades;
     }
