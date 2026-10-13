@@ -278,7 +278,9 @@ public class AlbumRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         List<Child> songs = new ArrayList<>();
 
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null) {
+                        // Servers leave "song" out when nothing is similar; addAll(null) threw on the main thread
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null
+                                && response.body().getSubsonicResponse().getSimilarSongs2().getSongs() != null) {
                             songs.addAll(response.body().getSubsonicResponse().getSimilarSongs2().getSongs());
                         }
 

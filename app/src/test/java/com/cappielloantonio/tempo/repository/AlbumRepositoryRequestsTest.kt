@@ -214,6 +214,21 @@ class AlbumRepositoryRequestsTest {
     }
 
     @Test
+    fun instantMixWithNothingSimilarCallsBackEmpty() {
+        var answer: List<*>? = null
+        repository.getInstantMix(album("a"), 10, object : MediaCallback {
+            override fun onLoadMedia(media: List<*>) {
+                answer = media
+            }
+        })
+
+        // {"similarSongs2": {}}: the server found nothing similar
+        server.only("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2() }
+
+        assertEquals(emptyList<Any>(), answer)
+    }
+
+    @Test
     fun instantMixCallsBackEmptyWhenTheRequestFails() {
         var answer: List<*>? = null
         repository.getInstantMix(album("a"), 10, object : MediaCallback {
