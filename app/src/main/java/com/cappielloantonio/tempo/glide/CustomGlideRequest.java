@@ -5,8 +5,8 @@ import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.util.Log;
 
+import androidx.annotation.DrawableRes;
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
 
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
@@ -44,38 +44,68 @@ public class CustomGlideRequest {
         Song,
     }
 
+    /**
+     * Glide tells whether loading a cover into a view that already shows it, or is loading it, is the
+     * same request by comparing the options, placeholders included, with equals(). A new Drawable
+     * never equals the last one, so every redraw (the album page draws its album from the list, then
+     * again from getAlbum) cancelled the load under way and started it again: the cover was fetched
+     * twice. The placeholders here compare equal when they draw the same thing.
+     */
     public static RequestOptions createRequestOptions(Context context, String item, ResourceType type) {
-        return new RequestOptions()
-                .placeholder(new ColorDrawable(SurfaceColors.SURFACE_5.getColor(context)))
-                .fallback(getPlaceholder(context, type))
-                .error(getPlaceholder(context, type))
+        RequestOptions options = new RequestOptions()
+                .placeholder(new SurfaceColorDrawable(SurfaceColors.SURFACE_5.getColor(context)))
                 .diskCacheStrategy(DEFAULT_DISK_CACHE_STRATEGY)
                 .signature(new ObjectKey(item != null ? item : 0))
                 .transform(new CenterCrop(), new RoundedCorners(CustomGlideRequest.CORNER_RADIUS));
+
+        int placeholder = getPlaceholder(type);
+        if (placeholder == 0) {
+            Drawable surface = new SurfaceColorDrawable(SurfaceColors.SURFACE_5.getColor(context));
+            return options.fallback(surface).error(surface);
+        }
+        // Resource ids, which Glide resolves as AppCompatResources.getDrawable did
+        return options.fallback(placeholder).error(placeholder);
     }
 
-    @Nullable
-    private static Drawable getPlaceholder(Context context, ResourceType type) {
+    @DrawableRes
+    private static int getPlaceholder(ResourceType type) {
         switch (type) {
             case Album:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_album);
+                return R.drawable.ic_placeholder_album;
             case Artist:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_artist);
+                return R.drawable.ic_placeholder_artist;
             case Folder:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_folder);
+                return R.drawable.ic_placeholder_folder;
             case Directory:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_directory);
+                return R.drawable.ic_placeholder_directory;
             case Playlist:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_playlist);
+                return R.drawable.ic_placeholder_playlist;
             case Podcast:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_podcast);
+                return R.drawable.ic_placeholder_podcast;
             case Radio:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_radio);
+                return R.drawable.ic_placeholder_radio;
             case Song:
-                return AppCompatResources.getDrawable(context, R.drawable.ic_placeholder_song);
+                return R.drawable.ic_placeholder_song;
             default:
             case Unknown:
-                return new ColorDrawable(SurfaceColors.SURFACE_5.getColor(context));
+                return 0;
+        }
+    }
+
+    /** A ColorDrawable equal to another of the same colour; see {@link #createRequestOptions}. */
+    static final class SurfaceColorDrawable extends ColorDrawable {
+        SurfaceColorDrawable(int color) {
+            super(color);
+        }
+
+        @Override
+        public boolean equals(@Nullable Object other) {
+            return other instanceof SurfaceColorDrawable && ((SurfaceColorDrawable) other).getColor() == getColor();
+        }
+
+        @Override
+        public int hashCode() {
+            return getColor();
         }
     }
 
