@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
@@ -45,6 +46,7 @@ import java.util.Set;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 public class MediaManager {
     private static final String TAG = "MediaManager";
@@ -54,77 +56,57 @@ public class MediaManager {
     private static final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
-    public static void reset(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        if (mediaBrowserListenableFuture.get().isPlaying()) {
-                            mediaBrowserListenableFuture.get().pause();
-                        }
+    // Runs the action with the browser once its connection completes, at once if it already has.
+    // A failed connection is logged, as it always was, and the action skipped.
+    private static void withBrowser(@Nullable ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Consumer<MediaBrowser> action) {
+        if (mediaBrowserListenableFuture == null) return;
 
-                        mediaBrowserListenableFuture.get().stop();
-                        mediaBrowserListenableFuture.get().clearMediaItems();
-                        clearDatabase();
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        mediaBrowserListenableFuture.addListener(() -> {
+            try {
+                if (mediaBrowserListenableFuture.isDone()) action.accept(mediaBrowserListenableFuture.get());
+            } catch (ExecutionException | InterruptedException e) {
+                e.printStackTrace();
+            }
+        }, MoreExecutors.directExecutor());
+    }
+
+    public static void reset(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (browser.isPlaying()) {
+                browser.pause();
+            }
+
+            browser.stop();
+            browser.clearMediaItems();
+            clearDatabase();
+        });
     }
 
     public static void hide(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        if (mediaBrowserListenableFuture.get().isPlaying()) {
-                            mediaBrowserListenableFuture.get().pause();
-                        }
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (browser.isPlaying()) {
+                browser.pause();
+            }
+        });
     }
 
     public static void check(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-                        if (browser.getMediaItemCount() < 1) {
-                            backgroundExecutor.execute(() -> {
-                                List<Child> media = getQueueRepository().getMedia();
-                                if (media != null && !media.isEmpty()) {
-                                    restoreQueue(browser, media);
-                                }
-                            });
-                        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (browser.getMediaItemCount() < 1) {
+                backgroundExecutor.execute(() -> {
+                    List<Child> media = getQueueRepository().getMedia();
+                    if (media != null && !media.isEmpty()) {
+                        restoreQueue(browser, media);
                     }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+                });
+            }
+        });
     }
 
     public static void init(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-                        backgroundExecutor.execute(() -> restoreQueue(browser, media));
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            backgroundExecutor.execute(() -> restoreQueue(browser, media));
+        });
     }
 
     // Runs on backgroundExecutor: mapping a large saved queue looks up every song and blocked
@@ -150,75 +132,56 @@ public class MediaManager {
     }
 
     public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-                        List<Child> snapshot = new ArrayList<>(media);
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            List<Child> snapshot = new ArrayList<>(media);
 
-                        // Mapping looks up every song, which froze the UI on large playlists.
-                        // Map in the background; only the player calls go back to main.
-                        backgroundExecutor.execute(() -> {
-                            List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+            // Mapping looks up every song, which froze the UI on large playlists.
+            // Map in the background; only the player calls go back to main.
+            backgroundExecutor.execute(() -> {
+                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
-                            // mapMediaItems drops songs it cannot map, which shifts the positions
-                            // after them; then find the chosen song by id (only then: a playlist
-                            // can hold the same song twice)
-                            int index = startIndex;
-                            if (items.size() != snapshot.size() && startIndex >= 0 && startIndex < snapshot.size()) {
-                                int found = MappingUtil.indexOfMediaId(items, snapshot.get(startIndex).getId());
-                                index = found >= 0 ? found : 0;
-                            }
-                            int seekIndex = index;
-
-                            mainHandler.post(() -> {
-                                if (!browser.isConnected()) return;
-                                browser.clearMediaItems();
-                                browser.setMediaItems(items);
-                                browser.prepare();
-                                browser.seekTo(seekIndex, 0);
-                                browser.play();
-                            });
-
-                            enqueueDatabase(snapshot, true, 0);
-                        });
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
+                // mapMediaItems drops songs it cannot map, which shifts the positions
+                // after them; then find the chosen song by id (only then: a playlist
+                // can hold the same song twice)
+                int index = startIndex;
+                if (items.size() != snapshot.size() && startIndex >= 0 && startIndex < snapshot.size()) {
+                    int found = MappingUtil.indexOfMediaId(items, snapshot.get(startIndex).getId());
+                    index = found >= 0 ? found : 0;
                 }
-            }, MoreExecutors.directExecutor());
-        }
+                int seekIndex = index;
+
+                mainHandler.post(() -> {
+                    if (!browser.isConnected()) return;
+                    browser.clearMediaItems();
+                    browser.setMediaItems(items);
+                    browser.prepare();
+                    browser.seekTo(seekIndex, 0);
+                    browser.play();
+                });
+
+                enqueueDatabase(snapshot, true, 0);
+            });
+        });
     }
 
     public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            // Through backgroundExecutor like the list version, so it stays in
+            // order with queue changes asked for before or after it.
+            backgroundExecutor.execute(() -> {
+                MediaItem item = MappingUtil.mapMediaItem(media);
 
-                        // Through backgroundExecutor like the list version, so it stays in
-                        // order with queue changes asked for before or after it.
-                        backgroundExecutor.execute(() -> {
-                            MediaItem item = MappingUtil.mapMediaItem(media);
+                mainHandler.post(() -> {
+                    if (!browser.isConnected()) return;
+                    browser.clearMediaItems();
+                    browser.setMediaItem(item);
+                    browser.prepare();
+                    browser.play();
+                });
 
-                            mainHandler.post(() -> {
-                                if (!browser.isConnected()) return;
-                                browser.clearMediaItems();
-                                browser.setMediaItem(item);
-                                browser.prepare();
-                                browser.play();
-                            });
-
-                            enqueueDatabase(media, true, 0);
-                        });
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+                enqueueDatabase(media, true, 0);
+            });
+        });
     }
 
     /**
@@ -248,153 +211,108 @@ public class MediaManager {
     // also sets off Continuous Play, which may already have queued artist-similar songs; the
     // mix goes in ahead of them, without repeating any.
     private static void addMixIfQueueStartsWith(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String seedId, List<Child> media) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-
-                        // Mapping looks up every downloaded song in the database, so do it
-                        // before touching the queue and off the main thread, where this lands.
-                        backgroundExecutor.execute(() -> {
-                            Map<String, MediaItem> mapped = new HashMap<>();
-                            for (MediaItem item : MappingUtil.mapMediaItems(media)) {
-                                mapped.put(item.mediaId, item);
-                            }
-
-                            mainHandler.post(() -> {
-                                // The browser is released if its screen went away meanwhile
-                                if (!browser.isConnected() || browser.getMediaItemCount() == 0 || !seedId.equals(browser.getMediaItemAt(0).mediaId)) {
-                                    Log.d(TAG, "addMixIfQueueStartsWith: queue changed, dropping " + media.size() + " items");
-                                    return;
-                                }
-
-                                Set<String> queued = new HashSet<>();
-                                for (int i = 0; i < browser.getMediaItemCount(); i++) {
-                                    queued.add(browser.getMediaItemAt(i).mediaId);
-                                }
-
-                                List<Child> fresh = new ArrayList<>();
-                                List<MediaItem> items = new ArrayList<>();
-                                for (Child song : media) {
-                                    MediaItem item = mapped.get(song.getId());
-                                    if (item != null && queued.add(song.getId())) {
-                                        fresh.add(song);
-                                        items.add(item);
-                                    }
-                                }
-
-                                Log.d(TAG, "addMixIfQueueStartsWith: adding " + fresh.size() + " of " + media.size() + " items");
-                                if (!fresh.isEmpty()) {
-                                    int index = browser.getCurrentMediaItemIndex() + 1;
-                                    enqueueDatabase(fresh, false, index);
-                                    browser.addMediaItems(index, items);
-                                }
-                            });
-                        });
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            // Mapping looks up every downloaded song in the database, so do it
+            // before touching the queue and off the main thread, where this lands.
+            backgroundExecutor.execute(() -> {
+                Map<String, MediaItem> mapped = new HashMap<>();
+                for (MediaItem item : MappingUtil.mapMediaItems(media)) {
+                    mapped.put(item.mediaId, item);
                 }
-            }, MoreExecutors.directExecutor());
-        }
+
+                mainHandler.post(() -> {
+                    // The browser is released if its screen went away meanwhile
+                    if (!browser.isConnected() || browser.getMediaItemCount() == 0 || !seedId.equals(browser.getMediaItemAt(0).mediaId)) {
+                        Log.d(TAG, "addMixIfQueueStartsWith: queue changed, dropping " + media.size() + " items");
+                        return;
+                    }
+
+                    Set<String> queued = new HashSet<>();
+                    for (int i = 0; i < browser.getMediaItemCount(); i++) {
+                        queued.add(browser.getMediaItemAt(i).mediaId);
+                    }
+
+                    List<Child> fresh = new ArrayList<>();
+                    List<MediaItem> items = new ArrayList<>();
+                    for (Child song : media) {
+                        MediaItem item = mapped.get(song.getId());
+                        if (item != null && queued.add(song.getId())) {
+                            fresh.add(song);
+                            items.add(item);
+                        }
+                    }
+
+                    Log.d(TAG, "addMixIfQueueStartsWith: adding " + fresh.size() + " of " + media.size() + " items");
+                    if (!fresh.isEmpty()) {
+                        int index = browser.getCurrentMediaItemIndex() + 1;
+                        enqueueDatabase(fresh, false, index);
+                        browser.addMediaItems(index, items);
+                    }
+                });
+            });
+        });
     }
 
     public static void startRadio(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, InternetRadioStation internetRadioStation) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        mediaBrowserListenableFuture.get().clearMediaItems();
-                        mediaBrowserListenableFuture.get().setMediaItem(MappingUtil.mapInternetRadioStation(internetRadioStation));
-                        mediaBrowserListenableFuture.get().prepare();
-                        mediaBrowserListenableFuture.get().play();
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            browser.clearMediaItems();
+            browser.setMediaItem(MappingUtil.mapInternetRadioStation(internetRadioStation));
+            browser.prepare();
+            browser.play();
+        });
     }
 
     public static void startPodcast(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, PodcastEpisode podcastEpisode) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        mediaBrowserListenableFuture.get().clearMediaItems();
-                        mediaBrowserListenableFuture.get().setMediaItem(MappingUtil.mapMediaItem(podcastEpisode));
-                        mediaBrowserListenableFuture.get().prepare();
-                        mediaBrowserListenableFuture.get().play();
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            browser.clearMediaItems();
+            browser.setMediaItem(MappingUtil.mapMediaItem(podcastEpisode));
+            browser.prepare();
+            browser.play();
+        });
     }
 
     public static void enqueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, boolean playImmediatelyAfter) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-                        List<Child> snapshot = new ArrayList<>(media);
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            List<Child> snapshot = new ArrayList<>(media);
 
-                        backgroundExecutor.execute(() -> {
-                            List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+            backgroundExecutor.execute(() -> {
+                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
-                            mainHandler.post(() -> {
-                                if (!browser.isConnected()) return;
-                                // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
-                                int current = browser.getCurrentMediaItemIndex();
-                                if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
-                                    enqueueDatabase(snapshot, false, current + 1);
-                                    insertPlayNext(browser, items);
-                                } else {
-                                    enqueueDatabase(snapshot, false, browser.getMediaItemCount());
-                                    browser.addMediaItems(items);
-                                }
-                            });
-                        });
+                mainHandler.post(() -> {
+                    if (!browser.isConnected()) return;
+                    // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
+                    int current = browser.getCurrentMediaItemIndex();
+                    if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
+                        enqueueDatabase(snapshot, false, current + 1);
+                        insertPlayNext(browser, items);
+                    } else {
+                        enqueueDatabase(snapshot, false, browser.getMediaItemCount());
+                        browser.addMediaItems(items);
                     }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+                });
+            });
+        });
     }
 
     public static void enqueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media, boolean playImmediatelyAfter) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            backgroundExecutor.execute(() -> {
+                MediaItem item = MappingUtil.mapMediaItem(media);
 
-                        backgroundExecutor.execute(() -> {
-                            MediaItem item = MappingUtil.mapMediaItem(media);
-
-                            mainHandler.post(() -> {
-                                if (!browser.isConnected()) return;
-                                // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
-                                int current = browser.getCurrentMediaItemIndex();
-                                if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
-                                    enqueueDatabase(media, false, current + 1);
-                                    insertPlayNext(browser, Collections.singletonList(item));
-                                } else {
-                                    enqueueDatabase(media, false, browser.getMediaItemCount());
-                                    browser.addMediaItem(item);
-                                }
-                            });
-                        });
+                mainHandler.post(() -> {
+                    if (!browser.isConnected()) return;
+                    // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
+                    int current = browser.getCurrentMediaItemIndex();
+                    if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
+                        enqueueDatabase(media, false, current + 1);
+                        insertPlayNext(browser, Collections.singletonList(item));
+                    } else {
+                        enqueueDatabase(media, false, browser.getMediaItemCount());
+                        browser.addMediaItem(item);
                     }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+                });
+            });
+        });
     }
 
     /**
@@ -431,93 +349,52 @@ public class MediaManager {
     }
 
     public static void shuffle(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, int endIndex) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        MediaBrowser browser = mediaBrowserListenableFuture.get();
-                        List<Child> shuffled = new ArrayList<>(media.subList(startIndex, endIndex + 1));
-                        swapDatabase(media);
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            List<Child> shuffled = new ArrayList<>(media.subList(startIndex, endIndex + 1));
+            swapDatabase(media);
 
-                        // Only the shuffled range is replaced, so only it needs mapping.
-                        backgroundExecutor.execute(() -> {
-                            List<MediaItem> items = MappingUtil.mapMediaItems(shuffled);
+            // Only the shuffled range is replaced, so only it needs mapping.
+            backgroundExecutor.execute(() -> {
+                List<MediaItem> items = MappingUtil.mapMediaItems(shuffled);
 
-                            mainHandler.post(() -> {
-                                if (!browser.isConnected()) return;
-                                browser.removeMediaItems(startIndex, endIndex + 1);
-                                browser.addMediaItems(items);
-                            });
-                        });
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+                mainHandler.post(() -> {
+                    if (!browser.isConnected()) return;
+                    browser.removeMediaItems(startIndex, endIndex + 1);
+                    browser.addMediaItems(items);
+                });
+            });
+        });
     }
 
     public static void swap(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int from, int to) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        mediaBrowserListenableFuture.get().moveMediaItem(from, to);
-                        swapDatabase(media);
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            browser.moveMediaItem(from, to);
+            swapDatabase(media);
+        });
     }
 
     public static void remove(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int toRemove) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        if (mediaBrowserListenableFuture.get().getMediaItemCount() > 1 && mediaBrowserListenableFuture.get().getCurrentMediaItemIndex() != toRemove) {
-                            mediaBrowserListenableFuture.get().removeMediaItem(toRemove);
-                            removeDatabase(media, toRemove);
-                        } else {
-                            removeDatabase(media, -1);
-                        }
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (browser.getMediaItemCount() > 1 && browser.getCurrentMediaItemIndex() != toRemove) {
+                browser.removeMediaItem(toRemove);
+                removeDatabase(media, toRemove);
+            } else {
+                removeDatabase(media, -1);
+            }
+        });
     }
 
     public static void removeRange(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int fromItem, int toItem) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        mediaBrowserListenableFuture.get().removeMediaItems(fromItem, toItem);
-                        removeRangeDatabase(media, fromItem, toItem);
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            browser.removeMediaItems(fromItem, toItem);
+            removeRangeDatabase(media, fromItem, toItem);
+        });
     }
 
     public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaIndexCallback callback) {
-        if (mediaBrowserListenableFuture != null) {
-            mediaBrowserListenableFuture.addListener(() -> {
-                try {
-                    if (mediaBrowserListenableFuture.isDone()) {
-                        callback.onRecovery(mediaBrowserListenableFuture.get().getCurrentMediaItemIndex());
-                    }
-                } catch (ExecutionException | InterruptedException e) {
-                    e.printStackTrace();
-                }
-            }, MoreExecutors.directExecutor());
-        }
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            callback.onRecovery(browser.getCurrentMediaItemIndex());
+        });
     }
 
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
