@@ -73,7 +73,7 @@ class LibraryRepositoriesRequestsTest {
         val call = server.only("getPodcasts")
         assertEquals(true, call.arg<Boolean>(0))
         assertEquals("c", call.arg<String>(1))
-        call.reply { it.podcasts = Podcasts().apply { channels = listOf(channel("c")) } }
+        call.reply { it.podcasts = Podcasts().apply { this.channels = listOf(channel("c")) } }
 
         assertEquals(listOf("c"), channels.value?.map { it.id })
     }
@@ -155,7 +155,7 @@ class LibraryRepositoriesRequestsTest {
     fun sharesAnswerTheShares() {
         val shares = SharingRepository().getShares()
 
-        server.only("getShares").reply { it.shares = Shares().apply { shares = listOf(Share().apply { id = "s" }) } }
+        server.only("getShares").reply { it.shares = Shares().apply { this.shares = listOf(Share().apply { id = "s" }) } }
 
         assertEquals(listOf("s"), shares.value?.map { it.id })
     }
@@ -272,7 +272,7 @@ class LibraryRepositoriesRequestsTest {
     fun allGenresAreSortedByName() {
         val genres = GenreRepository().getGenres(false, -1)
 
-        server.only("getGenres").reply { it.genres = Genres().apply { genres = listOf(genre("Rock"), genre("Ambient"), genre("Jazz")) } }
+        server.only("getGenres").reply { it.genres = Genres().apply { this.genres = listOf(genre("Rock"), genre("Ambient"), genre("Jazz")) } }
 
         assertEquals(listOf("Ambient", "Jazz", "Rock"), genres.value?.map { it.genre })
     }
@@ -281,7 +281,7 @@ class LibraryRepositoriesRequestsTest {
     fun aGenreWithoutANameIsSortedLast() {
         val genres = GenreRepository().getGenres(false, -1)
 
-        server.only("getGenres").reply { it.genres = Genres().apply { genres = listOf(genre("Rock"), genre(null), genre("Ambient")) } }
+        server.only("getGenres").reply { it.genres = Genres().apply { this.genres = listOf(genre("Rock"), genre(null), genre("Ambient")) } }
 
         assertEquals(listOf("Ambient", "Rock", null), genres.value?.map { it.genre })
     }
@@ -290,7 +290,7 @@ class LibraryRepositoriesRequestsTest {
     fun aGenreSampleIsCappedAtTheSize() {
         val genres = GenreRepository().getGenres(true, 2)
 
-        server.only("getGenres").reply { it.genres = Genres().apply { genres = mutableListOf(genre("Rock"), genre("Ambient"), genre("Jazz")) } }
+        server.only("getGenres").reply { it.genres = Genres().apply { this.genres = mutableListOf(genre("Rock"), genre("Ambient"), genre("Jazz")) } }
 
         assertEquals(2, genres.value?.size)
     }

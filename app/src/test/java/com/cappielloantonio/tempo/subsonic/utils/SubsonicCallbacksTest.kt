@@ -3,8 +3,8 @@ package com.cappielloantonio.tempo.subsonic.utils
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
-import okhttp3.MediaType
-import okhttp3.ResponseBody
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
@@ -26,7 +26,7 @@ class SubsonicCallbacksTest {
     }
 
     private fun httpError(): Response<ApiResponse> =
-        Response.error(500, ResponseBody.create("down", MediaType.get("text/plain")))
+        Response.error(500, "down".toResponseBody("text/plain".toMediaType()))
 
     @Test
     fun theResponseOfASuccessfulReply() {
