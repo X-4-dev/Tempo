@@ -101,6 +101,8 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer:1.5.1'
     implementation 'androidx.media3:media3-ui:1.5.1'
     implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
+    // Streams on the API's OkHttp connection pool (SubsonicHttpClient.mediaClient)
+    implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
     tempoImplementation 'androidx.media3:media3-cast:1.5.1'
 
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
@@ -109,10 +111,12 @@ dependencies {
     // Retrofit
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
     implementation 'com.squareup.okhttp3:logging-interceptor:5.0.0-alpha.14'
+    implementation 'com.squareup.okhttp3:okhttp-java-net-cookiejar:5.0.0-alpha.14'
     implementation 'com.squareup.retrofit2:converter-gson:2.11.0'
 
     // Tests
     testImplementation 'junit:junit:4.13.2'
+    testImplementation 'com.squareup.okhttp3:mockwebserver3:5.0.0-alpha.14'
     testImplementation 'org.mockito:mockito-core:5.12.0'
     testImplementation 'androidx.arch.core:core-testing:2.2.0'
 }

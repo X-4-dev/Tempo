@@ -20,14 +20,19 @@ import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
+import androidx.media3.datasource.DefaultDataSource
+import androidx.media3.datasource.okhttp.OkHttpDataSource
 import androidx.media3.exoplayer.DefaultLoadControl
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder
+import androidx.media3.session.CacheBitmapLoader
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
@@ -240,6 +245,16 @@ abstract class BasePlaybackService : MediaLibraryService() {
         mediaLibrarySession =
             MediaLibrarySession.Builder(this, player, createSessionCallback())
                 .setSessionActivity(sessionActivityPendingIntent)
+                // Media3's own loader, as the session builds it, but on the API's connections: the
+                // notification's cover went through HttpURLConnection, a connection of its own
+                .setBitmapLoader(
+                    CacheBitmapLoader(
+                        DataSourceBitmapLoader(
+                            checkNotNull(DataSourceBitmapLoader.DEFAULT_EXECUTOR_SERVICE.get()),
+                            DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient))
+                        )
+                    )
+                )
                 .build()
     }
 

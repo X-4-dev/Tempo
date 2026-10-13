@@ -10,13 +10,13 @@ import androidx.media3.database.StandaloneDatabaseProvider;
 import androidx.media3.datasource.DataSource;
 import androidx.media3.datasource.DataSpec;
 import androidx.media3.datasource.DefaultDataSource;
-import androidx.media3.datasource.DefaultHttpDataSource;
 import androidx.media3.datasource.ResolvingDataSource;
 import androidx.media3.datasource.cache.Cache;
 import androidx.media3.datasource.cache.CacheDataSource;
 import androidx.media3.datasource.cache.LeastRecentlyUsedCacheEvictor;
 import androidx.media3.datasource.cache.NoOpCacheEvictor;
 import androidx.media3.datasource.cache.SimpleCache;
+import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.RenderersFactory;
 import androidx.media3.exoplayer.offline.DownloadManager;
@@ -24,11 +24,9 @@ import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
 
 import com.cappielloantonio.tempo.service.DownloaderManager;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 
 import java.io.File;
-import java.net.CookieHandler;
-import java.net.CookieManager;
-import java.net.CookiePolicy;
 import java.util.ArrayList;
 import java.util.concurrent.Executors;
 
@@ -69,12 +67,12 @@ public final class DownloadUtil {
 
     public static synchronized DataSource.Factory getHttpDataSourceFactory() {
         if (httpDataSourceFactory == null) {
-            CookieManager cookieManager = new CookieManager();
-            cookieManager.setCookiePolicy(CookiePolicy.ACCEPT_ORIGINAL_SERVER);
-            CookieHandler.setDefault(cookieManager);
-            httpDataSourceFactory = new DefaultHttpDataSource
-                    .Factory()
-                    .setAllowCrossProtocolRedirects(true);
+            // On the API's connection pool (SubsonicHttpClient.mediaClient), which follows redirects
+            // from http to https as DefaultHttpDataSource was set to. The user agent is the one
+            // HttpURLConnection sent: Navidrome tells players apart by it.
+            httpDataSourceFactory = new OkHttpDataSource
+                    .Factory(SubsonicHttpClient.getMediaClient())
+                    .setUserAgent(System.getProperty("http.agent"));
         }
 
         return httpDataSourceFactory;

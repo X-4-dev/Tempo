@@ -4,23 +4,31 @@ import androidx.annotation.NonNull;
 
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.HttpException;
 import com.bumptech.glide.load.Options;
 import com.bumptech.glide.load.data.DataFetcher;
 import com.bumptech.glide.load.model.ModelLoader;
 import com.bumptech.glide.load.model.ModelLoaderFactory;
 import com.bumptech.glide.load.model.MultiModelLoaderFactory;
 import com.bumptech.glide.signature.ObjectKey;
+import com.bumptech.glide.util.ContentLengthInputStream;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.io.IOException;
 import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 
+import okhttp3.Call;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.ResponseBody;
+
+/**
+ * Fetches cover art with the API's OkHttp client (SubsonicHttpClient.imageClient), which keeps IPv6
+ * addresses as they are (Glide's own fetcher encoded them wrongly), follows redirects, including
+ * from http to https, and shares the API's connections.
+ */
 public class IPv6StringLoader implements ModelLoader<String, InputStream> {
-    private static final int DEFAULT_TIMEOUT_MS = 2500;
-    private static final int MAX_REDIRECTS = 5;
-
     @Override
     public boolean handles(@NonNull String model) {
         return model.startsWith("http://") || model.startsWith("https://");
@@ -39,8 +47,9 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
 
     private static class IPv6StreamFetcher implements DataFetcher<InputStream> {
         private final String model;
+        private volatile Call call;
+        private ResponseBody body;
         private InputStream stream;
-        private HttpURLConnection connection;
 
         IPv6StreamFetcher(String model) {
             this.model = model;
@@ -48,34 +57,24 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
 
         @Override
         public void loadData(@NonNull Priority priority, @NonNull DataCallback<? super InputStream> callback) {
+            Request request;
             try {
-                URL url = new URL(model);
+                request = new Request.Builder().url(model).build();
+            } catch (IllegalArgumentException e) {
+                callback.onLoadFailed(new IOException("Not a valid address", e));
+                return;
+            }
 
-                // Redirects are followed here, as Glide's own fetcher does: HttpURLConnection
-                // will not follow one that changes protocol (a proxy sending http to https)
-                for (int redirects = 0; ; redirects++) {
-                    connection = (HttpURLConnection) url.openConnection();
-                    connection.setConnectTimeout(DEFAULT_TIMEOUT_MS);
-                    connection.setReadTimeout(DEFAULT_TIMEOUT_MS);
-                    connection.setUseCaches(true);
-                    connection.setDoInput(true);
-                    connection.setInstanceFollowRedirects(false);
-                    connection.connect();
-
-                    int status = connection.getResponseCode();
-                    if (status / 100 == 2) break;
-
-                    String location = connection.getHeaderField("Location");
-                    if (status / 100 != 3 || location == null || location.isEmpty() || redirects >= MAX_REDIRECTS) {
-                        callback.onLoadFailed(new IOException("Request failed with status code: " + status));
-                        return;
-                    }
-
-                    connection.disconnect();
-                    url = new URL(url, location);
+            call = SubsonicHttpClient.getImageClient().newCall(request);
+            try {
+                Response response = call.execute();
+                body = response.body();
+                if (!response.isSuccessful()) {
+                    callback.onLoadFailed(new HttpException("Request failed with status code: " + response.code(), response.code()));
+                    return;
                 }
 
-                stream = connection.getInputStream();
+                stream = ContentLengthInputStream.obtain(body.byteStream(), body.contentLength());
                 callback.onDataReady(stream);
             } catch (IOException e) {
                 callback.onLoadFailed(e);
@@ -90,14 +89,19 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
                 } catch (IOException ignored) {
                 }
             }
-            if (connection != null) {
-                connection.disconnect();
+            if (body != null) {
+                body.close();
             }
         }
 
         @Override
         public void cancel() {
-            // HttpURLConnection does not provide a direct cancel mechanism.
+            // A cover scrolled away before it arrived stops downloading, where HttpURLConnection
+            // read it to the end for nothing
+            Call current = call;
+            if (current != null) {
+                current.cancel();
+            }
         }
 
         @NonNull
