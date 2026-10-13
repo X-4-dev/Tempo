@@ -32,10 +32,12 @@ public class SystemRepository {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
                         if (response.body() != null) {
-                            if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.FAILED)) {
+                            // A status-less reply (a JSON 200 from something that isn't a Subsonic server) threw here
+                            String status = response.body().getSubsonicResponse().getStatus();
+                            if (ResponseStatus.FAILED.equals(status)) {
                                 com.cappielloantonio.tempo.subsonic.models.Error apiError = response.body().getSubsonicResponse().getError();
                                 callback.onError(new Exception(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error"));
-                            } else if (response.body().getSubsonicResponse().getStatus().equals(ResponseStatus.OK)) {
+                            } else if (ResponseStatus.OK.equals(status)) {
                                 String password = response.raw().request().url().queryParameter("p");
                                 String token = response.raw().request().url().queryParameter("t");
                                 String salt = response.raw().request().url().queryParameter("s");

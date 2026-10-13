@@ -129,6 +129,15 @@ class SystemRepositoryRequestsTest {
     }
 
     @Test
+    fun aReplyWithoutAStatusIsAnError() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").reply { it.status = null }
+
+        assertEquals(listOf("error Empty response"), results)
+    }
+
+    @Test
     fun aBodyWithoutASubsonicResponseIsARefusal() {
         repository.checkUserCredential(credentials)
 
