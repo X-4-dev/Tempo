@@ -1,8 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,7 +17,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
@@ -58,8 +55,10 @@ import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
+import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -593,7 +592,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void openList(int action, String kind) {
         Bundle bundle = new Bundle();
         bundle.putString(kind, kind);
-        activity.navController.navigate(action, bundle);
+        NavigationUtil.navigate(activity.navController, action, bundle);
     }
 
     // The paged horizontal grids: up to maxRows rows, as many as the items fill
@@ -760,17 +759,17 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
     }
 
     @Override
     public void onAlbumClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
     }
 
     @Override
     public void onAlbumLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -784,7 +783,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         } else if (bundle.containsKey(Constants.MEDIA_BEST_OF) && bundle.getBoolean(Constants.MEDIA_BEST_OF)) {
             playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));
         } else {
-            Navigation.findNavController(requireView()).navigate(R.id.artistPageFragment, bundle);
+            NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
         }
     }
 
@@ -807,24 +806,23 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onArtistLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.artistBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
     }
 
     @Override
     public void onYearClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
     }
 
     @Override
     public void onShareClick(Bundle bundle) {
         Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(share.getUrl())).setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        startActivity(intent);
+        IntentUtil.openUrl(requireContext(), share != null ? share.getUrl() : null);
     }
 
     @Override
     public void onPlaylistClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.playlistPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
     }
 
     @Override
@@ -842,6 +840,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onShareLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.shareBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.shareBottomSheetDialog, bundle);
     }
 }

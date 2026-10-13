@@ -21,7 +21,6 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -32,6 +31,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.GenreCatalogueAdapter;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.GenreCatalogueViewModel;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -71,7 +71,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        bind.filterGenresTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_genreCatalogueFragment_to_filterFragment));
+        bind.filterGenresTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_genreCatalogueFragment_to_filterFragment));
     }
 
     private void initAppBar() {
@@ -170,7 +170,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onGenreClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songListPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
         hideKeyboard(requireView());
     }
 }

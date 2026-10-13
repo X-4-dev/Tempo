@@ -534,4 +534,5 @@
     <string name="home_title_new_releases_see_all_button">Увидеть все</string>
     <string name="settings_music_library">Музыкальная библиотека</string>
     <string name="settings_music_library_all">Все библиотеки</string>
+    <string name="intent_no_app">Не найдено приложение, чтобы открыть это</string>
 </resources>

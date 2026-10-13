@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.Flavors;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
@@ -100,10 +101,10 @@ public class ToolbarFragment extends Fragment {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
-            activity.navController.navigate(R.id.searchFragment);
+            NavigationUtil.navigate(activity.navController, R.id.searchFragment);
             return true;
         } else if (item.getItemId() == R.id.action_settings) {
-            activity.navController.navigate(R.id.settingsFragment);
+            NavigationUtil.navigate(activity.navController, R.id.settingsFragment);
             return true;
         }
 

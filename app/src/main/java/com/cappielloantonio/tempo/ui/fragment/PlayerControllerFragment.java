@@ -25,7 +25,6 @@ import androidx.media3.common.Tracks;
 import androidx.media3.common.util.RepeatModeUtil;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.R;
@@ -40,6 +39,7 @@ import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPa
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.SleepTimerManager;
@@ -452,7 +452,7 @@ public class PlayerControllerFragment extends Fragment {
                 playerMediaTitleLabel.setOnClickListener(view -> {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ALBUM_OBJECT, album);
-                    NavHostFragment.findNavController(this).navigate(R.id.albumPageFragment, bundle);
+                    NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
                     activity.collapseBottomSheetDelayed();
                 });
             }
@@ -465,7 +465,7 @@ public class PlayerControllerFragment extends Fragment {
                 playerArtistNameLabel.setOnClickListener(view -> {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                    NavHostFragment.findNavController(this).navigate(R.id.artistPageFragment, bundle);
+                    NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
                     activity.collapseBottomSheetDelayed();
                 });
             }

@@ -519,4 +519,5 @@
     <string name="home_title_new_releases_see_all_button">查看全部</string>
     <string name="settings_music_library">音乐库</string>
     <string name="settings_music_library_all">所有音乐库</string>
+    <string name="intent_no_app">没有可以打开此内容的应用</string>
 </resources>

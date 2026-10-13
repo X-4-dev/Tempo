@@ -20,6 +20,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.FilterViewModel;
 import com.google.android.material.chip.Chip;
 
@@ -59,7 +60,7 @@ public class FilterFragment extends Fragment {
         bundle.putStringArrayList("filter_name_list", filterViewModel.getFilterNames());
         bind.finishFilteringTextViewClickable.setOnClickListener(v -> {
             if (filterViewModel.getFilters().size() > 1)
-                activity.navController.navigate(R.id.action_filterFragment_to_songListPageFragment, bundle);
+                NavigationUtil.navigate(activity.navController, R.id.action_filterFragment_to_songListPageFragment, bundle);
             else
                 Toast.makeText(requireContext(), getString(R.string.filter_info_selection), Toast.LENGTH_SHORT).show();
         });

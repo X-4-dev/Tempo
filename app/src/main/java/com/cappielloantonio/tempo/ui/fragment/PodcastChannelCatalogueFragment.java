@@ -20,7 +20,6 @@ import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -30,6 +29,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PodcastChannelCatalogueAdapter;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.PodcastChannelCatalogueViewModel;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -146,12 +146,12 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
 
     @Override
     public void onPodcastChannelClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.podcastChannelPageFragment, bundle);
         hideKeyboard(requireView());
     }
 
     @Override
     public void onPodcastChannelLongClick(Bundle bundle) {
-        // Navigation.findNavController(requireView()).navigate(R.id.albumBottomSheetDialog, bundle);
+        // NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
     }
 }

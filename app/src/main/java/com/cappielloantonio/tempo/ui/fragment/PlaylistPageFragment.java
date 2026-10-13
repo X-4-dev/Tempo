@@ -19,7 +19,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
@@ -37,6 +36,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.google.android.material.elevation.SurfaceColors;
@@ -336,6 +336,6 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 bundle.putInt(Constants.PLAYLIST_INDEX, index);
             }
         }
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
     }
 }

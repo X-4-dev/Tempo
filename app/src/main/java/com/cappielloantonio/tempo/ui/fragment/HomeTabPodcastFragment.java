@@ -12,7 +12,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
@@ -25,6 +24,7 @@ import com.cappielloantonio.tempo.ui.adapter.PodcastChannelHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PodcastEpisodeAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PodcastChannelEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PodcastViewModel;
@@ -93,7 +93,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
             dialog.show(activity.getSupportFragmentManager(), null);
         });
 
-        bind.podcastChannelsTextViewClickable.setOnClickListener(v -> activity.navController.navigate(R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
+        bind.podcastChannelsTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
         bind.hideSectionButton.setOnClickListener(v -> Preferences.setPodcastSectionHidden());
     }
 
@@ -150,17 +150,17 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
 
     @Override
     public void onPodcastEpisodeLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastEpisodeBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.podcastEpisodeBottomSheetDialog, bundle);
     }
 
     @Override
     public void onPodcastChannelClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelPageFragment, bundle);
+        NavigationUtil.navigate(this, R.id.podcastChannelPageFragment, bundle);
     }
 
     @Override
     public void onPodcastChannelLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.podcastChannelBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.podcastChannelBottomSheetDialog, bundle);
     }
 
     @Override

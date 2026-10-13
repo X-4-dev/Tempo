@@ -531,4 +531,5 @@
         <item quantity="one">Downloading %d song</item>
         <item quantity="other">Downloading %d songs</item>
     </plurals>
+    <string name="intent_no_app">No app found to open this</string>
 </resources>

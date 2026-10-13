@@ -531,4 +531,5 @@
     <string name="home_title_new_releases_see_all_button">Vedi tutto</string>
     <string name="settings_music_library">Libreria musicale</string>
     <string name="settings_music_library_all">Tutte le librerie</string>
+    <string name="intent_no_app">Nessuna app trovata per aprire questo contenuto</string>
 </resources>

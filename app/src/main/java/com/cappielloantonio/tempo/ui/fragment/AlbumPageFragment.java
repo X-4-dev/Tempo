@@ -1,7 +1,5 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
-import android.content.Intent;
-import android.net.Uri;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -20,7 +18,6 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
@@ -38,8 +35,10 @@ import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -249,7 +248,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                activity.navController.navigate(R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                NavigationUtil.navigate(activity.navController, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });
@@ -263,11 +262,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     bind.albumNotesTextview.setText(MusicUtil.forceReadableString(albumInfo.getNotes()));
 
                 if (bind != null && albumInfo.getLastFmUrl() != null && !albumInfo.getLastFmUrl().isEmpty()) {
-                    bind.albumNotesTextview.setOnClickListener(v -> {
-                        Intent intent = new Intent(Intent.ACTION_VIEW);
-                        intent.setData(Uri.parse(albumInfo.getLastFmUrl()));
-                        startActivity(intent);
-                    });
+                    bind.albumNotesTextview.setOnClickListener(v -> IntentUtil.openUrl(requireContext(), albumInfo.getLastFmUrl()));
                 }
             } else {
                 if (bind != null) bind.albumNotesTextview.setVisibility(View.GONE);
@@ -338,6 +333,6 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.songBottomSheetDialog, bundle);
+        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
     }
 }

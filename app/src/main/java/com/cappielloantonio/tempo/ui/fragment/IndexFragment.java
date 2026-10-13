@@ -12,7 +12,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
@@ -25,6 +24,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.MusicIndexAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.IndexUtil;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.IndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -123,7 +123,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMusicIndexClick(Bundle bundle) {
-        Navigation.findNavController(requireView()).navigate(R.id.directoryFragment, bundle);
+        NavigationUtil.navigate(this, R.id.directoryFragment, bundle);
     }
 
     @Override
