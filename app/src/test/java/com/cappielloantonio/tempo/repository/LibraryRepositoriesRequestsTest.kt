@@ -242,7 +242,8 @@ class LibraryRepositoriesRequestsTest {
 
     @Test
     fun suggestionsAreArtistsAlbumsThenSongsWithoutRepeats() {
-        val suggestions = SearchingRepository().getSuggestions("que")
+        var suggestions: List<String>? = null
+        SearchingRepository().getSuggestions("que") { suggestions = it }
 
         val call = server.only("search3")
         assertEquals(listOf<Any>("que", 5, 5, 5), (0..3).map { call.arg<Any>(it) })
@@ -254,16 +255,57 @@ class LibraryRepositoriesRequestsTest {
             }
         }
 
-        assertEquals(listOf("Queen", "Innuendo", "Bohemian"), suggestions.value)
+        assertEquals(listOf("Queen", "Innuendo", "Bohemian"), suggestions)
     }
 
     @Test
-    fun searchAnswersTheResult() {
-        val result = SearchingRepository().search3("q")
+    fun cancelledSuggestionsAnswerNothing() {
+        var suggestions: List<String>? = null
+        val request = SearchingRepository().getSuggestions("que") { suggestions = it }
 
-        server.only("search3").reply { it.searchResult3 = SearchResult3() }
+        request.cancel()
+        server.only("search3").reply { it.searchResult3 = SearchResult3().apply { artists = listOf(ArtistID3().apply { name = "Queen" }) } }
 
-        assertTrue(result.value is SearchResult3)
+        assertNull(suggestions)
+    }
+
+    @Test
+    fun searchAnswersTheResultOrAnEmptyOne() {
+        val results = mutableListOf<SearchResult3>()
+        var failures = 0
+        SearchingRepository().search3("q", { results.add(it) }, { failures++ })
+        SearchingRepository().search3("r", { results.add(it) }, { failures++ })
+
+        val found = SearchResult3().apply { songs = listOf(Child(id = "s")) }
+        server.calls("search3")[0].reply { it.searchResult3 = found }
+        // A reply without "searchResult3": nothing matched
+        server.calls("search3")[1].reply { }
+
+        assertEquals(listOf<Any?>(found, null), listOf(results[0], results[1].songs))
+        assertEquals(0, failures)
+    }
+
+    @Test
+    fun aSearchWithoutAnAnswerFails() {
+        var failures = 0
+        repeat(3) { SearchingRepository().search3("q", { }, { failures++ }) }
+
+        server.calls("search3")[0].fail()
+        server.calls("search3")[1].httpError(504)
+        server.calls("search3")[2].refuse(0, "error")
+
+        assertEquals(3, failures)
+    }
+
+    @Test
+    fun aCancelledSearchAnswersNothing() {
+        var answers = 0
+        val request = SearchingRepository().search3("q", { answers++ }, { answers++ })
+
+        request.cancel()
+        server.only("search3").fail()
+
+        assertEquals(0, answers)
     }
 
     // Genres

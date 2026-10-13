@@ -6,6 +6,7 @@ import android.os.Looper;
 import android.text.Editable;
 import android.text.TextWatcher;
 import android.util.Log;
+import android.view.KeyEvent;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -28,6 +29,10 @@ import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.SearchResult3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
@@ -37,6 +42,7 @@ import com.cappielloantonio.tempo.viewmodel.SearchViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Collections;
+import java.util.List;
 
 @UnstableApi
 public class SearchFragment extends Fragment implements ClickCallback {
@@ -74,6 +80,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
     }
 
     @Override
+    public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        observeSearch();
+    }
+
+    @Override
     public void onStart() {
         super.onStart();
         initializeMediaBrowser();
@@ -89,6 +101,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         super.onDestroyView();
         suggestionHandler.removeCallbacksAndMessages(null);
+        searchViewModel.cancelSuggestions();
         bind = null;
     }
 
@@ -127,10 +140,20 @@ public class SearchFragment extends Fragment implements ClickCallback {
         bind.searchView
                 .getEditText()
                 .setOnEditorActionListener((textView, actionId, keyEvent) -> {
+                    // A hardware Enter calls this for its key down and again for its key up, which
+                    // sent every search twice; the keyboard's search key comes without an event
+                    if (keyEvent != null && keyEvent.getAction() != KeyEvent.ACTION_DOWN) return true;
+
                     String query = bind.searchView.getText().toString();
 
-                    if (isQueryValid(query)) {
+                    if (SearchViewModel.isQueryLongEnough(query)) {
                         search(query);
+                        return true;
+                    }
+
+                    // Searching did nothing at all for a short query; say why
+                    if (!query.trim().isEmpty()) {
+                        Toast.makeText(requireContext(), R.string.search_info_minimum_characters, Toast.LENGTH_SHORT).show();
                         return true;
                     }
 
@@ -147,10 +170,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
                     @Override
                     public void onTextChanged(CharSequence charSequence, int start, int before, int count) {
+                        // The text changed: suggestions on their way for the old text are no use
                         suggestionHandler.removeCallbacksAndMessages(null);
+                        searchViewModel.cancelSuggestions();
                         suggestionRequest++;
-                        if (start + count > 1) {
-                            String query = charSequence.toString();
+                        String query = charSequence.toString();
+                        if (SearchViewModel.isQueryLongEnough(query)) {
                             suggestionHandler.postDelayed(() -> setSearchSuggestions(query), SUGGESTION_DELAY_MS);
                         } else {
                             setRecentSuggestions();
@@ -190,7 +215,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     public void setSearchSuggestions(String query) {
         int request = suggestionRequest;
-        searchViewModel.getSearchSuggestion(query).observe(getViewLifecycleOwner(), suggestions -> {
+        searchViewModel.suggest(query, suggestions -> {
             // Answers can arrive out of order; only the one for the current text is shown.
             if (request != suggestionRequest || bind == null) return;
             bind.searchViewSuggestionContainer.removeAllViews();
@@ -221,39 +246,64 @@ public class SearchFragment extends Fragment implements ClickCallback {
     }
 
     private void performSearch(String query) {
-        searchViewModel.search3(query).observe(getViewLifecycleOwner(), result -> {
-            if (bind != null) {
-                if (result.getArtists() != null) {
-                    bind.searchArtistSector.setVisibility(!result.getArtists().isEmpty() ? View.VISIBLE : View.GONE);
-                    artistAdapter.setItems(result.getArtists());
-                } else {
-                    artistAdapter.setItems(Collections.emptyList());
-                    bind.searchArtistSector.setVisibility(View.GONE);
-                }
-
-                if (result.getAlbums() != null) {
-                    bind.searchAlbumSector.setVisibility(!result.getAlbums().isEmpty() ? View.VISIBLE : View.GONE);
-                    albumAdapter.setItems(result.getAlbums());
-                } else {
-                    albumAdapter.setItems(Collections.emptyList());
-                    bind.searchAlbumSector.setVisibility(View.GONE);
-                }
-
-                if (result.getSongs() != null) {
-                    bind.searchSongSector.setVisibility(!result.getSongs().isEmpty() ? View.VISIBLE : View.GONE);
-                    songHorizontalAdapter.setItems(result.getSongs());
-                } else {
-                    songHorizontalAdapter.setItems(Collections.emptyList());
-                    bind.searchSongSector.setVisibility(View.GONE);
-                }
-            }
-        });
-
+        searchViewModel.search(query);
         bind.searchResultLayout.setVisibility(View.VISIBLE);
     }
 
-    private boolean isQueryValid(String query) {
-        return !query.equals("") && query.trim().length() > 2;
+    /**
+     * The results page follows the search: a progress bar while it waits, the results, or a line
+     * saying there are none or that the search failed. It used to show nothing until results came,
+     * and nothing at all when there were none or the request failed.
+     */
+    private void observeSearch() {
+        searchViewModel.getSearchState().observe(getViewLifecycleOwner(), state -> {
+            if (bind == null) return;
+
+            bind.searchProgressIndicator.setVisibility(state == SearchViewModel.SearchState.SEARCHING ? View.VISIBLE : View.GONE);
+            switch (state) {
+                case SEARCHING:
+                    showSearchStatus(getString(R.string.search_status_searching));
+                    break;
+                case NO_RESULTS:
+                    showSearchStatus(getString(R.string.search_status_no_results, searchViewModel.getQuery()));
+                    break;
+                case FAILED:
+                    showSearchStatus(getString(R.string.search_status_failed));
+                    break;
+                case RESULTS:
+                    bind.searchStatusTextView.setVisibility(View.GONE);
+                    showSearchResult(searchViewModel.getSearchResult().getValue());
+                    break;
+                case IDLE:
+                    bind.searchStatusTextView.setVisibility(View.GONE);
+                    break;
+            }
+        });
+    }
+
+    // A status line in place of the results
+    private void showSearchStatus(String status) {
+        bind.searchStatusTextView.setText(status);
+        bind.searchStatusTextView.setVisibility(View.VISIBLE);
+        bind.searchArtistSector.setVisibility(View.GONE);
+        bind.searchAlbumSector.setVisibility(View.GONE);
+        bind.searchSongSector.setVisibility(View.GONE);
+    }
+
+    private void showSearchResult(SearchResult3 result) {
+        if (result == null) return;
+
+        List<ArtistID3> artists = result.getArtists() != null ? result.getArtists() : Collections.emptyList();
+        bind.searchArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
+        artistAdapter.setItems(artists);
+
+        List<AlbumID3> albums = result.getAlbums() != null ? result.getAlbums() : Collections.emptyList();
+        bind.searchAlbumSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
+        albumAdapter.setItems(albums);
+
+        List<Child> songs = result.getSongs() != null ? result.getSongs() : Collections.emptyList();
+        bind.searchSongSector.setVisibility(!songs.isEmpty() ? View.VISIBLE : View.GONE);
+        songHorizontalAdapter.setItems(songs);
     }
 
     private void inputFocus() {

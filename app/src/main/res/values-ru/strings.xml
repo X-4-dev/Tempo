@@ -230,6 +230,9 @@
     <string name="rating_dialog_title">Рейтинг</string>
     <string name="search_hint">Поиск по названию, исполнителям или альбомам</string>
     <string name="search_info_minimum_characters">Введите не менее трех символов</string>
+    <string name="search_status_failed">Не удалось выполнить поиск. Проверьте подключение к серверу и попробуйте снова.</string>
+    <string name="search_status_no_results">Ничего не найдено по запросу «%1$s»</string>
+    <string name="search_status_searching">Поиск…</string>
     <string name="search_title_album">Альбомы</string>
     <string name="search_title_artist">Исполнители</string>
     <string name="search_title_song">Треки</string>

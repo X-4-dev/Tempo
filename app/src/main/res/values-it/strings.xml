@@ -233,6 +233,9 @@
 	<string name="rating_dialog_title">Valuta</string>
 	<string name="search_hint">Cerca titolo, artisti o album</string>
 	<string name="search_info_minimum_characters">Inserisci almeno tre caratteri</string>
+	<string name="search_status_failed">Ricerca non riuscita. Controlla la connessione al server e riprova.</string>
+	<string name="search_status_no_results">Nessun risultato per “%1$s”</string>
+	<string name="search_status_searching">Ricerca in corso…</string>
 	<string name="search_title_album">Album</string>
 	<string name="search_title_artist">Artisti</string>
 	<string name="search_title_song">Brani</string>

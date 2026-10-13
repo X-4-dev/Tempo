@@ -203,6 +203,9 @@
     <string name="rating_dialog_title">Avaliar</string>
     <string name="search_hint">Pesquisar por título, artistas ou álbuns</string>
     <string name="search_info_minimum_characters">Insira pelo menos três caracteres</string>
+    <string name="search_status_failed">Não foi possível pesquisar. Verifique a conexão com o servidor e tente novamente.</string>
+    <string name="search_status_no_results">Nenhum resultado para “%1$s”</string>
+    <string name="search_status_searching">Pesquisando…</string>
     <string name="search_title_album">Álbuns</string>
     <string name="search_title_artist">Artistas</string>
     <string name="search_title_song">Músicas</string>

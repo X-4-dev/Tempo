@@ -230,6 +230,9 @@
     <string name="rating_dialog_title">Bewerten</string>
     <string name="search_hint">Titel, Künstler oder Alben durchsuchen</string>
     <string name="search_info_minimum_characters">Gib mindestens drei Zeichen ein</string>
+    <string name="search_status_failed">Die Suche ist fehlgeschlagen. Prüfe die Verbindung zum Server und versuche es erneut.</string>
+    <string name="search_status_no_results">Keine Ergebnisse für „%1$s“</string>
+    <string name="search_status_searching">Suche läuft…</string>
     <string name="search_title_album">Alben</string>
     <string name="search_title_artist">Künstler</string>
     <string name="search_title_song">Tracks</string>

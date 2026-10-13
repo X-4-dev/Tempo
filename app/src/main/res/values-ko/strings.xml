@@ -204,6 +204,9 @@
     <string name="rating_dialog_title">별점</string>
     <string name="search_hint">제목, 아티스트, 앨범 검색</string>
     <string name="search_info_minimum_characters">3자 이상 입력하세요.</string>
+    <string name="search_status_failed">검색하지 못했습니다. 서버 연결을 확인한 후 다시 시도하세요.</string>
+    <string name="search_status_no_results">“%1$s”에 대한 결과가 없습니다</string>
+    <string name="search_status_searching">검색 중…</string>
     <string name="search_title_album">앨범</string>
     <string name="search_title_artist">아티스트</string>
     <string name="search_title_song">음악</string>

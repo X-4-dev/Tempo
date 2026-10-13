@@ -202,6 +202,9 @@
     <string name="rating_dialog_title">Noter</string>
     <string name="search_hint">Rechercher des titres, artistes ou albums</string>
     <string name="search_info_minimum_characters">Entrez 3 caractères minimum</string>
+    <string name="search_status_failed">La recherche a échoué. Vérifiez la connexion au serveur et réessayez.</string>
+    <string name="search_status_no_results">Aucun résultat pour « %1$s »</string>
+    <string name="search_status_searching">Recherche en cours…</string>
     <string name="search_title_album">Albums</string>
     <string name="search_title_artist">Artistes</string>
     <string name="search_title_song">Pistes</string>

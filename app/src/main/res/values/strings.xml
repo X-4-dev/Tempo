@@ -270,6 +270,9 @@
     <string name="rating_dialog_title">Rate</string>
     <string name="search_hint">Search title, artists or albums</string>
     <string name="search_info_minimum_characters">Enter at least three characters</string>
+    <string name="search_status_failed">Couldn\'t search. Check your server connection and try again.</string>
+    <string name="search_status_no_results">No results for “%1$s”</string>
+    <string name="search_status_searching">Searching…</string>
     <string name="search_title_album">Albums</string>
     <string name="search_title_artist">Artists</string>
     <string name="search_title_song">Songs</string>
