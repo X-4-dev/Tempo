@@ -33,7 +33,6 @@ import com.cappielloantonio.tempo.util.OfflineLyrics;
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
-import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
 import java.util.stream.Collectors;
@@ -57,7 +56,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final MutableLiveData<Child> liveMedia = new MutableLiveData<>(null);
     private final MutableLiveData<AlbumID3> liveAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<ArtistID3> liveArtist = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> instantMix = new MutableLiveData<>(null);
     private boolean lyricsSyncState = true;
 
     // B17: the song whose lyrics are shown, its saved copy, and whether the server has answered
@@ -302,12 +300,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return descriptionLiveData;
     }
 
-    public LiveData<List<Child>> getMediaInstantMix(LifecycleOwner owner, Child media) {
-        instantMix.setValue(Collections.emptyList());
-
-        songRepository.getInstantMix(media.getId(), 20).observe(owner, instantMix::postValue);
-
-        return instantMix;
+    /**
+     * Songs similar to {@code media}, from a new request on every call. One LiveData used to be
+     * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
+     */
+    public LiveData<List<Child>> getMediaInstantMix(Child media) {
+        return songRepository.getInstantMix(media.getId(), 20);
     }
 
     public LiveData<PlayQueue> getPlayQueue() {

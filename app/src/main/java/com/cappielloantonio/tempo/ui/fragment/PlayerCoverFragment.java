@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -132,11 +133,10 @@ public class PlayerCoverFragment extends Fragment {
                         }
                 );
 
-                bind.innerButtonBottomLeft.setOnClickListener(view -> {
-                    playerBottomSheetViewModel.getMediaInstantMix(getViewLifecycleOwner(), song).observe(getViewLifecycleOwner(), media -> {
-                        MediaManager.enqueue(mediaBrowserListenableFuture, media, true);
-                    });
-                });
+                bind.innerButtonBottomLeft.setOnClickListener(view ->
+                        LiveDataUtils.observeAnswer(playerBottomSheetViewModel.getMediaInstantMix(song), getViewLifecycleOwner(), media -> {
+                            if (media != null) MediaManager.enqueue(mediaBrowserListenableFuture, media, true);
+                        }));
 
                 bind.innerButtonBottomRight.setOnClickListener(view -> {
                     if (playerBottomSheetViewModel.savePlayQueue()) {
