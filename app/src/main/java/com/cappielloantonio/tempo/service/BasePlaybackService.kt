@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
+import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ReplayGainUtil
@@ -220,9 +221,8 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
     // The saved speed for music and podcasts; radio always at normal speed (a live stream can't go faster)
     private fun applyPlaybackParameters(mediaItem: MediaItem) {
-        val radio = mediaItem.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_RADIO
         player.playbackParameters =
-            if (radio) PlaybackParameters.DEFAULT else PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
+            if (MusicUtil.isRadio(mediaItem.mediaMetadata)) PlaybackParameters.DEFAULT else PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
     }
 
     private fun initializePlayerListener() {
@@ -279,7 +279,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
                 if (!player.hasNextMediaItem() &&
                     playbackState == Player.STATE_ENDED &&
-                    player.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC
+                    MusicUtil.isMusic(player.mediaMetadata)
                 ) {
                     MediaManager.scrobble(player.currentMediaItem, true)
                     MediaManager.saveChronology(player.currentMediaItem)
@@ -294,17 +294,17 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 super.onPositionDiscontinuity(oldPosition, newPosition, reason)
 
                 if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                    if (oldPosition.mediaItem?.mediaMetadata?.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
+                    if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
                         MediaManager.scrobble(oldPosition.mediaItem, true)
                         MediaManager.saveChronology(oldPosition.mediaItem)
                     }
 
-                    if (newPosition.mediaItem?.mediaMetadata?.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
+                    if (MusicUtil.isMusic(newPosition.mediaItem?.mediaMetadata)) {
                         MediaManager.setLastPlayedTimestamp(newPosition.mediaItem)
                     }
                 } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
                     // A skip to another track: scrobble the one being left if enough of it was played
-                    if (oldPosition.mediaItem?.mediaMetadata?.extras?.getString("type") == Constants.MEDIA_TYPE_MUSIC) {
+                    if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
                         val durationMs = (oldPosition.mediaItem?.mediaMetadata?.extras?.getInt("duration") ?: 0).toLong() * 1000L
                         if (MediaManager.meetsScrobbleThreshold(oldPosition.positionMs, durationMs)) {
                             MediaManager.scrobble(oldPosition.mediaItem, true)

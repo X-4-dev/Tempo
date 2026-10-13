@@ -10,8 +10,8 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
-import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
+import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
 import com.cappielloantonio.tempo.util.StreamingCacheKeyUsers
@@ -117,7 +117,7 @@ object QueuePreloader {
 
             val mediaItem = player.getMediaItemAt(index)
 
-            if (mediaItem.mediaMetadata.extras?.getString("type") == Constants.MEDIA_TYPE_RADIO) continue
+            if (MusicUtil.isRadio(mediaItem.mediaMetadata)) continue
             if (DownloadUtil.getDownloadTracker(context).isDownloaded(mediaItem.mediaId)) continue
 
             val uri = mediaItem.localConfiguration?.uri

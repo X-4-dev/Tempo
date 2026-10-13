@@ -9,9 +9,11 @@ import android.os.SystemClock;
 import android.text.Html;
 import android.util.Log;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
@@ -26,7 +28,6 @@ import java.text.CharacterIterator;
 import java.text.DecimalFormat;
 import java.text.DecimalFormatSymbols;
 import java.text.StringCharacterIterator;
-import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -398,6 +399,34 @@ public class MusicUtil {
 
     /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
     @OptIn(markerClass = UnstableApi.class)
+    /** Whether a queue item is a song (not a podcast episode or a radio station). */
+    public static boolean isMusic(@Nullable MediaMetadata metadata) {
+        return isOfType(metadata, Constants.MEDIA_TYPE_MUSIC);
+    }
+
+    /** Whether a queue item is an internet radio station. */
+    public static boolean isRadio(@Nullable MediaMetadata metadata) {
+        return isOfType(metadata, Constants.MEDIA_TYPE_RADIO);
+    }
+
+    private static boolean isOfType(@Nullable MediaMetadata metadata, String type) {
+        return metadata != null && metadata.extras != null && type.equals(metadata.extras.getString("type"));
+    }
+
+    /**
+     * The line under a playing item's title. A radio station has no artist, so it shows the
+     * station's address rather than "null" (batch 1, Tempus 6e070dfe).
+     */
+    public static CharSequence getArtistLine(Context context, MediaMetadata metadata) {
+        if (metadata.artist != null) return metadata.artist;
+        return isRadio(metadata) ? metadata.extras.getString("uri", context.getString(R.string.label_placeholder)) : "";
+    }
+
+    /** Whether a radio station has an address to show in place of the artist. */
+    public static boolean isRadioWithAddress(MediaMetadata metadata) {
+        return isRadio(metadata) && metadata.extras.getString("uri") != null;
+    }
+
     public static boolean isCurrentTrackLocal(Player player) {
         if (player == null || player.getCurrentMediaItem() == null) return false;
         Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;

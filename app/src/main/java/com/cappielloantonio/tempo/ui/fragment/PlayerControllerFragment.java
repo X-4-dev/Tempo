@@ -231,12 +231,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMetadata(MediaMetadata mediaMetadata) {
         playerMediaTitleLabel.setText(String.valueOf(mediaMetadata.title));
-        playerArtistNameLabel.setText(
-                mediaMetadata.artist != null
-                        ? String.valueOf(mediaMetadata.artist)
-                        : mediaMetadata.extras != null && Objects.equals(mediaMetadata.extras.getString("type"), Constants.MEDIA_TYPE_RADIO)
-                        ? mediaMetadata.extras.getString("uri", getString(R.string.label_placeholder))
-                        : "");
+        playerArtistNameLabel.setText(MusicUtil.getArtistLine(requireContext(), mediaMetadata));
 
         playerMediaTitleLabel.setSelected(true);
         playerArtistNameLabel.setSelected(true);
@@ -244,7 +239,7 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaTitleLabel.setVisibility(mediaMetadata.title != null && !Objects.equals(mediaMetadata.title, "") ? View.VISIBLE : View.GONE);
         playerArtistNameLabel.setVisibility(
                 (mediaMetadata.artist != null && !Objects.equals(mediaMetadata.artist, ""))
-                        || mediaMetadata.extras != null && Objects.equals(mediaMetadata.extras.getString("type"), Constants.MEDIA_TYPE_RADIO) && mediaMetadata.extras.getString("uri") != null
+                        || MusicUtil.isRadioWithAddress(mediaMetadata)
                         ? View.VISIBLE
                         : View.GONE);
     }
@@ -319,7 +314,7 @@ public class PlayerControllerFragment extends Fragment {
                     : actual);
         }
 
-        boolean isRadio = extras != null && Constants.MEDIA_TYPE_RADIO.equals(extras.getString("type"));
+        boolean isRadio = MusicUtil.isRadio(browser.getMediaMetadata());
         boolean decoderKnowsBitrate = format.bitrate != Format.NO_VALUE && format.bitrate > 0;
         if (isRadio || transcoded) {
             // The source's bitrate, sample rate and bit depth no longer apply
@@ -494,8 +489,7 @@ public class PlayerControllerFragment extends Fragment {
         try {
             MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
             // Radio stays at normal speed (as the service keeps it), even if the dialog outlived the song
-            Bundle extras = mediaBrowser.getMediaMetadata().extras;
-            if (extras != null && Constants.MEDIA_TYPE_RADIO.equals(extras.getString("type"))) return;
+            if (MusicUtil.isRadio(mediaBrowser.getMediaMetadata())) return;
             setPlaybackParameters(mediaBrowser);
         } catch (Exception e) {
             e.printStackTrace();
