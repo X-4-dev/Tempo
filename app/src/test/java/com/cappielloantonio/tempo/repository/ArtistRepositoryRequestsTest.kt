@@ -169,6 +169,26 @@ class ArtistRepositoryRequestsTest {
     }
 
     @Test
+    fun shufflingAnArtistWithoutAlbumsAnswersAnEmptyList() {
+        val noAlbums = repository.getRandomSong(artistNamed("a"), 50)
+        val failed = repository.getRandomSong(artistNamed("b"), 50)
+
+        server.calls("getArtist")[0].reply { it.artist = artistWith("a", "A") }
+        server.calls("getArtist")[1].fail()
+
+        assertEquals(emptyList<Child>(), noAlbums.value)
+        assertEquals(emptyList<Child>(), failed.value)
+        assertEquals(0, server.count("getAlbum"))
+    }
+
+    @Test
+    fun shufflingAnEmptyAlbumListAnswersAnEmptyList() {
+        val random = repository.getRandomSong(emptyList(), 50)
+
+        assertEquals(emptyList<Child>(), random.value)
+    }
+
+    @Test
     fun randomSongsLeaveTheCallersAlbumListAlone() {
         val albums = listOf(album("a"), album("b"), album("c"))
 

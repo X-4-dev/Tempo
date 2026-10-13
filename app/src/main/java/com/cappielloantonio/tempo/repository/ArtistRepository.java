@@ -402,8 +402,10 @@ public class ArtistRepository {
     }
 
     private void randomSongsFromAlbums(List<AlbumID3> albums, int count, MutableLiveData<List<Child>> randomSongs) {
+        // Answered, so the caller shows its "no tracks" toast; Shuffle used to do nothing at all
         if (albums.isEmpty()) {
             Log.d("ArtistRepository", "No albums found in artist response");
+            randomSongs.setValue(new ArrayList<>());
             return;
         }
 
@@ -430,6 +432,7 @@ public class ArtistRepository {
         fetchArtist(artist.getId(), answer -> {
             if (answer == null || answer.getAlbums() == null) {
                 Log.d("ArtistRepository", "Failed to get artist info");
+                randomSongs.setValue(new ArrayList<>());
                 return;
             }
             // A copy: the list is shuffled, and a remembered answer keeps its album order.
