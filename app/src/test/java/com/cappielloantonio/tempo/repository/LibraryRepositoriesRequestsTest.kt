@@ -278,6 +278,15 @@ class LibraryRepositoriesRequestsTest {
     }
 
     @Test
+    fun aGenreWithoutANameIsSortedLast() {
+        val genres = GenreRepository().getGenres(false, -1)
+
+        server.only("getGenres").reply { it.genres = Genres().apply { genres = listOf(genre("Rock"), genre(null), genre("Ambient")) } }
+
+        assertEquals(listOf("Ambient", "Rock", null), genres.value?.map { it.genre })
+    }
+
+    @Test
     fun aGenreSampleIsCappedAtTheSize() {
         val genres = GenreRepository().getGenres(true, 2)
 

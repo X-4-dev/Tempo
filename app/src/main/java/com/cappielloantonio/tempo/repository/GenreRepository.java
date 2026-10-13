@@ -41,7 +41,8 @@ public class GenreRepository {
                             if (size != -1) {
                                 genres.setValue(genreList.subList(0, Math.min(size, genreList.size())));
                             } else {
-                                genres.setValue(genreList.stream().sorted(Comparator.comparing(Genre::getGenre)).collect(Collectors.toList()));
+                                // A genre without a name (an untagged one, on some servers) threw in the sort
+                                genres.setValue(genreList.stream().sorted(Comparator.comparing(Genre::getGenre, Comparator.nullsLast(Comparator.naturalOrder()))).collect(Collectors.toList()));
                             }
                         }
                     }
