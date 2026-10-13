@@ -265,7 +265,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     @Override

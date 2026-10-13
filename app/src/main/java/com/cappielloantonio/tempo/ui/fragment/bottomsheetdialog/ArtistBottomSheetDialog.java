@@ -172,6 +172,6 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 }

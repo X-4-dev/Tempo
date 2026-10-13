@@ -224,7 +224,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     @Override

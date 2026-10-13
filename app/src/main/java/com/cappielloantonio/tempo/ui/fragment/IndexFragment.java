@@ -136,7 +136,7 @@ public class IndexFragment extends Fragment implements ClickCallback {
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     // B12 (Tempus be33401b): the play button on a folder queues every song under it

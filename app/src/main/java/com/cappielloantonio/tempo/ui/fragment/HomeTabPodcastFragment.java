@@ -139,7 +139,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     @Override

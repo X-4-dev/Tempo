@@ -151,7 +151,7 @@ public class PodcastChannelPageFragment extends Fragment implements ClickCallbac
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     private void showPopupMenu(View view, int menuResource) {

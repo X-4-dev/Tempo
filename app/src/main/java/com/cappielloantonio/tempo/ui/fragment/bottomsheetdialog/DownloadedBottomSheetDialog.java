@@ -145,6 +145,6 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 }

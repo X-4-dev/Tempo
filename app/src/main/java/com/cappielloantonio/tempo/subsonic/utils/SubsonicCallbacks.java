@@ -1,0 +1,71 @@
+package com.cappielloantonio.tempo.subsonic.utils;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
+
+/**
+ * Retrofit callbacks for Subsonic requests. Each repository request used to spell out its own
+ * anonymous callback and its own "successful, has a body, has a subsonic-response" test, with
+ * slightly different null checks; a missed one crashed on a reply that left an element out.
+ */
+public final class SubsonicCallbacks {
+    private SubsonicCallbacks() {}
+
+    public interface Reply {
+        /** @param response the reply's Subsonic response, or null (see {@link #responseOf}) */
+        void onReply(@Nullable SubsonicResponse response);
+    }
+
+    /** For a request whose answer nobody reads: scrobbles, ratings, and server-side edits. */
+    public static final Callback<ApiResponse> IGNORED = new Callback<ApiResponse>() {
+        @Override
+        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+        }
+
+        @Override
+        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+        }
+    };
+
+    /**
+     * The Subsonic response of a 2xx reply, or null for an HTTP error, an empty body or a body
+     * without one. A server's refusal is a response with status "failed" and no content.
+     */
+    @Nullable
+    public static SubsonicResponse responseOf(@NonNull Response<ApiResponse> response) {
+        ApiResponse body = response.isSuccessful() ? response.body() : null;
+        return body != null ? body.getSubsonicResponse() : null;
+    }
+
+    /** Hands every reply to {@code onReply}; a request that got none (no network) is dropped. */
+    public static Callback<ApiResponse> onReply(Reply onReply) {
+        return onReply(onReply, () -> {});
+    }
+
+    /** Hands every reply to {@code onReply}, and runs {@code onFailure} when there was none. */
+    public static Callback<ApiResponse> onReply(Reply onReply, Runnable onFailure) {
+        return new Callback<ApiResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                onReply.onReply(responseOf(response));
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                onFailure.run();
+            }
+        };
+    }
+
+    /** As {@link #onReply(Reply)}, with a request that got no reply answered as null. */
+    public static Callback<ApiResponse> onAnswer(Reply onAnswer) {
+        return onReply(onAnswer, () -> onAnswer.onReply(null));
+    }
+}

@@ -11,6 +11,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
@@ -48,7 +49,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
-import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 
@@ -56,14 +57,34 @@ public class MediaManager {
     private static final String TAG = "MediaManager";
 
     // Maps songs to media items and writes the queue table off the main thread. Single-threaded,
-    // so queue operations finish in the order they were asked for.
-    private static final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();
-    private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+    // so queue operations finish in the order they were asked for. Tests replace both executors.
+    @VisibleForTesting
+    static Executor backgroundExecutor = Executors.newSingleThreadExecutor();
+    @VisibleForTesting
+    static Executor mainThread = new Handler(Looper.getMainLooper())::post;
 
     /** A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture. */
     @OptIn(markerClass = UnstableApi.class)
     public static ListenableFuture<MediaBrowser> connectBrowser(Context context) {
         return new MediaBrowser.Builder(context, new SessionToken(context, new ComponentName(context, MediaService.class))).buildAsync();
+    }
+
+    /**
+     * Releases a screen's browser once the queue commands it has sent are on the player. Those map
+     * their songs on backgroundExecutor and reach the player on the main thread afterwards, skipped
+     * if the browser was released meanwhile: a sheet that queues and then dismisses itself (an
+     * artist's albums for "Add to queue") lost its songs. Going through the same two queues puts the
+     * release behind them. A browser still connecting is released at once, as before, since nothing
+     * can have been sent through it yet.
+     */
+    public static void release(@Nullable ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        if (mediaBrowserListenableFuture == null) return;
+
+        if (!mediaBrowserListenableFuture.isDone()) {
+            MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+            return;
+        }
+        backgroundExecutor.execute(() -> mainThread.execute(() -> MediaBrowser.releaseFuture(mediaBrowserListenableFuture)));
     }
 
     // Runs the action with the browser once its connection completes, at once if it already has.
@@ -139,7 +160,7 @@ public class MediaManager {
         int index = found >= 0 ? found : 0;
         long position = found >= 0 ? Math.max(0, lastPlayed.getPlayingChanged()) : 0;
 
-        mainHandler.post(() -> {
+        mainThread.execute(() -> {
             // The user can start something while this maps; don't replace their pick.
             if (!browser.isConnected() || browser.getMediaItemCount() > 0) return;
             browser.clearMediaItems();
@@ -168,7 +189,7 @@ public class MediaManager {
                 }
                 int seekIndex = index;
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
                     browser.clearMediaItems();
                     browser.setMediaItems(items);
@@ -189,7 +210,7 @@ public class MediaManager {
             backgroundExecutor.execute(() -> {
                 MediaItem item = MappingUtil.mapMediaItem(media);
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
                     browser.clearMediaItems();
                     browser.setMediaItem(item);
@@ -238,7 +259,7 @@ public class MediaManager {
                     mapped.put(item.mediaId, item);
                 }
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     // The browser is released if its screen went away meanwhile
                     if (!browser.isConnected() || browser.getMediaItemCount() == 0 || !seedId.equals(browser.getMediaItemAt(0).mediaId)) {
                         Log.d(TAG, "addMixIfQueueStartsWith: queue changed, dropping " + media.size() + " items");
@@ -296,7 +317,7 @@ public class MediaManager {
             backgroundExecutor.execute(() -> {
                 List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
@@ -317,7 +338,7 @@ public class MediaManager {
             backgroundExecutor.execute(() -> {
                 MediaItem item = MappingUtil.mapMediaItem(media);
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
@@ -375,7 +396,7 @@ public class MediaManager {
             backgroundExecutor.execute(() -> {
                 List<MediaItem> items = MappingUtil.mapMediaItems(shuffled);
 
-                mainHandler.post(() -> {
+                mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
                     browser.removeMediaItems(startIndex, endIndex + 1);
                     browser.addMediaItems(items);
@@ -467,7 +488,7 @@ public class MediaManager {
                 backgroundExecutor.execute(() -> {
                     List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
-                    mainHandler.post(() -> {
+                    mainThread.execute(() -> {
                         int nextIndex = player.getNextMediaItemIndex();
                         int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
                         enqueueDatabase(snapshot, false, insertAt);

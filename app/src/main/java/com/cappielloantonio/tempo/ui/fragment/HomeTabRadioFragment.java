@@ -117,7 +117,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     @Override

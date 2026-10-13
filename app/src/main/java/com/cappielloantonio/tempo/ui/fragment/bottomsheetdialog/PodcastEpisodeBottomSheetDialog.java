@@ -156,6 +156,6 @@ public class PodcastEpisodeBottomSheetDialog extends BottomSheetDialogFragment i
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 }

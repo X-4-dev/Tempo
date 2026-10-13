@@ -257,7 +257,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
     }
 
     private void releaseMediaBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        MediaManager.release(mediaBrowserListenableFuture);
     }
 
     private void refreshShares() {
