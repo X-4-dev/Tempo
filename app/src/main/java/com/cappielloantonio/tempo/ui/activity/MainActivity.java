@@ -127,11 +127,16 @@ public class MainActivity extends BaseActivity {
         initBottomSheet();
         initNavigation();
 
-        if (Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null)) {
+        if (hasCredentials()) {
             goFromLogin();
         } else {
             goToLogin();
         }
+    }
+
+    // Password login, or token login (a token is only usable with its salt)
+    private static boolean hasCredentials() {
+        return Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
     }
 
     // BOTTOM SHEET/NAVIGATION
@@ -320,8 +325,7 @@ public class MainActivity extends BaseActivity {
     private void prefetchLibraryAfterHomeDraws() {
         View root = bind.getRoot();
         OneShotPreDrawListener.add(root, () -> root.postDelayed(() -> {
-            boolean authenticated = Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
-            if (!isDestroyed() && authenticated) LibraryFragment.prefetch(this);
+            if (!isDestroyed() && hasCredentials()) LibraryFragment.prefetch(this);
         }, LIBRARY_PREFETCH_DELAY_MS));
     }
 
@@ -403,7 +407,7 @@ public class MainActivity extends BaseActivity {
         boolean localConfigured = localAddress != null && !localAddress.isEmpty();
 
         ServerAddressCheck.Action action = ServerAddressCheck.decide(
-                Preferences.getToken() != null || Preferences.getPassword() != null,
+                hasCredentials(),
                 addressCheckInFlight,
                 localConfigured,
                 localConfigured && Preferences.isInUseServerAddressLocal(),
@@ -471,7 +475,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void getOpenSubsonicExtensions() {
-        if (Preferences.getToken() != null || Preferences.getPassword() != null) {
+        if (hasCredentials()) {
             mainViewModel.getOpenSubsonicExtensions().observe(this, openSubsonicExtensions -> {
                 if (openSubsonicExtensions != null) {
                     Preferences.setOpenSubsonicExtensions(openSubsonicExtensions);
