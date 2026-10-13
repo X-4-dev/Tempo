@@ -339,6 +339,7 @@
     <string name="song_bottom_sheet_remove">移除</string>
     <string name="song_bottom_sheet_share">分享</string>
     <string name="song_list_page_downloaded">已下载</string>
+    <string name="song_list_page_load_error">无法加载这些曲目。请检查与服务器的连接，然后重新打开此列表。</string>
     <string name="song_list_page_most_played">最常播放的曲目</string>
     <string name="song_list_page_recently_added">最近添加的曲目</string>
     <string name="song_list_page_recently_played">最近播放的曲目</string>

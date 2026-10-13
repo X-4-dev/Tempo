@@ -8,6 +8,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
@@ -143,6 +144,53 @@ public class SongRepository {
                 .enqueue(SubsonicCallbacks.onReply(response -> randomSongsSample.setValue(randomSongs(response))));
 
         return randomSongsSample;
+    }
+
+    /**
+     * As {@link #getRandomSample(int, Integer, Integer)}, for a page that tells the user when its
+     * list can't load: answers nothing and runs {@code onFailure} instead (see
+     * {@link #randomSongsOrFailure}).
+     */
+    public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear, Runnable onFailure) {
+        MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
+
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getRandomSongs(number, fromYear, toYear)
+                .enqueue(randomSongsOrFailure(randomSongsSample, onFailure));
+
+        return randomSongsSample;
+    }
+
+    /** As {@link #getRandomSample(int, Integer, Integer, Runnable)}, for one genre. */
+    public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Runnable onFailure) {
+        MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
+
+        App.getSubsonicClientInstance(false)
+                .getAlbumSongListClient()
+                .getRandomSongs(number, fromYear, toYear, genre)
+                .enqueue(randomSongsOrFailure(randomSongsSample, onFailure));
+
+        return randomSongsSample;
+    }
+
+    /**
+     * The reply's songs into {@code target}, or {@code onFailure} when there are none to give: no
+     * reply (no network, a timeout, an answer that couldn't be read), an HTTP error, or the
+     * server's refusal. Without it a page waited for ever on a request that had failed.
+     */
+    private static Callback<ApiResponse> randomSongsOrFailure(MutableLiveData<List<Child>> target, Runnable onFailure) {
+        return SubsonicCallbacks.onReply(response -> {
+            if (response == null || ResponseStatus.FAILED.equals(response.getStatus())) {
+                Log.e(TAG, "getRandomSongs: " + (response == null ? "HTTP error" : "refused by the server"));
+                onFailure.run();
+            } else {
+                target.setValue(randomSongs(response));
+            }
+        }, failure -> {
+            Log.e(TAG, "getRandomSongs: no reply", failure);
+            onFailure.run();
+        });
     }
 
     // A new list: the reply's songs, or none for a reply without them or an HTTP error

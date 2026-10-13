@@ -364,6 +364,7 @@
     <string name="song_bottom_sheet_rate">Bewerten</string>
     <string name="song_bottom_sheet_remove">Entfernen</string>
     <string name="song_list_page_downloaded">Heruntergeladen</string>
+    <string name="song_list_page_load_error">Die Tracks konnten nicht geladen werden. Prüfe die Verbindung zum Server und öffne die Liste erneut.</string>
     <string name="song_list_page_most_played">Oft gespielte Tracks</string>
     <string name="song_list_page_recently_added">Zuletzt hinzugefügte Tracks</string>
     <string name="song_list_page_recently_played">Zuletzt gespielte Tracks</string>

@@ -326,6 +326,7 @@
     <string name="song_bottom_sheet_remove">Remover</string>
     <string name="song_bottom_sheet_share">Compartilhar</string>
     <string name="song_list_page_downloaded">Baixados</string>
+    <string name="song_list_page_load_error">Não foi possível carregar estas músicas. Verifique a conexão com o servidor e abra esta lista novamente.</string>
     <string name="song_list_page_most_played">Músicas mais reproduzidas</string>
     <string name="song_list_page_recently_added">Músicas recém-adicionadas</string>
     <string name="song_list_page_recently_played">Músicas recém-reproduzidas</string>

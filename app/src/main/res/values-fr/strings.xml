@@ -324,6 +324,7 @@
     <string name="song_bottom_sheet_remove">Retirer</string>
     <string name="song_bottom_sheet_share">Partager</string>
     <string name="song_list_page_downloaded">Téléchargé</string>
+    <string name="song_list_page_load_error">Impossible de charger ces titres. Vérifiez la connexion au serveur et rouvrez cette liste.</string>
     <string name="song_list_page_most_played">Titres les plus joués</string>
     <string name="song_list_page_recently_added">Titres ajoutés récemment</string>
     <string name="song_list_page_recently_played">Titrés joués récemment</string>

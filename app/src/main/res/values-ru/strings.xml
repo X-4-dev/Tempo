@@ -359,6 +359,7 @@
     <string name="song_bottom_sheet_remove">Удалить</string>
     <string name="song_bottom_sheet_share">Поделиться</string>
     <string name="song_list_page_downloaded">Загружено</string>
+    <string name="song_list_page_load_error">Не удалось загрузить треки. Проверьте подключение к серверу и откройте список снова.</string>
     <string name="song_list_page_most_played">Самые популярные треки</string>
     <string name="song_list_page_recently_added">Недавно добавленные треки</string>
     <string name="song_list_page_recently_played">Недавно воспроизведенные треки</string>

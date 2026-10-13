@@ -31,6 +31,9 @@ public class SongListPageViewModel extends AndroidViewModel {
     public AlbumID3 album;
 
     private MutableLiveData<List<Child>> songList;
+    private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);
+    // Counts the pages opened, so a request that fails after its page was left isn't shown on the next
+    private int songListRequest;
 
     public ArrayList<String> filters = new ArrayList<>();
     public ArrayList<String> filterNames = new ArrayList<>();
@@ -52,6 +55,23 @@ public class SongListPageViewModel extends AndroidViewModel {
      */
     public void clearSongList() {
         songList = null;
+        songListRequest++;
+        songListFailed.setValue(false);
+    }
+
+    /**
+     * True once the page's genre or decade list failed to load (no reply, a timeout, an HTTP error
+     * or the server's refusal): those requests answer nothing then, and the page waited for ever.
+     */
+    public LiveData<Boolean> getSongListFailed() {
+        return songListFailed;
+    }
+
+    private Runnable onSongListFailure() {
+        int request = songListRequest;
+        return () -> {
+            if (request == songListRequest) songListFailed.setValue(true);
+        };
     }
 
     /**
@@ -66,7 +86,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
-                songList = songRepository.getRandomSampleWithGenre(maxNumberByGenre, 0, 3000, genre.getGenre());
+                songList = songRepository.getRandomSampleWithGenre(maxNumberByGenre, 0, 3000, genre.getGenre(), onSongListFailure());
                 break;
             case Constants.MEDIA_BY_ARTIST:
                 songList = artistRepository.getTopSongs(artist.getName(), 50);
@@ -75,7 +95,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 songList = songRepository.getSongsByGenres(filters);
                 break;
             case Constants.MEDIA_BY_YEAR:
-                songList = songRepository.getRandomSample(maxNumberByYear, year, year + 10);
+                songList = songRepository.getRandomSample(maxNumberByYear, year, year + 10, onSongListFailure());
                 break;
             case Constants.MEDIA_STARRED:
                 songList = songRepository.getStarredSongs(false, -1);

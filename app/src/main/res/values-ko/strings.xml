@@ -327,6 +327,7 @@
     <string name="song_bottom_sheet_remove">제거</string>
     <string name="song_bottom_sheet_share">공유</string>
     <string name="song_list_page_downloaded">다운로드됨</string>
+    <string name="song_list_page_load_error">트랙을 불러올 수 없습니다. 서버 연결을 확인한 후 이 목록을 다시 여세요.</string>
     <string name="song_list_page_most_played">가장 많이 재생한 트랙</string>
     <string name="song_list_page_recently_added">최근 추가한 트랙</string>
     <string name="song_list_page_recently_played">최근 재생한 트랙</string>

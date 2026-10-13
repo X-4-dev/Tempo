@@ -202,6 +202,13 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             setSongListPageSubtitle(songs);
         });
 
+        // A genre or decade list that failed to load says so, rather than staying blank for ever
+        songListPageViewModel.getSongListFailed().observe(getViewLifecycleOwner(), failed -> {
+            boolean show = Boolean.TRUE.equals(failed);
+            bind.songListErrorTextView.setVisibility(show ? View.VISIBLE : View.GONE);
+            if (show) bind.pageSubtitleLabel.setText(null);
+        });
+
         bind.songListRecyclerView.addOnScrollListener(new PaginationScrollListener((LinearLayoutManager) bind.songListRecyclerView.getLayoutManager()) {
             @Override
             protected void loadMoreItems() {

@@ -160,6 +160,65 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
+    fun aPageSampleAnswersTheSongsWithoutReportingAFailure() {
+        var failed = false
+        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+
+        val call = server.only("getRandomSongs")
+        assertEquals(listOf(500, 1990, 2000), listOf(call.arg<Int>(0), call.arg<Int>(1), call.arg<Int>(2)))
+        call.reply { it.randomSongs = Songs().apply { songs = songs("a") } }
+
+        assertEquals(listOf("a"), ids(sample.value))
+        assertFalse(failed)
+    }
+
+    @Test
+    fun aPageSampleWithoutSongsIsAnEmptyListNotAFailure() {
+        var failed = false
+        val sample = repository.getRandomSampleWithGenre(500, 0, 3000, "Rock") { failed = true }
+
+        server.only("getRandomSongs").reply { it.randomSongs = Songs() }
+
+        assertEquals(emptyList<String>(), ids(sample.value))
+        assertFalse(failed)
+    }
+
+    @Test
+    fun aPageSampleReportsNoReply() {
+        var failed = false
+        val sample = repository.getRandomSampleWithGenre(500, 0, 3000, "Rock") { failed = true }
+
+        val call = server.only("getRandomSongs")
+        assertEquals("Rock", call.arg<String>(3))
+        call.fail()
+
+        assertTrue(failed)
+        assertFalse(sample.isInitialized)
+    }
+
+    @Test
+    fun aPageSampleReportsAnHttpError() {
+        var failed = false
+        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+
+        server.only("getRandomSongs").httpError(503)
+
+        assertTrue(failed)
+        assertFalse(sample.isInitialized)
+    }
+
+    @Test
+    fun aPageSampleReportsTheServersRefusal() {
+        var failed = false
+        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+
+        server.only("getRandomSongs").refuse(0, "Generic error")
+
+        assertTrue(failed)
+        assertFalse(sample.isInitialized)
+    }
+
+    @Test
     fun scrobbleAndRatingAreSent() {
         repository.scrobble("song", true)
         repository.setRating("song", 4)
