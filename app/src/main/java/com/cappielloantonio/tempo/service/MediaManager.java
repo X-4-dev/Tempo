@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.service;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -16,6 +18,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
+import androidx.media3.session.SessionToken;
 
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
@@ -55,6 +58,11 @@ public class MediaManager {
     // so queue operations finish in the order they were asked for.
     private static final ExecutorService backgroundExecutor = Executors.newSingleThreadExecutor();
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
+
+    /** A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture. */
+    public static ListenableFuture<MediaBrowser> connectBrowser(Context context) {
+        return new MediaBrowser.Builder(context, new SessionToken(context, new ComponentName(context, MediaService.class))).buildAsync();
+    }
 
     // Runs the action with the browser once its connection completes, at once if it already has.
     // A failed connection is logged, as it always was, and the action skipped.
