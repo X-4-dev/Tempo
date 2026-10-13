@@ -8,6 +8,7 @@ import android.graphics.drawable.InsetDrawable;
 
 import android.view.View;
 
+import androidx.annotation.Nullable;
 import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
@@ -91,6 +92,17 @@ public class UIUtil {
         view.post(() -> {
             if (fragment.isAdded()) NavHostFragment.findNavController(fragment).navigateUp();
         });
+    }
+
+    /**
+     * Shows a page section while it has items and hides it while it has none or isn't loaded
+     * (null). Called from view-lifecycle observers, which are removed before a fragment's binding.
+     *
+     * @return whether there is a list to give the section's adapter, empty or not
+     */
+    public static boolean showSection(View section, @Nullable List<?> items) {
+        section.setVisibility(items != null && !items.isEmpty() ? View.VISIBLE : View.GONE);
+        return items != null;
     }
 
     public static int getSpanCount(int itemCount, int maxSpan) {

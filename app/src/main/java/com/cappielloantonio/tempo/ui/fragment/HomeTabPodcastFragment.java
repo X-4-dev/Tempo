@@ -120,14 +120,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         podcastChannelHorizontalAdapter = new PodcastChannelHorizontalAdapter(this);
         bind.podcastChannelsRecyclerView.setAdapter(podcastChannelHorizontalAdapter);
         podcastViewModel.getPodcastChannels(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), podcastChannels -> {
-            if (podcastChannels == null) {
-                if (bind != null) bind.homePodcastChannelsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homePodcastChannelsSector.setVisibility(!podcastChannels.isEmpty() ? View.VISIBLE : View.GONE);
-
-                podcastChannelHorizontalAdapter.setItems(podcastChannels);
-            }
+            if (UIUtil.showSection(bind.homePodcastChannelsSector, podcastChannels)) podcastChannelHorizontalAdapter.setItems(podcastChannels);
         });
     }
 
@@ -138,12 +131,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         podcastEpisodeAdapter = new PodcastEpisodeAdapter(this);
         bind.newestPodcastsRecyclerView.setAdapter(podcastEpisodeAdapter);
         podcastViewModel.getNewestPodcastEpisodes(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), podcastEpisodes -> {
-            if (podcastEpisodes == null) {
-                if (bind != null) bind.homeNewestPodcastsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeNewestPodcastsSector.setVisibility(!podcastEpisodes.isEmpty() ? View.VISIBLE : View.GONE);
-
+            if (UIUtil.showSection(bind.homeNewestPodcastsSector, podcastEpisodes)) {
                 podcastEpisodeAdapter.setItems(podcastEpisodes.stream().filter(podcastEpisode -> Objects.equals(podcastEpisode.getStatus(), "completed")).collect(Collectors.toList()));
             }
         });

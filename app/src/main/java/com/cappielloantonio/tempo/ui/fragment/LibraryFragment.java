@@ -37,6 +37,7 @@ import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -163,14 +164,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         musicFolderAdapter = new MusicFolderAdapter(this);
         bind.musicFolderRecyclerView.setAdapter(musicFolderAdapter);
         libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolders -> {
-            if (musicFolders == null) {
-                if (bind != null) bind.libraryMusicFolderSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryMusicFolderSector.setVisibility(!musicFolders.isEmpty() ? View.VISIBLE : View.GONE);
-
-                musicFolderAdapter.setItems(musicFolders);
-            }
+            if (UIUtil.showSection(bind.libraryMusicFolderSector, musicFolders)) musicFolderAdapter.setItems(musicFolders);
         });
     }
 
@@ -181,14 +175,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         albumAdapter = new AlbumAdapter(this);
         bind.albumRecyclerView.setAdapter(albumAdapter);
         libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.libraryAlbumSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryAlbumSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-
-                albumAdapter.setItems(albums);
-            }
+            if (UIUtil.showSection(bind.libraryAlbumSector, albums)) albumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper albumSnapHelper = new CustomLinearSnapHelper();
@@ -202,14 +189,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         artistAdapter = new ArtistAdapter(this, false, false);
         bind.artistRecyclerView.setAdapter(artistAdapter);
         libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (artists == null) {
-                if (bind != null) bind.libraryArtistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                artistAdapter.setItems(artists);
-            }
+            if (UIUtil.showSection(bind.libraryArtistSector, artists)) artistAdapter.setItems(artists);
         });
 
         CustomLinearSnapHelper artistSnapHelper = new CustomLinearSnapHelper();
@@ -224,14 +204,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.genreRecyclerView.setAdapter(genreAdapter);
 
         libraryViewModel.getGenreSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), genres -> {
-            if (genres == null) {
-                if (bind != null) bind.libraryGenresSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryGenresSector.setVisibility(!genres.isEmpty() ? View.VISIBLE : View.GONE);
-
-                genreAdapter.setItems(genres);
-            }
+            if (UIUtil.showSection(bind.libraryGenresSector, genres)) genreAdapter.setItems(genres);
         });
 
         CustomLinearSnapHelper genreSnapHelper = new CustomLinearSnapHelper();
@@ -246,14 +219,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.playlistRecyclerView.setAdapter(playlistHorizontalAdapter);
         PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> libraryViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
         libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (playlists == null) {
-                if (bind != null) bind.libraryPlaylistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.libraryPlaylistSector.setVisibility(!playlists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                playlistHorizontalAdapter.setItems(playlists);
-            }
+            if (UIUtil.showSection(bind.libraryPlaylistSector, playlists)) playlistHorizontalAdapter.setItems(playlists);
         });
     }
 
