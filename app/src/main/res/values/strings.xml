@@ -421,7 +421,7 @@
     <string name="song_bottom_sheet_remove">Remove</string>
     <string name="song_bottom_sheet_share">Share</string>
     <string name="song_list_page_downloaded">Downloaded</string>
-    <string name="song_list_page_load_error">Couldn't load these songs. Check your server connection and reopen this list.</string>
+    <string name="song_list_page_load_error">Couldn\'t load these songs. Check your server connection and reopen this list.</string>
     <string name="song_list_page_most_played">Most played tracks</string>
     <string name="song_list_page_recently_added">Recently added tracks</string>
     <string name="song_list_page_recently_played">Recently played tracks</string>

@@ -368,7 +368,7 @@
 	<string name="song_bottom_sheet_remove">Rimuovi</string>
 	<string name="song_bottom_sheet_share">Condividi</string>
 	<string name="song_list_page_downloaded">Scaricato</string>
-	<string name="song_list_page_load_error">Impossibile caricare questi brani. Controlla la connessione al server e riapri l'elenco.</string>
+	<string name="song_list_page_load_error">Impossibile caricare questi brani. Controlla la connessione al server e riapri l\'elenco.</string>
 	<string name="song_list_page_most_played">Tracce più riprodotte</string>
 	<string name="song_list_page_recently_added">Tracce aggiunte di recente</string>
 	<string name="song_list_page_recently_played">Tracce riprodotte di recente</string>
