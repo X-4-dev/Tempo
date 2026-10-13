@@ -80,6 +80,54 @@ public class LiveDataUtilsObserveAnswerTest {
     }
 
     @Test
+    public void aNullAnswerToANullPlaceholderIsDelivered() {
+        MutableLiveData<String> request = new MutableLiveData<>(null);
+        List<String> answers = new ArrayList<>();
+
+        LiveDataUtils.observeAnswer(request, answers::add);
+        request.setValue(null);
+
+        assertEquals(1, answers.size());
+        assertNull(answers.get(0));
+        assertFalse(request.hasObservers());
+    }
+
+    @Test
+    public void anOwnerThatStartsAfterTheAnswerGetsTheAnswer() {
+        TestOwner owner = new TestOwner(Lifecycle.State.CREATED);
+        MutableLiveData<List<String>> request = new MutableLiveData<>(new ArrayList<>());
+        List<List<String>> answers = new ArrayList<>();
+
+        LiveDataUtils.observeAnswer(request, owner, answers::add);
+        List<String> answer = new ArrayList<>();
+        request.setValue(answer);
+        assertEquals(0, answers.size());
+
+        owner.start();
+
+        assertEquals(1, answers.size());
+        assertSame(answer, answers.get(0));
+        assertFalse(request.hasObservers());
+    }
+
+    @Test
+    public void anOwnerThatStartsBeforeTheAnswerSkipsThePlaceholder() {
+        TestOwner owner = new TestOwner(Lifecycle.State.CREATED);
+        MutableLiveData<List<String>> request = new MutableLiveData<>(new ArrayList<>());
+        List<List<String>> answers = new ArrayList<>();
+
+        LiveDataUtils.observeAnswer(request, owner, answers::add);
+        owner.start();
+        assertEquals(0, answers.size());
+
+        List<String> answer = new ArrayList<>();
+        request.setValue(answer);
+
+        assertEquals(1, answers.size());
+        assertSame(answer, answers.get(0));
+    }
+
+    @Test
     public void withAnOwnerSkipsThePlaceholderAndTakesTheAnswerOnce() {
         TestOwner owner = new TestOwner();
         MutableLiveData<List<String>> request = new MutableLiveData<>(new ArrayList<>());
@@ -115,6 +163,14 @@ public class LiveDataUtilsObserveAnswerTest {
         private final LifecycleRegistry lifecycle = LifecycleRegistry.createUnsafe(this);
 
         TestOwner() {
+            this(Lifecycle.State.RESUMED);
+        }
+
+        TestOwner(Lifecycle.State state) {
+            lifecycle.setCurrentState(state);
+        }
+
+        void start() {
             lifecycle.setCurrentState(Lifecycle.State.RESUMED);
         }
 

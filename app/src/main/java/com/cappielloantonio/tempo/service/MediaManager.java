@@ -46,6 +46,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
@@ -71,12 +72,19 @@ public class MediaManager {
         if (mediaBrowserListenableFuture == null) return;
 
         mediaBrowserListenableFuture.addListener(() -> {
+            MediaBrowser browser;
             try {
                 // A listener only runs once the future is done
-                action.accept(mediaBrowserListenableFuture.get());
+                browser = mediaBrowserListenableFuture.get();
+            } catch (CancellationException e) {
+                // Released (MediaBrowser.releaseFuture) before it connected, so there is no browser
+                Log.d(TAG, "Browser released before connecting; action skipped");
+                return;
             } catch (ExecutionException | InterruptedException e) {
                 e.printStackTrace();
+                return;
             }
+            action.accept(browser);
         }, MoreExecutors.directExecutor());
     }
 

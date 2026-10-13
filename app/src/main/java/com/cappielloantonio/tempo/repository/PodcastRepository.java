@@ -29,8 +29,11 @@ public class PodcastRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getPodcasts() != null) {
-                            livePodcastChannel.setValue(response.body().getSubsonicResponse().getPodcasts().getChannels());
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getPodcasts() != null) {
+                            // Servers leave "channel" out when there are none. That is an answer (an
+                            // empty list), not "not loaded yet" (null), which hid the empty state.
+                            List<PodcastChannel> answer = response.body().getSubsonicResponse().getPodcasts().getChannels();
+                            livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
                         }
                     }
 
@@ -52,8 +55,10 @@ public class PodcastRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getNewestPodcasts() != null) {
-                            liveNewestPodcastEpisodes.setValue(response.body().getSubsonicResponse().getNewestPodcasts().getEpisodes());
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getNewestPodcasts() != null) {
+                            // As for the channels: an omitted "episode" means none.
+                            List<PodcastEpisode> answer = response.body().getSubsonicResponse().getNewestPodcasts().getEpisodes();
+                            liveNewestPodcastEpisodes.setValue(answer != null ? answer : new ArrayList<>());
                         }
                     }
 

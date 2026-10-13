@@ -79,10 +79,11 @@ public class ArtistMemoTest {
 
     @After
     public void tearDown() {
-        app.close();
-        clock.close();
+        // First, so a failed setUp (a mock not created) can't leave it pointing at this test's list
         ArtistRepository.rememberedAnswers = mainThread;
         ArtistRepository.forgetArtists();
+        if (app != null) app.close();
+        if (clock != null) clock.close();
     }
 
     private void runMainThread() {
@@ -224,9 +225,41 @@ public class ArtistMemoTest {
         }
 
         new ArtistRepository().getArtistInfo("a" + size);
+        new ArtistRepository().getArtistInfo("a1");
         new ArtistRepository().getArtistInfo("a0");
 
         verify(browsing, times(1)).getArtist("a" + size);
+        // The oldest one kept: the memo holds exactly ARTIST_MEMO_SIZE artists
+        verify(browsing, times(1)).getArtist("a1");
         verify(browsing, times(2)).getArtist("a0");
+    }
+
+    @Test
+    public void anArtistReadAgainIsKeptOverOnesFetchedOnce() {
+        int size = ArtistRepository.ARTIST_MEMO_SIZE;
+        for (int i = 0; i < size; i++) {
+            new ArtistRepository().getArtistInfo("a" + i);
+            answer(i, artist("a" + i));
+        }
+        new ArtistRepository().getArtistInfo("a0");
+
+        new ArtistRepository().getArtistInfo("new");
+        answer(size, artist("new"));
+        new ArtistRepository().getArtistInfo("a0");
+        new ArtistRepository().getArtistInfo("a1");
+
+        verify(browsing, times(1)).getArtist("a0");
+        verify(browsing, times(2)).getArtist("a1");
+    }
+
+    @Test
+    public void anAnswerToARequestSentBeforeForgettingIsNotRemembered() {
+        new ArtistRepository().getArtistInfo("a");
+        ArtistRepository.forgetArtists();
+        answer(0, artist("a"));
+
+        new ArtistRepository().getArtistInfo("a");
+
+        verify(browsing, times(2)).getArtist("a");
     }
 }

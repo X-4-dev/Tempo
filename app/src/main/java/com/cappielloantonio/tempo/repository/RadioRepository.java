@@ -24,7 +24,7 @@ public class RadioRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getInternetRadioStations() != null) {
+                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getInternetRadioStations() != null) {
                             // Servers leave "internetRadioStation" out when there are none. That is an
                             // answer (an empty list), not a failure: callers take only the answer, so
                             // a refresh after deleting the last station would otherwise keep showing it.

@@ -227,12 +227,18 @@ public class ArtistRepository {
         }
     }
 
-    private static final Map<String, MemoArtist> artistMemo = new LinkedHashMap<String, MemoArtist>() {
+    // Access order: an artist read again from the memo is kept over ones only fetched once, such as
+    // an older Library sample.
+    private static final Map<String, MemoArtist> artistMemo = new LinkedHashMap<String, MemoArtist>(16, 0.75f, true) {
         @Override
         protected boolean removeEldestEntry(Map.Entry<String, MemoArtist> eldest) {
             return size() > ARTIST_MEMO_SIZE;
         }
     };
+
+    // Bumped by forgetArtists, so an answer to a request sent before then (to the previous server
+    // or account) is not remembered.
+    private static int memoGeneration = 0;
 
     /** A getArtist answer for this artist from the last minute, or null. */
     @Nullable
@@ -246,13 +252,24 @@ public class ArtistRepository {
         return memo.artist;
     }
 
-    private static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist) {
-        if (id != null && artist != null) artistMemo.put(id, new MemoArtist(artist, SystemClock.elapsedRealtime()));
+    private static synchronized int memoGeneration() {
+        return memoGeneration;
+    }
+
+    private static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist, int generation) {
+        if (id == null || artist == null || generation != memoGeneration) return;
+
+        long now = SystemClock.elapsedRealtime();
+        // Expired answers would otherwise stay in memory, full album lists and all, until their
+        // artist is asked for again or pushed out.
+        artistMemo.values().removeIf(memo -> now - memo.at >= ARTIST_MEMO_MS);
+        artistMemo.put(id, new MemoArtist(artist, now));
     }
 
     /** Drops the remembered artists, as when the server or account changes. */
     public static synchronized void forgetArtists() {
         artistMemo.clear();
+        memoGeneration++;
     }
 
     interface ArtistAnswer {
@@ -275,6 +292,7 @@ public class ArtistRepository {
             return;
         }
 
+        int generation = memoGeneration();
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtist(id)
@@ -283,7 +301,7 @@ public class ArtistRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
                         ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
                                 ? response.body().getSubsonicResponse().getArtist() : null;
-                        rememberArtist(id, artist);
+                        rememberArtist(id, artist, generation);
                         onAnswer.onArtist(artist);
                     }
 

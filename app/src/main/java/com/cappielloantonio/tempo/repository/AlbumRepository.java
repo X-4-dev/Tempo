@@ -183,8 +183,10 @@ public class AlbumRepository {
         // The album page or the player usually asked for this artist a moment ago to open its page,
         // and that answer carries the albums.
         ArtistRepository.fetchArtist(id, artist -> {
-            if (artist != null && artist.getAlbums() != null) {
-                artistsAlbum.setValue(newestFirst(artist.getAlbums()));
+            // Servers leave "album" out for an artist without albums. That is an answer (no
+            // albums), not a failure, so the page doesn't keep asking for it.
+            if (artist != null) {
+                artistsAlbum.setValue(artist.getAlbums() != null ? newestFirst(artist.getAlbums()) : new ArrayList<>());
             }
         });
 

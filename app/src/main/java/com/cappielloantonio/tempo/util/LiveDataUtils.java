@@ -32,21 +32,29 @@ public final class LiveDataUtils {
     private static final class AnswerObserver<T> implements Observer<T> {
         private final LiveData<T> source;
         private final Consumer<T> onAnswer;
-        private final boolean hasPlaceholder;
         private final T placeholder;
+        // LiveData first hands a new observer its current value: at once when observed forever or
+        // with an active owner, otherwise when the owner becomes active. Only that first delivery
+        // can be the placeholder, so a later one is the answer even when it equals the placeholder
+        // (a null answer to a request whose placeholder is null). isInitialized, not a null check:
+        // new MutableLiveData<>(null) holds a null placeholder.
+        private boolean placeholderPending;
 
         AnswerObserver(LiveData<T> source, Consumer<T> onAnswer) {
             this.source = source;
             this.onAnswer = onAnswer;
-            // isInitialized, not a null check: a source built with new MutableLiveData<>(null) holds
-            // a null placeholder, which would otherwise be taken for the answer.
-            this.hasPlaceholder = source.isInitialized();
+            this.placeholderPending = source.isInitialized();
             this.placeholder = source.getValue();
         }
 
         @Override
         public void onChanged(T value) {
-            if (hasPlaceholder && value == placeholder) return;
+            if (placeholderPending) {
+                placeholderPending = false;
+                // An owner that became active only after the answer came gets the answer first.
+                // A null answer to a null placeholder can't be told apart then, and is skipped.
+                if (value == placeholder) return;
+            }
             source.removeObserver(this);
             onAnswer.accept(value);
         }
