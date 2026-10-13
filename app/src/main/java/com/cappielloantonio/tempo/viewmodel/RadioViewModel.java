@@ -47,7 +47,9 @@ public class RadioViewModel extends AndroidViewModel {
         return internetRadioStations;
     }
 
+    // A refresh takes only the answer, as the first load does: the repository's empty placeholder
+    // flashed the empty-state layout
     public void refreshInternetRadioStations(LifecycleOwner owner) {
-        radioRepository.getInternetRadioStations().observe(owner, internetRadioStations::postValue);
+        LiveDataUtils.observeAnswer(radioRepository.getInternetRadioStations(), owner, internetRadioStations::postValue);
     }
 }

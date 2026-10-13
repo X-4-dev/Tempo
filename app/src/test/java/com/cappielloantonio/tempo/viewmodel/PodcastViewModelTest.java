@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
@@ -11,7 +12,11 @@ import static org.mockito.Mockito.when;
 
 import android.app.Application;
 
+import androidx.annotation.NonNull;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
+import androidx.lifecycle.Lifecycle;
+import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.PodcastRepository;
@@ -80,6 +85,21 @@ public class PodcastViewModelTest {
     }
 
     @Test
+    public void aRefreshKeepsTheChannelsOnScreenUntilItsAnswer() {
+        viewModel.getPodcastChannels(null);
+        List<PodcastChannel> shown = new ArrayList<>();
+        shown.add(new PodcastChannel());
+        channelRequests.get(0).setValue(shown);
+
+        viewModel.refreshPodcastChannels(new TestOwner());
+        assertSame(shown, viewModel.getPodcastChannels(null).getValue());
+
+        List<PodcastChannel> refreshed = new ArrayList<>();
+        channelRequests.get(1).setValue(refreshed);
+        assertSame(refreshed, viewModel.getPodcastChannels(null).getValue());
+    }
+
+    @Test
     public void anAnswerIsKept() {
         viewModel.getPodcastChannels(null);
         channelRequests.get(0).setValue(new ArrayList<>());
@@ -87,5 +107,19 @@ public class PodcastViewModelTest {
         viewModel.getPodcastChannels(null);
 
         verify(repository(), times(1)).getPodcastChannels(false, null);
+    }
+
+    private static class TestOwner implements LifecycleOwner {
+        private final LifecycleRegistry lifecycle = LifecycleRegistry.createUnsafe(this);
+
+        TestOwner() {
+            lifecycle.setCurrentState(Lifecycle.State.RESUMED);
+        }
+
+        @NonNull
+        @Override
+        public Lifecycle getLifecycle() {
+            return lifecycle;
+        }
     }
 }

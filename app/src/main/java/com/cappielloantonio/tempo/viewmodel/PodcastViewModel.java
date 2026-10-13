@@ -55,11 +55,13 @@ public class PodcastViewModel extends AndroidViewModel {
         return podcastChannels;
     }
 
+    // A refresh takes only the answer, as the first load does: the repository's empty placeholder
+    // flashed the empty-state layout
     public void refreshNewestPodcastEpisodes(LifecycleOwner owner) {
-        podcastRepository.getNewestPodcastEpisodes(20).observe(owner, newestPodcastEpisodes::postValue);
+        LiveDataUtils.observeAnswer(podcastRepository.getNewestPodcastEpisodes(20), owner, newestPodcastEpisodes::postValue);
     }
 
     public void refreshPodcastChannels(LifecycleOwner owner) {
-        podcastRepository.getPodcastChannels(false, null).observe(owner, podcastChannels::postValue);
+        LiveDataUtils.observeAnswer(podcastRepository.getPodcastChannels(false, null), owner, podcastChannels::postValue);
     }
 }

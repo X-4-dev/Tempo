@@ -40,8 +40,14 @@ public class PlaylistRepository {
     }
 
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
+
+    /**
+     * The server's playlists, or an empty list when the request fails. No initial value, as in
+     * AlbumRepository.getAlbums: an empty list handed out before the answer hid Library's playlist
+     * section on every visit and flashed "No playlists created" in the playlist chooser.
+     */
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
-        MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>(new ArrayList<>());
+        MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
@@ -58,11 +64,14 @@ public class PlaylistRepository {
                             } else {
                                 listLivePlaylists.setValue(playlists);
                             }
+                        } else {
+                            listLivePlaylists.setValue(new ArrayList<>());
                         }
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                        listLivePlaylists.setValue(new ArrayList<>());
                     }
                 });
 

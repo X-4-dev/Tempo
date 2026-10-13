@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
@@ -248,9 +249,11 @@ public class HomeViewModel extends AndroidViewModel {
         return pinnedPlaylists;
     }
 
+    // getShares starts with an empty placeholder, which hid the section until the answer on every
+    // resume; only the answer is taken
     public LiveData<List<Share>> getShares(LifecycleOwner owner) {
         if (shares.getValue() == null) {
-            sharingRepository.getShares().observe(owner, shares::postValue);
+            LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
         }
 
         return shares;
@@ -389,7 +392,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshShares(LifecycleOwner owner) {
-        sharingRepository.getShares().observe(owner, this.shares::postValue);
+        LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
     }
 
     private void setHomeSectorList() {
