@@ -60,6 +60,7 @@ public class MediaManager {
     private static final Handler mainHandler = new Handler(Looper.getMainLooper());
 
     /** A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture. */
+    @OptIn(markerClass = UnstableApi.class)
     public static ListenableFuture<MediaBrowser> connectBrowser(Context context) {
         return new MediaBrowser.Builder(context, new SessionToken(context, new ComponentName(context, MediaService.class))).buildAsync();
     }
