@@ -166,8 +166,10 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
     @Override
     public void onDismiss() {
         new Handler().postDelayed(() -> {
-            if (podcastViewModel != null) podcastViewModel.refreshPodcastChannels(getViewLifecycleOwner());
-            if (podcastViewModel != null) podcastViewModel.refreshNewestPodcastEpisodes(getViewLifecycleOwner());
+            // As on the Radio tab: a second later the tab's view may be gone, where getViewLifecycleOwner throws.
+            if (podcastViewModel == null || getView() == null) return;
+            podcastViewModel.refreshPodcastChannels(getViewLifecycleOwner());
+            podcastViewModel.refreshNewestPodcastEpisodes(getViewLifecycleOwner());
         }, 1000);
     }
 }
