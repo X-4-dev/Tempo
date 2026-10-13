@@ -1,0 +1,174 @@
+package com.cappielloantonio.tempo.repository
+
+import com.cappielloantonio.tempo.database.dao.FavoriteDao
+import com.cappielloantonio.tempo.interfaces.StarCallback
+import com.cappielloantonio.tempo.model.Favorite
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.testing.FakeDatabase
+import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.util.FavoriteRegistry
+import com.cappielloantonio.tempo.util.NetworkUtil
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.mockito.ArgumentCaptor
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
+
+/** A star or unstar's answer, the retry queue it falls back to, and what the heart then shows. */
+class FavoriteRepositoryStarTest {
+    private lateinit var server: FakeSubsonic
+    private lateinit var database: FakeDatabase
+    private lateinit var network: MockedStatic<NetworkUtil>
+    private var offline = false
+
+    private lateinit var repository: FavoriteRepository
+    private val outcomes = mutableListOf<String>()
+    private val callback = object : StarCallback {
+        override fun onSuccess() {
+            outcomes.add("success")
+        }
+
+        override fun onRefused() {
+            outcomes.add("refused")
+        }
+
+        override fun onError() {
+            outcomes.add("error")
+        }
+    }
+
+    @Before
+    fun setUp() {
+        FavoriteRegistry.clear()
+        server = FakeSubsonic()
+        database = FakeDatabase()
+        network = mockStatic(NetworkUtil::class.java)
+        network.`when`<Boolean> { NetworkUtil.isOffline() }.thenAnswer { offline }
+        repository = FavoriteRepository()
+    }
+
+    @After
+    fun tearDown() {
+        network.close()
+        database.close()
+        server.close()
+        FavoriteRegistry.clear()
+        StarredLoader.getInstance().invalidate()
+    }
+
+    private fun shownStarred(id: String, serverSays: Boolean) = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, id, serverSays)
+
+    @Suppress("UNCHECKED_CAST")
+    private fun queued(times: Int = 1): List<Favorite> {
+        val rows = ArgumentCaptor.forClass(Favorite::class.java)
+        verify(database.dao(FavoriteDao::class.java), times(times)).insert(rows.capture())
+        return rows.allValues
+    }
+
+    @Test
+    fun anAcceptedStarStaysShown() {
+        repository.star("s", null, null, callback)
+
+        server.only("star").reply { }
+
+        assertEquals(listOf("success"), outcomes)
+        assertTrue(shownStarred("s", false))
+    }
+
+    @Test
+    fun aRefusedStarIsNotShown() {
+        repository.star("s", null, null, callback)
+
+        server.only("star").refuse(50, "not allowed")
+
+        assertEquals(listOf("refused"), outcomes)
+        assertFalse(shownStarred("s", false))
+    }
+
+    @Test
+    fun aFailedUnstarAsksForARetry() {
+        repository.unstar("s", null, null, callback)
+
+        server.only("unstar").httpError(429)
+
+        assertEquals(listOf("error"), outcomes)
+        assertFalse(shownStarred("s", true))
+    }
+
+    @Test
+    fun aFailureOvertakenByANewerChangeIsDropped() {
+        repository.star("s", null, null, callback)
+        repository.unstar("s", null, null, callback)
+
+        server.only("star").fail()
+
+        // The unstar is the user's latest decision: no retry for the star
+        assertTrue(outcomes.isEmpty())
+        assertFalse(shownStarred("s", true))
+    }
+
+    @Test
+    fun anAlbumAndAnArtistAreStarredByTheirOwnIds() {
+        repository.star(null, "al", null, callback)
+        repository.unstar(null, null, "ar", callback)
+
+        val star = server.only("star")
+        assertNull(star.arg<String>(0))
+        assertEquals("al", star.arg<String>(1))
+        assertEquals("ar", server.only("unstar").arg<String>(2))
+    }
+
+    @Test
+    fun offlineAToggleIsQueuedNotSent() {
+        offline = true
+        val song = Child(id = "s")
+
+        assertFalse(repository.toggleSong(song))
+
+        assertEquals(0, server.count("star"))
+        val row = queued().single()
+        assertEquals("s", row.songId)
+        assertTrue(row.toStar)
+        assertNotNull(song.starred)
+        assertTrue(shownStarred("s", false))
+    }
+
+    @Test
+    fun onlineAFailedToggleIsQueuedForLater() {
+        val song = Child(id = "s")
+
+        assertTrue(repository.toggleSong(song))
+        server.only("star").fail()
+
+        assertTrue(queued().single().toStar)
+    }
+
+    @Test
+    fun twoChangesQueuedInOneMillisecondKeepBoth() {
+        repository.starLater("a", null, null, true)
+        repository.starLater("b", null, null, true)
+
+        val rows = queued(2)
+        assertNotEquals(rows[0].timestamp, rows[1].timestamp)
+    }
+
+    @Test
+    fun theQueueIsReadBack() {
+        val row = Favorite(1, "s", null, null, false)
+        `when`(database.dao(FavoriteDao::class.java).getAll()).thenReturn(listOf(row))
+
+        assertEquals(listOf(row), repository.favorites)
+        repository.delete(row)
+        verify(database.dao(FavoriteDao::class.java)).delete(row)
+    }
+}
