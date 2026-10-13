@@ -1,0 +1,185 @@
+package com.cappielloantonio.tempo.util
+
+import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.model.HomeSector
+import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
+import com.cappielloantonio.tempo.testing.FakePreferences
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mockStatic
+
+/** The preferences that compute something from what is stored, on an in-memory store. */
+class PreferencesTest {
+    private lateinit var app: MockedStatic<App>
+    private lateinit var store: FakePreferences
+
+    @Before
+    fun setUp() {
+        app = mockStatic(App::class.java)
+        store = FakePreferences.installOn(app)
+    }
+
+    @After
+    fun tearDown() {
+        app.close()
+    }
+
+    @Test
+    fun eachServerKeepsItsOwnMusicLibrary() {
+        Preferences.setServerId("one")
+        Preferences.setActiveMusicFolderId("3")
+        Preferences.setServerId("two")
+
+        assertNull(Preferences.getActiveMusicFolderId())
+        Preferences.setActiveMusicFolderId("7")
+        Preferences.setServerId("one")
+        assertEquals("3", Preferences.getActiveMusicFolderId())
+    }
+
+    @Test
+    fun everyLibraryIsStoredAsTheListPreferencesSentinel() {
+        Preferences.setServerId("one")
+
+        Preferences.setActiveMusicFolderId(null)
+
+        assertEquals(Preferences.MUSIC_FOLDER_ALL, store.getString("active_music_folder_id_one", null))
+        assertNull(Preferences.getActiveMusicFolderId())
+    }
+
+    @Test
+    fun withoutAServerThereIsNoLibrary() {
+        Preferences.setActiveMusicFolderId("3")
+
+        assertNull(Preferences.getActiveMusicFolderId())
+        assertTrue(store.all.isEmpty())
+    }
+
+    @Test
+    fun theAddressInUseIsThePublicOneUntilSwitched() {
+        Preferences.setServer("https://public")
+        Preferences.setLocalAddress("http://192.168.1.2")
+
+        assertEquals("https://public", Preferences.getInUseServerAddress())
+        assertFalse(Preferences.isInUseServerAddressLocal())
+
+        Preferences.switchInUseServerAddress()
+        assertEquals("http://192.168.1.2", Preferences.getInUseServerAddress())
+        assertTrue(Preferences.isInUseServerAddressLocal())
+
+        Preferences.switchInUseServerAddress()
+        assertEquals("https://public", Preferences.getInUseServerAddress())
+    }
+
+    @Test
+    fun aBlankAddressInUseMeansThePublicOne() {
+        Preferences.setServer("https://public")
+        Preferences.setInUseServerAddress("  ")
+
+        assertEquals("https://public", Preferences.getInUseServerAddress())
+    }
+
+    @Test
+    fun aRestartStartsOnThePublicAddress() {
+        Preferences.setServer("https://public")
+        Preferences.setLocalAddress("http://192.168.1.2")
+        Preferences.switchInUseServerAddress()
+        Preferences.setServerSwitchableTimer()
+
+        Preferences.startOnPublicAddress()
+
+        assertEquals("https://public", Preferences.getInUseServerAddress())
+        assertTrue(Preferences.isServerSwitchable())
+    }
+
+    @Test
+    fun theAddressCanSwitchOnlyWithBothAddressesAndNotJustAfterASwitch() {
+        assertFalse(Preferences.isServerSwitchable())
+        Preferences.setServer("https://public")
+        assertFalse(Preferences.isServerSwitchable())
+        Preferences.setLocalAddress("http://192.168.1.2")
+        assertTrue(Preferences.isServerSwitchable())
+
+        Preferences.setServerSwitchableTimer()
+
+        assertFalse(Preferences.isServerSwitchable())
+    }
+
+    @Test
+    fun thePingTimeoutIsAtLeastASecond() {
+        assertEquals(2, Preferences.getNetworkPingTimeout())
+        store.edit().putString("network_ping_timeout_base", "0").apply()
+        assertEquals(1, Preferences.getNetworkPingTimeout())
+        store.edit().putString("network_ping_timeout_base", "garbage").apply()
+        assertEquals(2, Preferences.getNetworkPingTimeout())
+        store.edit().putString("network_ping_timeout_base", "8").apply()
+        assertEquals(8, Preferences.getNetworkPingTimeout())
+    }
+
+    @Test
+    fun anInstantMixHoldsOffContinuousPlayForAFewSeconds() {
+        assertTrue(Preferences.isInstantMixUsable())
+
+        Preferences.setLastInstantMix()
+
+        assertFalse(Preferences.isInstantMixUsable())
+    }
+
+    @Test
+    fun theUnreachableServerDialogShowsAtMostOnceADay() {
+        assertTrue(Preferences.showServerUnreachableDialog())
+
+        Preferences.setServerUnreachableDatetime()
+
+        assertFalse(Preferences.showServerUnreachableDialog())
+    }
+
+    @Test
+    fun numbersStoredAsTextAreParsed() {
+        assertEquals(-1, Preferences.getImageSize())
+        assertEquals(1.0, Preferences.getBufferingStrategy(), 0.0)
+        store.edit().putString("image_size", "600").putString("buffering_strategy", "1.5").apply()
+
+        assertEquals(600, Preferences.getImageSize())
+        assertEquals(1.5, Preferences.getBufferingStrategy(), 0.0)
+    }
+
+    @Test
+    fun extensionsAndHomeSectorsAreStoredAsJson() {
+        Preferences.setOpenSubsonicExtensions(listOf(OpenSubsonicExtension().apply { name = "songLyrics"; versions = listOf(1) }))
+        Preferences.setHomeSectorList(listOf(HomeSector("discovery", "Discovery", true, 0)))
+
+        assertEquals("""[{"name":"songLyrics","versions":[1]}]""", Preferences.getOpenSubsonicExtensions())
+        assertTrue(Preferences.getHomeSectorList()!!.contains("\"id\":\"discovery\""))
+    }
+
+    @Test
+    fun credentialsAreStoredAsGiven() {
+        Preferences.setUser("me")
+        Preferences.setPassword("secret")
+        Preferences.setToken("tok")
+        Preferences.setSalt("salt")
+        Preferences.setLowSecurity(true)
+
+        assertEquals("me", Preferences.getUser())
+        assertEquals("secret", Preferences.getPassword())
+        assertEquals("tok", Preferences.getToken())
+        assertEquals("salt", Preferences.getSalt())
+        assertTrue(Preferences.isLowScurity())
+    }
+
+    @Test
+    fun defaultsBeforeAnythingIsSet() {
+        assertEquals(1f, Preferences.getPlaybackSpeed())
+        assertFalse(Preferences.isShuffleModeEnabled())
+        assertTrue(Preferences.isScrobblingEnabled())
+        assertEquals("disabled", Preferences.getReplayGainMode())
+        assertEquals(0, Preferences.getMinStarRatingAccepted())
+        assertEquals("raw", Preferences.getAudioTranscodeFormatTranscodedDownload())
+    }
+}
