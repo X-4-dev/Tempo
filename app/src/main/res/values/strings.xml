@@ -212,6 +212,7 @@
     <string name="player_transcoding">Transcoding</string>
     <string name="player_lyrics_download_content_description">Download lyrics for offline playback</string>
     <string name="player_lyrics_downloaded_content_description">Lyrics downloaded for offline playback</string>
+    <string name="player_lyrics_button_content_description">Show lyrics</string>
     <string name="player_lyrics_download_success">Lyrics saved for offline playback.</string>
     <string name="player_lyrics_download_failure">Lyrics are not available to download.</string>
     <string name="player_queue_clean_all_button">Clean play queue</string>

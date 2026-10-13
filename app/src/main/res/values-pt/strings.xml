@@ -512,6 +512,7 @@
     <string name="player_transcoding">Transcodificando</string>
     <string name="player_lyrics_download_content_description">Baixar a letra para reprodução offline</string>
     <string name="player_lyrics_downloaded_content_description">Letra baixada para reprodução offline</string>
+    <string name="player_lyrics_button_content_description">Mostrar letra</string>
     <string name="player_lyrics_download_success">Letra salva para reprodução offline.</string>
     <string name="player_lyrics_download_failure">Não há letra disponível para baixar.</string>
     <string name="settings_auto_download_lyrics">Baixar letras automaticamente</string>

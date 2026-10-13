@@ -72,6 +72,7 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerMediaBitrate;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
+    private ImageButton playerOpenLyricsButton;
     private ImageButton playerSleepTimerButton;
     private TextView playerSleepTimerLabel;
     private ImageButton playerTrackInfo;
@@ -141,6 +142,7 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaBitrate = bind.getRoot().findViewById(R.id.player_media_bitrate);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
+        playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
         playerSleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
         playerSleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
@@ -158,6 +160,19 @@ public class PlayerControllerFragment extends Fragment {
 
         playerSleepTimerButton.setOnClickListener(view ->
                 new SleepTimerDialog().show(requireActivity().getSupportFragmentManager(), null));
+
+        // The cover's sideways swipe changes the track, so lyrics open from here (Tempus #1026)
+        playerOpenLyricsButton.setOnClickListener(view ->
+                playerMediaCoverViewPager.setCurrentItem(playerMediaCoverViewPager.getCurrentItem() == 0 ? 1 : 0, true));
+        updateLyricsButtonTint(false);
+    }
+
+    /** The lyrics button is highlighted while the lyrics show. */
+    private void updateLyricsButtonTint(boolean lyricsShowing) {
+        int color = MaterialColors.getColor(playerOpenLyricsButton, lyricsShowing
+                ? com.google.android.material.R.attr.colorPrimary
+                : com.google.android.material.R.attr.colorOnSurface);
+        ImageViewCompat.setImageTintList(playerOpenLyricsButton, ColorStateList.valueOf(color));
     }
 
     /** The sleep timer button is highlighted while a timer runs, with the time left (or "End of track") below it. */
@@ -377,6 +392,9 @@ public class PlayerControllerFragment extends Fragment {
     private void initCoverLyricsSlideView() {
         playerMediaCoverViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         playerMediaCoverViewPager.setAdapter(new PlayerControllerHorizontalPager(this));
+        // On the cover a sideways swipe belongs to the cover, which changes the track; from the
+        // lyrics it still swipes back to the cover
+        playerMediaCoverViewPager.setUserInputEnabled(false);
 
         playerMediaCoverViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
             @Override
@@ -387,17 +405,20 @@ public class PlayerControllerFragment extends Fragment {
 
                 if (position == 0) {
                     activity.setBottomSheetDraggableState(true);
+                    playerMediaCoverViewPager.setUserInputEnabled(false);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(true);
                     }
                 } else if (position == 1) {
                     activity.setBottomSheetDraggableState(false);
+                    playerMediaCoverViewPager.setUserInputEnabled(true);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(false);
                     }
                 }
+                updateLyricsButtonTint(position == 1);
             }
         });
     }

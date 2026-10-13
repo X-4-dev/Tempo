@@ -503,6 +503,7 @@
     <string name="player_transcoding">正在转码</string>
     <string name="player_lyrics_download_content_description">下载离线歌词</string>
     <string name="player_lyrics_downloaded_content_description">已下载的离线歌词</string>
+    <string name="player_lyrics_button_content_description">显示歌词</string>
     <string name="player_lyrics_download_success">离线歌词已保存。</string>
     <string name="player_lyrics_download_failure">暂无歌词可供下载。</string>
     <string name="settings_auto_download_lyrics">自动下载歌词</string>

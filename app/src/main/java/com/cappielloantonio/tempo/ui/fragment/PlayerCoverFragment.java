@@ -8,10 +8,12 @@ import android.transition.TransitionManager;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -23,7 +25,9 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
+import com.cappielloantonio.tempo.ui.view.CoverSwipeLayout;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.CoverSwipe;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
@@ -67,6 +71,7 @@ public class PlayerCoverFragment extends Fragment {
 
     @Override
     public void onStop() {
+        bind.nowPlayingSongCoverSwipeLayout.setCallback(null);
         releaseBrowser();
         super.onStop();
     }
@@ -93,7 +98,7 @@ public class PlayerCoverFragment extends Fragment {
     }
 
     private void initOverlay() {
-        bind.nowPlayingSongCoverImageView.setOnClickListener(view -> toggleOverlayVisibility(true));
+        bind.nowPlayingSongCoverSwipeLayout.setOnClickListener(view -> toggleOverlayVisibility(true));
         bind.nowPlayingSongCoverButtonGroup.setOnClickListener(view -> toggleOverlayVisibility(false));
         bind.nowPlayingTapButton.setOnClickListener(view -> toggleOverlayVisibility(true));
     }
@@ -177,6 +182,7 @@ public class PlayerCoverFragment extends Fragment {
 
     private void setMediaBrowserListener(MediaBrowser mediaBrowser) {
         setCover(mediaBrowser.getMediaMetadata());
+        initCoverSwipe(mediaBrowser);
 
         mediaBrowser.addListener(new Player.Listener() {
             @Override
@@ -187,10 +193,49 @@ public class PlayerCoverFragment extends Fragment {
         });
     }
 
+    // Swiping the cover sideways moves through the queue (Tempus #454). The player's own next and
+    // previous are used, so a swipe goes where the next and previous buttons would, shuffle and
+    // repeat included; a radio stream or a one-track queue has nowhere to go.
+    private void initCoverSwipe(MediaBrowser mediaBrowser) {
+        if (bind == null) return;
+
+        bind.nowPlayingSongCoverSwipeLayout.setCallback(new CoverSwipeLayout.Callback() {
+            @Override
+            public boolean hasTrack(int direction) {
+                return trackIndex(mediaBrowser, direction) != C.INDEX_UNSET;
+            }
+
+            @Override
+            public void loadCover(int direction, @NonNull ImageView cover) {
+                int index = trackIndex(mediaBrowser, direction);
+                if (index == C.INDEX_UNSET || getContext() == null) return;
+                loadCoverInto(mediaBrowser.getMediaItemAt(index).mediaMetadata, cover);
+            }
+
+            @Override
+            public void onSwiped(int direction) {
+                int index = trackIndex(mediaBrowser, direction);
+                if (index != C.INDEX_UNSET) mediaBrowser.seekToDefaultPosition(index);
+            }
+        });
+    }
+
+    private static int trackIndex(MediaBrowser mediaBrowser, int direction) {
+        if (!mediaBrowser.isConnected()) return C.INDEX_UNSET;
+        if (direction == CoverSwipe.NEXT) return mediaBrowser.getNextMediaItemIndex();
+        if (direction == CoverSwipe.PREVIOUS) return mediaBrowser.getPreviousMediaItemIndex();
+        return C.INDEX_UNSET;
+    }
+
     private void setCover(MediaMetadata mediaMetadata) {
+        if (bind == null) return;
+        loadCoverInto(mediaMetadata, bind.nowPlayingSongCoverSwipeLayout.getCurrentCover());
+    }
+
+    private void loadCoverInto(MediaMetadata mediaMetadata, ImageView cover) {
         CustomGlideRequest.Builder
                 .from(requireContext(), mediaMetadata.extras != null ? mediaMetadata.extras.getString("coverArtId") : null, CustomGlideRequest.ResourceType.Song)
                 .build()
-                .into(bind.nowPlayingSongCoverImageView);
+                .into(cover);
     }
 }

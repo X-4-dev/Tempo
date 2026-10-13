@@ -518,6 +518,7 @@
     <string name="player_transcoding">Транскод</string>
     <string name="player_lyrics_download_content_description">Скачать текст для офлайна</string>
     <string name="player_lyrics_downloaded_content_description">Текст скачан</string>
+    <string name="player_lyrics_button_content_description">Показать текст песни</string>
     <string name="player_lyrics_download_success">Текст сохранён для офлайна.</string>
     <string name="player_lyrics_download_failure">Текст недоступен для скачивания.</string>
     <string name="settings_auto_download_lyrics">Автозагрузка текстов</string>

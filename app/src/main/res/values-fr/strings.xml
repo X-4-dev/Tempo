@@ -512,6 +512,7 @@
     <string name="player_transcoding">Transcodage</string>
     <string name="player_lyrics_download_content_description">Télécharger les paroles pour lecture hors-ligne</string>
     <string name="player_lyrics_downloaded_content_description">Paroles téléchargées pour lecture hors-ligne</string>
+    <string name="player_lyrics_button_content_description">Afficher les paroles</string>
     <string name="player_lyrics_download_success">Paroles sauvegardées pour lecture hors-ligne.</string>
     <string name="player_lyrics_download_failure">Impossible de télécharger les paroles.</string>
     <string name="settings_auto_download_lyrics">Téléchargement automatique des paroles</string>
