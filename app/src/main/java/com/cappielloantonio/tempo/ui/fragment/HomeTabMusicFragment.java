@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -24,6 +25,7 @@ import androidx.navigation.Navigation;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SnapHelper;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -98,6 +100,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -163,6 +167,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        handler.removeCallbacksAndMessages(null);
         bind = null;
     }
 
@@ -191,48 +196,14 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             return true;
         });
 
-        bind.starredTracksTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.MEDIA_STARRED, Constants.MEDIA_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_songListPageFragment, bundle);
-        });
-
-        bind.starredAlbumsTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ALBUM_STARRED, Constants.ALBUM_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
-        });
-
-        bind.starredArtistsTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ARTIST_STARRED, Constants.ARTIST_STARRED);
-            activity.navController.navigate(R.id.action_homeFragment_to_artistListPageFragment, bundle);
-        });
-
+        bind.starredTracksTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_songListPageFragment, Constants.MEDIA_STARRED));
+        bind.starredAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_STARRED));
+        bind.starredArtistsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_artistListPageFragment, Constants.ARTIST_STARRED));
         // B16: every album released this year, newest first
-        bind.newReleasesTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ALBUM_NEW_RELEASES, Constants.ALBUM_NEW_RELEASES);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
-        });
-
-        bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ALBUM_RECENTLY_ADDED, Constants.ALBUM_RECENTLY_ADDED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
-        });
-
-        bind.recentlyPlayedAlbumsTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ALBUM_RECENTLY_PLAYED, Constants.ALBUM_RECENTLY_PLAYED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
-        });
-
-        bind.mostPlayedAlbumsTextViewClickable.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putString(Constants.ALBUM_MOST_PLAYED, Constants.ALBUM_MOST_PLAYED);
-            activity.navController.navigate(R.id.action_homeFragment_to_albumListPageFragment, bundle);
-        });
+        bind.newReleasesTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_NEW_RELEASES));
+        bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_ADDED));
+        bind.recentlyPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_PLAYED));
+        bind.mostPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_MOST_PLAYED));
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshStarredTracks(getViewLifecycleOwner());
@@ -321,15 +292,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.discoverSongViewPager.setOffscreenPageLimit(1);
         homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
-
-            if (songs == null) {
-                if (bind != null) bind.homeDiscoverSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeDiscoverSector.setVisibility(!songs.isEmpty() ? View.VISIBLE : View.GONE);
-
-                discoverSongAdapter.setItems(songs);
-            }
+            if (showSector(bind.homeDiscoverSector, songs)) discoverSongAdapter.setItems(songs);
         });
 
         setSlideViewOffset(bind.discoverSongViewPager, 20, 16);
@@ -345,15 +308,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.similarTracksRecyclerView.setAdapter(similarMusicAdapter);
         homeViewModel.getStarredTracksSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
-
-            if (songs == null) {
-                if (bind != null) bind.homeSimilarTracksSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeSimilarTracksSector.setVisibility(!songs.isEmpty() ? View.VISIBLE : View.GONE);
-
-                similarMusicAdapter.setItems(songs);
-            }
+            if (showSector(bind.homeSimilarTracksSector, songs)) similarMusicAdapter.setItems(songs);
         });
 
         CustomLinearSnapHelper similarSongSnapHelper = new CustomLinearSnapHelper();
@@ -369,14 +324,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bestOfArtistAdapter = new ArtistAdapter(this, false, true);
         bind.bestOfArtistRecyclerView.setAdapter(bestOfArtistAdapter);
         homeViewModel.getBestOfArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (artists == null) {
-                if (bind != null) bind.homeBestOfArtistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeBestOfArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                bestOfArtistAdapter.setItems(artists);
-            }
+            if (showSector(bind.homeBestOfArtistSector, artists)) bestOfArtistAdapter.setItems(artists);
         });
 
         CustomLinearSnapHelper artistBestOfSnapHelper = new CustomLinearSnapHelper();
@@ -392,16 +340,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         radioArtistAdapter = new ArtistAdapter(this, true, false);
         bind.radioArtistRecyclerView.setAdapter(radioArtistAdapter);
         homeViewModel.getStarredArtistsSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (artists == null) {
-                if (bind != null) bind.homeRadioArtistSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeRadioArtistSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.afterRadioArtistDivider.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
+            if (!showSector(bind.homeRadioArtistSector, artists)) return;
 
-                radioArtistAdapter.setItems(artists);
-            }
+            bind.afterRadioArtistDivider.setVisibility(bind.homeRadioArtistSector.getVisibility());
+            radioArtistAdapter.setItems(artists);
         });
 
         CustomLinearSnapHelper artistRadioSnapHelper = new CustomLinearSnapHelper();
@@ -416,34 +358,21 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         topSongAdapter = new SongHorizontalAdapter(this, true, false, null);
         bind.topSongsRecyclerView.setAdapter(topSongAdapter);
         homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
-            if (chronologies == null || chronologies.isEmpty()) {
-                if (bind != null) bind.homeGridTracksSector.setVisibility(View.GONE);
-                if (bind != null) bind.afterGridDivider.setVisibility(View.GONE);
-            } else {
-                if (bind != null) bind.homeGridTracksSector.setVisibility(View.VISIBLE);
-                if (bind != null) bind.afterGridDivider.setVisibility(View.VISIBLE);
-                if (bind != null)
-                    bind.topSongsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(chronologies.size(), 5), GridLayoutManager.HORIZONTAL, false));
+            showSector(bind.homeGridTracksSector, chronologies);
+            bind.afterGridDivider.setVisibility(bind.homeGridTracksSector.getVisibility());
+            if (chronologies == null || chronologies.isEmpty()) return;
 
-                List<Child> topSongs = chronologies.stream()
-                        .map(cronologia -> (Child) cronologia)
-                        .collect(Collectors.toList());
+            setPagedGrid(bind.topSongsRecyclerView, chronologies.size(), 5);
+            List<Child> topSongs = chronologies.stream()
+                    .map(cronologia -> (Child) cronologia)
+                    .collect(Collectors.toList());
 
-                topSongAdapter.setItems(topSongs);
-            }
+            topSongAdapter.setItems(topSongs);
         });
 
         SnapHelper topTrackSnapHelper = new PagerSnapHelper();
         topTrackSnapHelper.attachToRecyclerView(bind.topSongsRecyclerView);
-
-        bind.topSongsRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.topSongsRecyclerView);
     }
 
     private void initStarredTracksView() {
@@ -454,29 +383,15 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         starredSongAdapter = new SongHorizontalAdapter(this, true, false, null);
         bind.starredTracksRecyclerView.setAdapter(starredSongAdapter);
         homeViewModel.getStarredTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            if (songs == null) {
-                if (bind != null) bind.starredTracksSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.starredTracksSector.setVisibility(!songs.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.starredTracksRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(songs.size(), 5), GridLayoutManager.HORIZONTAL, false));
+            if (!showSector(bind.starredTracksSector, songs)) return;
 
-                starredSongAdapter.setItems(songs);
-            }
+            setPagedGrid(bind.starredTracksRecyclerView, songs.size(), 5);
+            starredSongAdapter.setItems(songs);
         });
 
         SnapHelper starredTrackSnapHelper = new PagerSnapHelper();
         starredTrackSnapHelper.attachToRecyclerView(bind.starredTracksRecyclerView);
-
-        bind.starredTracksRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.starredTracksRecyclerView);
     }
 
     private void initStarredAlbumsView() {
@@ -487,29 +402,15 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         starredAlbumAdapter = new AlbumHorizontalAdapter(this, false);
         bind.starredAlbumsRecyclerView.setAdapter(starredAlbumAdapter);
         homeViewModel.getStarredAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.starredAlbumsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.starredAlbumsSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.starredAlbumsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(albums.size(), 5), GridLayoutManager.HORIZONTAL, false));
+            if (!showSector(bind.starredAlbumsSector, albums)) return;
 
-                starredAlbumAdapter.setItems(albums);
-            }
+            setPagedGrid(bind.starredAlbumsRecyclerView, albums.size(), 5);
+            starredAlbumAdapter.setItems(albums);
         });
 
         SnapHelper starredAlbumSnapHelper = new PagerSnapHelper();
         starredAlbumSnapHelper.attachToRecyclerView(bind.starredAlbumsRecyclerView);
-
-        bind.starredAlbumsRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.starredAlbumsRecyclerView);
     }
 
     private void initStarredArtistsView() {
@@ -520,31 +421,16 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         starredArtistAdapter = new ArtistHorizontalAdapter(this);
         bind.starredArtistsRecyclerView.setAdapter(starredArtistAdapter);
         homeViewModel.getStarredArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (artists == null) {
-                if (bind != null) bind.starredArtistsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.starredArtistsSector.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.afterFavoritesDivider.setVisibility(!artists.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.starredArtistsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(artists.size(), 5), GridLayoutManager.HORIZONTAL, false));
+            if (!showSector(bind.starredArtistsSector, artists)) return;
 
-                starredArtistAdapter.setItems(artists);
-            }
+            bind.afterFavoritesDivider.setVisibility(bind.starredArtistsSector.getVisibility());
+            setPagedGrid(bind.starredArtistsRecyclerView, artists.size(), 5);
+            starredArtistAdapter.setItems(artists);
         });
 
         SnapHelper starredArtistSnapHelper = new PagerSnapHelper();
         starredArtistSnapHelper.attachToRecyclerView(bind.starredArtistsRecyclerView);
-
-        bind.starredArtistsRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.starredArtistsRecyclerView);
     }
 
     private void initNewReleasesView() {
@@ -555,29 +441,15 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         newReleasesAlbumAdapter = new AlbumHorizontalAdapter(this, false);
         bind.newReleasesRecyclerView.setAdapter(newReleasesAlbumAdapter);
         homeViewModel.getRecentlyReleasedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.homeNewReleasesSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeNewReleasesSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-                if (bind != null)
-                    bind.newReleasesRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(albums.size(), 5), GridLayoutManager.HORIZONTAL, false));
+            if (!showSector(bind.homeNewReleasesSector, albums)) return;
 
-                newReleasesAlbumAdapter.setItems(albums);
-            }
+            setPagedGrid(bind.newReleasesRecyclerView, albums.size(), 5);
+            newReleasesAlbumAdapter.setItems(albums);
         });
 
         SnapHelper newReleasesSnapHelper = new PagerSnapHelper();
         newReleasesSnapHelper.attachToRecyclerView(bind.newReleasesRecyclerView);
-
-        bind.newReleasesRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.newReleasesRecyclerView);
     }
 
     private void initYearSongView() {
@@ -589,14 +461,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         yearAdapter = new YearAdapter(this);
         bind.yearsRecyclerView.setAdapter(yearAdapter);
         homeViewModel.getYearList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), years -> {
-            if (years == null) {
-                if (bind != null) bind.homeFlashbackSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeFlashbackSector.setVisibility(!years.isEmpty() ? View.VISIBLE : View.GONE);
-
-                yearAdapter.setItems(years);
-            }
+            if (showSector(bind.homeFlashbackSector, years)) yearAdapter.setItems(years);
         });
 
         CustomLinearSnapHelper yearSnapHelper = new CustomLinearSnapHelper();
@@ -612,14 +477,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         mostPlayedAlbumAdapter = new AlbumAdapter(this);
         bind.mostPlayedAlbumsRecyclerView.setAdapter(mostPlayedAlbumAdapter);
         homeViewModel.getMostPlayedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.homeMostPlayedAlbumsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeMostPlayedAlbumsSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-
-                mostPlayedAlbumAdapter.setItems(albums);
-            }
+            if (showSector(bind.homeMostPlayedAlbumsSector, albums)) mostPlayedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper mostPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -635,14 +493,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         recentlyPlayedAlbumAdapter = new AlbumAdapter(this);
         bind.recentlyPlayedAlbumsRecyclerView.setAdapter(recentlyPlayedAlbumAdapter);
         homeViewModel.getRecentlyPlayedAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.homeRecentlyPlayedAlbumsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeRecentlyPlayedAlbumsSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-
-                recentlyPlayedAlbumAdapter.setItems(albums);
-            }
+            if (showSector(bind.homeRecentlyPlayedAlbumsSector, albums)) recentlyPlayedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper recentPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -658,14 +509,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         recentlyAddedAlbumAdapter = new AlbumAdapter(this);
         bind.recentlyAddedAlbumsRecyclerView.setAdapter(recentlyAddedAlbumAdapter);
         homeViewModel.getMostRecentlyAddedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (albums == null) {
-                if (bind != null) bind.homeRecentlyAddedAlbumsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.homeRecentlyAddedAlbumsSector.setVisibility(!albums.isEmpty() ? View.VISIBLE : View.GONE);
-
-                recentlyAddedAlbumAdapter.setItems(albums);
-            }
+            if (showSector(bind.homeRecentlyAddedAlbumsSector, albums)) recentlyAddedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper recentAddedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -682,14 +526,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.pinnedPlaylistsRecyclerView.setAdapter(playlistHorizontalAdapter);
         PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> homeViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
         homeViewModel.getPinnedPlaylists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (playlists == null) {
-                if (bind != null) bind.pinnedPlaylistsSector.setVisibility(View.GONE);
-            } else {
-                if (bind != null)
-                    bind.pinnedPlaylistsSector.setVisibility(!playlists.isEmpty() ? View.VISIBLE : View.GONE);
-
-                playlistHorizontalAdapter.setItems(playlists);
-            }
+            if (showSector(bind.pinnedPlaylistsSector, playlists)) playlistHorizontalAdapter.setItems(playlists);
         });
     }
 
@@ -702,30 +539,16 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.sharesRecyclerView.setAdapter(shareHorizontalAdapter);
         if (Preferences.isSharingEnabled()) {
             homeViewModel.getShares(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), shares -> {
-                if (shares == null) {
-                    if (bind != null) bind.sharesSector.setVisibility(View.GONE);
-                } else {
-                    if (bind != null)
-                        bind.sharesSector.setVisibility(!shares.isEmpty() ? View.VISIBLE : View.GONE);
-                    if (bind != null)
-                        bind.sharesRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(shares.size(), 10), GridLayoutManager.HORIZONTAL, false));
+                if (!showSector(bind.sharesSector, shares)) return;
 
-                    shareHorizontalAdapter.setItems(shares);
-                }
+                setPagedGrid(bind.sharesRecyclerView, shares.size(), 10);
+                shareHorizontalAdapter.setItems(shares);
             });
         }
 
         SnapHelper starredTrackSnapHelper = new PagerSnapHelper();
         starredTrackSnapHelper.attachToRecyclerView(bind.sharesRecyclerView);
-
-        bind.sharesRecyclerView.addItemDecoration(
-                new DotsIndicatorDecoration(
-                        getResources().getDimensionPixelSize(R.dimen.radius),
-                        getResources().getDimensionPixelSize(R.dimen.radius) * 4,
-                        getResources().getDimensionPixelSize(R.dimen.dots_height),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null),
-                        requireContext().getResources().getColor(R.color.titleTextColor, null))
-        );
+        addDotsIndicator(bind.sharesRecyclerView);
     }
 
     private void initMusicFolderChangeListener() {
@@ -734,11 +557,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private void initHomeReorganizer() {
-        final Handler handler = new Handler();
-        final Runnable runnable = () -> {
+        handler.postDelayed(() -> {
             if (bind != null) bind.homeSectorRearrangementButton.setVisibility(View.VISIBLE);
-        };
-        handler.postDelayed(runnable, 5000);
+        }, 5000);
 
         bind.homeSectorRearrangementButton.setOnClickListener(v -> {
             HomeRearrangementDialog dialog = new HomeRearrangementDialog();
@@ -747,13 +568,40 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private void refreshSharesView() {
-        final Handler handler = new Handler();
-        final Runnable runnable = () -> {
+        handler.postDelayed(() -> {
             if (getView() != null && bind != null && Preferences.isSharingEnabled()) {
                 homeViewModel.refreshShares(getViewLifecycleOwner());
             }
-        };
-        handler.postDelayed(runnable, 100);
+        }, 100);
+    }
+
+    private void openList(int action, String kind) {
+        Bundle bundle = new Bundle();
+        bundle.putString(kind, kind);
+        activity.navController.navigate(action, bundle);
+    }
+
+    /**
+     * Shows a section while it has items and hides it while it has none or isn't loaded (null, as
+     * after a library change). Called from view-lifecycle observers, which go before the binding.
+     *
+     * @return whether there is a list to give the section's adapter, empty or not
+     */
+    private static boolean showSector(View sector, @Nullable List<?> items) {
+        sector.setVisibility(items != null && !items.isEmpty() ? View.VISIBLE : View.GONE);
+        return items != null;
+    }
+
+    // The paged horizontal grids: up to maxRows rows, as many as the items fill
+    private void setPagedGrid(RecyclerView recyclerView, int itemCount, int maxRows) {
+        recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(itemCount, maxRows), GridLayoutManager.HORIZONTAL, false));
+    }
+
+    private void addDotsIndicator(RecyclerView recyclerView) {
+        int radius = getResources().getDimensionPixelSize(R.dimen.radius);
+        int color = requireContext().getResources().getColor(R.color.titleTextColor, null);
+        recyclerView.addItemDecoration(new DotsIndicatorDecoration(
+                radius, radius * 4, getResources().getDimensionPixelSize(R.dimen.dots_height), color, color));
     }
 
     private void setSlideViewOffset(ViewPager2 viewPager, float pageOffset, float pageMargin) {
@@ -863,14 +711,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private void refreshPlaylistView() {
-        final Handler handler = new Handler();
-
-        final Runnable runnable = () -> {
+        handler.postDelayed(() -> {
             if (getView() != null && bind != null && homeViewModel != null)
                 homeViewModel.getPinnedPlaylists(getViewLifecycleOwner());
-        };
-
-        handler.postDelayed(runnable, 100);
+        }, 100);
     }
 
     private void initializeMediaBrowser() {
