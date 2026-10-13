@@ -423,13 +423,6 @@ public class MediaManager {
         });
     }
 
-    public static void removeRange(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int fromItem, int toItem) {
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            browser.removeMediaItems(fromItem, toItem);
-            removeRangeDatabase(media, fromItem, toItem);
-        });
-    }
-
     public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaIndexCallback callback) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             callback.onRecovery(browser.getCurrentMediaItemIndex());
@@ -553,13 +546,6 @@ public class MediaManager {
             media.remove(toRemove);
             reorderDatabase(media);
         }
-    }
-
-    private static void removeRangeDatabase(List<Child> media, int fromItem, int toItem) {
-        // Clear the range itself; removeAll also dropped copies of these songs outside it.
-        media.subList(fromItem, toItem).clear();
-
-        reorderDatabase(media);
     }
 
     public static void clearDatabase() {

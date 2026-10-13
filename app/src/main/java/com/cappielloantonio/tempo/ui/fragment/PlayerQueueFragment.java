@@ -20,6 +20,7 @@ import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerQueueBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -109,7 +110,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             try {
                 MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
                 initShuffleButton(mediaBrowser);
-                initCleanButton(mediaBrowser);
+                initCleanButton();
             } catch (Exception exception) {
                 exception.printStackTrace();
             }
@@ -214,14 +215,14 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         });
     }
 
-    private void initCleanButton(MediaBrowser mediaBrowser) {
-        bind.playerCleanQueueButton.setOnClickListener(view -> {
-            int startPosition = mediaBrowser.getCurrentMediaItemIndex() + 1;
-            int endPosition = playerSongQueueAdapter.getItems().size();
-
-            MediaManager.removeRange(mediaBrowserListenableFuture, playerSongQueueAdapter.getItems(), startPosition, endPosition);
-            bind.playerQueueRecyclerView.getAdapter().notifyItemRangeRemoved(startPosition, endPosition);
-        });
+    /**
+     * Empties the whole queue, the playing song included, and closes the player. It used to remove
+     * only the songs after the playing one, so the queue kept that song and the player stayed open.
+     * Hiding the player sheet is what resets the session (stop, clear, and the stored queue
+     * deleted: MainActivity.resetMusicSession), as swiping the mini player away does.
+     */
+    private void initCleanButton() {
+        bind.playerCleanQueueButton.setOnClickListener(view -> ((MainActivity) requireActivity()).setBottomSheetInPeek(false));
     }
 
     private void updateNowPlayingItem() {
