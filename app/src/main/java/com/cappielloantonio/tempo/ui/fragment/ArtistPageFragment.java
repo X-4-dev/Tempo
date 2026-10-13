@@ -4,12 +4,14 @@ import android.content.Intent;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
+import android.text.Layout;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
@@ -49,6 +51,8 @@ import java.util.List;
 
 @UnstableApi
 public class ArtistPageFragment extends Fragment implements ClickCallback {
+    private static final int BIO_COLLAPSED_LINES = 4;
+
     private FragmentArtistPageBinding bind;
     private MainActivity activity;
     private ArtistPageViewModel artistPageViewModel;
@@ -201,7 +205,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     request.into(bind.artistBackdropImageView);
                 }
 
-                if (bind != null) bind.bioTextView.setText(normalizedBio);
+                if (bind != null) initBioText(normalizedBio);
 
                 if (bind != null) bind.bioMoreTextViewClickable.setOnClickListener(v -> {
                     Intent intent = new Intent(Intent.ACTION_VIEW);
@@ -212,6 +216,28 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                 if (bind != null) bind.artistPageBioSector.setVisibility(View.VISIBLE);
             }
         });
+    }
+
+    // The bio starts as its first lines; a tap shows the rest and another hides it again. A bio
+    // that fits in those lines has nothing to show, so a tap leaves it as it is.
+    private void initBioText(String bio) {
+        TextView bioTextView = bind.bioTextView;
+        bioTextView.setMaxLines(BIO_COLLAPSED_LINES);
+        bioTextView.setText(bio);
+
+        bioTextView.setOnClickListener(v -> {
+            if (bioTextView.getMaxLines() != BIO_COLLAPSED_LINES) {
+                bioTextView.setMaxLines(BIO_COLLAPSED_LINES);
+            } else if (isEllipsized(bioTextView)) {
+                bioTextView.setMaxLines(Integer.MAX_VALUE);
+            }
+        });
+    }
+
+    private static boolean isEllipsized(TextView textView) {
+        Layout layout = textView.getLayout();
+        if (layout == null || layout.getLineCount() == 0) return false;
+        return layout.getEllipsisCount(layout.getLineCount() - 1) > 0;
     }
 
     private void initPlayButtons() {
