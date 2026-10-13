@@ -84,9 +84,10 @@ public class MainActivity extends BaseActivity {
         connectivityStatusBroadcastReceiver = new ConnectivityStatusBroadcastReceiver(this);
         connectivityStatusReceiverManager(true);
 
+        // init() fetches the OpenSubsonic extensions (goFromLogin) when there are credentials;
+        // asking here as well sent the request twice on every start
         init();
         checkConnectionType();
-        getOpenSubsonicExtensions();
         checkTempoUpdate();
     }
 

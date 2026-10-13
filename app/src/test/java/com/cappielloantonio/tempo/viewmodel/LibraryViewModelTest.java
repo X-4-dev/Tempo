@@ -1,7 +1,10 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
@@ -26,6 +29,7 @@ import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -39,6 +43,8 @@ import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.stream.Collectors;
+import java.util.stream.IntStream;
 
 public class LibraryViewModelTest {
     @Rule
@@ -53,13 +59,17 @@ public class LibraryViewModelTest {
     private MockedConstruction<PlaylistRepository> playlistRepositories;
 
     // Unanswered requests: the repositories hand these back and the test decides when they answer.
+    private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
     private final List<MutableLiveData<List<ArtistID3>>> artistRequests = new ArrayList<>();
+    // The albums each artist sample was asked to take its artists from
+    private final List<List<AlbumID3>> artistSources = new ArrayList<>();
 
     private long now = 0;
     private LibraryViewModel viewModel;
     private final LifecycleOwner owner = new TestOwner();
 
     @Before
+    @SuppressWarnings("unchecked")
     public void setUp() {
         preferences = mockStatic(Preferences.class);
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn(null);
@@ -68,9 +78,14 @@ public class LibraryViewModelTest {
         connectivity.when(NetworkUtil::isOffline).thenReturn(false);
 
         albumRepositories = mockConstruction(AlbumRepository.class, (repository, context) ->
-                when(repository.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> new MutableLiveData<>()));
+                when(repository.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> {
+                    MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
+                    albumRequests.add(request);
+                    return request;
+                }));
         artistRepositories = mockConstruction(ArtistRepository.class, (repository, context) ->
-                when(repository.getRandomArtists(anyInt())).thenAnswer(i -> {
+                when(repository.getArtistsOfAlbums(anyList(), anyInt())).thenAnswer(i -> {
+                    artistSources.add(new ArrayList<>((List<AlbumID3>) i.getArgument(0)));
                     MutableLiveData<List<ArtistID3>> request = new MutableLiveData<>();
                     artistRequests.add(request);
                     return request;
@@ -96,8 +111,24 @@ public class LibraryViewModelTest {
         preferences.close();
     }
 
+    private AlbumRepository albumRepository() {
+        return albumRepositories.constructed().get(0);
+    }
+
     private ArtistRepository artistRepository() {
         return artistRepositories.constructed().get(0);
+    }
+
+    private static List<AlbumID3> albums(int count) {
+        return IntStream.range(0, count).mapToObj(n -> {
+            AlbumID3 album = new AlbumID3();
+            album.setId("al" + n);
+            return album;
+        }).collect(Collectors.toList());
+    }
+
+    private static List<String> ids(List<AlbumID3> albums) {
+        return albums.stream().map(AlbumID3::getId).collect(Collectors.toList());
     }
 
     @Test
@@ -105,10 +136,42 @@ public class LibraryViewModelTest {
         viewModel.prefetch(owner);
 
         verify(directoryRepositories.constructed().get(0)).getMusicFolders();
-        verify(albumRepositories.constructed().get(0)).getAlbums("random", 10, null, null);
-        verify(artistRepository()).getRandomArtists(10);
+        // One random album list for both the album and the artist sample
+        verify(albumRepository(), times(1)).getAlbums("random", 20, null, null);
+        verify(artistRepository(), never()).getRandomArtists(anyInt());
         verify(genreRepositories.constructed().get(0)).getGenres(true, 15);
         verify(playlistRepositories.constructed().get(0)).getPlaylists(true, 10);
+    }
+
+    @Test
+    public void theAlbumAndArtistSamplesShareOneRandomAlbumList() {
+        viewModel.prefetch(owner);
+        List<AlbumID3> random = albums(20);
+
+        albumRequests.get(0).setValue(random);
+
+        assertEquals(ids(random.subList(0, 10)), ids(viewModel.getAlbumSample(owner).getValue()));
+        // The artists come first from the albums the album sample doesn't show
+        List<String> expected = ids(random.subList(10, 20));
+        expected.addAll(ids(random.subList(0, 10)));
+        assertEquals(expected, ids(artistSources.get(0)));
+        verify(artistRepository()).getArtistsOfAlbums(anyList(), org.mockito.ArgumentMatchers.eq(10));
+
+        List<ArtistID3> artists = new ArrayList<>();
+        artistRequests.get(0).setValue(artists);
+        assertSame(artists, viewModel.getArtistSample(owner).getValue());
+        assertEquals(1, albumRequests.size());
+    }
+
+    @Test
+    public void aSmallLibraryGivesWhatItHas() {
+        viewModel.prefetch(owner);
+        List<AlbumID3> random = albums(4);
+
+        albumRequests.get(0).setValue(random);
+
+        assertEquals(ids(random), ids(viewModel.getAlbumSample(owner).getValue()));
+        assertEquals(ids(random), ids(artistSources.get(0)));
     }
 
     @Test
@@ -116,12 +179,13 @@ public class LibraryViewModelTest {
         viewModel.prefetch(owner);
         now += 5_000;
 
+        viewModel.getAlbumSample(owner);
         viewModel.getArtistSample(owner);
         viewModel.getGenreSample(owner);
         viewModel.getPlaylistSample(owner);
         viewModel.getMusicFolders(owner);
 
-        verify(artistRepository(), times(1)).getRandomArtists(10);
+        verify(albumRepository(), times(1)).getAlbums("random", 20, null, null);
         verify(genreRepositories.constructed().get(0), times(1)).getGenres(true, 15);
         verify(playlistRepositories.constructed().get(0), times(1)).getPlaylists(true, 10);
         verify(directoryRepositories.constructed().get(0), times(1)).getMusicFolders();
@@ -130,13 +194,14 @@ public class LibraryViewModelTest {
     @Test
     public void openingAfterPrefetchAnsweredUsesTheAnswer() {
         viewModel.prefetch(owner);
-        List<ArtistID3> artists = new ArrayList<>();
-        artistRequests.get(0).setValue(artists);
+        albumRequests.get(0).setValue(albums(20));
+        artistRequests.get(0).setValue(new ArrayList<>());
 
+        viewModel.getAlbumSample(owner);
         viewModel.getArtistSample(owner);
 
-        verify(artistRepository(), times(1)).getRandomArtists(10);
-        org.junit.Assert.assertSame(artists, viewModel.getArtistSample(owner).getValue());
+        assertEquals(1, albumRequests.size());
+        assertEquals(1, artistRequests.size());
     }
 
     @Test
@@ -146,7 +211,7 @@ public class LibraryViewModelTest {
 
         viewModel.getArtistSample(owner);
 
-        verify(artistRepository(), times(2)).getRandomArtists(10);
+        verify(albumRepository(), times(2)).getAlbums("random", 20, null, null);
     }
 
     @Test
@@ -157,7 +222,18 @@ public class LibraryViewModelTest {
         viewModel.clearCacheIfMusicFolderChanged();
         viewModel.getArtistSample(owner);
 
-        verify(artistRepository(), times(2)).getRandomArtists(10);
+        verify(albumRepository(), times(2)).getAlbums("random", 20, null, null);
+    }
+
+    @Test
+    public void anAnswerForTheLibraryLeftIsDropped() {
+        viewModel.prefetch(owner);
+        preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
+        viewModel.clearCacheIfMusicFolderChanged();
+
+        albumRequests.get(0).setValue(albums(20));
+
+        assertEquals(null, viewModel.getAlbumSample(owner).getValue());
     }
 
     @Test
@@ -167,7 +243,7 @@ public class LibraryViewModelTest {
         viewModel.prefetch(owner);
 
         verify(artistRepository(), never()).getRandomArtists(anyInt());
-        verify(albumRepositories.constructed().get(0), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
+        verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
     }
 
     @Test
@@ -176,7 +252,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(artistRepository(), never()).getRandomArtists(anyInt());
+        verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
         verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
     }
 

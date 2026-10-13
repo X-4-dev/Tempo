@@ -26,6 +26,7 @@ import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.RequestGate;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -50,6 +51,9 @@ public class LibraryViewModel extends AndroidViewModel {
 
     // Keyed by the LiveData each request fills, so a prefetch in flight stops the page's own read.
     private final RequestGate requests;
+    // The key of the random album list both samples come from
+    private final Object randomAlbums = new Object();
+    static final int SAMPLE_SIZE = 10;
 
     public LibraryViewModel(@NonNull Application application) {
         this(application, SystemClock::elapsedRealtime);
@@ -76,8 +80,7 @@ public class LibraryViewModel extends AndroidViewModel {
         sampleAlbum.setValue(null);
         sampleArtist.setValue(null);
         // An answer still on its way belongs to the old folder and is dropped, so ask again.
-        requests.forget(sampleAlbum);
-        requests.forget(sampleArtist);
+        requests.forget(randomAlbums);
 
         return true;
     }
@@ -88,8 +91,7 @@ public class LibraryViewModel extends AndroidViewModel {
     public void reloadIfMusicFolderChanged(LifecycleOwner owner) {
         if (!clearCacheIfMusicFolderChanged()) return;
 
-        refreshAlbumSample(owner);
-        refreshArtistSample(owner);
+        requestRandomAlbums(owner);
     }
 
     /**
@@ -141,13 +143,45 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
-        requestIfNeeded(sampleAlbum, owner, () -> albumRepository.getAlbums("random", 10, null, null), musicFolder.setIfCurrent(sampleAlbum));
+        requestRandomAlbums(owner);
         return sampleAlbum;
     }
 
     public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
-        requestIfNeeded(sampleArtist, owner, () -> artistRepository.getRandomArtists(10), musicFolder.setIfCurrent(sampleArtist));
+        requestRandomAlbums(owner);
         return sampleArtist;
+    }
+
+    /*
+     * The album and artist samples come from one random album list: its first ten albums are the
+     * album sample, and the artists of the other ten (then of the first) the artist sample, so the
+     * two rows don't repeat each other. They were two random album requests sent at the same moment.
+     */
+    private void requestRandomAlbums(LifecycleOwner owner) {
+        if (sampleAlbum.getValue() != null && sampleArtist.getValue() != null) return;
+
+        Long sentAt = requests.trySend(randomAlbums);
+        if (sentAt == null) return;
+
+        // Taken now, so an answer for a library left meanwhile is dropped
+        Observer<List<AlbumID3>> setAlbums = musicFolder.setIfCurrent(sampleAlbum);
+        Observer<List<ArtistID3>> setArtists = musicFolder.setIfCurrent(sampleArtist);
+        // Answered once the artists are in too: the album sample alone left the artist sample to be
+        // asked for again, with another random album list
+        albumRepository.getAlbums("random", SAMPLE_SIZE * 2, null, null).observe(owner, albums ->
+                showSamples(owner, albums, setAlbums, artists -> {
+                    requests.answered(randomAlbums, sentAt);
+                    setArtists.onChanged(artists);
+                }));
+    }
+
+    private void showSamples(LifecycleOwner owner, List<AlbumID3> albums, Observer<List<AlbumID3>> setAlbums, Observer<List<ArtistID3>> setArtists) {
+        int split = Math.min(SAMPLE_SIZE, albums.size());
+        setAlbums.onChanged(new ArrayList<>(albums.subList(0, split)));
+
+        List<AlbumID3> forArtists = new ArrayList<>(albums.subList(split, albums.size()));
+        forArtists.addAll(albums.subList(0, split));
+        artistRepository.getArtistsOfAlbums(forArtists, SAMPLE_SIZE).observe(owner, setArtists);
     }
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {

@@ -64,6 +64,7 @@ class PlaylistRepositoryRequestsTest {
             toast
         })
 
+        PlaylistRepository.forgetPlaylists()
         repository = PlaylistRepository()
         PlaylistRepository.getPlaylistsChanged().observeForever(countChanges)
         changes = 0
@@ -102,14 +103,66 @@ class PlaylistRepositoryRequestsTest {
 
     @Test
     fun playlistsAnswerEmptyWhenThereAreNoneOrTheRequestFails() {
-        val none = repository.getPlaylists(false, -1)
         val failed = repository.getPlaylists(false, -1)
+        server.only("getPlaylists").fail()
 
-        server.calls("getPlaylists")[0].reply { it.playlists = Playlists() }
-        server.calls("getPlaylists")[1].fail()
+        // A failure isn't kept: the next list asks again
+        val none = repository.getPlaylists(false, -1)
+        server.last("getPlaylists").reply { it.playlists = Playlists() }
 
-        assertEquals(emptyList<Playlist>(), none.value)
+        assertEquals(2, server.count("getPlaylists"))
         assertEquals(emptyList<Playlist>(), failed.value)
+        assertEquals(emptyList<Playlist>(), none.value)
+    }
+
+    @Test
+    fun listsAskingTogetherShareOneRequest() {
+        // Home's pinned playlists and Library's sample, on a cold start
+        val all = repository.getPlaylists(false, -1)
+        val sample = PlaylistRepository().getPlaylists(true, 1)
+
+        server.only("getPlaylists").reply { it.playlists = Playlists(mutableListOf(playlist("a"), playlist("b"))) }
+
+        assertEquals(listOf("a", "b"), all.value?.map { it.id })
+        assertEquals(1, sample.value?.size)
+    }
+
+    @Test
+    fun anAnswerServesTheListsAskingSoonAfter() {
+        repository.getPlaylists(false, -1)
+        server.only("getPlaylists").reply { it.playlists = Playlists(mutableListOf(playlist("a"), playlist("b"))) }
+
+        // Home and Library shown again
+        val again = repository.getPlaylists(true, 10)
+
+        assertEquals(1, server.count("getPlaylists"))
+        assertEquals(setOf("a", "b"), again.value?.map { it.id }?.toSet())
+    }
+
+    @Test
+    fun aSampleDoesNotReorderTheSharedAnswer() {
+        val first = repository.getPlaylists(false, -1)
+        server.only("getPlaylists").reply { it.playlists = Playlists((1..20).map { playlist("p$it") }.toMutableList()) }
+
+        repeat(5) { repository.getPlaylists(true, 3) }
+        val all = repository.getPlaylists(false, -1)
+
+        assertEquals((1..20).map { "p$it" }, all.value?.map { it.id })
+        assertEquals((1..20).map { "p$it" }, first.value?.map { it.id })
+    }
+
+    @Test
+    fun aChangeMadeInTheAppIsSeenByTheNextList() {
+        repository.getPlaylists(false, -1)
+        server.only("getPlaylists").reply { it.playlists = Playlists(mutableListOf(playlist("a"))) }
+
+        repository.deletePlaylist("a")
+        server.only("deletePlaylist").reply { }
+        val after = repository.getPlaylists(false, -1)
+        server.last("getPlaylists").reply { it.playlists = Playlists() }
+
+        assertEquals(2, server.count("getPlaylists"))
+        assertEquals(emptyList<Playlist>(), after.value)
     }
 
     @Test

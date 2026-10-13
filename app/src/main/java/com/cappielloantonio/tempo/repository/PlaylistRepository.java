@@ -1,7 +1,9 @@
 package com.cappielloantonio.tempo.repository;
 
+import android.os.SystemClock;
 import android.widget.Toast;
 
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -18,10 +20,12 @@ import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
+import com.cappielloantonio.tempo.util.SharedAnswer;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 import retrofit2.Callback;
 
@@ -35,8 +39,24 @@ public class PlaylistRepository {
     }
 
     private static void notifyPlaylistsChanged() {
+        // The next read must see the change
+        allPlaylists.forget();
         Integer version = playlistsChanged.getValue();
         playlistsChanged.setValue(version == null ? 1 : version + 1);
+    }
+
+    /*
+     * One getPlaylists answer serves every list that asks within 30 s: on a cold start Home's pinned
+     * playlists and Library's sample each sent one, and Home and Library sent another each time they
+     * were shown again. A change made in the app is seen at once (notifyPlaylistsChanged); one made
+     * elsewhere within 30 s.
+     */
+    private static final long PLAYLISTS_KEPT_MS = 30_000;
+    private static final SharedAnswer<List<Playlist>> allPlaylists = new SharedAnswer<>(PLAYLISTS_KEPT_MS, SystemClock::elapsedRealtime);
+
+    @VisibleForTesting
+    static void forgetPlaylists() {
+        allPlaylists.forget();
     }
 
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
@@ -49,22 +69,33 @@ public class PlaylistRepository {
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
 
+        allPlaylists.get(App.getSubsonicClientInstance(false), PlaylistRepository::fetchPlaylists, all -> {
+            // A copy: the answer is shared, and a sample is shuffled
+            List<Playlist> playlists = all != null ? new ArrayList<>(all) : new ArrayList<>();
+            if (random) {
+                Collections.shuffle(playlists);
+                listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));
+            } else {
+                listLivePlaylists.setValue(playlists);
+            }
+        });
+
+        return listLivePlaylists;
+    }
+
+    // The playlists, an empty list for a reply without any, or null when the request fails
+    private static void fetchPlaylists(Consumer<List<Playlist>> onAnswer) {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylists()
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    List<Playlist> playlists = response != null && response.getPlaylists() != null ? response.getPlaylists().getPlaylists() : null;
-                    if (playlists == null) {
-                        listLivePlaylists.setValue(new ArrayList<>());
-                    } else if (random) {
-                        Collections.shuffle(playlists);
-                        listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));
-                    } else {
-                        listLivePlaylists.setValue(playlists);
+                    if (response == null) {
+                        onAnswer.accept(null);
+                        return;
                     }
+                    List<Playlist> playlists = response.getPlaylists() != null ? response.getPlaylists().getPlaylists() : null;
+                    onAnswer.accept(playlists != null ? playlists : new ArrayList<>());
                 }));
-
-        return listLivePlaylists;
     }
 
     public MutableLiveData<List<Child>> getPlaylistSongs(String id) {

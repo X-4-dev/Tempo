@@ -46,6 +46,7 @@ class LibraryRepositoriesRequestsTest {
     fun setUp() {
         server = FakeSubsonic()
         database = FakeDatabase()
+        GenreRepository.forgetGenres()
     }
 
     @After
@@ -344,6 +345,34 @@ class LibraryRepositoriesRequestsTest {
         server.only("getGenres").reply { it.genres = Genres() }
 
         assertEquals(emptyList<Genre>(), genres.value)
+    }
+
+    @Test
+    fun theGenreSampleThePageAndTheFilterShareOneAnswer() {
+        val sample = GenreRepository().getGenres(true, 2)
+        val page = GenreRepository().getGenres(false, -1)
+        server.only("getGenres").reply { it.genres = Genres().apply { this.genres = listOf(genre("Rock"), genre("Ambient"), genre("Jazz")) } }
+
+        // The filter, opened later
+        val filter = GenreRepository().getGenres(false, -1)
+
+        assertEquals(1, server.count("getGenres"))
+        assertEquals(2, sample.value?.size)
+        assertEquals(listOf("Ambient", "Jazz", "Rock"), page.value?.map { it.genre })
+        assertEquals(listOf("Ambient", "Jazz", "Rock"), filter.value?.map { it.genre })
+    }
+
+    @Test
+    fun aFailedGenreRequestIsAskedForAgain() {
+        val failed = GenreRepository().getGenres(false, -1)
+        server.only("getGenres").fail()
+
+        val again = GenreRepository().getGenres(false, -1)
+        server.last("getGenres").reply { it.genres = Genres().apply { this.genres = listOf(genre("Rock")) } }
+
+        assertEquals(2, server.count("getGenres"))
+        assertFalse(failed.isInitialized)
+        assertEquals(listOf("Rock"), again.value?.map { it.genre })
     }
 
     // Scans

@@ -98,20 +98,34 @@ public class ArtistRepository {
                     if (response == null) return;
 
                     List<AlbumID3> albums = response.getAlbumList2() != null ? response.getAlbumList2().getAlbums() : null;
-                    List<String> artistIds = sampleArtistIds(albums, size);
-                    boolean missingIds = albums != null && albums.stream()
-                            .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
-                    if (artistIds.size() < size && missingIds) {
-                        // artistId is optional in album lists, and this server left it out
-                        // of some, so the sample came up short. Pick from the full artist
-                        // index as before.
-                        sampleFromArtistIndex(size, listLiveArtists);
-                    } else {
-                        getArtistInfoByIds(artistIds, listLiveArtists);
-                    }
+                    artistsOfAlbums(albums, size, listLiveArtists);
                 }));
 
         return listLiveArtists;
+    }
+
+    /**
+     * As {@link #getRandomArtists(int)}, from random albums the caller already has: Library's album
+     * sample and artist sample share one random album list instead of sending one each.
+     */
+    public MutableLiveData<List<ArtistID3>> getArtistsOfAlbums(List<AlbumID3> albums, int size) {
+        MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
+        artistsOfAlbums(albums, size, listLiveArtists);
+        return listLiveArtists;
+    }
+
+    private void artistsOfAlbums(List<AlbumID3> albums, int size, MutableLiveData<List<ArtistID3>> listLiveArtists) {
+        List<String> artistIds = sampleArtistIds(albums, size);
+        boolean missingIds = albums != null && albums.stream()
+                .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
+        if (artistIds.size() < size && missingIds) {
+            // artistId is optional in album lists, and this server left it out
+            // of some, so the sample came up short. Pick from the full artist
+            // index as before.
+            sampleFromArtistIndex(size, listLiveArtists);
+        } else {
+            getArtistInfoByIds(artistIds, listLiveArtists);
+        }
     }
 
     private void sampleFromArtistIndex(int size, MutableLiveData<List<ArtistID3>> listLiveArtists) {
