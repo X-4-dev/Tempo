@@ -11,6 +11,7 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
@@ -37,25 +38,7 @@ public class MusicUtil {
     private static final String TAG = "MusicUtil";
 
     public static Uri getStreamUri(String id) {
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("stream");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
+        StringBuilder uri = authenticatedUrl("stream");
 
         if (!Preferences.isServerPrioritized())
             uri.append("&maxBitRate=").append(getBitratePreference());
@@ -72,33 +55,14 @@ public class MusicUtil {
     }
 
     public static Uri getDownloadUri(String id) {
-        StringBuilder uri = new StringBuilder();
-
         Download download = new DownloadRepository().getDownload(id);
-
-        if (download == null || download.getDownloadUri().isEmpty()) {
-            Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-            uri.append(App.getSubsonicClientInstance(false).getUrl());
-            uri.append("download");
-
-            if (params.containsKey("u") && params.get("u") != null)
-                uri.append("?u=").append(Util.encode(params.get("u")));
-            if (params.containsKey("p") && params.get("p") != null)
-                uri.append("&p=").append(params.get("p"));
-            if (params.containsKey("s") && params.get("s") != null)
-                uri.append("&s=").append(params.get("s"));
-            if (params.containsKey("t") && params.get("t") != null)
-                uri.append("&t=").append(params.get("t"));
-            if (params.containsKey("v") && params.get("v") != null)
-                uri.append("&v=").append(params.get("v"));
-            if (params.containsKey("c") && params.get("c") != null)
-                uri.append("&c=").append(params.get("c"));
-
-            uri.append("&id=").append(id);
-        } else {
-            uri.append(download.getDownloadUri());
+        if (download != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty()) {
+            Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(download.getDownloadUri()));
+            return Uri.parse(download.getDownloadUri());
         }
+
+        StringBuilder uri = authenticatedUrl("download");
+        uri.append("&id=").append(id);
 
         Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(uri.toString()));
 
@@ -106,25 +70,7 @@ public class MusicUtil {
     }
 
     public static Uri getTranscodedDownloadUri(String id) {
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("stream");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
+        StringBuilder uri = authenticatedUrl("stream");
 
         if (!Preferences.isServerPrioritizedInTranscodedDownload())
             uri.append("&maxBitRate=").append(getBitratePreferenceForDownload());
@@ -136,6 +82,28 @@ public class MusicUtil {
         Log.d(TAG, "getTranscodedDownloadUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
+    }
+
+    // The shared client's server, the endpoint and the credentials, which every media URL starts with
+    private static StringBuilder authenticatedUrl(String endpoint) {
+        return new StringBuilder(authenticatedUrl(App.getSubsonicClientInstance(false).getUrl(), endpoint,
+                App.getSubsonicClientInstance(false).getParams()));
+    }
+
+    /**
+     * {@code baseUrl + endpoint} with the Subsonic credentials and client parameters (u, p, s, t, v,
+     * c) that are set, in that order. Only the user name is encoded; the rest are already safe.
+     */
+    @VisibleForTesting
+    static String authenticatedUrl(String baseUrl, String endpoint, Map<String, String> params) {
+        StringBuilder uri = new StringBuilder(baseUrl).append(endpoint);
+
+        if (params.get("u") != null) uri.append("?u=").append(Util.encode(params.get("u")));
+        for (String key : new String[]{"p", "s", "t", "v", "c"}) {
+            if (params.get(key) != null) uri.append('&').append(key).append('=').append(params.get(key));
+        }
+
+        return uri.toString();
     }
 
 
