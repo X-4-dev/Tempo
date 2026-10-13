@@ -168,7 +168,8 @@ public class MappingUtil {
     }
 
     public static MediaItem mapInternetRadioStation(InternetRadioStation internetRadioStation) {
-        Uri uri = Uri.parse(internetRadioStation.getStreamUrl());
+        // Uri.parse threw on a station saved without an address; the player reports that one instead
+        Uri uri = Uri.parse(internetRadioStation.getStreamUrl() != null ? internetRadioStation.getStreamUrl() : "");
 
         Bundle bundle = new Bundle();
         bundle.putString("id", internetRadioStation.getId());

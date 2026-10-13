@@ -344,19 +344,35 @@ object Preferences {
         App.getInstance().preferences.edit().putInt(REPEAT_MODE, repeatMode).apply()
     }
 
+    // A stored number that doesn't parse (an older version's value, or one edited by hand) reads
+    // as its default, as getNetworkPingTimeout does: a bare toInt() threw on every read of it,
+    // some of them at start-up
+    private fun numberPreference(key: String): String? =
+        try {
+            App.getInstance().preferences.getString(key, null)?.trim()
+        } catch (e: ClassCastException) {
+            null
+        }
+
+    private fun intPreference(key: String, default: Int): Int = numberPreference(key)?.toIntOrNull() ?: default
+
+    private fun longPreference(key: String, default: Long): Long = numberPreference(key)?.toLongOrNull() ?: default
+
+    private fun doublePreference(key: String, default: Double): Double = numberPreference(key)?.toDoubleOrNull() ?: default
+
     @JvmStatic
     fun getImageCacheSize(): Int {
-        return App.getInstance().preferences.getString(IMAGE_CACHE_SIZE, "500")!!.toInt()
+        return intPreference(IMAGE_CACHE_SIZE, 500)
     }
 
     @JvmStatic
     fun getImageSize(): Int {
-        return App.getInstance().preferences.getString(IMAGE_SIZE, "-1")!!.toInt()
+        return intPreference(IMAGE_SIZE, -1)
     }
 
     @JvmStatic
     fun getStreamingCacheSize(): Long {
-        return App.getInstance().preferences.getString(STREAMING_CACHE_SIZE, "256")!!.toLong()
+        return longPreference(STREAMING_CACHE_SIZE, 256)
     }
 
     /** Off (the default): songs already in a playlist are skipped when adding to it. */
@@ -368,7 +384,7 @@ object Preferences {
     /** How many upcoming queue tracks to pre-cache; 0 = off (the default). */
     @JvmStatic
     fun getPrecacheTracksCount(): Int {
-        return App.getInstance().preferences.getString(PRECACHE_TRACKS_COUNT, "0")!!.toInt()
+        return intPreference(PRECACHE_TRACKS_COUNT, 0)
     }
 
     @JvmStatic
@@ -485,7 +501,7 @@ object Preferences {
 
     @JvmStatic
     fun getSyncCountdownTimer(): Int {
-        return App.getInstance().preferences.getString(QUEUE_SYNCING_COUNTDOWN, "5")!!.toInt()
+        return intPreference(QUEUE_SYNCING_COUNTDOWN, 5)
     }
 
     @JvmStatic
@@ -495,7 +511,7 @@ object Preferences {
 
     @JvmStatic
     fun getRoundedCornerSize(): Int {
-        return App.getInstance().preferences.getString(ROUNDED_CORNER_SIZE, "12")!!.toInt()
+        return intPreference(ROUNDED_CORNER_SIZE, 12)
     }
 
     @JvmStatic
@@ -535,7 +551,7 @@ object Preferences {
 
     @JvmStatic
     fun getStreamingCacheStoragePreference(): Int {
-        return App.getInstance().preferences.getString(STREAMING_CACHE_STORAGE, "0")!!.toInt()
+        return intPreference(STREAMING_CACHE_STORAGE, 0)
     }
 
     @JvmStatic
@@ -548,7 +564,7 @@ object Preferences {
 
     @JvmStatic
     fun getDownloadStoragePreference(): Int {
-        return App.getInstance().preferences.getString(DOWNLOAD_STORAGE, "0")!!.toInt()
+        return intPreference(DOWNLOAD_STORAGE, 0)
     }
 
     @JvmStatic
@@ -612,7 +628,7 @@ object Preferences {
 
     @JvmStatic
     fun getBufferingStrategy(): Double {
-        return App.getInstance().preferences.getString(BUFFERING_STRATEGY, "1")!!.toDouble()
+        return doublePreference(BUFFERING_STRATEGY, 1.0)
     }
 
     @JvmStatic

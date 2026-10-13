@@ -15,6 +15,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -62,6 +63,8 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
     }
 
     public void setItems(List<ArtistID3> artists) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (artists == null) artists = new ArrayList<>();
         this.artists = artists;
         notifyDataSetChanged();
     }
@@ -86,8 +89,13 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
             bundle.putBoolean(Constants.MEDIA_MIX, mix);
             bundle.putBoolean(Constants.MEDIA_BEST_OF, bestOf);
 
@@ -95,8 +103,13 @@ public class ArtistAdapter extends RecyclerView.Adapter<ArtistAdapter.ViewHolder
         }
 
         public boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
 
             click.onArtistLongClick(bundle);
 

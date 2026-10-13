@@ -47,6 +47,7 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Collections;
 import java.util.Objects;
+import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 @UnstableApi
@@ -296,6 +297,9 @@ public class MainActivity extends BaseActivity {
                         && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
                     setBottomSheetInPeek(true);
                 }
+            } catch (CancellationException e) {
+                // Released (onStop) before it connected: get() threw this unchecked, past the catch below
+                Log.d(TAG, "Browser released before connecting");
             } catch (ExecutionException | InterruptedException e) {
                 e.printStackTrace();
             }
@@ -489,7 +493,7 @@ public class MainActivity extends BaseActivity {
         if (BuildConfig.FLAVOR.equals("tempo") && Preferences.showTempoUpdateDialog()) {
             mainViewModel.checkTempoUpdate().observe(this, latestRelease -> {
                 if (latestRelease != null && UpdateUtil.showUpdateDialog(latestRelease)) {
-                    GithubTempoUpdateDialog dialog = new GithubTempoUpdateDialog(latestRelease);
+                    GithubTempoUpdateDialog dialog = GithubTempoUpdateDialog.newInstance(latestRelease);
                     dialog.show(getSupportFragmentManager(), null);
                 }
             });

@@ -4,8 +4,11 @@ import android.app.Dialog;
 import android.os.Bundle;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
+import androidx.annotation.OptIn;
 import androidx.fragment.app.DialogFragment;
 import androidx.media3.common.MediaMetadata;
+import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogTrackInfoBinding;
@@ -19,10 +22,29 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class TrackInfoDialog extends DialogFragment {
     private DialogTrackInfoBinding bind;
 
-    private final MediaMetadata mediaMetadata;
+    private static final String METADATA = "media_metadata";
 
-    public TrackInfoDialog(MediaMetadata mediaMetadata) {
-        this.mediaMetadata = mediaMetadata;
+    private MediaMetadata mediaMetadata = MediaMetadata.EMPTY;
+
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a theme
+    // change with no arguments: it threw when the song was a constructor argument
+    public TrackInfoDialog() {}
+
+    @OptIn(markerClass = UnstableApi.class)
+    public static TrackInfoDialog newInstance(MediaMetadata mediaMetadata) {
+        Bundle args = new Bundle();
+        args.putBundle(METADATA, mediaMetadata.toBundle());
+        TrackInfoDialog dialog = new TrackInfoDialog();
+        dialog.setArguments(args);
+        return dialog;
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+        Bundle metadata = getArguments() != null ? getArguments().getBundle(METADATA) : null;
+        if (metadata != null) mediaMetadata = MediaMetadata.fromBundle(metadata);
     }
 
     @NonNull

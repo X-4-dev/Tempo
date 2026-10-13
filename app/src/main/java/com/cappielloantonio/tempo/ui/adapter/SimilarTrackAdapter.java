@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -56,6 +57,8 @@ public class SimilarTrackAdapter extends RecyclerView.Adapter<SimilarTrackAdapte
     }
 
     public void setItems(List<Child> songs) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         notifyDataSetChanged();
     }
@@ -73,16 +76,26 @@ public class SimilarTrackAdapter extends RecyclerView.Adapter<SimilarTrackAdapte
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position));
             bundle.putBoolean(Constants.MEDIA_MIX, true);
 
             click.onMediaClick(bundle);
         }
 
         public boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position));
 
             click.onMediaLongClick(bundle);
 

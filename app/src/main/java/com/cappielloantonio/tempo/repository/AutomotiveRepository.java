@@ -13,6 +13,7 @@ import androidx.media3.session.SessionError;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.ChronologyDao;
 import com.cappielloantonio.tempo.database.dao.SessionMediaItemDao;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -890,8 +891,7 @@ public class AutomotiveRepository {
         }
 
         InsertAllThreadSafe insertAll = new InsertAllThreadSafe(sessionMediaItemDao, sessionMediaItems);
-        Thread thread = new Thread(insertAll);
-        thread.start();
+        DatabaseWorker.write(insertAll);
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -906,8 +906,7 @@ public class AutomotiveRepository {
         }
 
         InsertAllThreadSafe insertAll = new InsertAllThreadSafe(sessionMediaItemDao, sessionMediaItems);
-        Thread thread = new Thread(insertAll);
-        thread.start();
+        DatabaseWorker.write(insertAll);
     }
 
     @OptIn(markerClass = UnstableApi.class)
@@ -922,23 +921,18 @@ public class AutomotiveRepository {
         }
 
         InsertAllThreadSafe insertAll = new InsertAllThreadSafe(sessionMediaItemDao, sessionMediaItems);
-        Thread thread = new Thread(insertAll);
-        thread.start();
+        DatabaseWorker.write(insertAll);
     }
 
     public SessionMediaItem getSessionMediaItem(String id) {
         SessionMediaItem sessionMediaItem = null;
 
         GetMediaItemThreadSafe getMediaItemThreadSafe = new GetMediaItemThreadSafe(sessionMediaItemDao, id);
-        Thread thread = new Thread(getMediaItemThreadSafe);
-        thread.start();
-
-        try {
-            thread.join();
-            sessionMediaItem = getMediaItemThreadSafe.getSessionMediaItem();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        // On the database thread: a thread of its own per call let a failed read end the app
+        sessionMediaItem = DatabaseWorker.read(() -> {
+            getMediaItemThreadSafe.run();
+            return getMediaItemThreadSafe.getSessionMediaItem();
+        }, null);
 
         return sessionMediaItem;
     }
@@ -947,23 +941,17 @@ public class AutomotiveRepository {
         List<MediaItem> mediaItems = Collections.emptyList();
 
         GetMediaItemsThreadSafe getMediaItemsThreadSafe = new GetMediaItemsThreadSafe(sessionMediaItemDao, timestamp);
-        Thread thread = new Thread(getMediaItemsThreadSafe);
-        thread.start();
-
-        try {
-            thread.join();
-            mediaItems = getMediaItemsThreadSafe.getMediaItems();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        mediaItems = DatabaseWorker.read(() -> {
+            getMediaItemsThreadSafe.run();
+            return getMediaItemsThreadSafe.getMediaItems();
+        }, Collections.emptyList());
 
         return mediaItems;
     }
 
     public void deleteMetadata() {
         DeleteAllThreadSafe delete = new DeleteAllThreadSafe(sessionMediaItemDao);
-        Thread thread = new Thread(delete);
-        thread.start();
+        DatabaseWorker.write(delete);
     }
 
     private static class GetMediaItemThreadSafe implements Runnable {

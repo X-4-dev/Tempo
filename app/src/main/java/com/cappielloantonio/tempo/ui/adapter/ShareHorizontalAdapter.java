@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -55,6 +56,8 @@ public class ShareHorizontalAdapter extends RecyclerView.Adapter<ShareHorizontal
     }
 
     public void setItems(List<Share> shares) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (shares == null) shares = new ArrayList<>();
         this.shares = shares;
         notifyDataSetChanged();
     }
@@ -81,15 +84,25 @@ public class ShareHorizontalAdapter extends RecyclerView.Adapter<ShareHorizontal
         }
 
         private void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(position));
 
             click.onShareClick(bundle);
         }
 
         private boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(position));
 
             click.onShareLongClick(bundle);
 

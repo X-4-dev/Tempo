@@ -60,9 +60,21 @@ public class MediaManager {
     // Maps songs to media items and writes the queue table off the main thread. Single-threaded,
     // so queue operations finish in the order they were asked for. Tests replace both executors.
     @VisibleForTesting
-    static Executor backgroundExecutor = Executors.newSingleThreadExecutor();
+    static Executor backgroundExecutor = logFailures(Executors.newSingleThreadExecutor());
     @VisibleForTesting
     static Executor mainThread = new Handler(Looper.getMainLooper())::post;
+
+    // A queue command that fails on the background thread (a song that won't map) is logged and
+    // dropped: thrown there, it ended the app
+    private static Executor logFailures(Executor executor) {
+        return task -> executor.execute(() -> {
+            try {
+                task.run();
+            } catch (RuntimeException e) {
+                Log.e(TAG, "Queue command failed", e);
+            }
+        });
+    }
 
     /** A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture. */
     @OptIn(markerClass = UnstableApi.class)
@@ -516,7 +528,8 @@ public class MediaManager {
     }
 
     public static void saveChronology(MediaItem mediaItem) {
-        if (mediaItem != null) {
+        // Chronology reads the song's id from the extras and threw on an item without them
+        if (mediaItem != null && mediaItem.mediaMetadata.extras != null && mediaItem.mediaMetadata.extras.getString("id") != null) {
             getChronologyRepository().insert(new Chronology(mediaItem));
         }
     }

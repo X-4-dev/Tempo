@@ -123,22 +123,32 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         }
 
         public void onClick() {
-            PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
+            PodcastEpisode podcastEpisode = podcastEpisodes.get(position);
 
             if (podcastEpisode.getStatus().equals("completed")) {
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(getBindingAdapterPosition()));
+                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(position));
 
                 click.onPodcastEpisodeClick(bundle);
             }
         }
 
         private boolean openMore() {
-            PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
+            PodcastEpisode podcastEpisode = podcastEpisodes.get(position);
 
             if (podcastEpisode.getStatus().equals("completed")) {
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(getBindingAdapterPosition()));
+                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(position));
 
                 click.onPodcastEpisodeLongClick(bundle);
 
@@ -149,11 +159,16 @@ public class PodcastEpisodeAdapter extends RecyclerView.Adapter<PodcastEpisodeAd
         }
 
         public void requestDownload() {
-            PodcastEpisode podcastEpisode = podcastEpisodes.get(getBindingAdapterPosition());
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
+            PodcastEpisode podcastEpisode = podcastEpisodes.get(position);
 
             if (!podcastEpisode.getStatus().equals("completed")) {
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(getBindingAdapterPosition()));
+                bundle.putParcelable(Constants.PODCAST_OBJECT, podcastEpisodes.get(position));
 
                 click.onPodcastEpisodeAltClick(bundle);
             }

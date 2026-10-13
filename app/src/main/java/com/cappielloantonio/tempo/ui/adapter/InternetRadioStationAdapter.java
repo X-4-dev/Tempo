@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.util.Constants;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -54,6 +55,8 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
     }
 
     public void setItems(List<InternetRadioStation> internetRadioStations) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (internetRadioStations == null) internetRadioStations = new ArrayList<>();
         this.internetRadioStations = internetRadioStations;
         notifyDataSetChanged();
     }
@@ -80,15 +83,25 @@ public class InternetRadioStationAdapter extends RecyclerView.Adapter<InternetRa
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, internetRadioStations.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, internetRadioStations.get(position));
 
             click.onInternetRadioStationClick(bundle);
         }
 
         private boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, internetRadioStations.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.INTERNET_RADIO_STATION_OBJECT, internetRadioStations.get(position));
 
             click.onInternetRadioStationLongClick(bundle);
 

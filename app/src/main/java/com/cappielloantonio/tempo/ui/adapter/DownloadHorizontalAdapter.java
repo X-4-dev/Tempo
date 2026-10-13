@@ -81,6 +81,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         this.filterKey = filterKey;
         this.filterValue = filterValue;
 
+        // new ArrayList<>(null) below threw for a list that never loaded
+        if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         this.grouped = groupSong(songs);
         this.shuffling = shufflingSong(new ArrayList<>(songs));
@@ -292,53 +294,63 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
 
             switch (view) {
                 case Constants.DOWNLOAD_TYPE_TRACK:
                     bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(grouped));
-                    bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());
+                    bundle.putInt(Constants.ITEM_POSITION, position);
                     click.onMediaClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_ALBUM:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(getBindingAdapterPosition()).getAlbumId());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(position).getAlbumId());
                     click.onAlbumClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_ARTIST:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(getBindingAdapterPosition()).getArtistId());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(position).getArtistId());
                     click.onArtistClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_GENRE:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(getBindingAdapterPosition()).getGenre());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(position).getGenre());
                     click.onGenreClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_YEAR:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(getBindingAdapterPosition()).getYear().toString());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(position).getYear().toString());
                     click.onYearClick(bundle);
                     break;
             }
         }
 
         private boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             ArrayList<Child> filteredSongs = new ArrayList<>();
 
             Bundle bundle = new Bundle();
 
             switch (view) {
                 case Constants.DOWNLOAD_TYPE_TRACK:
-                    filteredSongs.add(grouped.get(getBindingAdapterPosition()));
+                    filteredSongs.add(grouped.get(position));
                     break;
                 case Constants.DOWNLOAD_TYPE_ALBUM:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(getBindingAdapterPosition()).getAlbumId(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(position).getAlbumId(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_ARTIST:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(getBindingAdapterPosition()).getArtistId(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(position).getArtistId(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_GENRE:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(getBindingAdapterPosition()).getGenre(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(position).getGenre(), songs));
                     break;
                 case Constants.DOWNLOAD_TYPE_YEAR:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(getBindingAdapterPosition()).getYear().toString(), songs));
+                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(position).getYear().toString(), songs));
                     break;
             }
 

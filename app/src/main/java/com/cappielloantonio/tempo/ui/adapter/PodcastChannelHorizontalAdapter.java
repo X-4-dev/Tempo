@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -53,6 +54,8 @@ public class PodcastChannelHorizontalAdapter extends RecyclerView.Adapter<Podcas
     }
 
     public void setItems(List<PodcastChannel> podcastChannels) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (podcastChannels == null) podcastChannels = new ArrayList<>();
         this.podcastChannels = podcastChannels;
         notifyDataSetChanged();
     }
@@ -79,15 +82,25 @@ public class PodcastChannelHorizontalAdapter extends RecyclerView.Adapter<Podcas
         }
 
         private void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(position));
 
             click.onPodcastChannelClick(bundle);
         }
 
         private boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(position));
 
             click.onPodcastChannelLongClick(bundle);
 

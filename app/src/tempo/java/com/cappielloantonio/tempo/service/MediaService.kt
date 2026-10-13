@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.service
 
+import android.util.Log
 import androidx.media3.cast.CastPlayer
 import androidx.media3.cast.SessionAvailabilityListener
 import androidx.media3.common.MediaItem
@@ -52,7 +53,15 @@ class MediaService : BasePlaybackService(), SessionAvailabilityListener {
         if (GoogleApiAvailability.getInstance()
                         .isGooglePlayServicesAvailable(this) == ConnectionResult.SUCCESS
         ) {
-            castPlayer = CastPlayer(CastContext.getSharedInstance(this))
+            // Play services can be there yet fail to load the Cast module (while it updates):
+            // getSharedInstance then threw and the playback service never started. No casting then.
+            val castContext = try {
+                CastContext.getSharedInstance(this)
+            } catch (e: RuntimeException) {
+                Log.w("MediaService", "Cast unavailable", e)
+                return
+            }
+            castPlayer = CastPlayer(castContext)
             castPlayer.setSessionAvailabilityListener(this)
             // Shuffle/repeat changed while casting are saved and shown in the notification too
             castPlayer.addListener(playerModesListener)

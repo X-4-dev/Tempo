@@ -15,6 +15,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -50,6 +51,8 @@ public class HomeSectorHorizontalAdapter extends RecyclerView.Adapter<HomeSector
     }
 
     public void setItems(List<HomeSector> sectors) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (sectors == null) sectors = new ArrayList<>();
         this.sectors = sectors;
         notifyDataSetChanged();
     }
@@ -70,7 +73,12 @@ public class HomeSectorHorizontalAdapter extends RecyclerView.Adapter<HomeSector
         }
 
         private void onCheck(boolean isChecked) {
-            sectors.get(getBindingAdapterPosition()).setVisible(isChecked);
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
+            sectors.get(position).setVisible(isChecked);
         }
     }
 }

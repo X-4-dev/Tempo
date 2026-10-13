@@ -63,6 +63,8 @@ public class MusicDirectoryAdapter extends RecyclerView.Adapter<MusicDirectoryAd
     }
 
     public void setItems(List<Child> children) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (children == null) children = new ArrayList<>();
         // Subfolders by title, then files by disc and track (B12, Tempus a50de1e4)
         this.children = FolderOrder.sorted(children);
         notifyDataSetChanged();
@@ -86,14 +88,19 @@ public class MusicDirectoryAdapter extends RecyclerView.Adapter<MusicDirectoryAd
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
 
-            if (children.get(getBindingAdapterPosition()).isDir()) {
-                bundle.putString(Constants.MUSIC_DIRECTORY_ID, children.get(getBindingAdapterPosition()).getId());
+            if (children.get(position).isDir()) {
+                bundle.putString(Constants.MUSIC_DIRECTORY_ID, children.get(position).getId());
                 click.onMusicDirectoryClick(bundle);
             } else {
                 // The folder's files only: subfolders, listed first since B12, are not tracks
-                Child tapped = children.get(getBindingAdapterPosition());
+                Child tapped = children.get(position);
                 ArrayList<Child> files = new ArrayList<>();
                 for (Child child : children) {
                     if (!child.isDir()) files.add(child);
@@ -105,9 +112,14 @@ public class MusicDirectoryAdapter extends RecyclerView.Adapter<MusicDirectoryAd
         }
 
         private boolean onLongClick() {
-            if (!children.get(getBindingAdapterPosition()).isDir()) {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
+            if (!children.get(position).isDir()) {
                 Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.TRACK_OBJECT, children.get(getBindingAdapterPosition()));
+                bundle.putParcelable(Constants.TRACK_OBJECT, children.get(position));
 
                 click.onMediaLongClick(bundle);
 
@@ -118,9 +130,14 @@ public class MusicDirectoryAdapter extends RecyclerView.Adapter<MusicDirectoryAd
         }
 
         public void onPlayClick() {
-            if (children.get(getBindingAdapterPosition()).isDir()) {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
+            if (children.get(position).isDir()) {
                 Bundle bundle = new Bundle();
-                bundle.putString(Constants.MUSIC_DIRECTORY_ID, children.get(getBindingAdapterPosition()).getId());
+                bundle.putString(Constants.MUSIC_DIRECTORY_ID, children.get(position).getId());
                 click.onMusicDirectoryPlay(bundle);
             }
         }

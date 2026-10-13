@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -52,6 +53,8 @@ public class PlaylistDialogSongHorizontalAdapter extends RecyclerView.Adapter<Pl
     }
 
     public void setItems(List<Child> songs) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         notifyDataSetChanged();
     }

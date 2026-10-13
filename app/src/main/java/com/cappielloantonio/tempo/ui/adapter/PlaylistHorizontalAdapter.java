@@ -97,6 +97,8 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
 
     // Copied: sort and filter change this list, and the caller's is the view model's LiveData value
     public void setItems(List<Playlist> playlists) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (playlists == null) playlists = new ArrayList<>();
         this.playlists = new ArrayList<>(playlists);
         this.playlistsFull = new ArrayList<>(playlists);
         notifyDataSetChanged();
@@ -123,15 +125,25 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(position));
 
             click.onPlaylistClick(bundle);
         }
 
         public boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(position));
 
             click.onPlaylistLongClick(bundle);
 

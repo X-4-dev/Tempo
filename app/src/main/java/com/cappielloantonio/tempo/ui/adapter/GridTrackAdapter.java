@@ -54,6 +54,8 @@ public class GridTrackAdapter extends RecyclerView.Adapter<GridTrackAdapter.View
     }
 
     public void setItems(List<Chronology> items) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (items == null) items = new ArrayList<>();
         this.items = items;
         notifyDataSetChanged();
     }
@@ -70,10 +72,15 @@ public class GridTrackAdapter extends RecyclerView.Adapter<GridTrackAdapter.View
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
             bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(items));
             bundle.putBoolean(Constants.MEDIA_CHRONOLOGY, true);
-            bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());
+            bundle.putInt(Constants.ITEM_POSITION, position);
 
             click.onMediaClick(bundle);
         }

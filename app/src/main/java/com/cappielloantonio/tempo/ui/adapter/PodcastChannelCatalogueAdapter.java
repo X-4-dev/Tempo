@@ -90,6 +90,8 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
     }
 
     public void setItems(List<PodcastChannel> podcastChannels) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (podcastChannels == null) podcastChannels = new ArrayList<>();
         this.podcastChannels = podcastChannels;
         this.podcastChannelsFull = new ArrayList<>(podcastChannels);
         notifyDataSetChanged();
@@ -120,15 +122,25 @@ public class PodcastChannelCatalogueAdapter extends RecyclerView.Adapter<Podcast
         }
 
         private void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(position));
 
             click.onPodcastChannelClick(bundle);
         }
 
         private boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.PODCAST_CHANNEL_OBJECT, podcastChannels.get(position));
 
             click.onPodcastChannelLongClick(bundle);
 

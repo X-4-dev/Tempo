@@ -290,7 +290,7 @@ public class PlayerControllerFragment extends Fragment {
         }
 
         playerTrackInfo.setOnClickListener(view -> {
-            TrackInfoDialog dialog = new TrackInfoDialog(mediaMetadata);
+            TrackInfoDialog dialog = TrackInfoDialog.newInstance(mediaMetadata);
             dialog.show(activity.getSupportFragmentManager(), null);
         });
     }

@@ -95,6 +95,8 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
 
     // Copied: sort and filter change this list, and the caller's is the view model's LiveData value
     public void setItems(List<ArtistID3> artists) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (artists == null) artists = new ArrayList<>();
         this.artists = new ArrayList<>(artists);
         this.artistFull = new ArrayList<>(artists);
         notifyDataSetChanged();
@@ -125,15 +127,25 @@ public class ArtistCatalogueAdapter extends RecyclerView.Adapter<ArtistCatalogue
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
 
             click.onArtistClick(bundle);
         }
 
         public boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
 
             click.onArtistLongClick(bundle);
 

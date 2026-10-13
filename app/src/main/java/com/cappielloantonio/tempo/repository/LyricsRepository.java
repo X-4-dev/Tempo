@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.repository;
 import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.LyricsDao;
 import com.cappielloantonio.tempo.model.LyricsCache;
 
@@ -16,6 +17,7 @@ public class LyricsRepository {
     }
 
     public void insert(LyricsCache lyricsCache) {
-        new Thread(() -> lyricsDao.insert(lyricsCache)).start();
+        // On the database thread, where a failed insert is logged: on a thread of its own it ended the app
+        DatabaseWorker.write(() -> lyricsDao.insert(lyricsCache));
     }
 }

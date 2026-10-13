@@ -19,6 +19,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class StreamingCacheStorageDialog extends DialogFragment {
     private final DialogClickCallback dialogClickCallback;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a
+    // theme change with no arguments: it threw without one. The callback is gone then.
+    public StreamingCacheStorageDialog() {
+        this(null);
+    }
+
     public StreamingCacheStorageDialog(DialogClickCallback dialogClickCallback) {
         this.dialogClickCallback = dialogClickCallback;
     }
@@ -53,7 +59,7 @@ public class StreamingCacheStorageDialog extends DialogFragment {
 
                 if (currentPreference != newPreference) {
                     Preferences.setStreamingCacheStoragePreference(newPreference);
-                    dialogClickCallback.onPositiveClick();
+                    if (dialogClickCallback != null) dialogClickCallback.onPositiveClick();
                 }
 
                 dialog.dismiss();
@@ -66,7 +72,7 @@ public class StreamingCacheStorageDialog extends DialogFragment {
 
                 if (currentPreference != newPreference) {
                     Preferences.setStreamingCacheStoragePreference(newPreference);
-                    dialogClickCallback.onNegativeClick();
+                    if (dialogClickCallback != null) dialogClickCallback.onNegativeClick();
                 }
 
                 dialog.dismiss();

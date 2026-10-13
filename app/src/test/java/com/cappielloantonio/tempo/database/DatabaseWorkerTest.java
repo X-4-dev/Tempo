@@ -6,6 +6,9 @@ import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.fail;
 
+import android.database.sqlite.SQLiteDiskIOException;
+import android.database.sqlite.SQLiteFullException;
+
 import org.junit.Test;
 
 import java.util.ArrayList;
@@ -73,6 +76,29 @@ public class DatabaseWorkerTest {
         } catch (IllegalStateException e) {
             assertSame(failure, e);
         }
+    }
+
+    @Test
+    public void aDatabaseFailureInAReadAnswersTheFallback() {
+        assertEquals("fallback", DatabaseWorker.read(() -> {
+            throw new SQLiteDiskIOException("disk I/O error");
+        }, "fallback"));
+    }
+
+    @Test
+    public void aFailingWriteDoesNotStopTheWritesAfterIt() throws InterruptedException {
+        CountDownLatch done = new CountDownLatch(1);
+
+        DatabaseWorker.write(() -> {
+            throw new SQLiteFullException("database or disk is full");
+        });
+        DatabaseWorker.write(() -> {
+            throw new IllegalStateException("a bug");
+        });
+        DatabaseWorker.write(done::countDown);
+
+        // Thrown on the database thread, the first one ended the app
+        assertTrue(done.await(5, TimeUnit.SECONDS));
     }
 
     @Test

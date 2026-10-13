@@ -204,22 +204,11 @@ public final class DownloadUtil {
 
     private static synchronized File getStreamingCacheDirectory(Context context) {
         if (streamingCacheDirectory == null) {
-            if (Preferences.getStreamingCacheStoragePreference() == 0) {
-                streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
-                // Some ROMs (e.g. crDroid on Android 16) can't write to the default external files dir;
-                // fall back to internal storage if it's missing or not writable
-                if (streamingCacheDirectory == null || !streamingCacheDirectory.canWrite()) {
-                    streamingCacheDirectory = context.getFilesDir();
-                }
-            } else {
-                try {
-                    streamingCacheDirectory = context.getExternalFilesDirs(null)[1];
-                } catch (Exception exception) {
-                    streamingCacheDirectory = context.getExternalFilesDirs(null)[0];
-                    Preferences.setStreamingCacheStoragePreference(0);
-                }
-
+            if (Preferences.getStreamingCacheStoragePreference() != 0 && context.getExternalFilesDirs(null).length < 2) {
+                // No removable storage at all: back to the device's own, as before
+                Preferences.setStreamingCacheStoragePreference(0);
             }
+            streamingCacheDirectory = storageDirectory(context, Preferences.getStreamingCacheStoragePreference());
         }
 
         return streamingCacheDirectory;
@@ -227,25 +216,29 @@ public final class DownloadUtil {
 
     private static synchronized File getDownloadDirectory(Context context) {
         if (downloadDirectory == null) {
-            if (Preferences.getDownloadStoragePreference() == 0) {
-                downloadDirectory = context.getExternalFilesDirs(null)[0];
-                // Some ROMs (e.g. crDroid on Android 16) can't write to the default external files dir;
-                // fall back to internal storage if it's missing or not writable
-                if (downloadDirectory == null || !downloadDirectory.canWrite()) {
-                    downloadDirectory = context.getFilesDir();
-                }
-            } else {
-                try {
-                    downloadDirectory = context.getExternalFilesDirs(null)[1];
-                } catch (Exception exception) {
-                    downloadDirectory = context.getExternalFilesDirs(null)[0];
-                    Preferences.setDownloadStoragePreference(0);
-                }
-
+            if (Preferences.getDownloadStoragePreference() != 0 && context.getExternalFilesDirs(null).length < 2) {
+                // No removable storage at all: back to the device's own, as before
+                Preferences.setDownloadStoragePreference(0);
             }
+            downloadDirectory = storageDirectory(context, Preferences.getDownloadStoragePreference());
         }
 
         return downloadDirectory;
+    }
+
+    /**
+     * The external files directory of {@code volume} (0: the device's own, 1: a removable card),
+     * else the device's own, else internal storage. A card that is removed or not mounted is a null
+     * entry, which was used as it was (the cache and downloads then went to a relative path), and
+     * some ROMs (e.g. crDroid on Android 16) can't write to the default external files directory.
+     * The setting is kept, so the card is used again once it is back.
+     */
+    private static File storageDirectory(Context context, int volume) {
+        File[] dirs = context.getExternalFilesDirs(null);
+        File dir = volume < dirs.length ? dirs[volume] : null;
+        if ((dir == null || !dir.canWrite()) && dirs.length > 0) dir = dirs[0];
+        if (dir == null || !dir.canWrite()) dir = context.getFilesDir();
+        return dir;
     }
 
     private static CacheDataSource.Factory buildReadOnlyCacheDataSource(DataSource.Factory upstreamFactory, Cache cache) {

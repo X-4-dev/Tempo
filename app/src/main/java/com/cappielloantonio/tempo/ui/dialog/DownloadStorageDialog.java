@@ -20,6 +20,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class DownloadStorageDialog extends DialogFragment {
     private final DialogClickCallback dialogClickCallback;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a
+    // theme change with no arguments: it threw without one. The callback is gone then.
+    public DownloadStorageDialog() {
+        this(null);
+    }
+
     public DownloadStorageDialog(DialogClickCallback dialogClickCallback) {
         this.dialogClickCallback = dialogClickCallback;
     }
@@ -55,7 +61,7 @@ public class DownloadStorageDialog extends DialogFragment {
                 if (currentPreference != newPreference) {
                     Preferences.setDownloadStoragePreference(newPreference);
                     DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    dialogClickCallback.onPositiveClick();
+                    if (dialogClickCallback != null) dialogClickCallback.onPositiveClick();
                 }
 
                 dialog.dismiss();
@@ -69,7 +75,7 @@ public class DownloadStorageDialog extends DialogFragment {
                 if (currentPreference != newPreference) {
                     Preferences.setDownloadStoragePreference(newPreference);
                     DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    dialogClickCallback.onNegativeClick();
+                    if (dialogClickCallback != null) dialogClickCallback.onNegativeClick();
                 }
 
                 dialog.dismiss();

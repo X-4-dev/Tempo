@@ -25,6 +25,12 @@ public class PodcastChannelEditorDialog extends DialogFragment {
 
     private String channelUrl;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a
+    // theme change with no arguments: it threw without one. The callback is gone then.
+    public PodcastChannelEditorDialog() {
+        this(null);
+    }
+
     public PodcastChannelEditorDialog(PodcastCallback podcastCallback) {
         this.podcastCallback = podcastCallback;
     }
@@ -83,7 +89,7 @@ public class PodcastChannelEditorDialog extends DialogFragment {
     }
 
     private void dismissDialog() {
-        podcastCallback.onDismiss();
+        if (podcastCallback != null) podcastCallback.onDismiss();
         Objects.requireNonNull(getDialog()).dismiss();
     }
 }

@@ -15,9 +15,9 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Artist;
 import com.cappielloantonio.tempo.util.Constants;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 
 @UnstableApi
 public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.ViewHolder> implements FastScrollbar.BubbleTextGetter {
@@ -55,13 +55,18 @@ public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.Vi
     }
 
     public void setItems(List<Artist> artists) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (artists == null) artists = new ArrayList<>();
         this.artists = artists;
         notifyDataSetChanged();
     }
 
     @Override
     public String getTextToShowInBubble(int pos) {
-        return artists != null && !artists.isEmpty() ? Character.toString(Objects.requireNonNull(artists.get(pos).getName().toUpperCase()).charAt(0)) : null;
+        if (artists == null || pos < 0 || pos >= artists.size()) return null;
+        // A folder without a name, or with an empty one: toUpperCase() or charAt(0) threw while scrolling
+        String name = artists.get(pos).getName();
+        return name != null && !name.isEmpty() ? name.substring(0, 1).toUpperCase() : null;
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
@@ -80,14 +85,24 @@ public class MusicIndexAdapter extends RecyclerView.Adapter<MusicIndexAdapter.Vi
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putString(Constants.MUSIC_DIRECTORY_ID, artists.get(getBindingAdapterPosition()).getId());
+            bundle.putString(Constants.MUSIC_DIRECTORY_ID, artists.get(position).getId());
             click.onMusicIndexClick(bundle);
         }
 
         public void onPlayClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putString(Constants.MUSIC_DIRECTORY_ID, artists.get(getBindingAdapterPosition()).getId());
+            bundle.putString(Constants.MUSIC_DIRECTORY_ID, artists.get(position).getId());
             click.onMusicIndexPlay(bundle);
         }
     }

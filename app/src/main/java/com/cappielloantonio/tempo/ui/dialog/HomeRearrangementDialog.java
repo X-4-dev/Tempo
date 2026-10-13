@@ -87,6 +87,8 @@ public class HomeRearrangementDialog extends DialogFragment {
 
                 fromPosition = viewHolder.getBindingAdapterPosition();
                 toPosition = target.getBindingAdapterPosition();
+                // A row being laid out again has no position: swap(-1) threw
+                if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
                 Collections.swap(homeSectorHorizontalAdapter.getItems(), fromPosition, toPosition);
                 Objects.requireNonNull(recyclerView.getAdapter()).notifyItemMoved(fromPosition, toPosition);

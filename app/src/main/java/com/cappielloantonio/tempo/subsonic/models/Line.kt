@@ -5,5 +5,6 @@ import androidx.annotation.Keep
 @Keep
 class Line {
     var start: Int? = null
-    lateinit var value: String
+    // Optional in a server's answer: lateinit threw on a line without it
+    var value: String? = null
 }

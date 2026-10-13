@@ -84,6 +84,8 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
     }
 
     public void setItems(List<Genre> genres) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (genres == null) genres = new ArrayList<>();
         this.genres = genres;
         this.genresFull = new ArrayList<>(genres);
         notifyDataSetChanged();
@@ -103,9 +105,14 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
             this.item = item;
 
             itemView.setOnClickListener(v -> {
+                // Tapped as the list changed (an item removed, a refresh): the row has no
+                // position then, and the list lookup below threw
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+
                 Bundle bundle = new Bundle();
                 bundle.putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE);
-                bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(getBindingAdapterPosition()));
+                bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(position));
 
                 click.onGenreClick(bundle);
             });

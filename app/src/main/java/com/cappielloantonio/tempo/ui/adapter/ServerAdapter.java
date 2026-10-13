@@ -45,6 +45,8 @@ public class ServerAdapter extends RecyclerView.Adapter<ServerAdapter.ViewHolder
     }
 
     public void setItems(List<Server> servers) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (servers == null) servers = new ArrayList<>();
         this.servers = servers;
         notifyDataSetChanged();
     }
@@ -68,15 +70,25 @@ public class ServerAdapter extends RecyclerView.Adapter<ServerAdapter.ViewHolder
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable("server_object", servers.get(getBindingAdapterPosition()));
+            bundle.putParcelable("server_object", servers.get(position));
 
             click.onServerClick(bundle);
         }
 
         public boolean onLongClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable("server_object", servers.get(getBindingAdapterPosition()));
+            bundle.putParcelable("server_object", servers.get(position));
 
             click.onServerLongClick(bundle);
 

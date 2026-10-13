@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerLyricsBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Line;
 import com.cappielloantonio.tempo.subsonic.models.LyricsList;
+import com.cappielloantonio.tempo.subsonic.models.StructuredLyrics;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -244,12 +245,17 @@ public class PlayerLyricsFragment extends Fragment {
 
             if (lines != null) {
                 for (Line line : lines) {
-                    lyricsBuilder.append(line.getValue().trim()).append("\n\n");
+                    lyricsBuilder.append(lineText(line)).append("\n\n");
                 }
             }
 
             bind.nowPlayingSongLyricsTextView.setText(lyricsBuilder.toString());
         }
+    }
+
+    // A line's text, trimmed; empty for a line the server sent without one
+    private static String lineText(Line line) {
+        return line != null && line.getValue() != null ? line.getValue().trim() : "";
     }
 
     private void defineProgressHandler() {
@@ -258,7 +264,9 @@ public class PlayerLyricsFragment extends Fragment {
 
             if (lyricsList != null) {
 
-                if (lyricsList.getStructuredLyrics() != null && lyricsList.getStructuredLyrics().get(0) != null && !lyricsList.getStructuredLyrics().get(0).getSynced()) {
+                // Not synced, or no structured lyrics in the list at all: get(0) of an empty list threw
+                List<StructuredLyrics> structured = lyricsList.getStructuredLyrics();
+                if (structured != null && (structured.isEmpty() || structured.get(0) == null || !structured.get(0).getSynced())) {
                     releaseHandler();
                     return;
                 }
@@ -285,6 +293,9 @@ public class PlayerLyricsFragment extends Fragment {
     }
 
     private void displaySyncedLyrics() {
+        // The lyrics can come before the player has connected; the next tick tries again
+        if (mediaBrowser == null) return;
+
         LyricsList lyricsList = playerBottomSheetViewModel.getLiveLyricsList().getValue();
         int timestamp = (int) (mediaBrowser.getCurrentPosition());
 
@@ -311,20 +322,23 @@ public class PlayerLyricsFragment extends Fragment {
 
             StringBuilder lyricsBuilder = new StringBuilder();
             for (Line line : lines) {
-                lyricsBuilder.append(line.getValue().trim()).append("\n\n");
+                lyricsBuilder.append(lineText(line)).append("\n\n");
             }
 
             String lyrics = lyricsBuilder.toString();
             Spannable spannableString = new SpannableString(lyrics);
 
-            // Make each line clickable to seek to it, and highlight the current one
+            // Make each line clickable to seek to it, and highlight the current one. The colours are
+            // read now: the spans draw later, when requireContext() threw if the page had gone.
+            int highlightColor = requireContext().getResources().getColor(R.color.lyricsTextColor, null);
+            int shadowColor = requireContext().getResources().getColor(R.color.shadowsLyricsTextColor, null);
             int offset = 0;
             int highlightStart = -1;
             for (int i = 0; i < lines.size(); i++) {
                 boolean highlight = i == curIdx;
                 if (highlight) highlightStart = offset;
 
-                int len = lines.get(i).getValue().trim().length() + 2;
+                int len = lineText(lines.get(i)).length() + 2;
                 final Integer lineStart = lines.get(i).getStart();
                 spannableString.setSpan(new ClickableSpan() {
                     @Override
@@ -339,7 +353,7 @@ public class PlayerLyricsFragment extends Fragment {
                     public void updateDrawState(@NonNull TextPaint ds) {
                         super.updateDrawState(ds);
                         ds.setUnderlineText(false);
-                        ds.setColor(requireContext().getResources().getColor(highlight ? R.color.lyricsTextColor : R.color.shadowsLyricsTextColor, null));
+                        ds.setColor(highlight ? highlightColor : shadowColor);
                     }
                 }, offset, offset + len, Spannable.SPAN_EXCLUSIVE_EXCLUSIVE);
                 offset += len;

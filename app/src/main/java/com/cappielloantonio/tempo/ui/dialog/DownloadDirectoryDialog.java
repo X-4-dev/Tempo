@@ -18,6 +18,12 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 public class DownloadDirectoryDialog extends DialogFragment {
     private final DialogClickCallback dialogClickCallback;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a
+    // theme change with no arguments: it threw without one. The callback is gone then.
+    public DownloadDirectoryDialog() {
+        this(null);
+    }
+
     public DownloadDirectoryDialog(DialogClickCallback dialogClickCallback) {
         this.dialogClickCallback = dialogClickCallback;
     }
@@ -47,13 +53,13 @@ public class DownloadDirectoryDialog extends DialogFragment {
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                dialogClickCallback.onPositiveClick();
+                if (dialogClickCallback != null) dialogClickCallback.onPositiveClick();
                 dialog.dismiss();
             });
 
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
-                dialogClickCallback.onNegativeClick();
+                if (dialogClickCallback != null) dialogClickCallback.onNegativeClick();
                 dialog.dismiss();
             });
         }

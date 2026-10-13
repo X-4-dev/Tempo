@@ -111,6 +111,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     }
 
     public void setItems(List<Child> songs) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         notifyDataSetChanged();
     }
@@ -151,9 +153,14 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
             bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
-            bundle.putInt(Constants.ITEM_POSITION, getBindingAdapterPosition());
+            bundle.putInt(Constants.ITEM_POSITION, position);
 
             click.onMediaClick(bundle);
         }

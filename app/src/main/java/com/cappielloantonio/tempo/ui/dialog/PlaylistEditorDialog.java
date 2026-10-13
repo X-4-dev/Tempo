@@ -38,6 +38,12 @@ public class PlaylistEditorDialog extends DialogFragment {
     private String playlistName;
     private PlaylistDialogSongHorizontalAdapter playlistDialogSongHorizontalAdapter;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a theme
+    // change with no arguments: it threw without one. The callback is gone then.
+    public PlaylistEditorDialog() {
+        this(null);
+    }
+
     public PlaylistEditorDialog(PlaylistCallback playlistCallback) {
         this.playlistCallback = playlistCallback;
     }
@@ -157,6 +163,8 @@ public class PlaylistEditorDialog extends DialogFragment {
 
                 fromPosition = viewHolder.getBindingAdapterPosition();
                 toPosition = target.getBindingAdapterPosition();
+                // A row being laid out again has no position: swap(-1) threw
+                if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
                 Collections.swap(playlistDialogSongHorizontalAdapter.getItems(), fromPosition, toPosition);
                 Objects.requireNonNull(recyclerView.getAdapter()).notifyItemMoved(fromPosition, toPosition);
@@ -181,8 +189,10 @@ public class PlaylistEditorDialog extends DialogFragment {
 
             @Override
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-                playlistEditorViewModel.removeFromPlaylistSongLiveList(viewHolder.getBindingAdapterPosition());
-                Objects.requireNonNull(bind.playlistSongRecyclerView.getAdapter()).notifyItemRemoved(viewHolder.getBindingAdapterPosition());
+                int position = viewHolder.getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return;
+                playlistEditorViewModel.removeFromPlaylistSongLiveList(position);
+                Objects.requireNonNull(bind.playlistSongRecyclerView.getAdapter()).notifyItemRemoved(position);
             }
         }
         ).attachToRecyclerView(bind.playlistSongRecyclerView);

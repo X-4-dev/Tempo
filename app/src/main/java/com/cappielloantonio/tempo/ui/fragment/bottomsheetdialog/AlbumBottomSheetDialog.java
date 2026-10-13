@@ -123,6 +123,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
                 @Override
                 public void onLoadMedia(List<?> media) {
+                    // The sheet was closed before the mix came: requireActivity() threw, as the
+                    // other menu items (observed with the view) don't start anything then either
+                    if (!isAdded()) return;
+
                     MusicUtil.ratingFilter((ArrayList<Child>) media);
 
                     if (!media.isEmpty()) {

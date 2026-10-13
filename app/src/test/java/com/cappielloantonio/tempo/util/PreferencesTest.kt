@@ -31,6 +31,44 @@ class PreferencesTest {
     }
 
     @Test
+    fun storedNumbersAreRead() {
+        store.edit().putString("image_cache_size", "750").putString("streaming_cache_size", " 1024 ")
+            .putString("buffering_strategy", "1.5").apply()
+
+        assertEquals(750, Preferences.getImageCacheSize())
+        assertEquals(1024L, Preferences.getStreamingCacheSize())
+        assertEquals(1.5, Preferences.getBufferingStrategy(), 0.0)
+    }
+
+    @Test
+    fun aNumberThatDoesNotParseReadsAsTheDefault() {
+        // An older version's value, or one edited by hand: a bare toInt() threw on every read
+        store.edit().putString("image_cache_size", "").putString("streaming_cache_size", "lots")
+            .putString("buffering_strategy", "1,5").putString("rounded_corner_size", "12dp").apply()
+
+        assertEquals(500, Preferences.getImageCacheSize())
+        assertEquals(256L, Preferences.getStreamingCacheSize())
+        assertEquals(1.0, Preferences.getBufferingStrategy(), 0.0)
+        assertEquals(12, Preferences.getRoundedCornerSize())
+    }
+
+    @Test
+    fun aNumberStoredWithAnotherTypeReadsAsTheDefault() {
+        store.edit().putInt("image_cache_size", 750).apply()
+
+        assertEquals(500, Preferences.getImageCacheSize())
+    }
+
+    @Test
+    fun missingNumbersReadAsTheirDefaults() {
+        assertEquals(500, Preferences.getImageCacheSize())
+        assertEquals(-1, Preferences.getImageSize())
+        assertEquals(0, Preferences.getPrecacheTracksCount())
+        assertEquals(5, Preferences.getSyncCountdownTimer())
+        assertEquals(0, Preferences.getDownloadStoragePreference())
+    }
+
+    @Test
     fun eachServerKeepsItsOwnMusicLibrary() {
         Preferences.setServerId("one")
         Preferences.setActiveMusicFolderId("3")

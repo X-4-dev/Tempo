@@ -17,10 +17,18 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import java.util.Objects;
 
 public class GithubTempoUpdateDialog extends DialogFragment {
-    private final LatestRelease latestRelease;
+    private static final String RELEASE_URL = "release_url";
 
-    public GithubTempoUpdateDialog(LatestRelease latestRelease) {
-        this.latestRelease = latestRelease;
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a theme
+    // change with no arguments: it threw when the release was a constructor argument
+    public GithubTempoUpdateDialog() {}
+
+    public static GithubTempoUpdateDialog newInstance(LatestRelease latestRelease) {
+        Bundle args = new Bundle();
+        args.putString(RELEASE_URL, latestRelease.getHtmlUrl());
+        GithubTempoUpdateDialog dialog = new GithubTempoUpdateDialog();
+        dialog.setArguments(args);
+        return dialog;
     }
 
     @NonNull
@@ -49,7 +57,7 @@ public class GithubTempoUpdateDialog extends DialogFragment {
         AlertDialog alertDialog = (AlertDialog) Objects.requireNonNull(getDialog());
 
         alertDialog.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(v -> {
-            openLink(latestRelease.getHtmlUrl());
+            openLink(getArguments() != null ? getArguments().getString(RELEASE_URL) : null);
             Objects.requireNonNull(getDialog()).dismiss();
         });
 

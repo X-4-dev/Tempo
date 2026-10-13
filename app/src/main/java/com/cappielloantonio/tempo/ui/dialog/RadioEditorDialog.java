@@ -28,6 +28,12 @@ public class RadioEditorDialog extends DialogFragment {
     private String radioStreamURL;
     private String radioHomepageURL;
 
+    // For the fragment manager, which re-creates a dialog left open across a rotation or a
+    // theme change with no arguments: it threw without one. The callback is gone then.
+    public RadioEditorDialog() {
+        this(null);
+    }
+
     public RadioEditorDialog(RadioCallback radioCallback) {
         this.radioCallback = radioCallback;
     }
@@ -105,7 +111,7 @@ public class RadioEditorDialog extends DialogFragment {
     }
 
     private void dismissDialog() {
-        radioCallback.onDismiss();
+        if (radioCallback != null) radioCallback.onDismiss();
         Objects.requireNonNull(getDialog()).dismiss();
     }
 }

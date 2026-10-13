@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.util.Constants;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
@@ -56,6 +57,8 @@ public class MusicFolderAdapter extends RecyclerView.Adapter<MusicFolderAdapter.
     }
 
     public void setItems(List<MusicFolder> musicFolders) {
+        // A failed request answers null, which getItemCount() then threw on during layout
+        if (musicFolders == null) musicFolders = new ArrayList<>();
         this.musicFolders = musicFolders;
         notifyDataSetChanged();
     }
@@ -80,8 +83,13 @@ public class MusicFolderAdapter extends RecyclerView.Adapter<MusicFolderAdapter.
         }
 
         public void onClick() {
+            // Tapped as the list changed (an item removed, a refresh): the row has no
+            // position then, and the list lookup below threw
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.MUSIC_FOLDER_OBJECT, musicFolders.get(getBindingAdapterPosition()));
+            bundle.putParcelable(Constants.MUSIC_FOLDER_OBJECT, musicFolders.get(position));
             click.onMusicFolderClick(bundle);
         }
     }

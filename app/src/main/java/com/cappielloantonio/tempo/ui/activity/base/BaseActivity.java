@@ -5,6 +5,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.util.Log;
 import android.view.WindowManager;
 
 import androidx.annotation.Nullable;
@@ -99,7 +100,13 @@ public class BaseActivity extends AppCompatActivity {
         try {
             DownloadService.start(this, DownloaderService.class);
         } catch (IllegalStateException e) {
-            DownloadService.startForeground(this, DownloaderService.class);
+            try {
+                DownloadService.startForeground(this, DownloaderService.class);
+            } catch (RuntimeException notAllowed) {
+                // Android 12+ refuses a foreground service started from the background
+                // (ForegroundServiceStartNotAllowedException); downloads resume with the next start
+                Log.w("BaseActivity", "Download service not started", notAllowed);
+            }
         }
     }
 

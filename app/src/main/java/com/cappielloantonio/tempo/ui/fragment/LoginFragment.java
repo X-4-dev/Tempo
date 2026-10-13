@@ -129,7 +129,8 @@ public class LoginFragment extends Fragment implements ClickCallback {
             public void onError(Exception exception) {
                 Preferences.switchInUseServerAddress();
                 resetServerPreference();
-                Toast.makeText(requireContext(), exception.getMessage(), Toast.LENGTH_SHORT).show();
+                // The answer can come after the page has gone (back pressed while it waited)
+                if (isAdded()) Toast.makeText(requireContext(), exception.getMessage(), Toast.LENGTH_SHORT).show();
             }
 
             @Override
