@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.database.DatabaseWorker
 import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.model.Queue
 import com.cappielloantonio.tempo.subsonic.models.Child
@@ -7,6 +8,7 @@ import com.cappielloantonio.tempo.testing.FakeDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
@@ -14,6 +16,9 @@ import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 
 /** The queue table's writes, run inside each call (FakeDatabase) against a mocked QueueDao. */
 class QueueRepositoryTest {
@@ -75,10 +80,23 @@ class QueueRepositoryTest {
 
     @Test
     fun theCallersListCanChangeAfterTheCall() {
-        val songs = songs("x", "y").toMutableList()
+        // The write has to run after the caller changed its list: a real database thread, held busy
+        val databaseThread = Executors.newSingleThreadExecutor()
+        val inline = DatabaseWorker.replaceExecutorForTesting(databaseThread)
+        try {
+            val busy = CountDownLatch(1)
+            databaseThread.execute { busy.await() }
+            val songs = songs("x", "y").toMutableList()
 
-        repository.insertAll(songs, true, 0)
-        songs.clear()
+            repository.insertAll(songs, true, 0)
+            songs.clear()
+            busy.countDown()
+
+            databaseThread.shutdown()
+            assertTrue(databaseThread.awaitTermination(5, TimeUnit.SECONDS))
+        } finally {
+            DatabaseWorker.replaceExecutorForTesting(inline)
+        }
 
         assertEquals(listOf("0:x", "1:y"), order(written()))
     }

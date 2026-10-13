@@ -190,10 +190,12 @@ class ArtistRepositoryRequestsTest {
 
     @Test
     fun randomSongsLeaveTheCallersAlbumListAlone() {
-        val albums = listOf(album("a"), album("b"), album("c"))
+        // Ten albums: a shuffle of the caller's list would leave three in order one time in six
+        val ids = (1..10).map { "a$it" }
+        val albums = ids.map { album(it) }
 
         repository.getRandomSong(albums, 50)
 
-        assertEquals(listOf("a", "b", "c"), albums.map { it.id })
+        assertEquals(ids, albums.map { it.id })
     }
 }
