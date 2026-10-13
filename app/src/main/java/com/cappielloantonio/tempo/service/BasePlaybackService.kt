@@ -259,8 +259,17 @@ abstract class BasePlaybackService : MediaLibraryService() {
                 if (!SleepTimerManager.getInstance().isFading) ReplayGainUtil.setReplayGain(player, tracks)
                 MediaManager.scrobble(player.currentMediaItem, false)
 
-                if (player.currentMediaItemIndex + 1 == player.mediaItemCount)
-                    MediaManager.continuousPlay(player.currentMediaItem, player)
+                MediaManager.continuousPlayIfQueueEnds(player)
+            }
+
+            // Turning repeat all off (or shuffle on or off) on the last track to play leaves nothing
+            // after it, so the queue is topped up then too
+            override fun onRepeatModeChanged(repeatMode: Int) {
+                MediaManager.continuousPlayIfQueueEnds(player)
+            }
+
+            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+                MediaManager.continuousPlayIfQueueEnds(player)
             }
 
             override fun onIsPlayingChanged(isPlaying: Boolean) {

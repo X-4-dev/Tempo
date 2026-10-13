@@ -15,6 +15,7 @@ import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
+import androidx.media3.common.Timeline;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
@@ -468,6 +469,22 @@ public class MediaManager {
      * kept the service and its notification alive after the app was closed.
      */
     @OptIn(markerClass = UnstableApi.class)
+    // Continuous play tops the queue up when nothing would play after this track. Never with repeat
+    // all, which goes back to the start; with repeat one the next and previous buttons still move
+    // through the queue as if repeat were off, so it counts as off. The play order decides, so with
+    // shuffle it is the last song shuffle plays, not the last one listed (Tempus asks the same).
+    static boolean needsContinuousPlay(Timeline timeline, int index, @Player.RepeatMode int repeatMode, boolean shuffle) {
+        if (timeline.isEmpty() || index == C.INDEX_UNSET || index >= timeline.getWindowCount()) return false;
+        int navigationRepeatMode = repeatMode == Player.REPEAT_MODE_ONE ? Player.REPEAT_MODE_OFF : repeatMode;
+        return timeline.getNextWindowIndex(index, navigationRepeatMode, shuffle) == C.INDEX_UNSET;
+    }
+
+    public static void continuousPlayIfQueueEnds(Player player) {
+        if (needsContinuousPlay(player.getCurrentTimeline(), player.getCurrentMediaItemIndex(), player.getRepeatMode(), player.getShuffleModeEnabled())) {
+            continuousPlay(player.getCurrentMediaItem(), player);
+        }
+    }
+
     public static void continuousPlay(MediaItem mediaItem, Player player) {
         if (mediaItem != null && player != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
             Preferences.setLastInstantMix();
