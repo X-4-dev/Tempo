@@ -374,7 +374,7 @@
 	<string name="song_list_page_recently_played">Tracce riprodotte di recente</string>
 	<string name="song_list_page_starred">Tracce contrassegnate</string>
 	<string name="song_list_page_top">Le migliori tracce di %1$s</string>
-	<string name="song_list_page_year">Anno %1$d</string>
+	<string name="song_list_page_decade">Anni %1$d</string>
 	<string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
 	<string name="starred_sync_dialog_negative_button">Annulla</string>
 	<string name="starred_sync_dialog_neutral_button">Continua</string>

@@ -332,7 +332,7 @@
     <string name="song_list_page_recently_played">Músicas recém-reproduzidas</string>
     <string name="song_list_page_starred">Músicas favoritas</string>
     <string name="song_list_page_top">Músicas preferidas de %1$s</string>
-    <string name="song_list_page_year">Ano %1$d</string>
+    <string name="song_list_page_decade">Anos %1$d</string>
     <string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
     <string name="starred_sync_dialog_negative_button">Cancelar</string>
     <string name="starred_sync_dialog_neutral_button">Continuar</string>

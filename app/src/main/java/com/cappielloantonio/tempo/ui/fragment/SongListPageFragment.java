@@ -133,8 +133,9 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         } else if (args.getString(Constants.MEDIA_BY_YEAR) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_YEAR;
             songListPageViewModel.year = args.getInt("year_object");
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_year, songListPageViewModel.year);
-            bind.pageTitleLabel.setText(getString(R.string.song_list_page_year, songListPageViewModel.year));
+            // The decade, "2000s": the page lists 2000 to 2009
+            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_decade, songListPageViewModel.year);
+            bind.pageTitleLabel.setText(songListPageViewModel.toolbarTitle);
         } else if (args.getString(Constants.MEDIA_STARRED) != null) {
             songListPageViewModel.title = Constants.MEDIA_STARRED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_starred);
