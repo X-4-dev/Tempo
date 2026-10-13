@@ -21,12 +21,12 @@ import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Indexes;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.RequestGate;
 
 import java.util.List;
-import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -46,8 +46,7 @@ public class LibraryViewModel extends AndroidViewModel {
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>(null);
 
-    private String cachedMusicFolderId = Preferences.getActiveMusicFolderId();
-    private int musicFolderGeneration = 0;
+    private final MusicFolderScope musicFolder = new MusicFolderScope();
 
     // Keyed by the LiveData each request fills, so a prefetch in flight stops the page's own read.
     private final RequestGate requests;
@@ -72,11 +71,7 @@ public class LibraryViewModel extends AndroidViewModel {
      * they stay.
      */
     public boolean clearCacheIfMusicFolderChanged() {
-        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
-        if (Objects.equals(activeMusicFolderId, cachedMusicFolderId)) return false;
-
-        cachedMusicFolderId = activeMusicFolderId;
-        musicFolderGeneration++;
+        if (!musicFolder.changed()) return false;
 
         sampleAlbum.setValue(null);
         sampleArtist.setValue(null);
@@ -95,17 +90,6 @@ public class LibraryViewModel extends AndroidViewModel {
 
         refreshAlbumSample(owner);
         refreshArtistSample(owner);
-    }
-
-    /**
-     * Same reasoning as HomeViewModel.setIfCurrentGeneration.
-     */
-    private <T> Observer<T> setIfCurrentGeneration(MutableLiveData<T> target) {
-        int generation = musicFolderGeneration;
-
-        return value -> {
-            if (generation == musicFolderGeneration) target.setValue(value);
-        };
     }
 
     /**
@@ -157,12 +141,12 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
-        requestIfNeeded(sampleAlbum, owner, () -> albumRepository.getAlbums("random", 10, null, null), setIfCurrentGeneration(sampleAlbum));
+        requestIfNeeded(sampleAlbum, owner, () -> albumRepository.getAlbums("random", 10, null, null), musicFolder.setIfCurrent(sampleAlbum));
         return sampleAlbum;
     }
 
     public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
-        requestIfNeeded(sampleArtist, owner, () -> artistRepository.getRandomArtists(10), setIfCurrentGeneration(sampleArtist));
+        requestIfNeeded(sampleArtist, owner, () -> artistRepository.getRandomArtists(10), musicFolder.setIfCurrent(sampleArtist));
         return sampleArtist;
     }
 
@@ -187,11 +171,11 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshAlbumSample(LifecycleOwner owner) {
-        albumRepository.getAlbums("random", 10, null, null).observe(owner, unlessEmpty(setIfCurrentGeneration(sampleAlbum)));
+        albumRepository.getAlbums("random", 10, null, null).observe(owner, unlessEmpty(musicFolder.setIfCurrent(sampleAlbum)));
     }
 
     public void refreshArtistSample(LifecycleOwner owner) {
-        artistRepository.getRandomArtists(10).observe(owner, unlessEmpty(setIfCurrentGeneration(sampleArtist)));
+        artistRepository.getRandomArtists(10).observe(owner, unlessEmpty(musicFolder.setIfCurrent(sampleArtist)));
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {

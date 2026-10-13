@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.google.common.reflect.TypeToken;
@@ -40,7 +41,6 @@ import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.List;
 import java.util.stream.Collectors;
-import java.util.Objects;
 
 public class HomeViewModel extends AndroidViewModel {
     private static final String TAG = "HomeViewModel";
@@ -75,8 +75,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     private List<HomeSector> sectors;
 
-    private String cachedMusicFolderId = Preferences.getActiveMusicFolderId();
-    private int musicFolderGeneration = 0;
+    private final MusicFolderScope musicFolder = new MusicFolderScope();
 
     public HomeViewModel(@NonNull Application application) {
         super(application);
@@ -97,7 +96,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<Child>> getDiscoverSongSample(LifecycleOwner owner) {
         if (dicoverSongSample.getValue() == null) {
-            songRepository.getRandomSample(10, null, null).observe(owner, setIfCurrentGeneration(dicoverSongSample));
+            songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
         }
 
         return dicoverSongSample;
@@ -131,14 +130,13 @@ public class HomeViewModel extends AndroidViewModel {
 
     private void fetchRecentlyReleasedAlbums(LifecycleOwner owner) {
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-        // Sorts before storing, so it checks the library generation itself (B15)
-        int generation = musicFolderGeneration;
+        Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
 
         albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
-            if (albums != null && generation == musicFolderGeneration) {
+            if (albums != null) {
                 List<AlbumID3> sorted = new ArrayList<>(albums);
                 sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
-                newReleasedAlbum.setValue(sorted.subList(0, Math.min(20, sorted.size())));
+                setIfCurrent.onChanged(sorted.subList(0, Math.min(20, sorted.size())));
             }
         });
     }
@@ -193,7 +191,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<Integer>> getYearList(LifecycleOwner owner) {
         if (years.getValue() == null) {
-            albumRepository.getDecades().observe(owner, setIfCurrentGeneration(years));
+            albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
         }
 
         return years;
@@ -201,7 +199,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<AlbumID3>> getMostPlayedAlbums(LifecycleOwner owner) {
         if (mostPlayedAlbumSample.getValue() == null) {
-            albumRepository.getAlbums("frequent", 20, null, null).observe(owner, setIfCurrentGeneration(mostPlayedAlbumSample));
+            albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
         }
 
         return mostPlayedAlbumSample;
@@ -209,7 +207,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums(LifecycleOwner owner) {
         if (recentlyAddedAlbumSample.getValue() == null) {
-            albumRepository.getAlbums("newest", 20, null, null).observe(owner, setIfCurrentGeneration(recentlyAddedAlbumSample));
+            albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
         }
 
         return recentlyAddedAlbumSample;
@@ -217,7 +215,7 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList(LifecycleOwner owner) {
         if (recentlyPlayedAlbumSample.getValue() == null) {
-            albumRepository.getAlbums("recent", 20, null, null).observe(owner, setIfCurrentGeneration(recentlyPlayedAlbumSample));
+            albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
         }
 
         return recentlyPlayedAlbumSample;
@@ -310,11 +308,7 @@ public class HomeViewModel extends AndroidViewModel {
      * would behave differently for no reason a user can see.
      */
     public boolean clearCacheIfMusicFolderChanged() {
-        String activeMusicFolderId = Preferences.getActiveMusicFolderId();
-        if (Objects.equals(activeMusicFolderId, cachedMusicFolderId)) return false;
-
-        cachedMusicFolderId = activeMusicFolderId;
-        musicFolderGeneration++;
+        if (!musicFolder.changed()) return false;
 
         dicoverSongSample.setValue(null);
         newReleasedAlbum.setValue(null);
@@ -346,26 +340,8 @@ public class HomeViewModel extends AndroidViewModel {
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) refreshYearList(owner);
     }
 
-    /**
-     * Nothing in the repository layer cancels a request, so a response for the library that was
-     * active when it was sent can land after the library has changed and overwrite the new one.
-     * Switching twice inside one round trip is enough to leave the wrong library's content under
-     * the right library's name, permanently, since the caches then look current.
-     *
-     * A response from a superseded library is dropped instead of stored. setValue and not
-     * postValue: a post would defer the store past the check, and every one of these callbacks
-     * already runs on the main thread.
-     */
-    private <T> Observer<T> setIfCurrentGeneration(MutableLiveData<T> target) {
-        int generation = musicFolderGeneration;
-
-        return value -> {
-            if (generation == musicFolderGeneration) target.setValue(value);
-        };
-    }
-
     public void refreshDiscoverySongSample(LifecycleOwner owner) {
-        songRepository.getRandomSample(10, null, null).observe(owner, setIfCurrentGeneration(dicoverSongSample));
+        songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
     }
 
     public void refreshSimilarSongSample(LifecycleOwner owner) {
@@ -393,15 +369,15 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshMostPlayedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("frequent", 20, null, null).observe(owner, setIfCurrentGeneration(mostPlayedAlbumSample));
+        albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
     }
 
     public void refreshMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("newest", 20, null, null).observe(owner, setIfCurrentGeneration(recentlyAddedAlbumSample));
+        albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
     }
 
     public void refreshRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        albumRepository.getAlbums("recent", 20, null, null).observe(owner, setIfCurrentGeneration(recentlyPlayedAlbumSample));
+        albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
     }
 
     public void refreshRecentlyReleasedAlbums(LifecycleOwner owner) {
@@ -409,7 +385,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshYearList(LifecycleOwner owner) {
-        albumRepository.getDecades().observe(owner, setIfCurrentGeneration(years));
+        albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
     }
 
     public void refreshShares(LifecycleOwner owner) {
