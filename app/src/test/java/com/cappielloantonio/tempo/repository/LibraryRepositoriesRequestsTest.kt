@@ -329,6 +329,20 @@ class LibraryRepositoriesRequestsTest {
         assertEquals(listOf("scanning true 3", "error admin only", "error no network"), results)
     }
 
+    @Test
+    fun aScanStatusWithoutACountCountsZero() {
+        val results = mutableListOf<String>()
+        ScanRepository().getScanStatus(object : ScanCallback {
+            override fun onSuccess(isScanning: Boolean, count: Long) {
+                results.add("scanning $isScanning $count")
+            }
+        })
+
+        server.only("getScanStatus").reply { it.scanStatus = ScanStatus().apply { isScanning = true } }
+
+        assertEquals(listOf("scanning true 0"), results)
+    }
+
     // Saved play queue
 
     @Test

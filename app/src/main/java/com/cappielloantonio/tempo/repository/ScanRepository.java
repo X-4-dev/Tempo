@@ -31,7 +31,9 @@ public class ScanRepository {
             if (response.getError() != null) {
                 callback.onError(new Exception(response.getError().getMessage()));
             } else if (response.getScanStatus() != null) {
-                callback.onSuccess(response.getScanStatus().isScanning(), response.getScanStatus().getCount());
+                // "count" is optional; unboxing a missing one threw on the main thread
+                Long count = response.getScanStatus().getCount();
+                callback.onSuccess(response.getScanStatus().isScanning(), count != null ? count : 0);
             }
         }, failure -> callback.onError(new Exception(failure.getMessage())));
     }
