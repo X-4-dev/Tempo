@@ -23,10 +23,9 @@ import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.RequestGate;
 
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Objects;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
@@ -50,12 +49,8 @@ public class LibraryViewModel extends AndroidViewModel {
     private String cachedMusicFolderId = Preferences.getActiveMusicFolderId();
     private int musicFolderGeneration = 0;
 
-    // A request counts as in flight until it answers or this long has passed. The repositories stay
-    // silent when a request fails, so without the limit a failed prefetch would block the page's
-    // own request for the rest of the session.
-    private static final long IN_FLIGHT_TIMEOUT_MS = 30_000;
-    private final LongSupplier clock;
-    private final Map<LiveData<?>, Long> inFlight = new HashMap<>();
+    // Keyed by the LiveData each request fills, so a prefetch in flight stops the page's own read.
+    private final RequestGate requests;
 
     public LibraryViewModel(@NonNull Application application) {
         this(application, SystemClock::elapsedRealtime);
@@ -63,7 +58,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
     LibraryViewModel(@NonNull Application application, LongSupplier clock) {
         super(application);
-        this.clock = clock;
+        requests = new RequestGate(clock);
 
         directoryRepository = new DirectoryRepository();
         albumRepository = new AlbumRepository();
@@ -86,8 +81,8 @@ public class LibraryViewModel extends AndroidViewModel {
         sampleAlbum.setValue(null);
         sampleArtist.setValue(null);
         // An answer still on its way belongs to the old folder and is dropped, so ask again.
-        inFlight.remove(sampleAlbum);
-        inFlight.remove(sampleArtist);
+        requests.forget(sampleAlbum);
+        requests.forget(sampleArtist);
 
         return true;
     }
@@ -139,13 +134,11 @@ public class LibraryViewModel extends AndroidViewModel {
     private <T> void requestIfNeeded(MutableLiveData<T> target, LifecycleOwner owner, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
         if (target.getValue() != null) return;
 
-        long now = clock.getAsLong();
-        Long sentAt = inFlight.get(target);
-        if (sentAt != null && now - sentAt < IN_FLIGHT_TIMEOUT_MS) return;
+        Long sentAt = requests.trySend(target);
+        if (sentAt == null) return;
 
-        inFlight.put(target, now);
         request.get().observe(owner, value -> {
-            inFlight.remove(target, now);
+            requests.answered(target, sentAt);
             onAnswer.onChanged(value);
         });
     }

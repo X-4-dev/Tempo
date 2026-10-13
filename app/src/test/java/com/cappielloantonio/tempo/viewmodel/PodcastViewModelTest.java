@@ -16,6 +16,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.PodcastRepository;
 import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
+import com.cappielloantonio.tempo.util.RequestGate;
 
 import org.junit.After;
 import org.junit.Before;
@@ -70,7 +71,7 @@ public class PodcastViewModelTest {
     public void aRequestThatNeverAnsweredIsSentAgain() {
         viewModel.getPodcastChannels(null);
         viewModel.getNewestPodcastEpisodes(null);
-        now += PodcastViewModel.IN_FLIGHT_TIMEOUT_MS;
+        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
         viewModel.getPodcastChannels(null);
         viewModel.getNewestPodcastEpisodes(null);
 
@@ -82,7 +83,7 @@ public class PodcastViewModelTest {
     public void anAnswerIsKept() {
         viewModel.getPodcastChannels(null);
         channelRequests.get(0).setValue(new ArrayList<>());
-        now += PodcastViewModel.IN_FLIGHT_TIMEOUT_MS;
+        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
         viewModel.getPodcastChannels(null);
 
         verify(repository(), times(1)).getPodcastChannels(false, null);

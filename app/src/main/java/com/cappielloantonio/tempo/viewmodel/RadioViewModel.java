@@ -12,6 +12,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.repository.RadioRepository;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
+import com.cappielloantonio.tempo.util.RequestGate;
 
 import java.util.List;
 import java.util.function.LongSupplier;
@@ -21,12 +22,7 @@ public class RadioViewModel extends AndroidViewModel {
 
     private final MutableLiveData<List<InternetRadioStation>> internetRadioStations = new MutableLiveData<>(null);
 
-    // The repository posts nothing when the request fails and no stations are cached, so a
-    // request with no answer counts as in flight for this long and is then sent again, as in
-    // LibraryViewModel. Without the limit a failed request left the tab empty for the session.
-    static final long IN_FLIGHT_TIMEOUT_MS = 30_000;
-    private final LongSupplier clock;
-    private Long internetRadioStationsSentAt;
+    private final RequestGate requests;
 
     public RadioViewModel(@NonNull Application application) {
         this(application, SystemClock::elapsedRealtime);
@@ -34,7 +30,7 @@ public class RadioViewModel extends AndroidViewModel {
 
     RadioViewModel(@NonNull Application application, LongSupplier clock) {
         super(application);
-        this.clock = clock;
+        requests = new RequestGate(clock);
 
         radioRepository = new RadioRepository();
     }
@@ -44,11 +40,7 @@ public class RadioViewModel extends AndroidViewModel {
      * call refreshInternetRadioStations.
      */
     public LiveData<List<InternetRadioStation>> getInternetRadioStations(LifecycleOwner owner) {
-        long now = clock.getAsLong();
-        boolean inFlight = internetRadioStationsSentAt != null && now - internetRadioStationsSentAt < IN_FLIGHT_TIMEOUT_MS;
-
-        if (internetRadioStations.getValue() == null && !inFlight) {
-            internetRadioStationsSentAt = now;
+        if (internetRadioStations.getValue() == null && requests.trySend(internetRadioStations) != null) {
             // Kept even if the tab is left before the answer arrives, since it is not asked again.
             LiveDataUtils.observeAnswer(radioRepository.getInternetRadioStations(), internetRadioStations::postValue);
         }

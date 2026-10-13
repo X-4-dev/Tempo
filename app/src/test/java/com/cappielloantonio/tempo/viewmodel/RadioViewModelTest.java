@@ -13,6 +13,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.RadioRepository;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
+import com.cappielloantonio.tempo.util.RequestGate;
 
 import org.junit.After;
 import org.junit.Before;
@@ -65,7 +66,7 @@ public class RadioViewModelTest {
     @Test
     public void asksAgainWhenTheRequestNeverAnswered() {
         viewModel.getInternetRadioStations(null);
-        now += RadioViewModel.IN_FLIGHT_TIMEOUT_MS;
+        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
         viewModel.getInternetRadioStations(null);
 
         verify(repository(), times(2)).getInternetRadioStations();
@@ -75,7 +76,7 @@ public class RadioViewModelTest {
     public void keepsAnAnswerInsteadOfAskingAgain() {
         viewModel.getInternetRadioStations(null);
         requests.get(0).setValue(new ArrayList<>());
-        now += RadioViewModel.IN_FLIGHT_TIMEOUT_MS;
+        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
         viewModel.getInternetRadioStations(null);
 
         verify(repository(), times(1)).getInternetRadioStations();

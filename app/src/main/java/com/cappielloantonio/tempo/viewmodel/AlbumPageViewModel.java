@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.util.KeyedRequest;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
@@ -31,13 +32,8 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private final StarredSyncRepository starredSyncRepository;
     private String albumId;
 
-    // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking
-    // again. The repository posts nothing on failure, so a request with no answer counts as in
-    // flight for this long and is then sent again, as in ArtistPageViewModel.
-    private static final long ALBUM_INFO_IN_FLIGHT_MS = 30_000;
-    private String albumInfoId;
-    private LiveData<AlbumInfo> albumInfo;
-    private long albumInfoSentAt;
+    // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking again.
+    private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>(SystemClock::elapsedRealtime);
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;
@@ -123,16 +119,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
      * external sources, and every redraw of the page used to ask again.
      */
     public LiveData<AlbumInfo> getAlbumInfo() {
-        long now = SystemClock.elapsedRealtime();
-        boolean unanswered = albumInfo != null && albumInfo.getValue() == null;
-
-        if (albumInfo == null || !Objects.equals(albumInfoId, albumId)
-                || (unanswered && now - albumInfoSentAt >= ALBUM_INFO_IN_FLIGHT_MS)) {
-            albumInfoId = albumId;
-            albumInfo = albumRepository.getAlbumInfo(albumId);
-            albumInfoSentAt = now;
-        }
-
-        return albumInfo;
+        String id = albumId;
+        return albumInfo.get(id, () -> albumRepository.getAlbumInfo(id));
     }
 }
