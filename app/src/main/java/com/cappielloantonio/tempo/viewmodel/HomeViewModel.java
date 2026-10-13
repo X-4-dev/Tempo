@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
@@ -40,7 +41,9 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class HomeViewModel extends AndroidViewModel {
@@ -71,7 +74,12 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>(null);
 
     private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Playlist>> pinnedPlaylists = new MutableLiveData<>(null);
+    // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
+    // the pins in Room, which are followed for as long as Home observes this
+    private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
+    private boolean followingPins;
+    private List<Playlist> serverPlaylists;
+    private List<Playlist> pins;
     private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
 
     private List<HomeSector> sectors;
@@ -231,22 +239,38 @@ public class HomeViewModel extends AndroidViewModel {
         return artistRepository.getTopSongs(artist.getName(), 10);
     }
 
+    /**
+     * The pinned playlists, asking the server for its playlists again. Each call used to add another
+     * Room observer inside the answer, each keeping its own old server list, so every refresh left
+     * one more pair behind; now one Room source and the latest answer.
+     */
     public LiveData<List<Playlist>> getPinnedPlaylists(LifecycleOwner owner) {
-        pinnedPlaylists.setValue(Collections.emptyList());
-
-        playlistRepository.getPlaylists(false, -1).observe(owner, remotes -> {
-            playlistRepository.getPinnedPlaylists().observe(owner, locals -> {
-                if (remotes != null && locals != null) {
-                    List<Playlist> toReturn = remotes.stream()
-                            .filter(remote -> locals.stream().anyMatch(local -> local.getId().equals(remote.getId())))
-                            .collect(Collectors.toList());
-
-                    pinnedPlaylists.setValue(toReturn);
-                }
+        if (!followingPins) {
+            followingPins = true;
+            // Hidden until both are known, as before; a refresh keeps the section on screen
+            pinnedPlaylists.setValue(Collections.emptyList());
+            pinnedPlaylists.addSource(playlistRepository.getPinnedPlaylists(), local -> {
+                pins = local;
+                showPinnedPlaylists();
             });
+        }
+
+        LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), owner, remote -> {
+            serverPlaylists = remote;
+            showPinnedPlaylists();
         });
 
         return pinnedPlaylists;
+    }
+
+    private void showPinnedPlaylists() {
+        if (serverPlaylists == null || pins == null) return;
+
+        Set<String> pinned = new HashSet<>();
+        for (Playlist pin : pins) pinned.add(pin.getId());
+        pinnedPlaylists.setValue(serverPlaylists.stream()
+                .filter(playlist -> pinned.contains(playlist.getId()))
+                .collect(Collectors.toList()));
     }
 
     // getShares starts with an empty placeholder, which hid the section until the answer on every
