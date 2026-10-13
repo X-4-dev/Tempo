@@ -117,6 +117,11 @@ public class PlaylistEditorDialog extends DialogFragment {
 
         bind.playlistShareButton.setOnClickListener(view -> {
             playlistEditorViewModel.sharePlaylist().observe(this, sharedPlaylist -> {
+                // As the song and album sheets: a failed share answers null
+                if (sharedPlaylist == null) {
+                    Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
+                    return;
+                }
                 ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);
                 ClipData clipData = ClipData.newPlainText(getString(R.string.app_name), sharedPlaylist.getUrl());
                 clipboardManager.setPrimaryClip(clipData);

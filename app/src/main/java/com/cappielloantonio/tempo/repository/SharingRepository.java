@@ -51,11 +51,10 @@ public class SharingRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getShares() != null && response.body().getSubsonicResponse().getShares().getShares() != null && response.body().getSubsonicResponse().getShares().getShares().get(0) != null) {
-                            share.setValue(response.body().getSubsonicResponse().getShares().getShares().get(0));
-                        } else {
-                            share.setValue(null);
-                        }
+                        List<Share> created = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getShares() != null
+                                ? response.body().getSubsonicResponse().getShares().getShares() : null;
+                        // An empty list (a server that accepted but didn't return the share) threw on get(0)
+                        share.setValue(created != null && !created.isEmpty() ? created.get(0) : null);
                     }
 
                     @Override

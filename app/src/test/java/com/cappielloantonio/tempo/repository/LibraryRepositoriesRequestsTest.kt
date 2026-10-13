@@ -176,6 +176,16 @@ class LibraryRepositoriesRequestsTest {
     }
 
     @Test
+    fun aNewShareMissingFromTheReplyAnswersNull() {
+        val created = SharingRepository().createShare("song", null, null)
+
+        server.only("createShare").reply { it.shares = Shares().apply { shares = emptyList() } }
+
+        assertTrue(created.isInitialized)
+        assertNull(created.value)
+    }
+
+    @Test
     fun shareEditsAreSent() {
         SharingRepository().updateShare("s", "desc", 5L)
         SharingRepository().deleteShare("s")
