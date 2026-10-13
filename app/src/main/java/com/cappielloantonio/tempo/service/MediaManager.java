@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.service;
 
-import android.content.ComponentName;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -9,8 +8,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
-import androidx.lifecycle.LiveData;
-import androidx.lifecycle.Observer;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
@@ -18,9 +15,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
-import androidx.media3.session.SessionToken;
 
-import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Queue;
@@ -31,6 +26,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -567,27 +563,22 @@ public class MediaManager {
         if (mediaItem != null && player != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
             Preferences.setLastInstantMix();
 
-            LiveData<List<Child>> instantMix = getSongRepository().getInstantMix(mediaItem.mediaId, 10);
-            instantMix.observeForever(new Observer<List<Child>>() {
-                @Override
-                public void onChanged(List<Child> media) {
-                    instantMix.removeObserver(this);
-                    if (media == null) return;
+            LiveDataUtils.observeAnswer(getSongRepository().getInstantMix(mediaItem.mediaId, 10), media -> {
+                if (media == null) return;
 
-                    // Mapping looks up every song, so it runs in the background like startQueue's;
-                    // the insert position is read when the items reach the player
-                    List<Child> snapshot = new ArrayList<>(media);
-                    backgroundExecutor.execute(() -> {
-                        List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+                // Mapping looks up every song, so it runs in the background like startQueue's;
+                // the insert position is read when the items reach the player
+                List<Child> snapshot = new ArrayList<>(media);
+                backgroundExecutor.execute(() -> {
+                    List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
-                        mainHandler.post(() -> {
-                            int nextIndex = player.getNextMediaItemIndex();
-                            int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
-                            enqueueDatabase(snapshot, false, insertAt);
-                            player.addMediaItems(insertAt, items);
-                        });
+                    mainHandler.post(() -> {
+                        int nextIndex = player.getNextMediaItemIndex();
+                        int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
+                        enqueueDatabase(snapshot, false, insertAt);
+                        player.addMediaItems(insertAt, items);
                     });
-                }
+                });
             });
         }
     }

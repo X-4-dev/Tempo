@@ -70,8 +70,6 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>(null);
 
     private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> artistInstantMix = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> artistBestOf = new MutableLiveData<>(null);
     private final MutableLiveData<List<Playlist>> pinnedPlaylists = new MutableLiveData<>(null);
     private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
 
@@ -225,20 +223,13 @@ public class HomeViewModel extends AndroidViewModel {
         return recentlyPlayedAlbumSample;
     }
 
-    public LiveData<List<Child>> getArtistInstantMix(LifecycleOwner owner, ArtistID3 artist) {
-        artistInstantMix.setValue(Collections.emptyList());
-
-        artistRepository.getTopSongs(artist.getName(), 10).observe(owner, artistInstantMix::postValue);
-
-        return artistInstantMix;
-    }
-
-    public LiveData<List<Child>> getArtistBestOf(LifecycleOwner owner, ArtistID3 artist) {
-        artistBestOf.setValue(Collections.emptyList());
-
-        artistRepository.getTopSongs(artist.getName(), 10).observe(owner, artistBestOf::postValue);
-
-        return artistBestOf;
+    /**
+     * The artist's top songs, from a new request on every call: what Home's artist radio and Best of
+     * play. Both used to share one LiveData per kind, so every earlier tap's observer started the
+     * queue again on the next answer.
+     */
+    public LiveData<List<Child>> getArtistTopSongs(ArtistID3 artist) {
+        return artistRepository.getTopSongs(artist.getName(), 10);
     }
 
     public LiveData<List<Playlist>> getPinnedPlaylists(LifecycleOwner owner) {

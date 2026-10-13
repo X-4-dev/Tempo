@@ -58,6 +58,7 @@ import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
@@ -67,7 +68,6 @@ import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -173,14 +173,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.discoveryTextViewClickable.setOnClickListener(v -> {
-            homeViewModel.getRandomShuffleSample().observe(getViewLifecycleOwner(), songs -> {
-                MusicUtil.ratingFilter(songs);
-
-                if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                }
-            });
+            LiveDataUtils.observeAnswer(homeViewModel.getRandomShuffleSample(), getViewLifecycleOwner(), this::playFromStart);
         });
 
         bind.similarTracksTextViewRefreshable.setOnLongClickListener(v -> {
@@ -934,30 +927,28 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                     .setAnchorView(activity.bind.playerBottomSheet)
                     .show();
 
-            if (mediaBrowserListenableFuture != null) {
-                homeViewModel.getArtistInstantMix(getViewLifecycleOwner(), bundle.getParcelable(Constants.ARTIST_OBJECT)).observe(getViewLifecycleOwner(), songs -> {
-                    MusicUtil.ratingFilter(songs);
-
-                    if (songs != null && !songs.isEmpty()) {
-                        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                        activity.setBottomSheetInPeek(true);
-                    }
-                });
-            }
+            playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));
         } else if (bundle.containsKey(Constants.MEDIA_BEST_OF) && bundle.getBoolean(Constants.MEDIA_BEST_OF)) {
-            ArtistID3 artist = bundle.getParcelable(Constants.ARTIST_OBJECT);
-            if (artist == null) return;
-            if (mediaBrowserListenableFuture != null) {
-                homeViewModel.getArtistBestOf(getViewLifecycleOwner(), artist).observe(getViewLifecycleOwner(), songs -> {
-                    MusicUtil.ratingFilter(songs);
-                    if (songs != null && !songs.isEmpty()) {
-                        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                        activity.setBottomSheetInPeek(true);
-                    }
-                });
-            }
+            playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));
         } else {
             Navigation.findNavController(requireView()).navigate(R.id.artistPageFragment, bundle);
+        }
+    }
+
+    // Artist radio and Best of both play the artist's top songs, one request and one start per tap
+    private void playArtistTopSongs(ArtistID3 artist) {
+        if (artist == null || mediaBrowserListenableFuture == null) return;
+
+        LiveDataUtils.observeAnswer(homeViewModel.getArtistTopSongs(artist), getViewLifecycleOwner(), this::playFromStart);
+    }
+
+    private void playFromStart(List<Child> songs) {
+        if (songs == null) return;
+
+        MusicUtil.ratingFilter(songs);
+        if (!songs.isEmpty()) {
+            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+            activity.setBottomSheetInPeek(true);
         }
     }
 

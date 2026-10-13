@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -56,20 +57,15 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
             return;
         }
 
-        LiveData<List<Child>> current = playlistRepository.getPlaylistSongs(playlist.getId());
         // Not tied to the dialog: it closes as soon as a playlist is picked. A failed load never
         // answers, and the LiveData is then dropped together with this observer
-        current.observeForever(new androidx.lifecycle.Observer<List<Child>>() {
-            @Override
-            public void onChanged(List<Child> playlistSongs) {
-                current.removeObserver(this);
-                List<String> existing = playlistSongs.stream().map(Child::getId).collect(Collectors.toList());
-                List<String> fresh = PlaylistSongIds.withoutDuplicates(songIds, existing);
-                if (fresh.isEmpty()) {
-                    Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_all_skipped, Toast.LENGTH_SHORT).show();
-                } else {
-                    playlistRepository.addSongsToPlaylist(playlist.getId(), playlist.isUniversal(), fresh);
-                }
+        LiveDataUtils.observeAnswer(playlistRepository.getPlaylistSongs(playlist.getId()), playlistSongs -> {
+            List<String> existing = playlistSongs.stream().map(Child::getId).collect(Collectors.toList());
+            List<String> fresh = PlaylistSongIds.withoutDuplicates(songIds, existing);
+            if (fresh.isEmpty()) {
+                Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_all_skipped, Toast.LENGTH_SHORT).show();
+            } else {
+                playlistRepository.addSongsToPlaylist(playlist.getId(), playlist.isUniversal(), fresh);
             }
         });
     }

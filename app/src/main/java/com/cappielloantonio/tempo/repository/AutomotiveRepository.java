@@ -2,13 +2,9 @@ package com.cappielloantonio.tempo.repository;
 
 
 import android.net.Uri;
-import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
-import androidx.lifecycle.LifecycleOwner;
-import androidx.lifecycle.MutableLiveData;
-import androidx.lifecycle.Observer;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.util.UnstableApi;
@@ -20,10 +16,7 @@ import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.dao.ChronologyDao;
 import com.cappielloantonio.tempo.database.dao.SessionMediaItemDao;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.model.Chronology;
-import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.SessionMediaItem;
-import com.cappielloantonio.tempo.service.DownloaderManager;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Artist;
@@ -35,7 +28,7 @@ import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
-import com.cappielloantonio.tempo.util.DownloadUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -191,24 +184,21 @@ public class AutomotiveRepository {
     public ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> getRecentlyPlayedSongs(String server, int count) {
         final SettableFuture<LibraryResult<ImmutableList<MediaItem>>> listenableFuture = SettableFuture.create();
 
-        chronologyDao.getLastPlayed(server, count).observeForever(new Observer<List<Chronology>>() {
-            @Override
-            public void onChanged(List<Chronology> chronology) {
-                if (chronology != null && !chronology.isEmpty()) {
-                    List<Child> songs = new ArrayList<>(chronology);
+        // One answer: the observer used to be removed from a second query's LiveData instead of this
+        // one, so it stayed attached and mapped the list again on every play for the service's life.
+        LiveDataUtils.observeAnswer(chronologyDao.getLastPlayed(server, count), chronology -> {
+            if (chronology != null && !chronology.isEmpty()) {
+                List<Child> songs = new ArrayList<>(chronology);
 
-                    setChildrenMetadata(songs);
+                setChildrenMetadata(songs);
 
-                    List<MediaItem> mediaItems = MappingUtil.mapMediaItems(songs);
+                List<MediaItem> mediaItems = MappingUtil.mapMediaItems(songs);
 
-                    LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
+                LibraryResult<ImmutableList<MediaItem>> libraryResult = LibraryResult.ofItemList(ImmutableList.copyOf(mediaItems), null);
 
-                    listenableFuture.set(libraryResult);
-                } else {
-                    listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
-                }
-
-                chronologyDao.getLastPlayed(server, count).removeObserver(this);
+                listenableFuture.set(libraryResult);
+            } else {
+                listenableFuture.set(LibraryResult.ofError(SessionError.ERROR_BAD_VALUE));
             }
         });
 
