@@ -9,6 +9,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.repository.PlaylistSongsCache;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
@@ -22,6 +23,8 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private MutableLiveData<List<Child>> songLiveList;
     // Set while a removal is with the server: indexes on the page are stale until it answers
     private boolean removing;
+    // Set once the page shows the server's songs, not the ones kept from a last visit
+    private boolean current;
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
@@ -43,20 +46,28 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         return playlist;
     }
 
-    /** Sets the playlist and starts fetching its songs, once each time the page is created. */
+    /**
+     * Sets the playlist and starts fetching its songs, once each time the page is created. The
+     * songs kept from the last visit show first (a large playlist took the server seconds), then
+     * the server's.
+     */
     public void setPlaylist(Playlist playlist) {
         this.playlist = playlist;
-        songLiveList = playlistRepository.getPlaylistSongs(playlist.getId());
+        current = false;
+        songLiveList = playlistRepository.getPlaylistSongsKeptFirst(playlist.getId(), () -> {
+            if (this.playlist == playlist) current = true;
+        });
     }
 
     /**
      * The position of {@code song} in the whole playlist, or -1 if it can't be told. The page may
      * show a filtered list, so the row's position is not the playlist index: look for this very
-     * song object, or else a song id that appears only once.
+     * song object, or else a song id that appears only once. Not while the page shows the songs
+     * kept from a last visit: the playlist may have changed since, and a removal goes by position.
      */
     public int indexInPlaylist(Child song) {
         List<Child> songs = songLiveList != null ? songLiveList.getValue() : null;
-        if (songs == null || song == null || removing) return -1;
+        if (songs == null || song == null || removing || !current) return -1;
 
         for (int i = 0; i < songs.size(); i++) {
             if (songs.get(i) == song) return i;
@@ -86,6 +97,8 @@ public class PlaylistPageViewModel extends AndroidViewModel {
                 updated.remove(index);
                 songLiveList.setValue(updated);
                 removingFrom.setSongCount(updated.size());
+                // So the next visit doesn't first show the song again
+                PlaylistSongsCache.write(removingFrom.getId(), updated);
             }
             if (onRemoved != null) onRemoved.run();
         });

@@ -46,10 +46,18 @@ class PlaylistPageViewModelTest {
     private lateinit var viewModel: PlaylistPageViewModel
     private val playlist = Playlist("p")
 
+    // Whether the server's songs count as arrived at once; off to test the songs kept from a last visit
+    private var serverAnswersAtOnce = true
+    private val onCurrent = mutableListOf<Runnable>()
+
     @Before
     fun setUp() {
         playlists = mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getPlaylistSongs(anyString())).thenReturn(songs)
+            `when`(repository.getPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
+                val current = it.getArgument<Runnable>(1)
+                if (serverAnswersAtOnce) current.run() else onCurrent.add(current)
+                songs
+            }
             `when`(repository.getPinnedPlaylists()).thenReturn(pins)
             doAnswer {
                 removals.add(it.getArgument(3))
@@ -146,7 +154,35 @@ class PlaylistPageViewModelTest {
 
         verify(repository()).insert(playlist)
         verify(repository()).delete(playlist)
-        verify(repository(), times(1)).getPlaylistSongs("p")
+        verify(repository(), times(1)).getPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())
         assertTrue(viewModel.playlist === playlist)
+    }
+
+    @Test
+    fun songsKeptFromALastVisitCanBePlayedButNotRemovedFrom() {
+        serverAnswersAtOnce = false
+        viewModel.setPlaylist(Playlist("q"))
+        val kept = listOf(Child(id = "a"), Child(id = "b"))
+        songs.value = kept
+
+        // The playlist may have changed on the server since: no position, so no removal
+        assertEquals(-1, viewModel.indexInPlaylist(kept[1]))
+
+        onCurrent.single().run()
+        songs.value = listOf(Child(id = "b"), Child(id = "a"))
+        assertEquals(1, viewModel.indexInPlaylist(Child(id = "a")))
+    }
+
+    @Test
+    fun theServersSongsForAPlaylistLeftCountForNothing() {
+        serverAnswersAtOnce = false
+        viewModel.setPlaylist(Playlist("q"))
+        viewModel.setPlaylist(Playlist("r"))
+
+        // q's answer arriving late doesn't make r's kept songs current
+        onCurrent[0].run()
+        songs.value = listOf(Child(id = "a"))
+
+        assertEquals(-1, viewModel.indexInPlaylist(Child(id = "a")))
     }
 }

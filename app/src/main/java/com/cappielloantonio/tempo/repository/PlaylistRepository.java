@@ -117,6 +117,39 @@ public class PlaylistRepository {
     }
 
     /**
+     * As {@link #getPlaylistSongs}, for the playlist page: the songs kept from the last load first,
+     * at once if there are any (PlaylistSongsCache), then the server's, which are kept for next time.
+     * {@code onCurrent} runs just before the server's songs are set. Only for showing a playlist:
+     * the editor, which saves the songs it has back to the server, must never start from a stale
+     * copy.
+     */
+    public MutableLiveData<List<Child>> getPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
+        MutableLiveData<List<Child>> songs = new MutableLiveData<>();
+        boolean[] current = {false};
+
+        PlaylistSongsCache.read(id, kept -> {
+            if (!current[0] && kept != null) songs.setValue(kept);
+        });
+
+        App.getSubsonicClientInstance(false)
+                .getPlaylistClient()
+                .getPlaylist(id)
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response == null || response.getPlaylist() == null) return;
+
+                    // As getPlaylistSongs: no "entry" is an empty playlist
+                    List<Child> entries = response.getPlaylist().getEntries();
+                    List<Child> loaded = entries != null ? entries : new ArrayList<>();
+                    current[0] = true;
+                    PlaylistSongsCache.write(id, loaded);
+                    onCurrent.run();
+                    songs.setValue(loaded);
+                }));
+
+        return songs;
+    }
+
+    /**
      * Adds songs to the end of a playlist, a batch per request (every id goes in the URL, so a
      * whole artist in one request is too long), and confirms with the number added. Adding never
      * changes the playlist's visibility.
@@ -282,7 +315,10 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .deletePlaylist(playlistId)
-                .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, PlaylistRepository::notifyPlaylistsChanged));
+                .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, () -> {
+                    PlaylistSongsCache.forget(playlistId);
+                    notifyPlaylistsChanged();
+                }));
     }
 
     /** Only ever send true; omit the parameter otherwise so the server keeps the current visibility. */
