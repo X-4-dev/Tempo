@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.repository;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -9,19 +8,15 @@ import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.model.Queue;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 /**
  * The queue table. Every write runs on {@link DatabaseWorker}'s thread, in the order asked for, and
@@ -48,19 +43,9 @@ public class QueueRepository {
         App.getSubsonicClientInstance(false)
                 .getBookmarksClient()
                 .getPlayQueue()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getPlayQueue() != null) {
-                            playQueue.setValue(response.body().getSubsonicResponse().getPlayQueue());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        playQueue.setValue(null);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getPlayQueue() != null) playQueue.setValue(response.getPlayQueue());
+                }, () -> playQueue.setValue(null)));
 
         return playQueue;
     }
@@ -69,17 +54,7 @@ public class QueueRepository {
         App.getSubsonicClientInstance(false)
                 .getBookmarksClient()
                 .savePlayQueue(ids, current, position)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void insert(Child media, boolean reset, int afterIndex) {

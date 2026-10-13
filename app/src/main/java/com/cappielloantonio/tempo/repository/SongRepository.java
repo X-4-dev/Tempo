@@ -8,6 +8,8 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -41,25 +43,18 @@ public class SongRepository {
         return starredSongs;
     }
 
+    /** The similar songs (null when the reply has none), null too when the request fails; nothing on an HTTP error. */
     public MutableLiveData<List<Child>> getInstantMix(String id, int count) {
         MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSimilarSongs2(id, count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null) {
-                            instantMix.setValue(response.body().getSubsonicResponse().getSimilarSongs2().getSongs());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getSimilarSongs2() != null) {
+                        instantMix.setValue(response.getSimilarSongs2().getSongs());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        instantMix.setValue(null);
-                    }
-                });
+                }, () -> instantMix.setValue(null)));
 
         return instantMix;
     }
@@ -77,27 +72,20 @@ public class SongRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSimilarSongs(seed.getId(), count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> songs = new ArrayList<>();
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs() != null && response.body().getSubsonicResponse().getSimilarSongs().getSongs() != null) {
-                            songs = withoutSeed(response.body().getSubsonicResponse().getSimilarSongs().getSongs(), seed.getId(), count);
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    List<Child> songs = response != null && response.getSimilarSongs() != null && response.getSimilarSongs().getSongs() != null
+                            ? withoutSeed(response.getSimilarSongs().getSongs(), seed.getId(), count)
+                            : new ArrayList<>();
 
-                        if (!songs.isEmpty()) {
-                            callback.onSongsAvailable(songs);
-                        } else {
-                            getSimilarToArtist(seed, count, callback);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        Log.e(TAG, "getSimilarToTrack.onFailure()", t);
+                    if (!songs.isEmpty()) {
+                        callback.onSongsAvailable(songs);
+                    } else {
                         getSimilarToArtist(seed, count, callback);
                     }
-                });
+                }, () -> {
+                    Log.e(TAG, "getSimilarToTrack: no reply");
+                    getSimilarToArtist(seed, count, callback);
+                }));
     }
 
     private void getSimilarToArtist(Child seed, int count, SimilarSongsCallback callback) {
@@ -110,23 +98,12 @@ public class SongRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSimilarSongs2(artistId, count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> songs = new ArrayList<>();
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null && response.body().getSubsonicResponse().getSimilarSongs2().getSongs() != null) {
-                            songs = withoutSeed(response.body().getSubsonicResponse().getSimilarSongs2().getSongs(), seed.getId(), count);
-                        }
-
-                        callback.onSongsAvailable(songs);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        Log.e(TAG, "getSimilarToArtist.onFailure()", t);
-                        callback.onSongsAvailable(new ArrayList<>());
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null) Log.e(TAG, "getSimilarToArtist: no answer");
+                    callback.onSongsAvailable(response != null && response.getSimilarSongs2() != null && response.getSimilarSongs2().getSongs() != null
+                            ? withoutSeed(response.getSimilarSongs2().getSongs(), seed.getId(), count)
+                            : new ArrayList<>());
+                }));
     }
 
     /**
@@ -152,23 +129,7 @@ public class SongRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getRandomSongs(number, fromYear, toYear)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> songs = new ArrayList<>();
-
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getRandomSongs() != null && response.body().getSubsonicResponse().getRandomSongs().getSongs() != null) {
-                            songs.addAll(response.body().getSubsonicResponse().getRandomSongs().getSongs());
-                        }
-
-                        randomSongsSample.setValue(songs);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> randomSongsSample.setValue(randomSongs(response))));
 
         return randomSongsSample;
     }
@@ -179,59 +140,32 @@ public class SongRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getRandomSongs(number, fromYear, toYear, genre)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> songs = new ArrayList<>();
-
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getRandomSongs() != null && response.body().getSubsonicResponse().getRandomSongs().getSongs() != null) {
-                            songs.addAll(response.body().getSubsonicResponse().getRandomSongs().getSongs());
-                        }
-
-                        randomSongsSample.setValue(songs);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> randomSongsSample.setValue(randomSongs(response))));
 
         return randomSongsSample;
+    }
+
+    // A new list: the reply's songs, or none for a reply without them or an HTTP error
+    private static List<Child> randomSongs(SubsonicResponse response) {
+        List<Child> songs = new ArrayList<>();
+        if (response != null && response.getRandomSongs() != null && response.getRandomSongs().getSongs() != null) {
+            songs.addAll(response.getRandomSongs().getSongs());
+        }
+        return songs;
     }
 
     public void scrobble(String id, boolean submission) {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .scrobble(id, submission)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void setRating(String id, int rating) {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .setRating(id, rating)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public MutableLiveData<List<Child>> getSongsByGenre(String id, int page) {
@@ -240,19 +174,11 @@ public class SongRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getSongsByGenre(id, 100, 100 * page)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSongsByGenre() != null) {
-                            songsByGenre.setValue(response.body().getSubsonicResponse().getSongsByGenre().getSongs());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getSongsByGenre() != null) {
+                        songsByGenre.setValue(response.getSongsByGenre().getSongs());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                }));
 
         return songsByGenre;
     }
@@ -273,63 +199,46 @@ public class SongRepository {
         List<List<Child>> songsPerGenre = new ArrayList<>(Collections.nCopies(genresId.size(), Collections.<Child>emptyList()));
         int[] pending = {genresId.size()};
 
+        // Answers come on the main thread, so the count needs no lock
+        Runnable onGenreDone = () -> {
+            if (--pending[0] > 0) return;
+
+            List<Child> songs = new ArrayList<>();
+            Set<String> seen = new HashSet<>();
+            for (List<Child> genre : songsPerGenre) {
+                for (Child song : genre) {
+                    if (seen.add(song.getId())) songs.add(song);
+                }
+            }
+            songsByGenre.setValue(songs);
+        };
+
         for (int i = 0; i < genresId.size(); i++) {
             int slot = i;
             App.getSubsonicClientInstance(false)
                     .getAlbumSongListClient()
                     .getSongsByGenre(genresId.get(i), 500, 0)
-                    .enqueue(new Callback<ApiResponse>() {
-                        @Override
-                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSongsByGenre() != null && response.body().getSubsonicResponse().getSongsByGenre().getSongs() != null) {
-                                songsPerGenre.set(slot, response.body().getSubsonicResponse().getSongsByGenre().getSongs());
-                            }
-                            onGenreDone();
+                    .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                        if (response != null && response.getSongsByGenre() != null && response.getSongsByGenre().getSongs() != null) {
+                            songsPerGenre.set(slot, response.getSongsByGenre().getSongs());
                         }
-
-                        @Override
-                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            onGenreDone();
-                        }
-
-                        // Answers come on the main thread, so the count needs no lock
-                        private void onGenreDone() {
-                            if (--pending[0] > 0) return;
-
-                            List<Child> songs = new ArrayList<>();
-                            Set<String> seen = new HashSet<>();
-                            for (List<Child> genre : songsPerGenre) {
-                                for (Child song : genre) {
-                                    if (seen.add(song.getId())) songs.add(song);
-                                }
-                            }
-                            songsByGenre.setValue(songs);
-                        }
-                    });
+                        onGenreDone.run();
+                    }));
         }
 
         return songsByGenre;
     }
 
+    /** The song (null when the reply has none); nothing when the request fails. */
     public MutableLiveData<Child> getSong(String id) {
         MutableLiveData<Child> song = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSong(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            song.setValue(response.body().getSubsonicResponse().getSong());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null) song.setValue(response.getSong());
+                }));
 
         return song;
     }

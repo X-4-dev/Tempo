@@ -1,18 +1,13 @@
 package com.cappielloantonio.tempo.repository;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Share;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class SharingRepository {
     public MutableLiveData<List<Share>> getShares() {
@@ -21,23 +16,15 @@ public class SharingRepository {
         App.getSubsonicClientInstance(false)
                 .getSharingClient()
                 .getShares()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getShares() != null) {
-                            // Servers leave "share" out when there are none. That is an answer (an
-                            // empty list), not a failure: callers take only the answer, so a refresh
-                            // after deleting the last share would otherwise keep showing it.
-                            List<Share> answer = response.body().getSubsonicResponse().getShares().getShares();
-                            shares.setValue(answer != null ? answer : new ArrayList<>());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getShares() != null) {
+                        // Servers leave "share" out when there are none. That is an answer (an
+                        // empty list), not a failure: callers take only the answer, so a refresh
+                        // after deleting the last share would otherwise keep showing it.
+                        List<Share> answer = response.getShares().getShares();
+                        shares.setValue(answer != null ? answer : new ArrayList<>());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                }));
 
         return shares;
     }
@@ -48,20 +35,11 @@ public class SharingRepository {
         App.getSubsonicPublicClientInstance()
                 .getSharingClient()
                 .createShare(id, description, expires)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Share> created = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getShares() != null
-                                ? response.body().getSubsonicResponse().getShares().getShares() : null;
-                        // An empty list (a server that accepted but didn't return the share) threw on get(0)
-                        share.setValue(created != null && !created.isEmpty() ? created.get(0) : null);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        share.setValue(null);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<Share> created = response != null && response.getShares() != null ? response.getShares().getShares() : null;
+                    // An empty list (a server that accepted but didn't return the share) threw on get(0)
+                    share.setValue(created != null && !created.isEmpty() ? created.get(0) : null);
+                }));
 
         return share;
     }
@@ -70,33 +48,13 @@ public class SharingRepository {
         App.getSubsonicPublicClientInstance()
                 .getSharingClient()
                 .updateShare(id, description, expires)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void deleteShare(String id) {
         App.getSubsonicClientInstance(false)
                 .getSharingClient()
                 .deleteShare(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 }

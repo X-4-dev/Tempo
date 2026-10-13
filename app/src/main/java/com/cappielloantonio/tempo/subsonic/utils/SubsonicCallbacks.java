@@ -51,6 +51,15 @@ public final class SubsonicCallbacks {
 
     /** Hands every reply to {@code onReply}, and runs {@code onFailure} when there was none. */
     public static Callback<ApiResponse> onReply(Reply onReply, Runnable onFailure) {
+        return onReply(onReply, failure -> onFailure.run());
+    }
+
+    public interface Failure {
+        void onFailure(@NonNull Throwable failure);
+    }
+
+    /** As {@link #onReply(Reply, Runnable)}, for a caller that reports why there was no reply. */
+    public static Callback<ApiResponse> onReply(Reply onReply, Failure onFailure) {
         return new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
@@ -59,7 +68,7 @@ public final class SubsonicCallbacks {
 
             @Override
             public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                onFailure.run();
+                onFailure.onFailure(t);
             }
         };
     }

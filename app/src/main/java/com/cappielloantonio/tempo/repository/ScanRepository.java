@@ -1,12 +1,10 @@
 package com.cappielloantonio.tempo.repository;
 
-import androidx.annotation.NonNull;
-
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
-import retrofit2.Call;
 import retrofit2.Callback;
 
 public class ScanRepository {
@@ -14,23 +12,7 @@ public class ScanRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaLibraryScanningClient()
                 .startScan()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null) {
-                            if (response.body().getSubsonicResponse().getError() != null) {
-                                callback.onError(new Exception(response.body().getSubsonicResponse().getError().getMessage()));
-                            } else if (response.body().getSubsonicResponse().getScanStatus() != null) {
-                                callback.onSuccess(response.body().getSubsonicResponse().getScanStatus().isScanning(), response.body().getSubsonicResponse().getScanStatus().getCount());
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onError(new Exception(t.getMessage()));
-                    }
-                });
+                .enqueue(scanAnswer(callback));
     }
 
     public void getScanStatus(ScanCallback callback) {
@@ -38,22 +20,19 @@ public class ScanRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaLibraryScanningClient()
                 .getScanStatus()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null) {
-                            if (response.body().getSubsonicResponse().getError() != null) {
-                                callback.onError(new Exception(response.body().getSubsonicResponse().getError().getMessage()));
-                            } else if (response.body().getSubsonicResponse().getScanStatus() != null) {
-                                callback.onSuccess(response.body().getSubsonicResponse().getScanStatus().isScanning(), response.body().getSubsonicResponse().getScanStatus().getCount());
-                            }
-                        }
-                    }
+                .enqueue(scanAnswer(callback));
+    }
 
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onError(new Exception(t.getMessage()));
-                    }
-                });
+    // The scan's status or the server's error; a reply with neither is not answered
+    private static Callback<ApiResponse> scanAnswer(ScanCallback callback) {
+        return SubsonicCallbacks.onReply(response -> {
+            if (response == null) return;
+
+            if (response.getError() != null) {
+                callback.onError(new Exception(response.getError().getMessage()));
+            } else if (response.getScanStatus() != null) {
+                callback.onSuccess(response.getScanStatus().isScanning(), response.getScanStatus().getCount());
+            }
+        }, failure -> callback.onError(new Exception(failure.getMessage())));
     }
 }

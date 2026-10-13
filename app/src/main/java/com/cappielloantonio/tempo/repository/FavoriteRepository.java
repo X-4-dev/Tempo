@@ -114,27 +114,7 @@ public class FavoriteRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .star(id, albumId, artistId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && !serverRefused(response)) {
-                            FavoriteRegistry.accept(record);
-                            // Again on the answer: a load sent while this was on its way may have missed it.
-                            StarredLoader.getInstance().invalidate();
-                            starCallback.onSuccess();
-                        } else if (serverRefused(response)) {
-                            FavoriteRegistry.strike(record);
-                            starCallback.onRefused();
-                        } else {
-                            retryOrWithdraw(record, starCallback);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        retryOrWithdraw(record, starCallback);
-                    }
-                });
+                .enqueue(starAnswer(record, starCallback));
     }
 
     public void unstar(String id, String albumId, String artistId, StarCallback starCallback) {
@@ -143,27 +123,32 @@ public class FavoriteRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .unstar(id, albumId, artistId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && !serverRefused(response)) {
-                            FavoriteRegistry.accept(record);
-                            // Again on the answer: a load sent while this was on its way may have missed it.
-                            StarredLoader.getInstance().invalidate();
-                            starCallback.onSuccess();
-                        } else if (serverRefused(response)) {
-                            FavoriteRegistry.strike(record);
-                            starCallback.onRefused();
-                        } else {
-                            retryOrWithdraw(record, starCallback);
-                        }
-                    }
+                .enqueue(starAnswer(record, starCallback));
+    }
 
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        retryOrWithdraw(record, starCallback);
-                    }
-                });
+    // A star and an unstar are answered alike
+    private static Callback<ApiResponse> starAnswer(FavoriteRegistry.Record record, StarCallback starCallback) {
+        return new Callback<ApiResponse>() {
+            @Override
+            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                if (response.isSuccessful() && !serverRefused(response)) {
+                    FavoriteRegistry.accept(record);
+                    // Again on the answer: a load sent while this was on its way may have missed it.
+                    StarredLoader.getInstance().invalidate();
+                    starCallback.onSuccess();
+                } else if (serverRefused(response)) {
+                    FavoriteRegistry.strike(record);
+                    starCallback.onRefused();
+                } else {
+                    retryOrWithdraw(record, starCallback);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                retryOrWithdraw(record, starCallback);
+            }
+        };
     }
 
     /** The queued star changes. Blocks until the writes asked for before have landed. */

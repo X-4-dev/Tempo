@@ -15,6 +15,7 @@ import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.List;
 import java.util.concurrent.TimeUnit;
@@ -69,22 +70,7 @@ public class SystemRepository {
     public void probe(Subsonic client, long timeoutMs, PingAnswer answer) {
         Call<ApiResponse> call = client.getSystemClient().ping();
         call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS);
-        call.enqueue(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                // As ping(): any Subsonic answer means the address reaches the server
-                if (response.isSuccessful() && response.body() != null) {
-                    answer.onAnswer(response.body().getSubsonicResponse());
-                } else {
-                    answer.onAnswer(null);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                answer.onAnswer(null);
-            }
-        });
+        call.enqueue(SubsonicCallbacks.onAnswer(answer::onAnswer));
     }
 
     /**
@@ -97,21 +83,7 @@ public class SystemRepository {
 
         Call<ApiResponse> call = App.getSubsonicClientInstance(false).getSystemClient().ping();
         call.timeout().timeout(ServerAddressCheck.pingTimeoutSeconds(Preferences.getNetworkPingTimeout(), Preferences.isInUseServerAddressLocal()), TimeUnit.SECONDS);
-        call.enqueue(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (response.isSuccessful() && response.body() != null) {
-                    pingResult.postValue(response.body().getSubsonicResponse());
-                } else {
-                    pingResult.postValue(null);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                pingResult.postValue(null);
-            }
-        });
+        call.enqueue(SubsonicCallbacks.onAnswer(pingResult::postValue));
 
         return pingResult;
     }
@@ -122,19 +94,9 @@ public class SystemRepository {
         App.getSubsonicClientInstance(false)
                 .getSystemClient()
                 .getOpenSubsonicExtensions()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            extensionsResult.postValue(response.body().getSubsonicResponse().getOpenSubsonicExtensions());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        extensionsResult.postValue(null);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null) extensionsResult.postValue(response.getOpenSubsonicExtensions());
+                }, () -> extensionsResult.postValue(null)));
 
         return extensionsResult;
     }

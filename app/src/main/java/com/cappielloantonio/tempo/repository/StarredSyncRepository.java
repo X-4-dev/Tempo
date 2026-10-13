@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.repository;
 
 import android.content.Context;
 
-import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -11,7 +10,6 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.service.DownloaderManager;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -19,15 +17,12 @@ import com.cappielloantonio.tempo.subsonic.models.Starred2;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.StarredSync;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 /**
  * Fetching and downloading for the offline sync of starred tracks, albums and artists (B20, Tempus
@@ -49,34 +44,25 @@ public class StarredSyncRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getStarred2()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        Starred2 starred = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
-                                ? response.body().getSubsonicResponse().getStarred2() : null;
-                        if (starred == null) {
-                            groups.setValue(new ArrayList<>());
-                            return;
-                        }
-
-                        switch (kind) {
-                            case TRACKS:
-                                groups.setValue(trackGroups(starred.getSongs()));
-                                break;
-                            case ALBUMS:
-                                albumGroups(starred.getAlbums(), groups::setValue);
-                                break;
-                            case ARTISTS:
-                                artistGroups(starred.getArtists(), groups::setValue);
-                                break;
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    Starred2 starred = response != null ? response.getStarred2() : null;
+                    if (starred == null) {
                         groups.setValue(new ArrayList<>());
+                        return;
                     }
-                });
+
+                    switch (kind) {
+                        case TRACKS:
+                            groups.setValue(trackGroups(starred.getSongs()));
+                            break;
+                        case ALBUMS:
+                            albumGroups(starred.getAlbums(), groups::setValue);
+                            break;
+                        case ARTISTS:
+                            artistGroups(starred.getArtists(), groups::setValue);
+                            break;
+                    }
+                }));
 
         return groups;
     }

@@ -4,13 +4,11 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
-import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
@@ -18,6 +16,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 import com.cappielloantonio.tempo.util.ArtistSongs;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -27,10 +26,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class ArtistRepository {
     private final AlbumRepository albumRepository;
@@ -99,32 +94,22 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getAlbumList2("random", size * 2, 0, null, null)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null) {
-                            List<AlbumID3> albums = response.body().getSubsonicResponse().getAlbumList2() != null
-                                    ? response.body().getSubsonicResponse().getAlbumList2().getAlbums()
-                                    : null;
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response == null) return;
 
-                            List<String> artistIds = sampleArtistIds(albums, size);
-                            boolean missingIds = albums != null && albums.stream()
-                                    .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
-                            if (artistIds.size() < size && missingIds) {
-                                // artistId is optional in album lists, and this server left it out
-                                // of some, so the sample came up short. Pick from the full artist
-                                // index as before.
-                                sampleFromArtistIndex(size, listLiveArtists);
-                            } else {
-                                getArtistInfoByIds(artistIds, listLiveArtists);
-                            }
-                        }
+                    List<AlbumID3> albums = response.getAlbumList2() != null ? response.getAlbumList2().getAlbums() : null;
+                    List<String> artistIds = sampleArtistIds(albums, size);
+                    boolean missingIds = albums != null && albums.stream()
+                            .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
+                    if (artistIds.size() < size && missingIds) {
+                        // artistId is optional in album lists, and this server left it out
+                        // of some, so the sample came up short. Pick from the full artist
+                        // index as before.
+                        sampleFromArtistIndex(size, listLiveArtists);
+                    } else {
+                        getArtistInfoByIds(artistIds, listLiveArtists);
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                    }
-                });
+                }));
 
         return listLiveArtists;
     }
@@ -133,27 +118,20 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtists()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (!response.isSuccessful() || response.body() == null) return;
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response == null) return;
 
-                        List<String> artistIds = new ArrayList<>();
-                        if (response.body().getSubsonicResponse().getArtists() != null && response.body().getSubsonicResponse().getArtists().getIndices() != null) {
-                            for (IndexID3 index : response.body().getSubsonicResponse().getArtists().getIndices()) {
-                                if (index.getArtists() == null) continue;
-                                for (ArtistID3 artist : index.getArtists()) artistIds.add(artist.getId());
-                            }
+                    List<String> artistIds = new ArrayList<>();
+                    if (response.getArtists() != null && response.getArtists().getIndices() != null) {
+                        for (IndexID3 index : response.getArtists().getIndices()) {
+                            if (index.getArtists() == null) continue;
+                            for (ArtistID3 artist : index.getArtists()) artistIds.add(artist.getId());
                         }
-
-                        Collections.shuffle(artistIds);
-                        getArtistInfoByIds(artistIds.subList(0, Math.min(size, artistIds.size())), listLiveArtists);
                     }
 
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                    }
-                });
+                    Collections.shuffle(artistIds);
+                    getArtistInfoByIds(artistIds.subList(0, Math.min(size, artistIds.size())), listLiveArtists);
+                }));
     }
 
     static List<String> sampleArtistIds(List<AlbumID3> albums, int size) {
@@ -296,20 +274,11 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtist(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
-                                ? response.body().getSubsonicResponse().getArtist() : null;
-                        rememberArtist(id, artist, generation);
-                        onAnswer.onArtist(artist);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        onAnswer.onArtist(null);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    ArtistWithAlbumsID3 artist = response != null ? response.getArtist() : null;
+                    rememberArtist(id, artist, generation);
+                    onAnswer.onArtist(artist);
+                }));
     }
 
     /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
@@ -325,19 +294,9 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getArtistInfo2(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtistInfo2() != null) {
-                            artistFullInfo.setValue(response.body().getSubsonicResponse().getArtistInfo2());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getArtistInfo2() != null) artistFullInfo.setValue(response.getArtistInfo2());
+                }));
 
         return artistFullInfo;
     }
@@ -346,17 +305,7 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .setRating(id, rating)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */
@@ -374,19 +323,9 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSimilarSongs2(artist.getId(), count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null) {
-                            instantMix.setValue(response.body().getSubsonicResponse().getSimilarSongs2().getSongs());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getSimilarSongs2() != null) instantMix.setValue(response.getSimilarSongs2().getSongs());
+                }));
 
         return instantMix;
     }
@@ -473,22 +412,11 @@ public class ArtistRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getTopSongs(artistName, count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> fetched = null;
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getTopSongs() != null) {
-                            fetched = response.body().getSubsonicResponse().getTopSongs().getSongs();
-                        }
-                        // A new list even when empty, so callers can tell the answer from the placeholder
-                        topSongs.setValue(fetched != null ? fetched : new ArrayList<>());
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        topSongs.setValue(new ArrayList<>());
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<Child> fetched = response != null && response.getTopSongs() != null ? response.getTopSongs().getSongs() : null;
+                    // A new list even when empty, so callers can tell the answer from the placeholder
+                    topSongs.setValue(fetched != null ? fetched : new ArrayList<>());
+                }));
 
         return topSongs;
     }

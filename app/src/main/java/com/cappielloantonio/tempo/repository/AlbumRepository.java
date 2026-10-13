@@ -1,17 +1,16 @@
 package com.cappielloantonio.tempo.repository;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 import android.util.Log;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.interfaces.DecadesCallback;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -20,12 +19,11 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
+import java.util.function.IntConsumer;
 
 public class AlbumRepository {
+    private static final String TAG = "AlbumRepository";
+
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
         // No initial value, as in PlaylistRepository.getPlaylists: an empty list delivered before
         // the answer made a caller that hides a section on an empty list blank it on every refresh.
@@ -34,29 +32,17 @@ public class AlbumRepository {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getAlbumList2(type, size, 0, fromYear, toYear)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() 
-                            && response.body() != null 
-                            && response.body().getSubsonicResponse().getAlbumList2() != null 
-                            && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
-                            
-                            listLiveAlbums.setValue(response.body().getSubsonicResponse().getAlbumList2().getAlbums());
-                        } else {
-                            Log.e("AlbumRepository", "API Error on getAlbums. HTTP Code: " + response.code());
-                            listLiveAlbums.setValue(new ArrayList<>());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        Log.e("AlbumRepository", "Network Failure on getAlbums: " + t.getMessage());
-                        listLiveAlbums.setValue(new ArrayList<>());
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<AlbumID3> albums = albumsOf(response);
+                    if (albums == null) Log.e(TAG, "getAlbums(" + type + "): no albums in the answer");
+                    listLiveAlbums.setValue(albums != null ? albums : new ArrayList<>());
+                }));
 
         return listLiveAlbums;
+    }
+
+    private static List<AlbumID3> albumsOf(SubsonicResponse response) {
+        return response != null && response.getAlbumList2() != null ? response.getAlbumList2().getAlbums() : null;
     }
 
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
@@ -82,47 +68,26 @@ public class AlbumRepository {
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .setRating(id, rating)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
+    /** The album's tracks; an empty list for any failure, so a caller can ask again. */
     public MutableLiveData<List<Child>> getAlbumTracks(String id) {
         MutableLiveData<List<Child>> albumTracks = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getAlbum(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> tracks = new ArrayList<>();
-
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbum() != null) {
-                            if (response.body().getSubsonicResponse().getAlbum().getSongs() != null) {
-                                tracks.addAll(response.body().getSubsonicResponse().getAlbum().getSongs());
-                            }
-                        }
-
-                        albumTracks.setValue(tracks);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        // Answered as an empty list, so a caller can ask again
-                        albumTracks.setValue(new ArrayList<>());
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<Child> songs = songsOf(response);
+                    albumTracks.setValue(songs != null ? new ArrayList<>(songs) : new ArrayList<>());
+                }));
 
         return albumTracks;
+    }
+
+    private static List<Child> songsOf(SubsonicResponse response) {
+        return response != null && response.getAlbum() != null ? response.getAlbum().getSongs() : null;
     }
 
     public interface AlbumsTracksCallback {
@@ -148,32 +113,20 @@ public class AlbumRepository {
             App.getSubsonicClientInstance(false)
                     .getBrowsingClient()
                     .getAlbum(albums.get(i).getId())
-                    .enqueue(new Callback<ApiResponse>() {
-                        @Override
-                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getAlbum() != null && response.body().getSubsonicResponse().getAlbum().getSongs() != null) {
-                                synchronized (songsPerAlbum) {
-                                    songsPerAlbum.set(slot, response.body().getSubsonicResponse().getAlbum().getSongs());
-                                }
-                            }
-                            onAlbumDone();
+                    .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                        List<Child> songs = songsOf(response);
+                        synchronized (songsPerAlbum) {
+                            if (songs != null) songsPerAlbum.set(slot, songs);
                         }
 
-                        @Override
-                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            onAlbumDone();
-                        }
-
-                        private void onAlbumDone() {
-                            if (remainingAlbums.decrementAndGet() == 0) {
-                                List<Child> allSongs = new ArrayList<>();
-                                synchronized (songsPerAlbum) {
-                                    for (List<Child> songs : songsPerAlbum) allSongs.addAll(songs);
-                                }
-                                callback.onSongsCollected(allSongs);
+                        if (remainingAlbums.decrementAndGet() == 0) {
+                            List<Child> allSongs = new ArrayList<>();
+                            synchronized (songsPerAlbum) {
+                                for (List<Child> albumSongs : songsPerAlbum) allSongs.addAll(albumSongs);
                             }
+                            callback.onSongsCollected(allSongs);
                         }
-                    });
+                    }));
         }
     }
 
@@ -208,63 +161,33 @@ public class AlbumRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getAlbum(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        onResult.accept(response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
-                                ? response.body().getSubsonicResponse().getAlbum()
-                                : null);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        onResult.accept(null);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onAnswer(response -> onResult.accept(response != null ? response.getAlbum() : null)));
     }
 
+    /** The album; nothing when the request fails. */
     public MutableLiveData<AlbumID3> getAlbum(String id) {
         MutableLiveData<AlbumID3> album = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getAlbum(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbum() != null) {
-                            album.setValue(response.body().getSubsonicResponse().getAlbum());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getAlbum() != null) album.setValue(response.getAlbum());
+                }));
 
         return album;
     }
 
+    /** The album's notes and links; nothing when the request fails. */
     public MutableLiveData<AlbumInfo> getAlbumInfo(String id) {
         MutableLiveData<AlbumInfo> albumInfo = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getAlbumInfo2(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumInfo() != null) {
-                            albumInfo.setValue(response.body().getSubsonicResponse().getAlbumInfo());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getAlbumInfo() != null) albumInfo.setValue(response.getAlbumInfo());
+                }));
 
         return albumInfo;
     }
@@ -273,96 +196,58 @@ public class AlbumRepository {
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSimilarSongs2(album.getId(), count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        List<Child> songs = new ArrayList<>();
-
-                        // Servers leave "song" out when nothing is similar; addAll(null) threw on the main thread
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getSimilarSongs2() != null
-                                && response.body().getSubsonicResponse().getSimilarSongs2().getSongs() != null) {
-                            songs.addAll(response.body().getSubsonicResponse().getSimilarSongs2().getSongs());
-                        }
-
-                        callback.onLoadMedia(songs);
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<Child> songs = new ArrayList<>();
+                    // Servers leave "song" out when nothing is similar; addAll(null) threw on the main thread
+                    if (response != null && response.getSimilarSongs2() != null && response.getSimilarSongs2().getSongs() != null) {
+                        songs.addAll(response.getSimilarSongs2().getSongs());
                     }
 
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onLoadMedia(new ArrayList<>());
-                    }
-                });
+                    callback.onLoadMedia(songs);
+                }));
     }
 
     public MutableLiveData<List<Integer>> getDecades() {
         MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
 
-        getFirstAlbum(new DecadesCallback() {
-            @Override
-            public void onLoadYear(int first) {
-                getLastAlbum(new DecadesCallback() {
-                    @Override
-                    public void onLoadYear(int last) {
-                        if (first != -1 && last != -1) {
-                            List<Integer> decadeList = new ArrayList();
+        getFirstAlbum(first -> getLastAlbum(last -> {
+            if (first != -1 && last != -1) {
+                List<Integer> decadeList = new ArrayList<>();
 
-                            int startDecade = first - (first % 10);
-                            int lastDecade = last - (last % 10);
+                int startDecade = first - (first % 10);
+                int lastDecade = last - (last % 10);
 
-                            while (startDecade <= lastDecade) {
-                                decadeList.add(startDecade);
-                                startDecade = startDecade + 10;
-                            }
+                while (startDecade <= lastDecade) {
+                    decadeList.add(startDecade);
+                    startDecade = startDecade + 10;
+                }
 
-                            decades.setValue(decadeList);
-                        }
-                    }
-                });
+                decades.setValue(decadeList);
             }
-        });
+        }));
 
         return decades;
     }
 
-    private void getFirstAlbum(DecadesCallback callback) {
+    // The year of the oldest album. Not answered for a reply without albums; -1 when it fails.
+    private void getFirstAlbum(IntConsumer onYear) {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getAlbumList2("byYear", 1, 0, 1900, Calendar.getInstance().get(Calendar.YEAR))
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null && !response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty()) {
-                            callback.onLoadYear(response.body().getSubsonicResponse().getAlbumList2().getAlbums().get(0).getYear());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onLoadYear(-1);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    List<AlbumID3> albums = albumsOf(response);
+                    if (albums != null && !albums.isEmpty()) onYear.accept(albums.get(0).getYear());
+                }, () -> onYear.accept(-1)));
     }
 
-    private void getLastAlbum(DecadesCallback callback) {
+    // The year of the newest album: -1 for an empty list or a failure; not answered without a list.
+    private void getLastAlbum(IntConsumer onYear) {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getAlbumList2("byYear", 1, 0, Calendar.getInstance().get(Calendar.YEAR), 1900)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getAlbumList2() != null && response.body().getSubsonicResponse().getAlbumList2().getAlbums() != null) {
-                            if (!response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty() && !response.body().getSubsonicResponse().getAlbumList2().getAlbums().isEmpty()) {
-                                callback.onLoadYear(response.body().getSubsonicResponse().getAlbumList2().getAlbums().get(0).getYear());
-                            } else {
-                                callback.onLoadYear(-1);
-                            }
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onLoadYear(-1);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    List<AlbumID3> albums = albumsOf(response);
+                    if (albums != null) onYear.accept(!albums.isEmpty() ? albums.get(0).getYear() : -1);
+                }, () -> onYear.accept(-1)));
     }
 }

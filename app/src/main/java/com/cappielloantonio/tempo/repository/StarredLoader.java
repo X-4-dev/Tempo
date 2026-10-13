@@ -3,19 +3,16 @@ package com.cappielloantonio.tempo.repository;
 import android.os.Handler;
 import android.os.Looper;
 
-import androidx.annotation.NonNull;
-
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Starred2;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import retrofit2.Call;
 import retrofit2.Callback;
-import retrofit2.Response;
 
 /**
  * Loads getStarred2 once for everything that asks for it at about the same time. Home has up to six
@@ -114,20 +111,7 @@ public final class StarredLoader {
             sentGeneration = generation;
         }
 
-        request.send(new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                Starred2 starred = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
-                        ? response.body().getSubsonicResponse().getStarred2()
-                        : null;
-                finish(sentGeneration, starred);
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                finish(sentGeneration, null);
-            }
-        });
+        request.send(SubsonicCallbacks.onAnswer(response -> finish(sentGeneration, response != null ? response.getStarred2() : null)));
     }
 
     private void finish(int sentGeneration, Starred2 starred) {

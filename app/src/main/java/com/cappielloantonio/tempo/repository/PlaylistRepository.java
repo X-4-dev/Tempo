@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.repository;
 
 import android.widget.Toast;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -16,15 +15,15 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
-import retrofit2.Call;
 import retrofit2.Callback;
-import retrofit2.Response;
 
 public class PlaylistRepository {
     // Bumped after every successful create, rename or delete, so playlist lists can refetch once the
@@ -53,28 +52,17 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylists()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getPlaylists() != null && response.body().getSubsonicResponse().getPlaylists().getPlaylists() != null) {
-                            List<Playlist> playlists = response.body().getSubsonicResponse().getPlaylists().getPlaylists();
-
-                            if (random) {
-                                Collections.shuffle(playlists);
-                                listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));
-                            } else {
-                                listLivePlaylists.setValue(playlists);
-                            }
-                        } else {
-                            listLivePlaylists.setValue(new ArrayList<>());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    List<Playlist> playlists = response != null && response.getPlaylists() != null ? response.getPlaylists().getPlaylists() : null;
+                    if (playlists == null) {
                         listLivePlaylists.setValue(new ArrayList<>());
+                    } else if (random) {
+                        Collections.shuffle(playlists);
+                        listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));
+                    } else {
+                        listLivePlaylists.setValue(playlists);
                     }
-                });
+                }));
 
         return listLivePlaylists;
     }
@@ -85,21 +73,14 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getPlaylist() != null) {
-                            List<Child> songs = response.body().getSubsonicResponse().getPlaylist().getEntries();
-                            // Servers (e.g. Navidrome) omit "entry" for an empty playlist; that is a loaded,
-                            // empty playlist, not a failed load, so report it as an empty list
-                            listLivePlaylistSongs.setValue(songs != null ? songs : new ArrayList<>());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getPlaylist() != null) {
+                        List<Child> songs = response.getPlaylist().getEntries();
+                        // Servers (e.g. Navidrome) omit "entry" for an empty playlist; that is a loaded,
+                        // empty playlist, not a failed load, so report it as an empty list
+                        listLivePlaylistSongs.setValue(songs != null ? songs : new ArrayList<>());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                    }
-                });
+                }));
 
         return listLivePlaylistSongs;
     }
@@ -146,40 +127,32 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .createPlaylist(null, name, first)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (!isAccepted(response)) {
-                            showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                            return;
-                        }
-
-                        // Servers before Subsonic 1.14 don't return the new playlist: then only the
-                        // first batch and the default visibility apply
-                        PlaylistWithSongs created = response.body().getSubsonicResponse().getPlaylist();
-                        // serverId, not getId(): see PlaylistWithSongs
-                        String createdId = created != null ? created.getServerId() : null;
-                        if (createdId == null || (rest.isEmpty() && !makePublic)) {
-                            notifyPlaylistsChanged();
-                            return;
-                        }
-
-                        Boolean publicParam = makePublic ? Boolean.TRUE : null;
-                        if (rest.isEmpty()) {
-                            App.getSubsonicClientInstance(false)
-                                    .getPlaylistClient()
-                                    .updatePlaylist(createdId, null, publicParam, null, null)
-                                    .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
-                        } else {
-                            addBatches(createdId, publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (!isAccepted(response)) {
                         showFailure(R.string.playlist_editor_dialog_action_save_failure);
+                        return;
                     }
-                });
+
+                    // Servers before Subsonic 1.14 don't return the new playlist: then only the
+                    // first batch and the default visibility apply
+                    PlaylistWithSongs created = response.getPlaylist();
+                    // serverId, not getId(): see PlaylistWithSongs
+                    String createdId = created != null ? created.getServerId() : null;
+                    if (createdId == null || (rest.isEmpty() && !makePublic)) {
+                        notifyPlaylistsChanged();
+                        return;
+                    }
+
+                    Boolean publicParam = makePublic ? Boolean.TRUE : null;
+                    if (rest.isEmpty()) {
+                        App.getSubsonicClientInstance(false)
+                                .getPlaylistClient()
+                                .updatePlaylist(createdId, null, publicParam, null, null)
+                                .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                    } else {
+                        addBatches(createdId, publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
+                    }
+                }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
     }
 
     /**
@@ -191,21 +164,15 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        boolean removed = isAccepted(response);
-                        if (removed) notifyPlaylistsChanged();
-                        else showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
-                        onDone.accept(removed);
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
-                        onDone.accept(false);
-                    }
-                });
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    boolean removed = isAccepted(response);
+                    if (removed) notifyPlaylistsChanged();
+                    else showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
+                    onDone.accept(removed);
+                }, () -> {
+                    showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
+                    onDone.accept(false);
+                }));
     }
 
     /**
@@ -221,24 +188,16 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, name, publicParam, null, null)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (isAccepted(response)) {
-                            if (onRenamed != null) onRenamed.run();
-                            notifyPlaylistsChanged();
-                            // The visibility is set by now; the song changes leave it alone
-                            replacePlaylistSongs(playlistId, Boolean.TRUE.equals(publicParam) ? Boolean.TRUE : null, songsId);
-                        } else {
-                            showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (isAccepted(response)) {
+                        if (onRenamed != null) onRenamed.run();
+                        notifyPlaylistsChanged();
+                        // The visibility is set by now; the song changes leave it alone
+                        replacePlaylistSongs(playlistId, Boolean.TRUE.equals(publicParam) ? Boolean.TRUE : null, songsId);
+                    } else {
                         showFailure(R.string.playlist_editor_dialog_action_save_failure);
                     }
-                });
+                }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
     }
 
     /** @param songsId the new contents, or null if they were never loaded (then only the rename applies) */
@@ -262,31 +221,23 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(playlistId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (!isAccepted(response) || response.body().getSubsonicResponse().getPlaylist() == null) {
-                            showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                            return;
-                        }
-
-                        List<Child> current = response.body().getSubsonicResponse().getPlaylist().getEntries();
-                        if (current == null || current.isEmpty()) return;
-
-                        ArrayList<Integer> indexes = new ArrayList<>();
-                        for (int i = 0; i < current.size(); i++) indexes.add(i);
-
-                        App.getSubsonicClientInstance(false)
-                                .getPlaylistClient()
-                                .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
-                                .enqueue(reportFailure(R.string.playlist_editor_dialog_action_save_failure));
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (!isAccepted(response) || response.getPlaylist() == null) {
                         showFailure(R.string.playlist_editor_dialog_action_save_failure);
+                        return;
                     }
-                });
+
+                    List<Child> current = response.getPlaylist().getEntries();
+                    if (current == null || current.isEmpty()) return;
+
+                    ArrayList<Integer> indexes = new ArrayList<>();
+                    for (int i = 0; i < current.size(); i++) indexes.add(i);
+
+                    App.getSubsonicClientInstance(false)
+                            .getPlaylistClient()
+                            .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
+                            .enqueue(reportFailure(R.string.playlist_editor_dialog_action_save_failure));
+                }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
     }
 
     public void updatePlaylist(String playlistId, String name, Boolean isPublic, ArrayList<String> songIdToAdd, ArrayList<Integer> songIndexToRemove) {
@@ -314,11 +265,8 @@ public class PlaylistRepository {
     }
 
     /** Subsonic reports a refusal as HTTP 200 with status "failed", so the HTTP status alone is not enough. */
-    private static boolean isAccepted(Response<ApiResponse> response) {
-        return response.isSuccessful()
-                && response.body() != null
-                && response.body().getSubsonicResponse() != null
-                && ResponseStatus.OK.equals(response.body().getSubsonicResponse().getStatus());
+    private static boolean isAccepted(SubsonicResponse response) {
+        return response != null && ResponseStatus.OK.equals(response.getStatus());
     }
 
     private static Callback<ApiResponse> reportFailure(int messageRes) {
@@ -326,21 +274,13 @@ public class PlaylistRepository {
     }
 
     private static Callback<ApiResponse> reportResult(int messageRes, Runnable onSuccess) {
-        return new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (!isAccepted(response)) {
-                    showFailure(messageRes);
-                } else if (onSuccess != null) {
-                    onSuccess.run();
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+        return SubsonicCallbacks.onReply(response -> {
+            if (!isAccepted(response)) {
                 showFailure(messageRes);
+            } else if (onSuccess != null) {
+                onSuccess.run();
             }
-        };
+        }, () -> showFailure(messageRes));
     }
 
     private static void showFailure(int messageRes) {

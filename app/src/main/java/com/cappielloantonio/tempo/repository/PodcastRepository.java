@@ -2,20 +2,15 @@ package com.cappielloantonio.tempo.repository;
 
 import android.util.Log;
 
-import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.List;
-
-import retrofit2.Call;
-import retrofit2.Callback;
-import retrofit2.Response;
 
 public class PodcastRepository {
     private static final String TAG = "PodcastRepository";
@@ -26,22 +21,14 @@ public class PodcastRepository {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .getPodcasts(includeEpisodes, channelId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getPodcasts() != null) {
-                            // Servers leave "channel" out when there are none. That is an answer (an
-                            // empty list), not "not loaded yet" (null), which hid the empty state.
-                            List<PodcastChannel> answer = response.body().getSubsonicResponse().getPodcasts().getChannels();
-                            livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getPodcasts() != null) {
+                        // Servers leave "channel" out when there are none. That is an answer (an
+                        // empty list), not "not loaded yet" (null), which hid the empty state.
+                        List<PodcastChannel> answer = response.getPodcasts().getChannels();
+                        livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                }));
 
         return livePodcastChannel;
     }
@@ -52,21 +39,13 @@ public class PodcastRepository {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .getNewestPodcasts(count)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null && response.body().getSubsonicResponse().getNewestPodcasts() != null) {
-                            // As for the channels: an omitted "episode" means none.
-                            List<PodcastEpisode> answer = response.body().getSubsonicResponse().getNewestPodcasts().getEpisodes();
-                            liveNewestPodcastEpisodes.setValue(answer != null ? answer : new ArrayList<>());
-                        }
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getNewestPodcasts() != null) {
+                        // As for the channels: an omitted "episode" means none.
+                        List<PodcastEpisode> answer = response.getNewestPodcasts().getEpisodes();
+                        liveNewestPodcastEpisodes.setValue(answer != null ? answer : new ArrayList<>());
                     }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                }));
 
         return liveNewestPodcastEpisodes;
     }
@@ -75,84 +54,34 @@ public class PodcastRepository {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .refreshPodcasts()
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void createPodcastChannel(String url) {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .createPodcastChannel(url)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void deletePodcastChannel(String channelId) {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .deletePodcastChannel(channelId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void deletePodcastEpisode(String episodeId) {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .deletePodcastEpisode(episodeId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     public void downloadPodcastEpisode(String episodeId) {
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .downloadPodcastEpisode(episodeId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+                .enqueue(SubsonicCallbacks.IGNORED);
     }
 }
