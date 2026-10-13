@@ -81,6 +81,12 @@ public class StarredSyncRepository {
         return groups;
     }
 
+    /** Downloads the song: for a song starred while starred-track sync is on. */
+    @OptIn(markerClass = UnstableApi.class)
+    public void syncSong(Context context, Child song) {
+        DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownload(song), new Download(song));
+    }
+
     /** Downloads the album's songs not downloaded yet: for an album starred while its sync is on. */
     public void syncAlbum(Context context, AlbumID3 album) {
         Context appContext = context.getApplicationContext();

@@ -9,7 +9,6 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
@@ -19,12 +18,9 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
-import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
@@ -112,59 +108,10 @@ public class AlbumPageViewModel extends AndroidViewModel {
         AlbumID3 currentAlbum = album.getValue();
         if (currentAlbum == null) return;
 
-        if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, currentAlbum.getId(), currentAlbum.getStarred() != null)) {
-            if (NetworkUtil.isOffline()) {
-                removeFavoriteOffline(currentAlbum);
-            } else {
-                removeFavoriteOnline(currentAlbum);
-            }
-        } else {
-            if (NetworkUtil.isOffline()) {
-                setFavoriteOffline(currentAlbum);
-            } else {
-                setFavoriteOnline(currentAlbum);
-            }
+        if (favoriteRepository.toggleAlbum(currentAlbum) && Preferences.isStarredAlbumsSyncEnabled()) {
+            starredSyncRepository.syncAlbum(getApplication(), currentAlbum);
         }
-    }
-
-    private void removeFavoriteOffline(AlbumID3 album) {
-        favoriteRepository.starLater(null, album.getId(), null, false);
-        album.setStarred(null);
-        this.album.postValue(album);
-    }
-
-    private void removeFavoriteOnline(AlbumID3 album) {
-        favoriteRepository.unstar(null, album.getId(), null, new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(null, album.getId(), null, false);
-            }
-        });
-
-        album.setStarred(null);
-        this.album.postValue(album);
-    }
-
-    private void setFavoriteOffline(AlbumID3 album) {
-        favoriteRepository.starLater(null, album.getId(), null, true);
-        album.setStarred(new Date());
-        this.album.postValue(album);
-    }
-
-    private void setFavoriteOnline(AlbumID3 album) {
-        favoriteRepository.star(null, album.getId(), null, new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(null, album.getId(), null, true);
-            }
-        });
-
-        album.setStarred(new Date());
-        this.album.postValue(album);
-
-        if (Preferences.isStarredAlbumsSyncEnabled()) {
-            starredSyncRepository.syncAlbum(getApplication(), album);
-        }
+        album.postValue(currentAlbum);
     }
 
     public LiveData<ArtistID3> getArtist() {

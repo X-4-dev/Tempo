@@ -8,7 +8,6 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
-import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
@@ -17,11 +16,8 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
-import java.util.Date;
 import java.util.List;
 import java.util.Objects;
 
@@ -146,53 +142,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artist.getId(), artist.getStarred() != null)) {
-            if (NetworkUtil.isOffline()) {
-                removeFavoriteOffline();
-            } else {
-                removeFavoriteOnline();
-            }
-        } else {
-            if (NetworkUtil.isOffline()) {
-                setFavoriteOffline();
-            } else {
-                setFavoriteOnline(context);
-            }
-        }
-    }
-
-    private void removeFavoriteOffline() {
-        favoriteRepository.starLater(null, null, artist.getId(), false);
-        artist.setStarred(null);
-    }
-
-    private void removeFavoriteOnline() {
-        favoriteRepository.unstar(null, null, artist.getId(), new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(null, null, artist.getId(), false);
-            }
-        });
-
-        artist.setStarred(null);
-    }
-
-    private void setFavoriteOffline() {
-        favoriteRepository.starLater(null, null, artist.getId(), true);
-        artist.setStarred(new Date());
-    }
-
-    private void setFavoriteOnline(Context context) {
-        favoriteRepository.star(null, null, artist.getId(), new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(null, null, artist.getId(), true);
-            }
-        });
-
-        artist.setStarred(new Date());
-
-        if (Preferences.isStarredArtistsSyncEnabled()) {
+        if (favoriteRepository.toggleArtist(artist) && Preferences.isStarredArtistsSyncEnabled()) {
             starredSyncRepository.syncArtist(context, artist.getId());
         }
     }

@@ -8,10 +8,15 @@ import com.cappielloantonio.tempo.database.dao.FavoriteDao;
 import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
-import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.NetworkUtil;
 
 import java.util.ArrayList;
+import java.util.Date;
 import java.util.List;
 
 import retrofit2.Call;
@@ -48,6 +53,56 @@ public class FavoriteRepository {
     // Timestamps are the queue table's key, so two rows in one millisecond would silently drop the
     // second.
     private static long lastQueuedAt;
+
+    /**
+     * The heart buttons: stars the song if the user now sees it unstarred, unstars it otherwise,
+     * and records the new state on the song. Offline, or when the request fails, the change waits
+     * in the retry queue (starLater).
+     *
+     * @return whether the song is now starred
+     */
+    public boolean toggleSong(Child song) {
+        boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
+        setStarred(song.getId(), null, null, toStar);
+        song.setStarred(toStar ? new Date() : null);
+        return toStar;
+    }
+
+    /** As {@link #toggleSong(Child)}, for an album. */
+    public boolean toggleAlbum(AlbumID3 album) {
+        boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, album.getId(), album.getStarred() != null);
+        setStarred(null, album.getId(), null, toStar);
+        album.setStarred(toStar ? new Date() : null);
+        return toStar;
+    }
+
+    /** As {@link #toggleSong(Child)}, for an artist. */
+    public boolean toggleArtist(ArtistID3 artist) {
+        boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artist.getId(), artist.getStarred() != null);
+        setStarred(null, null, artist.getId(), toStar);
+        artist.setStarred(toStar ? new Date() : null);
+        return toStar;
+    }
+
+    private void setStarred(String id, String albumId, String artistId, boolean toStar) {
+        if (NetworkUtil.isOffline()) {
+            starLater(id, albumId, artistId, toStar);
+            return;
+        }
+
+        StarCallback queueOnError = new StarCallback() {
+            @Override
+            public void onError() {
+                starLater(id, albumId, artistId, toStar);
+            }
+        };
+
+        if (toStar) {
+            star(id, albumId, artistId, queueOnError);
+        } else {
+            unstar(id, albumId, artistId, queueOnError);
+        }
+    }
 
     public void star(String id, String albumId, String artistId, StarCallback starCallback) {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, true);

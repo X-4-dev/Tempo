@@ -9,23 +9,16 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.media3.common.util.UnstableApi;
 
-import com.cappielloantonio.tempo.interfaces.StarCallback;
-import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
+import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
-import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
-
-import java.util.Date;
 
 @UnstableApi
 public class SongBottomSheetViewModel extends AndroidViewModel {
@@ -33,6 +26,7 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
     private final ArtistRepository artistRepository;
     private final FavoriteRepository favoriteRepository;
     private final SharingRepository sharingRepository;
+    private final StarredSyncRepository starredSyncRepository;
 
     private Child song;
 
@@ -43,6 +37,7 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
         favoriteRepository = new FavoriteRepository();
         sharingRepository = new SharingRepository();
+        starredSyncRepository = new StarredSyncRepository();
     }
 
     public Child getSong() {
@@ -54,57 +49,8 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null)) {
-            if (NetworkUtil.isOffline()) {
-                removeFavoriteOffline(song);
-            } else {
-                removeFavoriteOnline(song);
-            }
-        } else {
-            if (NetworkUtil.isOffline()) {
-                setFavoriteOffline(song);
-            } else {
-                setFavoriteOnline(context, song);
-            }
-        }
-    }
-
-    private void removeFavoriteOffline(Child media) {
-        favoriteRepository.starLater(media.getId(), null, null, false);
-        media.setStarred(null);
-    }
-
-    private void removeFavoriteOnline(Child media) {
-        favoriteRepository.unstar(media.getId(), null, null, new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(media.getId(), null, null, false);
-            }
-        });
-
-        media.setStarred(null);
-    }
-
-    private void setFavoriteOffline(Child media) {
-        favoriteRepository.starLater(media.getId(), null, null, true);
-        media.setStarred(new Date());
-    }
-
-    private void setFavoriteOnline(Context context, Child media) {
-        favoriteRepository.star(media.getId(), null, null, new StarCallback() {
-            @Override
-            public void onError() {
-                favoriteRepository.starLater(media.getId(), null, null, true);
-            }
-        });
-
-        media.setStarred(new Date());
-
-        if (Preferences.isStarredSyncEnabled()) {
-            DownloadUtil.getDownloadTracker(context).download(
-                    MappingUtil.mapDownload(media),
-                    new Download(media)
-            );
+        if (favoriteRepository.toggleSong(song) && Preferences.isStarredSyncEnabled()) {
+            starredSyncRepository.syncSong(context, song);
         }
     }
 
