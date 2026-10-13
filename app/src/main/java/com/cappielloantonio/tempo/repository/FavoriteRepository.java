@@ -59,35 +59,37 @@ public class FavoriteRepository {
      * and records the new state on the song. Offline, or when the request fails, the change waits
      * in the retry queue (starLater).
      *
-     * @return whether the song is now starred
+     * @return whether the song was starred and the star sent now (online), the case in which the
+     *         caller downloads it for starred sync; an offline star only queues, as it always did
      */
     public boolean toggleSong(Child song) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-        setStarred(song.getId(), null, null, toStar);
+        boolean sent = setStarred(song.getId(), null, null, toStar);
         song.setStarred(toStar ? new Date() : null);
-        return toStar;
+        return toStar && sent;
     }
 
     /** As {@link #toggleSong(Child)}, for an album. */
     public boolean toggleAlbum(AlbumID3 album) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, album.getId(), album.getStarred() != null);
-        setStarred(null, album.getId(), null, toStar);
+        boolean sent = setStarred(null, album.getId(), null, toStar);
         album.setStarred(toStar ? new Date() : null);
-        return toStar;
+        return toStar && sent;
     }
 
     /** As {@link #toggleSong(Child)}, for an artist. */
     public boolean toggleArtist(ArtistID3 artist) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artist.getId(), artist.getStarred() != null);
-        setStarred(null, null, artist.getId(), toStar);
+        boolean sent = setStarred(null, null, artist.getId(), toStar);
         artist.setStarred(toStar ? new Date() : null);
-        return toStar;
+        return toStar && sent;
     }
 
-    private void setStarred(String id, String albumId, String artistId, boolean toStar) {
+    // Returns whether the change was sent (online) rather than queued.
+    private boolean setStarred(String id, String albumId, String artistId, boolean toStar) {
         if (NetworkUtil.isOffline()) {
             starLater(id, albumId, artistId, toStar);
-            return;
+            return false;
         }
 
         StarCallback queueOnError = new StarCallback() {
@@ -102,6 +104,7 @@ public class FavoriteRepository {
         } else {
             unstar(id, albumId, artistId, queueOnError);
         }
+        return true;
     }
 
     public void star(String id, String albumId, String artistId, StarCallback starCallback) {

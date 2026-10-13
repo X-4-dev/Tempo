@@ -72,7 +72,8 @@ public class MediaManager {
 
         mediaBrowserListenableFuture.addListener(() -> {
             try {
-                if (mediaBrowserListenableFuture.isDone()) action.accept(mediaBrowserListenableFuture.get());
+                // A listener only runs once the future is done
+                action.accept(mediaBrowserListenableFuture.get());
             } catch (ExecutionException | InterruptedException e) {
                 e.printStackTrace();
             }

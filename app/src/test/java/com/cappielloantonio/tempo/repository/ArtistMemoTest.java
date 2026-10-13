@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 
 import org.junit.After;
 import org.junit.Before;
@@ -35,7 +36,9 @@ import org.mockito.MockedStatic;
 import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Executor;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -51,10 +54,15 @@ public class ArtistMemoTest {
     private BrowsingClient browsing;
     private final List<Call<ApiResponse>> calls = new ArrayList<>();
     private long now = 1_000_000;
+    // Remembered answers waiting for the main thread's next turn.
+    private final List<Runnable> posted = new ArrayList<>();
+    private Executor mainThread;
 
     @Before
     public void setUp() {
         ArtistRepository.forgetArtists();
+        mainThread = ArtistRepository.rememberedAnswers;
+        ArtistRepository.rememberedAnswers = posted::add;
         clock = mockStatic(SystemClock.class);
         clock.when(SystemClock::elapsedRealtime).thenAnswer(invocation -> now);
         app = mockStatic(App.class);
@@ -73,7 +81,14 @@ public class ArtistMemoTest {
     public void tearDown() {
         app.close();
         clock.close();
+        ArtistRepository.rememberedAnswers = mainThread;
         ArtistRepository.forgetArtists();
+    }
+
+    private void runMainThread() {
+        List<Runnable> due = new ArrayList<>(posted);
+        posted.clear();
+        due.forEach(Runnable::run);
     }
 
     private static AlbumID3 album(String id, int year) {
@@ -115,6 +130,7 @@ public class ArtistMemoTest {
         assertSame(a, opened.getValue());
 
         LiveData<List<AlbumID3>> albums = new AlbumRepository().getArtistAlbums("a");
+        runMainThread();
 
         verify(browsing, times(1)).getArtist("a");
         assertEquals(Arrays.asList(newer, older), albums.getValue());
@@ -129,9 +145,26 @@ public class ArtistMemoTest {
         new ArtistRepository().getArtist("a");
         answer(0, a);
         LiveData<ArtistID3> again = new ArtistRepository().getArtistInfo("a");
+        runMainThread();
 
         verify(browsing, times(1)).getArtist("a");
         assertSame(a, again.getValue());
+    }
+
+    @Test
+    public void rememberedAnswerComesAfterItsLiveDataIsReturned() {
+        ArtistWithAlbumsID3 a = artist("a");
+        new ArtistRepository().getArtistInfo("a");
+        answer(0, a);
+
+        LiveData<ArtistID3> again = new ArtistRepository().getArtistInfo("a");
+        List<ArtistID3> answers = new ArrayList<>();
+        LiveDataUtils.observeAnswer(again, answers::add);
+        assertNull(again.getValue());
+
+        runMainThread();
+
+        assertEquals(Collections.singletonList(a), answers);
     }
 
     @Test
@@ -143,6 +176,7 @@ public class ArtistMemoTest {
         new ArtistRepository().getArtistInfo("a");
         answer(0, a);
         new ArtistRepository().getRandomSong(a, 50);
+        runMainThread();
 
         verify(browsing, times(1)).getArtist("a");
         assertEquals(Arrays.asList(first, second, third), a.getAlbums());
@@ -182,16 +216,17 @@ public class ArtistMemoTest {
     }
 
     @Test
-    public void onlyTheLastEightArtistsAreKept() {
-        for (int i = 0; i < 9; i++) {
+    public void onlyTheLastArtistsAreKept() {
+        int size = ArtistRepository.ARTIST_MEMO_SIZE;
+        for (int i = 0; i <= size; i++) {
             new ArtistRepository().getArtistInfo("a" + i);
             answer(i, artist("a" + i));
         }
 
-        new ArtistRepository().getArtistInfo("a8");
+        new ArtistRepository().getArtistInfo("a" + size);
         new ArtistRepository().getArtistInfo("a0");
 
-        verify(browsing, times(1)).getArtist("a8");
+        verify(browsing, times(1)).getArtist("a" + size);
         verify(browsing, times(2)).getArtist("a0");
     }
 }

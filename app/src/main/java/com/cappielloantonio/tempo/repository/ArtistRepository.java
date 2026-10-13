@@ -1,9 +1,12 @@
 package com.cappielloantonio.tempo.repository;
 
+import android.os.Handler;
+import android.os.Looper;
 import android.os.SystemClock;
 import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
@@ -22,6 +25,7 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.Executor;
 import java.util.stream.Collectors;
 
 import retrofit2.Call;
@@ -69,7 +73,7 @@ public class ArtistRepository {
         for (ArtistID3 artist : artists) {
             if (artist.getCoverArtId() != null || artist.getId() == null) continue;
 
-            fetchArtist(artist.getId(), (details, remembered) -> {
+            fetchArtist(artist.getId(), details -> {
                 List<ArtistID3> shown = list.getValue();
                 if (details == null || shown == null) return;
 
@@ -182,8 +186,8 @@ public class ArtistRepository {
 
         for (int i = 0; i < artistIds.size(); i++) {
             int index = i;
-            // Answers come on the main thread (remembered ones at once), so the count needs no lock.
-            fetchArtist(artistIds.get(i), (artist, remembered) -> {
+            // Answers come on the main thread, so the count needs no lock.
+            fetchArtist(artistIds.get(i), artist -> {
                 answers[index] = artist;
                 if (--pending[0] > 0) return;
 
@@ -196,12 +200,22 @@ public class ArtistRepository {
         }
     }
 
-    // Recent getArtist answers, shared by every getArtist this app sends (fetchArtist). Opening an
-    // artist from an album page or the player asked for the artist to have something to open, then
-    // the artist page asked for the same artist again straight away for its albums. An answer this
-    // recent is reused.
+    // Recent getArtist answers, shared by every getArtist sent through fetchArtist (all of this
+    // class's and AlbumRepository's; Android Auto's AutomotiveRepository still sends its own).
+    // Opening an artist from an album page or the player asked for the artist to have something to
+    // open, then the artist page asked for the same artist again straight away for its albums. An
+    // answer this recent is reused.
     private static final long ARTIST_MEMO_MS = 60_000;
-    private static final int ARTIST_MEMO_SIZE = 8;
+    // Room for Library's ten-artist sample (getArtistInfoByIds) plus the artists the user opened,
+    // so loading the sample doesn't push those out.
+    @VisibleForTesting
+    static final int ARTIST_MEMO_SIZE = 24;
+
+    // Hands a remembered answer over the way a network answer comes: on the main thread, after
+    // fetchArtist has returned. Callers then see one timing, and a LiveData they return is never
+    // already holding its answer (observeAnswer would take it for a placeholder). Tests replace it.
+    @VisibleForTesting
+    static Executor rememberedAnswers = new Handler(Looper.getMainLooper())::post;
 
     private static final class MemoArtist {
         final ArtistWithAlbumsID3 artist;
@@ -243,19 +257,21 @@ public class ArtistRepository {
 
     interface ArtistAnswer {
         /**
-         * @param artist     the artist, or null when the lookup failed (HTTP, API error, unknown
-         *                   artist or no network)
-         * @param remembered whether it came from the memo, in which case it is answered at once,
-         *                   before {@link #fetchArtist} returns
+         * @param artist the artist, or null when the lookup failed (HTTP, API error, unknown
+         *               artist or no network). A remembered artist is shared: copy its album list
+         *               before changing it.
          */
-        void onArtist(@Nullable ArtistWithAlbumsID3 artist, boolean remembered);
+        void onArtist(@Nullable ArtistWithAlbumsID3 artist);
     }
 
-    /** getArtist, answered from the memo when the artist was fetched in the last minute. */
+    /**
+     * getArtist, answered from the memo when the artist was fetched in the last minute. Answers
+     * once, on the main thread, always after this returns.
+     */
     static void fetchArtist(String id, ArtistAnswer onAnswer) {
         ArtistWithAlbumsID3 remembered = memoArtist(id);
         if (remembered != null) {
-            onAnswer.onArtist(remembered, true);
+            rememberedAnswers.execute(() -> onAnswer.onArtist(remembered));
             return;
         }
 
@@ -268,33 +284,20 @@ public class ArtistRepository {
                         ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
                                 ? response.body().getSubsonicResponse().getArtist() : null;
                         rememberArtist(id, artist);
-                        onAnswer.onArtist(artist, false);
+                        onAnswer.onArtist(artist);
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        onAnswer.onArtist(null, false);
+                        onAnswer.onArtist(null);
                     }
                 });
-    }
-
-    /**
-     * Stores an answer in a LiveData its caller is about to return. A remembered answer arrives
-     * before that, so it is posted: set, it would already be the value when the LiveData is
-     * returned, and observeAnswer would take it for a placeholder.
-     */
-    static <T> void deliver(MutableLiveData<T> live, T value, boolean remembered) {
-        if (remembered) {
-            live.postValue(value);
-        } else {
-            live.setValue(value);
-        }
     }
 
     /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
     public MutableLiveData<ArtistID3> getArtistInfo(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
-        fetchArtist(id, (answer, remembered) -> deliver(artist, answer, remembered));
+        fetchArtist(id, artist::setValue);
         return artist;
     }
 
@@ -341,8 +344,8 @@ public class ArtistRepository {
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
-        fetchArtist(id, (answer, remembered) -> {
-            if (answer != null) deliver(artist, answer, remembered);
+        fetchArtist(id, answer -> {
+            if (answer != null) artist.setValue(answer);
         });
         return artist;
     }
@@ -406,7 +409,7 @@ public class ArtistRepository {
     public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
 
-        fetchArtist(artist.getId(), (answer, remembered) -> {
+        fetchArtist(artist.getId(), answer -> {
             if (answer == null || answer.getAlbums() == null) {
                 Log.d("ArtistRepository", "Failed to get artist info");
                 return;
@@ -425,17 +428,13 @@ public class ArtistRepository {
      */
     public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
         MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();
-        // Posted: an artist remembered without albums is answered before this returns
-        getArtistAllSongs(artistId, allSongs::postValue);
+        getArtistAllSongs(artistId, allSongs::setValue);
         return allSongs;
     }
 
-    /**
-     * As {@link #getArtistAllSongs(String)}, answered once on the main thread (at once when the
-     * artist is remembered and has no albums).
-     */
+    /** As {@link #getArtistAllSongs(String)}, answered once on the main thread. */
     public void getArtistAllSongs(String artistId, ArtistSongsCallback callback) {
-        fetchArtist(artistId, (artist, remembered) -> {
+        fetchArtist(artistId, artist -> {
             if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
                 callback.onSongsCollected(new ArrayList<>());
                 return;

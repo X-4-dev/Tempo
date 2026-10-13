@@ -182,9 +182,9 @@ public class AlbumRepository {
 
         // The album page or the player usually asked for this artist a moment ago to open its page,
         // and that answer carries the albums.
-        ArtistRepository.fetchArtist(id, (artist, remembered) -> {
+        ArtistRepository.fetchArtist(id, artist -> {
             if (artist != null && artist.getAlbums() != null) {
-                ArtistRepository.deliver(artistsAlbum, newestFirst(artist.getAlbums()), remembered);
+                artistsAlbum.setValue(newestFirst(artist.getAlbums()));
             }
         });
 

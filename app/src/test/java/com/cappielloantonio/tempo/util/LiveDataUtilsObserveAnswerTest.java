@@ -65,6 +65,21 @@ public class LiveDataUtilsObserveAnswerTest {
     }
 
     @Test
+    public void skipsANullPlaceholder() {
+        MutableLiveData<String> request = new MutableLiveData<>(null);
+        List<String> answers = new ArrayList<>();
+
+        LiveDataUtils.observeAnswer(request, answers::add);
+        assertEquals(0, answers.size());
+
+        request.setValue("answer");
+
+        assertEquals(1, answers.size());
+        assertEquals("answer", answers.get(0));
+        assertFalse(request.hasObservers());
+    }
+
+    @Test
     public void withAnOwnerSkipsThePlaceholderAndTakesTheAnswerOnce() {
         TestOwner owner = new TestOwner();
         MutableLiveData<List<String>> request = new MutableLiveData<>(new ArrayList<>());

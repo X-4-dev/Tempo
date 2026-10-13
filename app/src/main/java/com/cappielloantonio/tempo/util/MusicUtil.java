@@ -397,8 +397,6 @@ public class MusicUtil {
         }
     }
 
-    /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
-    @OptIn(markerClass = UnstableApi.class)
     /** Whether a queue item is a song (not a podcast episode or a radio station). */
     public static boolean isMusic(@Nullable MediaMetadata metadata) {
         return isOfType(metadata, Constants.MEDIA_TYPE_MUSIC);
@@ -427,6 +425,8 @@ public class MusicUtil {
         return isRadio(metadata) && metadata.extras.getString("uri") != null;
     }
 
+    /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
+    @OptIn(markerClass = UnstableApi.class)
     public static boolean isCurrentTrackLocal(Player player) {
         if (player == null || player.getCurrentMediaItem() == null) return false;
         Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;
