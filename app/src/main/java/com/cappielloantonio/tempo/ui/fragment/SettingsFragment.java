@@ -63,6 +63,7 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = "SettingsFragment";
+    private static final String STATE_EXPANDED_CATEGORIES = "expanded_categories";
 
     private MainActivity activity;
     private SettingViewModel settingViewModel;
@@ -82,6 +83,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+
+        // A theme change or a rotation recreates the screen; the categories open before stay open
+        if (savedInstanceState != null) {
+            ArrayList<String> expanded = savedInstanceState.getStringArrayList(STATE_EXPANDED_CATEGORIES);
+            if (expanded != null) expandedCategories.addAll(expanded);
+        }
 
         someActivityResultLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -135,6 +142,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         actionKeepScreenOn();
 
         applyAccordionState();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putStringArrayList(STATE_EXPANDED_CATEGORIES, new ArrayList<>(expandedCategories));
     }
 
     @Override
