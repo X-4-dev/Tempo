@@ -1,0 +1,88 @@
+package com.cappielloantonio.tempo.testing;
+
+import static org.junit.Assert.assertEquals;
+import static org.mockito.ArgumentMatchers.anyBoolean;
+import static org.mockito.Mockito.RETURNS_DEFAULTS;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.mockStatic;
+
+import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.subsonic.Subsonic;
+
+import org.mockito.MockedStatic;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
+
+import retrofit2.Call;
+
+/**
+ * Stands in for the server: {@code App.getSubsonicClientInstance} (and the public-address client)
+ * hand out a Subsonic whose every API method returns a {@link FakeCall}, recorded here in the order
+ * the code under test built them. Close it in {@code @After}.
+ */
+public final class FakeSubsonic implements AutoCloseable {
+    public final Subsonic subsonic;
+    public final MockedStatic<App> app;
+
+    private final List<FakeCall> calls = new ArrayList<>();
+    private final Map<Class<?>, Object> clients = new HashMap<>();
+
+    public FakeSubsonic() {
+        subsonic = mock(Subsonic.class, invocation -> {
+            Class<?> type = invocation.getMethod().getReturnType();
+            if (type.getSimpleName().endsWith("Client")) return clients.computeIfAbsent(type, this::client);
+            return RETURNS_DEFAULTS.answer(invocation);
+        });
+
+        app = mockStatic(App.class);
+        app.when(() -> App.getSubsonicClientInstance(anyBoolean())).thenReturn(subsonic);
+        app.when(App::getSubsonicPublicClientInstance).thenReturn(subsonic);
+    }
+
+    private Object client(Class<?> type) {
+        return mock(type, invocation -> {
+            if (invocation.getMethod().getReturnType() != Call.class) return RETURNS_DEFAULTS.answer(invocation);
+
+            FakeCall call = new FakeCall(invocation.getMethod().getName(), invocation.getArguments());
+            calls.add(call);
+            return call;
+        });
+    }
+
+    /** Every request built through {@code method}, oldest first. */
+    public List<FakeCall> calls(String method) {
+        return calls.stream().filter(call -> call.method.equals(method)).collect(Collectors.toList());
+    }
+
+    public int count(String method) {
+        return calls(method).size();
+    }
+
+    /** The one request built through {@code method}; fails the test if there were none or several. */
+    public FakeCall only(String method) {
+        List<FakeCall> matching = calls(method);
+        assertEquals("requests to " + method + " in " + calls, 1, matching.size());
+        return matching.get(0);
+    }
+
+    /** The newest request built through {@code method}. */
+    public FakeCall last(String method) {
+        List<FakeCall> matching = calls(method);
+        if (matching.isEmpty()) throw new AssertionError("no request to " + method + " in " + calls);
+        return matching.get(matching.size() - 1);
+    }
+
+    /** Every request built so far, by method name. */
+    public List<String> methods() {
+        return calls.stream().map(call -> call.method).collect(Collectors.toList());
+    }
+
+    @Override
+    public void close() {
+        app.close();
+    }
+}

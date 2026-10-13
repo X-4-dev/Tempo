@@ -1,0 +1,140 @@
+package com.cappielloantonio.tempo.repository
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.cappielloantonio.tempo.interfaces.SystemCallback
+import com.cappielloantonio.tempo.subsonic.base.ApiResponse
+import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
+import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.util.Preferences
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mockStatic
+
+class SystemRepositoryRequestsTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var server: FakeSubsonic
+    private lateinit var preferences: MockedStatic<Preferences>
+    private val repository = SystemRepository()
+
+    private val results = mutableListOf<String>()
+    private val credentials = object : SystemCallback {
+        override fun onError(exception: Exception) {
+            results.add("error " + exception.message)
+        }
+
+        override fun onSuccess(password: String?, token: String?, salt: String?) {
+            results.add("ok $password $token $salt")
+        }
+    }
+
+    @Before
+    fun setUp() {
+        server = FakeSubsonic()
+        // Every preference at its default (0 / false): ping still gets a deadline (at least 1 s)
+        preferences = mockStatic(Preferences::class.java)
+    }
+
+    @After
+    fun tearDown() {
+        preferences.close()
+        server.close()
+    }
+
+    @Test
+    fun acceptedCredentialsAreTheOnesTheRequestCarried() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").reply({ }, "http://localhost/rest/ping?u=me&t=token&s=salt")
+
+        assertEquals(listOf("ok null token salt"), results)
+    }
+
+    @Test
+    fun aRefusalReportsTheServersError() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").refuse(40, "Wrong username or password")
+
+        assertEquals(listOf("error 40 - Wrong username or password"), results)
+    }
+
+    @Test
+    fun anHttpErrorReportsItsCode() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").httpError(404)
+
+        assertEquals(listOf("error 404"), results)
+    }
+
+    @Test
+    fun noReplyReportsTheFailure() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").fail()
+
+        assertEquals(listOf("error no network"), results)
+    }
+
+    @Test
+    fun aProbeAnswersTheResponseOrNull() {
+        val answers = mutableListOf<SubsonicResponse?>()
+        repository.probe(server.subsonic, 1500) { answers.add(it) }
+        repository.probe(server.subsonic, 1500) { answers.add(it) }
+
+        server.calls("ping")[0].reply { it.version = "1.16.1" }
+        server.calls("ping")[1].fail()
+
+        assertEquals("1.16.1", answers[0]?.version)
+        assertNull(answers[1])
+        assertEquals(1_500_000_000L, server.calls("ping")[0].timeout().timeoutNanos())
+    }
+
+    @Test
+    fun pingHasTheConfiguredDeadline() {
+        val ping = repository.ping()
+        val failed = repository.ping()
+
+        server.calls("ping")[0].reply { it.version = "1.16.1" }
+        server.calls("ping")[1].httpError(502)
+
+        assertEquals("1.16.1", ping.value?.version)
+        assertTrue(failed.isInitialized)
+        assertNull(failed.value)
+        assertTrue(server.calls("ping")[0].timeout().timeoutNanos() > 0)
+    }
+
+    @Test
+    fun openSubsonicExtensionsAnswerTheListOrNullOnFailure() {
+        val extensions = repository.getOpenSubsonicExtensions()
+        val failed = repository.getOpenSubsonicExtensions()
+
+        server.calls("getOpenSubsonicExtensions")[0].reply {
+            it.openSubsonicExtensions = listOf(OpenSubsonicExtension().apply { name = "songLyrics" })
+        }
+        server.calls("getOpenSubsonicExtensions")[1].fail()
+
+        assertEquals(listOf("songLyrics"), extensions.value?.map { it.name })
+        assertTrue(failed.isInitialized)
+        assertNull(failed.value)
+    }
+
+    @Test
+    fun aBodyWithoutASubsonicResponseIsARefusal() {
+        repository.checkUserCredential(credentials)
+
+        // Gson leaves ApiResponse's own default, a "failed" response without an error
+        server.only("ping").replyBody(ApiResponse())
+
+        assertEquals(listOf("error Unknown server error"), results)
+    }
+}
