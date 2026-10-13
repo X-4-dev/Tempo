@@ -6,23 +6,31 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
+import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.SongRepository
+import com.cappielloantonio.tempo.repository.YearRangeAlbums
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.eq
+import org.mockito.ArgumentMatchers.isNull
 import org.mockito.MockedConstruction
+import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
@@ -34,12 +42,22 @@ class SongListPageViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
+    private class GenreRequest(val size: Int, val answer: MutableLiveData<List<Child>>, val onFailure: Runnable)
+
+    private class DecadeRequest(
+        val fromYear: Int, val toYear: Int, val count: Int, val shown: Set<String>,
+        val answer: YearRangeAlbums.Albums, val onFailure: Runnable
+    )
+
     private lateinit var songs: MockedConstruction<SongRepository>
     private lateinit var artists: MockedConstruction<ArtistRepository>
-    private val sample = MutableLiveData<List<Child>>()
-    private val pages = mutableListOf<MutableLiveData<List<Child>>>()
-    // The onFailure of each genre or decade request, in the order they were sent
-    private val failures = mutableListOf<Runnable>()
+    private lateinit var albums: MockedConstruction<AlbumRepository>
+    private lateinit var yearRanges: MockedConstruction<YearRangeAlbums>
+
+    // What the page asked for, in order, for the test to answer
+    private val genreRequests = mutableListOf<GenreRequest>()
+    private val decadeRequests = mutableListOf<DecadeRequest>()
+    private val trackRequests = mutableListOf<AlbumRepository.AlbumsTracksCallback>()
 
     private val owner = object : LifecycleOwner {
         val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
@@ -51,36 +69,58 @@ class SongListPageViewModelTest {
     @Before
     fun setUp() {
         songs = mockConstruction(SongRepository::class.java) { repository, _ ->
-            `when`(repository.getRandomSampleWithGenre(anyInt(), anyInt(), anyInt(), anyString(), any())).thenAnswer {
-                failures.add(it.getArgument(4))
-                sample
+            `when`(repository.getRandomSampleWithGenre(anyInt(), any(), any(), anyString(), any())).thenAnswer {
+                MutableLiveData<List<Child>>().also { answer -> genreRequests.add(GenreRequest(it.getArgument(0), answer, it.getArgument(4))) }
             }
-            `when`(repository.getRandomSample(anyInt(), anyInt(), anyInt(), any())).thenAnswer {
-                failures.add(it.getArgument(3))
-                MutableLiveData<List<Child>>()
-            }
-            `when`(repository.getSongsByGenre(anyString(), anyInt())).thenAnswer { MutableLiveData<List<Child>>().also(pages::add) }
         }
         artists = mockConstruction(ArtistRepository::class.java)
+        albums = mockConstruction(AlbumRepository::class.java) { repository, _ ->
+            doAnswer {
+                trackRequests.add(it.getArgument(1))
+                null
+            }.`when`(repository).getTracksOfAlbums(anyList(), any())
+        }
+        yearRanges = mockConstruction(YearRangeAlbums::class.java) { repository, _ ->
+            doAnswer {
+                decadeRequests.add(DecadeRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), HashSet(it.getArgument<Set<String>>(3)), it.getArgument(4), it.getArgument(5)))
+                null
+            }.`when`(repository).getRandomAlbums(anyInt(), anyInt(), anyInt(), any(), any(), any())
+        }
         viewModel = SongListPageViewModel(mock(Application::class.java))
     }
 
     @After
     fun tearDown() {
+        yearRanges.close()
+        albums.close()
         artists.close()
         songs.close()
     }
 
     private fun songRepository() = songs.constructed()[0]
 
-    private fun songs(count: Int) = (1..count).map { Child(id = "$it") }.toMutableList()
+    private fun songs(count: Int, from: Int = 1) = (from until from + count).map { Child(id = "$it") }
+
+    private fun album(id: String) = AlbumID3().apply { this.id = id }
+
+    private fun openGenre() {
+        viewModel.genre = Genre().apply { genre = "Jazz" }
+        viewModel.title = Constants.MEDIA_BY_GENRE
+        viewModel.clearSongList()
+    }
+
+    private fun openDecade() {
+        viewModel.year = 1990
+        viewModel.title = Constants.MEDIA_BY_YEAR
+        viewModel.clearSongList()
+    }
 
     @Test
     fun eachKindOfListComesFromItsRequest() {
-        viewModel.genre = Genre().apply { genre = "Jazz" }
-        viewModel.title = Constants.MEDIA_BY_GENRE
+        openGenre()
         viewModel.songList
-        verify(songRepository()).getRandomSampleWithGenre(eq(500), eq(0), eq(3000), eq("Jazz"), any())
+        // No year range: 0 to 3000 changed nothing but made the server's query several times slower
+        verify(songRepository()).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
 
         viewModel.artist = ArtistID3().apply { name = "Name" }
         viewModel.title = Constants.MEDIA_BY_ARTIST
@@ -94,11 +134,11 @@ class SongListPageViewModelTest {
         viewModel.songList
         verify(songRepository()).getSongsByGenres(arrayListOf("Jazz", "Blues"))
 
-        viewModel.year = 1990
-        viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        openDecade()
         viewModel.songList
-        verify(songRepository()).getRandomSample(eq(500), eq(1990), eq(2000), any())
+        assertEquals(1, decadeRequests.size)
+        assertEquals(listOf(1990, 1999, 40), decadeRequests[0].let { listOf(it.fromYear, it.toYear, it.count) })
+        verify(songRepository(), never()).getRandomSample(anyInt(), any(), any())
 
         viewModel.title = Constants.MEDIA_STARRED
         viewModel.clearSongList()
@@ -108,62 +148,160 @@ class SongListPageViewModelTest {
 
     @Test
     fun aPageReadingItsListTwiceSendsOneRequest() {
-        viewModel.year = 1990
-        viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        openDecade()
 
         val first = viewModel.songList
         val second = viewModel.songList
 
         assertSame(first, second)
-        verify(songRepository(), times(1)).getRandomSample(eq(500), eq(1990), eq(2000), any())
+        assertEquals(1, decadeRequests.size)
     }
 
     @Test
     fun aPageOpeningAgainFetchesAfresh() {
-        viewModel.genre = Genre().apply { genre = "Jazz" }
-        viewModel.title = Constants.MEDIA_BY_GENRE
-        viewModel.clearSongList()
+        openGenre()
         viewModel.songList
 
         viewModel.clearSongList()
         viewModel.songList
 
-        verify(songRepository(), times(2)).getRandomSampleWithGenre(eq(500), eq(0), eq(3000), eq("Jazz"), any())
+        verify(songRepository(), times(2)).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
+    }
+
+    // Decades
+
+    @Test
+    fun aDecadeIsOneSongFromEachOfItsRandomAlbums() {
+        openDecade()
+        val list = viewModel.songList
+
+        decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b"), album("c")))
+        assertEquals(1, trackRequests.size)
+        val a = (1..10).map { Child(id = "a$it", albumId = "a") }
+        val b = (1..3).map { Child(id = "b$it", albumId = "b") }
+        val c = listOf(Child(id = "c1", albumId = "c"))
+        trackRequests[0].onSongsCollected(a + b + c)
+
+        assertEquals(3, list.value?.size)
+        assertEquals(listOf("a", "b", "c"), list.value?.mapNotNull { it.albumId }?.sorted())
+        assertTrue(list.value!!.any { it.id == "c1" })
+        assertTrue(viewModel.hasMorePages())
+    }
+
+    @Test
+    fun aDecadesNextPageAddsAlbumsNotShownYet() {
+        openDecade()
+        val list = viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
+        trackRequests[0].onSongsCollected(songs(5))
+
+        viewModel.getSongsByPage(owner)
+        val page = decadeRequests[1]
+        assertEquals(25, page.count)
+        assertEquals(setOf("a", "b"), page.shown)
+        page.answer.onAlbums(listOf(album("c")))
+        trackRequests[1].onSongsCollected(songs(4, from = 4))
+
+        // Songs without an album id count as their own; 4 and 5 were on the list already
+        assertEquals((1..7).map { "$it" }.toSet(), list.value?.map { it.id }?.toSet())
+        assertEquals(7, list.value?.size)
+    }
+
+    @Test
+    fun aDecadeWithNoMoreAlbumsStopsPaging() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(5))
+
+        viewModel.getSongsByPage(owner)
+        decadeRequests[1].answer.onAlbums(emptyList())
+
+        assertFalse(viewModel.hasMorePages())
+        viewModel.getSongsByPage(owner)
+        assertEquals(2, decadeRequests.size)
+        assertEquals(1, trackRequests.size)
+    }
+
+    @Test
+    fun aDecadeWithoutAlbumsIsAnEmptyList() {
+        openDecade()
+        val list = viewModel.songList
+
+        decadeRequests[0].answer.onAlbums(emptyList())
+
+        assertEquals(emptyList<Child>(), list.value)
+        assertEquals(false, viewModel.songListFailed.value)
+        assertFalse(viewModel.hasMorePages())
     }
 
     @Test
     fun aDecadeListThatFailsToLoadSaysSo() {
-        viewModel.year = 1990
-        viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        openDecade()
         viewModel.songList
         assertEquals(false, viewModel.songListFailed.value)
 
-        failures[0].run()
+        decadeRequests[0].onFailure.run()
 
         assertEquals(true, viewModel.songListFailed.value)
     }
 
     @Test
+    fun aDecadeWhoseAlbumsAllFailSaysSo() {
+        openDecade()
+        val list = viewModel.songList
+
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(emptyList())
+
+        assertEquals(true, viewModel.songListFailed.value)
+        assertFalse(list.isInitialized)
+    }
+
+    @Test
+    fun aFailedDecadePageStopsPagingWithoutAnError() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(5))
+
+        viewModel.getSongsByPage(owner)
+        decadeRequests[1].onFailure.run()
+
+        assertEquals(false, viewModel.songListFailed.value)
+        assertFalse(viewModel.hasMorePages())
+    }
+
+    @Test
+    fun albumsAnsweredAfterTheDecadeWasLeftAreDropped() {
+        openDecade()
+        val list = viewModel.songList
+
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+
+        assertEquals(0, trackRequests.size)
+        assertFalse(list.isInitialized)
+    }
+
+    // Genres
+
+    @Test
     fun aGenreListThatFailsToLoadSaysSo() {
-        viewModel.genre = Genre().apply { genre = "Jazz" }
-        viewModel.title = Constants.MEDIA_BY_GENRE
-        viewModel.clearSongList()
+        openGenre()
         viewModel.songList
 
-        failures[0].run()
+        genreRequests[0].onFailure.run()
 
         assertEquals(true, viewModel.songListFailed.value)
     }
 
     @Test
     fun aFailureIsClearedWhenAPageOpens() {
-        viewModel.year = 1990
-        viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        openDecade()
         viewModel.songList
-        failures[0].run()
+        decadeRequests[0].onFailure.run()
 
         viewModel.clearSongList()
 
@@ -172,52 +310,84 @@ class SongListPageViewModelTest {
 
     @Test
     fun aFailureAfterItsPageWasLeftIsNotShownOnTheNext() {
-        viewModel.year = 1990
-        viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        openDecade()
         viewModel.songList
 
         viewModel.title = Constants.MEDIA_STARRED
         viewModel.clearSongList()
         viewModel.songList
-        failures[0].run()
+        decadeRequests[0].onFailure.run()
 
         assertEquals(false, viewModel.songListFailed.value)
     }
 
     @Test
-    fun aFullGenreSampleLoadsTheNextPageOntoIt() {
-        viewModel.genre = Genre().apply { genre = "Jazz" }
-        viewModel.title = Constants.MEDIA_BY_GENRE
+    fun aFullGenreSampleLoadsMoreRandomSongsOntoIt() {
+        openGenre()
         val list = viewModel.songList
-        sample.value = songs(500)
+        genreRequests[0].answer.value = songs(500)
 
         viewModel.getSongsByPage(owner)
-        verify(songRepository()).getSongsByGenre("Jazz", 1)
-        pages[0].value = songs(3)
+        verify(songRepository()).getRandomSampleWithGenre(eq(100), isNull(), isNull(), eq("Jazz"), any())
+        // 490 to 589: the first eleven were on the list already
+        genreRequests[1].answer.value = songs(100, from = 490)
 
-        assertEquals(503, list.value?.size)
+        assertEquals(589, list.value?.size)
+        assertEquals(589, list.value?.map { it.id }?.toSet()?.size)
+        verify(songRepository(), never()).getSongsByGenre(anyString(), anyInt())
+    }
+
+    @Test
+    fun aGenrePageWithNothingNewStopsPaging() {
+        openGenre()
+        val list = viewModel.songList
+        genreRequests[0].answer.value = songs(500)
+
+        viewModel.getSongsByPage(owner)
+        genreRequests[1].answer.value = songs(100, from = 1)
+
+        assertEquals(500, list.value?.size)
+        assertFalse(viewModel.hasMorePages())
+        viewModel.getSongsByPage(owner)
+        assertEquals(2, genreRequests.size)
     }
 
     @Test
     fun aGenreSampleThatCameBackShortHasNoMorePages() {
-        viewModel.genre = Genre().apply { genre = "Jazz" }
-        viewModel.title = Constants.MEDIA_BY_GENRE
+        openGenre()
         viewModel.songList
-        sample.value = songs(120)
+        genreRequests[0].answer.value = songs(120)
 
         viewModel.getSongsByPage(owner)
 
-        verify(songRepository(), never()).getSongsByGenre(anyString(), anyInt())
+        assertFalse(viewModel.hasMorePages())
+        assertEquals(1, genreRequests.size)
+    }
+
+    @Test
+    fun aGenrePageAnsweredAfterTheGenreWasLeftIsDropped() {
+        openGenre()
+        val list = viewModel.songList
+        genreRequests[0].answer.value = songs(500)
+        viewModel.getSongsByPage(owner)
+
+        openGenre()
+        viewModel.songList
+        genreRequests[1].answer.value = songs(10, from = 1000)
+
+        assertEquals(500, list.value?.size)
     }
 
     @Test
     fun otherListsHaveNoPages() {
         viewModel.title = Constants.MEDIA_STARRED
+        viewModel.clearSongList()
         viewModel.songList
 
         viewModel.getSongsByPage(owner)
 
-        verify(songRepository(), never()).getSongsByGenre(anyString(), anyInt())
+        assertFalse(viewModel.hasMorePages())
+        assertEquals(0, genreRequests.size)
+        assertEquals(0, decadeRequests.size)
     }
 }

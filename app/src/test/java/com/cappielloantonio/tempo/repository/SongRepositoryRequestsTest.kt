@@ -162,10 +162,10 @@ class SongRepositoryRequestsTest {
     @Test
     fun aPageSampleAnswersTheSongsWithoutReportingAFailure() {
         var failed = false
-        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
 
         val call = server.only("getRandomSongs")
-        assertEquals(listOf(500, 1990, 2000), listOf(call.arg<Int>(0), call.arg<Int>(1), call.arg<Int>(2)))
+        assertEquals(listOf<Any?>(500, null, null, "Rock"), (0..3).map { call.arg<Any?>(it) })
         call.reply { it.randomSongs = Songs().apply { songs = songs("a") } }
 
         assertEquals(listOf("a"), ids(sample.value))
@@ -175,7 +175,7 @@ class SongRepositoryRequestsTest {
     @Test
     fun aPageSampleWithoutSongsIsAnEmptyListNotAFailure() {
         var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, 0, 3000, "Rock") { failed = true }
+        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
 
         server.only("getRandomSongs").reply { it.randomSongs = Songs() }
 
@@ -186,7 +186,7 @@ class SongRepositoryRequestsTest {
     @Test
     fun aPageSampleReportsNoReply() {
         var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, 0, 3000, "Rock") { failed = true }
+        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
 
         val call = server.only("getRandomSongs")
         assertEquals("Rock", call.arg<String>(3))
@@ -199,7 +199,7 @@ class SongRepositoryRequestsTest {
     @Test
     fun aPageSampleReportsAnHttpError() {
         var failed = false
-        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
 
         server.only("getRandomSongs").httpError(503)
 
@@ -210,7 +210,7 @@ class SongRepositoryRequestsTest {
     @Test
     fun aPageSampleReportsTheServersRefusal() {
         var failed = false
-        val sample = repository.getRandomSample(500, 1990, 2000) { failed = true }
+        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
 
         server.only("getRandomSongs").refuse(0, "Generic error")
 

@@ -285,15 +285,11 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     private void setSongListPageSubtitle(List<Child> children) {
         switch (songListPageViewModel.title) {
             case Constants.MEDIA_BY_GENRE:
-                bind.pageSubtitleLabel.setText(children.size() < songListPageViewModel.maxNumberByGenre ?
-                        getString(R.string.generic_list_page_count, children.size()) :
-                        getString(R.string.generic_list_page_count_unknown, songListPageViewModel.maxNumberByGenre)
-                );
-                break;
             case Constants.MEDIA_BY_YEAR:
-                bind.pageSubtitleLabel.setText(children.size() < songListPageViewModel.maxNumberByYear ?
-                        getString(R.string.generic_list_page_count, children.size()) :
-                        getString(R.string.generic_list_page_count_unknown, songListPageViewModel.maxNumberByYear)
+                // "(+n)" while scrolling on can add more
+                bind.pageSubtitleLabel.setText(songListPageViewModel.hasMorePages() ?
+                        getString(R.string.generic_list_page_count_unknown, children.size()) :
+                        getString(R.string.generic_list_page_count, children.size())
                 );
                 break;
             case Constants.MEDIA_BY_ARTIST:

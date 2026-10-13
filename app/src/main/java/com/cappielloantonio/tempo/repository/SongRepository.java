@@ -147,22 +147,10 @@ public class SongRepository {
     }
 
     /**
-     * As {@link #getRandomSample(int, Integer, Integer)}, for a page that tells the user when its
-     * list can't load: answers nothing and runs {@code onFailure} instead (see
+     * As {@link #getRandomSampleWithGenre(int, Integer, Integer, String)}, for a page that tells the
+     * user when its list can't load: answers nothing and runs {@code onFailure} instead (see
      * {@link #randomSongsOrFailure}).
      */
-    public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear, Runnable onFailure) {
-        MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getRandomSongs(number, fromYear, toYear)
-                .enqueue(randomSongsOrFailure(randomSongsSample, onFailure));
-
-        return randomSongsSample;
-    }
-
-    /** As {@link #getRandomSample(int, Integer, Integer, Runnable)}, for one genre. */
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Runnable onFailure) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
 

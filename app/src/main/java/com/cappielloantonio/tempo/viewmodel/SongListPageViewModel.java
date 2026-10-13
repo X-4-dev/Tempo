@@ -9,20 +9,31 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.repository.YearRangeAlbums;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
 
 public class SongListPageViewModel extends AndroidViewModel {
     private final SongRepository songRepository;
     private final ArtistRepository artistRepository;
+    private final AlbumRepository albumRepository;
+    private final YearRangeAlbums yearRangeAlbums;
 
     public String title;
     public String toolbarTitle;
@@ -34,19 +45,29 @@ public class SongListPageViewModel extends AndroidViewModel {
     private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);
     // Counts the pages opened, so a request that fails after its page was left isn't shown on the next
     private int songListRequest;
+    // A genre or decade page that asked for more and got nothing new: its list is complete
+    private boolean pagingEnded;
+    // The decade page's albums so far, so a page doesn't pick one twice
+    private final Set<String> decadeAlbums = new HashSet<>();
 
     public ArrayList<String> filters = new ArrayList<>();
     public ArrayList<String> filterNames = new ArrayList<>();
 
     public int year = 0;
-    public int maxNumberByYear = 500;
     public int maxNumberByGenre = 500;
+    // A genre's next page: more random songs, those already shown left out
+    public int genrePageSize = 100;
+    // Albums, one song from each, that make a decade's first page, then each next one
+    public int decadeFirstAlbums = 40;
+    public int decadePageAlbums = 25;
 
     public SongListPageViewModel(@NonNull Application application) {
         super(application);
 
         songRepository = new SongRepository();
         artistRepository = new ArtistRepository();
+        albumRepository = new AlbumRepository();
+        yearRangeAlbums = new YearRangeAlbums();
     }
 
     /**
@@ -57,6 +78,22 @@ public class SongListPageViewModel extends AndroidViewModel {
         songList = null;
         songListRequest++;
         songListFailed.setValue(false);
+        pagingEnded = false;
+        decadeAlbums.clear();
+    }
+
+    /** Whether scrolling on may add songs: a genre sample that came back full, or a decade not exhausted. */
+    public boolean hasMorePages() {
+        if (pagingEnded || songList == null) return false;
+
+        switch (title) {
+            case Constants.MEDIA_BY_GENRE:
+                return songList.getValue() != null && songList.getValue().size() >= maxNumberByGenre;
+            case Constants.MEDIA_BY_YEAR:
+                return true;
+            default:
+                return false;
+        }
     }
 
     /**
@@ -86,7 +123,9 @@ public class SongListPageViewModel extends AndroidViewModel {
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
-                songList = songRepository.getRandomSampleWithGenre(maxNumberByGenre, 0, 3000, genre.getGenre(), onSongListFailure());
+                // No year range: 0 to 3000 left every song in but made the server's query several
+                // times slower (a 380,000 song genre took over the 30 s read timeout with it)
+                songList = songRepository.getRandomSampleWithGenre(maxNumberByGenre, null, null, genre.getGenre(), onSongListFailure());
                 break;
             case Constants.MEDIA_BY_ARTIST:
                 songList = artistRepository.getTopSongs(artist.getName(), 50);
@@ -95,7 +134,8 @@ public class SongListPageViewModel extends AndroidViewModel {
                 songList = songRepository.getSongsByGenres(filters);
                 break;
             case Constants.MEDIA_BY_YEAR:
-                songList = songRepository.getRandomSample(maxNumberByYear, year, year + 10, onSongListFailure());
+                songList = new MutableLiveData<>();
+                loadDecade(decadeFirstAlbums, true);
                 break;
             case Constants.MEDIA_STARRED:
                 songList = songRepository.getStarredSongs(false, -1);
@@ -105,30 +145,100 @@ public class SongListPageViewModel extends AndroidViewModel {
         return songList;
     }
 
+    /**
+     * The next page of a genre or decade list, added to it. Nothing is added once a page brings
+     * nothing new (the list is then complete), and a page that fails adds nothing either.
+     */
     public void getSongsByPage(LifecycleOwner owner) {
+        if (!hasMorePages()) return;
+
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
-                if (songList == null) return;
-
-                int songCount = songList.getValue() != null ? songList.getValue().size() : 0;
-
-                if (songCount > 0 && songCount % maxNumberByGenre != 0) return;
-
-                int page = songCount / maxNumberByGenre;
-                songRepository.getSongsByGenre(genre.getGenre(), page).observe(owner, children -> {
-                    if (children != null && !children.isEmpty()) {
-                        List<Child> currentMedia = songList.getValue();
-                        currentMedia.addAll(children);
-                        songList.setValue(currentMedia);
-                    }
+                // More random songs from the genre. getSongsByGenre pages used to follow the random
+                // sample, so they repeated its songs, and on a large genre they timed out.
+                int request = songListRequest;
+                MutableLiveData<List<Child>> target = songList;
+                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), () -> {}), owner, songs -> {
+                    if (request == songListRequest) addPage(target, songs);
                 });
                 break;
-            case Constants.MEDIA_BY_ARTIST:
-            case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_BY_YEAR:
-            case Constants.MEDIA_STARRED:
+                loadDecade(decadePageAlbums, false);
                 break;
         }
+    }
+
+    // Adds the songs not on the list yet; a page with none ends the paging
+    private void addPage(MutableLiveData<List<Child>> target, List<Child> songs) {
+        List<Child> current = target.getValue() != null ? target.getValue() : new ArrayList<>();
+        Set<String> shown = new HashSet<>();
+        for (Child song : current) shown.add(song.getId());
+
+        List<Child> merged = new ArrayList<>(current);
+        for (Child song : songs) {
+            if (shown.add(song.getId())) merged.add(song);
+        }
+
+        if (merged.size() == current.size()) {
+            pagingEnded = true;
+            return;
+        }
+        target.setValue(merged);
+    }
+
+    /**
+     * One random song from each of a set of random albums of the decade (its ten years, 2000 to
+     * 2009 for the 2000s), in random order, so the list reads like the random songs it used to be.
+     * getRandomSongs with the decade's years is a slow query on a large library: on a 1.4 million
+     * song server even 50 songs from the 2000s ran past the proxy's 60 s. Albums by year answer in
+     * about a second, and each album's songs in a fraction of one, several at once.
+     */
+    private void loadDecade(int albums, boolean firstPage) {
+        int request = songListRequest;
+        MutableLiveData<List<Child>> target = songList;
+        // A first page that fails says so; a later one just adds nothing
+        Runnable onFailure = firstPage ? onSongListFailure() : () -> pagingEnded = true;
+
+        yearRangeAlbums.getRandomAlbums(year, year + 9, albums, decadeAlbums, picked -> {
+            if (request != songListRequest) return;
+
+            if (picked.isEmpty()) {
+                pagingEnded = true;
+                if (firstPage) target.setValue(new ArrayList<>());
+                return;
+            }
+            for (AlbumID3 album : picked) decadeAlbums.add(album.getId());
+
+            albumRepository.getTracksOfAlbums(picked, songs -> {
+                if (request != songListRequest) return;
+                // Every album failed: the server is there but not answering these
+                if (songs.isEmpty()) {
+                    onFailure.run();
+                    return;
+                }
+
+                List<Child> page = oneSongPerAlbum(songs);
+                if (firstPage) target.setValue(page);
+                else addPage(target, page);
+            });
+        }, onFailure);
+    }
+
+    // A random song of each album among the songs (an album's songs come together), in random order
+    private static List<Child> oneSongPerAlbum(List<Child> songs) {
+        Map<String, List<Child>> byAlbum = new LinkedHashMap<>();
+        for (Child song : songs) {
+            String album = song.getAlbumId() != null ? song.getAlbumId() : song.getId();
+            byAlbum.computeIfAbsent(album, key -> new ArrayList<>()).add(song);
+        }
+
+        List<Child> picked = new ArrayList<>();
+        Random random = new Random();
+        for (List<Child> albumSongs : byAlbum.values()) {
+            picked.add(albumSongs.get(random.nextInt(albumSongs.size())));
+        }
+        Collections.shuffle(picked, random);
+        return picked;
     }
 
     public String getFiltersTitle() {
