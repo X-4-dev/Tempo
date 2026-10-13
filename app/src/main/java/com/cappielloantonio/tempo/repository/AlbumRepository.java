@@ -46,13 +46,13 @@ public class AlbumRepository {
     }
 
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
-        MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>(new ArrayList<>());
+        // No initial value, as in getAlbums: an empty list before the answer hid Home's outlined
+        // sections at once
+        MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
-            if (starred.getAlbums() == null) return;
-
-            // A copy: the other starred sections share these lists.
-            List<AlbumID3> albums = new ArrayList<>(starred.getAlbums());
+            // A copy: the other starred sections share these lists. None starred is an empty list.
+            List<AlbumID3> albums = starred.getAlbums() != null ? new ArrayList<>(starred.getAlbums()) : new ArrayList<>();
             if (random) {
                 Collections.shuffle(albums);
                 starredAlbums.setValue(albums.subList(0, Math.min(size, albums.size())));

@@ -26,13 +26,13 @@ public class SongRepository {
     private static final String TAG = "SongRepository";
 
     public MutableLiveData<List<Child>> getStarredSongs(boolean random, int size) {
-        MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>(Collections.emptyList());
+        // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
+        // Home's outlined sections at once
+        MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
-            if (starred.getSongs() == null) return;
-
-            // A copy: the other starred sections share these lists.
-            List<Child> songs = new ArrayList<>(starred.getSongs());
+            // A copy: the other starred sections share these lists. None starred is an empty list.
+            List<Child> songs = starred.getSongs() != null ? new ArrayList<>(starred.getSongs()) : new ArrayList<>();
             if (!random) {
                 starredSongs.setValue(songs);
             } else {

@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
+import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -37,7 +38,6 @@ import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
-import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
@@ -49,6 +49,13 @@ import java.util.function.Function;
 @UnstableApi
 public class LibraryFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LibraryFragment";
+
+    // Keys for the rows each section showed last time (OutlineFrames)
+    private static final String SECTION_FOLDERS = "LIBRARY_FOLDERS";
+    private static final String SECTION_ALBUMS = "LIBRARY_ALBUMS";
+    private static final String SECTION_ARTISTS = "LIBRARY_ARTISTS";
+    private static final String SECTION_GENRES = "LIBRARY_GENRES";
+    private static final String SECTION_PLAYLISTS = "LIBRARY_PLAYLISTS";
 
     private FragmentLibraryBinding bind;
     private MainActivity activity;
@@ -163,8 +170,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
         musicFolderAdapter = new MusicFolderAdapter(this);
         bind.musicFolderRecyclerView.setAdapter(musicFolderAdapter);
+        OutlineFrames.frame(bind.libraryMusicFolderSector, bind.musicFolderRecyclerView, R.layout.item_library_music_folder, SECTION_FOLDERS, 1);
         libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolders -> {
-            if (UIUtil.showSection(bind.libraryMusicFolderSector, musicFolders)) musicFolderAdapter.setItems(musicFolders);
+            if (OutlineFrames.show(bind.libraryMusicFolderSector, bind.musicFolderRecyclerView, SECTION_FOLDERS, musicFolders, musicFolders != null ? musicFolders.size() : 0)) musicFolderAdapter.setItems(musicFolders);
         });
     }
 
@@ -174,8 +182,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
         albumAdapter = new AlbumAdapter(this);
         bind.albumRecyclerView.setAdapter(albumAdapter);
+        OutlineFrames.frame(bind.libraryAlbumSector, bind.albumRecyclerView, R.layout.item_library_album, SECTION_ALBUMS, 1);
         libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (UIUtil.showSection(bind.libraryAlbumSector, albums)) albumAdapter.setItems(albums);
+            if (OutlineFrames.show(bind.libraryAlbumSector, bind.albumRecyclerView, SECTION_ALBUMS, albums, 1)) albumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper albumSnapHelper = new CustomLinearSnapHelper();
@@ -188,8 +197,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
 
         artistAdapter = new ArtistAdapter(this, false, false);
         bind.artistRecyclerView.setAdapter(artistAdapter);
+        OutlineFrames.frame(bind.libraryArtistSector, bind.artistRecyclerView, R.layout.item_library_artist, SECTION_ARTISTS, 1);
         libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (UIUtil.showSection(bind.libraryArtistSector, artists)) artistAdapter.setItems(artists);
+            if (OutlineFrames.show(bind.libraryArtistSector, bind.artistRecyclerView, SECTION_ARTISTS, artists, 1)) artistAdapter.setItems(artists);
         });
 
         CustomLinearSnapHelper artistSnapHelper = new CustomLinearSnapHelper();
@@ -203,8 +213,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         genreAdapter = new GenreAdapter(this);
         bind.genreRecyclerView.setAdapter(genreAdapter);
 
+        OutlineFrames.frame(bind.libraryGenresSector, bind.genreRecyclerView, R.layout.item_library_genre, SECTION_GENRES, 3);
         libraryViewModel.getGenreSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), genres -> {
-            if (UIUtil.showSection(bind.libraryGenresSector, genres)) genreAdapter.setItems(genres);
+            if (OutlineFrames.show(bind.libraryGenresSector, bind.genreRecyclerView, SECTION_GENRES, genres, genres != null ? Math.min(3, genres.size()) : 0)) genreAdapter.setItems(genres);
         });
 
         CustomLinearSnapHelper genreSnapHelper = new CustomLinearSnapHelper();
@@ -218,8 +229,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.playlistRecyclerView.setAdapter(playlistHorizontalAdapter);
         PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> libraryViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
+        OutlineFrames.frame(bind.libraryPlaylistSector, bind.playlistRecyclerView, R.layout.item_horizontal_playlist, SECTION_PLAYLISTS, 0);
         libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (UIUtil.showSection(bind.libraryPlaylistSector, playlists)) playlistHorizontalAdapter.setItems(playlists);
+            if (OutlineFrames.show(bind.libraryPlaylistSector, bind.playlistRecyclerView, SECTION_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) playlistHorizontalAdapter.setItems(playlists);
         });
     }
 

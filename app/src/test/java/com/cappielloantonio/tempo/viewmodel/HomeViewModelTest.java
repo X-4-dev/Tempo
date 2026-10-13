@@ -136,9 +136,10 @@ public class HomeViewModelTest {
         LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists(owner);
         pinned.observe(owner, playlists -> { });
 
-        assertEquals(Collections.emptyList(), pinned.getValue());
+        // Nothing until both are known: an empty list would hide the section's outline
+        assertNull(pinned.getValue());
         serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b"), playlist("c")));
-        assertEquals(Collections.emptyList(), pinned.getValue());
+        assertNull(pinned.getValue());
         pins.setValue(Arrays.asList(playlist("c"), playlist("a"), playlist("gone")));
 
         assertEquals(Arrays.asList("a", "c"), ids(pinned.getValue()));

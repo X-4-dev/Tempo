@@ -32,6 +32,7 @@ import com.cappielloantonio.tempo.databinding.FragmentHomeTabMusicBinding;
 import com.cappielloantonio.tempo.databinding.LayoutHomeSyncStarredBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
+import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.model.HomeSector;
@@ -287,9 +288,12 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         discoverSongAdapter = new DiscoverSongAdapter(this);
         bind.discoverSongViewPager.setAdapter(discoverSongAdapter);
         bind.discoverSongViewPager.setOffscreenPageLimit(1);
+        // The pager's own list holds the pages
+        RecyclerView discoverPages = (RecyclerView) bind.discoverSongViewPager.getChildAt(0);
+        OutlineFrames.frame(bind.homeDiscoverSector, discoverPages, R.layout.item_home_discover_song, Constants.HOME_SECTOR_DISCOVERY, 1);
         homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
-            if (UIUtil.showSection(bind.homeDiscoverSector, songs)) discoverSongAdapter.setItems(songs);
+            if (OutlineFrames.show(bind.homeDiscoverSector, discoverPages, Constants.HOME_SECTOR_DISCOVERY, songs, 1)) discoverSongAdapter.setItems(songs);
         });
 
         setSlideViewOffset(bind.discoverSongViewPager, 20, 16);
@@ -303,9 +307,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         similarMusicAdapter = new SimilarTrackAdapter(this);
         bind.similarTracksRecyclerView.setAdapter(similarMusicAdapter);
+        OutlineFrames.frame(bind.homeSimilarTracksSector, bind.similarTracksRecyclerView, R.layout.item_home_similar_track, Constants.HOME_SECTOR_MADE_FOR_YOU, 0);
         homeViewModel.getStarredTracksSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
-            if (UIUtil.showSection(bind.homeSimilarTracksSector, songs)) similarMusicAdapter.setItems(songs);
+            if (OutlineFrames.show(bind.homeSimilarTracksSector, bind.similarTracksRecyclerView, Constants.HOME_SECTOR_MADE_FOR_YOU, songs, 1)) similarMusicAdapter.setItems(songs);
         });
 
         CustomLinearSnapHelper similarSongSnapHelper = new CustomLinearSnapHelper();
@@ -320,8 +325,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         bestOfArtistAdapter = new ArtistAdapter(this, false, true);
         bind.bestOfArtistRecyclerView.setAdapter(bestOfArtistAdapter);
+        OutlineFrames.frame(bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_BEST_OF, 0);
         homeViewModel.getBestOfArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (UIUtil.showSection(bind.homeBestOfArtistSector, artists)) bestOfArtistAdapter.setItems(artists);
+            if (OutlineFrames.show(bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView, Constants.HOME_SECTOR_BEST_OF, artists, 1)) bestOfArtistAdapter.setItems(artists);
         });
 
         CustomLinearSnapHelper artistBestOfSnapHelper = new CustomLinearSnapHelper();
@@ -336,8 +342,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         radioArtistAdapter = new ArtistAdapter(this, true, false);
         bind.radioArtistRecyclerView.setAdapter(radioArtistAdapter);
+        OutlineFrames.frame(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_RADIO_STATION, 0, bind.afterRadioArtistDivider);
         homeViewModel.getStarredArtistsSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (!UIUtil.showSection(bind.homeRadioArtistSector, artists)) return;
+            if (!OutlineFrames.show(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, Constants.HOME_SECTOR_RADIO_STATION, artists, 1)) return;
 
             bind.afterRadioArtistDivider.setVisibility(bind.homeRadioArtistSector.getVisibility());
             radioArtistAdapter.setItems(artists);
@@ -354,8 +361,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         topSongAdapter = new SongHorizontalAdapter(this, true, false, null);
         bind.topSongsRecyclerView.setAdapter(topSongAdapter);
+        OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0, bind.afterGridDivider);
         homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
-            UIUtil.showSection(bind.homeGridTracksSector, chronologies);
+            OutlineFrames.show(bind.homeGridTracksSector, bind.topSongsRecyclerView, Constants.HOME_SECTOR_TOP_SONGS, chronologies, gridRows(chronologies, 5));
             bind.afterGridDivider.setVisibility(bind.homeGridTracksSector.getVisibility());
             if (chronologies == null || chronologies.isEmpty()) return;
 
@@ -379,8 +387,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         starredSongAdapter = new SongHorizontalAdapter(this, true, false, null);
         bind.starredTracksRecyclerView.setAdapter(starredSongAdapter);
+        OutlineFrames.frame(bind.starredTracksSector, bind.starredTracksRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_STARRED_TRACKS, 0);
         homeViewModel.getStarredTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            if (!UIUtil.showSection(bind.starredTracksSector, songs)) return;
+            if (!OutlineFrames.show(bind.starredTracksSector, bind.starredTracksRecyclerView, Constants.HOME_SECTOR_STARRED_TRACKS, songs, gridRows(songs, 5))) return;
 
             setPagedGrid(bind.starredTracksRecyclerView, songs.size(), 5);
             starredSongAdapter.setItems(songs);
@@ -398,8 +407,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         starredAlbumAdapter = new AlbumHorizontalAdapter(this, false);
         bind.starredAlbumsRecyclerView.setAdapter(starredAlbumAdapter);
+        OutlineFrames.frame(bind.starredAlbumsSector, bind.starredAlbumsRecyclerView, R.layout.item_horizontal_album, Constants.HOME_SECTOR_STARRED_ALBUMS, 0);
         homeViewModel.getStarredAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (!UIUtil.showSection(bind.starredAlbumsSector, albums)) return;
+            if (!OutlineFrames.show(bind.starredAlbumsSector, bind.starredAlbumsRecyclerView, Constants.HOME_SECTOR_STARRED_ALBUMS, albums, gridRows(albums, 5))) return;
 
             setPagedGrid(bind.starredAlbumsRecyclerView, albums.size(), 5);
             starredAlbumAdapter.setItems(albums);
@@ -417,8 +427,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         starredArtistAdapter = new ArtistHorizontalAdapter(this);
         bind.starredArtistsRecyclerView.setAdapter(starredArtistAdapter);
+        OutlineFrames.frame(bind.starredArtistsSector, bind.starredArtistsRecyclerView, R.layout.item_horizontal_artist, Constants.HOME_SECTOR_STARRED_ARTISTS, 0, bind.afterFavoritesDivider);
         homeViewModel.getStarredArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (!UIUtil.showSection(bind.starredArtistsSector, artists)) return;
+            if (!OutlineFrames.show(bind.starredArtistsSector, bind.starredArtistsRecyclerView, Constants.HOME_SECTOR_STARRED_ARTISTS, artists, gridRows(artists, 5))) return;
 
             bind.afterFavoritesDivider.setVisibility(bind.starredArtistsSector.getVisibility());
             setPagedGrid(bind.starredArtistsRecyclerView, artists.size(), 5);
@@ -437,8 +448,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         newReleasesAlbumAdapter = new AlbumHorizontalAdapter(this, false);
         bind.newReleasesRecyclerView.setAdapter(newReleasesAlbumAdapter);
+        OutlineFrames.frame(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, R.layout.item_horizontal_album, Constants.HOME_SECTOR_NEW_RELEASES, 5);
         homeViewModel.getRecentlyReleasedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (!UIUtil.showSection(bind.homeNewReleasesSector, albums)) return;
+            if (!OutlineFrames.show(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, Constants.HOME_SECTOR_NEW_RELEASES, albums, gridRows(albums, 5))) return;
 
             setPagedGrid(bind.newReleasesRecyclerView, albums.size(), 5);
             newReleasesAlbumAdapter.setItems(albums);
@@ -457,8 +469,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         yearAdapter = new YearAdapter(this);
         bind.yearsRecyclerView.setAdapter(yearAdapter);
+        OutlineFrames.frame(bind.homeFlashbackSector, bind.yearsRecyclerView, R.layout.item_home_year, Constants.HOME_SECTOR_FLASHBACK, 1);
         homeViewModel.getYearList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), years -> {
-            if (UIUtil.showSection(bind.homeFlashbackSector, years)) yearAdapter.setItems(years);
+            if (OutlineFrames.show(bind.homeFlashbackSector, bind.yearsRecyclerView, Constants.HOME_SECTOR_FLASHBACK, years, 1)) yearAdapter.setItems(years);
         });
 
         CustomLinearSnapHelper yearSnapHelper = new CustomLinearSnapHelper();
@@ -473,8 +486,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         mostPlayedAlbumAdapter = new AlbumAdapter(this);
         bind.mostPlayedAlbumsRecyclerView.setAdapter(mostPlayedAlbumAdapter);
+        OutlineFrames.frame(bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_MOST_PLAYED, 0);
         homeViewModel.getMostPlayedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (UIUtil.showSection(bind.homeMostPlayedAlbumsSector, albums)) mostPlayedAlbumAdapter.setItems(albums);
+            if (OutlineFrames.show(bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView, Constants.HOME_SECTOR_MOST_PLAYED, albums, 1)) mostPlayedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper mostPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -489,8 +503,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         recentlyPlayedAlbumAdapter = new AlbumAdapter(this);
         bind.recentlyPlayedAlbumsRecyclerView.setAdapter(recentlyPlayedAlbumAdapter);
+        OutlineFrames.frame(bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_LAST_PLAYED, 0);
         homeViewModel.getRecentlyPlayedAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (UIUtil.showSection(bind.homeRecentlyPlayedAlbumsSector, albums)) recentlyPlayedAlbumAdapter.setItems(albums);
+            if (OutlineFrames.show(bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView, Constants.HOME_SECTOR_LAST_PLAYED, albums, 1)) recentlyPlayedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper recentPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -505,8 +520,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         recentlyAddedAlbumAdapter = new AlbumAdapter(this);
         bind.recentlyAddedAlbumsRecyclerView.setAdapter(recentlyAddedAlbumAdapter);
+        OutlineFrames.frame(bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_RECENTLY_ADDED, 1);
         homeViewModel.getMostRecentlyAddedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (UIUtil.showSection(bind.homeRecentlyAddedAlbumsSector, albums)) recentlyAddedAlbumAdapter.setItems(albums);
+            if (OutlineFrames.show(bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView, Constants.HOME_SECTOR_RECENTLY_ADDED, albums, 1)) recentlyAddedAlbumAdapter.setItems(albums);
         });
 
         CustomLinearSnapHelper recentAddedAlbumSnapHelper = new CustomLinearSnapHelper();
@@ -522,8 +538,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.pinnedPlaylistsRecyclerView.setAdapter(playlistHorizontalAdapter);
         PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> homeViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
+        OutlineFrames.frame(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, R.layout.item_horizontal_playlist, Constants.HOME_SECTOR_PINNED_PLAYLISTS, 0);
         homeViewModel.getPinnedPlaylists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (UIUtil.showSection(bind.pinnedPlaylistsSector, playlists)) playlistHorizontalAdapter.setItems(playlists);
+            if (OutlineFrames.show(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, Constants.HOME_SECTOR_PINNED_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) playlistHorizontalAdapter.setItems(playlists);
         });
     }
 
@@ -535,8 +552,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         shareHorizontalAdapter = new ShareHorizontalAdapter(this);
         bind.sharesRecyclerView.setAdapter(shareHorizontalAdapter);
         if (Preferences.isSharingEnabled()) {
+            OutlineFrames.frame(bind.sharesSector, bind.sharesRecyclerView, R.layout.item_horizontal_share, Constants.HOME_SECTOR_SHARED, 0);
             homeViewModel.getShares(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), shares -> {
-                if (!UIUtil.showSection(bind.sharesSector, shares)) return;
+                if (!OutlineFrames.show(bind.sharesSector, bind.sharesRecyclerView, Constants.HOME_SECTOR_SHARED, shares, gridRows(shares, 10))) return;
 
                 setPagedGrid(bind.sharesRecyclerView, shares.size(), 10);
                 shareHorizontalAdapter.setItems(shares);
@@ -581,6 +599,11 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     // The paged horizontal grids: up to maxRows rows, as many as the items fill
     private void setPagedGrid(RecyclerView recyclerView, int itemCount, int maxRows) {
         recyclerView.setLayoutManager(new GridLayoutManager(requireContext(), UIUtil.getSpanCount(itemCount, maxRows), GridLayoutManager.HORIZONTAL, false));
+    }
+
+    // The rows setPagedGrid gives these items, for their section's outline next time
+    private static int gridRows(@Nullable List<?> items, int maxRows) {
+        return items != null ? UIUtil.getSpanCount(items.size(), maxRows) : 0;
     }
 
     private void addDotsIndicator(RecyclerView recyclerView) {

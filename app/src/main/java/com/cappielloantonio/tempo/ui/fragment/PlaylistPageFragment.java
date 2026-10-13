@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.Context;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -38,6 +39,7 @@ import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
+import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -238,6 +240,13 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         // Once per visit: the songs kept from the last visit show first and the server's follow,
         // and drawing again for those would swap the four covers on screen
         boolean[] drawn = {false};
+        // The covers' place is drawn before the songs come (it was blank until then), with the
+        // corners their covers get
+        float r = CustomGlideRequest.CORNER_RADIUS;
+        bind.playlistCoverImageViewTopLeft.setImageDrawable(coverPlaceholder(r, 0, 0, 0));
+        bind.playlistCoverImageViewTopRight.setImageDrawable(coverPlaceholder(0, r, 0, 0));
+        bind.playlistCoverImageViewBottomLeft.setImageDrawable(coverPlaceholder(0, 0, 0, r));
+        bind.playlistCoverImageViewBottomRight.setImageDrawable(coverPlaceholder(0, 0, r, 0));
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), loaded -> {
             if (bind != null && loaded != null && !loaded.isEmpty() && !drawn[0]) {
                 drawn[0] = true;
@@ -274,6 +283,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                         .into(bind.playlistCoverImageViewBottomRight);
             }
         });
+    }
+
+    // Corners in GranularRoundedCorners' order: top left, top right, bottom right, bottom left
+    private GradientDrawable coverPlaceholder(float topLeft, float topRight, float bottomRight, float bottomLeft) {
+        GradientDrawable placeholder = new GradientDrawable();
+        placeholder.setColor(SurfaceColors.SURFACE_5.getColor(requireContext()));
+        placeholder.setCornerRadii(new float[]{topLeft, topLeft, topRight, topRight, bottomRight, bottomRight, bottomLeft, bottomLeft});
+        return placeholder;
     }
 
     private void initSongsView() {

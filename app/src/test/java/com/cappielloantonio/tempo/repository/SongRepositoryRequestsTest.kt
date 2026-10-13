@@ -313,9 +313,22 @@ class SongRepositoryRequestsTest {
             it.starred2 = com.cappielloantonio.tempo.subsonic.models.Starred2().apply { songs = shared }
         }
 
-        assertEquals(emptyList<Child>(), placeholder)
+        // No placeholder: an empty list before the answer hid Home's outlined sections
+        assertNull(placeholder)
         assertEquals(listOf("a", "b"), ids(starred.value))
         assertFalse(shared === starred.value)
+        StarredLoader.getInstance().invalidate()
+    }
+
+    @Test
+    fun noStarredSongsAnswerAnEmptyList() {
+        StarredLoader.getInstance().invalidate()
+        val starred = repository.getStarredSongs(true, 10)
+
+        // Servers leave "song" out when none are starred
+        server.last("getStarred2").reply { it.starred2 = com.cappielloantonio.tempo.subsonic.models.Starred2() }
+
+        assertEquals(emptyList<Child>(), starred.value)
         StarredLoader.getInstance().invalidate()
     }
 

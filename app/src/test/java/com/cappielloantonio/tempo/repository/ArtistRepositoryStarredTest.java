@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
@@ -86,6 +87,22 @@ public class ArtistRepositoryStarredTest {
         body.setSubsonicResponse(subsonicResponse);
 
         requests.get(0).onResponse(null, Response.success(body));
+    }
+
+    @Test
+    public void nothingBeforeTheAnswerAndAnEmptyListWhenNoneAreStarred() {
+        LiveData<List<ArtistID3>> starred = new ArtistRepository().getStarredArtists(true, 10);
+        // No placeholder: an empty list before the answer hid Home's outlined sections
+        assertNull(starred.getValue());
+
+        // Servers leave "artist" out when none are starred
+        SubsonicResponse subsonicResponse = new SubsonicResponse();
+        subsonicResponse.setStarred2(new Starred2());
+        ApiResponse body = new ApiResponse();
+        body.setSubsonicResponse(subsonicResponse);
+        requests.get(0).onResponse(null, Response.success(body));
+
+        assertEquals(new ArrayList<ArtistID3>(), starred.getValue());
     }
 
     @Test

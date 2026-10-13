@@ -247,8 +247,8 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<List<Playlist>> getPinnedPlaylists(LifecycleOwner owner) {
         if (!followingPins) {
             followingPins = true;
-            // Hidden until both are known, as before; a refresh keeps the section on screen
-            pinnedPlaylists.setValue(Collections.emptyList());
+            // No value until both are known (an empty one hid the section's outline at once); a
+            // refresh keeps the section on screen
             pinnedPlaylists.addSource(playlistRepository.getPinnedPlaylists(), local -> {
                 pins = local;
                 showPinnedPlaylists();

@@ -11,6 +11,7 @@ import com.google.gson.Gson
 object Preferences {
     const val THEME = "theme"
     private const val SERVER = "server"
+    private const val SECTION_ROWS = "section_rows_"
     private const val USER = "user"
     private const val PASSWORD = "password"
     private const val TOKEN = "token"
@@ -617,6 +618,20 @@ object Preferences {
     @JvmStatic
     fun getMinStarRatingAccepted(): Int {
         return App.getInstance().preferences.getInt(MIN_STAR_RATING, 0)
+    }
+
+    /**
+     * The rows a Home or Library section showed last time (0: it was empty), so its outline is
+     * drawn at that size before its content arrives; {@code ifUnknown} before it has ever loaded.
+     */
+    @JvmStatic
+    fun getSectionRows(section: String, ifUnknown: Int): Int {
+        return App.getInstance().preferences.getInt(SECTION_ROWS + section, ifUnknown)
+    }
+
+    @JvmStatic
+    fun setSectionRows(section: String, rows: Int) {
+        App.getInstance().preferences.edit().putInt(SECTION_ROWS + section, rows).apply()
     }
 
     @JvmStatic

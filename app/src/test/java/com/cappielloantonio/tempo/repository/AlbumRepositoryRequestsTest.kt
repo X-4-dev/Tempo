@@ -91,8 +91,18 @@ class AlbumRepositoryRequestsTest {
 
         server.last("getStarred2").reply { it.starred2 = Starred2().apply { albums = listOf(album("a"), album("b")) } }
 
-        assertEquals(emptyList<AlbumID3>(), placeholder)
+        assertNull(placeholder)
         assertEquals(1, starred.value?.size)
+    }
+
+    @Test
+    fun noStarredAlbumsAnswerAnEmptyList() {
+        StarredLoader.getInstance().invalidate()
+        val starred = repository.getStarredAlbums(true, 20)
+
+        server.last("getStarred2").reply { it.starred2 = Starred2() }
+
+        assertEquals(emptyList<AlbumID3>(), starred.value)
     }
 
     @Test
