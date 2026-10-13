@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
-import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 
 import java.util.ArrayList;
@@ -181,32 +180,13 @@ public class AlbumRepository {
     public MutableLiveData<List<AlbumID3>> getArtistAlbums(String id) {
         MutableLiveData<List<AlbumID3>> artistsAlbum = new MutableLiveData<>(new ArrayList<>());
 
-        // The album page or the player usually asked for this artist a moment ago to open its page
-        // (ArtistRepository's memo); its answer carries the albums. Posted, so the empty
-        // placeholder is still what the page sees first.
-        ArtistWithAlbumsID3 remembered = ArtistRepository.memoArtist(id);
-        if (remembered != null && remembered.getAlbums() != null) {
-            artistsAlbum.postValue(newestFirst(remembered.getAlbums()));
-            return artistsAlbum;
-        }
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null && response.body().getSubsonicResponse().getArtist().getAlbums() != null) {
-                            ArtistRepository.rememberArtist(id, response.body().getSubsonicResponse().getArtist());
-                            artistsAlbum.setValue(newestFirst(response.body().getSubsonicResponse().getArtist().getAlbums()));
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
+        // The album page or the player usually asked for this artist a moment ago to open its page,
+        // and that answer carries the albums.
+        ArtistRepository.fetchArtist(id, (artist, remembered) -> {
+            if (artist != null && artist.getAlbums() != null) {
+                ArtistRepository.deliver(artistsAlbum, newestFirst(artist.getAlbums()), remembered);
+            }
+        });
 
         return artistsAlbum;
     }

@@ -135,6 +135,20 @@ public class ArtistMemoTest {
     }
 
     @Test
+    public void shuffleReusesTheArtistAndKeepsItsAlbumOrder() {
+        AlbumID3 first = album("1", 2001), second = album("2", 2002), third = album("3", 2003);
+        ArtistWithAlbumsID3 a = artist("a", first, second, third);
+        when(browsing.getAlbum(any())).thenAnswer(invocation -> mock(Call.class));
+
+        new ArtistRepository().getArtistInfo("a");
+        answer(0, a);
+        new ArtistRepository().getRandomSong(a, 50);
+
+        verify(browsing, times(1)).getArtist("a");
+        assertEquals(Arrays.asList(first, second, third), a.getAlbums());
+    }
+
+    @Test
     public void answerOlderThanAMinuteIsAskedForAgain() {
         new ArtistRepository().getArtistInfo("a");
         answer(0, artist("a"));

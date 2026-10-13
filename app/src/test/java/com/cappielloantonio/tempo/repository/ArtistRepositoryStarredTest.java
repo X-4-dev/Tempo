@@ -44,6 +44,8 @@ public class ArtistRepositoryStarredTest {
 
     @Before
     public void setUp() {
+        // Every getArtist goes through ArtistRepository's static memo; start and end without one.
+        ArtistRepository.forgetArtists();
         StarredLoader loader = new StarredLoader(requests::add, new StarredLoader.MainThread() {
             @Override
             public void post(Runnable task) {
@@ -61,6 +63,7 @@ public class ArtistRepositoryStarredTest {
     @After
     public void tearDown() {
         loaders.close();
+        ArtistRepository.forgetArtists();
     }
 
     private static ArtistID3 artist(String id) {

@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.IndexID3;
-import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 
 import java.util.ArrayList;
@@ -23,7 +22,6 @@ import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.Collectors;
 
 import retrofit2.Call;
@@ -71,30 +69,17 @@ public class ArtistRepository {
         for (ArtistID3 artist : artists) {
             if (artist.getCoverArtId() != null || artist.getId() == null) continue;
 
-            App.getSubsonicClientInstance(false)
-                    .getBrowsingClient()
-                    .getArtist(artist.getId())
-                    .enqueue(new Callback<ApiResponse>() {
-                        @Override
-                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            if (!response.isSuccessful() || response.body() == null || response.body().getSubsonicResponse() == null) return;
+            fetchArtist(artist.getId(), (details, remembered) -> {
+                List<ArtistID3> shown = list.getValue();
+                if (details == null || shown == null) return;
 
-                            ArtistID3 details = response.body().getSubsonicResponse().getArtist();
-                            List<ArtistID3> shown = list.getValue();
-                            if (details == null || shown == null) return;
-
-                            // A new list, so adapters holding the old one are not changed under them.
-                            List<ArtistID3> updated = new ArrayList<>(shown);
-                            for (int i = 0; i < updated.size(); i++) {
-                                if (artist.getId().equals(updated.get(i).getId())) updated.set(i, details);
-                            }
-                            list.setValue(updated);
-                        }
-
-                        @Override
-                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        }
-                    });
+                // A new list, so adapters holding the old one are not changed under them.
+                List<ArtistID3> updated = new ArrayList<>(shown);
+                for (int i = 0; i < updated.size(); i++) {
+                    if (artist.getId().equals(updated.get(i).getId())) updated.set(i, details);
+                }
+                list.setValue(updated);
+            });
         }
     }
 
@@ -197,41 +182,24 @@ public class ArtistRepository {
 
         for (int i = 0; i < artistIds.size(); i++) {
             int index = i;
-            App.getSubsonicClientInstance(false)
-                    .getBrowsingClient()
-                    .getArtist(artistIds.get(i))
-                    .enqueue(new Callback<ApiResponse>() {
-                        @Override
-                        public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                            if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null) {
-                                answers[index] = response.body().getSubsonicResponse().getArtist();
-                            }
-                            onAnswered();
-                        }
+            // Answers come on the main thread (remembered ones at once), so the count needs no lock.
+            fetchArtist(artistIds.get(i), (artist, remembered) -> {
+                answers[index] = artist;
+                if (--pending[0] > 0) return;
 
-                        @Override
-                        public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                            onAnswered();
-                        }
-
-                        // Retrofit calls back on the main thread, so the count needs no lock.
-                        private void onAnswered() {
-                            if (--pending[0] > 0) return;
-
-                            List<ArtistID3> artists = new ArrayList<>();
-                            for (ArtistID3 artist : answers) {
-                                if (artist != null) artists.add(artist);
-                            }
-                            list.setValue(artists);
-                        }
-                    });
+                List<ArtistID3> artists = new ArrayList<>();
+                for (ArtistID3 answer : answers) {
+                    if (answer != null) artists.add(answer);
+                }
+                list.setValue(artists);
+            });
         }
     }
 
-    // Recent getArtist answers. Opening an artist from an album page or the player asked for the
-    // artist to have something to open, then the artist page asked for the same artist again
-    // straight away for its albums. An answer this recent is reused. Answers are posted, not set,
-    // so observeAnswer does not take one for a placeholder.
+    // Recent getArtist answers, shared by every getArtist this app sends (fetchArtist). Opening an
+    // artist from an album page or the player asked for the artist to have something to open, then
+    // the artist page asked for the same artist again straight away for its albums. An answer this
+    // recent is reused.
     private static final long ARTIST_MEMO_MS = 60_000;
     private static final int ARTIST_MEMO_SIZE = 8;
 
@@ -254,7 +222,7 @@ public class ArtistRepository {
 
     /** A getArtist answer for this artist from the last minute, or null. */
     @Nullable
-    static synchronized ArtistWithAlbumsID3 memoArtist(String id) {
+    private static synchronized ArtistWithAlbumsID3 memoArtist(String id) {
         MemoArtist memo = artistMemo.get(id);
         if (memo == null) return null;
         if (SystemClock.elapsedRealtime() - memo.at >= ARTIST_MEMO_MS) {
@@ -264,7 +232,7 @@ public class ArtistRepository {
         return memo.artist;
     }
 
-    static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist) {
+    private static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist) {
         if (id != null && artist != null) artistMemo.put(id, new MemoArtist(artist, SystemClock.elapsedRealtime()));
     }
 
@@ -273,14 +241,22 @@ public class ArtistRepository {
         artistMemo.clear();
     }
 
-    /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
-    public MutableLiveData<ArtistID3> getArtistInfo(String id) {
-        MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
+    interface ArtistAnswer {
+        /**
+         * @param artist     the artist, or null when the lookup failed (HTTP, API error, unknown
+         *                   artist or no network)
+         * @param remembered whether it came from the memo, in which case it is answered at once,
+         *                   before {@link #fetchArtist} returns
+         */
+        void onArtist(@Nullable ArtistWithAlbumsID3 artist, boolean remembered);
+    }
 
-        ArtistID3 remembered = memoArtist(id);
+    /** getArtist, answered from the memo when the artist was fetched in the last minute. */
+    static void fetchArtist(String id, ArtistAnswer onAnswer) {
+        ArtistWithAlbumsID3 remembered = memoArtist(id);
         if (remembered != null) {
-            artist.postValue(remembered);
-            return artist;
+            onAnswer.onArtist(remembered, true);
+            return;
         }
 
         App.getSubsonicClientInstance(false)
@@ -289,22 +265,36 @@ public class ArtistRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        ApiResponse apiResponse = response.body();
-                        ArtistID3 result = null;
-                        if (response.isSuccessful() && apiResponse != null && apiResponse.getSubsonicResponse() != null
-                                && ResponseStatus.OK.equals(apiResponse.getSubsonicResponse().getStatus())) {
-                            result = apiResponse.getSubsonicResponse().getArtist();
-                            rememberArtist(id, apiResponse.getSubsonicResponse().getArtist());
-                        }
-                        artist.setValue(result);
+                        ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
+                                ? response.body().getSubsonicResponse().getArtist() : null;
+                        rememberArtist(id, artist);
+                        onAnswer.onArtist(artist, false);
                     }
 
                     @Override
                     public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        artist.setValue(null);
+                        onAnswer.onArtist(null, false);
                     }
                 });
+    }
 
+    /**
+     * Stores an answer in a LiveData its caller is about to return. A remembered answer arrives
+     * before that, so it is posted: set, it would already be the value when the LiveData is
+     * returned, and observeAnswer would take it for a placeholder.
+     */
+    static <T> void deliver(MutableLiveData<T> live, T value, boolean remembered) {
+        if (remembered) {
+            live.postValue(value);
+        } else {
+            live.setValue(value);
+        }
+    }
+
+    /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
+    public MutableLiveData<ArtistID3> getArtistInfo(String id) {
+        MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
+        fetchArtist(id, (answer, remembered) -> deliver(artist, answer, remembered));
         return artist;
     }
 
@@ -348,33 +338,12 @@ public class ArtistRepository {
                 });
     }
 
+    /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
-
-        ArtistID3 remembered = memoArtist(id);
-        if (remembered != null) {
-            artist.postValue(remembered);
-            return artist;
-        }
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(id)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getArtist() != null) {
-                            rememberArtist(id, response.body().getSubsonicResponse().getArtist());
-                            artist.setValue(response.body().getSubsonicResponse().getArtist());
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-
-                    }
-                });
-
+        fetchArtist(id, (answer, remembered) -> {
+            if (answer != null) deliver(artist, answer, remembered);
+        });
         return artist;
     }
 
@@ -437,29 +406,14 @@ public class ArtistRepository {
     public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(artist.getId())
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null &&
-                                response.body().getSubsonicResponse().getArtist() != null &&
-                                response.body().getSubsonicResponse().getArtist().getAlbums() != null) {
-
-                            List<AlbumID3> albums = response.body().getSubsonicResponse().getArtist().getAlbums();
-                            Log.d("ArtistRepository", "Got albums directly: " + albums.size());
-                            randomSongsFromAlbums(albums, count, randomSongs);
-                        } else {
-                            Log.d("ArtistRepository", "Failed to get artist info");
-                        }
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        Log.d("ArtistRepository", "Error getting artist info: " + t.getMessage());
-                    }
-                });
+        fetchArtist(artist.getId(), (answer, remembered) -> {
+            if (answer == null || answer.getAlbums() == null) {
+                Log.d("ArtistRepository", "Failed to get artist info");
+                return;
+            }
+            // A copy: the list is shuffled, and a remembered answer keeps its album order.
+            randomSongsFromAlbums(new ArrayList<>(answer.getAlbums()), count, randomSongs);
+        });
 
         return randomSongs;
     }
@@ -471,35 +425,26 @@ public class ArtistRepository {
      */
     public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
         MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();
-        getArtistAllSongs(artistId, allSongs::setValue);
+        // Posted: an artist remembered without albums is answered before this returns
+        getArtistAllSongs(artistId, allSongs::postValue);
         return allSongs;
     }
 
-    /** As {@link #getArtistAllSongs(String)}, answered once on the main thread. */
+    /**
+     * As {@link #getArtistAllSongs(String)}, answered once on the main thread (at once when the
+     * artist is remembered and has no albums).
+     */
     public void getArtistAllSongs(String artistId, ArtistSongsCallback callback) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(artistId)
-                .enqueue(new Callback<ApiResponse>() {
-                    @Override
-                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        ArtistWithAlbumsID3 artist = response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse() != null
-                                ? response.body().getSubsonicResponse().getArtist() : null;
-                        if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
-                            callback.onSongsCollected(new ArrayList<>());
-                            return;
-                        }
+        fetchArtist(artistId, (artist, remembered) -> {
+            if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
+                callback.onSongsCollected(new ArrayList<>());
+                return;
+            }
 
-                        String name = artist.getName();
-                        albumRepository.getTracksOfAlbums(artist.getAlbums(), songs ->
-                                callback.onSongsCollected(ArtistSongs.ownTracks(songs, artistId, name)));
-                    }
-
-                    @Override
-                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                        callback.onSongsCollected(new ArrayList<>());
-                    }
-                });
+            String name = artist.getName();
+            albumRepository.getTracksOfAlbums(artist.getAlbums(), songs ->
+                    callback.onSongsCollected(ArtistSongs.ownTracks(songs, artistId, name)));
+        });
     }
 
     public MutableLiveData<List<Child>> getTopSongs(String artistName, int count) {

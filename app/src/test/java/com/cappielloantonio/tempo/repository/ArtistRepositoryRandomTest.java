@@ -45,6 +45,8 @@ public class ArtistRepositoryRandomTest {
     @Before
     @SuppressWarnings("unchecked")
     public void setUp() {
+        // Every getArtist goes through ArtistRepository's static memo; start and end without one.
+        ArtistRepository.forgetArtists();
         Subsonic subsonic = mock(Subsonic.class);
         AlbumSongListClient albumLists = mock(AlbumSongListClient.class);
         browsing = mock(BrowsingClient.class);
@@ -62,6 +64,7 @@ public class ArtistRepositoryRandomTest {
     @After
     public void tearDown() {
         app.close();
+        ArtistRepository.forgetArtists();
     }
 
     @SuppressWarnings("unchecked")
