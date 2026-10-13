@@ -171,7 +171,7 @@ class MediaManagerTest {
 
         assertEquals(listOf("add x"), events)
         // The queue table is rewritten with the songs after the five already queued
-        verify(database.dao(QueueDao::class.java)).insertAll(anyList())
+        verify(database.dao(QueueDao::class.java)).replaceAll(anyList())
     }
 
     @Test

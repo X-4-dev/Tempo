@@ -3,12 +3,11 @@ package com.cappielloantonio.tempo.repository;
 import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.DownloadDao;
-import com.cappielloantonio.tempo.database.dao.FavoriteDao;
 import com.cappielloantonio.tempo.model.Download;
-import com.cappielloantonio.tempo.model.Favorite;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class DownloadRepository {
@@ -18,159 +17,33 @@ public class DownloadRepository {
         return downloadDao.getAll();
     }
 
+    /** The row for this song, or null. Blocks until the writes asked for before have landed. */
     public Download getDownload(String id) {
-        Download download = null;
-
-        GetDownloadThreadSafe getDownloadThreadSafe = new GetDownloadThreadSafe(downloadDao, id);
-        Thread thread = new Thread(getDownloadThreadSafe);
-        thread.start();
-
-        try {
-            thread.join();
-            download = getDownloadThreadSafe.getDownload();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-        return download;
+        return DatabaseWorker.read(() -> downloadDao.getOne(id), null);
     }
 
-    /** Every row, whatever its state. Blocks until the query has run. */
+    /** Every row, whatever its state. Blocks until the writes asked for before have landed. */
     public List<Download> getAllDownloads() {
-        List<Download> downloads = new ArrayList<>();
-
-        Thread thread = new Thread(() -> downloads.addAll(downloadDao.getEvery()));
-        thread.start();
-
-        try {
-            thread.join();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-        return downloads;
-    }
-
-    private static class GetDownloadThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final String id;
-        private Download download;
-
-        public GetDownloadThreadSafe(DownloadDao downloadDao, String id) {
-            this.downloadDao = downloadDao;
-            this.id = id;
-        }
-
-        @Override
-        public void run() {
-            download = downloadDao.getOne(id);
-        }
-
-        public Download getDownload() {
-            return download;
-        }
+        return DatabaseWorker.read(downloadDao::getEvery, Collections.emptyList());
     }
 
     public void insert(Download download) {
-        InsertThreadSafe insert = new InsertThreadSafe(downloadDao, download);
-        Thread thread = new Thread(insert);
-        thread.start();
-    }
-
-    private static class InsertThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final Download download;
-
-        public InsertThreadSafe(DownloadDao downloadDao, Download download) {
-            this.downloadDao = downloadDao;
-            this.download = download;
-        }
-
-        @Override
-        public void run() {
-            downloadDao.insert(download);
-        }
+        DatabaseWorker.write(() -> downloadDao.insert(download));
     }
 
     public void update(String id) {
-        UpdateThreadSafe update = new UpdateThreadSafe(downloadDao, id);
-        Thread thread = new Thread(update);
-        thread.start();
-    }
-
-    private static class UpdateThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final String id;
-
-        public UpdateThreadSafe(DownloadDao downloadDao, String id) {
-            this.downloadDao = downloadDao;
-            this.id = id;
-        }
-
-        @Override
-        public void run() {
-            downloadDao.update(id);
-        }
+        DatabaseWorker.write(() -> downloadDao.update(id));
     }
 
     public void insertAll(List<Download> downloads) {
-        InsertAllThreadSafe insertAll = new InsertAllThreadSafe(downloadDao, downloads);
-        Thread thread = new Thread(insertAll);
-        thread.start();
-    }
-
-    private static class InsertAllThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final List<Download> downloads;
-
-        public InsertAllThreadSafe(DownloadDao downloadDao, List<Download> downloads) {
-            this.downloadDao = downloadDao;
-            this.downloads = downloads;
-        }
-
-        @Override
-        public void run() {
-            downloadDao.insertAll(downloads);
-        }
+        DatabaseWorker.write(() -> downloadDao.insertAll(downloads));
     }
 
     public void deleteAll() {
-        DeleteAllThreadSafe deleteAll = new DeleteAllThreadSafe(downloadDao);
-        Thread thread = new Thread(deleteAll);
-        thread.start();
-    }
-
-    private static class DeleteAllThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-
-        public DeleteAllThreadSafe(DownloadDao downloadDao) {
-            this.downloadDao = downloadDao;
-        }
-
-        @Override
-        public void run() {
-            downloadDao.deleteAll();
-        }
+        DatabaseWorker.write(downloadDao::deleteAll);
     }
 
     public void delete(String id) {
-        DeleteThreadSafe delete = new DeleteThreadSafe(downloadDao, id);
-        Thread thread = new Thread(delete);
-        thread.start();
-    }
-
-    private static class DeleteThreadSafe implements Runnable {
-        private final DownloadDao downloadDao;
-        private final String id;
-
-        public DeleteThreadSafe(DownloadDao downloadDao, String id) {
-            this.downloadDao = downloadDao;
-            this.id = id;
-        }
-
-        @Override
-        public void run() {
-            downloadDao.delete(id);
-        }
+        DatabaseWorker.write(() -> downloadDao.delete(id));
     }
 }

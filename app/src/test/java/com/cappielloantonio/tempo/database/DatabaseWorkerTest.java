@@ -1,0 +1,108 @@
+package com.cappielloantonio.tempo.database;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+
+import org.junit.Test;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Collections;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
+
+/** Runs on the real database thread: the order of writes and reads is what is under test. */
+public class DatabaseWorkerTest {
+    @Test
+    public void writesLandInTheOrderTheyWereAskedFor() throws InterruptedException {
+        List<Integer> landed = Collections.synchronizedList(new ArrayList<>());
+
+        for (int i = 0; i < 50; i++) {
+            int write = i;
+            DatabaseWorker.write(() -> landed.add(write));
+        }
+        CountDownLatch done = new CountDownLatch(1);
+        DatabaseWorker.write(done::countDown);
+
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        for (int i = 0; i < 50; i++) assertEquals(i, (int) landed.get(i));
+    }
+
+    @Test
+    public void aReadSeesEveryWriteAskedForBeforeIt() {
+        List<String> table = new ArrayList<>();
+        DatabaseWorker.write(() -> {
+            sleep();
+            table.add("cleared");
+        });
+        DatabaseWorker.write(() -> table.add("stored"));
+
+        List<String> read = DatabaseWorker.read(() -> new ArrayList<>(table), null);
+
+        assertEquals(Arrays.asList("cleared", "stored"), read);
+    }
+
+    @Test
+    public void aReadInsideAWriteRunsAtOnce() throws InterruptedException {
+        String[] answer = new String[1];
+        CountDownLatch done = new CountDownLatch(1);
+
+        DatabaseWorker.write(() -> {
+            // Waiting for the database thread from the database thread would never end
+            answer[0] = DatabaseWorker.read(() -> "nested", "fallback");
+            done.countDown();
+        });
+
+        assertTrue(done.await(5, TimeUnit.SECONDS));
+        assertEquals("nested", answer[0]);
+    }
+
+    @Test
+    public void aFailingReadThrowsOnTheCallersThread() {
+        IllegalStateException failure = new IllegalStateException("corrupt");
+
+        try {
+            DatabaseWorker.read(() -> {
+                throw failure;
+            }, null);
+            fail("the read's exception was swallowed");
+        } catch (IllegalStateException e) {
+            assertSame(failure, e);
+        }
+    }
+
+    @Test
+    public void anInterruptedReadAnswersTheFallback() {
+        CountDownLatch release = new CountDownLatch(1);
+        DatabaseWorker.write(() -> {
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException ignored) {
+            }
+        });
+
+        Thread.currentThread().interrupt();
+        String answer = DatabaseWorker.read(() -> "late", "fallback");
+        release.countDown();
+
+        assertEquals("fallback", answer);
+        // The interrupt is kept for the caller, and cleared here for the next test
+        assertTrue(Thread.interrupted());
+    }
+
+    @Test
+    public void aNullAnswerIsAnAnswer() {
+        assertNull(DatabaseWorker.read(() -> null, "fallback"));
+    }
+
+    private static void sleep() {
+        try {
+            Thread.sleep(50);
+        } catch (InterruptedException ignored) {
+        }
+    }
+}

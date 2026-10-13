@@ -5,20 +5,24 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 
 import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.database.DatabaseWorker;
+import com.google.common.util.concurrent.MoreExecutors;
 
 import org.mockito.MockedStatic;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.concurrent.ExecutorService;
 
 /**
  * {@code AppDatabase.getInstance()} answers a database whose DAOs are Mockito mocks, one per DAO
- * type, so repositories that take their DAO in a field initializer can be built. Close it in
- * {@code @After}.
+ * type, so repositories that take their DAO in a field initializer can be built, and
+ * {@link DatabaseWorker} runs the work inside each call. Close it in {@code @After}.
  */
 public final class FakeDatabase implements AutoCloseable {
     private final Map<Class<?>, Object> daos = new HashMap<>();
     private final MockedStatic<AppDatabase> database;
+    private final ExecutorService databaseThread;
 
     public FakeDatabase() {
         AppDatabase instance = mock(AppDatabase.class, invocation -> {
@@ -28,6 +32,7 @@ public final class FakeDatabase implements AutoCloseable {
         });
         database = mockStatic(AppDatabase.class);
         database.when(AppDatabase::getInstance).thenReturn(instance);
+        databaseThread = DatabaseWorker.replaceExecutorForTesting(MoreExecutors.newDirectExecutorService());
     }
 
     /** The mock behind {@code AppDatabase.getInstance().xDao()}, to stub or verify. */
@@ -38,6 +43,7 @@ public final class FakeDatabase implements AutoCloseable {
 
     @Override
     public void close() {
+        DatabaseWorker.replaceExecutorForTesting(databaseThread);
         database.close();
     }
 }

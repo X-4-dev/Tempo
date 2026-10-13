@@ -6,6 +6,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
@@ -13,13 +14,19 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashMap;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.Map;
 
 import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+/**
+ * The queue table. Every write runs on {@link DatabaseWorker}'s thread, in the order asked for, and
+ * a read waits for the writes asked for before it.
+ */
 public class QueueRepository {
     private static final String TAG = "QueueRepository";
 
@@ -29,24 +36,10 @@ public class QueueRepository {
         return queueDao.getAll();
     }
 
+    /** The stored queue in track order. Blocks until the writes asked for before have landed. */
     public List<Child> getMedia() {
-        List<Child> media = new ArrayList<>();
-
-        GetMediaThreadSafe getMedia = new GetMediaThreadSafe(queueDao);
-        Thread thread = new Thread(getMedia);
-        thread.start();
-
-        try {
-            thread.join();
-            media = getMedia.getMedia().stream()
-                    .map(Child.class::cast)
-                    .collect(Collectors.toList());
-
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-        return media;
+        List<Queue> rows = DatabaseWorker.read(queueDao::getAllSimple, Collections.emptyList());
+        return new ArrayList<>(rows);
     }
 
     public MutableLiveData<PlayQueue> getPlayQueue() {
@@ -90,110 +83,75 @@ public class QueueRepository {
     }
 
     public void insert(Child media, boolean reset, int afterIndex) {
-        try {
-            List<Queue> mediaList = new ArrayList<>();
-
-            if (!reset) {
-                GetMediaThreadSafe getMediaThreadSafe = new GetMediaThreadSafe(queueDao);
-                Thread getMediaThread = new Thread(getMediaThreadSafe);
-                getMediaThread.start();
-                getMediaThread.join();
-
-                mediaList = getMediaThreadSafe.getMedia();
-            }
-
-            // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
-            int insertionIndex = Math.max(0, Math.min(afterIndex, mediaList.size()));
-
-            Queue queueItem = new Queue(media);
-            mediaList.add(insertionIndex, queueItem);
-
-            for (int i = 0; i < mediaList.size(); i++) {
-                mediaList.get(i).setTrackOrder(i);
-            }
-
-            Thread delete = new Thread(new DeleteAllThreadSafe(queueDao));
-            delete.start();
-            delete.join();
-
-            Thread insertAll = new Thread(new InsertAllThreadSafe(queueDao, mediaList));
-            insertAll.start();
-            insertAll.join();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+        insertAll(Collections.singletonList(media), reset, afterIndex);
     }
 
+    /**
+     * Puts {@code toAdd} into the stored queue at {@code afterIndex}, or makes it the whole queue
+     * when {@code reset}.
+     */
     public void insertAll(List<Child> toAdd, boolean reset, int afterIndex) {
-        try {
-            List<Queue> media = new ArrayList<>();
+        List<Child> songs = new ArrayList<>(toAdd);
 
-            if (!reset) {
-                GetMediaThreadSafe getMediaThreadSafe = new GetMediaThreadSafe(queueDao);
-                Thread getMediaThread = new Thread(getMediaThreadSafe);
-                getMediaThread.start();
-                getMediaThread.join();
-
-                media = getMediaThreadSafe.getMedia();
-            }
+        DatabaseWorker.write(() -> {
+            List<Queue> queue = reset ? new ArrayList<>() : new ArrayList<>(queueDao.getAllSimple());
 
             // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
-            int insertionIndex = Math.max(0, Math.min(afterIndex, media.size()));
-
-            for (int i = 0; i < toAdd.size(); i++) {
-                Queue queueItem = new Queue(toAdd.get(i));
-                media.add(insertionIndex + i, queueItem);
+            int insertionIndex = Math.max(0, Math.min(afterIndex, queue.size()));
+            for (int i = 0; i < songs.size(); i++) {
+                queue.add(insertionIndex + i, new Queue(songs.get(i)));
             }
 
-            for (int i = 0; i < media.size(); i++) {
-                media.get(i).setTrackOrder(i);
-            }
-
-            Thread delete = new Thread(new DeleteAllThreadSafe(queueDao));
-            delete.start();
-            delete.join();
-
-            Thread insertAll = new Thread(new InsertAllThreadSafe(queueDao, media));
-            insertAll.start();
-            insertAll.join();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
+            replace(queue);
+        });
     }
 
-    public void delete(int position) {
-        DeleteThreadSafe delete = new DeleteThreadSafe(queueDao, position);
-        Thread thread = new Thread(delete);
-        thread.start();
+    /**
+     * Stores the same queue in a new order, or with songs removed (drag, swipe, shuffle the rest).
+     * Each song keeps when it was last played and how far, so the queue still resumes on the song
+     * it would have resumed on; a rewrite used to clear both for every row.
+     */
+    public void reorder(List<Child> queue) {
+        List<Child> songs = new ArrayList<>(queue);
+
+        DatabaseWorker.write(() -> {
+            Map<String, Queue> stored = new HashMap<>();
+            for (Queue row : queueDao.getAllSimple()) stored.putIfAbsent(row.getId(), row);
+
+            List<Queue> rows = new ArrayList<>();
+            for (Child song : songs) {
+                Queue row = new Queue(song);
+                Queue before = stored.get(song.getId());
+                if (before != null) {
+                    row.setLastPlay(before.getLastPlay());
+                    row.setPlayingChanged(before.getPlayingChanged());
+                }
+                rows.add(row);
+            }
+
+            replace(rows);
+        });
+    }
+
+    // Runs on the database thread
+    private void replace(List<Queue> queue) {
+        for (int i = 0; i < queue.size(); i++) {
+            queue.get(i).setTrackOrder(i);
+        }
+        queueDao.replaceAll(queue);
     }
 
     public void deleteAll() {
-        DeleteAllThreadSafe deleteAll = new DeleteAllThreadSafe(queueDao);
-        Thread thread = new Thread(deleteAll);
-        thread.start();
+        DatabaseWorker.write(queueDao::deleteAll);
     }
 
     public int count() {
-        int count = 0;
-
-        CountThreadSafe countThread = new CountThreadSafe(queueDao);
-        Thread thread = new Thread(countThread);
-        thread.start();
-
-        try {
-            thread.join();
-            count = countThread.getCount();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-        }
-
-        return count;
+        return DatabaseWorker.read(queueDao::count, 0);
     }
 
     public void setLastPlayedTimestamp(String id) {
-        SetLastPlayedTimestampThreadSafe timestamp = new SetLastPlayedTimestampThreadSafe(queueDao, id);
-        Thread thread = new Thread(timestamp);
-        thread.start();
+        long now = System.currentTimeMillis();
+        DatabaseWorker.write(() -> queueDao.setLastPlay(id, now));
     }
 
     /**
@@ -203,152 +161,12 @@ public class QueueRepository {
      * song reached by a track change can still carry a position from an earlier pause.
      */
     public void setResumePoint(String id, long positionMs) {
-        SetResumePointThreadSafe resumePoint = new SetResumePointThreadSafe(queueDao, id, positionMs);
-        Thread thread = new Thread(resumePoint);
-        thread.start();
+        long now = System.currentTimeMillis();
+        DatabaseWorker.write(() -> queueDao.setResumePoint(id, now, positionMs));
     }
 
     /** The queue row to resume, or null when there is none. */
     public Queue getLastPlayedMedia() {
-        GetLastPlayedMediaThreadSafe getLastPlayedMediaThreadSafe = new GetLastPlayedMediaThreadSafe(queueDao);
-        Thread thread = new Thread(getLastPlayedMediaThreadSafe);
-        thread.start();
-
-        try {
-            thread.join();
-            return getLastPlayedMediaThreadSafe.getQueueItem();
-        } catch (InterruptedException e) {
-            e.printStackTrace();
-            return null;
-        }
-    }
-
-    private static class GetMediaThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private List<Queue> media;
-
-        public GetMediaThreadSafe(QueueDao queueDao) {
-            this.queueDao = queueDao;
-        }
-
-        @Override
-        public void run() {
-            media = queueDao.getAllSimple();
-        }
-
-        public List<Queue> getMedia() {
-            return media;
-        }
-    }
-
-    private static class InsertAllThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private final List<Queue> media;
-
-        public InsertAllThreadSafe(QueueDao queueDao, List<Queue> media) {
-            this.queueDao = queueDao;
-            this.media = media;
-        }
-
-        @Override
-        public void run() {
-            queueDao.insertAll(media);
-        }
-    }
-
-    private static class DeleteThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private final int position;
-
-        public DeleteThreadSafe(QueueDao queueDao, int position) {
-            this.queueDao = queueDao;
-            this.position = position;
-        }
-
-        @Override
-        public void run() {
-            queueDao.delete(position);
-        }
-    }
-
-    private static class DeleteAllThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-
-        public DeleteAllThreadSafe(QueueDao queueDao) {
-            this.queueDao = queueDao;
-        }
-
-        @Override
-        public void run() {
-            queueDao.deleteAll();
-        }
-    }
-
-    private static class CountThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private int count = 0;
-
-        public CountThreadSafe(QueueDao queueDao) {
-            this.queueDao = queueDao;
-        }
-
-        @Override
-        public void run() {
-            count = queueDao.count();
-        }
-
-        public int getCount() {
-            return count;
-        }
-    }
-
-    private static class SetLastPlayedTimestampThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private final String mediaId;
-
-        public SetLastPlayedTimestampThreadSafe(QueueDao queueDao, String mediaId) {
-            this.queueDao = queueDao;
-            this.mediaId = mediaId;
-        }
-
-        @Override
-        public void run() {
-            queueDao.setLastPlay(mediaId, System.currentTimeMillis());
-        }
-    }
-
-    private static class SetResumePointThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private final String mediaId;
-        private final long positionMs;
-
-        public SetResumePointThreadSafe(QueueDao queueDao, String mediaId, long positionMs) {
-            this.queueDao = queueDao;
-            this.mediaId = mediaId;
-            this.positionMs = positionMs;
-        }
-
-        @Override
-        public void run() {
-            queueDao.setResumePoint(mediaId, System.currentTimeMillis(), positionMs);
-        }
-    }
-
-    private static class GetLastPlayedMediaThreadSafe implements Runnable {
-        private final QueueDao queueDao;
-        private Queue lastMediaPlayed;
-
-        public GetLastPlayedMediaThreadSafe(QueueDao queueDao) {
-            this.queueDao = queueDao;
-        }
-
-        @Override
-        public void run() {
-            lastMediaPlayed = queueDao.getLastPlayed();
-        }
-
-        public Queue getQueueItem() {
-            return lastMediaPlayed;
-        }
+        return DatabaseWorker.read(queueDao::getLastPlayed, null);
     }
 }

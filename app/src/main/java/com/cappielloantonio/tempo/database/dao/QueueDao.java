@@ -5,6 +5,7 @@ import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
+import androidx.room.Transaction;
 
 import com.cappielloantonio.tempo.model.Queue;
 
@@ -24,11 +25,18 @@ public interface QueueDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertAll(List<Queue> songQueueObjects);
 
-    @Query("DELETE FROM queue WHERE queue.track_order=:position")
-    void delete(int position);
-
     @Query("DELETE FROM queue")
     void deleteAll();
+
+    /**
+     * The whole queue, in one transaction: an observer of {@link #getAll()} never sees it empty
+     * between the delete and the insert, and an interrupted rewrite leaves the old queue.
+     */
+    @Transaction
+    default void replaceAll(List<Queue> queue) {
+        deleteAll();
+        insertAll(queue);
+    }
 
     @Query("SELECT COUNT(*) FROM queue")
     int count();

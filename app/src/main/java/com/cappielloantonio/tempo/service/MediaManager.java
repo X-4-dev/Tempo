@@ -523,10 +523,10 @@ public class MediaManager {
         return new ChronologyRepository();
     }
 
-    // The queue table is rewritten with blocking Thread.start()+join() calls, so the writes
-    // run on backgroundExecutor rather than the caller's (usually the main) thread. It is
-    // single-threaded, so the writes keep their order. Lists are copied first because callers
-    // keep changing theirs (the queue page passes its adapter's list).
+    // Queue table writes go through backgroundExecutor, so they stay in order with the mapping
+    // work queued before them; QueueRepository then runs them on the database thread, in that
+    // order. Lists are copied first because callers keep changing theirs (the queue page passes
+    // its adapter's list).
 
     private static void enqueueDatabase(List<Child> media, boolean reset, int afterIndex) {
         List<Child> snapshot = new ArrayList<>(media);
@@ -537,15 +537,21 @@ public class MediaManager {
         backgroundExecutor.execute(() -> getQueueRepository().insert(media, reset, afterIndex));
     }
 
+    // The same songs in a new order or fewer of them: each keeps its resume point
+    private static void reorderDatabase(List<Child> media) {
+        List<Child> snapshot = new ArrayList<>(media);
+        backgroundExecutor.execute(() -> getQueueRepository().reorder(snapshot));
+    }
+
     private static void swapDatabase(List<Child> media) {
-        enqueueDatabase(media, true, 0);
+        reorderDatabase(media);
     }
 
     // Removes from the caller's list at once: the queue page relies on that for its adapter.
     private static void removeDatabase(List<Child> media, int toRemove) {
         if (toRemove != -1) {
             media.remove(toRemove);
-            enqueueDatabase(media, true, 0);
+            reorderDatabase(media);
         }
     }
 
@@ -553,7 +559,7 @@ public class MediaManager {
         // Clear the range itself; removeAll also dropped copies of these songs outside it.
         media.subList(fromItem, toItem).clear();
 
-        enqueueDatabase(media, true, 0);
+        reorderDatabase(media);
     }
 
     public static void clearDatabase() {
