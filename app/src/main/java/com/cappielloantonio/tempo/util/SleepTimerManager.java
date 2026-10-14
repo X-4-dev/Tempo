@@ -55,9 +55,37 @@ public class SleepTimerManager {
     /** Volume steps in the fade. */
     static final int FADE_STEPS = 40;
 
+    /** Where the timer's delayed work runs and what time it is: the main thread and the wall clock. */
+    public interface Scheduler {
+        void postDelayed(Runnable task, long delayMs);
+
+        void remove(Runnable task);
+
+        long now();
+    }
+
+    private static final class MainThread implements Scheduler {
+        private final Handler handler = new Handler(Looper.getMainLooper());
+
+        @Override
+        public void postDelayed(Runnable task, long delayMs) {
+            handler.postDelayed(task, delayMs);
+        }
+
+        @Override
+        public void remove(Runnable task) {
+            handler.removeCallbacks(task);
+        }
+
+        @Override
+        public long now() {
+            return System.currentTimeMillis();
+        }
+    }
+
     private static SleepTimerManager instance;
 
-    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final Scheduler scheduler;
     private Runnable scheduledTick;
     private Runnable fadeStep;
     // Puts the volume back if the fade is stopped early
@@ -74,13 +102,14 @@ public class SleepTimerManager {
     @Nullable
     private ServiceActionListener serviceActionListener;
 
-    private SleepTimerManager() {
+    SleepTimerManager(Scheduler scheduler) {
+        this.scheduler = scheduler;
         restoreFromPreferences();
     }
 
     public static SleepTimerManager getInstance() {
         if (instance == null) {
-            instance = new SleepTimerManager();
+            instance = new SleepTimerManager(new MainThread());
         }
         return instance;
     }
@@ -88,7 +117,7 @@ public class SleepTimerManager {
     /** Starts (or restarts) a countdown of the given minutes. */
     public void startTimer(int minutes) {
         cancelInternal();
-        endTimeMs = System.currentTimeMillis() + minutes * 60_000L;
+        endTimeMs = scheduler.now() + minutes * 60_000L;
         active = true;
         persistState();
         notifyTick();
@@ -101,7 +130,7 @@ public class SleepTimerManager {
         endOfTrack = true;
         active = true;
         // Not a countdown: saved as the time after which a restart no longer restores it
-        endTimeMs = System.currentTimeMillis() + END_OF_TRACK_RESTORE_WINDOW_MS;
+        endTimeMs = scheduler.now() + END_OF_TRACK_RESTORE_WINDOW_MS;
         persistState();
         notifyTick();
         if (serviceActionListener != null) serviceActionListener.onEndOfTrackArmed();
@@ -124,7 +153,7 @@ public class SleepTimerManager {
     /** The countdown's time left as "M:SS"; empty when there's no countdown. */
     public String getRemainingFormatted() {
         if (!active || endOfTrack) return "";
-        return formatRemaining(Math.max(0, endTimeMs - System.currentTimeMillis()));
+        return formatRemaining(Math.max(0, endTimeMs - scheduler.now()));
     }
 
     static String formatRemaining(long ms) {
@@ -169,17 +198,17 @@ public class SleepTimerManager {
                 step++;
                 player.setVolume(fadeVolume(startVolume, step, FADE_STEPS));
                 if (step < FADE_STEPS) {
-                    handler.postDelayed(this, stepMs);
+                    scheduler.postDelayed(this, stepMs);
                 } else {
                     fadeStep = null;
                     fadeRestore = null;
                     cancelTimer();
                     player.pause();
-                    handler.postDelayed(restore, 300);
+                    scheduler.postDelayed(restore, 300);
                 }
             }
         };
-        handler.post(fadeStep);
+        scheduler.postDelayed(fadeStep, 0);
     }
 
     /** The volume after [step] of [steps], fading linearly from [startVolume] to zero. */
@@ -208,10 +237,10 @@ public class SleepTimerManager {
                         return;
                     }
                 }
-                handler.postDelayed(this, 500);
+                scheduler.postDelayed(this, 500);
             }
         };
-        handler.post(endOfTrackPoller);
+        scheduler.postDelayed(endOfTrackPoller, 0);
     }
 
     /**
@@ -231,7 +260,7 @@ public class SleepTimerManager {
 
     public void stopEndOfTrackPoller() {
         if (endOfTrackPoller != null) {
-            handler.removeCallbacks(endOfTrackPoller);
+            scheduler.remove(endOfTrackPoller);
             endOfTrackPoller = null;
         }
     }
@@ -243,7 +272,7 @@ public class SleepTimerManager {
     /** Stops a fade in progress and puts the volume back. */
     private void stopFade() {
         if (fadeStep != null) {
-            handler.removeCallbacks(fadeStep);
+            scheduler.remove(fadeStep);
             fadeStep = null;
         }
         if (fadeRestore != null) {
@@ -263,7 +292,7 @@ public class SleepTimerManager {
         endOfTrack = false;
         endTimeMs = 0;
         if (scheduledTick != null) {
-            handler.removeCallbacks(scheduledTick);
+            scheduler.remove(scheduledTick);
             scheduledTick = null;
         }
         stopEndOfTrackPoller();
@@ -279,7 +308,7 @@ public class SleepTimerManager {
         scheduledTick = () -> {
             if (!active || endOfTrack) return;
 
-            if (endTimeMs - System.currentTimeMillis() <= 0) {
+            if (endTimeMs - scheduler.now() <= 0) {
                 // Stays active through the fade, so the screen shows it until the music stops
                 scheduledTick = null;
                 if (serviceActionListener != null) {
@@ -292,7 +321,7 @@ public class SleepTimerManager {
             }
             notifyTick();
         };
-        handler.postDelayed(scheduledTick, 1000);
+        scheduler.postDelayed(scheduledTick, 1000);
     }
 
     // -------------------------------------------------------------------------
@@ -324,7 +353,7 @@ public class SleepTimerManager {
         boolean savedEndOfTrack = prefs.getBoolean(PREF_END_OF_TRACK, false);
         long savedEndTime = prefs.getLong(PREF_END_TIME_MS, 0);
 
-        switch (restoredMode(savedEndOfTrack, savedEndTime, System.currentTimeMillis())) {
+        switch (restoredMode(savedEndOfTrack, savedEndTime, scheduler.now())) {
             case RESTORE_END_OF_TRACK:
                 endOfTrack = true;
                 endTimeMs = savedEndTime;
