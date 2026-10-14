@@ -1,0 +1,169 @@
+package com.cappielloantonio.tempo.ui.fragment
+
+import android.view.View
+import android.view.ViewGroup
+import android.view.inputmethod.EditorInfo
+import android.widget.TextView
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.model.RecentSearch
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.SearchResult3
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.util.Preferences
+import com.google.android.material.search.SearchView
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.robolectric.shadows.ShadowToast
+
+/**
+ * The search page and Settings' Log out in the running app (Robolectric, MainActivity).
+ */
+@RunWith(AndroidJUnit4::class)
+class SearchAndSettingsFragmentTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+
+    @Before
+    fun setUp() {
+        screen = MainScreen().signedIn()
+    }
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    private fun view(id: Int): View = screen.activity.findViewById(id)
+
+    private fun text(id: Int) = (view(id) as TextView).text.toString()
+
+    // ---- Search --------------------------------------------------------------------------------
+
+    private fun openSearch() {
+        screen.launch()
+        screen.open(R.id.searchFragment)
+    }
+
+    private fun searchFor(query: String) {
+        val field = (view(R.id.search_view) as SearchView).editText
+        field.setText(query)
+        field.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
+        screen.idle()
+    }
+
+    @Test
+    fun aSearchSendsTheQueryAndShowsTheResults() {
+        openSearch()
+        searchFor("blue")
+
+        val request = screen.server.last("search3")
+        assertEquals("blue", request.arg<String>(0))
+        request.reply {
+            it.searchResult3 = SearchResult3().apply {
+                albums = listOf(AlbumID3().apply { id = "al-1"; name = "Kind of Blue" })
+                songs = listOf(Child("s1").apply { title = "Blue in Green"; duration = 300 })
+            }
+        }
+        screen.idle()
+
+        assertEquals(View.GONE, view(R.id.search_status_text_view).visibility)
+        assertEquals(View.GONE, view(R.id.search_artist_sector).visibility)
+        assertEquals(View.VISIBLE, view(R.id.search_album_sector).visibility)
+        assertEquals(View.VISIBLE, view(R.id.search_song_sector).visibility)
+    }
+
+    @Test
+    fun aSearchWithoutResultsSaysSo() {
+        openSearch()
+        searchFor("zzzz")
+        screen.server.last("search3").reply { it.searchResult3 = SearchResult3() }
+        screen.idle()
+
+        assertEquals("No results for “zzzz”", text(R.id.search_status_text_view))
+        assertEquals(View.GONE, view(R.id.search_song_sector).visibility)
+    }
+
+    @Test
+    fun aFailedSearchSaysSo() {
+        openSearch()
+        searchFor("blue")
+        screen.server.last("search3").fail()
+        screen.idle()
+
+        assertEquals(screen.activity.getString(R.string.search_status_failed), text(R.id.search_status_text_view))
+    }
+
+    @Test
+    fun aQueryTooShortIsntSentAndSaysWhy() {
+        openSearch()
+        searchFor("ab")
+
+        assertEquals(0, screen.server.count("search3"))
+        assertEquals(screen.activity.getString(R.string.search_info_minimum_characters), ShadowToast.getTextOfLatestToast())
+    }
+
+    private fun suggestions(): List<String> {
+        val container = view(R.id.search_view_suggestion_container) as ViewGroup
+        return (0 until container.childCount).map { container.getChildAt(it).findViewById<TextView>(R.id.search_suggestion_title).text.toString() }
+    }
+
+    @Test
+    fun recentSearchesAreSuggestedNewestFirst() {
+        screen.database.db.recentSearchDao().insert(RecentSearch("bach", 1_000))
+        screen.database.db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
+        openSearch()
+
+        assertEquals(listOf("zappa", "bach"), suggestions())
+    }
+
+    @Test
+    fun aSearchIsRememberedAndTappingASuggestionSearchesAgain() {
+        openSearch()
+        searchFor("nina simone")
+        com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
+        assertEquals(listOf("nina simone"), screen.database.db.recentSearchDao().recent)
+
+        (view(R.id.search_view) as SearchView).editText.setText("")
+        screen.idle()
+        (view(R.id.search_view_suggestion_container) as ViewGroup).getChildAt(0).performClick()
+        screen.idle()
+
+        assertEquals(2, screen.server.count("search3"))
+        assertEquals("nina simone", screen.server.last("search3").arg<String>(0))
+    }
+
+    // ---- Settings: Log out ---------------------------------------------------------------------
+
+    @Test
+    fun loggingOutReturnsToLoginAndForgetsTheSession() {
+        screen.launch()
+        screen.open(R.id.settingsFragment)
+
+        val settings = screen.page<PreferenceFragmentCompat>()
+        val logout = settings.findPreference<Preference>("logout")!!
+        logout.onPreferenceClickListener!!.onPreferenceClick(logout)
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertNull(Preferences.getServerId())
+        assertNull(Preferences.getPassword())
+        assertNull(Preferences.getUser())
+        screen.media.verify { MediaManager.reset(any()) }
+        assertTrue(View.GONE == screen.activity.bind.bottomNavigation.visibility)
+    }
+}
