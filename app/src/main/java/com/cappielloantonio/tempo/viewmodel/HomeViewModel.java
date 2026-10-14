@@ -125,8 +125,19 @@ public class HomeViewModel extends AndroidViewModel {
         cal.set(Calendar.WEEK_OF_YEAR, currentWeek - 1);
         long end = cal.getTimeInMillis();
 
-        chronologyRepository.getChronology(server, start, end).observe(owner, thisGridTopSong::postValue);
+        followTopSongs(owner, chronologyRepository.getChronology(server, start, end));
         return thisGridTopSong;
+    }
+
+    // The top songs' query for the period shown. Room answers it again on every play, so the
+    // previous period's query is dropped: it used to overwrite the period just chosen.
+    private LiveData<List<Chronology>> topSongsSource;
+    private final Observer<List<Chronology>> topSongsObserver = chronologies -> thisGridTopSong.postValue(chronologies);
+
+    private void followTopSongs(LifecycleOwner owner, LiveData<List<Chronology>> source) {
+        if (topSongsSource != null) topSongsSource.removeObserver(topSongsObserver);
+        topSongsSource = source;
+        source.observe(owner, topSongsObserver);
     }
 
     public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums(LifecycleOwner owner) {
@@ -319,7 +330,7 @@ public class HomeViewModel extends AndroidViewModel {
             end = cal.getTimeInMillis();
         }
 
-        chronologyRepository.getChronology(server, start, end).observe(owner, thisGridTopSong::postValue);
+        followTopSongs(owner, chronologyRepository.getChronology(server, start, end));
     }
 
     /**
