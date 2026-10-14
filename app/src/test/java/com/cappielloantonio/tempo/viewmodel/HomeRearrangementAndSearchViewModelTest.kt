@@ -15,6 +15,7 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.argThat
 import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
@@ -99,7 +100,8 @@ class HomeRearrangementAndSearchViewModelTest {
 
         viewModel.setQuery("queen")
         assertEquals("queen", viewModel.query)
-        verify(searches.constructed()[0]).insert(RecentSearch("queen"))
+        // Saved with the time it was made, which orders the recent searches
+        verify(searches.constructed()[0]).insert(argThat<RecentSearch> { it.search == "queen" && it.timestamp > 0 })
     }
 
     @Test

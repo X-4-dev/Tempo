@@ -12,8 +12,16 @@ import java.util.*
 
 @Keep
 @Parcelize
+/**
+ * One play of a song. A row per play (not per song, as before version 13, when a replay replaced
+ * the row), so "Your top songs" can count plays; ChronologyDao.prune keeps the table small.
+ */
 @Entity(tableName = "chronology")
-class Chronology(@PrimaryKey override val id: String) : Child(id) {
+class Chronology(override val id: String) : Child(id) {
+    @PrimaryKey(autoGenerate = true)
+    @ColumnInfo(name = "uid")
+    var uid: Long = 0
+
     @ColumnInfo(name = "timestamp")
     var timestamp: Long = System.currentTimeMillis()
 

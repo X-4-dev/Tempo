@@ -12,7 +12,8 @@ import java.util.List;
 
 @Dao
 public interface RecentSearchDao {
-    @Query("SELECT * FROM recent_search ORDER BY search DESC")
+    /** Newest first; the searches saved before they had a time come last, A to Z. */
+    @Query("SELECT search FROM recent_search ORDER BY timestamp DESC, search")
     List<String> getRecent();
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)

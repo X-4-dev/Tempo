@@ -198,6 +198,81 @@ class DatabaseQueriesTest {
         assertEquals(20, db.chronologyDao().getAllFrom(6 * DAY, 4 * DAY, "srv-1").answer()!!.size)
     }
 
+    @Test
+    fun topSongsAreRankedByPlaysThisWeek() {
+        val now = 10 * DAY
+        val weekAgo = now - 7 * DAY
+        // "old favourite" was played most, but before this week
+        repeat(5) { db.chronologyDao().insert(played("old favourite", weekAgo - DAY + it)) }
+        repeat(3) { db.chronologyDao().insert(played("three plays", now - 5 * DAY + it)) }
+        db.chronologyDao().insert(played("one play", now - 4 * DAY))
+        repeat(2) { db.chronologyDao().insert(played("two plays", now - 3 * DAY + it)) }
+        db.chronologyDao().insert(played("old favourite", now - 2 * DAY))
+
+        val top = db.chronologyDao().getAllFrom(now, weekAgo, "srv-1").answer()!!
+
+        assertEquals(listOf("three plays", "two plays", "old favourite", "one play"), top.map { it.id })
+    }
+
+    @Test
+    fun songsWithAsManyPlaysAreNewestPlayedFirst() {
+        db.chronologyDao().insert(played("monday", 4 * DAY))
+        db.chronologyDao().insert(played("friday", 8 * DAY))
+        db.chronologyDao().insert(played("wednesday", 6 * DAY))
+
+        val top = db.chronologyDao().getAllFrom(10 * DAY, 3 * DAY, "srv-1").answer()!!
+
+        assertEquals(listOf("friday", "wednesday", "monday"), top.map { it.id })
+    }
+
+    @Test
+    fun topSongsCountOnlyThisServersPlays() {
+        repeat(4) { db.chronologyDao().insert(played("elsewhere", 5 * DAY + it, server = "srv-2")) }
+        db.chronologyDao().insert(played("elsewhere", 5 * DAY))
+        repeat(2) { db.chronologyDao().insert(played("here", 5 * DAY + it)) }
+
+        val top = db.chronologyDao().getAllFrom(10 * DAY, 3 * DAY, "srv-1").answer()!!
+
+        assertEquals(listOf("here", "elsewhere"), top.map { it.id })
+    }
+
+    @Test
+    fun recentlyPlayedListsASongOnceAtItsLatestPlay() {
+        db.chronologyDao().insert(played("a", 1_000))
+        db.chronologyDao().insert(played("b", 2_000))
+        db.chronologyDao().insert(played("a", 3_000))
+        db.chronologyDao().insert(played("c", 4_000))
+        db.chronologyDao().insert(played("b", 5_000))
+
+        val recent = db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!
+
+        assertEquals(listOf("b", "c", "a"), recent.map { it.id })
+        assertEquals(listOf(5_000L, 4_000L, 3_000L), recent.map { it.timestamp })
+    }
+
+    private fun historyRows(): Int =
+        db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM chronology").use { it.moveToFirst(); it.getInt(0) }
+
+    @Test
+    fun oldPlaysArePrunedButEachSongsLatestStays() {
+        db.chronologyDao().insertPlay(played("a", 1 * DAY), 0)
+        db.chronologyDao().insertPlay(played("a", 2 * DAY), 0)
+        db.chronologyDao().insertPlay(played("b", 3 * DAY), 0)
+        db.chronologyDao().insertPlay(played("b", 3 * DAY, server = "srv-2"), 0)
+        db.chronologyDao().insertPlay(played("c", 40 * DAY), 0)
+        db.chronologyDao().insertPlay(played("c", 41 * DAY), 0)
+        assertEquals(6, historyRows())
+
+        // Plays from before day 30 go, except each song's latest one on each server
+        db.chronologyDao().insertPlay(played("d", 42 * DAY), 30 * DAY)
+
+        assertEquals(6, historyRows())
+        assertEquals(listOf("d", "c", "b", "a"), db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!.map { it.id })
+        assertEquals(listOf("b"), db.chronologyDao().getLastPlayed("srv-2", 10).answer()!!.map { it.id })
+        assertEquals("both of this month's plays of c stay", listOf("c", "d"),
+            db.chronologyDao().getAllFrom(43 * DAY, 35 * DAY, "srv-1").answer()!!.map { it.id })
+    }
+
     // ---- Saved lyrics --------------------------------------------------------------------------
 
     @Test
@@ -231,6 +306,24 @@ class DatabaseQueriesTest {
     }
 
     // ---- Recent searches -----------------------------------------------------------------------
+
+    @Test
+    fun recentSearchesAreNewestFirst() {
+        db.recentSearchDao().insert(RecentSearch("bach", 1_000))
+        db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
+        db.recentSearchDao().insert(RecentSearch("mozart", 3_000))
+
+        assertEquals(listOf("mozart", "zappa", "bach"), db.recentSearchDao().recent)
+    }
+
+    @Test
+    fun searchingAgainMovesASearchToTheTop() {
+        db.recentSearchDao().insert(RecentSearch("bach", 1_000))
+        db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
+        db.recentSearchDao().insert(RecentSearch("bach", 3_000))
+
+        assertEquals(listOf("bach", "zappa"), db.recentSearchDao().recent)
+    }
 
     @Test
     fun aRepeatedSearchIsKeptOnce() {
