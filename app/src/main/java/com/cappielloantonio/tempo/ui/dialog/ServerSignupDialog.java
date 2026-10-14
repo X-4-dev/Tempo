@@ -102,7 +102,14 @@ public class ServerSignupDialog extends DialogFragment {
     private boolean validateInput() {
         serverName = Objects.requireNonNull(bind.serverNameTextView.getText()).toString().trim();
         username = Objects.requireNonNull(bind.usernameTextView.getText()).toString().trim();
-        password = bind.lowSecurityCheckbox.isChecked() ? MusicUtil.passwordHexEncoding(Objects.requireNonNull(bind.passwordTextView.getText()).toString()) : Objects.requireNonNull(bind.passwordTextView.getText()).toString();
+        String typedPassword = Objects.requireNonNull(bind.passwordTextView.getText()).toString();
+        if (typedPassword.isEmpty() && loginViewModel.getServerToEdit() != null) {
+            // The field starts empty when editing (the password isn't shown): left so, the saved
+            // password stays. Saving a rename used to store an empty one.
+            password = loginViewModel.getServerToEdit().getPassword();
+        } else {
+            password = bind.lowSecurityCheckbox.isChecked() ? MusicUtil.passwordHexEncoding(typedPassword) : typedPassword;
+        }
         server = bind.serverTextView.getText() != null && !bind.serverTextView.getText().toString().trim().isBlank() ? bind.serverTextView.getText().toString().trim() : null;
         localAddress = bind.localAddressTextView.getText() != null && !bind.localAddressTextView.getText().toString().trim().isBlank() ? bind.localAddressTextView.getText().toString().trim() : null;
         lowSecurity = bind.lowSecurityCheckbox.isChecked();
