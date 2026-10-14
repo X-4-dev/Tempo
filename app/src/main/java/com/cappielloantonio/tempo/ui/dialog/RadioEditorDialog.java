@@ -48,16 +48,9 @@ public class RadioEditorDialog extends DialogFragment {
         return new MaterialAlertDialogBuilder(requireContext())
                 .setView(bind.getRoot())
                 .setTitle(R.string.radio_editor_dialog_title)
-                .setPositiveButton(R.string.radio_editor_dialog_positive_button, (dialog, id) -> {
-                    if (validateInput()) {
-                        if (radioEditorViewModel.getRadioToEdit() == null) {
-                            radioEditorViewModel.createRadio(radioName, radioStreamURL, radioHomepageURL.isEmpty() ? null : radioHomepageURL);
-                        } else {
-                            radioEditorViewModel.updateRadio(radioName, radioStreamURL, radioHomepageURL.isEmpty() ? null : radioHomepageURL);
-                        }
-                        dismissDialog();
-                    }
-                })
+                // Saving is set up in onStart: this listener would close the dialog even when the
+                // input is refused, dropping what was typed
+                .setPositiveButton(R.string.radio_editor_dialog_positive_button, null)
                 .setNeutralButton(R.string.radio_editor_dialog_neutral_button, (dialog, id) -> {
                     radioEditorViewModel.deleteRadio();
                     dismissDialog();
@@ -72,6 +65,19 @@ public class RadioEditorDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
         setParameterInfo();
+
+        ((androidx.appcompat.app.AlertDialog) Objects.requireNonNull(getDialog()))
+                .getButton(androidx.appcompat.app.AlertDialog.BUTTON_POSITIVE)
+                .setOnClickListener(v -> {
+                    if (!validateInput()) return;
+
+                    if (radioEditorViewModel.getRadioToEdit() == null) {
+                        radioEditorViewModel.createRadio(radioName, radioStreamURL, radioHomepageURL.isEmpty() ? null : radioHomepageURL);
+                    } else {
+                        radioEditorViewModel.updateRadio(radioName, radioStreamURL, radioHomepageURL.isEmpty() ? null : radioHomepageURL);
+                    }
+                    dismissDialog();
+                });
     }
 
     @Override
@@ -89,6 +95,10 @@ public class RadioEditorDialog extends DialogFragment {
             bind.internetRadioStationNameTextView.setText(toEdit.getName());
             bind.internetRadioStationStreamUrlTextView.setText(toEdit.getStreamUrl());
             bind.internetRadioStationHomepageUrlTextView.setText(toEdit.getHomePageUrl());
+        } else {
+            // A new station: the view model outlives this dialog, and still held the station
+            // edited last, so "Add" saved over it
+            radioEditorViewModel.setRadioToEdit(null);
         }
     }
 
