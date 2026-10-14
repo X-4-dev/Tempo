@@ -115,6 +115,16 @@ class ServerSignupDialogTest {
     }
 
     @Test
+    fun aPlainHttpAddressIsAccepted() {
+        // A server on the home network often has no certificate
+        open()
+        fillIn(address = "http://192.168.1.10:4533")
+        save()
+
+        assertEquals("http://192.168.1.10:4533", servers().single().address)
+    }
+
+    @Test
     fun aLocalAddressNeedsHttpOrHttpsToo() {
         open()
         fillIn(local = "192.168.1.10:4533")
