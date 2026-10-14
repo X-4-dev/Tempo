@@ -11,6 +11,7 @@ import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
@@ -127,22 +128,29 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
     // "Play next" under shuffle (Tempus #910): the app inserts items at current+1 on the timeline
     // and asks for them to be moved to just after the current item in the shuffle order too. The
-    // insert lands asynchronously, so requests wait here until onTimelineChanged shows the target count.
-    private data class PlayNextRequest(val insertPos: Int, val count: Int, val target: Int)
+    // insert lands asynchronously, so requests wait here until onTimelineChanged shows the target count, or for at most
+    // PlayNextOrder.REQUEST_TIMEOUT_MS.
+    private data class PlayNextRequest(val insertPos: Int, val count: Int, val target: Int, val receivedAt: Long)
     private val playNextQueue = ArrayDeque<PlayNextRequest>()
 
     private fun requestPlayNextFixup(insertPos: Int, count: Int, target: Int) {
         if (insertPos < 0 || count <= 0 || target < 0) return
         // Only the ExoPlayer's shuffle order can be set; a Cast session plays in its own order
         if (mediaLibrarySession.player !== player) return
-        playNextQueue.addLast(PlayNextRequest(insertPos, count, target))
+        playNextQueue.addLast(PlayNextRequest(insertPos, count, target, SystemClock.elapsedRealtime()))
         tryApplyPlayNextFixup()
     }
 
     private fun tryApplyPlayNextFixup() {
         while (playNextQueue.isNotEmpty()) {
             val req = playNextQueue.first()
-            if (player.mediaItemCount < req.target) return  // insert not visible yet: wait for onTimelineChanged
+            if (player.mediaItemCount < req.target) {
+                // Insert not visible yet: wait for onTimelineChanged, unless it should have landed long ago
+                if (!PlayNextOrder.isExpired(req.receivedAt, SystemClock.elapsedRealtime())) return
+                Log.d(TAG, "playNextFixup: dropping a request whose insert never landed")
+                playNextQueue.removeFirst()
+                continue
+            }
             playNextQueue.removeFirst()
 
             // A count that drifted means a stale request; with shuffle off, play order is the timeline

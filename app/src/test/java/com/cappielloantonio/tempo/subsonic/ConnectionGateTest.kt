@@ -16,6 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.InetAddress
 import java.net.Socket
 import java.net.SocketAddress
@@ -91,7 +92,7 @@ class ConnectionGateTest {
 
         assertEquals(listOf(200, 200, 200, 200), codes)
         assertEquals("connections opened", 1, connects.get())
-        assertTrue(gate.multiplexed)
+        assertTrue(gate.isMultiplexed(server.url("/")))
     }
 
     @Test
@@ -102,7 +103,7 @@ class ConnectionGateTest {
         val client = client(Protocol.HTTP_1_1)
 
         assertEquals(listOf(200), sendTogether(client, 1))
-        assertFalse(gate.multiplexed)
+        assertFalse(gate.isMultiplexed(server.url("/")))
 
         // Each call needs a connection of its own on HTTP/1.1, so they open them together
         val started = System.nanoTime()
@@ -165,6 +166,92 @@ class ConnectionGateTest {
 
         assertTrue("the cancelled call stopped waiting", failure.await(1, TimeUnit.SECONDS))
         assertTrue(firstDone.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun aCallInterruptedWhileWaitingFailsAsAnIOException() {
+        server.enqueue(MockResponse(body = "ok"))
+        server.enqueue(MockResponse(body = "ok"))
+        server.start()
+        val client = client(Protocol.H2_PRIOR_KNOWLEDGE)
+
+        // The first call holds the gate for its 300 ms connect
+        val firstDone = CountDownLatch(1)
+        client.newCall(Request.Builder().url(server.url("/rest/a")).build()).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = firstDone.countDown()
+            override fun onResponse(call: Call, response: Response) {
+                response.close()
+                firstDone.countDown()
+            }
+        })
+        Thread.sleep(100)
+
+        // A synchronous caller catching IOException, as the repositories do
+        var thrown: Throwable? = null
+        var stillInterrupted = false
+        val waiter = Thread {
+            try {
+                client.newCall(Request.Builder().url(server.url("/rest/b")).build()).execute().close()
+            } catch (e: Throwable) {
+                thrown = e
+                stillInterrupted = Thread.currentThread().isInterrupted
+            }
+        }
+        waiter.start()
+        Thread.sleep(50)
+        waiter.interrupt()
+        waiter.join(2_000)
+
+        assertTrue("an InterruptedIOException, got $thrown", thrown is InterruptedIOException)
+        assertTrue("the thread's interrupt is kept", stillInterrupted)
+        assertTrue(firstDone.await(5, TimeUnit.SECONDS))
+    }
+
+    @Test
+    fun aCallToAnotherAddressDoesNotWait() {
+        server.enqueue(MockResponse(body = "ok"))
+        server.start()
+        val client = client(Protocol.H2_PRIOR_KNOWLEDGE)
+
+        // An address that never answers (as the local one away from home) holds its own gate for
+        // the whole connect; the server's calls go ahead meanwhile
+        val unreachable = MockWebServer().apply { protocols = listOf(Protocol.H2_PRIOR_KNOWLEDGE) }
+        unreachable.start()
+        val unreachableUrl = unreachable.url("/rest/ping")
+        unreachable.close()
+        val slowFailure = client.newBuilder()
+            .socketFactory(object : SocketFactory() {
+                override fun createSocket(): Socket = object : Socket() {
+                    override fun connect(endpoint: SocketAddress, timeout: Int) {
+                        Thread.sleep(1_500)
+                        throw IOException("no route")
+                    }
+                }
+
+                override fun createSocket(host: String, port: Int) = throw UnsupportedOperationException()
+                override fun createSocket(host: String, port: Int, localHost: InetAddress, localPort: Int) = throw UnsupportedOperationException()
+                override fun createSocket(host: InetAddress, port: Int) = throw UnsupportedOperationException()
+                override fun createSocket(address: InetAddress, port: Int, localAddress: InetAddress, localPort: Int) = throw UnsupportedOperationException()
+            })
+            .build()
+        val probeDone = CountDownLatch(1)
+        slowFailure.newCall(Request.Builder().url(unreachableUrl).build()).enqueue(object : Callback {
+            override fun onFailure(call: Call, e: IOException) = probeDone.countDown()
+            override fun onResponse(call: Call, response: Response) {
+                response.close()
+                probeDone.countDown()
+            }
+        })
+        Thread.sleep(100)
+
+        val started = System.nanoTime()
+        client.newCall(Request.Builder().url(server.url("/rest/a")).build()).execute().use {
+            assertEquals(200, it.code)
+        }
+        val tookMs = (System.nanoTime() - started) / 1_000_000
+        // Its own 300 ms connect, not the other address's 1.5 s first
+        assertTrue("took $tookMs ms", tookMs < 1_200)
+        assertTrue(probeDone.await(5, TimeUnit.SECONDS))
     }
 
     @Test

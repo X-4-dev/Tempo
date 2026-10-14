@@ -345,7 +345,7 @@ object Preferences {
     }
 
     // A stored number that doesn't parse (an older version's value, or one edited by hand) reads
-    // as its default, as getNetworkPingTimeout does: a bare toInt() threw on every read of it,
+    // as its default: a bare toInt() threw on every read of it,
     // some of them at start-up
     private fun numberPreference(key: String): String? =
         try {
@@ -437,8 +437,7 @@ object Preferences {
     /** B19 (Tempus 8d215a7f): the connection check's base timeout in seconds, at least 1 (default 2). */
     @JvmStatic
     fun getNetworkPingTimeout(): Int {
-        val timeoutString = App.getInstance().preferences.getString(NETWORK_PING_TIMEOUT, "2") ?: "2"
-        return (timeoutString.toIntOrNull() ?: 2).coerceAtLeast(1)
+        return intPreference(NETWORK_PING_TIMEOUT, 2).coerceAtLeast(1)
     }
 
     @JvmStatic

@@ -1,7 +1,9 @@
 package com.cappielloantonio.tempo.service
 
 import org.junit.Assert.assertArrayEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlayNextOrderTest {
@@ -36,6 +38,12 @@ class PlayNextOrderTest {
     @Test
     fun aCurrentItemThatIsMissingGivesNoOrder() {
         assertNull(PlayNextOrder.splice(listOf(0, 1, 2), current = 7, insertPos = 1, count = 1))
+    }
+
+    @Test
+    fun aRequestWaitsForItsInsertUntilTheTimeout() {
+        assertFalse(PlayNextOrder.isExpired(receivedAtMs = 1_000, nowMs = 1_000 + PlayNextOrder.REQUEST_TIMEOUT_MS))
+        assertTrue(PlayNextOrder.isExpired(receivedAtMs = 1_000, nowMs = 1_001 + PlayNextOrder.REQUEST_TIMEOUT_MS))
     }
 
     @Test

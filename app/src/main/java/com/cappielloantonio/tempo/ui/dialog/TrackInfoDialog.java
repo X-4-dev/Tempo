@@ -33,7 +33,11 @@ public class TrackInfoDialog extends DialogFragment {
     @OptIn(markerClass = UnstableApi.class)
     public static TrackInfoDialog newInstance(MediaMetadata mediaMetadata) {
         Bundle args = new Bundle();
-        args.putBundle(METADATA, mediaMetadata.toBundle());
+        // Without any embedded cover, which the dialog doesn't show: kept in the arguments, a cover
+        // read from the file's tags (often hundreds of KB) would go into the saved state and could
+        // exceed the binder's limit. Today's queue items all carry a cover URL, and Media3 then
+        // keeps the item's artwork rather than the file's, so this guards a future item without one
+        args.putBundle(METADATA, mediaMetadata.buildUpon().setArtworkData(null, null).build().toBundle());
         TrackInfoDialog dialog = new TrackInfoDialog();
         dialog.setArguments(args);
         return dialog;

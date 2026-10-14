@@ -176,7 +176,20 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, null, publicParam, new ArrayList<>(batches.get(index)), null)
-                .enqueue(reportResult(failureRes, () -> addBatches(playlistId, publicParam, batches, index + 1, failureRes, onDone)));
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (isAccepted(response)) {
+                        addBatches(playlistId, publicParam, batches, index + 1, failureRes, onDone);
+                    } else {
+                        batchFailed(index, failureRes);
+                    }
+                }, () -> batchFailed(index, failureRes)));
+    }
+
+    // The batches before this one (the first went with a create or a replace) are on the server:
+    // lists must not keep showing the playlist without them. A first batch refused changed nothing.
+    private static void batchFailed(int index, int failureRes) {
+        showFailure(failureRes);
+        if (index > 0) notifyPlaylistsChanged();
     }
 
     /**
@@ -214,7 +227,7 @@ public class PlaylistRepository {
                                 .updatePlaylist(createdId, null, publicParam, null, null)
                                 .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
                     } else {
-                        addBatches(createdId, publicParam, rest, 0, R.string.playlist_editor_dialog_action_save_failure, null);
+                        addBatches(createdId, publicParam, batches, 1, R.string.playlist_editor_dialog_action_save_failure, null);
                     }
                 }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
     }

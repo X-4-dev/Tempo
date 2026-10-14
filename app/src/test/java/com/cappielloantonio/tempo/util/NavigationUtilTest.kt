@@ -105,6 +105,39 @@ class NavigationUtilTest {
     }
 
     @Test
+    fun aTapOnAPageAlreadyCoveredIsSkipped() {
+        // Two album tiles tapped together on Home: the first opened album A over Home
+        `when`(entry.id).thenReturn("albumA")
+        showing(albumPage, bundleOf("album" to Any()))
+
+        NavigationUtil.navigate(navController, "home", albumPage, bundleOf("album" to Any()))
+
+        verify(navController, never()).navigate(anyInt(), nullable(Bundle::class.java))
+    }
+
+    @Test
+    fun aTapOnThePageShownIsTaken() {
+        `when`(entry.id).thenReturn("albumA")
+        showing(albumPage, bundleOf("album" to Any()))
+        val other = bundleOf("album" to Any())
+
+        NavigationUtil.navigate(navController, "albumA", albumPage, other)
+
+        verify(navController).navigate(albumPage, other)
+    }
+
+    @Test
+    fun aTapFromAFragmentOutsideTheGraphIsNotJudged() {
+        // The player: no entry of its own, so no page covers it
+        `when`(entry.id).thenReturn("albumA")
+        val args = bundleOf("album" to Any())
+
+        NavigationUtil.navigate(navController, null, albumPage, args)
+
+        verify(navController).navigate(albumPage, args)
+    }
+
+    @Test
     fun aFailingNavigationIsSwallowed() {
         doThrow(IllegalArgumentException("unknown destination")).`when`(navController).navigate(anyInt(), any())
 

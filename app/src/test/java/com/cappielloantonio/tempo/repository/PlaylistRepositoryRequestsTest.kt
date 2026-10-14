@@ -216,6 +216,19 @@ class PlaylistRepositoryRequestsTest {
     }
 
     @Test
+    fun aRefusedLaterBatchStillRefreshesTheListsForTheOnesAdded() {
+        repository.addSongsToPlaylist("p", null, ids(150))
+
+        server.only("updatePlaylist").reply { }
+        server.last("updatePlaylist").refuse(50, "not allowed")
+
+        assertEquals(listOf(R.string.playlist_chooser_dialog_toast_add_failure), failures)
+        // The first 100 are in the playlist: its song count and the shared list must be asked again
+        assertEquals(1, changes)
+        assertTrue(added.isEmpty())
+    }
+
+    @Test
     fun aNewPlaylistGetsItsFirstBatchThenTheRest() {
         repository.createPlaylist("Mix", ids(120), true)
 

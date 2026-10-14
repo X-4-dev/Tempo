@@ -474,13 +474,6 @@ public class MediaManager {
         }
     }
 
-    /**
-     * Appends an instant mix for {@code mediaItem} to the service's own player.
-     * The queue is edited on the player directly: building a MediaBrowser to the service from
-     * inside the service (as before) left a controller connected that was never released, which
-     * kept the service and its notification alive after the app was closed.
-     */
-    @OptIn(markerClass = UnstableApi.class)
     // Continuous play tops the queue up when nothing would play after this track. Never with repeat
     // all, which goes back to the start; with repeat one the next and previous buttons still move
     // through the queue as if repeat were off, so it counts as off. The play order decides, so with
@@ -497,6 +490,13 @@ public class MediaManager {
         }
     }
 
+    /**
+     * Appends an instant mix for {@code mediaItem} to the service's own player.
+     * The queue is edited on the player directly: building a MediaBrowser to the service from
+     * inside the service (as before) left a controller connected that was never released, which
+     * kept the service and its notification alive after the app was closed.
+     */
+    @OptIn(markerClass = UnstableApi.class)
     public static void continuousPlay(MediaItem mediaItem, Player player) {
         if (mediaItem != null && player != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
             Preferences.setLastInstantMix();
@@ -511,6 +511,14 @@ public class MediaManager {
                     List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
                     mainThread.execute(() -> {
+                        // The mix can take tens of seconds. If the user has started something else
+                        // meanwhile (another album), it belongs to a queue that is gone: dropped,
+                        // rather than landing after the first song of the new one
+                        MediaItem current = player.getCurrentMediaItem();
+                        if (current == null || !mediaItem.mediaId.equals(current.mediaId)) {
+                            Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
+                            return;
+                        }
                         int nextIndex = player.getNextMediaItemIndex();
                         int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
                         enqueueDatabase(snapshot, false, insertAt);
