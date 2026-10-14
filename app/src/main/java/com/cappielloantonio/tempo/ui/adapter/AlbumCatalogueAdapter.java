@@ -21,7 +21,9 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.Date;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAdapter.ViewHolder> implements Filterable {
     private final ClickCallback click;
@@ -159,49 +161,55 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
         }
     }
 
+    // Orders the full list and lets the shown (possibly searched) one follow it, so the order
+    // holds when the search changes; sorting only the shown list lost it on the next search
     public void sort(String order) {
         if (albums == null) return;
-        
+
         switch (order) {
             case Constants.ALBUM_ORDER_BY_NAME:
-                albums.sort(Comparator.comparing(
+                albumsFull.sort(Comparator.comparing(
                     album -> album.getName() != null ? album.getName() : "",
                     String.CASE_INSENSITIVE_ORDER
                 ));
                 break;
             case Constants.ALBUM_ORDER_BY_ARTIST:
-                albums.sort(Comparator.comparing(
+                albumsFull.sort(Comparator.comparing(
                     album -> album.getArtist() != null ? album.getArtist() : "",
                     String.CASE_INSENSITIVE_ORDER
                 ));
                 break;
             case Constants.ALBUM_ORDER_BY_YEAR:
-                albums.sort(Comparator.comparing(AlbumID3::getYear));
+                albumsFull.sort(Comparator.comparing(AlbumID3::getYear));
                 break;
             case Constants.ALBUM_ORDER_BY_RANDOM:
-                Collections.shuffle(albums);
+                Collections.shuffle(albumsFull);
                 break;
             case Constants.ALBUM_ORDER_BY_RECENTLY_ADDED:
-                albums.sort(Comparator.comparing(
+                albumsFull.sort(Comparator.comparing(
                     album -> album.getCreated() != null ? album.getCreated() : new Date(0),
                     Comparator.nullsLast(Date::compareTo)
                 ));
-                Collections.reverse(albums);
+                Collections.reverse(albumsFull);
                 break;
             case Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED:
-                albums.sort(Comparator.comparing(
+                albumsFull.sort(Comparator.comparing(
                     album -> album.getPlayed() != null ? album.getPlayed() : new Date(0),
                     Comparator.nullsLast(Date::compareTo)
                 ));
-                Collections.reverse(albums);
+                Collections.reverse(albumsFull);
                 break;
             case Constants.ALBUM_ORDER_BY_MOST_PLAYED:
-                albums.sort(Comparator.comparing(
+                albumsFull.sort(Comparator.comparing(
                     album -> album.getPlayCount() != null ? album.getPlayCount() : 0L
                 ));
-                Collections.reverse(albums);
+                Collections.reverse(albumsFull);
                 break;
         }
+
+        Map<AlbumID3, Integer> position = new IdentityHashMap<>();
+        for (int i = 0; i < albumsFull.size(); i++) position.put(albumsFull.get(i), i);
+        albums.sort(Comparator.comparingInt(album -> position.getOrDefault(album, Integer.MAX_VALUE)));
 
         notifyDataSetChanged();
     }

@@ -17,7 +17,9 @@ import com.cappielloantonio.tempo.util.Constants;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 
 public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAdapter.ViewHolder> implements Filterable {
     private final ClickCallback click;
@@ -86,7 +88,8 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
     public void setItems(List<Genre> genres) {
         // A failed request answers null, which getItemCount() then threw on during layout
         if (genres == null) genres = new ArrayList<>();
-        this.genres = genres;
+        // Copied: sort and filter change this list, and the caller's is the view model's LiveData value
+        this.genres = new ArrayList<>(genres);
         this.genresFull = new ArrayList<>(genres);
         notifyDataSetChanged();
     }
@@ -119,15 +122,21 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
         }
     }
 
+    // Orders the full list and lets the shown (possibly searched) one follow it, so the order
+    // holds when the search changes; sorting only the shown list lost it on the next search
     public void sort(String order) {
         switch (order) {
             case Constants.GENRE_ORDER_BY_NAME:
-                genres.sort(Comparator.comparing(Genre::getGenre));
+                genresFull.sort(Comparator.comparing(Genre::getGenre));
                 break;
             case Constants.GENRE_ORDER_BY_RANDOM:
-                Collections.shuffle(genres);
+                Collections.shuffle(genresFull);
                 break;
         }
+
+        Map<Genre, Integer> position = new IdentityHashMap<>();
+        for (int i = 0; i < genresFull.size(); i++) position.put(genresFull.get(i), i);
+        genres.sort(Comparator.comparingInt(genre -> position.getOrDefault(genre, Integer.MAX_VALUE)));
 
         notifyDataSetChanged();
     }
