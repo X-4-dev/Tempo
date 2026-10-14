@@ -68,6 +68,13 @@ class Screens : AutoCloseable {
     fun <VH : RecyclerView.ViewHolder> RecyclerView.row(position: Int): VH =
         findViewHolderForAdapterPosition(position) as VH? ?: throw AssertionError("row $position isn't laid out (${adapter?.itemCount} items)")
 
+    /** A started, resumed activity with the app's theme, to host dialogs and fragments. */
+    fun activity(): org.robolectric.android.controller.ActivityController<ThemedActivity> =
+        org.robolectric.Robolectric.buildActivity(ThemedActivity::class.java).setup()
+
+    /** Runs what the main thread has queued: fragment transactions, posted work. */
+    fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
+
     override fun close() {
         downloads.close()
         app.close()
