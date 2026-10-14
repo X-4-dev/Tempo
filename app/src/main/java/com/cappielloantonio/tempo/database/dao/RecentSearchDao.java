@@ -12,7 +12,7 @@ import java.util.List;
 
 @Dao
 public interface RecentSearchDao {
-    /** Newest first; the searches saved before they had a time come last, A to Z. */
+    /** Newest first. */
     @Query("SELECT search FROM recent_search ORDER BY timestamp DESC, search")
     List<String> getRecent();
 

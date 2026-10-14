@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "ad2146e985445709da1ba3c58c0ad412",
+    "identityHash": "2bbbb0b70306171d81d73876e4840523",
     "entities": [
       {
         "tableName": "queue",
@@ -305,7 +305,7 @@
       },
       {
         "tableName": "recent_search",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`search` TEXT NOT NULL, `timestamp` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`search`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`search` TEXT NOT NULL, `timestamp` INTEGER NOT NULL, PRIMARY KEY(`search`))",
         "fields": [
           {
             "fieldPath": "search",
@@ -317,8 +317,7 @@
             "fieldPath": "timestamp",
             "columnName": "timestamp",
             "affinity": "INTEGER",
-            "notNull": true,
-            "defaultValue": "0"
+            "notNull": true
           }
         ],
         "primaryKey": {
@@ -1158,7 +1157,7 @@
     "views": [],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'ad2146e985445709da1ba3c58c0ad412')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '2bbbb0b70306171d81d73876e4840523')"
     ]
   }
 }

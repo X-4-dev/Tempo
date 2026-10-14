@@ -14,8 +14,7 @@ data class RecentSearch @JvmOverloads constructor(
     @PrimaryKey
     @ColumnInfo(name = "search")
     var search: String,
-    // When it was last searched for: the list is newest first. 0 for searches saved before
-    // version 13, which had no time.
-    @ColumnInfo(name = "timestamp", defaultValue = "0")
+    // When it was last searched for: the list is newest first
+    @ColumnInfo(name = "timestamp")
     var timestamp: Long = System.currentTimeMillis()
 ) : Parcelable
