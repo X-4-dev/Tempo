@@ -11,8 +11,11 @@ import java.util.Calendar;
 import java.util.List;
 
 public class ChronologyRepository {
-    /** How long single plays are kept: "Your top songs" counts a week; each song's latest play stays. */
-    static final long KEEP_PLAYS_MS = 30L * 24 * 60 * 60 * 1000;
+    /**
+     * How long single plays are kept: "Your top songs" counts up to the last year (52 weeks,
+     * HomeViewModel.changeChronologyPeriod), plus a week; each song's latest play stays anyway.
+     */
+    static final long KEEP_PLAYS_MS = 53L * 7 * 24 * 60 * 60 * 1000;
 
     private final ChronologyDao chronologyDao = AppDatabase.getInstance().chronologyDao();
 

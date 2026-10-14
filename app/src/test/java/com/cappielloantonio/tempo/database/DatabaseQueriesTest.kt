@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.database
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.model.Chronology
+import com.cappielloantonio.tempo.repository.ChronologyRepository
 import com.cappielloantonio.tempo.model.Download
 import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.model.LyricsCache
@@ -248,6 +249,23 @@ class DatabaseQueriesTest {
 
         assertEquals(listOf("b", "c", "a"), recent.map { it.id })
         assertEquals(listOf(5_000L, 4_000L, 3_000L), recent.map { it.timestamp })
+    }
+
+    @Test
+    fun lastYearsTopSongsStillCountPlaysFromElevenMonthsAgo() {
+        // The top songs menu offers last week, last month and last year (52 weeks); recording a
+        // play prunes old ones, which must not reach into that year
+        val now = 400 * DAY
+        val repository = ChronologyRepository()
+        repository.insert(played("old favourite", now - 330 * DAY))
+        repository.insert(played("old favourite", now - 320 * DAY))
+        repository.insert(played("yesterday", now - DAY))
+        repository.insert(played("today", now))
+        DatabaseWorker.read({ null }, null)
+
+        val lastYear = db.chronologyDao().getAllFrom(now + 1, now - 52 * 7 * DAY, "srv-1").answer()!!
+
+        assertEquals("old favourite", lastYear.first().id)
     }
 
     private fun historyRows(): Int =
