@@ -1,0 +1,196 @@
+package com.cappielloantonio.tempo.ui.fragment
+
+import android.view.View
+import android.widget.TextView
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.model.Chronology
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.AlbumList2
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Songs
+import com.cappielloantonio.tempo.subsonic.models.Starred2
+import com.cappielloantonio.tempo.testing.FakeCall
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.util.Constants
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.shadows.ShadowPopupMenu
+
+/**
+ * Home's music tab in the running app (Robolectric, MainActivity): sections filled by their
+ * answers (or from the play history), hidden when empty, and what their taps play or open.
+ */
+@RunWith(AndroidJUnit4::class)
+class HomeTabMusicFragmentTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+
+    @Before
+    fun setUp() {
+        screen = MainScreen().signedIn()
+    }
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    private fun view(id: Int): View = screen.activity.findViewById(id)
+
+    private fun list(id: Int): RecyclerView = (view(id) as RecyclerView).apply {
+        measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(5000, View.MeasureSpec.EXACTLY))
+        layout(0, 0, 1080, 5000)
+    }
+
+    private fun RecyclerView.titles(): List<String> = (0 until adapter!!.itemCount).map {
+        findViewHolderForAdapterPosition(it)!!.itemView.findViewById<TextView>(R.id.search_result_song_title_text_view).text.toString()
+    }
+
+    private fun song(id: String) = Child(id).apply { title = "Song $id"; artist = "Someone"; duration = 200 }
+
+    private fun queued(): Pair<List<String>, Int> {
+        @Suppress("UNCHECKED_CAST")
+        val songs = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
+        val start = ArgumentCaptor.forClass(Int::class.java)
+        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture()) }
+        return songs.value.map { it.id } to start.value
+    }
+
+    // ---- Your top songs ------------------------------------------------------------------------
+
+    private fun played(id: String, daysAgo: Int) = Chronology(id).apply {
+        title = "Song $id"; artist = "Someone"; server = "srv-1"; timestamp = System.currentTimeMillis() - daysAgo * 86_400_000L
+    }
+
+    @Test
+    fun topSongsAreThisWeeksMostPlayed() {
+        listOf(played("once", 1), played("thrice", 2), played("thrice", 3), played("thrice", 4), played("twice", 1), played("twice", 5), played("last month", 20))
+            .forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+
+        assertEquals(View.VISIBLE, view(R.id.home_grid_tracks_sector).visibility)
+        assertEquals(listOf("Song thrice", "Song twice", "Song once"), list(R.id.top_songs_recycler_view).titles())
+    }
+
+    @Test
+    fun withNoPlaysThisWeekTopSongsAreHidden() {
+        screen.database.db.chronologyDao().insert(played("old", 30))
+        screen.launch()
+
+        assertEquals(View.GONE, view(R.id.home_grid_tracks_sector).visibility)
+    }
+
+    @Test
+    fun tappingATopSongPlaysTheListFromIt() {
+        listOf(played("a", 1), played("a", 2), played("b", 1)).forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+
+        list(R.id.top_songs_recycler_view).findViewHolderForAdapterPosition(1)!!.itemView.performClick()
+        screen.idle()
+
+        assertEquals(listOf("a", "b") to 1, queued())
+    }
+
+    @Test
+    fun theMenuSwitchesTopSongsToLastMonth() {
+        listOf(played("this week", 1), played("three weeks ago", 21), played("three weeks ago", 22)).forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+        assertEquals(listOf("Song this week"), list(R.id.top_songs_recycler_view).titles())
+
+        view(R.id.grid_tracks_pre_text_view).performClick()
+        val menu = ShadowPopupMenu.getLatestPopupMenu()
+        shadowOf(menu).onMenuItemClickListener.onMenuItemClick(menu.menu.findItem(R.id.menu_last_month_name))
+        screen.idle()
+
+        assertEquals(screen.activity.getString(R.string.home_title_last_month), (view(R.id.grid_tracks_pre_text_view) as TextView).text.toString())
+        assertEquals(listOf("Song three weeks ago", "Song this week"), list(R.id.top_songs_recycler_view).titles())
+    }
+
+    // ---- Discovery -----------------------------------------------------------------------------
+
+    @Test
+    fun shuffleAllPlaysAHundredRandomSongs() {
+        screen.launch()
+
+        view(R.id.discovery_text_view_clickable).performClick()
+        screen.idle()
+        val request = screen.server.calls("getRandomSongs").single { it.arg<Int>(0) == 100 }
+        request.reply { it.randomSongs = Songs().apply { songs = (1..100).map { n -> song("r$n") } } }
+        screen.idle()
+
+        val (songs, start) = queued()
+        assertEquals(100, songs.size)
+        assertEquals(0, start)
+    }
+
+    // ---- New releases --------------------------------------------------------------------------
+
+    private fun FakeCall.replyAlbums(vararg names: String) =
+        reply { it.albumList2 = AlbumList2().apply { albums = names.map { n -> AlbumID3().apply { id = "al-$n"; name = n; artist = "Someone" } } } }
+
+    @Test
+    fun newReleasesShowOnceAnsweredAndSeeAllOpensTheList() {
+        screen.launch()
+        screen.server.calls("getAlbumList2").single { it.arg<String>(0) == "byYear" && it.arg<Int>(1) == 500 }.replyAlbums("Fresh", "Newer")
+        screen.idle()
+
+        assertEquals(View.VISIBLE, view(R.id.home_new_releases_sector).visibility)
+        assertEquals(2, (view(R.id.new_releases_recycler_view) as RecyclerView).adapter!!.itemCount)
+
+        view(R.id.new_releases_text_view_clickable).performClick()
+        screen.idle()
+
+        assertEquals(R.id.albumListPageFragment, screen.destination)
+        assertEquals(Constants.ALBUM_NEW_RELEASES, screen.page.requireArguments().getString(Constants.ALBUM_NEW_RELEASES))
+    }
+
+    @Test
+    fun noNewReleasesHidesTheSection() {
+        screen.launch()
+        screen.server.calls("getAlbumList2").single { it.arg<String>(0) == "byYear" && it.arg<Int>(1) == 500 }.replyAlbums()
+        screen.idle()
+
+        assertEquals(View.GONE, view(R.id.home_new_releases_sector).visibility)
+    }
+
+    // ---- Starred -------------------------------------------------------------------------------
+
+    @Test
+    fun starredSectionsShowWhatIsStarredAndHideTheRest() {
+        screen.launch()
+        screen.server.last("getStarred2").reply { it.starred2 = Starred2().apply { songs = listOf(song("s1"), song("s2")) } }
+        screen.idle()
+
+        assertEquals(View.VISIBLE, view(R.id.starred_tracks_sector).visibility)
+        assertEquals(View.GONE, view(R.id.starred_albums_sector).visibility)
+        assertEquals(View.GONE, view(R.id.starred_artists_sector).visibility)
+        assertTrue(list(R.id.starred_tracks_recycler_view).titles().containsAll(listOf("Song s1", "Song s2")))
+    }
+
+    @Test
+    fun seeAllOnStarredTracksOpensTheStarredSongs() {
+        screen.launch()
+        screen.server.last("getStarred2").reply { it.starred2 = Starred2().apply { songs = listOf(song("s1")) } }
+        screen.idle()
+
+        view(R.id.starred_tracks_text_view_clickable).performClick()
+        screen.idle()
+
+        assertEquals(R.id.songListPageFragment, screen.destination)
+        assertEquals(Constants.MEDIA_STARRED, screen.page.requireArguments().getString(Constants.MEDIA_STARRED))
+    }
+}
