@@ -31,14 +31,26 @@ public final class FakeSubsonic implements AutoCloseable {
     private final List<FakeCall> calls = new ArrayList<>();
     private final Map<Class<?>, Object> clients = new HashMap<>();
 
+    private final boolean ownsApp;
+
     public FakeSubsonic() {
+        this(mockStatic(App.class), true);
+    }
+
+    /** On an App static mock the test already holds (it closes that one itself). */
+    public FakeSubsonic(MockedStatic<App> app) {
+        this(app, false);
+    }
+
+    private FakeSubsonic(MockedStatic<App> app, boolean ownsApp) {
         subsonic = mock(Subsonic.class, invocation -> {
             Class<?> type = invocation.getMethod().getReturnType();
             if (type.getSimpleName().endsWith("Client")) return clients.computeIfAbsent(type, this::client);
             return RETURNS_DEFAULTS.answer(invocation);
         });
 
-        app = mockStatic(App.class);
+        this.app = app;
+        this.ownsApp = ownsApp;
         app.when(() -> App.getSubsonicClientInstance(anyBoolean())).thenReturn(subsonic);
         app.when(App::getSubsonicPublicClientInstance).thenReturn(subsonic);
     }
@@ -83,6 +95,6 @@ public final class FakeSubsonic implements AutoCloseable {
 
     @Override
     public void close() {
-        app.close();
+        if (ownsApp) app.close();
     }
 }
