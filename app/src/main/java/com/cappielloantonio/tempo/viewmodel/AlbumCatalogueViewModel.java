@@ -49,6 +49,10 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
         retrieveAlbums(new MediaCallback() {
             @Override
             public void onError(Exception exception) {
+                // The list ends with the albums loaded so far; the spinner and the disabled sort
+                // button used to stay until the page was reopened
+                status = Status.STOPPED;
+                loading.setValue(false);
             }
 
             @Override
@@ -82,6 +86,8 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
                 .enqueue(SubsonicCallbacks.onReply(response -> {
                     if (response != null && response.getAlbumList2() != null && response.getAlbumList2().getAlbums() != null) {
                         callback.onLoadMedia(new ArrayList<>(response.getAlbumList2().getAlbums()));
+                    } else {
+                        callback.onError(new Exception("No album list in the reply"));
                     }
                 }, failure -> callback.onError(new Exception(failure.getMessage()))));
     }
