@@ -1,0 +1,294 @@
+package com.cappielloantonio.tempo.util
+
+import android.content.Context
+import android.net.Uri
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.media3.common.MediaItem
+import androidx.media3.common.MimeTypes
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.model.Chronology
+import com.cappielloantonio.tempo.model.Download
+import com.cappielloantonio.tempo.service.DownloaderManager
+import com.cappielloantonio.tempo.subsonic.Subsonic
+import com.cappielloantonio.tempo.subsonic.SubsonicPreferences
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode
+import com.cappielloantonio.tempo.testing.FakePreferences
+import com.cappielloantonio.tempo.testing.InMemoryDatabase
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyString
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.`when`
+import java.util.Date
+
+/**
+ * Songs, downloads and podcast episodes handed to the player (Robolectric, with the app's real
+ * database in memory): where each plays from, and the extras the player screens, track info,
+ * Android Auto and the play history read back. The URLs' own format is MusicUtil's (its tests).
+ */
+@RunWith(AndroidJUnit4::class)
+class MappingUtilMediaItemTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var app: MockedStatic<App>
+    private lateinit var downloads: MockedStatic<DownloadUtil>
+    private lateinit var store: FakePreferences
+    private lateinit var database: InMemoryDatabase
+    private val downloaded = mutableSetOf<String>()
+
+    @Before
+    fun setUp() {
+        app = mockStatic(App::class.java)
+        store = FakePreferences.installOn(app)
+        // The server picks the stream format, so stream addresses carry no bitrate or format
+        store.edit().putBoolean("audio_transcode_priority", true).apply()
+        val subsonic = Subsonic(SubsonicPreferences().apply {
+            serverUrl = "https://music.example"
+            username = "anna"
+            setAuthentication("sesame", null, null, false)
+        })
+        app.`when`<Subsonic> { App.getSubsonicClientInstance(anyBoolean()) }.thenReturn(subsonic)
+        app.`when`<Context> { App.getContext() }.thenReturn(ApplicationProvider.getApplicationContext())
+
+        val tracker = mock(DownloaderManager::class.java)
+        `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
+        downloads = mockStatic(DownloadUtil::class.java)
+        downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
+
+        database = InMemoryDatabase()
+        forgetDownloadMemo()
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+        downloads.close()
+        app.close()
+    }
+
+    // MappingUtil keeps the download table's addresses for a second; each test starts without them
+    private fun forgetDownloadMemo() {
+        MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
+    }
+
+    private fun song(id: String) = Child(id).apply {
+        title = "So What"
+        album = "Kind of Blue"
+        artist = "Miles Davis"
+        artistId = "ar-1"
+        albumId = "al-1"
+        parentId = "dir-1"
+        coverArtId = "al-1"
+        track = 1
+        discNumber = 1
+        year = 1959
+        duration = 562
+        bitrate = 320
+        samplingRate = 44_100
+        bitDepth = 16
+        suffix = "flac"
+        contentType = "audio/flac"
+        genre = "Jazz"
+        size = 45_000_000L
+        userRating = 4
+        playCount = 12L
+        created = Date(1_600_000_000_000L)
+        starred = Date(1_700_000_000_000L)
+    }
+
+    private fun downloadRow(id: String, file: String?) =
+        database.db.downloadDao().insert(Download(id).apply { downloadState = 1; downloadUri = file })
+
+    private fun MediaItem.extras() = mediaMetadata.extras!!
+
+    // ---- Where a song plays from ---------------------------------------------------------------
+
+    @Test
+    fun aSongThatIsntDownloadedStreamsFromTheServer() {
+        val item = MappingUtil.mapMediaItem(song("s1"))
+
+        val uri = item.localConfiguration!!.uri
+        assertEquals("music.example", uri.host)
+        assertEquals("/rest/stream", uri.path)
+        assertEquals("s1", uri.getQueryParameter("id"))
+        assertEquals(uri, item.requestMetadata.mediaUri)
+        assertEquals(uri.toString(), item.extras().getString("uri"))
+    }
+
+    @Test
+    fun aDownloadedSongPlaysFromItsFile() {
+        downloaded += "s1"
+        downloadRow("s1", "content://media/external/audio/7")
+
+        assertEquals(Uri.parse("content://media/external/audio/7"), MappingUtil.mapMediaItem(song("s1")).localConfiguration!!.uri)
+    }
+
+    @Test
+    fun aDownloadWithoutAFileComesFromTheServersDownload() {
+        downloaded += "s1"
+        downloadRow("s1", "")
+
+        val uri = MappingUtil.mapMediaItem(song("s1")).localConfiguration!!.uri
+        assertEquals("/rest/download", uri.path)
+        assertEquals("s1", uri.getQueryParameter("id"))
+    }
+
+    @Test
+    fun aDownloadThatFinishedJustAfterTheLastLookupIsStillFound() {
+        downloaded += setOf("s1", "s2")
+        downloadRow("s1", "content://media/external/audio/1")
+        MappingUtil.mapMediaItem(song("s1"))
+
+        // Inside the memo's second: s2 isn't in it and is read from its own row
+        downloadRow("s2", "content://media/external/audio/2")
+        assertEquals(Uri.parse("content://media/external/audio/2"), MappingUtil.mapMediaItem(song("s2")).localConfiguration!!.uri)
+    }
+
+    @Test
+    fun aQueueOfDownloadedSongsPlaysEachFromItsOwnFile() {
+        downloaded += setOf("s1", "s2", "s3")
+        listOf("s1", "s2", "s3").forEachIndexed { i, id -> downloadRow(id, "content://media/external/audio/$i") }
+
+        val items = MappingUtil.mapMediaItems(listOf(song("s1"), song("s2"), song("s3")))
+
+        assertEquals(listOf("content://media/external/audio/0", "content://media/external/audio/1", "content://media/external/audio/2"),
+            items.map { it.localConfiguration!!.uri.toString() })
+    }
+
+    // ---- What the player and screens read ------------------------------------------------------
+
+    @Test
+    fun theSongsDetailsAreInTheMetadataAndExtras() {
+        val item = MappingUtil.mapMediaItem(song("s1"))
+
+        assertEquals("s1", item.mediaId)
+        assertEquals(MimeTypes.BASE_TYPE_AUDIO, item.localConfiguration!!.mimeType)
+        with(item.mediaMetadata) {
+            assertEquals("So What", title.toString())
+            assertEquals("Miles Davis", artist.toString())
+            assertEquals("Kind of Blue", albumTitle.toString())
+            assertEquals(1, trackNumber)
+            assertEquals(1959, releaseYear)
+            assertEquals("/rest/getCoverArt", artworkUri!!.path)
+            assertEquals("al-1", artworkUri!!.getQueryParameter("id"))
+        }
+        with(item.extras()) {
+            assertEquals("music", getString("type"))
+            assertEquals("al-1", getString("albumId"))
+            assertEquals("ar-1", getString("artistId"))
+            assertEquals(44_100, getInt("samplingRate"))
+            assertEquals(16, getInt("bitDepth"))
+            assertEquals("flac", getString("suffix"))
+            assertEquals(1_700_000_000_000L, getLong("starred"))
+            assertEquals(4, getInt("userRating"))
+        }
+    }
+
+    @Test
+    fun missingDetailsAreZeroNotACrash() {
+        val bare = Child("s1")
+
+        val extras = MappingUtil.mapMediaItem(bare).extras()
+
+        assertEquals(0, extras.getInt("track"))
+        assertEquals(0, extras.getInt("duration"))
+        assertEquals(0L, extras.getLong("created"))
+        assertEquals(0L, extras.getLong("starred"))
+        assertNull(extras.getString("title"))
+    }
+
+    @Test
+    fun aSongThatCantBeMappedIsSkippedAndTheRestKept() {
+        // Restoring a saved queue: one bad row used to crash the app on launch
+        val items = MappingUtil.mapMediaItems(listOf(song("s1"), null, song("s3")))
+
+        assertEquals(listOf("s1", "s3"), items.map { it.mediaId })
+    }
+
+    @Test
+    fun thePlayHistoryReadsTheSongBackFromTheExtras() {
+        store.edit().putString("server_id", "srv-1").apply()
+
+        val history = Chronology(MappingUtil.mapMediaItem(song("s1")))
+
+        assertEquals("s1", history.id)
+        assertEquals("So What", history.title)
+        assertEquals("Miles Davis", history.artist)
+        assertEquals("al-1", history.albumId)
+        assertEquals(562, history.duration)
+        assertEquals(44_100, history.samplingRate)
+        assertEquals("srv-1", history.server)
+    }
+
+    @Test
+    fun thePlayHistoryKeepsAnUnknownSampleRateUnknown() {
+        val history = Chronology(MappingUtil.mapMediaItem(Child("s1")))
+
+        assertNull("not 0 Hz", history.samplingRate)
+        assertNull("not 0 bits", history.bitDepth)
+    }
+
+    // ---- Downloads list ------------------------------------------------------------------------
+
+    @Test
+    fun theDownloadsListPlaysTheFile() {
+        downloadRow("s1", "content://media/external/audio/7")
+
+        val item = MappingUtil.mapDownload(song("s1"))
+
+        assertEquals(Uri.parse("content://media/external/audio/7"), item.localConfiguration!!.uri)
+        assertEquals("So What", item.mediaMetadata.title.toString())
+    }
+
+    @Test
+    fun withTranscodedDownloadsTheDownloadsListStreamsTheTranscode() {
+        store.edit().putBoolean("audio_transcode_download", true).apply()
+        downloadRow("s1", "content://media/external/audio/7")
+
+        val uri = MappingUtil.mapDownload(song("s1")).localConfiguration!!.uri
+
+        assertEquals("/rest/stream", uri.path)
+        assertEquals("s1", uri.getQueryParameter("id"))
+    }
+
+    // ---- Podcast episodes ----------------------------------------------------------------------
+
+    private fun episode() = PodcastEpisode().apply {
+        id = "ep-1"
+        streamId = "st-1"
+        title = "Episode 1"
+        description = "About jazz"
+        coverArtId = "pod-1"
+    }
+
+    @Test
+    fun anEpisodeStreamsItsStreamIdAndCarriesItsDescription() {
+        val item = MappingUtil.mapMediaItem(episode())
+
+        assertEquals("ep-1", item.mediaId)
+        assertEquals("st-1", item.localConfiguration!!.uri.getQueryParameter("id"))
+        assertEquals("podcast", item.extras().getString("type"))
+        assertEquals("About jazz", item.extras().getString("description"))
+    }
+
+    @Test
+    fun aDownloadedEpisodePlaysFromItsFile() {
+        downloaded += "st-1"
+        downloadRow("st-1", "content://media/external/audio/9")
+
+        assertEquals(Uri.parse("content://media/external/audio/9"), MappingUtil.mapMediaItem(episode()).localConfiguration!!.uri)
+    }
+}
