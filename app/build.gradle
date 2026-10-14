@@ -27,8 +27,10 @@ android {
 
     // As in Tempus: the ported tests reach Android stubs (TextUtils through Glide's Option, the main
     // Looper in StarredLoader), which must answer defaults rather than throw.
+    // Robolectric tests also read the merged resources and manifest (layouts, strings, themes).
     testOptions {
         unitTests.returnDefaultValues = true
+        unitTests.includeAndroidResources = true
     }
 
     flavorDimensions += "default"
@@ -121,4 +123,8 @@ dependencies {
     testImplementation 'com.squareup.okhttp3:mockwebserver3:5.0.0-alpha.14'
     testImplementation 'org.mockito:mockito-core:5.12.0'
     testImplementation 'androidx.arch.core:core-testing:2.2.0'
+    // Android framework classes (Bundle, Uri, Looper, views) in JVM tests: @RunWith(AndroidJUnit4::class)
+    testImplementation 'org.robolectric:robolectric:4.14.1'
+    testImplementation 'androidx.test:core:1.6.1'
+    testImplementation 'androidx.test.ext:junit:1.2.1'
 }
