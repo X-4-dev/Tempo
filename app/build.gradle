@@ -34,17 +34,19 @@ android {
     flavorDimensions += "default"
 
     // The same two builds as Tempus: tempo (Cast, Android Auto; sources in src/tempo, like Tempus's
-    // src/tempus) and degoogled (no Google Play services; src/degoogled). The degoogled build keeps
-    // the app id it had as "notquitemy", which upstream's F-Droid listing uses.
+    // src/tempus) and degoogled (no Google Play services; src/degoogled). App ids of their own, not
+    // upstream's (com.cappielloantonio.tempo, ...notquitemy.tempo): the same id signed with another
+    // key looks like a repackaged app to Play Protect, which blocked installs. The source package
+    // (namespace below) stays com.cappielloantonio.tempo.
     productFlavors {
         tempo {
             dimension = "default"
-            applicationId 'com.cappielloantonio.tempo'
+            applicationId 'com.x_4.tempo'
         }
 
         degoogled {
             dimension = "default"
-            applicationId "com.cappielloantonio.notquitemy.tempo"
+            applicationId 'com.x_4.tempo.degoogled'
         }
     }
 
