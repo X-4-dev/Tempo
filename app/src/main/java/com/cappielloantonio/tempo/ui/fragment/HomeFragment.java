@@ -21,11 +21,18 @@ import com.google.android.material.appbar.MaterialToolbar;
 import com.google.android.material.tabs.TabLayout;
 import com.google.android.material.tabs.TabLayoutMediator;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Objects;
 
 @UnstableApi
 public class HomeFragment extends Fragment {
     private static final String TAG = "HomeFragment";
+
+    // The tabs' ids in the pager, which stay the same when another tab is hidden
+    private static final long TAB_MUSIC = 0;
+    private static final long TAB_PODCAST = 1;
+    private static final long TAB_RADIO = 2;
 
     private FragmentHomeBinding bind;
     private MainActivity activity;
@@ -34,6 +41,7 @@ public class HomeFragment extends Fragment {
     private AppBarLayout appBarLayout;
     private TabLayout tabLayout;
     private TabLayoutMediator tabLayoutMediator;
+    private HomePager pager;
 
     @Nullable
     @Override
@@ -63,6 +71,7 @@ public class HomeFragment extends Fragment {
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        pager = null;
     }
 
     private void initAppBar() {
@@ -90,24 +99,35 @@ public class HomeFragment extends Fragment {
         });
     }
 
-    /** Rebuilds the tabs from the preferences, so a tab hidden from its own page goes at once. */
+    /**
+     * Sets the tabs from the preferences again, so a tab hidden from its own page goes at once. The
+     * other tabs keep their fragments (see {@link HomePager}).
+     */
     public void refreshTabs() {
-        if (bind == null) return;
+        if (bind == null || pager == null) return;
 
-        if (tabLayoutMediator != null) tabLayoutMediator.detach();
-        setUpTabs();
+        pager.setPages(visiblePages());
+        // Back to Music, as when the pager was rebuilt: the hidden tab was the one on screen
+        bind.homeViewPager.setCurrentItem(0, false);
+        refreshTabLayoutVisibility();
+    }
+
+    private List<HomePager.Page> visiblePages() {
+        List<HomePager.Page> pages = new ArrayList<>();
+        pages.add(new HomePager.Page(TAB_MUSIC, HomeTabMusicFragment::new, getString(R.string.home_section_music), R.drawable.ic_home));
+
+        if (Preferences.isPodcastSectionVisible())
+            pages.add(new HomePager.Page(TAB_PODCAST, HomeTabPodcastFragment::new, getString(R.string.home_section_podcast), R.drawable.ic_graphic_eq));
+
+        if (Preferences.isRadioSectionVisible())
+            pages.add(new HomePager.Page(TAB_RADIO, HomeTabRadioFragment::new, getString(R.string.home_section_radio), R.drawable.ic_play_for_work));
+
+        return pages;
     }
 
     private void setUpTabs() {
-        HomePager pager = new HomePager(this);
-
-        pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
-
-        if (Preferences.isPodcastSectionVisible())
-            pager.addFragment(new HomeTabPodcastFragment(), getString(R.string.home_section_podcast), R.drawable.ic_graphic_eq);
-
-        if (Preferences.isRadioSectionVisible())
-            pager.addFragment(new HomeTabRadioFragment(), getString(R.string.home_section_radio), R.drawable.ic_play_for_work);
+        pager = new HomePager(this);
+        pager.setPages(visiblePages());
 
         bind.homeViewPager.setAdapter(pager);
         bind.homeViewPager.setOffscreenPageLimit(3);
@@ -121,6 +141,10 @@ public class HomeFragment extends Fragment {
         );
         tabLayoutMediator.attach();
 
+        refreshTabLayoutVisibility();
+    }
+
+    private void refreshTabLayoutVisibility() {
         tabLayout.setVisibility(Preferences.isPodcastSectionVisible() || Preferences.isRadioSectionVisible() ? View.VISIBLE : View.GONE);
     }
 

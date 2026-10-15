@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment
 
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -9,9 +10,11 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.models.Podcasts
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Preferences
+import com.google.android.material.tabs.TabLayout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -100,4 +103,27 @@ class HomeTabPodcastFragmentTest {
         assertFalse(Preferences.isPodcastSectionVisible())
         assertEquals("Music and Radio are left", 2, pages())
     }
+
+    // Hiding a tab rebuilt the pager, so the Music tab was recreated and every cover reloaded
+    @Test
+    fun hidingTheTabLeavesTheMusicTabAsItWas() {
+        screen.server.last("getPodcasts").refuse(0, "not implemented")
+        screen.idle()
+        val musicTab = musicTab()
+
+        tabView(R.id.hide_section_button).performClick()
+        screen.idle()
+
+        assertSame(musicTab, musicTab())
+        assertEquals(0, screen.activity.findViewById<ViewPager2>(R.id.homeViewPager).currentItem)
+        val appBar = screen.page<HomeFragment>().requireView().findViewById<ViewGroup>(R.id.toolbar_fragment)
+        val tabs = (0 until appBar.childCount).map { appBar.getChildAt(it) }.filterIsInstance<TabLayout>().single()
+        assertEquals(
+            listOf(screen.activity.getString(R.string.home_section_music), screen.activity.getString(R.string.home_section_radio)),
+            (0 until tabs.tabCount).map { tabs.getTabAt(it)!!.text.toString() }
+        )
+    }
+
+    private fun musicTab() = screen.page<HomeFragment>().childFragmentManager.fragments
+        .filterIsInstance<HomeTabMusicFragment>().single()
 }
