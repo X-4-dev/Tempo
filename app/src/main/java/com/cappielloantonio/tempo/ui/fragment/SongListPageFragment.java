@@ -194,6 +194,9 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         Child first = shown.get(new Random().nextInt(shown.size()));
         MediaManager.startMix(mediaBrowserListenableFuture, first);
 
+        // The rest can arrive after the user has left the page, whose browser is released by then:
+        // it goes through the activity's, as Home's Instant Mix does
+        ListenableFuture<MediaBrowser> lateBrowser = activity.getMediaBrowserListenableFuture();
         songListPageViewModel.whenFirstPageLoaded(all -> {
             List<Child> rest = new ArrayList<>();
             for (Child song : all) {
@@ -202,7 +205,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             if (rest.isEmpty()) return;
 
             Collections.shuffle(rest);
-            MediaManager.addToMix(mediaBrowserListenableFuture, first.getId(), new ArrayList<>(rest.subList(0, Math.min(MAX_SHUFFLED - 1, rest.size()))));
+            MediaManager.addToMix(lateBrowser, first.getId(), new ArrayList<>(rest.subList(0, Math.min(MAX_SHUFFLED - 1, rest.size()))));
         });
     }
 
