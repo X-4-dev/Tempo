@@ -216,10 +216,13 @@ public class SongListPageViewModel extends AndroidViewModel {
     private void loadDecade(int albums, boolean firstPage) {
         int request = songListRequest;
         MutableLiveData<List<Child>> target = songList;
-        // A first page that fails says so; a later one just adds nothing
+        // The first page's rest is the one request sent while backfilling
+        boolean backfill = backfilling;
+        // A first page that fails says so; a later one adds nothing and ends the paging. A failed
+        // first-page rest doesn't: one slow answer left a decade at its first 25 songs for good.
         Runnable onFailure = firstPage ? onSongListFailure() : () -> {
             if (request != songListRequest) return;
-            pagingEnded = true;
+            if (!backfill) pagingEnded = true;
             backfillDone();
         };
 

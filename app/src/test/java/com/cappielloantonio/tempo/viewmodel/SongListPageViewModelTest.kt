@@ -324,6 +324,35 @@ class SongListPageViewModelTest {
     }
 
     @Test
+    fun aFailedDecadeBackfillStillLetsScrollingLoadMore() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(5))
+
+        decadeRequests[1].onFailure.run()
+
+        assertTrue(viewModel.hasMorePages())
+        viewModel.getSongsByPage(owner)
+        assertEquals(3, decadeRequests.size)
+        assertEquals(25, decadeRequests[2].count)
+    }
+
+    @Test
+    fun aDecadeBackfillWhoseAlbumsAllFailStillLetsScrollingLoadMore() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(5))
+        decadeRequests[1].answer.onAlbums(listOf(album("b")))
+
+        trackRequests[1].onSongsCollected(emptyList())
+
+        assertEquals(false, viewModel.songListFailed.value)
+        assertTrue(viewModel.hasMorePages())
+    }
+
+    @Test
     fun albumsAnsweredAfterTheDecadeWasLeftAreDropped() {
         openDecade()
         val list = viewModel.songList
