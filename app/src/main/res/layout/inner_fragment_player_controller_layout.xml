@@ -122,10 +122,10 @@
 
     <ToggleButton
         android:id="@+id/button_favorite"
-        android:layout_width="26dp"
-        android:layout_height="26dp"
-        android:layout_marginEnd="24dp"
-        android:background="@drawable/button_favorite_selector"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="13dp"
+        android:background="@drawable/button_favorite_selector_player"
         android:checked="false"
         android:text=""
         android:textOff=""
@@ -227,9 +227,10 @@
 
     <ImageButton
         android:id="@+id/exo_shuffle"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginStart="24dp"
+        android:padding="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_left"
@@ -306,9 +307,10 @@
 
     <ImageButton
         android:id="@+id/exo_repeat_toggle"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="24dp"
+        android:padding="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_right"
@@ -320,10 +322,10 @@
 
     <ToggleButton
         android:id="@+id/player_skip_silence_toggle_button"
-        android:layout_width="24dp"
-        android:layout_height="24dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_marginEnd="24dp"
-        android:background="@drawable/button_skip_silence_selector"
+        android:background="@drawable/button_skip_silence_selector_player"
         android:text=""
         android:textOff=""
         android:textOn=""
