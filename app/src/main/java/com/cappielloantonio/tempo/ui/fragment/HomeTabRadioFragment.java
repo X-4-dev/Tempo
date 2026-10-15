@@ -88,7 +88,10 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
             return true;
         });
 
-        bind.hideSectionButton.setOnClickListener(v -> Preferences.setRadioSectionHidden());
+        bind.hideSectionButton.setOnClickListener(v -> {
+            Preferences.setRadioSectionHidden();
+            if (getParentFragment() instanceof HomeFragment) ((HomeFragment) getParentFragment()).refreshTabs();
+        });
     }
 
     private void initRadioStationView() {

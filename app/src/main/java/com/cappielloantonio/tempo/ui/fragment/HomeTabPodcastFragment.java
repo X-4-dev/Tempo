@@ -94,7 +94,19 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         });
 
         bind.podcastChannelsTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_homeFragment_to_podcastChannelCatalogueFragment));
-        bind.hideSectionButton.setOnClickListener(v -> Preferences.setPodcastSectionHidden());
+        bind.hideSectionButton.setOnClickListener(v -> {
+            Preferences.setPodcastSectionHidden();
+            if (getParentFragment() instanceof HomeFragment) ((HomeFragment) getParentFragment()).refreshTabs();
+        });
+
+        podcastViewModel.getPodcastsRefused().observe(getViewLifecycleOwner(), refused -> {
+            if (bind == null || !Boolean.TRUE.equals(refused)) return;
+
+            bind.podcastChannelsPreTextView.setVisibility(View.GONE);
+            bind.titleEmptyDescriptionLabel.setText(R.string.podcast_info_unavailable_title);
+            bind.subtitleEmptyDescriptionLabel.setVisibility(View.GONE);
+            bind.emptyPodcastLayout.setVisibility(View.VISIBLE);
+        });
     }
 
     private void initPodcastView() {

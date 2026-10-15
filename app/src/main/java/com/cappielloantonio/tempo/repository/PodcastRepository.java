@@ -16,6 +16,11 @@ public class PodcastRepository {
     private static final String TAG = "PodcastRepository";
 
     public MutableLiveData<List<PodcastChannel>> getPodcastChannels(boolean includeEpisodes, String channelId) {
+        return getPodcastChannels(includeEpisodes, channelId, () -> {});
+    }
+
+    /** As above, running {@code onRefused} when the server answers with an error (e.g. no podcasts). */
+    public MutableLiveData<List<PodcastChannel>> getPodcastChannels(boolean includeEpisodes, String channelId, Runnable onRefused) {
         MutableLiveData<List<PodcastChannel>> livePodcastChannel = new MutableLiveData<>(new ArrayList<>());
 
         App.getSubsonicClientInstance(false)
@@ -27,6 +32,8 @@ public class PodcastRepository {
                         // empty list), not "not loaded yet" (null), which hid the empty state.
                         List<PodcastChannel> answer = response.getPodcasts().getChannels();
                         livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
+                    } else if (response != null && response.getError() != null) {
+                        onRefused.run();
                     }
                 }));
 

@@ -250,9 +250,10 @@
     <string name="podcast_channel_page_title_episode_section">Episodes</string>
     <string name="podcast_channel_page_title_no_episode_available">No episodes available</string>
     <string name="podcast_episode_download_request_snackbar">Your request has been sent to the server</string>
-    <string name="podcast_info_empty_button">Click to hide the section\nThe effects will be visible on restart</string>
+    <string name="podcast_info_empty_button">Hide this tab</string>
     <string name="podcast_info_empty_subtitle">Once you add a channel, you\'ll find it here</string>
     <string name="podcast_info_empty_title">No podcasts found!</string>
+    <string name="podcast_info_unavailable_title">Podcasts aren\'t available on this server</string>
     <string name="podcast_release_date_duration_formatter">%1$s  •  %2$s</string>
     <string name="podcast_release_no_date">No date</string>
     <string name="podcast_release_unknown_duration">Unknown duration</string>
@@ -263,7 +264,7 @@
     <string name="radio_editor_dialog_neutral_button">Delete</string>
     <string name="radio_editor_dialog_positive_button">Save</string>
     <string name="radio_editor_dialog_title">Internet Radio Station</string>
-    <string name="radio_station_info_empty_button">Click to hide the section\nThe effects will be visible on restart</string>
+    <string name="radio_station_info_empty_button">Hide this tab</string>
     <string name="radio_station_info_empty_subtitle">Once you add a radio station, you\'ll find it here</string>
     <string name="radio_station_info_empty_title">No stations found!</string>
     <string name="rating_dialog_negative_button">Cancel</string>

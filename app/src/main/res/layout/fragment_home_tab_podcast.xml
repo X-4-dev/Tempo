@@ -156,20 +156,13 @@
             android:paddingStart="56dp"
             android:paddingEnd="56dp"
             android:text="@string/podcast_info_empty_subtitle" />
-
-        <View
-            style="@style/Divider"
-            android:layout_width="64dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
+        <Button
             android:id="@+id/hide_section_button"
-            style="@style/LabelMedium"
-            android:layout_width="match_parent"
+            android:layout_marginTop="16dp"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:background="?attr/selectableItemBackground"
-            android:gravity="center"
+            android:textAllCaps="false"
             android:text="@string/podcast_info_empty_button" />
     </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

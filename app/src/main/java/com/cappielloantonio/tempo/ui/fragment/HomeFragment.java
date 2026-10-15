@@ -33,6 +33,7 @@ public class HomeFragment extends Fragment {
     private MaterialToolbar materialToolbar;
     private AppBarLayout appBarLayout;
     private TabLayout tabLayout;
+    private TabLayoutMediator tabLayoutMediator;
 
     @Nullable
     @Override
@@ -79,6 +80,25 @@ public class HomeFragment extends Fragment {
     }
 
     private void initHomePager() {
+        setUpTabs();
+
+        bind.homeViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
+            @Override
+            public void onPageSelected(int position) {
+                refreshToolbarLibraryScope();
+            }
+        });
+    }
+
+    /** Rebuilds the tabs from the preferences, so a tab hidden from its own page goes at once. */
+    public void refreshTabs() {
+        if (bind == null) return;
+
+        if (tabLayoutMediator != null) tabLayoutMediator.detach();
+        setUpTabs();
+    }
+
+    private void setUpTabs() {
         HomePager pager = new HomePager(this);
 
         pager.addFragment(new HomeTabMusicFragment(), getString(R.string.home_section_music), R.drawable.ic_home);
@@ -93,21 +113,15 @@ public class HomeFragment extends Fragment {
         bind.homeViewPager.setOffscreenPageLimit(3);
         bind.homeViewPager.setUserInputEnabled(false);
 
-        new TabLayoutMediator(tabLayout, bind.homeViewPager,
+        tabLayoutMediator = new TabLayoutMediator(tabLayout, bind.homeViewPager,
                 (tab, position) -> {
                     tab.setText(pager.getPageTitle(position));
                     // tab.setIcon(pager.getPageIcon(position));
                 }
-        ).attach();
+        );
+        tabLayoutMediator.attach();
 
         tabLayout.setVisibility(Preferences.isPodcastSectionVisible() || Preferences.isRadioSectionVisible() ? View.VISIBLE : View.GONE);
-
-        bind.homeViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
-            @Override
-            public void onPageSelected(int position) {
-                refreshToolbarLibraryScope();
-            }
-        });
     }
 
     /**

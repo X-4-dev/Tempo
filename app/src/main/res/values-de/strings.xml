@@ -211,9 +211,10 @@
     <string name="podcast_channel_page_title_episode_section">Episoden</string>
     <string name="podcast_channel_page_title_no_episode_available">Keine Episoden verfügbar</string>
     <string name="podcast_episode_download_request_snackbar">Der Request wurde an den Server geschickt.</string>
-    <string name="podcast_info_empty_button">Hier klicken, um den Bereich auszublenden\nAnwendungsneustart ist notwendig</string>
+    <string name="podcast_info_empty_button">Diesen Tab ausblenden</string>
     <string name="podcast_info_empty_subtitle">Wenn Du einen Kanal hinzufügst findest Du ihn hier</string>
     <string name="podcast_info_empty_title">Keine Podcasts gefunden.</string>
+    <string name="podcast_info_unavailable_title">Dieser Server bietet keine Podcasts an</string>
     <string name="podcast_release_date_duration_formatter">%1$s  •  %2$s</string>
     <string name="radio_editor_dialog_hint_homepage_url">Radio Homepage URL</string>
     <string name="radio_editor_dialog_hint_name">Radio Name</string>
@@ -222,7 +223,7 @@
     <string name="radio_editor_dialog_neutral_button">Löschen</string>
     <string name="radio_editor_dialog_positive_button">Speichern</string>
     <string name="radio_editor_dialog_title">Internet Radio Station</string>
-    <string name="radio_station_info_empty_button">Hier klicken, um den Bereich auszublenden\nAnwendungsneustart ist notwendig</string>
+    <string name="radio_station_info_empty_button">Diesen Tab ausblenden</string>
     <string name="radio_station_info_empty_subtitle">Wenn Du eine Radio Station hinzugefügt hast findest Du sie hier</string>
     <string name="radio_station_info_empty_title">Keine Radio Stationen gefunden.</string>
     <string name="rating_dialog_negative_button">Abbrechen</string>

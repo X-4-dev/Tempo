@@ -1,0 +1,85 @@
+package com.cappielloantonio.tempo.ui.fragment
+
+import android.view.View
+import android.widget.TextView
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.viewpager2.widget.ViewPager2
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.subsonic.models.Podcasts
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.util.Preferences
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+
+/**
+ * Home's Podcast tab in the running app (Robolectric, MainActivity): what it shows when the server
+ * has no channels or refuses podcasts, and its "Hide this tab" button.
+ */
+@RunWith(AndroidJUnit4::class)
+class HomeTabPodcastFragmentTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+
+    @Before
+    fun setUp() {
+        screen = MainScreen().signedIn().launch()
+        screen.idle()
+    }
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    private fun podcastTab(): View = screen.page<HomeFragment>().childFragmentManager.fragments
+        .filterIsInstance<HomeTabPodcastFragment>().single().requireView()
+
+    private fun tabView(id: Int): View = podcastTab().findViewById(id)
+
+    private fun text(id: Int) = (tabView(id) as TextView).text.toString()
+
+    private fun pages() = screen.activity.findViewById<ViewPager2>(R.id.homeViewPager).adapter!!.itemCount
+
+    @Test
+    fun aServerWithNoChannelsInvitesYouToAddOne() {
+        screen.server.last("getPodcasts").reply { it.podcasts = Podcasts() }
+        screen.idle()
+
+        assertEquals(View.VISIBLE, tabView(R.id.empty_podcast_layout).visibility)
+        assertEquals(screen.activity.getString(R.string.podcast_info_empty_title), text(R.id.title_empty_description_label))
+        assertEquals(View.VISIBLE, tabView(R.id.subtitle_empty_description_label).visibility)
+    }
+
+    // Navidrome answers getPodcasts with an error; the tab stayed blank under its "Add" header
+    @Test
+    fun aServerThatRefusesPodcastsSaysSoInsteadOfABlankTab() {
+        screen.server.last("getPodcasts").refuse(0, "not implemented")
+        screen.idle()
+
+        assertEquals(View.VISIBLE, tabView(R.id.empty_podcast_layout).visibility)
+        assertEquals(screen.activity.getString(R.string.podcast_info_unavailable_title), text(R.id.title_empty_description_label))
+        assertEquals(View.GONE, tabView(R.id.subtitle_empty_description_label).visibility)
+        assertEquals("no Add for a server without podcasts", View.GONE, tabView(R.id.podcast_channels_pre_text_view).visibility)
+    }
+
+    @Test
+    fun hidingTheTabRemovesItAtOnce() {
+        screen.server.last("getPodcasts").refuse(0, "not implemented")
+        screen.idle()
+        assertEquals(3, pages())
+
+        tabView(R.id.hide_section_button).performClick()
+        screen.idle()
+
+        assertFalse(Preferences.isPodcastSectionVisible())
+        assertEquals("Music and Radio are left", 2, pages())
+    }
+}

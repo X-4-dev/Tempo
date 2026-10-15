@@ -189,9 +189,10 @@
     <string name="podcast_channel_page_title_episode_section">剧集</string>
     <string name="podcast_channel_page_title_no_episode_available">没有可用的剧集</string>
     <string name="podcast_episode_download_request_snackbar">您的请求已发送至服务器</string>
-    <string name="podcast_info_empty_button">单击以隐藏该部分\n重启应用后生效</string>
+    <string name="podcast_info_empty_button">隐藏此标签页</string>
     <string name="podcast_info_empty_subtitle">添加频道后，您将在此处找到它</string>
     <string name="podcast_info_empty_title">未找到播客！</string>
+    <string name="podcast_info_unavailable_title">此服务器不支持播客</string>
     <string name="podcast_release_date_duration_formatter">%1$s • %2$s</string>
     <string name="radio_editor_dialog_hint_homepage_url">电台主页 URL</string>
     <string name="radio_editor_dialog_hint_name">电台名称</string>
@@ -200,7 +201,7 @@
     <string name="radio_editor_dialog_neutral_button">删除</string>
     <string name="radio_editor_dialog_positive_button">保存</string>
     <string name="radio_editor_dialog_title">网络广播电台</string>
-    <string name="radio_station_info_empty_button">单击以隐藏该部分\n重启应用后生效</string>
+    <string name="radio_station_info_empty_button">隐藏此标签页</string>
     <string name="radio_station_info_empty_subtitle">添加广播电台后，您可以在此处找到它</string>
     <string name="radio_station_info_empty_title">没有找到电台！</string>
     <string name="rating_dialog_negative_button">取消</string>

@@ -23,6 +23,9 @@ public class PodcastViewModel extends AndroidViewModel {
 
     private final MutableLiveData<List<PodcastEpisode>> newestPodcastEpisodes = new MutableLiveData<>(null);
     private final MutableLiveData<List<PodcastChannel>> podcastChannels = new MutableLiveData<>(null);
+    // True once the server has refused getPodcasts (Navidrome has no podcasts): the channels then
+    // never load, and the tab says why instead of staying blank
+    private final MutableLiveData<Boolean> podcastsRefused = new MutableLiveData<>(false);
     // The Podcast tab reads the channels twice as it draws, before the first answer has set a
     // value, and each read sent its own getPodcasts. The answer is kept even if the tab is left
     // before it arrives.
@@ -49,10 +52,14 @@ public class PodcastViewModel extends AndroidViewModel {
 
     public LiveData<List<PodcastChannel>> getPodcastChannels(LifecycleOwner owner) {
         if (podcastChannels.getValue() == null && requests.trySend(podcastChannels) != null) {
-            LiveDataUtils.observeAnswer(podcastRepository.getPodcastChannels(false, null), podcastChannels::postValue);
+            LiveDataUtils.observeAnswer(podcastRepository.getPodcastChannels(false, null, () -> podcastsRefused.postValue(true)), podcastChannels::postValue);
         }
 
         return podcastChannels;
+    }
+
+    public LiveData<Boolean> getPodcastsRefused() {
+        return podcastsRefused;
     }
 
     // A refresh takes only the answer, as the first load does: the repository's empty placeholder
@@ -62,6 +69,6 @@ public class PodcastViewModel extends AndroidViewModel {
     }
 
     public void refreshPodcastChannels(LifecycleOwner owner) {
-        LiveDataUtils.observeAnswer(podcastRepository.getPodcastChannels(false, null), owner, podcastChannels::postValue);
+        LiveDataUtils.observeAnswer(podcastRepository.getPodcastChannels(false, null, () -> podcastsRefused.postValue(true)), owner, podcastChannels::postValue);
     }
 }

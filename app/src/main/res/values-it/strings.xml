@@ -214,9 +214,10 @@
 	<string name="podcast_channel_page_title_episode_section">Episodi</string>
 	<string name="podcast_channel_page_title_no_episode_available">Nessun episodio disponibile</string>
 	<string name="podcast_episode_download_request_snackbar">La tua richiesta è stata inviata al server</string>
-	<string name="podcast_info_empty_button">Clicca per nascondere la sezione\nGli effetti saranno visibili al riavvio</string>
+	<string name="podcast_info_empty_button">Nascondi questa scheda</string>
 	<string name="podcast_info_empty_subtitle">Una volta aggiunto un canale, lo troverai qui</string>
 	<string name="podcast_info_empty_title">Nessun podcast trovato!</string>
+	<string name="podcast_info_unavailable_title">Questo server non supporta i podcast</string>
 	<string name="podcast_release_date_duration_formatter">%1$s • %2$s</string>
 	<string name="radio_editor_dialog_hint_homepage_url">URL Homepage Radio</string>
 	<string name="radio_editor_dialog_hint_name">Nome Radio</string>
@@ -225,7 +226,7 @@
 	<string name="radio_editor_dialog_neutral_button">Elimina</string>
 	<string name="radio_editor_dialog_positive_button">Salva</string>
 	<string name="radio_editor_dialog_title">Stazione Radio Internet</string>
-	<string name="radio_station_info_empty_button">Clicca per nascondere la sezione\nGli effetti saranno visibili al riavvio</string>
+	<string name="radio_station_info_empty_button">Nascondi questa scheda</string>
 	<string name="radio_station_info_empty_subtitle">Una volta aggiunta una stazione radio, la troverai qui</string>
 	<string name="radio_station_info_empty_title">Nessuna stazione trovata!</string>
 	<string name="rating_dialog_negative_button">Annulla</string>

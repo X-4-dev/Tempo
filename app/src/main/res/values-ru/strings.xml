@@ -211,9 +211,10 @@
     <string name="podcast_channel_page_title_episode_section">Эпизоды</string>
     <string name="podcast_channel_page_title_no_episode_available">Нет доступных серий</string>
     <string name="podcast_episode_download_request_snackbar">Ваш запрос отправлен на сервер</string>
-    <string name="podcast_info_empty_button">Нажмите, чтобы скрыть раздел. Изменения будут видны при перезапуске</string>
+    <string name="podcast_info_empty_button">Скрыть эту вкладку</string>
     <string name="podcast_info_empty_subtitle">Добавив канал, вы найдете его здесь</string>
     <string name="podcast_info_empty_title">Подкасты не найдены!</string>
+    <string name="podcast_info_unavailable_title">Этот сервер не поддерживает подкасты</string>
     <string name="podcast_release_date_duration_formatter">%1$s • %2$s</string>
     <string name="radio_editor_dialog_hint_homepage_url">URL-адрес домашней страницы радио</string>
     <string name="radio_editor_dialog_hint_name">Название радио</string>
@@ -222,7 +223,7 @@
     <string name="radio_editor_dialog_neutral_button">Удалить</string>
     <string name="radio_editor_dialog_positive_button">Сохранять</string>
     <string name="radio_editor_dialog_title">Интернет-радиостанция</string>
-    <string name="radio_station_info_empty_button">Нажмите, чтобы скрыть раздел. Изменения будут видны при перезапуске</string>
+    <string name="radio_station_info_empty_button">Скрыть эту вкладку</string>
     <string name="radio_station_info_empty_subtitle">Добавив радиостанцию, вы найдете ее здесь</string>
     <string name="radio_station_info_empty_title">Станции не найдены!</string>
     <string name="rating_dialog_negative_button">Отмена</string>
