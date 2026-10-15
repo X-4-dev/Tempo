@@ -223,6 +223,7 @@
                             app:iconPadding="18dp" />
 
                         <Button
+                            style="@style/Widget.Material3.Button.TonalButton.Icon"
                             android:id="@+id/album_page_shuffle_button"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
