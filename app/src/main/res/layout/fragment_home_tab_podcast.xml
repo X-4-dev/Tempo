@@ -22,7 +22,7 @@
 
             <TextView
                 android:id="@+id/podcast_channels_pre_text_view"
-                style="@style/TitleMedium"
+                style="@style/TextBodySecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?attr/selectableItemBackground"
@@ -50,7 +50,7 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/TitleLarge"
+                        style="@style/TextTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -60,7 +60,7 @@
 
                     <TextView
                         android:id="@+id/podcast_channels_text_view_clickable"
-                        style="@style/TitleMedium"
+                        style="@style/TextBodySecondary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingStart="8dp"
@@ -95,7 +95,7 @@
                 tools:visibility="visible">
 
                 <TextView
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginBottom="8dp"
@@ -142,7 +142,7 @@
 
         <TextView
             android:id="@+id/title_empty_description_label"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingTop="12dp"
@@ -150,7 +150,7 @@
 
         <TextView
             android:id="@+id/subtitle_empty_description_label"
-            style="@style/LabelSmall"
+            style="@style/TextCaption"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingStart="56dp"

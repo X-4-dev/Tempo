@@ -24,7 +24,7 @@
 
         <TextView
             android:id="@+id/group_title_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
@@ -44,7 +44,7 @@
 
         <TextView
             android:id="@+id/group_subtitle_text_view"
-            style="@style/LabelSmall"
+            style="@style/TextCaption"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:paddingStart="12dp"
@@ -69,7 +69,7 @@
 
         <TextView
             android:id="@+id/play_random_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -82,7 +82,7 @@
 
         <TextView
             android:id="@+id/play_next_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -95,7 +95,7 @@
 
         <TextView
             android:id="@+id/add_to_queue_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -108,7 +108,7 @@
 
         <TextView
             android:id="@+id/remove_all_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"

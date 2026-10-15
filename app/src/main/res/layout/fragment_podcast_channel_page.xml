@@ -32,7 +32,7 @@
 
                 <TextView
                     android:id="@+id/podcast_channel_description_label"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingStart="16dp"
@@ -44,7 +44,7 @@
 
                 <TextView
                     android:id="@+id/podcast_channel_description_text_view"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:paddingStart="16dp"
@@ -65,7 +65,7 @@
 
                 <TextView
                     android:id="@+id/podcast_episodes_section_label"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="8dp"

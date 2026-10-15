@@ -41,7 +41,7 @@
 
         <TextView
             android:id="@+id/song_title_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
@@ -56,7 +56,7 @@
 
         <TextView
             android:id="@+id/song_artist_text_view"
-            style="@style/LabelSmall"
+            style="@style/TextCaption"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:paddingStart="12dp"
@@ -80,7 +80,7 @@
 
         <TextView
             android:id="@+id/play_radio_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -93,7 +93,7 @@
 
         <TextView
             android:id="@+id/play_next_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -106,7 +106,7 @@
 
         <TextView
             android:id="@+id/add_to_queue_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -119,7 +119,7 @@
 
         <TextView
             android:id="@+id/rate_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -132,7 +132,7 @@
 
         <TextView
             android:id="@+id/download_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -145,7 +145,7 @@
 
         <TextView
             android:id="@+id/remove_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -158,7 +158,7 @@
 
         <TextView
             android:id="@+id/add_to_playlist_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -171,7 +171,7 @@
 
         <TextView
             android:id="@+id/remove_from_playlist_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -185,7 +185,7 @@
 
         <TextView
             android:id="@+id/go_to_album_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -198,7 +198,7 @@
 
         <TextView
             android:id="@+id/go_to_artist_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -211,7 +211,7 @@
 
         <TextView
             android:id="@+id/share_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"

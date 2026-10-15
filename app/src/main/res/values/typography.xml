@@ -1,92 +1,45 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Weights are chosen through textStyle (bold: the family's 700 face) or a single-weight
+    <!-- The type scale (handoff/ui-review, tier 2): four sizes (24, 18, 14, 12sp), three weights
+         (regular, medium, bold), colours from the theme so dynamic colour and dark mode reach the
+         text. DesignSystemTest keeps it that way.
+
+         Weights are chosen through textStyle (bold: the family's 700 face) or a single-weight
          font, not android:textFontWeight, which API 24-27 ignore. -->
     <style name="InterFontFamily">
         <item name="android:fontFamily">@font/inter</item>
     </style>
 
-
-    <style name="HeadlineLarge" parent="InterFontFamily">
-        <item name="android:textSize">26sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
-    </style>
-
-    <style name="HeadlineMedium" parent="InterFontFamily">
+    <!-- Page headers: the app name, an album or playlist name, the playing song, lyrics -->
+    <style name="TextDisplay" parent="InterFontFamily">
         <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="HeadlineSmall" parent="InterFontFamily">
-        <item name="android:textSize">22sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
-    </style>
-
-
-    <style name="TitleLarge" parent="InterFontFamily">
-        <item name="android:textSize">22sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
-    </style>
-
-    <style name="TitleMedium" parent="InterFontFamily">
-        <item name="android:textSize">14sp</item>
-        <item name="android:textColor">@color/subtitleTextColor</item>
-    </style>
-
-    <style name="TitleSmall" parent="InterFontFamily">
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/subtitleTextColor</item>
-    </style>
-
-
-    <style name="LabelExtraLarge" parent="InterFontFamily">
-        <item name="android:textSize">22sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
-    </style>
-
-    <style name="LabelLarge" parent="InterFontFamily">
+    <!-- Section headers, track numbers -->
+    <style name="TextTitle" parent="InterFontFamily">
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="LabelMedium" parent="InterFontFamily">
+    <!-- Row titles and other primary text -->
+    <style name="TextBody" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
         <item name="android:fontFamily">@font/inter_medium</item>
-        <item name="android:textColor">@color/titleTextColor</item>
+        <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <style name="LabelSmall" parent="InterFontFamily">
-        <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/subtitleTextColor</item>
-    </style>
-
-    <style name="LabelExtraSmall" parent="InterFontFamily">
-        <item name="android:textSize">10sp</item>
-        <item name="android:fontFamily">@font/inter_light</item>
-        <item name="android:textColor">@color/subtitleTextColor</item>
-    </style>
-
-
-    <style name="BodyLarge" parent="InterFontFamily">
-        <item name="android:textSize">24sp</item>
-        <item name="android:textStyle">bold</item>
-        <item name="android:textColor">@color/titleTextColor</item>
-    </style>
-
-    <style name="BodyMedium" parent="InterFontFamily">
+    <!-- Subtitles, "See all", descriptions -->
+    <style name="TextBodySecondary" parent="InterFontFamily">
         <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/inter_medium</item>
-        <item name="android:textColor">@color/titleTextColor</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
-    <style name="BodySmall" parent="InterFontFamily">
+    <!-- Row subtitles, small labels -->
+    <style name="TextCaption" parent="InterFontFamily">
         <item name="android:textSize">12sp</item>
-        <item name="android:textColor">@color/titleTextColor</item>
+        <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 </resources>

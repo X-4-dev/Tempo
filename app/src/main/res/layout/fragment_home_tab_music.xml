@@ -48,7 +48,7 @@
 
                 <TextView
                     android:id="@+id/discovery_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -58,7 +58,7 @@
 
                 <TextView
                     android:id="@+id/discovery_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -87,7 +87,7 @@
 
             <TextView
                 android:id="@+id/similar_tracks_pre_text_view"
-                style="@style/TitleMedium"
+                style="@style/TextBodySecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -98,7 +98,7 @@
 
             <TextView
                 android:id="@+id/similar_tracks_text_view_refreshable"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -129,7 +129,7 @@
 
             <TextView
                 android:id="@+id/most_streamed_song_pre_text_view"
-                style="@style/TitleMedium"
+                style="@style/TextBodySecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -140,7 +140,7 @@
 
             <TextView
                 android:id="@+id/best_of_artist_text_view_refreshable"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -171,7 +171,7 @@
 
             <TextView
                 android:id="@+id/radio_artist_text_view_refreshable"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -213,7 +213,7 @@
 
             <TextView
                 android:id="@+id/grid_tracks_pre_text_view"
-                style="@style/TitleMedium"
+                style="@style/TextBodySecondary"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -224,7 +224,7 @@
 
             <TextView
                 android:id="@+id/grid_tracks_text_view"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -274,7 +274,7 @@
 
                 <TextView
                     android:id="@+id/starred_tracks_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -284,7 +284,7 @@
 
                 <TextView
                     android:id="@+id/starred_tracks_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -323,7 +323,7 @@
 
                 <TextView
                     android:id="@+id/starred_albums_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -333,7 +333,7 @@
 
                 <TextView
                     android:id="@+id/starred_albums_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -372,7 +372,7 @@
 
                 <TextView
                     android:id="@+id/starred_artists_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -382,7 +382,7 @@
 
                 <TextView
                     android:id="@+id/starred_artists_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -429,7 +429,7 @@
                 android:paddingEnd="8dp">
 
                 <TextView
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -439,7 +439,7 @@
 
                 <TextView
                     android:id="@+id/new_releases_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -470,7 +470,7 @@
 
             <!--  Label and button  -->
             <TextView
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -521,7 +521,7 @@
 
                 <TextView
                     android:id="@+id/most_played_albums_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -531,7 +531,7 @@
 
                 <TextView
                     android:id="@+id/most_played_albums_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -573,7 +573,7 @@
 
                 <TextView
                     android:id="@+id/recently_played_albums_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -584,7 +584,7 @@
 
                 <TextView
                     android:id="@+id/recently_played_albums_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -627,7 +627,7 @@
 
                 <TextView
                     android:id="@+id/recently_added_albums_text_view_refreshable"
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
@@ -638,7 +638,7 @@
 
                 <TextView
                     android:id="@+id/recently_added_albums_text_view_clickable"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -671,7 +671,7 @@
 
             <TextView
                 android:id="@+id/pinned_playlists_text_view"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
@@ -701,7 +701,7 @@
 
             <TextView
                 android:id="@+id/shares_text_view_refreshable"
-                style="@style/TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"

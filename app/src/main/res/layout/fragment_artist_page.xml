@@ -149,7 +149,7 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/TitleLarge"
+                        style="@style/TextTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -159,7 +159,7 @@
 
                     <TextView
                         android:id="@+id/bio_more_text_view_clickable"
-                        style="@style/TitleMedium"
+                        style="@style/TextBodySecondary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingEnd="16dp"
@@ -168,7 +168,7 @@
 
                 <TextView
                     android:id="@+id/bio_text_view"
-                    style="@style/TitleMedium"
+                    style="@style/TextBodySecondary"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:ellipsize="end"
@@ -195,7 +195,7 @@
                     android:orientation="horizontal">
 
                     <TextView
-                        style="@style/TitleLarge"
+                        style="@style/TextTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
@@ -205,7 +205,7 @@
 
                     <TextView
                         android:id="@+id/most_streamed_song_text_view_clickable"
-                        style="@style/TitleMedium"
+                        style="@style/TextBodySecondary"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingEnd="16dp"
@@ -232,7 +232,7 @@
                 tools:visibility="visible">
 
                 <TextView
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingStart="16dp"
@@ -261,7 +261,7 @@
                 tools:visibility="visible">
 
                 <TextView
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingStart="16dp"

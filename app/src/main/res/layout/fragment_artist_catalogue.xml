@@ -30,7 +30,7 @@
                 app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
                 <TextView
-                    style="@style/TitleLarge"
+                    style="@style/TextTitle"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingStart="16dp"

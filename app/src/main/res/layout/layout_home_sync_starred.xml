@@ -20,19 +20,18 @@
         <!-- Title, secondary and supporting text -->
         <TextView
             android:id="@+id/sync_starred_title"
-            style="@style/TitleLarge"
+            style="@style/TextTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/home_sync_starred_title"
             android:textAppearance="?attr/textAppearanceTitleMedium"
-            android:textFontWeight="600"
             app:layout_constraintEnd_toStartOf="@id/vertical_guideline"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent" />
 
         <TextView
             android:id="@+id/sync_starred_subtitle"
-            style="@style/TitleMedium"
+            style="@style/TextBodySecondary"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/home_sync_starred_subtitle"
@@ -44,7 +43,7 @@
 
         <TextView
             android:id="@+id/sync_starred_to_sync"
-            style="@style/TitleSmall"
+            style="@style/TextCaption"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:paddingTop="16dp"

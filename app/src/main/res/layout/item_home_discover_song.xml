@@ -23,7 +23,7 @@
         android:maxLines="2"
         android:textColor="@color/gradientTitleColor"
         android:textFontWeight="400"
-        android:textSize="20sp" />
+        android:textSize="18sp" />
 
     <TextView
         android:id="@+id/album_discover_song_label"

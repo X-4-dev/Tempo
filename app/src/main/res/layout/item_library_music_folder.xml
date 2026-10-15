@@ -27,7 +27,7 @@
 
     <TextView
         android:id="@+id/music_folder_title_text_view"
-        style="@style/LabelMedium"
+        style="@style/TextBody"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"

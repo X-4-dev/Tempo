@@ -25,7 +25,7 @@
 
         <TextView
             android:id="@+id/podcast_title_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
@@ -52,7 +52,7 @@
 
         <TextView
             android:id="@+id/play_next_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -66,7 +66,7 @@
 
         <TextView
             android:id="@+id/add_to_queue_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -80,7 +80,7 @@
 
         <TextView
             android:id="@+id/download_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -94,7 +94,7 @@
 
         <TextView
             android:id="@+id/remove_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -108,7 +108,7 @@
 
         <TextView
             android:id="@+id/delete_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
@@ -121,7 +121,7 @@
 
         <TextView
             android:id="@+id/go_to_channel_text_view"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"

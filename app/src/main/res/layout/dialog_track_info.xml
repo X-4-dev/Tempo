@@ -27,7 +27,7 @@
 
             <TextView
                 android:id="@+id/trak_title_info_text_view"
-                style="@style/LabelMedium"
+                style="@style/TextBody"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:text="@string/label_placeholder"
@@ -39,7 +39,7 @@
 
             <TextView
                 android:id="@+id/trak_artist_info_text_view"
-                style="@style/LabelSmall"
+                style="@style/TextCaption"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:text="@string/label_placeholder"
@@ -52,7 +52,7 @@
 
         <TextView
             android:id="@+id/trak_transcoding_info_text_view"
-            style="@style/TitleMedium"
+            style="@style/TextBodySecondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:layout_marginTop="16dp" />

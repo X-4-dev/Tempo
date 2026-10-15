@@ -76,7 +76,7 @@
 
                 <TextView
                     android:id="@+id/playlist_name_label"
-                    style="@style/LabelExtraLarge"
+                    style="@style/TextDisplay"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="18dp"
@@ -92,7 +92,7 @@
 
                 <TextView
                     android:id="@+id/playlist_song_count_label"
-                    style="@style/LabelMedium"
+                    style="@style/TextBody"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="18dp"
@@ -107,7 +107,7 @@
 
                 <TextView
                     android:id="@+id/playlist_duration_label"
-                    style="@style/LabelSmall"
+                    style="@style/TextCaption"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="18dp"
@@ -172,7 +172,7 @@
 
                 <TextView
                     android:id="@+id/album_bio_label"
-                    style="@style/LabelSmall"
+                    style="@style/TextCaption"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_marginStart="18dp"
@@ -203,7 +203,7 @@
 
             <TextView
                 android:id="@+id/empty_playlist_label"
-                style="@style/LabelSmall"
+                style="@style/TextCaption"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"

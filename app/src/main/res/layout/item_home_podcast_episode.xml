@@ -17,7 +17,7 @@
 
     <TextView
         android:id="@+id/podcast_title_label"
-        style="@style/LabelMedium"
+        style="@style/TextBody"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -33,7 +33,7 @@
 
     <TextView
         android:id="@+id/podcast_subtitle_label"
-        style="@style/LabelSmall"
+        style="@style/TextCaption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="12dp"
@@ -56,7 +56,7 @@
 
     <TextView
         android:id="@+id/podcast_description_text"
-        style="@style/LabelSmall"
+        style="@style/TextCaption"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:ellipsize="end"
@@ -85,7 +85,7 @@
 
     <TextView
         android:id="@+id/podcast_releases_and_duration_label"
-        style="@style/LabelSmall"
+        style="@style/TextCaption"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:paddingStart="12dp"

@@ -42,7 +42,7 @@
 
         <TextView
             android:id="@+id/title_empty_description_label"
-            style="@style/LabelMedium"
+            style="@style/TextBody"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:paddingTop="12dp"
@@ -50,7 +50,7 @@
 
         <TextView
             android:id="@+id/subtitle_empty_description_label"
-            style="@style/LabelSmall"
+            style="@style/TextCaption"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:gravity="center_horizontal"
@@ -69,7 +69,7 @@
 
         <TextView
             android:id="@+id/downloaded_text_view_refreshable"
-            style="@style/TitleLarge"
+            style="@style/TextTitle"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:text="@string/download_title_section"
@@ -79,7 +79,7 @@
 
         <TextView
             android:id="@+id/shuffle_downloaded_text_view_clickable"
-            style="@style/TitleMedium"
+            style="@style/TextBodySecondary"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:text="@string/download_shuffle_all_subtitle"

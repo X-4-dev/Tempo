@@ -93,7 +93,7 @@
 
     <TextView
         android:id="@+id/player_media_title_label"
-        style="@style/HeadlineLarge"
+        style="@style/TextDisplay"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
@@ -109,7 +109,7 @@
 
     <TextView
         android:id="@+id/player_artist_name_label"
-        style="@style/TitleMedium"
+        style="@style/TextBodySecondary"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:layout_marginStart="24dp"
@@ -372,7 +372,7 @@
                 android:id="@+id/player_sleep_timer_label"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textSize="9sp"
+                android:textSize="12sp"
                 android:visibility="gone" />
 
         </LinearLayout>

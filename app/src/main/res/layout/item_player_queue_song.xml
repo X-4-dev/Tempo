@@ -22,7 +22,7 @@
 
     <TextView
         android:id="@+id/queue_song_title_text_view"
-        style="@style/LabelMedium"
+        style="@style/TextBody"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
@@ -39,7 +39,7 @@
 
     <TextView
         android:id="@+id/queue_song_subtitle_text_view"
-        style="@style/LabelSmall"
+        style="@style/TextCaption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
