@@ -66,6 +66,7 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
         initPodcastView();
         initNewestPodcastsView();
         initPodcastChannelsView();
+        initPodcastsRefusedView();
     }
 
     @Override
@@ -98,7 +99,13 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
             Preferences.setPodcastSectionHidden();
             if (getParentFragment() instanceof HomeFragment) ((HomeFragment) getParentFragment()).refreshTabs();
         });
+    }
 
+    /**
+     * Observed after the channels: a view made again (back to Home, a tab hidden) gets both values
+     * at once, in the order they were observed, and the channels' "not loaded" would hide this.
+     */
+    private void initPodcastsRefusedView() {
         podcastViewModel.getPodcastsRefused().observe(getViewLifecycleOwner(), refused -> {
             if (bind == null || !Boolean.TRUE.equals(refused)) return;
 
