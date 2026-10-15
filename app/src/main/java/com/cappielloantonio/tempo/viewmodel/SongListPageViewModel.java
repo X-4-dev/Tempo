@@ -28,6 +28,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 
 public class SongListPageViewModel extends AndroidViewModel {
     private final SongRepository songRepository;
@@ -51,6 +52,8 @@ public class SongListPageViewModel extends AndroidViewModel {
     private boolean genreSampleFull;
     // The rest of the first page is on its way (see getSongList): scrolling asks for nothing until then
     private boolean backfilling;
+    // Shuffles waiting for that rest (whenFirstPageLoaded)
+    private final List<Consumer<List<Child>>> onFirstPageLoaded = new ArrayList<>();
     // The decade page's albums so far, so a page doesn't pick one twice
     private final Set<String> decadeAlbums = new HashSet<>();
 
@@ -94,6 +97,8 @@ public class SongListPageViewModel extends AndroidViewModel {
         pagingEnded = false;
         genreSampleFull = false;
         backfilling = false;
+        // A Shuffle waiting for the page left is dropped
+        onFirstPageLoaded.clear();
         decadeAlbums.clear();
     }
 
@@ -214,17 +219,17 @@ public class SongListPageViewModel extends AndroidViewModel {
         // A first page that fails says so; a later one just adds nothing
         Runnable onFailure = firstPage ? onSongListFailure() : () -> {
             if (request != songListRequest) return;
-            backfilling = false;
             pagingEnded = true;
+            backfillDone();
         };
 
         yearRangeAlbums.getRandomAlbums(year, year + 9, albums, decadeAlbums, picked -> {
             if (request != songListRequest) return;
 
             if (picked.isEmpty()) {
-                backfilling = false;
                 pagingEnded = true;
                 if (firstPage) target.setValue(new ArrayList<>());
+                backfillDone();
                 return;
             }
             for (AlbumID3 album : picked) decadeAlbums.add(album.getId());
@@ -244,8 +249,8 @@ public class SongListPageViewModel extends AndroidViewModel {
                     backfilling = true;
                     loadDecade(decadeBackfillAlbums, false);
                 } else {
-                    backfilling = false;
                     addPage(target, page);
+                    backfillDone();
                 }
             });
         }, onFailure);
@@ -271,12 +276,12 @@ public class SongListPageViewModel extends AndroidViewModel {
             int rest = maxNumberByGenre - genreFirstSongs;
             backfilling = true;
             LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(rest, null, null, genre.getGenre(), () -> {
-                if (request == songListRequest) backfilling = false;
+                if (request == songListRequest) backfillDone();
             }), more -> {
                 if (request != songListRequest) return;
-                backfilling = false;
                 genreSampleFull = more.size() >= rest;
                 addPage(target, more);
+                backfillDone();
             });
         });
     }
@@ -296,6 +301,31 @@ public class SongListPageViewModel extends AndroidViewModel {
         }
         Collections.shuffle(picked, random);
         return picked;
+    }
+
+    /**
+     * Hands over the page's list once its whole first page is in: at once, or when the rest of a
+     * genre's or decade's first page arrives (or fails, with what there is). For Shuffle, which
+     * plays one of the first songs at once and queues the rest from the whole page. Nothing is
+     * handed over if the page is left first.
+     */
+    public void whenFirstPageLoaded(Consumer<List<Child>> onLoaded) {
+        if (backfilling) {
+            onFirstPageLoaded.add(onLoaded);
+        } else {
+            onLoaded.accept(currentSongs());
+        }
+    }
+
+    private List<Child> currentSongs() {
+        return songList != null && songList.getValue() != null ? songList.getValue() : new ArrayList<>();
+    }
+
+    private void backfillDone() {
+        backfilling = false;
+        List<Consumer<List<Child>>> waiting = new ArrayList<>(onFirstPageLoaded);
+        onFirstPageLoaded.clear();
+        for (Consumer<List<Child>> onLoaded : waiting) onLoaded.accept(currentSongs());
     }
 
     public String getFiltersTitle() {

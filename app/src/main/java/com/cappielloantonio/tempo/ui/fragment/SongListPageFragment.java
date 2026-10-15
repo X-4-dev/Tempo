@@ -37,8 +37,10 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Random;
 
 @UnstableApi
 public class SongListPageFragment extends Fragment implements ClickCallback {
@@ -176,14 +178,47 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    private static final int MAX_SHUFFLED = 500;
+
+    private boolean isGenreOrDecade() {
+        return Constants.MEDIA_BY_GENRE.equals(songListPageViewModel.title) || Constants.MEDIA_BY_YEAR.equals(songListPageViewModel.title);
+    }
+
+    /**
+     * As Instant Mix: one of the songs already shown plays at once, and the rest of the page's first
+     * page, shuffled, follows it once the page has them all (it shows its first 25 songs, then loads
+     * the rest). They are dropped if something else was started meanwhile.
+     */
+    private void shuffleAsAMix(List<Child> shown) {
+        if (shown == null || shown.isEmpty()) return;
+
+        Child first = shown.get(new Random().nextInt(shown.size()));
+        MediaManager.startMix(mediaBrowserListenableFuture, first);
+
+        songListPageViewModel.whenFirstPageLoaded(all -> {
+            List<Child> rest = new ArrayList<>();
+            for (Child song : all) {
+                if (!song.getId().equals(first.getId())) rest.add(song);
+            }
+            if (rest.isEmpty()) return;
+
+            Collections.shuffle(rest);
+            MediaManager.addToMix(mediaBrowserListenableFuture, first.getId(), new ArrayList<>(rest.subList(0, Math.min(MAX_SHUFFLED - 1, rest.size()))));
+        });
+    }
+
     private void initButtons() {
         songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), songs -> {
             if (bind != null) {
                 setSongListPageSorter();
 
                 bind.songListShuffleImageView.setOnClickListener(v -> {
-                    Collections.shuffle(songs);
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(500, songs.size())), 0);
+                    if (isGenreOrDecade()) {
+                        shuffleAsAMix(songs);
+                    } else {
+                        Collections.shuffle(songs);
+                        MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0);
+                    }
                     activity.setBottomSheetInPeek(true);
                 });
             }

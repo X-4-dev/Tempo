@@ -242,10 +242,7 @@ public class MediaManager {
      * large library. {@code onEmpty} runs on the main thread when nothing came back.
      */
     public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
-        // A one-song queue would set off Continuous Play, whose artist-similar songs could
-        // land ahead of the mix; marking the mix as just started holds it off.
-        Preferences.setLastInstantMix();
-        startQueue(mediaBrowserListenableFuture, seed);
+        startMix(mediaBrowserListenableFuture, seed);
 
         getSongRepository().getSimilarToTrack(seed, count, songs -> {
             MusicUtil.ratingFilter(songs);
@@ -253,8 +250,24 @@ public class MediaManager {
                 onEmpty.run();
                 return;
             }
-            addMixIfQueueStartsWith(mediaBrowserListenableFuture, seed.getId(), songs);
+            addToMix(mediaBrowserListenableFuture, seed.getId(), songs);
         });
+    }
+
+    /**
+     * Plays {@code first} at once as the start of a mix whose other songs come later, through
+     * {@link #addToMix}: Instant Mix, and Shuffle on a genre or decade page still loading its songs.
+     */
+    public static void startMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first) {
+        // A one-song queue would set off Continuous Play, whose artist-similar songs could
+        // land ahead of the mix; marking the mix as just started holds it off.
+        Preferences.setLastInstantMix();
+        startQueue(mediaBrowserListenableFuture, first);
+    }
+
+    /** Adds a mix's other songs after its first, unless the user has started something else since. */
+    public static void addToMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String firstId, List<Child> songs) {
+        addMixIfQueueStartsWith(mediaBrowserListenableFuture, firstId, songs);
     }
 
     // Instant mix plays the seed at once and adds the similar songs when the server answers,

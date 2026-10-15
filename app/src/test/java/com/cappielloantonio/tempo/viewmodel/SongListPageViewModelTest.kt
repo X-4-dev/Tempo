@@ -205,7 +205,9 @@ class SongListPageViewModelTest {
         backfill.answer.onAlbums(listOf(album("c")))
         trackRequests[1].onSongsCollected(songs(1, from = 3))
 
-        assertEquals(listOf("1", "2", "3"), list.value?.map { it.id })
+        // Each page is in random order; the backfill comes after the first albums
+        assertEquals(setOf("1", "2"), list.value?.take(2)?.map { it.id }?.toSet())
+        assertEquals("3", list.value?.last()?.id)
     }
 
     @Test
@@ -497,6 +499,76 @@ class SongListPageViewModelTest {
         genreRequests[2].answer.value = songs(10, from = 1000)
 
         assertEquals(500, list.value?.size)
+    }
+
+    // Shuffle waits for the whole first page (whenFirstPageLoaded)
+
+    @Test
+    fun theWholeFirstPageIsHandedOverOnceTheBackfillArrives() {
+        openGenre()
+        viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+        var handed: List<Child>? = null
+
+        viewModel.whenFirstPageLoaded { handed = it }
+        assertEquals(null, handed)
+        genreRequests[1].answer.value = songs(475, from = 26)
+
+        assertEquals(500, handed?.size)
+    }
+
+    @Test
+    fun aFirstPageAlreadyCompleteIsHandedOverAtOnce() {
+        val list = genreSampleOf500()
+        var handed: List<Child>? = null
+
+        viewModel.whenFirstPageLoaded { handed = it }
+
+        assertEquals(list.value, handed)
+    }
+
+    @Test
+    fun aFailedBackfillHandsOverTheFirstSongs() {
+        openGenre()
+        viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+        var handed: List<Child>? = null
+        viewModel.whenFirstPageLoaded { handed = it }
+
+        genreRequests[1].onFailure.run()
+
+        assertEquals(25, handed?.size)
+    }
+
+    @Test
+    fun aDecadeHandsOverItsFirstPageOnceBackfilled() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(1))
+        var handed: List<Child>? = null
+        viewModel.whenFirstPageLoaded { handed = it }
+        assertEquals(null, handed)
+
+        decadeRequests[1].answer.onAlbums(listOf(album("b")))
+        trackRequests[1].onSongsCollected(songs(1, from = 2))
+
+        assertEquals(setOf("1", "2"), handed?.map { it.id }?.toSet())
+    }
+
+    @Test
+    fun aPageLeftBeforeItsBackfillHandsNothingOver() {
+        openGenre()
+        viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+        var handed: List<Child>? = null
+        viewModel.whenFirstPageLoaded { handed = it }
+
+        openGenre()
+        viewModel.songList
+        genreRequests[1].answer.value = songs(475, from = 26)
+
+        assertEquals(null, handed)
     }
 
     @Test

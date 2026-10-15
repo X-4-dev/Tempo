@@ -197,6 +197,34 @@ class MediaManagerTest {
     }
 
     @Test
+    fun songsAddedToAMixGoAfterItsFirstSong() {
+        queueSize = 1
+        `when`(browser.getMediaItemAt(0)).thenReturn(item("seed"))
+        val added = mutableListOf<String>()
+        doAnswer {
+            added.add("${it.getArgument<Int>(0)}: " + ids(it.getArgument(1)))
+            null
+        }.`when`(browser).addMediaItems(anyInt(), anyList())
+
+        MediaManager.addToMix(future, "seed", songs("a", "seed", "b"))
+        runThreads()
+
+        // The first song isn't queued twice
+        assertEquals(listOf("1: a,b"), added)
+    }
+
+    @Test
+    fun songsForAMixTheUserHasLeftAreDropped() {
+        queueSize = 1
+        `when`(browser.getMediaItemAt(0)).thenReturn(item("something else"))
+
+        MediaManager.addToMix(future, "seed", songs("a", "b"))
+        runThreads()
+
+        verify(browser, never()).addMediaItems(anyInt(), anyList())
+    }
+
+    @Test
     fun scrobbleThresholdIsHalfTheTrackOrFourMinutes() {
         assertEquals(false, MediaManager.meetsScrobbleThreshold(25_000, 30_000))
         assertEquals(false, MediaManager.meetsScrobbleThreshold(59_000, 120_000))
