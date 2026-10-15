@@ -47,6 +47,10 @@ public class SongListPageViewModel extends AndroidViewModel {
     private int songListRequest;
     // A genre or decade page that asked for more and got nothing new: its list is complete
     private boolean pagingEnded;
+    // The genre's last request came back full, so the genre may have more
+    private boolean genreSampleFull;
+    // The rest of the first page is on its way (see getSongList): scrolling asks for nothing until then
+    private boolean backfilling;
     // The decade page's albums so far, so a page doesn't pick one twice
     private final Set<String> decadeAlbums = new HashSet<>();
 
@@ -54,11 +58,20 @@ public class SongListPageViewModel extends AndroidViewModel {
     public ArrayList<String> filterNames = new ArrayList<>();
 
     public int year = 0;
+    /*
+     * A genre or decade page first asks for enough to fill the screen two and a half times over,
+     * shows it, then asks for the rest of its first page. The first page in one request (500 random
+     * songs of a genre, 40 albums of a decade) took 1.5 to 2 s on a large genre and up to 40 album
+     * requests on a decade before anything showed; 25 songs take about 0.5 s.
+     */
+    public int genreFirstSongs = 25;
+    // The genre's first page in all, as it was in one request
     public int maxNumberByGenre = 500;
     // A genre's next page: more random songs, those already shown left out
     public int genrePageSize = 100;
-    // Albums, one song from each, that make a decade's first page, then each next one
-    public int decadeFirstAlbums = 40;
+    // Albums, one song from each: the decade's first ones, the rest of its first page, then each next page
+    public int decadeFirstAlbums = 25;
+    public int decadeBackfillAlbums = 15;
     public int decadePageAlbums = 25;
 
     public SongListPageViewModel(@NonNull Application application) {
@@ -79,6 +92,8 @@ public class SongListPageViewModel extends AndroidViewModel {
         songListRequest++;
         songListFailed.setValue(false);
         pagingEnded = false;
+        genreSampleFull = false;
+        backfilling = false;
         decadeAlbums.clear();
     }
 
@@ -88,7 +103,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
-                return songList.getValue() != null && songList.getValue().size() >= maxNumberByGenre;
+                return genreSampleFull;
             case Constants.MEDIA_BY_YEAR:
                 return true;
             default:
@@ -123,9 +138,8 @@ public class SongListPageViewModel extends AndroidViewModel {
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
-                // No year range: 0 to 3000 left every song in but made the server's query several
-                // times slower (a 380,000 song genre took over the 30 s read timeout with it)
-                songList = songRepository.getRandomSampleWithGenre(maxNumberByGenre, null, null, genre.getGenre(), onSongListFailure());
+                songList = new MutableLiveData<>();
+                loadGenreFirstPage();
                 break;
             case Constants.MEDIA_BY_ARTIST:
                 songList = artistRepository.getTopSongs(artist.getName(), 50);
@@ -150,7 +164,8 @@ public class SongListPageViewModel extends AndroidViewModel {
      * nothing new (the list is then complete), and a page that fails adds nothing either.
      */
     public void getSongsByPage(LifecycleOwner owner) {
-        if (!hasMorePages()) return;
+        // The first page's rest adds songs soon, and a page sent now could pick the same ones
+        if (!hasMorePages() || backfilling) return;
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
@@ -197,12 +212,17 @@ public class SongListPageViewModel extends AndroidViewModel {
         int request = songListRequest;
         MutableLiveData<List<Child>> target = songList;
         // A first page that fails says so; a later one just adds nothing
-        Runnable onFailure = firstPage ? onSongListFailure() : () -> pagingEnded = true;
+        Runnable onFailure = firstPage ? onSongListFailure() : () -> {
+            if (request != songListRequest) return;
+            backfilling = false;
+            pagingEnded = true;
+        };
 
         yearRangeAlbums.getRandomAlbums(year, year + 9, albums, decadeAlbums, picked -> {
             if (request != songListRequest) return;
 
             if (picked.isEmpty()) {
+                backfilling = false;
                 pagingEnded = true;
                 if (firstPage) target.setValue(new ArrayList<>());
                 return;
@@ -218,10 +238,47 @@ public class SongListPageViewModel extends AndroidViewModel {
                 }
 
                 List<Child> page = oneSongPerAlbum(songs);
-                if (firstPage) target.setValue(page);
-                else addPage(target, page);
+                if (firstPage) {
+                    target.setValue(page);
+                    // Shown: now the rest of the first page
+                    backfilling = true;
+                    loadDecade(decadeBackfillAlbums, false);
+                } else {
+                    backfilling = false;
+                    addPage(target, page);
+                }
             });
         }, onFailure);
+    }
+
+    /**
+     * A genre's first songs, then once they are shown the rest of its first page. No year range:
+     * 0 to 3000 left every song in but made the server's query several times slower (a 380,000
+     * song genre took over the 30 s read timeout with it).
+     */
+    private void loadGenreFirstPage() {
+        int request = songListRequest;
+        MutableLiveData<List<Child>> target = songList;
+
+        LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genreFirstSongs, null, null, genre.getGenre(), onSongListFailure()), songs -> {
+            if (request != songListRequest) return;
+
+            target.setValue(songs);
+            // Fewer than asked for: that was the whole genre
+            genreSampleFull = songs.size() >= genreFirstSongs;
+            if (!genreSampleFull) return;
+
+            int rest = maxNumberByGenre - genreFirstSongs;
+            backfilling = true;
+            LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(rest, null, null, genre.getGenre(), () -> {
+                if (request == songListRequest) backfilling = false;
+            }), more -> {
+                if (request != songListRequest) return;
+                backfilling = false;
+                genreSampleFull = more.size() >= rest;
+                addPage(target, more);
+            });
+        });
     }
 
     // A random song of each album among the songs (an album's songs come together), in random order

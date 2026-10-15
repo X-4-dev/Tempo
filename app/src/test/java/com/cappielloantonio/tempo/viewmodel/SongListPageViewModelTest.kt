@@ -120,7 +120,7 @@ class SongListPageViewModelTest {
         openGenre()
         viewModel.songList
         // No year range: 0 to 3000 changed nothing but made the server's query several times slower
-        verify(songRepository()).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
+        verify(songRepository()).getRandomSampleWithGenre(eq(25), isNull(), isNull(), eq("Jazz"), any())
 
         viewModel.artist = ArtistID3().apply { name = "Name" }
         viewModel.title = Constants.MEDIA_BY_ARTIST
@@ -137,7 +137,7 @@ class SongListPageViewModelTest {
         openDecade()
         viewModel.songList
         assertEquals(1, decadeRequests.size)
-        assertEquals(listOf(1990, 1999, 40), decadeRequests[0].let { listOf(it.fromYear, it.toYear, it.count) })
+        assertEquals(listOf(1990, 1999, 25), decadeRequests[0].let { listOf(it.fromYear, it.toYear, it.count) })
         verify(songRepository(), never()).getRandomSample(anyInt(), any(), any())
 
         viewModel.title = Constants.MEDIA_STARRED
@@ -165,7 +165,7 @@ class SongListPageViewModelTest {
         viewModel.clearSongList()
         viewModel.songList
 
-        verify(songRepository(), times(2)).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
+        verify(songRepository(), times(2)).getRandomSampleWithGenre(eq(25), isNull(), isNull(), eq("Jazz"), any())
     }
 
     // Decades
@@ -189,22 +189,57 @@ class SongListPageViewModelTest {
     }
 
     @Test
+    fun aDecadeShowsItsFirstAlbumsThenBackfillsMore() {
+        openDecade()
+        val list = viewModel.songList
+        assertEquals(1, decadeRequests.size)
+
+        decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
+        trackRequests[0].onSongsCollected(songs(2))
+
+        // Shown first, then the rest of what used to be the first page (40 albums)
+        assertEquals(2, list.value?.size)
+        val backfill = decadeRequests[1]
+        assertEquals(15, backfill.count)
+        assertEquals(setOf("a", "b"), backfill.shown)
+        backfill.answer.onAlbums(listOf(album("c")))
+        trackRequests[1].onSongsCollected(songs(1, from = 3))
+
+        assertEquals(listOf("1", "2", "3"), list.value?.map { it.id })
+    }
+
+    @Test
+    fun scrollingDuringTheDecadeBackfillAsksForNothingMore() {
+        openDecade()
+        viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(1))
+
+        viewModel.getSongsByPage(owner)
+
+        assertEquals(2, decadeRequests.size)
+        assertTrue(viewModel.hasMorePages())
+    }
+
+    @Test
     fun aDecadesNextPageAddsAlbumsNotShownYet() {
         openDecade()
         val list = viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
         trackRequests[0].onSongsCollected(songs(5))
+        decadeRequests[1].answer.onAlbums(listOf(album("x")))
+        trackRequests[1].onSongsCollected(songs(1, from = 100))
 
         viewModel.getSongsByPage(owner)
-        val page = decadeRequests[1]
+        val page = decadeRequests[2]
         assertEquals(25, page.count)
-        assertEquals(setOf("a", "b"), page.shown)
+        assertEquals(setOf("a", "b", "x"), page.shown)
         page.answer.onAlbums(listOf(album("c")))
-        trackRequests[1].onSongsCollected(songs(4, from = 4))
+        trackRequests[2].onSongsCollected(songs(4, from = 4))
 
         // Songs without an album id count as their own; 4 and 5 were on the list already
-        assertEquals((1..7).map { "$it" }.toSet(), list.value?.map { it.id }?.toSet())
-        assertEquals(7, list.value?.size)
+        assertEquals(((1..7).map { "$it" } + "100").toSet(), list.value?.map { it.id }?.toSet())
+        assertEquals(8, list.value?.size)
     }
 
     @Test
@@ -214,7 +249,6 @@ class SongListPageViewModelTest {
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
 
-        viewModel.getSongsByPage(owner)
         decadeRequests[1].answer.onAlbums(emptyList())
 
         assertFalse(viewModel.hasMorePages())
@@ -264,12 +298,27 @@ class SongListPageViewModelTest {
         viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
+        decadeRequests[1].answer.onAlbums(listOf(album("b")))
+        trackRequests[1].onSongsCollected(songs(1, from = 6))
 
         viewModel.getSongsByPage(owner)
-        decadeRequests[1].onFailure.run()
+        decadeRequests[2].onFailure.run()
 
         assertEquals(false, viewModel.songListFailed.value)
         assertFalse(viewModel.hasMorePages())
+    }
+
+    @Test
+    fun aFailedDecadeBackfillLeavesTheFirstAlbumsShown() {
+        openDecade()
+        val list = viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(5))
+
+        decadeRequests[1].onFailure.run()
+
+        assertEquals(false, viewModel.songListFailed.value)
+        assertEquals(5, list.value?.size)
     }
 
     @Test
@@ -321,16 +370,91 @@ class SongListPageViewModelTest {
         assertEquals(false, viewModel.songListFailed.value)
     }
 
-    @Test
-    fun aFullGenreSampleLoadsMoreRandomSongsOntoIt() {
+    // The first 25 songs and the 475 that follow them, 500 in all as the first sample used to be
+    private fun genreSampleOf500(): androidx.lifecycle.LiveData<List<Child>> {
         openGenre()
         val list = viewModel.songList
-        genreRequests[0].answer.value = songs(500)
+        genreRequests[0].answer.value = songs(25)
+        genreRequests[1].answer.value = songs(475, from = 26)
+        return list
+    }
+
+    @Test
+    fun aGenreShowsItsFirstSongsThenBackfillsTheRest() {
+        openGenre()
+        val list = viewModel.songList
+        // Nothing more until the first songs are shown
+        assertEquals(1, genreRequests.size)
+
+        genreRequests[0].answer.value = songs(25)
+
+        assertEquals(25, list.value?.size)
+        assertEquals(475, genreRequests[1].size)
+        assertTrue(viewModel.hasMorePages())
+        // Random again, so some may already be shown: those are left out
+        genreRequests[1].answer.value = songs(475, from = 21)
+
+        assertEquals(495, list.value?.size)
+        assertEquals((1..495).map { "$it" }, list.value?.map { it.id })
+        assertTrue(viewModel.hasMorePages())
+    }
+
+    @Test
+    fun aGenreSmallerThanTheFirstSongsAsksForNothingMore() {
+        openGenre()
+        val list = viewModel.songList
+
+        genreRequests[0].answer.value = songs(10)
+
+        assertEquals(10, list.value?.size)
+        assertEquals(1, genreRequests.size)
+        assertFalse(viewModel.hasMorePages())
+    }
+
+    @Test
+    fun scrollingDuringTheGenreBackfillAsksForNothingMore() {
+        openGenre()
+        viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+
+        viewModel.getSongsByPage(owner)
+
+        assertEquals(2, genreRequests.size)
+    }
+
+    @Test
+    fun aFailedGenreBackfillLeavesTheFirstSongsShown() {
+        openGenre()
+        val list = viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+
+        genreRequests[1].onFailure.run()
+
+        assertEquals(false, viewModel.songListFailed.value)
+        assertEquals(25, list.value?.size)
+    }
+
+    @Test
+    fun aGenreBackfillAnsweredAfterTheGenreWasLeftIsDropped() {
+        openGenre()
+        val list = viewModel.songList
+        genreRequests[0].answer.value = songs(25)
+
+        openGenre()
+        viewModel.songList
+        genreRequests[1].answer.value = songs(475, from = 1000)
+
+        assertEquals(25, list.value?.size)
+    }
+
+    @Test
+    fun aFullGenreSampleLoadsMoreRandomSongsOntoIt() {
+        val list = genreSampleOf500()
 
         viewModel.getSongsByPage(owner)
         verify(songRepository()).getRandomSampleWithGenre(eq(100), isNull(), isNull(), eq("Jazz"), any())
         // 490 to 589: the first eleven were on the list already
-        genreRequests[1].answer.value = songs(100, from = 490)
+        genreRequests[2].answer.value = songs(100, from = 490)
 
         assertEquals(589, list.value?.size)
         assertEquals(589, list.value?.map { it.id }?.toSet()?.size)
@@ -339,41 +463,38 @@ class SongListPageViewModelTest {
 
     @Test
     fun aGenrePageWithNothingNewStopsPaging() {
-        openGenre()
-        val list = viewModel.songList
-        genreRequests[0].answer.value = songs(500)
+        val list = genreSampleOf500()
 
         viewModel.getSongsByPage(owner)
-        genreRequests[1].answer.value = songs(100, from = 1)
+        genreRequests[2].answer.value = songs(100, from = 1)
 
         assertEquals(500, list.value?.size)
         assertFalse(viewModel.hasMorePages())
         viewModel.getSongsByPage(owner)
-        assertEquals(2, genreRequests.size)
+        assertEquals(3, genreRequests.size)
     }
 
     @Test
     fun aGenreSampleThatCameBackShortHasNoMorePages() {
         openGenre()
         viewModel.songList
-        genreRequests[0].answer.value = songs(120)
+        genreRequests[0].answer.value = songs(25)
+        genreRequests[1].answer.value = songs(95, from = 26)
 
         viewModel.getSongsByPage(owner)
 
         assertFalse(viewModel.hasMorePages())
-        assertEquals(1, genreRequests.size)
+        assertEquals(2, genreRequests.size)
     }
 
     @Test
     fun aGenrePageAnsweredAfterTheGenreWasLeftIsDropped() {
-        openGenre()
-        val list = viewModel.songList
-        genreRequests[0].answer.value = songs(500)
+        val list = genreSampleOf500()
         viewModel.getSongsByPage(owner)
 
         openGenre()
         viewModel.songList
-        genreRequests[1].answer.value = songs(10, from = 1000)
+        genreRequests[2].answer.value = songs(10, from = 1000)
 
         assertEquals(500, list.value?.size)
     }
