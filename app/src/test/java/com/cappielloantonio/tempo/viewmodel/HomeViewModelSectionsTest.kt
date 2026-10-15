@@ -250,9 +250,10 @@ class HomeViewModelSectionsTest {
     }
 
     @Test
-    fun aSavedLayoutSkipsOnlyTheSectionsItLacks() {
-        // The name says the opposite: true means "not in the saved list". A hidden section stays in
-        // the list (with isVisible false) and is still set up.
+    fun aSavedLayoutSkipsTheSectionsItLacksOrHides() {
+        // The name says the opposite: true means "hidden". A section unticked in the rearrangement
+        // stays in the list (with isVisible false); it used to be set up, asking the server for
+        // content nobody saw.
         saveSectors(
             HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 0),
             HomeSector(Constants.HOME_SECTOR_FLASHBACK, "Flashback", false, 1),
@@ -260,7 +261,7 @@ class HomeViewModelSectionsTest {
         val viewModel = viewModel()
 
         assertFalse(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY))
-        assertFalse(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK))
+        assertTrue(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK))
         assertTrue(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES))
         assertEquals(listOf(Constants.HOME_SECTOR_DISCOVERY, Constants.HOME_SECTOR_FLASHBACK), viewModel.homeSectorList.map { it.id })
     }

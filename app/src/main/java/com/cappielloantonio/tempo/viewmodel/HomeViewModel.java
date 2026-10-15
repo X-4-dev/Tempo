@@ -444,10 +444,12 @@ public class HomeViewModel extends AndroidViewModel {
         return sectors;
     }
 
+    /**
+     * @return true when the section is hidden: left out of the arrangement, or unticked in it (an
+     * unticked section was hidden from view but still asked the server for its content)
+     */
     public boolean checkHomeSectorVisibility(String sectorId) {
-        return sectors != null && sectors.stream().filter(sector -> sector.getId().equals(sectorId))
-                .findAny()
-                .orElse(null) == null;
+        return sectors != null && sectors.stream().noneMatch(sector -> sector.getId().equals(sectorId) && sector.isVisible());
     }
 
     public void setOfflineFavorite() {
