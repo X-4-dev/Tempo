@@ -2,15 +2,22 @@ package com.cappielloantonio.tempo.repository;
 
 import android.util.Log;
 
+import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.List;
+
+import retrofit2.Call;
+import retrofit2.Callback;
+import retrofit2.Response;
 
 public class PodcastRepository {
     private static final String TAG = "PodcastRepository";
@@ -19,23 +26,39 @@ public class PodcastRepository {
         return getPodcastChannels(includeEpisodes, channelId, () -> {});
     }
 
-    /** As above, running {@code onRefused} when the server answers with an error (e.g. no podcasts). */
+    /**
+     * As above, running {@code onRefused} when the server has no podcasts: a Subsonic error, or
+     * HTTP 501 (Navidrome: "This endpoint is not implemented").
+     */
     public MutableLiveData<List<PodcastChannel>> getPodcastChannels(boolean includeEpisodes, String channelId, Runnable onRefused) {
         MutableLiveData<List<PodcastChannel>> livePodcastChannel = new MutableLiveData<>(new ArrayList<>());
 
         App.getSubsonicClientInstance(false)
                 .getPodcastClient()
                 .getPodcasts(includeEpisodes, channelId)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getPodcasts() != null) {
-                        // Servers leave "channel" out when there are none. That is an answer (an
-                        // empty list), not "not loaded yet" (null), which hid the empty state.
-                        List<PodcastChannel> answer = response.getPodcasts().getChannels();
-                        livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
-                    } else if (response != null && response.getError() != null) {
-                        onRefused.run();
+                .enqueue(new Callback<ApiResponse>() {
+                    @Override
+                    public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> reply) {
+                        if (reply.code() == 501) {
+                            onRefused.run();
+                            return;
+                        }
+
+                        SubsonicResponse response = SubsonicCallbacks.responseOf(reply);
+                        if (response != null && response.getPodcasts() != null) {
+                            // Servers leave "channel" out when there are none. That is an answer (an
+                            // empty list), not "not loaded yet" (null), which hid the empty state.
+                            List<PodcastChannel> answer = response.getPodcasts().getChannels();
+                            livePodcastChannel.setValue(answer != null ? answer : new ArrayList<>());
+                        } else if (response != null && response.getError() != null) {
+                            onRefused.run();
+                        }
                     }
-                }));
+
+                    @Override
+                    public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
+                    }
+                });
 
         return livePodcastChannel;
     }

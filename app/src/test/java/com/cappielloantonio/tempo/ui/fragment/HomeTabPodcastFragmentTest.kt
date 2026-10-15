@@ -70,6 +70,24 @@ class HomeTabPodcastFragmentTest {
         assertEquals("no Add for a server without podcasts", View.GONE, tabView(R.id.podcast_channels_pre_text_view).visibility)
     }
 
+    // What Navidrome actually sends: HTTP 501 "This endpoint is not implemented"
+    @Test
+    fun aServerAnswering501SaysSoToo() {
+        screen.server.last("getPodcasts").httpError(501)
+        screen.idle()
+
+        assertEquals(View.VISIBLE, tabView(R.id.empty_podcast_layout).visibility)
+        assertEquals(screen.activity.getString(R.string.podcast_info_unavailable_title), text(R.id.title_empty_description_label))
+    }
+
+    @Test
+    fun aServerErrorThatIsNotA501LeavesTheTabAsItWas() {
+        screen.server.last("getPodcasts").httpError(500)
+        screen.idle()
+
+        assertEquals(View.GONE, tabView(R.id.empty_podcast_layout).visibility)
+    }
+
     @Test
     fun hidingTheTabRemovesItAtOnce() {
         screen.server.last("getPodcasts").refuse(0, "not implemented")
