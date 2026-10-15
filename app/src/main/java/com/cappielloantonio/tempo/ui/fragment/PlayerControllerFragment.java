@@ -392,8 +392,8 @@ public class PlayerControllerFragment extends Fragment {
     private void initCoverLyricsSlideView() {
         playerMediaCoverViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
         playerMediaCoverViewPager.setAdapter(new PlayerControllerHorizontalPager(this));
-        // On the cover a sideways swipe belongs to the cover, which changes the track; from the
-        // lyrics it still swipes back to the cover
+        // A sideways swipe changes the track on the cover and the lyrics alike, so only the
+        // lyrics button turns between them
         playerMediaCoverViewPager.setUserInputEnabled(false);
 
         playerMediaCoverViewPager.registerOnPageChangeCallback(new ViewPager2.OnPageChangeCallback() {
@@ -405,14 +405,12 @@ public class PlayerControllerFragment extends Fragment {
 
                 if (position == 0) {
                     activity.setBottomSheetDraggableState(true);
-                    playerMediaCoverViewPager.setUserInputEnabled(false);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(true);
                     }
                 } else if (position == 1) {
                     activity.setBottomSheetDraggableState(false);
-                    playerMediaCoverViewPager.setUserInputEnabled(true);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(false);

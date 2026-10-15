@@ -220,7 +220,8 @@ public class PlayerCoverFragment extends Fragment {
         });
     }
 
-    private static int trackIndex(MediaBrowser mediaBrowser, int direction) {
+    // The lyrics page's swipe uses this too
+    static int trackIndex(MediaBrowser mediaBrowser, int direction) {
         if (!mediaBrowser.isConnected()) return C.INDEX_UNSET;
         if (direction == CoverSwipe.NEXT) return mediaBrowser.getNextMediaItemIndex();
         if (direction == CoverSwipe.PREVIOUS) return mediaBrowser.getPreviousMediaItemIndex();

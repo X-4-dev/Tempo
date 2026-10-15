@@ -21,6 +21,7 @@ import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.C;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -31,6 +32,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Line;
 import com.cappielloantonio.tempo.subsonic.models.LyricsList;
 import com.cappielloantonio.tempo.subsonic.models.StructuredLyrics;
+import com.cappielloantonio.tempo.ui.view.TrackSwipeLayout;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -92,7 +94,27 @@ public class PlayerLyricsFragment extends Fragment {
         super.onPause();
         releaseHandler();
         if (mediaBrowser != null) mediaBrowser.removeListener(playingListener);
+        if (bind != null) bind.lyricsTrackSwipeLayout.setCallback(null);
         updateKeepScreenOn();
+    }
+
+    // A sideways swipe on the lyrics changes the track as one on the cover does, staying on the
+    // lyrics; only the player's lyrics button goes back to the cover
+    private void initTrackSwipe(MediaBrowser mediaBrowser) {
+        if (bind == null) return;
+
+        bind.lyricsTrackSwipeLayout.setCallback(new TrackSwipeLayout.Callback() {
+            @Override
+            public boolean hasTrack(int direction) {
+                return PlayerCoverFragment.trackIndex(mediaBrowser, direction) != C.INDEX_UNSET;
+            }
+
+            @Override
+            public void onSwiped(int direction) {
+                int index = PlayerCoverFragment.trackIndex(mediaBrowser, direction);
+                if (index != C.INDEX_UNSET) mediaBrowser.seekToDefaultPosition(index);
+            }
+        });
     }
 
     // The screen stays on while the lyrics are on screen and playing. This page is only resumed
@@ -164,6 +186,7 @@ public class PlayerLyricsFragment extends Fragment {
                 if (isResumed()) {
                     mediaBrowser.addListener(playingListener);
                     updateKeepScreenOn();
+                    initTrackSwipe(mediaBrowser);
                 }
             } catch (Exception e) {
                 e.printStackTrace();
