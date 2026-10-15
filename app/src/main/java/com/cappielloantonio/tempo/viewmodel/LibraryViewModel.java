@@ -14,7 +14,9 @@ import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
+import com.cappielloantonio.tempo.repository.MusicIndexCache;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
@@ -105,12 +107,31 @@ public class LibraryViewModel extends AndroidViewModel {
         // then loads its samples when opened, as it always did.
         if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return false;
 
-        if (Preferences.isMusicDirectorySectionVisible()) getMusicFolders(owner);
-        getAlbumSample(owner);
-        getArtistSample(owner);
-        getGenreSample(owner);
-        getPlaylistSample(owner);
+        // Behind every request someone is waiting on (SubsonicHttpClient.runInBackground)
+        SubsonicHttpClient.runInBackground(() -> {
+            if (Preferences.isMusicDirectorySectionVisible()) {
+                getMusicFolders(owner);
+                prefetchIndexesOnceFoldersAreKnown(owner);
+            }
+            getAlbumSample(owner);
+            getArtistSample(owner);
+            getGenreSample(owner);
+            getPlaylistSample(owner);
+        });
         return true;
+    }
+
+    // Then each folder's artist index, the page a folder opens: queued in the lane behind the samples
+    private void prefetchIndexesOnceFoldersAreKnown(LifecycleOwner owner) {
+        musicFolders.observe(owner, new Observer<List<MusicFolder>>() {
+            @Override
+            public void onChanged(List<MusicFolder> folders) {
+                if (folders == null) return;
+
+                musicFolders.removeObserver(this);
+                for (MusicFolder folder : folders) MusicIndexCache.getInstance().prefetch(folder.getId());
+            }
+        });
     }
 
     /**

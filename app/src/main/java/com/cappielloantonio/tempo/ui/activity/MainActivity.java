@@ -320,18 +320,16 @@ public class MainActivity extends BaseActivity {
         }
     }
 
-    private static final long LIBRARY_PREFETCH_DELAY_MS = 3000;
-
     /**
-     * Loads the Library page's samples in the background, so its first visit doesn't wait on the
-     * network. Starts a few seconds after Home's first frame, leaving that time to Home's own
-     * requests and images.
+     * Loads the Library page's samples, then its music folders' indexes, so their first visit doesn't
+     * wait on the network. Sent once Home has drawn, in the background lane: behind Home's own
+     * requests and covers, however long those take (it used to wait a fixed 3 s).
      */
     private void prefetchLibraryAfterHomeDraws() {
         View root = bind.getRoot();
-        OneShotPreDrawListener.add(root, () -> root.postDelayed(() -> {
+        OneShotPreDrawListener.add(root, () -> root.post(() -> {
             if (!isDestroyed() && hasCredentials()) LibraryFragment.prefetch(this);
-        }, LIBRARY_PREFETCH_DELAY_MS));
+        }));
     }
 
     private void goToHome() {

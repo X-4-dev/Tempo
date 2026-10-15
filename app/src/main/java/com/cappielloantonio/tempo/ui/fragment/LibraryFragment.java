@@ -26,6 +26,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -81,6 +82,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
         libraryViewModel.clearCacheIfMusicFolderChanged();
+        // A prefetch still waiting behind Home's requests is now what this page waits on
+        SubsonicHttpClient.promoteBackground();
 
         init();
 

@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.assertFalse;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -28,9 +30,12 @@ import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
+import com.cappielloantonio.tempo.repository.MusicIndexCache;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 
@@ -57,9 +62,14 @@ public class LibraryViewModelTest {
     private MockedConstruction<DirectoryRepository> directoryRepositories;
     private MockedConstruction<GenreRepository> genreRepositories;
     private MockedConstruction<PlaylistRepository> playlistRepositories;
+    private MockedStatic<MusicIndexCache> indexCaches;
+    private final MusicIndexCache indexCache = mock(MusicIndexCache.class);
 
     // Unanswered requests: the repositories hand these back and the test decides when they answer.
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
+    // Whether each album request was sent in the background lane
+    private final List<Boolean> albumRequestsInBackground = new ArrayList<>();
+    private final List<MutableLiveData<List<MusicFolder>>> folderRequests = new ArrayList<>();
     private final List<MutableLiveData<List<ArtistID3>>> artistRequests = new ArrayList<>();
     // The albums each artist sample was asked to take its artists from
     private final List<List<AlbumID3>> artistSources = new ArrayList<>();
@@ -81,6 +91,7 @@ public class LibraryViewModelTest {
                 when(repository.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> {
                     MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
                     albumRequests.add(request);
+                    albumRequestsInBackground.add(SubsonicHttpClient.isInBackground());
                     return request;
                 }));
         artistRepositories = mockConstruction(ArtistRepository.class, (repository, context) ->
@@ -91,17 +102,25 @@ public class LibraryViewModelTest {
                     return request;
                 }));
         directoryRepositories = mockConstruction(DirectoryRepository.class, (repository, context) ->
-                when(repository.getMusicFolders()).thenAnswer(i -> new MutableLiveData<>()));
+                when(repository.getMusicFolders()).thenAnswer(i -> {
+                    MutableLiveData<List<MusicFolder>> request = new MutableLiveData<>();
+                    folderRequests.add(request);
+                    return request;
+                }));
         genreRepositories = mockConstruction(GenreRepository.class, (repository, context) ->
                 when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
         playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
                 when(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
+
+        indexCaches = mockStatic(MusicIndexCache.class);
+        indexCaches.when(MusicIndexCache::getInstance).thenReturn(indexCache);
 
         viewModel = new LibraryViewModel(mock(Application.class), () -> now);
     }
 
     @After
     public void tearDown() {
+        indexCaches.close();
         playlistRepositories.close();
         genreRepositories.close();
         directoryRepositories.close();
@@ -234,6 +253,40 @@ public class LibraryViewModelTest {
         albumRequests.get(0).setValue(albums(20));
 
         assertEquals(null, viewModel.getAlbumSample(owner).getValue());
+    }
+
+    @Test
+    public void prefetchSendsItsRequestsInTheBackground() {
+        viewModel.prefetch(owner);
+
+        assertEquals(List.of(true), albumRequestsInBackground);
+    }
+
+    @Test
+    public void thePagesOwnRequestsAreNotInTheBackground() {
+        viewModel.getAlbumSample(owner);
+
+        assertEquals(List.of(false), albumRequestsInBackground);
+    }
+
+    @Test
+    public void prefetchLoadsEachMusicFoldersIndexOnceTheFoldersAreKnown() {
+        viewModel.prefetch(owner);
+        verify(indexCache, never()).prefetch(anyString());
+
+        folderRequests.get(0).setValue(List.of(new MusicFolder("1", "Music"), new MusicFolder("2", "Audiobooks")));
+
+        verify(indexCache).prefetch("1");
+        verify(indexCache).prefetch("2");
+    }
+
+    @Test
+    public void thePageAskingForTheFoldersLoadsNoIndex() {
+        viewModel.getMusicFolders(owner);
+
+        folderRequests.get(0).setValue(List.of(new MusicFolder("1", "Music")));
+
+        verify(indexCache, never()).prefetch(anyString());
     }
 
     @Test

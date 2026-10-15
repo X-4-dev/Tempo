@@ -5,6 +5,9 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.util.NetworkUtil
+import org.mockito.Mockito.CALLS_REAL_METHODS
+import org.mockito.Mockito.mockStatic
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -47,5 +50,20 @@ class MainActivityTest {
         assertEquals(View.VISIBLE, screen.activity.bind.bottomNavigation.visibility)
         assertTrue("pinged at start", screen.server.count("ping") >= 1)
         assertTrue("OpenSubsonic extensions asked for", screen.server.count("getOpenSubsonicExtensions") >= 1)
+    }
+
+    @Test
+    fun theLibraryIsLoadedInTheBackgroundAsSoonAsHomeDraws() {
+        // Robolectric's network has no internet capability, and the prefetch skips itself offline
+        mockStatic(NetworkUtil::class.java, CALLS_REAL_METHODS).use { network ->
+            network.`when`<Boolean> { NetworkUtil.isOffline() }.thenReturn(false)
+            screen.signedIn().launch()
+            screen.idle()
+        }
+
+        // No fixed wait: the background lane holds it behind Home's own requests
+        val samples = screen.server.calls("getAlbumList2").filter { it.arg<String>(0) == "random" }
+        assertEquals(1, samples.size)
+        assertTrue(samples.single().isSentInBackground)
     }
 }
