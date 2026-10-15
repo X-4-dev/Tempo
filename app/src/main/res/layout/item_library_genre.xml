@@ -3,39 +3,25 @@
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:paddingEnd="8dp"
-    android:paddingBottom="4dp">
+    android:paddingEnd="@dimen/spacing_sm"
+    android:paddingBottom="@dimen/spacing_sm">
 
-    <androidx.cardview.widget.CardView xmlns:card_view="http://schemas.android.com/apk/res-auto"
+    <com.google.android.material.card.MaterialCardView
         android:id="@+id/card_view"
+        style="@style/Widget.Tempo.Card"
         android:layout_width="196dp"
-        android:layout_height="54dp"
-        android:layout_gravity="center"
-        card_view:cardCornerRadius="4dp"
-        card_view:cardElevation="2dp"
-        card_view:cardPreventCornerOverlap="false"
-        card_view:cardUseCompatPadding="true">
+        android:layout_height="56dp"
+        android:layout_gravity="center">
 
-        <LinearLayout
+        <TextView
+            android:id="@+id/genre_label"
+            style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:orientation="horizontal">
-
-            <View
-                android:layout_width="6dp"
-                android:layout_height="match_parent"
-                android:background="?attr/colorPrimary" />
-
-            <TextView
-                android:id="@+id/genre_label"
-                style="@style/TextBody"
-                android:layout_width="wrap_content"
-                android:layout_height="match_parent"
-                android:gravity="center_vertical"
-                android:paddingStart="8dp"
-                android:text="@string/label_placeholder"
-                android:textAlignment="gravity" />
-
-        </LinearLayout>
-    </androidx.cardview.widget.CardView>
+            android:ellipsize="end"
+            android:gravity="center_vertical"
+            android:maxLines="1"
+            android:paddingHorizontal="@dimen/spacing_lg"
+            android:text="@string/label_placeholder" />
+    </com.google.android.material.card.MaterialCardView>
 </LinearLayout>
