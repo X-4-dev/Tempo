@@ -16,6 +16,10 @@ import com.cappielloantonio.tempo.subsonic.models.Starred2
 import com.cappielloantonio.tempo.testing.FakeCall
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.glide.CoverPriority
+import com.bumptech.glide.Priority
+import com.cappielloantonio.tempo.model.HomeSector
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -68,6 +72,49 @@ class HomeTabMusicFragmentTest {
         val start = ArgumentCaptor.forClass(Int::class.java)
         screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture()) }
         return songs.value.map { it.id } to start.value
+    }
+
+    // ---- Loading order ---------------------------------------------------------------------------
+
+    @Test
+    fun sectionsAskTheServerInTheOrderTheyAreArranged() {
+        Preferences.setHomeSectorList(listOf(
+            HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, "Recently added", true, 0),
+            HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 1),
+        ))
+        screen.launch()
+
+        val asked = screen.server.methods().filter { it == "getRandomSongs" || it == "getAlbumList2" }.take(2)
+        assertEquals(listOf("getAlbumList2", "getRandomSongs"), asked)
+        assertEquals("newest", screen.server.calls("getAlbumList2")[0].arg<String>(0))
+    }
+
+    @Test
+    fun aSectionUntickedInTheRearrangementAsksNothing() {
+        Preferences.setHomeSectorList(listOf(
+            HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 0),
+            HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, "Recently added", false, 1),
+        ))
+        screen.launch()
+
+        assertEquals(1, screen.server.count("getRandomSongs"))
+        assertEquals(emptyList<String>(), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.filter { it == "newest" })
+    }
+
+    @Test
+    fun theFirstTwoSectionsCoversLoadFirst() {
+        Preferences.setHomeSectorList(listOf(
+            HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, "Recently added", true, 0),
+            HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", false, 1),
+            HomeSector(Constants.HOME_SECTOR_MADE_FOR_YOU, "Made for you", true, 2),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Last played", true, 3),
+        ))
+        screen.launch()
+
+        // The hidden section doesn't count: the first two on screen are Recently added and Made for you
+        assertEquals(Priority.HIGH, CoverPriority.of((view(R.id.recently_added_albums_recycler_view) as RecyclerView).adapter))
+        assertEquals(Priority.HIGH, CoverPriority.of((view(R.id.similar_tracks_recycler_view) as RecyclerView).adapter))
+        assertEquals(Priority.NORMAL, CoverPriority.of((view(R.id.recently_played_albums_recycler_view) as RecyclerView).adapter))
     }
 
     // ---- Your top songs ------------------------------------------------------------------------

@@ -17,6 +17,7 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
+import com.bumptech.glide.Priority;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
@@ -33,6 +34,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.model.HomeSector;
+import com.cappielloantonio.tempo.glide.CoverPriority;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.service.DownloaderManager;
@@ -67,7 +69,11 @@ import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 @UnstableApi
@@ -121,21 +127,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initSyncStarredView();
-        initDiscoverSongSlideView();
-        initSimilarSongView();
-        initArtistRadio();
-        initArtistBestOf();
-        initStarredTracksView();
-        initStarredAlbumsView();
-        initStarredArtistsView();
-        initMostPlayedAlbumView();
-        initRecentPlayedAlbumView();
-        initNewReleasesView();
-        initYearSongView();
-        initRecentAddedAlbumView();
-        initTopSongsView();
-        initPinnedPlaylistsView();
-        initSharesView();
+        initSectionsInArrangedOrder();
         initHomeReorganizer();
         initMusicFolderChangeListener();
 
@@ -277,6 +269,38 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             });
             card.getRoot().setVisibility(View.VISIBLE);
         });
+    }
+
+    /**
+     * Each section asks for its content as it is set up, so they are set up in the order the user
+     * arranged them: the first on screen asks first. A hidden section sets nothing up.
+     */
+    private void initSectionsInArrangedOrder() {
+        Map<String, Runnable> sections = new LinkedHashMap<>();
+        sections.put(Constants.HOME_SECTOR_DISCOVERY, this::initDiscoverSongSlideView);
+        sections.put(Constants.HOME_SECTOR_MADE_FOR_YOU, this::initSimilarSongView);
+        sections.put(Constants.HOME_SECTOR_RADIO_STATION, this::initArtistRadio);
+        sections.put(Constants.HOME_SECTOR_BEST_OF, this::initArtistBestOf);
+        sections.put(Constants.HOME_SECTOR_STARRED_TRACKS, this::initStarredTracksView);
+        sections.put(Constants.HOME_SECTOR_STARRED_ALBUMS, this::initStarredAlbumsView);
+        sections.put(Constants.HOME_SECTOR_STARRED_ARTISTS, this::initStarredArtistsView);
+        sections.put(Constants.HOME_SECTOR_MOST_PLAYED, this::initMostPlayedAlbumView);
+        sections.put(Constants.HOME_SECTOR_LAST_PLAYED, this::initRecentPlayedAlbumView);
+        sections.put(Constants.HOME_SECTOR_NEW_RELEASES, this::initNewReleasesView);
+        sections.put(Constants.HOME_SECTOR_FLASHBACK, this::initYearSongView);
+        sections.put(Constants.HOME_SECTOR_RECENTLY_ADDED, this::initRecentAddedAlbumView);
+        sections.put(Constants.HOME_SECTOR_TOP_SONGS, this::initTopSongsView);
+        sections.put(Constants.HOME_SECTOR_PINNED_PLAYLISTS, this::initPinnedPlaylistsView);
+        sections.put(Constants.HOME_SECTOR_SHARED, this::initSharesView);
+
+        if (homeViewModel.getHomeSectorList() != null) {
+            for (HomeSector sector : homeViewModel.getHomeSectorList()) {
+                Runnable init = sections.remove(sector.getId());
+                if (init != null) init.run();
+            }
+        }
+        // Not arranged yet (the default layout), or new since
+        for (Runnable init : sections.values()) init.run();
     }
 
     private void initDiscoverSongSlideView() {
@@ -690,6 +714,68 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             }
 
             bind.homeLinearLayoutContainer.addView(bind.homeSectorRearrangementButton);
+        }
+
+        markFirstScreenCovers();
+    }
+
+    // Enough to fill a phone's first screen of Home
+    private static final int FIRST_SCREEN_SECTIONS = 2;
+
+    /** The covers of the first sections on screen load before those further down (CoverPriority). */
+    private void markFirstScreenCovers() {
+        List<String> shown = new ArrayList<>();
+        if (homeViewModel.getHomeSectorList() != null) {
+            for (HomeSector sector : homeViewModel.getHomeSectorList()) {
+                if (sector.isVisible()) shown.add(sector.getId());
+            }
+        } else {
+            // The layout's own order
+            shown.add(Constants.HOME_SECTOR_DISCOVERY);
+            shown.add(Constants.HOME_SECTOR_MADE_FOR_YOU);
+        }
+
+        for (int i = 0; i < shown.size(); i++) {
+            Priority priority = i < FIRST_SCREEN_SECTIONS ? Priority.HIGH : Priority.NORMAL;
+            for (RecyclerView.Adapter<?> adapter : adaptersOf(shown.get(i))) {
+                if (adapter != null) CoverPriority.set(adapter, priority);
+            }
+        }
+    }
+
+    private List<RecyclerView.Adapter<?>> adaptersOf(String sectorId) {
+        switch (sectorId) {
+            case Constants.HOME_SECTOR_DISCOVERY:
+                return Collections.singletonList(discoverSongAdapter);
+            case Constants.HOME_SECTOR_MADE_FOR_YOU:
+                return Collections.singletonList(similarMusicAdapter);
+            case Constants.HOME_SECTOR_BEST_OF:
+                return Collections.singletonList(bestOfArtistAdapter);
+            case Constants.HOME_SECTOR_RADIO_STATION:
+                return Collections.singletonList(radioArtistAdapter);
+            case Constants.HOME_SECTOR_TOP_SONGS:
+                return Collections.singletonList(topSongAdapter);
+            case Constants.HOME_SECTOR_STARRED_TRACKS:
+                return Collections.singletonList(starredSongAdapter);
+            case Constants.HOME_SECTOR_STARRED_ALBUMS:
+                return Collections.singletonList(starredAlbumAdapter);
+            case Constants.HOME_SECTOR_STARRED_ARTISTS:
+                return Collections.singletonList(starredArtistAdapter);
+            case Constants.HOME_SECTOR_NEW_RELEASES:
+                return Collections.singletonList(newReleasesAlbumAdapter);
+            case Constants.HOME_SECTOR_MOST_PLAYED:
+                return Collections.singletonList(mostPlayedAlbumAdapter);
+            case Constants.HOME_SECTOR_LAST_PLAYED:
+                return Collections.singletonList(recentlyPlayedAlbumAdapter);
+            case Constants.HOME_SECTOR_RECENTLY_ADDED:
+                return Collections.singletonList(recentlyAddedAlbumAdapter);
+            case Constants.HOME_SECTOR_PINNED_PLAYLISTS:
+                return Collections.singletonList(playlistHorizontalAdapter);
+            case Constants.HOME_SECTOR_SHARED:
+                return Collections.singletonList(shareHorizontalAdapter);
+            default:
+                // Flashback's decades have no covers
+                return Collections.emptyList();
         }
     }
 

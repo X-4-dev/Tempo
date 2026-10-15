@@ -6,8 +6,10 @@ import android.graphics.drawable.Drawable;
 import android.util.Log;
 
 import androidx.annotation.DrawableRes;
+import androidx.recyclerview.widget.RecyclerView;
 import androidx.annotation.Nullable;
 
+import com.bumptech.glide.Priority;
 import com.bumptech.glide.Glide;
 import com.bumptech.glide.RequestBuilder;
 import com.bumptech.glide.RequestManager;
@@ -142,6 +144,7 @@ public class CustomGlideRequest {
     public static class Builder {
         private final RequestManager requestManager;
         private String item;
+        private Priority priority = Priority.NORMAL;
 
         private Builder(Context context, String item, ResourceType type) {
             this.requestManager = Glide.with(context);
@@ -157,9 +160,17 @@ public class CustomGlideRequest {
             return new Builder(context, item, type);
         }
 
+        /** For a cover in a list: at the list's priority ({@link CoverPriority}). */
+        public static Builder from(RecyclerView.ViewHolder holder, String item, ResourceType type) {
+            Builder builder = new Builder(holder.itemView.getContext(), item, type);
+            builder.priority = CoverPriority.of(holder.getBindingAdapter());
+            return builder;
+        }
+
         public RequestBuilder<Drawable> build() {
             RequestBuilder<Drawable> builder = requestManager
                     .load(item)
+                    .priority(priority)
                     .transition(DrawableTransitionOptions.withCrossFade());
             if (item == null || !CoverArtSize.isCoverArtUrl(item)) return builder;
 
