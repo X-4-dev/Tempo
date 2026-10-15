@@ -51,13 +51,13 @@ class AlbumPageFragmentTest {
         Child("s$n").apply { title = "Track $n"; artist = "Miles Davis"; album = "Kind of Blue"; track = n; discNumber = 1; duration = 300 }
     }
 
-    private fun openAlbum(year: Int = 1959) {
+    private fun openAlbum(year: Int = 1959, genre: String? = null) {
         val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year }
         screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
         screen.server.last("getAlbum").reply {
             it.album = AlbumWithSongsID3().apply {
                 id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year
-                songCount = 3; duration = 900; songs = tracks
+                songCount = 3; duration = 900; songs = tracks; this.genre = genre
             }
         }
         screen.idle()
@@ -94,6 +94,23 @@ class AlbumPageFragmentTest {
         openAlbum(year = 0)
 
         assertEquals(View.GONE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
+    }
+
+    // Album, artist, then year and genre together: three lines under the cover, not four
+    @Test
+    fun theYearAndGenreShareOneLine() {
+        openAlbum(year = 1959, genre = "Jazz")
+
+        assertEquals("1959 • Jazz", text(R.id.album_release_year_label))
+        assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
+    }
+
+    @Test
+    fun withoutAYearTheGenreStandsAlone() {
+        openAlbum(year = 0, genre = "Jazz")
+
+        assertEquals("Jazz", text(R.id.album_release_year_label))
+        assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
     }
 
     @Test

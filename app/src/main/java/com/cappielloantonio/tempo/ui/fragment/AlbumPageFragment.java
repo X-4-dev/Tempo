@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
+import android.text.TextUtils;
 import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.MenuInflater;
@@ -190,16 +191,13 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (bind != null && album != null) {
                 bind.albumNameLabel.setText(album.getName());
                 bind.albumArtistLabel.setText(album.getArtist());
-                bind.albumReleaseYearLabel.setText(album.getYear() != 0 ? String.valueOf(album.getYear()) : "");
-                bind.albumReleaseYearLabel.setVisibility(album.getYear() != 0 ? View.VISIBLE : View.GONE);
+                // Year and genre share one line ("1959 • Jazz"), either alone when the other is missing
+                List<String> yearAndGenre = new ArrayList<>();
+                if (album.getYear() != 0) yearAndGenre.add(String.valueOf(album.getYear()));
+                if (album.getGenre() != null && !album.getGenre().isEmpty()) yearAndGenre.add(album.getGenre());
+                bind.albumReleaseYearLabel.setText(TextUtils.join(" • ", yearAndGenre));
+                bind.albumReleaseYearLabel.setVisibility(yearAndGenre.isEmpty() ? View.GONE : View.VISIBLE);
                 bind.albumSongCountDurationTextview.setText(getString(R.string.album_page_tracks_count_and_duration, album.getSongCount(), album.getDuration() != null ? album.getDuration() / 60 : 0));
-                if (album.getGenre() != null && !album.getGenre().isEmpty()) {
-                    bind.albumGenresTextview.setText(album.getGenre());
-                    bind.albumGenresTextview.setVisibility(View.VISIBLE);
-                }
-                else{
-                    bind.albumGenresTextview.setVisibility(View.GONE);
-                }
 
                 // Either date may be missing or empty (Navidrome sends "releaseDate": {}); show what there is
                 String releaseDate = album.getReleaseDate() != null ? album.getReleaseDate().getFormattedDate() : null;

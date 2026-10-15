@@ -90,6 +90,7 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/album_name_label" />
 
+                <!-- Year and genre on one line ("1959 • Jazz"), outside the details the arrow opens -->
                 <TextView
                     android:id="@+id/album_release_year_label"
                     style="@style/TextCaption"
@@ -103,22 +104,6 @@
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/album_artist_label" />
 
-                <!-- The genre shows with the year, outside the details the arrow opens -->
-                <TextView
-                    android:id="@+id/album_genres_textview"
-                    style="@style/TextCaption"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
-                    android:text="@string/label_placeholder"
-                    android:textAlignment="center"
-                    android:visibility="gone"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/album_release_year_label"
-                    tools:visibility="visible" />
-
                 <androidx.constraintlayout.widget.ConstraintLayout
                     android:id="@+id/album_detail_view"
                     android:layout_width="match_parent"
@@ -129,7 +114,7 @@
                     android:visibility="gone"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/album_genres_textview"
+                    app:layout_constraintTop_toBottomOf="@+id/album_release_year_label"
                     tools:visibility="visible">
 
                     <TextView
