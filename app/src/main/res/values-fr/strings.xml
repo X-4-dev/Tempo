@@ -151,7 +151,11 @@
     <string name="menu_sort_random">Aléatoire</string>
     <string name="menu_sort_year">Année</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Vider la file d\'attente</string>
+    <string name="player_queue_clean_all_button">Vider la file de lecture</string>
+    <string name="clear_queue_dialog_title">Vider la file de lecture ?</string>
+    <string name="clear_queue_dialog_summary">La lecture s’arrête et tous les titres sont retirés de la file.</string>
+    <string name="clear_queue_dialog_positive_button">Vider</string>
+    <string name="clear_queue_dialog_negative_button">Annuler</string>
     <string name="player_server_priority">Priorité serveur</string>
     <string name="playlist_catalogue_title">Catalogue des Playlists</string>
     <string name="playlist_catalogue_title_expanded">Parcourir les playlists</string>

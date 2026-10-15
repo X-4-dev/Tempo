@@ -4,13 +4,16 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <TextView
+    <!-- An action, not a heading: it asks first (ClearQueueDialog) -->
+    <Button
         android:id="@+id/player_clean_queue_button"
-        style="@style/TitleMedium"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:gravity="center"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_gravity="end"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="8dp"
+        android:textAllCaps="false"
         android:text="@string/player_queue_clean_all_button" />
 
     <com.cappielloantonio.tempo.helper.recyclerview.NestedScrollableHost
@@ -21,8 +24,10 @@
             android:id="@+id/player_queue_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="40dp"
+            android:layout_marginTop="56dp"
+            android:clipToPadding="false"
             android:paddingTop="8dp"
+            android:paddingBottom="88dp"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     </com.cappielloantonio.tempo.helper.recyclerview.NestedScrollableHost>

@@ -179,6 +179,10 @@
     <string name="menu_sort_year">Jahr</string>
     <string name="player_playback_speed">%1$.2fx</string>
     <string name="player_queue_clean_all_button">Warteschlange leeren</string>
+    <string name="clear_queue_dialog_title">Warteschlange leeren?</string>
+    <string name="clear_queue_dialog_summary">Die Wiedergabe stoppt und alle Titel werden aus der Warteschlange entfernt.</string>
+    <string name="clear_queue_dialog_positive_button">Leeren</string>
+    <string name="clear_queue_dialog_negative_button">Abbrechen</string>
     <string name="player_server_priority">Server Priorität</string>
     <string name="playlist_catalogue_title">Playlisten</string>
     <string name="playlist_catalogue_title_expanded">Playlisten durchsuchen</string>

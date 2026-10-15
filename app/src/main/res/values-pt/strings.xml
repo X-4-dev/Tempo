@@ -152,7 +152,11 @@
     <string name="menu_sort_random">Aleatório</string>
     <string name="menu_sort_year">Ano</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Limpar fila de reprodução</string>
+    <string name="player_queue_clean_all_button">Limpar fila</string>
+    <string name="clear_queue_dialog_title">Limpar a fila?</string>
+    <string name="clear_queue_dialog_summary">A reprodução para e todas as músicas saem da fila.</string>
+    <string name="clear_queue_dialog_positive_button">Limpar</string>
+    <string name="clear_queue_dialog_negative_button">Cancelar</string>
     <string name="player_server_priority">Prioridade do Servidor</string>
     <string name="playlist_catalogue_title">Catálogo de Playlists</string>
     <string name="playlist_catalogue_title_expanded">Navegar pelas Playlists</string>

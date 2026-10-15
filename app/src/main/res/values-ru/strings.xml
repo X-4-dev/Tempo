@@ -178,7 +178,11 @@
     <string name="menu_pin_button">Добавить на главный экран</string>
     <string name="menu_unpin_button">Убрать с главного экрана</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Очистить очередь воспроизведения</string>
+    <string name="player_queue_clean_all_button">Очистить очередь</string>
+    <string name="clear_queue_dialog_title">Очистить очередь?</string>
+    <string name="clear_queue_dialog_summary">Воспроизведение остановится, а все треки будут удалены из очереди.</string>
+    <string name="clear_queue_dialog_positive_button">Очистить</string>
+    <string name="clear_queue_dialog_negative_button">Отмена</string>
     <string name="player_server_priority">Приоритет сервера</string>
     <string name="playlist_catalogue_title">Каталог плейлистов</string>
     <string name="playlist_catalogue_title_expanded">Просмотр плейлистов</string>

@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
+import com.cappielloantonio.tempo.ui.dialog.ClearQueueDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -226,7 +227,8 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
      * deleted: MainActivity.resetMusicSession), as swiping the mini player away does.
      */
     private void initCleanButton() {
-        bind.playerCleanQueueButton.setOnClickListener(view -> ((MainActivity) requireActivity()).setBottomSheetInPeek(false));
+        bind.playerCleanQueueButton.setOnClickListener(view -> ClearQueueDialog.show(requireActivity(),
+                () -> ((MainActivity) requireActivity()).setBottomSheetInPeek(false)));
     }
 
     private void updateNowPlayingItem() {
