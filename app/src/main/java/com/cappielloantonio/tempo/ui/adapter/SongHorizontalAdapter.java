@@ -100,16 +100,24 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
         holder.item.searchResultSongTitleTextView.setText(song.getTitle());
 
-        holder.item.searchResultSongSubtitleTextView.setText(
-                holder.itemView.getContext().getString(
-                        R.string.song_subtitle_formatter,
-                        this.showAlbum ?
-                                song.getAlbum() :
-                                song.getArtist(),
-                        MusicUtil.getReadableDurationString(song.getDuration(), false),
-                        MusicUtil.getReadableAudioQualityString(song)
-                )
-        );
+        // On an album page the header already names the artist, so a row by that artist would
+        // repeat it on every line; compilations still name each row's artist
+        if (album != null && song.getArtist() != null && song.getArtist().equals(album.getArtist())) {
+            holder.item.searchResultSongSubtitleTextView.setText(
+                    (MusicUtil.getReadableDurationString(song.getDuration(), false) + " " + MusicUtil.getReadableAudioQualityString(song)).trim()
+            );
+        } else {
+            holder.item.searchResultSongSubtitleTextView.setText(
+                    holder.itemView.getContext().getString(
+                            R.string.song_subtitle_formatter,
+                            this.showAlbum ?
+                                    song.getAlbum() :
+                                    song.getArtist(),
+                            MusicUtil.getReadableDurationString(song.getDuration(), false),
+                            MusicUtil.getReadableAudioQualityString(song)
+                    )
+            );
+        }
 
         holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
 

@@ -105,6 +105,32 @@ class SongHorizontalAdapterTest {
     }
 
     @Test
+    fun onAnAlbumPageARowByTheAlbumsArtistShowsOnlyTheDuration() {
+        val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
+        val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
+
+        assertEquals("9:22", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+    }
+
+    @Test
+    fun onACompilationARowByAnotherArtistStillNamesThem() {
+        val album = AlbumID3().apply { id = "al-1"; artist = "Various Artists" }
+        val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
+
+        assertEquals("Miles Davis • 9:22 ", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+    }
+
+    @Test
+    fun onAnAlbumPageTheAudioQualityFollowsTheDuration() {
+        screens.store.edit().putBoolean("audio_quality_per_item", true).apply()
+        val flac = song("s1").apply { bitrate = 1411; bitDepth = 16; samplingRate = 44_100; suffix = "flac" }
+        val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
+        val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(flac)) }
+
+        assertEquals("9:22 • 1411kbps • 16/44 flac", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+    }
+
+    @Test
     fun anAlbumPageShowsTrackNumbersInPlaceOfCovers() {
         val album = AlbumID3().apply { id = "al-1" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1", track = 7), song("s2", track = null))) }
