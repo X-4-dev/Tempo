@@ -16,7 +16,6 @@ import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -100,7 +99,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+            if (UIUtil.isHeaderScrolledAway(bind.albumInfoSector, verticalOffset)) {
                 bind.toolbar.setTitle(R.string.playlist_catalogue_title);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);

@@ -11,7 +11,6 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -141,7 +140,6 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
         }
 
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
-        bind.directoryBackImageView.setOnClickListener(v -> activity.navController.navigateUp());
     }
 
     private void initDirectoryListView() {
@@ -154,7 +152,7 @@ public class DirectoryFragment extends Fragment implements ClickCallback {
             bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
                 if (bind == null) return;
 
-                if ((bind.directoryInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+                if (UIUtil.isHeaderScrolledAway(bind.directoryInfoSector, verticalOffset)) {
                     bind.toolbar.setTitle(directory.getName());
                 } else {
                     bind.toolbar.setTitle(R.string.empty_string);

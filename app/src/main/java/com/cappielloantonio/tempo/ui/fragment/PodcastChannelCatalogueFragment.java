@@ -16,7 +16,7 @@ import android.widget.SearchView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.core.view.ViewCompat;
+import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -85,7 +85,7 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.podcastChannelInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+            if (UIUtil.isHeaderScrolledAway(bind.podcastChannelInfoSector, verticalOffset)) {
                 bind.toolbar.setTitle(R.string.podcast_channel_catalogue_title);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);

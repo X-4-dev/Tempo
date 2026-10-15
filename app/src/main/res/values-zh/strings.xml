@@ -24,6 +24,9 @@
     <string name="album_page_extra_info_button">更多相似</string>
     <string name="album_page_play_button">播放</string>
     <string name="album_page_shuffle_button">随机播放</string>
+    <string name="list_header_sort">排序</string>
+    <string name="list_header_filter">筛选</string>
+    <string name="list_header_done">完成</string>
     <string name="album_page_tracks_count_and_duration">%1$d 首歌曲 • %2$d 分钟</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">正在搜索...</string>

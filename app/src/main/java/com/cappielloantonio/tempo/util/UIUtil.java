@@ -105,6 +105,15 @@ public class UIUtil {
         return items != null;
     }
 
+    /**
+     * Whether a list page's header has scrolled more than half out of sight, at which point the
+     * toolbar takes over the page's title. The headers fit their content now (about 100dp); the
+     * old rule (less than two toolbars' height left) held at rest and showed the title twice.
+     */
+    public static boolean isHeaderScrolledAway(View header, int verticalOffset) {
+        return header.getHeight() + verticalOffset < header.getHeight() / 2;
+    }
+
     public static int getSpanCount(int itemCount, int maxSpan) {
         int itemSize = itemCount == 0 ? 1 : itemCount;
 

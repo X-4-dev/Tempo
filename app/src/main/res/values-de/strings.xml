@@ -26,6 +26,9 @@
     <string name="album_page_release_date_label">Veröffentlicht am %1$s</string>
     <string name="album_page_release_dates_label">Veröffentlicht am %1$s, ursprünglich %2$s</string>
     <string name="album_page_shuffle_button">Zufällige Wiedergabe</string>
+    <string name="list_header_sort">Sortieren</string>
+    <string name="list_header_filter">Filtern</string>
+    <string name="list_header_done">Fertig</string>
     <string name="album_page_tracks_count_and_duration">%1$d Tracks • %2$d Minuten</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">Suche…</string>

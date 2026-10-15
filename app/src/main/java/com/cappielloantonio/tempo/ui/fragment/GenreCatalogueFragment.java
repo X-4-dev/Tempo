@@ -17,7 +17,7 @@ import android.widget.SearchView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.core.view.ViewCompat;
+import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -90,7 +90,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
-            if ((bind.genreInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.toolbar))) {
+            if (UIUtil.isHeaderScrolledAway(bind.genreInfoSector, verticalOffset)) {
                 bind.toolbar.setTitle(R.string.genre_catalogue_title);
             } else {
                 bind.toolbar.setTitle(R.string.empty_string);

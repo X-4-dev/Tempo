@@ -24,6 +24,9 @@
     <string name="album_page_extra_info_button">Similaire</string>
     <string name="album_page_play_button">Lire</string>
     <string name="album_page_shuffle_button">Mélanger</string>
+    <string name="list_header_sort">Trier</string>
+    <string name="list_header_filter">Filtrer</string>
+    <string name="list_header_done">Terminé</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">Recherche…</string>
     <string name="artist_bottom_sheet_instant_mix">Mix instantané</string>
