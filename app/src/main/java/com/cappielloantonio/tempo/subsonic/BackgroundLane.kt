@@ -56,22 +56,31 @@ internal class BackgroundLane(
 
     /** Sends the lane's calls without waiting, all at once, until the lane is next idle. */
     fun promote() {
-        // With nothing in the lane, nobody is waiting on it: later prefetches still wait their turn
-        if (dispatcher.runningCallsCount() + dispatcher.queuedCallsCount() == 0) return
-
+        // Checked and set under the lock, as endPromotion is: the lane going idle between the two
+        // would otherwise leave it promoted, and the next prefetches unthrottled
         synchronized(lock) {
+            // With nothing in the lane, nobody is waiting on it: later prefetches still wait their turn
+            if (inLane() == 0) return
+
             promoted = true
             lock.notifyAll()
+            dispatcher.maxRequests = MAX_PROMOTED
+            dispatcher.maxRequestsPerHost = MAX_PROMOTED
         }
-        dispatcher.maxRequests = MAX_PROMOTED
-        dispatcher.maxRequestsPerHost = MAX_PROMOTED
     }
 
     private fun endPromotion() {
-        synchronized(lock) { promoted = false }
-        dispatcher.maxRequests = MAX_RUNNING
-        dispatcher.maxRequestsPerHost = MAX_RUNNING
+        synchronized(lock) {
+            // A call sent (and promoted) since the lane went idle: its own end will come here again
+            if (inLane() > 0) return
+
+            promoted = false
+            dispatcher.maxRequests = MAX_RUNNING
+            dispatcher.maxRequestsPerHost = MAX_RUNNING
+        }
     }
+
+    private fun inLane(): Int = dispatcher.runningCallsCount() + dispatcher.queuedCallsCount()
 
     private fun awaitTurn(call: Call) {
         synchronized(lock) {
