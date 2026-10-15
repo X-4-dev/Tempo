@@ -19,5 +19,5 @@
         android:layout_height="wrap_content"
         android:clipToPadding="false"
         android:nestedScrollingEnabled="false"
-        android:paddingHorizontal="18dp" />
+        android:paddingHorizontal="@dimen/spacing_lg" />
 </LinearLayout>

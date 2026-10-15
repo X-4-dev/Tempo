@@ -61,7 +61,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
         android:paddingEnd="12dp"
-        android:paddingBottom="6dp"
+        android:paddingBottom="@dimen/spacing_sm"
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintTop_toBottomOf="@id/downloaded_item_title_text_view"

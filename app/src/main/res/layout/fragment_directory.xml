@@ -56,7 +56,7 @@
                     android:insetTop="0dp"
                     android:insetRight="0dp"
                     android:insetBottom="0dp"
-                    app:cornerRadius="30dp"
+                    app:cornerRadius="32dp"
                     app:icon="@drawable/ic_arrow_back"
                     app:layout_constraintTop_toTopOf="@+id/directory_title_label"
                     app:layout_constraintBottom_toBottomOf="@+id/directory_title_label"

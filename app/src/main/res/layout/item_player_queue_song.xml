@@ -7,8 +7,8 @@
     android:foreground="?attr/selectableItemBackground"
     android:orientation="horizontal"
     android:paddingHorizontal="16dp"
-    android:paddingTop="3dp"
-    android:paddingBottom="3dp">
+    android:paddingTop="@dimen/spacing_xs"
+    android:paddingBottom="@dimen/spacing_xs">
 
     <ImageView
         android:id="@+id/queue_song_cover_image_view"
@@ -27,7 +27,7 @@
         android:layout_height="wrap_content"
         android:ellipsize="marquee"
         android:paddingStart="12dp"
-        android:paddingTop="10dp"
+        android:paddingTop="@dimen/spacing_md"
         android:paddingEnd="12dp"
         android:singleLine="true"
         android:text="@string/label_placeholder"
@@ -55,7 +55,7 @@
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rating_indicator_image_view"
-        android:layout_width="42dp"
+        android:layout_width="44dp"
         android:layout_height="wrap_content"
         android:paddingVertical="8dp"
         android:layout_marginHorizontal="12dp"

@@ -53,14 +53,14 @@
             android:layout_height="wrap_content"
             android:clipToPadding="false"
             android:orientation="vertical"
-            android:paddingTop="18dp"
+            android:paddingTop="@dimen/spacing_lg"
             android:paddingBottom="@dimen/global_padding_bottom">
 
             <View
                 android:id="@+id/upper_button_divider"
                 style="@style/Divider"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp" />
+                android:layout_marginStart="@dimen/spacing_lg"
+                android:layout_marginEnd="@dimen/spacing_lg" />
 
             <LinearLayout
                 android:id="@+id/album_page_button_layout"
@@ -86,14 +86,14 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
-                        android:padding="10dp"
+                        android:layout_marginStart="@dimen/spacing_sm"
+                        android:layout_marginEnd="@dimen/spacing_sm"
+                        android:padding="@dimen/spacing_md"
                         android:text="@string/artist_page_shuffle_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_shuffle"
                         app:iconGravity="textStart"
-                        app:iconPadding="18dp" />
+                        app:iconPadding="@dimen/spacing_lg" />
 
                     <Button
                         style="@style/Widget.Material3.Button.TonalButton.Icon"
@@ -101,23 +101,23 @@
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:layout_marginStart="6dp"
-                        android:layout_marginEnd="6dp"
-                        android:padding="10dp"
+                        android:layout_marginStart="@dimen/spacing_sm"
+                        android:layout_marginEnd="@dimen/spacing_sm"
+                        android:padding="@dimen/spacing_md"
                         android:text="@string/artist_page_radio_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_feed"
                         app:iconGravity="textStart"
-                        app:iconPadding="18dp" />
+                        app:iconPadding="@dimen/spacing_lg" />
                 </LinearLayout>
 
                 <ToggleButton
                     android:id="@+id/button_favorite"
-                    android:layout_width="34dp"
-                    android:layout_height="34dp"
-                    android:layout_marginStart="12dp"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:layout_marginStart="4dp"
                     android:layout_marginEnd="0dp"
-                    android:background="@drawable/button_favorite_selector"
+                    android:background="@drawable/button_favorite_selector_header"
                     android:checked="false"
                     android:foreground="?android:attr/selectableItemBackgroundBorderless"
                     android:gravity="center"
@@ -130,8 +130,8 @@
             <View
                 android:id="@+id/bottom_button_divider"
                 style="@style/Divider"
-                android:layout_marginStart="18dp"
-                android:layout_marginEnd="18dp"
+                android:layout_marginStart="@dimen/spacing_lg"
+                android:layout_marginEnd="@dimen/spacing_lg"
                 android:layout_marginBottom="12dp" />
 
             <LinearLayout
@@ -139,7 +139,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="22dp"
+                android:paddingBottom="@dimen/spacing_xl"
                 android:visibility="gone"
                 tools:visibility="visible">>
 
@@ -185,7 +185,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
-                android:paddingBottom="22dp"
+                android:paddingBottom="@dimen/spacing_xl"
                 android:visibility="gone"
                 tools:visibility="visible">>
 

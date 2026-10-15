@@ -16,8 +16,8 @@
         <!-- Header -->
         <ImageView
             android:id="@+id/share_cover_image_view"
-            android:layout_width="54dp"
-            android:layout_height="54dp"
+            android:layout_width="56dp"
+            android:layout_height="56dp"
             android:layout_margin="2dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"

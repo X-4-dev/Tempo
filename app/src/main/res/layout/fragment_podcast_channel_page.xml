@@ -88,7 +88,7 @@
                     android:insetTop="0dp"
                     android:insetRight="0dp"
                     android:insetBottom="0dp"
-                    app:cornerRadius="30dp"
+                    app:cornerRadius="32dp"
                     app:icon="@drawable/ic_filter_list"
                     app:layout_constraintBottom_toBottomOf="@+id/podcast_episodes_section_label"
                     app:layout_constraintEnd_toEndOf="parent"
