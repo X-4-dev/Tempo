@@ -163,7 +163,8 @@ public class MusicIndexCache {
 
                     entry.checked = true;
                     Indexes answer = response.getIndexes();
-                    boolean changed = answer.getIndices() != null && !answer.getIndices().isEmpty();
+                    // Any part of it: a folder whose top level holds only files answers "child" alone
+                    boolean changed = notEmpty(answer.getIndices()) || notEmpty(answer.getChildren()) || notEmpty(answer.getShortcuts());
                     // An empty answer to a check means nothing changed; to a first ask, an empty library
                     if (changed || entry.indexes == null) {
                         show(entry, answer);
@@ -176,6 +177,10 @@ public class MusicIndexCache {
         } else {
             send.run();
         }
+    }
+
+    private static boolean notEmpty(@Nullable java.util.List<?> list) {
+        return list != null && !list.isEmpty();
     }
 
     private static void show(Entry entry, Indexes indexes) {
