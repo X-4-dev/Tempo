@@ -1,8 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<shape xmlns:android="http://schemas.android.com/apk/res/android">
-    <gradient
-        android:angle="180"
-        android:dither="true"
-        android:endColor="#80000000"
-        android:startColor="#00000000" />
-</shape>
+<!-- The title and album sit in the top left, in white, over any cover: darken from the left and
+     from the top so they stay readable on pale artwork -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item>
+        <shape>
+            <gradient
+                android:angle="180"
+                android:dither="true"
+                android:endColor="#80000000"
+                android:startColor="#00000000" />
+        </shape>
+    </item>
+    <item>
+        <shape>
+            <gradient
+                android:angle="270"
+                android:centerColor="#40000000"
+                android:dither="true"
+                android:endColor="#00000000"
+                android:startColor="#99000000" />
+        </shape>
+    </item>
+</layer-list>
