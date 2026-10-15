@@ -36,15 +36,28 @@ class DesignSystemTest {
     @Test
     fun theTextStylesUseThreeWeights() {
         val weights = textStyles().values.map { body ->
+            val family = Regex("""fontFamily">([^<]+)<""").find(body)?.groupValues?.get(1)
             when {
                 "textStyle\">bold" in body -> "bold"
-                "@font/inter_medium" in body -> "medium"
-                "@font/inter\"" in body || "@font/inter<" in body || "fontFamily" !in body -> "regular"
-                else -> Regex("""@font/([a-z_]+)""").find(body)!!.groupValues[1]
+                family == "sans-serif-medium" -> "medium"
+                family == null || family == "sans-serif" -> "regular"
+                else -> family
             }
         }.toSet()
 
         assertTrue("weights $weights", setOf("regular", "medium", "bold").containsAll(weights))
+    }
+
+    // The owner chose the phone's own font (Roboto): nothing bundled, a smaller APK
+    @Test
+    fun textUsesTheSystemFontAndNoneIsBundled() {
+        val bundled = File(res, "font").listFiles()?.map { it.name }.orEmpty()
+        val references = (layouts() + File(res, "values/typography.xml"))
+            .filter { "@font/" in it.readText() }
+            .map { "${it.parentFile.name}/${it.name}" }
+
+        assertEquals("bundled fonts", emptyList<String>(), bundled)
+        assertEquals("references to bundled fonts", emptyList<String>(), references)
     }
 
     @Test

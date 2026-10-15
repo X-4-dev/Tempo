@@ -4,41 +4,42 @@
          (regular, medium, bold), colours from the theme so dynamic colour and dark mode reach the
          text. DesignSystemTest keeps it that way.
 
-         Weights are chosen through textStyle (bold: the family's 700 face) or a single-weight
+         The font is the phone's own (Roboto on most devices; owner's choice, 2026-10-15): nothing
+         bundled. Weights are chosen through textStyle (bold: the family's 700 face) or a single-weight
          font, not android:textFontWeight, which API 24-27 ignore. -->
-    <style name="InterFontFamily">
-        <item name="android:fontFamily">@font/inter</item>
+    <style name="AppFontFamily">
+        <item name="android:fontFamily">sans-serif</item>
     </style>
 
     <!-- Page headers: the app name, an album or playlist name, the playing song, lyrics -->
-    <style name="TextDisplay" parent="InterFontFamily">
+    <style name="TextDisplay" parent="AppFontFamily">
         <item name="android:textSize">24sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Section headers, track numbers -->
-    <style name="TextTitle" parent="InterFontFamily">
+    <style name="TextTitle" parent="AppFontFamily">
         <item name="android:textSize">18sp</item>
         <item name="android:textStyle">bold</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Row titles and other primary text -->
-    <style name="TextBody" parent="InterFontFamily">
+    <style name="TextBody" parent="AppFontFamily">
         <item name="android:textSize">14sp</item>
-        <item name="android:fontFamily">@font/inter_medium</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
     <!-- Subtitles, "See all", descriptions -->
-    <style name="TextBodySecondary" parent="InterFontFamily">
+    <style name="TextBodySecondary" parent="AppFontFamily">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
 
     <!-- Row subtitles, small labels -->
-    <style name="TextCaption" parent="InterFontFamily">
+    <style name="TextCaption" parent="AppFontFamily">
         <item name="android:textSize">12sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>
     </style>
