@@ -147,6 +147,23 @@ class SearchAndSettingsFragmentTest {
         assertEquals("nina simone", screen.server.last("search3").arg<String>(0))
     }
 
+    // ---- Settings: reaching it -----------------------------------------------------------------
+
+    @Test
+    fun settingsIsAToolbarButtonThatOpensSettings() {
+        screen.launch()
+        screen.idle()
+
+        // An overflow item has no view of its own; only an action button does
+        val button = screen.activity.findViewById<View>(R.id.action_settings)
+        assertTrue("settings is a visible toolbar button", button != null && button.isShown)
+
+        button.performClick()
+        screen.idle()
+
+        assertEquals(R.id.settingsFragment, screen.destination)
+    }
+
     // ---- Settings: Log out ---------------------------------------------------------------------
 
     @Test
