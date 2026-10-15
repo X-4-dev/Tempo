@@ -227,8 +227,11 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
      * deleted: MainActivity.resetMusicSession), as swiping the mini player away does.
      */
     private void initCleanButton() {
-        bind.playerCleanQueueButton.setOnClickListener(view -> ClearQueueDialog.show(requireActivity(),
-                () -> ((MainActivity) requireActivity()).setBottomSheetInPeek(false)));
+        bind.playerCleanQueueButton.setOnClickListener(view -> {
+            // Taken now: the dialog can outlive this page's attachment (requireActivity then threw)
+            MainActivity mainActivity = (MainActivity) requireActivity();
+            ClearQueueDialog.show(mainActivity, () -> mainActivity.setBottomSheetInPeek(false));
+        });
     }
 
     private void updateNowPlayingItem() {
