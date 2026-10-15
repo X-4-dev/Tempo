@@ -12,6 +12,7 @@ import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
@@ -187,8 +188,6 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
-                bind.animToolbar.setTitle(album.getName());
-
                 bind.albumNameLabel.setText(album.getName());
                 bind.albumArtistLabel.setText(album.getArtist());
                 bind.albumReleaseYearLabel.setText(album.getYear() != 0 ? String.valueOf(album.getYear()) : "");
@@ -217,6 +216,18 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                         bind.albumReleaseYearsTextview.setText(getString(R.string.album_page_release_dates_label, releaseDate, originalReleaseDate));
                     }
                 }
+            }
+        });
+
+        // The header already shows the album's name; the toolbar takes it over only once the header
+        // has scrolled out of sight
+        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
+            if (bind == null) return;
+
+            if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
+                bind.animToolbar.setTitle(bind.albumNameLabel.getText());
+            } else {
+                bind.animToolbar.setTitle(R.string.empty_string);
             }
         });
 

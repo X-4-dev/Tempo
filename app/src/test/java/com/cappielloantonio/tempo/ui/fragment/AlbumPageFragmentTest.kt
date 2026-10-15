@@ -154,4 +154,23 @@ class AlbumPageFragmentTest {
         screen.media.verify({ MediaManager.enqueue(any(), any<List<Child>>(), anyBoolean()) }, org.mockito.Mockito.never())
         screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt()) }, org.mockito.Mockito.never())
     }
+
+    private fun toolbarTitle() = screen.activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.anim_toolbar).title?.toString().orEmpty()
+
+    @Test
+    fun whileTheHeaderShowsTheToolbarDoesNotRepeatTheAlbumsName() {
+        openAlbum()
+
+        assertEquals("", toolbarTitle())
+    }
+
+    @Test
+    fun onceTheHeaderScrollsAwayTheToolbarNamesTheAlbum() {
+        openAlbum()
+
+        screen.activity.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.app_bar_layout).setExpanded(false, false)
+        screen.idle()
+
+        assertEquals("Kind of Blue", toolbarTitle())
+    }
 }
