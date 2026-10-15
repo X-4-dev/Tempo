@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.subsonic
 import okhttp3.CookieJar
 import okhttp3.Protocol
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -70,12 +71,15 @@ class SubsonicHttpClientTest {
 
     @Test
     fun coversKeepTheirShortTimeoutsAndNoApiInterceptors() {
-        val images = SubsonicHttpClient.images(SubsonicHttpClient.connections())
+        val lane = BackgroundLane()
+        val connections = SubsonicHttpClient.connections()
+        val images = SubsonicHttpClient.images(connections, lane)
 
         assertEquals(2500, images.connectTimeoutMillis)
         assertEquals(2500, images.readTimeoutMillis)
         assertEquals(0, images.callTimeoutMillis)
-        assertEquals(1, images.interceptors.size)
+        // The gate and the lane's foreground count only: no logging or offline cache
+        assertEquals(listOf(connections.interceptors.single(), lane.foregroundInterceptor), images.interceptors)
         assertNull(images.cache)
     }
 
@@ -89,6 +93,39 @@ class SubsonicHttpClientTest {
         assertEquals(8000, media.readTimeoutMillis)
         assertNotSame(CookieJar.NO_COOKIES, media.cookieJar)
         assertNull(media.cache)
+    }
+
+    @Test
+    fun apiClientsSendUpToSixteenRequestsAtOnceToAServer() {
+        // OkHttp's default of five held back Home's start-up requests, though they share one HTTP/2
+        // connection
+        assertEquals(16, SubsonicHttpClient.derive(base).dispatcher.maxRequestsPerHost)
+    }
+
+    @Test
+    fun apiRequestsAndCoversHoldBackTheBackgroundLane() {
+        val lane = BackgroundLane()
+        val connections = SubsonicHttpClient.connections()
+
+        assertTrue(SubsonicHttpClient.derive(SubsonicHttpClient.build(folder.root, connections, lane)).interceptors.contains(lane.foregroundInterceptor))
+        assertTrue(SubsonicHttpClient.images(connections, lane).interceptors.contains(lane.foregroundInterceptor))
+    }
+
+    @Test
+    fun backgroundRequestsWaitInTheLaneBeforeTheConnectionGate() {
+        val lane = BackgroundLane()
+        val connections = SubsonicHttpClient.connections()
+        val api = SubsonicHttpClient.build(folder.root, connections, lane)
+
+        val background = SubsonicHttpClient.background(api, lane)
+
+        // Before the gate: waiting while holding it would hold up every foreground request too
+        assertSame(lane.backgroundInterceptor, background.interceptors.first())
+        assertSame(connections.interceptors.single(), background.interceptors[1])
+        assertFalse(background.interceptors.contains(lane.foregroundInterceptor))
+        assertSame(lane.dispatcher, background.dispatcher)
+        assertSame(api.connectionPool, background.connectionPool)
+        assertEquals(api.readTimeoutMillis, background.readTimeoutMillis)
     }
 
     @Test

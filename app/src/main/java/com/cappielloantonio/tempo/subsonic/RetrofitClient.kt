@@ -18,7 +18,7 @@ class RetrofitClient(subsonic: Subsonic) {
         retrofit = Retrofit.Builder()
             .baseUrl(subsonic.url)
             .addConverterFactory(GsonConverterFactory.create(gson))
-            .client(SubsonicHttpClient.newClient())
+            .callFactory(SubsonicHttpClient.newCallFactory())
             .build()
     }
 }

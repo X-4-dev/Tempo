@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.testing;
 
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import androidx.annotation.NonNull;
 
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
@@ -29,6 +30,7 @@ public final class FakeCall implements Call<ApiResponse> {
     private final Timeout timeout = new Timeout();
     private Callback<ApiResponse> callback;
     private boolean canceled;
+    private boolean sentInBackground;
 
     FakeCall(String method, Object[] args) {
         this.method = method;
@@ -42,6 +44,11 @@ public final class FakeCall implements Call<ApiResponse> {
 
     public boolean isSent() {
         return callback != null;
+    }
+
+    /** Whether it was sent from {@code SubsonicHttpClient.runInBackground}, in the background lane. */
+    public boolean isSentInBackground() {
+        return sentInBackground;
     }
 
     /** Answers with status "ok" and whatever {@code fill} puts in the response. */
@@ -106,6 +113,7 @@ public final class FakeCall implements Call<ApiResponse> {
     public void enqueue(@NonNull Callback<ApiResponse> callback) {
         if (this.callback != null) throw new IllegalStateException("Already executed: " + method);
         this.callback = callback;
+        sentInBackground = SubsonicHttpClient.isInBackground();
     }
 
     @NonNull

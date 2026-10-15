@@ -5,6 +5,7 @@ import com.cappielloantonio.tempo.BuildConfig
 import com.cappielloantonio.tempo.subsonic.utils.CacheUtil
 import com.cappielloantonio.tempo.util.Util
 import okhttp3.Cache
+import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -26,9 +27,39 @@ import java.util.concurrent.TimeUnit
  */
 internal object SubsonicHttpClient {
     private val connections: OkHttpClient by lazy { connections() }
-    private val base: OkHttpClient by lazy { build(App.getContext().cacheDir, connections) }
+    private val lane = BackgroundLane()
+    private val base: OkHttpClient by lazy { build(App.getContext().cacheDir, connections, lane) }
+    private val backgroundClient: OkHttpClient by lazy { background(base, lane) }
+    private val inBackground = ThreadLocal<Boolean>()
 
-    fun newClient(): OkHttpClient = derive(base)
+    /**
+     * What an API client sends its requests through: its own client, or, for a request made in
+     * [runInBackground], the background lane's.
+     */
+    fun newCallFactory(): Call.Factory = laneCallFactory(derive(base), backgroundClient)
+
+    /**
+     * Runs [block], sending every Subsonic request it makes in the background lane (see
+     * [BackgroundLane]): for requests sent ahead of need. Only those sent before it returns: a
+     * request made later, in a reply's callback, is an ordinary one.
+     */
+    @JvmStatic
+    fun runInBackground(block: Runnable) {
+        val outer = inBackground.get()
+        inBackground.set(true)
+        try {
+            block.run()
+        } finally {
+            inBackground.set(outer)
+        }
+    }
+
+    @JvmStatic
+    fun isInBackground(): Boolean = inBackground.get() == true
+
+    /** Someone is now waiting on what the background lane is loading: it goes at once. */
+    @JvmStatic
+    fun promoteBackground() = lane.promote()
 
     /**
      * Cover art, for Glide. It went through HttpURLConnection, whose pool OkHttp's can't share: on
@@ -38,7 +69,7 @@ internal object SubsonicHttpClient {
      * back to the plain one (CoverArtSize); no logging, cache or call timeout, as before.
      */
     @JvmStatic
-    val imageClient: OkHttpClient by lazy { images(connections) }
+    val imageClient: OkHttpClient by lazy { images(connections, lane) }
 
     /**
      * Streams, downloads and the queue pre-cache, for Media3: on HTTP/1.1, on connections of their
@@ -69,8 +100,10 @@ internal object SubsonicHttpClient {
             .build()
     }
 
-    internal fun images(connections: OkHttpClient): OkHttpClient =
+    internal fun images(connections: OkHttpClient, lane: BackgroundLane = BackgroundLane()): OkHttpClient =
         connections.newBuilder()
+            // A cover on its way holds back the background lane like an API request
+            .addInterceptor(lane.foregroundInterceptor)
             .dispatcher(Dispatcher())
             .connectTimeout(2500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)
@@ -94,15 +127,32 @@ internal object SubsonicHttpClient {
     }
 
     /**
-     * A client sharing the base's connection pool and cache. Each keeps a dispatcher of its own, so
-     * how many requests one API client runs at once is unchanged.
+     * A client sharing the base's connection pool and cache, with a dispatcher of its own. Up to 16
+     * requests at once to the server: OkHttp's default of five held back Home's start-up requests,
+     * which share one HTTP/2 connection (on HTTP/1.1 the connection gate stands aside and each takes
+     * a connection of its own, as before).
      */
     internal fun derive(base: OkHttpClient): OkHttpClient =
         base.newBuilder()
-            .dispatcher(Dispatcher())
+            .dispatcher(Dispatcher().apply { maxRequestsPerHost = 16 })
             .build()
 
-    internal fun build(cacheDir: File, connections: OkHttpClient = connections()): OkHttpClient {
+    /**
+     * The background lane's client: the base's, waiting in the lane before anything else (before the
+     * connection gate, which it would otherwise hold while waiting), on the lane's dispatcher, and not
+     * counted as a foreground call.
+     */
+    internal fun background(base: OkHttpClient, lane: BackgroundLane): OkHttpClient {
+        val builder = base.newBuilder().dispatcher(lane.dispatcher)
+        builder.interceptors().remove(lane.foregroundInterceptor)
+        builder.interceptors().add(0, lane.backgroundInterceptor)
+        return builder.build()
+    }
+
+    internal fun laneCallFactory(foreground: OkHttpClient, background: OkHttpClient): Call.Factory =
+        Call.Factory { request -> if (isInBackground()) background.newCall(request) else foreground.newCall(request) }
+
+    internal fun build(cacheDir: File, connections: OkHttpClient = connections(), lane: BackgroundLane = BackgroundLane()): OkHttpClient {
         val cacheUtil = CacheUtil(60, 60 * 60 * 24 * 30)
 
         // BrowsingClient 60
@@ -120,6 +170,7 @@ internal object SubsonicHttpClient {
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
+            .addInterceptor(lane.foregroundInterceptor)
             .addInterceptor(getHttpLoggingInterceptor())
             .addInterceptor(cacheUtil.offlineInterceptor)
             // .addNetworkInterceptor(cacheUtil.onlineInterceptor)
