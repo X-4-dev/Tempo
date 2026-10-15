@@ -104,6 +104,11 @@ public final class FakeCall implements Call<ApiResponse> {
         callback().onFailure(this, new IOException("no network"));
     }
 
+    /** The request ran out of its deadline, as OkHttp reports a call timeout. */
+    public void timeOut() {
+        callback().onFailure(this, new java.io.InterruptedIOException("timeout"));
+    }
+
     private Callback<ApiResponse> callback() {
         if (callback == null) throw new AssertionError(method + " was built but never sent");
         return callback;

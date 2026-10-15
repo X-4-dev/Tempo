@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
+import java.io.InterruptedIOException;
 import java.util.List;
 import java.util.concurrent.TimeUnit;
 
@@ -77,15 +78,28 @@ public class SystemRepository {
      * Checks that the address in use reaches the server, giving up after the configured timeout
      * (B19): a server that doesn't answer shows "server unreachable" sooner. The login check and the
      * local-address probe keep their own deadlines.
+     *
+     * <p>A ping that runs out of its deadline is sent once more before it counts as unanswered: at a
+     * cold start the first connection alone outlasted it (4.3 s against the default 4 s on the
+     * emulator) and showed "server unreachable" for a server that was answering, while the
+     * connection it waited for was open by then. Any other failure answers at once.
      */
     public MutableLiveData<SubsonicResponse> ping() {
         MutableLiveData<SubsonicResponse> pingResult = new MutableLiveData<>();
+        ping(pingResult, true);
+        return pingResult;
+    }
 
+    private void ping(MutableLiveData<SubsonicResponse> pingResult, boolean mayRetry) {
         Call<ApiResponse> call = App.getSubsonicClientInstance(false).getSystemClient().ping();
         call.timeout().timeout(ServerAddressCheck.pingTimeoutSeconds(Preferences.getNetworkPingTimeout(), Preferences.isInUseServerAddressLocal()), TimeUnit.SECONDS);
-        call.enqueue(SubsonicCallbacks.onAnswer(pingResult::postValue));
-
-        return pingResult;
+        call.enqueue(SubsonicCallbacks.onReply(pingResult::postValue, failure -> {
+            if (mayRetry && failure instanceof InterruptedIOException) {
+                ping(pingResult, false);
+            } else {
+                pingResult.postValue(null);
+            }
+        }));
     }
 
     public MutableLiveData<List<OpenSubsonicExtension>> getOpenSubsonicExtensions() {

@@ -99,6 +99,45 @@ class SystemRepositoryRequestsTest {
         assertEquals(1_500_000_000L, server.calls("ping")[0].timeout().timeoutNanos())
     }
 
+    // At a cold start the first connection alone can outlast the deadline (4.3 s against 4 s on
+    // the emulator); by the time it runs out the connection is usually open
+    @Test
+    fun aPingThatTimesOutIsSentOnceMore() {
+        val ping = repository.ping()
+
+        server.calls("ping")[0].timeOut()
+        assertEquals(2, server.calls("ping").size)
+        assertTrue(server.calls("ping")[1].timeout().timeoutNanos() > 0)
+        assertTrue("no answer before the second try", !ping.isInitialized)
+
+        server.calls("ping")[1].reply { it.version = "1.16.1" }
+        assertEquals("1.16.1", ping.value?.version)
+    }
+
+    @Test
+    fun twoTimeoutsAnswerNull() {
+        val ping = repository.ping()
+
+        server.calls("ping")[0].timeOut()
+        server.calls("ping")[1].timeOut()
+
+        assertEquals(2, server.calls("ping").size)
+        assertTrue(ping.isInitialized)
+        assertNull(ping.value)
+    }
+
+    // A refused connection or a failed lookup says at once that the server can't be reached
+    @Test
+    fun anotherFailureAnswersNullWithoutTryingAgain() {
+        val ping = repository.ping()
+
+        server.calls("ping")[0].fail()
+
+        assertEquals(1, server.calls("ping").size)
+        assertTrue(ping.isInitialized)
+        assertNull(ping.value)
+    }
+
     @Test
     fun pingHasTheConfiguredDeadline() {
         val ping = repository.ping()
