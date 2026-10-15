@@ -4,6 +4,8 @@ import static org.junit.Assert.assertSame;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.times;
@@ -45,7 +47,7 @@ public class PodcastViewModelTest {
     @Before
     public void setUp() {
         repositories = mockConstruction(PodcastRepository.class, (repository, context) -> {
-            when(repository.getPodcastChannels(anyBoolean(), any())).thenAnswer(i -> {
+            when(repository.getPodcastChannels(anyBoolean(), any(), any())).thenAnswer(i -> {
                 MutableLiveData<List<PodcastChannel>> request = new MutableLiveData<>(new ArrayList<>());
                 channelRequests.add(request);
                 return request;
@@ -69,7 +71,7 @@ public class PodcastViewModelTest {
         viewModel.getPodcastChannels(null);
         viewModel.getPodcastChannels(null);
 
-        verify(repository(), times(1)).getPodcastChannels(false, null);
+        verify(repository(), times(1)).getPodcastChannels(eq(false), isNull(), any());
     }
 
     @Test
@@ -80,7 +82,7 @@ public class PodcastViewModelTest {
         viewModel.getPodcastChannels(null);
         viewModel.getNewestPodcastEpisodes(null);
 
-        verify(repository(), times(2)).getPodcastChannels(false, null);
+        verify(repository(), times(2)).getPodcastChannels(eq(false), isNull(), any());
         verify(repository(), times(2)).getNewestPodcastEpisodes(20);
     }
 
@@ -106,7 +108,7 @@ public class PodcastViewModelTest {
         now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
         viewModel.getPodcastChannels(null);
 
-        verify(repository(), times(1)).getPodcastChannels(false, null);
+        verify(repository(), times(1)).getPodcastChannels(eq(false), isNull(), any());
     }
 
     private static class TestOwner implements LifecycleOwner {
