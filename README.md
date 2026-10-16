@@ -22,6 +22,8 @@ Tempo does not rely on magic algorithms to decide what you should listen to. Ins
 
 **Use the Github version of the app for full Android Auto and Chromecast support.**
 
+Tempo needs Android 11 or later.
+
 ## Features
 - **Subsonic Integration**: Tempo seamlessly integrates with your Subsonic server, providing you with easy access to your entire music collection on the go.
 - **Sleek and Intuitive UI**: Enjoy a clean and user-friendly interface designed to enhance your music listening experience, tailored to your preferences and listening history.

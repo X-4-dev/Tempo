@@ -7,7 +7,7 @@ android {
     buildToolsVersion = '35.0.0'
 
     defaultConfig {
-        minSdkVersion 24
+        minSdkVersion 30
         targetSdk 35
 
         versionCode 26
