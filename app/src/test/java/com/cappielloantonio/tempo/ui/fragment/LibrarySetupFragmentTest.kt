@@ -1,0 +1,227 @@
+package com.cappielloantonio.tempo.ui.fragment
+
+import android.view.View
+import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.preference.Preference
+import androidx.preference.PreferenceFragmentCompat
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.work.ExistingWorkPolicy
+import androidx.work.WorkInfo
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.SyncStateRow
+import com.cappielloantonio.tempo.library.sync.LibrarySyncWorker
+import com.cappielloantonio.tempo.library.sync.SyncProgress
+import com.cappielloantonio.tempo.subsonic.models.ScanStatus
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.testing.RecordingWorkOps
+import com.google.android.material.bottomnavigation.BottomNavigationView
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowDialog
+import java.util.concurrent.Executor
+
+/** First start: until the first Full Scan has finished, a setup page stands in for Home and Library (plan deviation 21). */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class LibrarySetupFragmentTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+    private var library: InMemoryLibrary? = null
+
+    @Before
+    fun setUp() {
+        screen = MainScreen()
+    }
+
+    @After
+    fun tearDown() {
+        library?.close()
+        screen.close()
+    }
+
+    private val syncName = "library-sync-srv-1-test"
+
+    /** Signed in with a library that hasn't finished a Full Scan; launched. */
+    private fun firstStart(state: SyncStateRow? = null): InMemoryLibrary {
+        screen.signedIn(setUp = false)
+        val library = InMemoryLibrary(ready = emptySet()).also { this.library = it }
+        state?.let { library.db.syncDao().saveState(it) }
+        screen.launch()
+        library.idle()
+        screen.idle()
+        return library
+    }
+
+    private fun text(id: Int) = screen.activity.findViewById<TextView>(id).text.toString()
+
+    private fun tap(id: Int) {
+        screen.activity.findViewById<View>(id).performClick()
+        screen.idle()
+    }
+
+    private fun bottomBar() = screen.activity.findViewById<BottomNavigationView>(R.id.bottom_navigation)
+
+    @Test
+    fun aFirstStartOpensTheLibrarySetup() {
+        firstStart()
+
+        assertEquals(R.id.librarySetupFragment, screen.destination)
+        assertEquals("Sync your library", text(R.id.library_setup_title_text_view))
+        assertEquals("Syncs on: Wi-Fi and charging", text(R.id.library_setup_sync_on_text_view))
+        assertEquals("Sync now", text(R.id.library_setup_button))
+        assertEquals(View.VISIBLE, bottomBar().visibility)
+    }
+
+    @Test
+    fun syncNowStartsTheFirstFullScan() {
+        val library = firstStart()
+
+        tap(R.id.library_setup_button)
+
+        val sent = library.work.enqueued.single()
+        assertEquals(syncName, sent.name)
+        assertEquals(ExistingWorkPolicy.KEEP, sent.policy)
+        assertEquals("full", sent.request.workSpec.input.getString("kind"))
+        assertFalse(sent.request.workSpec.input.getBoolean("resume", true))
+    }
+
+    @Test
+    fun aWaitingFirstSyncSaysWhatItWaitsFor() {
+        val library = firstStart()
+
+        library.work.infos(syncName).value = listOf(RecordingWorkOps.info(WorkInfo.State.ENQUEUED))
+        library.idle()
+
+        assertEquals("Waiting for Wi-Fi and charging", text(R.id.library_setup_status_text_view))
+        assertEquals("Sync now anyway", text(R.id.library_setup_button))
+    }
+
+    @Test
+    fun theSetupShowsTheSyncsProgress() {
+        val library = firstStart()
+
+        library.work.infos(syncName).value = listOf(
+            RecordingWorkOps.info(WorkInfo.State.RUNNING, progress = LibrarySyncWorker.progressData(SyncProgress(Stage.ALBUMS, 2_000, 149_208)))
+        )
+        library.idle()
+
+        assertEquals("Syncing library: albums 2,000 of 149,208", text(R.id.library_setup_status_text_view))
+        assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.library_setup_progress).visibility)
+        assertEquals(View.GONE, screen.activity.findViewById<View>(R.id.library_setup_button).visibility)
+    }
+
+    @Test
+    fun aStoppedFirstSyncOffersResume() {
+        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+
+        screen.server.last("getScanStatus").reply { it.scanStatus = ScanStatus().apply { lastScan = "2026-10-11T21:50:03Z" } }
+        library.idle()
+
+        assertEquals("Stopped at songs 2 of 5", text(R.id.library_setup_status_text_view))
+        assertEquals("Resume", text(R.id.library_setup_button))
+        tap(R.id.library_setup_button)
+        assertTrue(library.work.enqueued.single().request.workSpec.input.getBoolean("resume", false))
+    }
+
+    @Test
+    fun aStoppedFirstSyncAfterANavidromeScanStartsAgain() {
+        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+
+        screen.server.last("getScanStatus").reply { it.scanStatus = ScanStatus().apply { lastScan = "2026-10-12T08:00:00Z" } }
+        library.idle()
+
+        assertEquals("Sync now", text(R.id.library_setup_button))
+        tap(R.id.library_setup_button)
+        assertFalse(library.work.enqueued.single().request.workSpec.input.getBoolean("resume", true))
+    }
+
+    @Test
+    fun whenTheFirstSyncFinishesHomeOpens() {
+        val library = firstStart()
+
+        LocalLibrary.get().markSetUp()
+        library.idle()
+        screen.idle()
+
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun aSyncedLibraryOpensHomeDirectly() {
+        screen.signedIn().launch()
+
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun startUpWaitsForTheLibraryState() {
+        screen.signedIn(setUp = false).launch()
+
+        assertEquals("neither Home nor the setup page yet", R.id.landingFragment, screen.destination)
+
+        LocalLibrary.get().pretendSetUpForTesting()
+        screen.idle()
+
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun homeAndLibraryTabsLeadToTheSetupUntilSynced() {
+        firstStart()
+
+        bottomBar().selectedItemId = R.id.downloadFragment
+        screen.idle()
+        assertEquals(R.id.downloadFragment, screen.destination)
+        bottomBar().selectedItemId = R.id.homeFragment
+        screen.idle()
+        assertEquals(R.id.librarySetupFragment, screen.destination)
+        bottomBar().selectedItemId = R.id.downloadFragment
+        screen.idle()
+        bottomBar().selectedItemId = R.id.libraryFragment
+        screen.idle()
+        assertEquals(R.id.librarySetupFragment, screen.destination)
+    }
+
+    @Test
+    fun downloadsAndSettingsStayReachable() {
+        firstStart()
+
+        tap(R.id.library_setup_change_text_view)
+
+        assertEquals(R.id.settingsFragment, screen.destination)
+    }
+
+    @Test
+    fun afterDeletingTheLibraryTheSetupComesBack() {
+        screen.signedIn()
+        library = InMemoryLibrary()
+        LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+        LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+        screen.launch()
+        assertEquals(R.id.homeFragment, screen.destination)
+        screen.open(R.id.settingsFragment)
+        val settings = screen.page<PreferenceFragmentCompat>()
+        val delete = settings.findPreference<Preference>("local_library_delete")!!
+
+        delete.onPreferenceClickListener!!.onPreferenceClick(delete)
+        screen.idle()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        assertEquals(R.id.librarySetupFragment, screen.destination)
+    }
+}

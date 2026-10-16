@@ -52,6 +52,9 @@ class LoginFragmentTest {
         NavidromeLogin.worker = Executor { it.run() }
         NavidromeLogin.mainThread = Executor { it.run() }
         NavidromeLogin.addressOverride = navidrome.baseUrl
+        // A login opens its local library: in place, on files the test thread may query
+        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
     }
 
     @After
@@ -96,7 +99,7 @@ class LoginFragmentTest {
     }
 
     @Test
-    fun tappingAServerSignsInAndOpensHome() {
+    fun tappingAServerSignsInAndOpensTheLibrarySetup() {
         screen.database.db.serverDao().insert(home)
         screen.launch()
 
@@ -108,7 +111,8 @@ class LoginFragmentTest {
         screen.server.last("ping").reply { it.type = "navidrome" }
         screen.idle()
 
-        assertEquals(R.id.homeFragment, screen.destination)
+        // A never-synced library: the setup page stands in for Home (plan deviation 21)
+        assertEquals(R.id.librarySetupFragment, screen.destination)
         assertEquals(View.VISIBLE, screen.activity.bind.bottomNavigation.visibility)
         assertEquals(1, navidrome.requests("/auth/login").size)
         assertEquals("test-token", Preferences.getNativeToken("srv-1", "anna"))

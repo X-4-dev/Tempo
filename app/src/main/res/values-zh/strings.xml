@@ -573,4 +573,8 @@
     <string name="library_size">大小</string>
     <string name="library_delete">删除本地媒体库</string>
     <string name="library_delete_confirm">删除本地媒体库？在重新同步之前，您的媒体库将无法使用。</string>
+    <string name="library_setup_title">同步你的媒体库</string>
+    <string name="library_setup_body">Tempo 会在这部手机上保存媒体库的副本，打开即用，浏览时无需等待服务器。媒体库很大时，首次同步可能需要一段时间并消耗大量数据；同步在后台进行。</string>
+    <string name="library_setup_sync_on">同步条件：%1$s</string>
+    <string name="library_setup_change">更改</string>
 </resources>

@@ -31,6 +31,12 @@
             app:popUpTo="@id/loginFragment"
             app:popUpToInclusive="true" />
     </fragment>
+    <!-- First start: stands in for Home and Library until the first Full Scan has finished -->
+    <fragment
+        android:id="@+id/librarySetupFragment"
+        android:name="com.cappielloantonio.tempo.ui.fragment.LibrarySetupFragment"
+        android:label="LibrarySetupFragment"
+        tools:layout="@layout/fragment_library_setup" />
     <fragment
         android:id="@+id/homeFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.HomeFragment"

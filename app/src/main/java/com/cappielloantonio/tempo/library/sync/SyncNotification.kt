@@ -16,6 +16,7 @@ object SyncNotification {
     const val CHANNEL_ID = "library_sync"
     private const val NOTIFICATION_ID = 0x5c
 
+    @JvmStatic
     fun foregroundInfo(context: Context, workId: UUID, progress: SyncProgress?): ForegroundInfo {
         createChannel(context)
         val text = text(context, progress)
@@ -32,12 +33,14 @@ object SyncNotification {
     }
 
     /** "Syncing library: songs 412,000 of 1,441,246"; the channel's name before the first page. */
+    @JvmStatic
     fun text(context: Context, progress: SyncProgress?): String {
         if (progress == null) return context.getString(R.string.library_notification_channel)
         val numbers = NumberFormat.getIntegerInstance()
         return context.getString(R.string.library_progress, stageName(context, progress.stage), numbers.format(progress.done), numbers.format(progress.total))
     }
 
+    @JvmStatic
     fun stageName(context: Context, stage: Stage): String = context.getString(
         when (stage) {
             Stage.GENRES -> R.string.library_stage_genres

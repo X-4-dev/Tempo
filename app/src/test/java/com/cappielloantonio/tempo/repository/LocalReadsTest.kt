@@ -169,6 +169,16 @@ class LocalReadsTest {
         assertEquals(listOf(1960, 1970, 1980, 1990, 2000), answers(AlbumRepository().getDecades()).last())
     }
 
+    // Each read waits for its own stage: genres synced is not albums synced
+    @Test
+    fun albumReadsWaitForTheAlbumStage() {
+        library(ready = setOf(Stage.GENRES, Stage.ARTISTS)).albums(*(1968..2003).map { AlbumRow(id = "y$it", name = "Y$it", maxYear = it, albumArtistId = "ar1") }.toTypedArray())
+
+        assertTrue(answers(AlbumRepository().getDecades()).isEmpty())
+        assertEquals(listOf(emptyList<Any>()), answers(AlbumRepository().getAlbums("random", 5, null, null)))
+        assertEquals(listOf(null), answers(ArtistRepository().getArtistInfo("ar1")))
+    }
+
     @Test
     fun withoutAlbumsThereAreNoDecades() {
         library()

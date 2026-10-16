@@ -588,4 +588,8 @@
     <string name="library_size">Размер</string>
     <string name="library_delete">Удалить локальную библиотеку</string>
     <string name="library_delete_confirm">Удалить локальную библиотеку? Библиотека будет недоступна, пока её не синхронизируют снова.</string>
+    <string name="library_setup_title">Синхронизируйте библиотеку</string>
+    <string name="library_setup_body">Tempo хранит копию библиотеки на этом телефоне, поэтому она открывается сразу и просматривается без ожидания сервера. Первая синхронизация большой библиотеки может занять время и израсходовать много трафика; она выполняется в фоне.</string>
+    <string name="library_setup_sync_on">Синхронизация: %1$s</string>
+    <string name="library_setup_change">Изменить</string>
 </resources>

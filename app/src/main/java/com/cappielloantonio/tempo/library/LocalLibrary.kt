@@ -298,6 +298,16 @@ object LocalLibrary {
         this.searchExecutor = searchExecutor
     }
 
+    /**
+     * Screen tests that sign in without a library stand for one that has finished a Full Scan, so
+     * Home opens. Call it on the main thread.
+     */
+    @VisibleForTesting
+    fun pretendSetUpForTesting() {
+        synchronized(lock) { setUpValue = true }
+        setUpLive.value = true
+    }
+
     /** Tests open files that allow queries on the main thread (their executors run in place). */
     @VisibleForTesting
     fun openerForTesting(open: (android.content.Context, String) -> LibraryDatabase) {
@@ -322,6 +332,8 @@ object LocalLibrary {
     @VisibleForTesting
     fun resetForTesting() {
         close()
+        // At once, not posted: the next test must not see this one's state
+        setUpLive.value = null
         executor = defaultExecutor
         searchExecutor = defaultSearchExecutor
         mainThread = defaultMainThread

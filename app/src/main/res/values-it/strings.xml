@@ -585,4 +585,8 @@
     <string name="library_size">Dimensione</string>
     <string name="library_delete">Elimina la libreria locale</string>
     <string name="library_delete_confirm">Eliminare la libreria locale? La libreria non sarà disponibile finché non verrà sincronizzata di nuovo.</string>
+    <string name="library_setup_title">Sincronizza la tua libreria</string>
+    <string name="library_setup_body">Tempo conserva una copia della tua libreria su questo telefono, così si apre subito e si sfoglia senza attendere il server. La prima sincronizzazione può richiedere un po\' di tempo e molti dati su una libreria grande; viene eseguita in background.</string>
+    <string name="library_setup_sync_on">Sincronizza con: %1$s</string>
+    <string name="library_setup_change">Cambia</string>
 </resources>

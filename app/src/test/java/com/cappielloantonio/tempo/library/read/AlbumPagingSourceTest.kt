@@ -16,6 +16,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -171,7 +172,8 @@ class AlbumPagingSourceTest {
 
         val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Refresh(null, 3, false)) }
         server.only("getAlbumList2").reply { it.albumList2 = ranked("x1", "x2", "x3") }
-        while (server.count("getAlbumList2") < 2) delay(5)
+        // Bounded: a source that stops after the first page must fail here, not hang the run
+        withTimeout(5_000) { while (server.count("getAlbumList2") < 2) delay(5) }
         val second = server.calls("getAlbumList2")[1]
         assertEquals(3, second.arg<Int>(2)) // the next offset
         second.reply { it.albumList2 = ranked("x4", "a7", "x6") }

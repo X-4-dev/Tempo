@@ -582,4 +582,8 @@
     <string name="library_size">Tamanho</string>
     <string name="library_delete">Excluir biblioteca local</string>
     <string name="library_delete_confirm">Excluir a biblioteca local? Sua biblioteca não ficará disponível até ser sincronizada de novo.</string>
+    <string name="library_setup_title">Sincronize sua biblioteca</string>
+    <string name="library_setup_body">O Tempo guarda uma cópia da sua biblioteca neste telefone, para que ela abra na hora e seja navegada sem esperar pelo servidor. A primeira sincronização pode demorar e usar muitos dados em uma biblioteca grande; ela roda em segundo plano.</string>
+    <string name="library_setup_sync_on">Sincroniza em: %1$s</string>
+    <string name="library_setup_change">Alterar</string>
 </resources>

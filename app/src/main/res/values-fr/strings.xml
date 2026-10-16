@@ -582,4 +582,8 @@
     <string name="library_size">Taille</string>
     <string name="library_delete">Supprimer la bibliothèque locale</string>
     <string name="library_delete_confirm">Supprimer la bibliothèque locale ? Votre bibliothèque ne sera plus disponible avant une nouvelle synchronisation.</string>
+    <string name="library_setup_title">Synchronisez votre bibliothèque</string>
+    <string name="library_setup_body">Tempo garde une copie de votre bibliothèque sur ce téléphone : elle s\'ouvre aussitôt et se parcourt sans attendre le serveur. La première synchronisation peut prendre du temps et utiliser beaucoup de données sur une grande bibliothèque ; elle s\'exécute en arrière-plan.</string>
+    <string name="library_setup_sync_on">Synchronisation : %1$s</string>
+    <string name="library_setup_change">Modifier</string>
 </resources>

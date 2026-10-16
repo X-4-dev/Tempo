@@ -70,8 +70,13 @@ class MainScreen : AutoCloseable {
             .apply()
     }
 
-    /** Signs in as the `test` user of a server, as a finished login leaves the preferences. */
-    fun signedIn(): MainScreen = apply {
+    /**
+     * Signs in as the `test` user of a server, as a finished login leaves the preferences. With
+     * [setUp] (the default) its local library has finished a Full Scan, so Home opens; without, the
+     * library state is unknown until a test installs one (the library setup page, plan deviation 21).
+     */
+    fun signedIn(setUp: Boolean = true): MainScreen = apply {
+        if (setUp) com.cappielloantonio.tempo.library.LocalLibrary.get().pretendSetUpForTesting()
         store.edit()
             .putString("server_id", "srv-1")
             .putString("server", "https://music.example")

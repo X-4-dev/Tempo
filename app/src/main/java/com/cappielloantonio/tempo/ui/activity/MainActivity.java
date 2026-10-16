@@ -20,6 +20,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
+import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
 import com.cappielloantonio.tempo.App;
@@ -65,6 +66,7 @@ public class MainActivity extends BaseActivity {
     private FragmentManager fragmentManager;
     private NavHostFragment navHostFragment;
     private BottomNavigationView bottomNavigationView;
+    private boolean librarySetUpWatched = false;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
 
@@ -267,6 +269,15 @@ public class MainActivity extends BaseActivity {
         });
 
         NavigationUI.setupWithNavController(bottomNavigationView, navController);
+        // Until the first Full Scan has finished, Home and Library lead to the library setup page (plan
+        // deviation 21); Downloads and the rest work as before
+        bottomNavigationView.setOnItemSelectedListener(item -> {
+            if (!LocalLibrary.get().isSetUp() && (item.getItemId() == R.id.homeFragment || item.getItemId() == R.id.libraryFragment)) {
+                goToLibrarySetup();
+                return false;
+            }
+            return NavigationUI.onNavDestinationSelected(item, navController);
+        });
     }
 
     public void setBottomNavigationBarVisibility(boolean visibility) {
@@ -340,16 +351,55 @@ public class MainActivity extends BaseActivity {
     private void goToHome() {
         bottomNavigationView.setVisibility(View.VISIBLE);
 
-        if (Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.landingFragment) {
+        int current = Objects.requireNonNull(navController.getCurrentDestination()).getId();
+        if (current == R.id.landingFragment) {
             navController.navigate(R.id.action_landingFragment_to_homeFragment);
-        } else if (Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.loginFragment) {
+        } else if (current == R.id.loginFragment) {
             navController.navigate(R.id.action_loginFragment_to_homeFragment);
+        } else if (current == R.id.librarySetupFragment) {
+            navController.navigate(R.id.homeFragment, null, rootOptions());
         }
+    }
+
+    /** The library setup page (plan deviation 21), as the root: Back leaves the app as from Home. */
+    private void goToLibrarySetup() {
+        bottomNavigationView.setVisibility(View.VISIBLE);
+        if (Objects.requireNonNull(navController.getCurrentDestination()).getId() == R.id.librarySetupFragment) return;
+        navController.navigate(R.id.librarySetupFragment, null, rootOptions());
+    }
+
+    private NavOptions rootOptions() {
+        return new NavOptions.Builder().setPopUpTo(R.id.nav_graph, true).build();
+    }
+
+    /**
+     * Opens Home once the local library is known to be set up, or the library setup page while its
+     * first Full Scan hasn't finished. The state loads just after the library opens; navigating
+     * before it would flash the setup page for a synced library. Later changes follow: the first
+     * sync finishing opens Home, deleting the local library brings the setup page back.
+     */
+    private void watchLibrarySetUp() {
+        if (librarySetUpWatched) return;
+        librarySetUpWatched = true;
+        LocalLibrary.get().setUp().observe(this, setUp -> {
+            if (setUp == null || !hasCredentials() || navController.getCurrentDestination() == null) return;
+            int current = navController.getCurrentDestination().getId();
+            if (setUp) {
+                if (current == R.id.landingFragment || current == R.id.loginFragment || current == R.id.librarySetupFragment) goToHome();
+            } else {
+                goToLibrarySetup();
+            }
+        });
     }
 
     public void goFromLogin() {
         setBottomSheetInPeek(mainViewModel.isQueueLoaded());
-        goToHome();
+        if (LocalLibrary.get().isSetUp()) {
+            goToHome();
+        } else if (Boolean.FALSE.equals(LocalLibrary.get().setUp().getValue())) {
+            goToLibrarySetup();
+        }
+        watchLibrarySetUp();
         prefetchLibraryAfterHomeDraws();
 
         // onCreate/onResume ran before there were credentials, so the server's OpenSubsonic support
