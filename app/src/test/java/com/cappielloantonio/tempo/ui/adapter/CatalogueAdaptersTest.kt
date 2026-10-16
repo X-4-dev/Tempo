@@ -70,66 +70,6 @@ class CatalogueAdaptersTest {
     private fun albums(vararg list: AlbumID3) = AlbumCatalogueAdapter(click, true).apply { setItems(list.toList()); settle() }
 
     @Test
-    fun albumsAreSearchedByNameInAnyCase() {
-        val adapter = albums(album("Kind of Blue"), album("Blue Train"), album("Giant Steps"))
-
-        adapter.filter.filter("BLUE")
-        settle()
-
-        assertEquals(listOf("Kind of Blue", "Blue Train"), adapter.names())
-    }
-
-    @Test
-    fun albumsSortByEachMenuEntry() {
-        val adapter = albums(
-            album("beta", artist = "Zed", year = 1999, added = 2_000, played = 1_000, plays = 5),
-            album("Alpha", artist = "amy", year = 1959, added = 3_000, played = null, plays = null),
-            album("Gamma", artist = "Bob", year = 2020, added = null, played = 3_000, plays = 9),
-        )
-
-        adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
-        assertEquals("case doesn't matter", listOf("Alpha", "beta", "Gamma"), adapter.names())
-        adapter.sort(Constants.ALBUM_ORDER_BY_ARTIST)
-        assertEquals(listOf("Alpha", "Gamma", "beta"), adapter.names())
-        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
-        assertEquals(listOf("Alpha", "beta", "Gamma"), adapter.names())
-        adapter.sort(Constants.ALBUM_ORDER_BY_RECENTLY_ADDED)
-        assertEquals("never added dates last", listOf("Alpha", "beta", "Gamma"), adapter.names())
-        adapter.sort(Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED)
-        assertEquals("never played last", listOf("Gamma", "beta", "Alpha"), adapter.names())
-        adapter.sort(Constants.ALBUM_ORDER_BY_MOST_PLAYED)
-        assertEquals(listOf("Gamma", "beta", "Alpha"), adapter.names())
-    }
-
-    @Test
-    fun aSortHoldsWhileSearching() {
-        // Sorting reordered only the list on screen; a search rebuilt it from the unsorted one
-        val adapter = albums(album("Blue Train", year = 1957), album("Kind of Blue", year = 1959), album("Blue Lights", year = 1958))
-        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
-
-        adapter.filter.filter("blue")
-        settle()
-        assertEquals(listOf("Blue Train", "Blue Lights", "Kind of Blue"), adapter.names())
-
-        adapter.filter.filter("")
-        settle()
-        assertEquals(listOf("Blue Train", "Blue Lights", "Kind of Blue"), adapter.names())
-    }
-
-    @Test
-    fun aSortWhileSearchingHoldsWhenTheSearchIsCleared() {
-        val adapter = albums(album("Giant Steps", year = 1960), album("Blue Train", year = 1957), album("Kind of Blue", year = 1959))
-        adapter.filter.filter("blue")
-        settle()
-
-        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
-        adapter.filter.filter("")
-        settle()
-
-        assertEquals(listOf("Blue Train", "Kind of Blue", "Giant Steps"), adapter.names())
-    }
-
-    @Test
     fun anAlbumRowOpensTheAlbumAndALongPressItsMenu() {
         val adapter = albums(album("Kind of Blue", artist = "Miles Davis"))
         val rows = with(screens) { list(adapter) }

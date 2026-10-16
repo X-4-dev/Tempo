@@ -20,6 +20,7 @@ import androidx.annotation.OptIn;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.paging.LoadState;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -29,7 +30,7 @@ import com.cappielloantonio.tempo.databinding.FragmentAlbumCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.adapter.AlbumCatalogueAdapter;
+import com.cappielloantonio.tempo.ui.adapter.AlbumCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumCatalogueViewModel;
@@ -42,7 +43,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     private MainActivity activity;
     private AlbumCatalogueViewModel albumCatalogueViewModel;
 
-    private AlbumCatalogueAdapter albumAdapter;
+    private AlbumCataloguePagingAdapter albumAdapter;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -55,7 +56,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroy() {
         super.onDestroy();
-        albumCatalogueViewModel.stopLoading();
     }
 
     @Override
@@ -80,7 +80,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
     private void initData() {
         albumCatalogueViewModel = new ViewModelProvider(requireActivity()).get(AlbumCatalogueViewModel.class);
-        albumCatalogueViewModel.loadAlbums();
     }
 
     private void initAppBar() {
@@ -114,10 +113,10 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         bind.albumCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.albumCatalogueRecyclerView.setHasFixedSize(true);
 
-        albumAdapter = new AlbumCatalogueAdapter(this, true);
+        albumAdapter = new AlbumCataloguePagingAdapter(this);
         albumAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.albumCatalogueRecyclerView.setAdapter(albumAdapter);
-        albumCatalogueViewModel.getAlbumList().observe(getViewLifecycleOwner(), albums -> albumAdapter.setItems(albums));
+        albumCatalogueViewModel.getAlbums().observe(getViewLifecycleOwner(), albums -> albumAdapter.submitData(getViewLifecycleOwner().getLifecycle(), albums));
 
         bind.albumCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -127,15 +126,13 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_album_popup_menu));
     }
 
+    // The spinner shows while the first page of a sort or search loads; pages after it load as the list scrolls
     private void initProgressLoader() {
-        albumCatalogueViewModel.getLoadingStatus().observe(getViewLifecycleOwner(), isLoading -> {
-            if (isLoading) {
-                bind.albumListSortImageView.setEnabled(false);
-                bind.albumListProgressLoader.setVisibility(View.VISIBLE);
-            } else {
-                bind.albumListSortImageView.setEnabled(true);
-                bind.albumListProgressLoader.setVisibility(View.GONE);
-            }
+        albumAdapter.addLoadStateListener(states -> {
+            if (bind == null) return null;
+            boolean loading = states.getRefresh() instanceof LoadState.Loading;
+            bind.albumListProgressLoader.setVisibility(loading ? View.VISIBLE : View.GONE);
+            return null;
         });
     }
 
@@ -156,7 +153,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                albumAdapter.getFilter().filter(newText);
+                // Searched in the local copy (or in the ranking), page by page
+                albumCatalogueViewModel.setQuery(newText);
                 return false;
             }
         });
@@ -175,25 +173,25 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
         popup.setOnMenuItemClickListener(menuItem -> {
             if (menuItem.getItemId() == R.id.menu_album_sort_name) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_NAME);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_NAME);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_artist) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_ARTIST);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_ARTIST);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_year) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_YEAR);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_YEAR);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_random) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_RANDOM);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RANDOM);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_added) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_RECENTLY_ADDED);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_ADDED);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_played) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_album_sort_most_played) {
-                albumAdapter.sort(Constants.ALBUM_ORDER_BY_MOST_PLAYED);
+                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_MOST_PLAYED);
                 return true;
             }
 

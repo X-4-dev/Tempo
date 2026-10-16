@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.library.db;
 
 import android.database.Cursor;
 
+import androidx.paging.PagingSource;
 import androidx.room.Dao;
 import androidx.room.Query;
 
@@ -80,6 +81,74 @@ public abstract class BrowseDao {
     /** The oldest and newest album year from 1900 to [maxYear] (a mistagged year 5 or 2099 adds no decade). */
     @Query("SELECT MIN(max_year) AS first, MAX(max_year) AS last FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib)")
     public abstract YearRange yearRange(Integer lib, int maxYear);
+
+    // ---- The album catalogue (AlbumPagingSources): offset pages, each order ending in id ----
+
+    static final String LIB = "(:lib IS NULL OR album.library_id = :lib)";
+    static final String MATCH = "JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match AND ";
+
+    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY sort_name, id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByName(Integer lib);
+
+    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY album_artist_sort, sort_name, id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByArtist(Integer lib);
+
+    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY max_year, sort_name, id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByYear(Integer lib);
+
+    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY created_at DESC, id")
+    public abstract PagingSource<Integer, AlbumRow> albumsNewest(Integer lib);
+
+    /**
+     * A stable random order: {@code seed} in [1, 2147483646] makes {@code rowid * seed mod 2147483647}
+     * a bijection on rowids below that prime, so the order holds from page to page.
+     */
+    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
+    public abstract PagingSource<Integer, AlbumRow> albumsRandom(Integer lib, long seed);
+
+    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.sort_name, album.id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByNameMatching(String match, Integer lib);
+
+    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.album_artist_sort, album.sort_name, album.id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByArtistMatching(String match, Integer lib);
+
+    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.max_year, album.sort_name, album.id")
+    public abstract PagingSource<Integer, AlbumRow> albumsByYearMatching(String match, Integer lib);
+
+    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.created_at DESC, album.id")
+    public abstract PagingSource<Integer, AlbumRow> albumsNewestMatching(String match, Integer lib);
+
+    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY (album.rowid * :seed) % 2147483647, album.id")
+    public abstract PagingSource<Integer, AlbumRow> albumsRandomMatching(String match, Integer lib, long seed);
+
+    // ---- What the local copy has (LocalFilter) ----
+
+    public List<String> storedAlbumIds(List<String> ids) {
+        List<String> stored = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedAlbumIdsChunk(chunk));
+        return stored;
+    }
+
+    public List<String> storedArtistIds(List<String> ids) {
+        List<String> stored = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedArtistIdsChunk(chunk));
+        return stored;
+    }
+
+    public List<String> storedSongIds(List<String> ids) {
+        List<String> stored = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedSongIdsChunk(chunk));
+        return stored;
+    }
+
+    @Query("SELECT id FROM album WHERE id IN (:ids)")
+    protected abstract List<String> storedAlbumIdsChunk(List<String> ids);
+
+    @Query("SELECT id FROM artist WHERE id IN (:ids)")
+    protected abstract List<String> storedArtistIdsChunk(List<String> ids);
+
+    @Query("SELECT id FROM song WHERE id IN (:ids)")
+    protected abstract List<String> storedSongIdsChunk(List<String> ids);
 
     // ---- Random samples (RandomSample) ----
 
