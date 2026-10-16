@@ -18,6 +18,7 @@ import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadRequest;
 import androidx.media3.exoplayer.offline.DownloadService;
 
+import com.cappielloantonio.tempo.repository.DownloadLyrics;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
@@ -122,6 +123,9 @@ public class DownloaderManager {
     public static void updateRequestDownload(Download download) {
         updateDatabase(download.request.id);
         downloads.put(download.request.id, download);
+
+        com.cappielloantonio.tempo.model.Download row = getDownloadRepository().getDownload(download.request.id);
+        if (row != null) DownloadLyrics.save(row.getId(), row.getArtist(), row.getTitle());
     }
 
     public static void removeRequestDownload(Download download) {
