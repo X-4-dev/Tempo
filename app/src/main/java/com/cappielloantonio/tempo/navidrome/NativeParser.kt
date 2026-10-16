@@ -85,6 +85,7 @@ object NativeParser {
                 "rgAlbumGain" -> row.rgAlbumGain = double(json)
                 "rgAlbumPeak" -> row.rgAlbumPeak = double(json)
                 "genre" -> row.genre = text(json)
+                "createdAt" -> row.createdAt = NativeRules.epochMillis(text(json))
                 "genres" -> genres = genreRefs(json)
                 "libraryId" -> row.libraryId = intOrNull(json)
                 "missing" -> missing = bool(json)
@@ -95,6 +96,8 @@ object NativeParser {
         return Parsed(row.id.ifEmpty { null }, missing) {
             row.title = title ?: throw changed("song ${row.id} without title")
             row.albumId = albumId ?: throw changed("song ${row.id} without albumId")
+            row.coverArt = NativeRules.songCover(row.albumId!!, row.disc)
+            row.contentType = NativeRules.contentType(row.suffix, row.contentType)
             SongItem(row, genres)
         }
     }
@@ -104,6 +107,7 @@ object NativeParser {
         var name: String? = null
         var genres: List<GenreRef> = emptyList()
         var albumArtists: List<ArtistRef> = emptyList()
+        var imageHash: String? = null
         var missing = false
         json.beginObject()
         while (json.hasNext()) {
@@ -121,6 +125,9 @@ object NativeParser {
                 "duration" -> row.duration = seconds(json)
                 "mbzAlbumType" -> row.releaseType = text(json)
                 "compilation" -> row.compilation = bool(json)
+                "imageHash" -> imageHash = text(json)
+                "importedAt" -> row.importedAt = NativeRules.epochMillis(text(json))
+                "createdAt" -> row.createdAt = NativeRules.epochMillis(text(json))
                 "libraryId" -> row.libraryId = intOrNull(json)
                 "genre" -> row.genre = text(json)
                 "genres" -> genres = genreRefs(json)
@@ -132,6 +139,7 @@ object NativeParser {
         json.endObject()
         return Parsed(row.id.ifEmpty { null }, missing) {
             row.name = name ?: throw changed("album ${row.id} without name")
+            row.coverArt = NativeRules.albumCover(row.id, imageHash)
             AlbumItem(row, genres, albumArtists)
         }
     }
@@ -155,6 +163,7 @@ object NativeParser {
         json.endObject()
         return Parsed(row.id.ifEmpty { null }, missing) {
             row.name = name ?: throw changed("artist ${row.id} without name")
+            row.coverArt = NativeRules.artistCover(row.id)
             ArtistItem(row)
         }
     }
