@@ -531,4 +531,6 @@
     <string name="settings_music_library">음악 라이브러리</string>
     <string name="settings_music_library_all">모든 라이브러리</string>
     <string name="intent_no_app">이 항목을 열 수 있는 앱이 없습니다</string>
+    <string name="library_waiting_wifi_charging">Wi-Fi 연결 및 충전 대기 중</string>
+    <string name="library_waiting_wifi">Wi-Fi 연결 대기 중</string>
 </resources>

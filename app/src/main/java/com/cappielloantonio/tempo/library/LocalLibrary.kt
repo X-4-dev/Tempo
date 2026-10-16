@@ -141,8 +141,10 @@ object LocalLibrary {
     /** Closes the open library (a logout or a server switch); its file stays. */
     fun close() {
         val closing: LibraryDatabase?
+        val closingPair: Pair<String, String>?
         val current = synchronized(lock) {
             closing = db
+            closingPair = active
             db = null
             active = null
             ready = emptySet()
@@ -150,7 +152,8 @@ object LocalLibrary {
             libraries = null
             ++generation
         }
-        // A sync of this library stops with it once there is one (SyncScheduler, plan Task 3.1)
+        // A running or waiting sync of this library stops with it
+        closingPair?.let { com.cappielloantonio.tempo.library.sync.SyncScheduler.cancel(App.getContext(), it.first, it.second) }
         closing?.close()
         publishSetUp(current, null)
     }
@@ -221,6 +224,7 @@ object LocalLibrary {
 
     /** Deletes this server's library for [user]: closes it if open, removes its files and the native token. */
     fun delete(serverId: String, user: String) {
+        com.cappielloantonio.tempo.library.sync.SyncScheduler.cancel(App.getContext(), serverId, user)
         if (synchronized(lock) { active == serverId to user }) close()
         val context = App.getContext()
         context?.getDatabasePath(fileName(serverId, user))?.let(::deleteWithCompanions)

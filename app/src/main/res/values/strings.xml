@@ -543,4 +543,6 @@
         <item quantity="other">Downloading %d songs</item>
     </plurals>
     <string name="intent_no_app">No app found to open this</string>
+    <string name="library_waiting_wifi_charging">Waiting for Wi-Fi and charging</string>
+    <string name="library_waiting_wifi">Waiting for Wi-Fi</string>
 </resources>

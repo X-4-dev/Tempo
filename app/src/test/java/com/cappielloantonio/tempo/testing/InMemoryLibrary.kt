@@ -26,6 +26,9 @@ import java.util.concurrent.Executor
  * it in `@After`.
  */
 class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseable {
+    /** Stands in for WorkManager while the library is installed. */
+    val work = RecordingWorkOps().install()
+
     val db: LibraryDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
         .allowMainThreadQueries()
         .build()
@@ -45,6 +48,7 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     override fun close() {
         LocalLibrary.get().resetForTesting()
         db.close()
+        work.close()
     }
 
     inner class Seed {

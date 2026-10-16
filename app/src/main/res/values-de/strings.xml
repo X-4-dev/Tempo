@@ -534,4 +534,6 @@
     <string name="settings_music_library">Musikbibliothek</string>
     <string name="settings_music_library_all">Alle Bibliotheken</string>
     <string name="intent_no_app">Keine App zum Öffnen gefunden</string>
+    <string name="library_waiting_wifi_charging">Wartet auf WLAN und Laden</string>
+    <string name="library_waiting_wifi">Wartet auf WLAN</string>
 </resources>

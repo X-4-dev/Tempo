@@ -546,4 +546,6 @@
     <string name="settings_music_library">Музыкальная библиотека</string>
     <string name="settings_music_library_all">Все библиотеки</string>
     <string name="intent_no_app">Не найдено приложение, чтобы открыть это</string>
+    <string name="library_waiting_wifi_charging">Ожидание Wi-Fi и зарядки</string>
+    <string name="library_waiting_wifi">Ожидание Wi-Fi</string>
 </resources>

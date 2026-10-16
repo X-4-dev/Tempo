@@ -32,6 +32,8 @@ class Screens : AutoCloseable {
     val app: MockedStatic<App> = mockStatic(App::class.java)
     val store: FakePreferences = FakePreferences.installOn(app)
     private val downloads: MockedStatic<DownloadUtil> = mockStatic(DownloadUtil::class.java)
+    /** Stands in for WorkManager: what the app enqueued and cancelled. */
+    val work = RecordingWorkOps().install()
 
     /** Song ids the download tracker reports as downloaded. */
     val downloaded = mutableSetOf<String>()
@@ -76,6 +78,7 @@ class Screens : AutoCloseable {
     fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
     override fun close() {
+        work.close()
         downloads.close()
         app.close()
     }

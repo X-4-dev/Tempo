@@ -543,4 +543,6 @@
     <string name="settings_music_library">Libreria musicale</string>
     <string name="settings_music_library_all">Tutte le librerie</string>
     <string name="intent_no_app">Nessuna app trovata per aprire questo contenuto</string>
+    <string name="library_waiting_wifi_charging">In attesa di Wi-Fi e ricarica</string>
+    <string name="library_waiting_wifi">In attesa di Wi-Fi</string>
 </resources>

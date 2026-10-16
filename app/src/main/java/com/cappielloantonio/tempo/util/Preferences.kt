@@ -82,6 +82,10 @@ object Preferences {
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
     private const val NATIVE_TOKEN = "native_token"
     private const val SERVER_VERSION = "server_version"
+    private const val LIBRARY_SYNC_NETWORK = "library_sync_network"
+    private const val LIBRARY_SYNC_WAITING_SETTING = "library_sync_waiting_setting"
+    private const val LIBRARY_SYNC_WAITING_KIND = "library_sync_waiting_kind"
+    private const val LIBRARY_SYNC_WAITING_RESUME = "library_sync_waiting_resume"
 
     const val MUSIC_FOLDER_ALL = "default"
 
@@ -140,6 +144,31 @@ object Preferences {
     fun getPassword(): String? {
         return App.getInstance().preferences.getString(PASSWORD, null)
     }
+
+    /** Settings › Local library › "Sync on": "wifi_charging" (the default), "wifi" or "any". */
+    @JvmStatic
+    fun getLibrarySyncNetwork(): String {
+        return App.getInstance().preferences.getString(LIBRARY_SYNC_NETWORK, "wifi_charging") ?: "wifi_charging"
+    }
+
+    /** What the last library sync was queued with, so "Sync now anyway" can queue the same again. */
+    @JvmStatic
+    fun setLibrarySyncWaiting(setting: String, kind: String, resume: Boolean) {
+        App.getInstance().preferences.edit()
+            .putString(LIBRARY_SYNC_WAITING_SETTING, setting)
+            .putString(LIBRARY_SYNC_WAITING_KIND, kind)
+            .putBoolean(LIBRARY_SYNC_WAITING_RESUME, resume)
+            .apply()
+    }
+
+    @JvmStatic
+    fun getLibrarySyncWaitingSetting(): String? = App.getInstance().preferences.getString(LIBRARY_SYNC_WAITING_SETTING, null)
+
+    @JvmStatic
+    fun getLibrarySyncWaitingKind(): String = App.getInstance().preferences.getString(LIBRARY_SYNC_WAITING_KIND, "full") ?: "full"
+
+    @JvmStatic
+    fun getLibrarySyncWaitingResume(): Boolean = App.getInstance().preferences.getBoolean(LIBRARY_SYNC_WAITING_RESUME, false)
 
     /** The server's version as its last ping gave it (`serverVersion`); null when not known. */
     @JvmStatic

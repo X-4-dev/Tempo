@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.testing.RecordingWorkOps
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.viewmodel.LoginViewModel
 import org.junit.After
@@ -46,6 +47,7 @@ class LocalLibraryTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
+    private lateinit var work: RecordingWorkOps
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val library = LocalLibrary.get()
     private val direct = Executor { it.run() }
@@ -58,11 +60,13 @@ class LocalLibraryTest {
         library.resetForTesting()
         library.executorsForTesting(direct, direct)
         library.openerForTesting(InMemoryLibrary.fileOpener)
+        work = RecordingWorkOps().install()
     }
 
     @After
     fun tearDown() {
         library.resetForTesting()
+        work.close()
         databaseDir().listFiles()?.filter { it.name.startsWith("library_") }?.forEach { it.delete() }
         app.close()
     }
@@ -160,6 +164,16 @@ class LocalLibraryTest {
 
         assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 'on-s1'"))
         assertEquals(listOf("library_s1_bob.db", "library_s2_bob.db"), libraryFiles().filter { it.endsWith(".db") })
+    }
+
+    @Test
+    fun closingOrDeletingTheLibraryStopsItsSync() {
+        library.activate("s1", "bob")
+
+        library.close()
+        library.delete("s2", "amy")
+
+        assertEquals(listOf("library-sync-s1-bob", "library-sync-s2-amy"), work.cancelled)
     }
 
     @Test

@@ -41,6 +41,8 @@ class MainScreen : AutoCloseable {
     val database = InMemoryDatabase()
     val media: MockedStatic<MediaManager> = mockStatic(MediaManager::class.java)
     private val downloads: MockedStatic<DownloadUtil> = mockStatic(DownloadUtil::class.java)
+    /** Stands in for WorkManager: what the app enqueued and cancelled. */
+    val work = RecordingWorkOps().install()
 
     /** Song ids the download tracker reports as downloaded. */
     val downloaded = mutableSetOf<String>()
@@ -122,6 +124,7 @@ class MainScreen : AutoCloseable {
 
     override fun close() {
         controller?.let { runCatching { it.pause().stop().destroy() } }
+        work.close()
         downloads.close()
         media.close()
         database.close()
