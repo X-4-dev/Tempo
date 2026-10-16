@@ -35,6 +35,9 @@ import androidx.preference.PreferenceScreen;
 import androidx.preference.TwoStatePreference;
 
 import com.cappielloantonio.tempo.BuildConfig;
+import com.cappielloantonio.tempo.library.sync.DebugSync;
+import com.google.android.material.dialog.MaterialAlertDialogBuilder;
+import kotlin.Unit;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
@@ -133,6 +136,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         actionLogout();
         actionScan();
+        actionDebugFullScan();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
         actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
@@ -448,6 +452,26 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionLogout() {
         findPreference("logout").setOnPreferenceClickListener(preference -> {
             activity.quit();
+            return true;
+        });
+    }
+
+    // The library sync prototype's measuring run, in debug builds only (DebugSync)
+    private void actionDebugFullScan() {
+        Preference preference = findPreference("library_debug_full_scan");
+        if (preference == null || !BuildConfig.DEBUG) return;
+        preference.setVisible(true);
+        preference.setOnPreferenceClickListener(p -> {
+            new MaterialAlertDialogBuilder(requireContext())
+                    .setTitle("Library Full Scan")
+                    .setItems(new CharSequence[]{"First 100,000 songs", "All songs"}, (dialog, which) ->
+                            DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, message -> {
+                                activity.runOnUiThread(() -> {
+                                    if (!isViewGone()) preference.setSummary(message);
+                                });
+                                return Unit.INSTANCE;
+                            }))
+                    .show();
             return true;
         });
     }
