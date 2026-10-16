@@ -1,0 +1,139 @@
+package com.cappielloantonio.tempo.library.sync
+
+import android.database.sqlite.SQLiteFullException
+import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SyncStateRow
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.NativeApiException
+import com.cappielloantonio.tempo.navidrome.NativePage
+import com.cappielloantonio.tempo.util.Util
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
+
+/**
+ * What every scan runs on: pages through a listing, writing each page and the `sync_state` that
+ * records it in one transaction, so a killed sync resumes at the next page; reports progress;
+ * stops between pages; and turns failures into a [SyncOutcome] ([run]).
+ */
+class SyncEngine(
+    val db: LibraryDatabase,
+    val api: NativeApi,
+    val clock: () -> Long,
+    val progress: (SyncProgress) -> Unit,
+    val isStopped: () -> Boolean,
+    val onReady: (Stage) -> Unit,
+    val stopIsByUser: () -> Boolean = { true },
+    /** Called after each committed page with the stage's next offset (a test throws here to stand for a kill). */
+    val afterPage: (Stage, Int) -> Unit = { _, _ -> },
+    val pageSizes: PageSizes = PageSizes(),
+    /** Requests in flight at most; 1 fetches nothing ahead. */
+    val inFlight: Int = 2,
+) : AutoCloseable {
+    private val executor: ExecutorService? = if (inFlight > 1) Executors.newFixedThreadPool(inFlight - 1) else null
+
+    private class StopRequested(val stage: Stage, val done: Int, val total: Int) : RuntimeException()
+
+    /** The stored state, or a fresh one. */
+    fun state(): SyncStateRow = db.syncDao().state() ?: SyncStateRow()
+
+    fun save(state: SyncStateRow) = db.syncDao().saveState(state)
+
+    /**
+     * Whether Navidrome scanned since [state] last looked, or is scanning now; remembers what it saw,
+     * and marks the scan as having moved.
+     */
+    fun lastScanMoved(state: SyncStateRow): Boolean {
+        val scan = api.scanStatus()
+        val moved = scan.lastScan != state.lastScanSeen || scan.scanning
+        state.lastScanSeen = scan.lastScan
+        if (moved) state.scanMoved = true
+        save(state)
+        return moved
+    }
+
+    /**
+     * Pages through a stage from `state.nextOffset`, writing each page with its state in one
+     * transaction, until a page comes back empty or the offset reaches the total.
+     */
+    fun <T> pageThrough(
+        stage: Stage, state: SyncStateRow, size: Int,
+        fetch: (start: Int, end: Int) -> NativePage<T>,
+        write: (NativePage<T>, SyncStateRow) -> Unit,
+    ) {
+        PagePrefetcher(executor, inFlight, size, fetch).use { pages ->
+            var total: Int? = state.stageLastTotal.takeIf { it >= 0 }
+            while (true) {
+                checkStop(stage, state)
+                val page = pages.take(state.nextOffset, total)
+                commit(stage, state, page, write)
+                total = page.total
+                if (page.received == 0 || state.nextOffset >= page.total) break
+            }
+        }
+    }
+
+    /** A stage with a single request (genres): no paging and no prefetch, the same transaction rule. */
+    fun <T> onePage(
+        stage: Stage, state: SyncStateRow,
+        fetch: () -> NativePage<T>,
+        write: (NativePage<T>, SyncStateRow) -> Unit,
+    ) {
+        checkStop(stage, state)
+        commit(stage, state, fetch(), write)
+    }
+
+    private fun checkStop(stage: Stage, state: SyncStateRow) {
+        if (isStopped()) throw StopRequested(stage, state.stageReceived, state.stageFirstTotal)
+    }
+
+    private fun <T> commit(stage: Stage, state: SyncStateRow, page: NativePage<T>, write: (NativePage<T>, SyncStateRow) -> Unit) {
+        db.runInTransaction {
+            write(page, state)
+            state.stageReceived += page.received
+            if (state.stageFirstTotal < 0) state.stageFirstTotal = page.total
+            state.stageLastTotal = page.total
+            state.nextOffset += page.received
+            save(state)
+        }
+        afterPage(stage, state.nextOffset)
+        progress(SyncProgress(stage, state.stageReceived, state.stageFirstTotal))
+    }
+
+    /**
+     * Runs a scan: [block]'s outcome, or the failure mapped to one. A user's stop marks the sync
+     * stopped; a system stop or a network failure leaves it running, to resume on the retry. Any
+     * other exception (a bug) propagates, writing nothing.
+     */
+    fun run(block: () -> SyncOutcome): SyncOutcome {
+        return try {
+            block()
+        } catch (e: StopRequested) {
+            if (!stopIsByUser()) return SyncOutcome.Retry(e)
+            save(state().apply { result = "STOPPED" })
+            SyncOutcome.Stopped(e.stage, e.done, e.total)
+        } catch (e: NativeApiException.Retryable) {
+            SyncOutcome.Retry(e)
+        } catch (e: NativeApiException.ResponseChanged) {
+            fail(SyncOutcome.Reason.RESPONSE_CHANGED, e.serverVersion, e)
+        } catch (e: NativeApiException.SignInAgain) {
+            fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e)
+        } catch (e: SQLiteFullException) {
+            fail(SyncOutcome.Reason.DISK_FULL, null, e)
+        }
+    }
+
+    private fun fail(reason: SyncOutcome.Reason, detail: String?, e: Exception): SyncOutcome {
+        save(state().apply {
+            result = "FAILED"
+            failureReason = reason.name
+            error = Util.redactCredentials(e.message ?: e.toString())
+            finishedAt = clock()
+        })
+        return SyncOutcome.Failed(reason, detail)
+    }
+
+    override fun close() {
+        executor?.shutdownNow()
+    }
+}
