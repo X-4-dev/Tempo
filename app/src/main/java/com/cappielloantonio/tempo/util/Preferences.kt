@@ -80,6 +80,7 @@ object Preferences {
     private const val CONTINUOUS_PLAY = "continuous_play"
     private const val LAST_INSTANT_MIX = "last_instant_mix"
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
+    private const val NATIVE_TOKEN = "native_token"
 
     const val MUSIC_FOLDER_ALL = "default"
 
@@ -138,6 +139,24 @@ object Preferences {
     fun getPassword(): String? {
         return App.getInstance().preferences.getString(PASSWORD, null)
     }
+
+    /** Navidrome native API token (JWT) for this server and user; null when none. */
+    @JvmStatic
+    fun getNativeToken(serverId: String, user: String): String? {
+        return App.getInstance().preferences.getString(nativeTokenKey(serverId, user), null)
+    }
+
+    @JvmStatic
+    fun setNativeToken(serverId: String, user: String, token: String?) {
+        App.getInstance().preferences.edit().putString(nativeTokenKey(serverId, user), token).apply()
+    }
+
+    @JvmStatic
+    fun clearNativeToken(serverId: String, user: String) {
+        App.getInstance().preferences.edit().remove(nativeTokenKey(serverId, user)).apply()
+    }
+
+    private fun nativeTokenKey(serverId: String, user: String): String = NATIVE_TOKEN + "_" + serverId + "_" + user
 
     @JvmStatic
     fun setPassword(password: String?) {

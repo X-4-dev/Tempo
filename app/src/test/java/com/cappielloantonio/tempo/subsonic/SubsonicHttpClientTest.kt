@@ -136,4 +136,37 @@ class SubsonicHttpClientTest {
         assertEquals(base.readTimeoutMillis, client.readTimeoutMillis)
         assertEquals(base.callTimeoutMillis, client.callTimeoutMillis)
     }
+
+    @Test
+    fun theNativeClientLogsNothing() {
+        // A logging interceptor at BODY would buffer a whole 17 MB page, and log the token
+        val native = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane())
+
+        assertFalse(native.interceptors.any { it is okhttp3.logging.HttpLoggingInterceptor })
+        assertFalse(native.networkInterceptors.any { it is okhttp3.logging.HttpLoggingInterceptor })
+        assertNull(native.cache)
+    }
+
+    @Test
+    fun nativeRequestsWaitInTheBackgroundLane() {
+        val lane = BackgroundLane()
+        val connections = SubsonicHttpClient.connections()
+
+        val native = SubsonicHttpClient.nativeClient(connections, lane)
+
+        assertSame(lane.backgroundInterceptor, native.interceptors.first())
+        assertSame(connections.connectionPool, native.connectionPool)
+    }
+
+    @Test
+    fun theNativeClientFollowsNoRedirectsAndWaitsLongerThanTheProxy() {
+        val native = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane())
+
+        // OkHttp would carry the token header to another host, and resend the password on a 307
+        assertFalse(native.followRedirects)
+        assertFalse(native.followSslRedirects)
+        assertEquals(75_000, native.readTimeoutMillis) // nginx gives up at 60 s
+        assertEquals(20_000, native.connectTimeoutMillis)
+        assertEquals(0, native.callTimeoutMillis)
+    }
 }

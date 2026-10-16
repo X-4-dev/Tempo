@@ -91,6 +91,28 @@ internal object SubsonicHttpClient {
     @JvmStatic
     val artworkClient: OkHttpClient by lazy { connections.newBuilder().dispatcher(Dispatcher()).build() }
 
+    /**
+     * Navidrome's native API, for the library sync: on the shared pool and in the background lane,
+     * so browsing goes first. A page can take a while (nginx gives up at 60 s, so a read timeout
+     * above it), with no call timeout. No redirects followed by OkHttp, which would carry the token
+     * header to another host and resend the password on a 307 ([com.cappielloantonio.tempo.navidrome.NativeApi]
+     * follows same-host ones itself); no cache, and no logging (at BODY it would buffer a 17 MB page).
+     */
+    @JvmStatic
+    val nativeClient: OkHttpClient by lazy { nativeClient(connections, lane) }
+
+    internal fun nativeClient(connections: OkHttpClient, lane: BackgroundLane): OkHttpClient {
+        val builder = connections.newBuilder().dispatcher(Dispatcher())
+        builder.interceptors().add(0, lane.backgroundInterceptor)
+        return builder
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(75, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+    }
+
     /** The connection pool every client here shares, behind one [ConnectionGate]. */
     internal fun connections(): OkHttpClient {
         val gate = ConnectionGate()

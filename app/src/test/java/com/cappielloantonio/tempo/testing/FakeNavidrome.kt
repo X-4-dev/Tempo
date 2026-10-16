@@ -162,6 +162,11 @@ class FakeNavidrome : AutoCloseable {
         }
     }
 
+    /** The next answer to [path] comes without its `X-Total-Count`. */
+    fun noTotalNext(path: String) {
+        oneShots += path to { request -> answer(request).newBuilder().removeHeader("X-Total-Count").build() }
+    }
+
     /** The next answer to [path] has [field] removed from every row. */
     fun stripFieldNext(path: String, field: String) {
         strip += path to field

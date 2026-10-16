@@ -1,0 +1,325 @@
+package com.cappielloantonio.tempo.navidrome
+
+import com.cappielloantonio.tempo.library.db.LibraryRow
+import com.cappielloantonio.tempo.subsonic.BackgroundLane
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.testing.FakeNavidrome
+import com.google.gson.JsonParser
+import okhttp3.ExperimentalOkHttpApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+
+/** The native API client: the token, one re-login, redirects, and what each failure means. */
+@OptIn(ExperimentalOkHttpApi::class)
+class NativeApiTest {
+    private val fake = FakeNavidrome()
+    private val store = MemoryTokens()
+    private var password = "test"
+    private var base: () -> String? = { fake.baseUrl }
+    private val api by lazy {
+        NativeApi(
+            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
+            baseUrl = { base() },
+            credentials = { Credentials("test", password) },
+            tokens = store,
+            subsonicParams = { mapOf("u" to "test", "p" to "secret", "v" to "1.16.1", "c" to "tempo", "f" to "json") },
+            serverVersion = { "0.58.0" },
+        )
+    }
+
+    class MemoryTokens(@Volatile var token: String? = null) : TokenStore {
+        override fun get(): String? = token
+        override fun set(token: String?) {
+            this.token = token
+        }
+    }
+
+    @After
+    fun tearDown() {
+        fake.close()
+    }
+
+    private fun songs(count: Int) = (1..count).forEach { fake.songs += fake.song("s$it", "a1") }
+
+    private inline fun <reified E : Throwable> failure(block: () -> Unit): E {
+        try {
+            block()
+        } catch (e: Throwable) {
+            if (e is E) return e
+            throw AssertionError("expected ${E::class.simpleName}, got $e", e)
+        }
+        fail("expected ${E::class.simpleName}")
+        throw AssertionError()
+    }
+
+    @Test
+    fun requestsCarryTheBearerToken() {
+        songs(3)
+
+        val page = api.songs(0, 10)
+
+        assertEquals(3, page.items.size)
+        assertEquals(1, fake.requests("/auth/login").size) // no token stored yet: logs in first
+        assertEquals("Bearer test-token", fake.requests("/api/song").single().headers["x-nd-authorization"])
+    }
+
+    @Test
+    fun aRenewedTokenIsKept() {
+        songs(1)
+        store.token = "test-token"
+        fake.beforeAnswer("/api/song") { fake.token = "t2" }
+
+        api.songs(0, 10)
+        api.songs(0, 10)
+
+        assertEquals("t2", store.get())
+        assertEquals("Bearer t2", fake.requests("/api/song")[1].headers["x-nd-authorization"])
+        assertEquals(0, fake.requests("/auth/login").size)
+    }
+
+    @Test
+    fun aRejectedTokenLogsInOnceAndRetries() {
+        songs(2)
+        store.token = "test-token"
+        fake.expireTokenOnce()
+
+        val page = api.songs(0, 10)
+
+        assertEquals(2, page.items.size)
+        assertEquals(1, fake.requests("/auth/login").size)
+        assertEquals(2, fake.requests("/api/song").size)
+    }
+
+    @Test
+    fun aSecondRejectionAsksToSignInAgain() {
+        store.token = "test-token"
+        fake.rejectTokens = true
+
+        failure<NativeApiException.SignInAgain> { api.songs(0, 10) }
+
+        assertEquals(1, fake.requests("/auth/login").size)
+    }
+
+    @Test
+    fun aRefusedLoginAsksToSignInAgain() {
+        fake.acceptLogin = false
+
+        failure<NativeApiException.SignInAgain> { api.songs(0, 10) }
+        fake.failNext("/auth/login", 403)
+        failure<NativeApiException.SignInAgain> { api.login() }
+    }
+
+    @Test
+    fun twoRequestsRejectedTogetherLogInOnce() {
+        songs(2)
+        store.token = "old" // not one the server issued: both requests are refused
+        val bothArrived = CountDownLatch(2)
+        val first = AtomicInteger()
+        fake.beforeAnswer("/api/song") {
+            if (first.incrementAndGet() <= 2) {
+                bothArrived.countDown()
+                bothArrived.await(5, TimeUnit.SECONDS)
+            }
+        }
+        val pool = Executors.newFixedThreadPool(2)
+
+        val pages = listOf(pool.submit<Int> { api.songs(0, 10).items.size }, pool.submit<Int> { api.songs(0, 10).items.size })
+
+        assertEquals(listOf(2, 2), pages.map { it.get(10, TimeUnit.SECONDS) })
+        assertEquals(1, fake.requests("/auth/login").size)
+        pool.shutdown()
+    }
+
+    @Test
+    fun aLoginServerErrorIsRetryable() {
+        fake.failNext("/auth/login", 503)
+        val e = failure<NativeApiException.Retryable> { api.songs(0, 10) }
+        fake.failNext("/auth/login", 429)
+        failure<NativeApiException.Retryable> { api.login() }
+
+        assertFalse(e is NativeApiException.TimedOut)
+    }
+
+    @Test
+    fun aPasswordWithQuotesAndBackslashesSurvives() {
+        password = "a\"b\\c"
+
+        api.login()
+
+        val body = fake.requests("/auth/login").single().body.clone().readUtf8()
+        assertEquals("a\"b\\c", JsonParser.parseString(body).asJsonObject["password"].asString)
+        assertEquals("test", JsonParser.parseString(body).asJsonObject["username"].asString)
+        assertEquals("test-token", store.get())
+    }
+
+    @Test
+    fun aRedirectToAnotherHostIsNotFollowed() {
+        songs(1)
+        store.token = "test-token"
+        fake.redirectNext("/api/song", 307, "http://elsewhere.example/api/song")
+
+        val e = failure<NativeApiException.ResponseChanged> { api.songs(0, 10) }
+
+        assertTrue(e.message!!, e.message!!.contains("elsewhere.example"))
+        assertEquals(1, fake.requests("/api/song").size)
+    }
+
+    @Test
+    fun aRedirectOnTheSameHostIsFollowed() {
+        songs(1)
+        store.token = "test-token"
+        fake.redirectNext("/api/song", 308, fake.baseUrl + "/moved/api/song?_start=0&_end=10")
+        fake.redirectNext("/moved/api/song", 308, fake.baseUrl + "/api/song?_start=0&_end=10")
+
+        val page = api.songs(0, 10)
+
+        assertEquals(1, page.items.size)
+        assertEquals("Bearer test-token", fake.requests("/moved/api/song").single().headers["x-nd-authorization"])
+        assertEquals(2, fake.requests("/api/song").size)
+    }
+
+    @Test
+    fun aRedirectLoopStopsAfterThree() {
+        store.token = "test-token"
+        repeat(5) { fake.redirectNext("/api/song", 307, fake.baseUrl + "/api/song?_start=0&_end=10") }
+
+        failure<NativeApiException.ResponseChanged> { api.songs(0, 10) }
+
+        assertEquals(4, fake.requests("/api/song").size) // the request and three redirects
+    }
+
+    @Test
+    fun aConnectionLostMidPageIsRetried() {
+        songs(40)
+        store.token = "test-token"
+        fake.disconnectMidBodyNext("/api/song")
+
+        val e = failure<NativeApiException.Retryable> { api.songs(0, 40) }
+
+        assertFalse(e is NativeApiException.TimedOut)
+    }
+
+    @Test
+    fun aServerErrorIsRetryableAndATimeoutIsTimedOut() {
+        store.token = "test-token"
+        fake.failNext("/api/song", 503)
+        val e = failure<NativeApiException.Retryable> { api.songs(0, 10) }
+        assertFalse(e is NativeApiException.TimedOut)
+
+        fake.failNext("/api/song", 504)
+        failure<NativeApiException.TimedOut> { api.songs(0, 10) }
+    }
+
+    @Test
+    fun anUnexpectedStatusCarriesTheServerVersion() {
+        store.token = "test-token"
+        fake.failNext("/api/album", 418)
+
+        val e = failure<NativeApiException.ResponseChanged> { api.albums(0, 10) }
+
+        assertEquals("0.58.0", e.serverVersion)
+    }
+
+    @Test
+    fun aPageThatDoesNotParseCarriesTheServerVersion() {
+        songs(5)
+        store.token = "test-token"
+        fake.cutOffNext("/api/song")
+
+        val e = failure<NativeApiException.ResponseChanged> { api.songs(0, 10) }
+
+        assertEquals("0.58.0", e.serverVersion)
+    }
+
+    @Test
+    fun aListingWithoutItsTotalIsAChangedResponse() {
+        songs(1)
+        store.token = "test-token"
+        fake.noTotalNext("/api/song")
+
+        failure<NativeApiException.ResponseChanged> { api.songs(0, 10) }
+    }
+
+    @Test
+    fun repeatedIdsAreSentAsRepeatedParameters() {
+        fake.albums += listOf(fake.album("a"), fake.album("b"), fake.album("c"))
+        fake.artists += listOf(fake.artist("r1"), fake.artist("r2"))
+        fake.songs += listOf(fake.song("s1", "a"), fake.song("s2", "c"))
+
+        assertEquals(listOf("a", "b"), api.albums(0, 100, ids = listOf("a", "b")).items.map { it.row.id })
+        assertEquals(listOf("r2"), api.albumArtists(0, 100, ids = listOf("r2")).items.map { it.row.id })
+        assertEquals(listOf("s2"), api.songs(0, 100, albumIds = listOf("c")).items.map { it.row.id })
+
+        val url = fake.requests("/api/album").single().requestUrl!!
+        assertEquals(listOf("a", "b"), url.queryParameterValues("id"))
+        assertEquals("albumartist", fake.requests("/api/artist").single().requestUrl!!.queryParameter("role"))
+        assertEquals(listOf("c"), fake.requests("/api/song").single().requestUrl!!.queryParameterValues("album_id"))
+    }
+
+    @Test
+    fun albumsCanBeListedNewestImportFirst() {
+        fake.albums += listOf(fake.album("old", importedAt = "2026-01-01T00:00:00Z"), fake.album("new", importedAt = "2026-10-01T00:00:00Z"))
+
+        val page = api.albums(0, 10, byImportedAt = true)
+
+        assertEquals(listOf("new", "old"), page.items.map { it.row.id })
+        assertEquals(2, page.total)
+    }
+
+    @Test
+    fun genresComeInOneRequest() {
+        fake.genres += listOf(fake.genre("g1", "Rock"), fake.genre("g2", "Jazz"))
+
+        val page = api.genres()
+
+        assertEquals(listOf("Rock", "Jazz"), page.items.map { it.row.name })
+        assertEquals(null, fake.requests("/api/genre").single().requestUrl!!.queryParameter("_end"))
+    }
+
+    @Test
+    fun aServerAddressWithAPathAndATrailingSlashReachesTheApi() {
+        fake.pathPrefix = "/nd/"
+        songs(1)
+        base = { fake.baseUrl + "/" }
+
+        assertEquals(1, api.songs(0, 10).items.size)
+        assertEquals("/nd/api/song", fake.requests.last().requestUrl!!.encodedPath)
+        assertEquals("/nd/auth/login", fake.requests.first().requestUrl!!.encodedPath)
+    }
+
+    @Test
+    fun scanStatusReadsLastScan() {
+        fake.lastScan = "2026-10-12T08:00:00Z"
+        fake.scanning = true
+
+        val state = api.scanStatus()
+
+        assertEquals("2026-10-12T08:00:00Z", state.lastScan)
+        assertTrue(state.scanning)
+        assertEquals("test", fake.requests("/rest/getScanStatus").single().requestUrl!!.queryParameter("u"))
+    }
+
+    @Test
+    fun musicFoldersBecomeLibraryRows() {
+        fake.musicFolders = listOf(1 to "Music", 2 to "Audiobooks")
+
+        assertEquals(listOf(LibraryRow(1, "Music"), LibraryRow(2, "Audiobooks")), api.musicFolders())
+    }
+
+    @Test
+    fun failureTextNeverCarriesTheCredentials() {
+        fake.failNext("/rest/getScanStatus", 418)
+
+        val e = failure<NativeApiException.ResponseChanged> { api.scanStatus() }
+
+        assertFalse(e.message!!, e.message!!.contains("secret"))
+    }
+}
