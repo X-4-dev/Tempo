@@ -1,0 +1,287 @@
+package com.cappielloantonio.tempo.library.sync
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.navidrome.Credentials
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.TokenStore
+import com.cappielloantonio.tempo.subsonic.BackgroundLane
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.testing.FakeNavidrome
+import okhttp3.ExperimentalOkHttpApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+
+/** Full Scan: every stage written with its joins, stubs, missing rows, ready flags, resume. */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@OptIn(ExperimentalOkHttpApi::class)
+class FullScanTest {
+    private val fake = FakeNavidrome()
+    private lateinit var db: LibraryDatabase
+    private val ready = mutableListOf<Stage>()
+    private val engines = mutableListOf<SyncEngine>()
+    private var now = 1_000L
+
+    private val api = NativeApi(
+        client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
+        baseUrl = { fake.baseUrl },
+        credentials = { Credentials("test", "test") },
+        tokens = object : TokenStore {
+            @Volatile var token: String? = "test-token"
+            override fun get() = token
+            override fun set(token: String?) {
+                this.token = token
+            }
+        },
+        subsonicParams = { mapOf("u" to "test", "p" to "test", "v" to "1.16.1", "c" to "tempo", "f" to "json") },
+        serverVersion = { "0.58.0" },
+    )
+
+    private class Kill : RuntimeException("killed")
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        library()
+    }
+
+    @After
+    fun tearDown() {
+        engines.forEach { it.close() }
+        db.close()
+        fake.close()
+    }
+
+    /** 2 genres, 2 album artists, 3 albums, 5 songs. */
+    private fun library() {
+        val rock = "g1" to "Rock"
+        val jazz = "g2" to "Jazz"
+        fake.genres += listOf(fake.genre("g1", "Rock"), fake.genre("g2", "Jazz"))
+        fake.artists += listOf(fake.artist("ar1"), fake.artist("ar2"))
+        fake.albums += listOf(
+            fake.album("a1", artistId = "ar1", genres = listOf(rock), importedAt = "2026-10-01T00:00:00Z"),
+            fake.album("a2", artistId = "ar1", genres = listOf(rock, jazz), importedAt = "2026-10-03T00:00:00Z"),
+            fake.album("a3", artistId = "ar2", genres = listOf(jazz), importedAt = "2026-10-02T00:00:00Z"),
+        )
+        fake.songs += listOf(
+            fake.song("s1", "a1", genres = listOf(rock)),
+            fake.song("s2", "a1", genres = listOf(rock)),
+            fake.song("s3", "a2", genres = listOf(rock, jazz)),
+            fake.song("s4", "a2", genres = listOf(jazz)),
+            fake.song("s5", "a3"),
+        )
+    }
+
+    private fun scan(resume: Boolean = false, afterPage: (Stage, Int) -> Unit = { _, _ -> }): SyncOutcome {
+        val engine = SyncEngine(
+            db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = { ready += it },
+            afterPage = afterPage, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2), inFlight = 2,
+        )
+        engines += engine
+        return FullScan(engine).run(resume)
+    }
+
+    /** A scan killed (a test exception from afterPage) once the songs stage has committed [offset]. */
+    private fun scanKilledAtSongs(offset: Int) {
+        try {
+            scan(afterPage = { stage, next -> if (stage == Stage.SONGS && next == offset) throw Kill() })
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+    }
+
+    private fun count(sql: String): Int = db.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
+
+    private fun text(sql: String): String? = db.openHelper.readableDatabase.query(sql).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    private fun state() = db.syncDao().state()!!
+
+    private fun songStarts(from: Int = 0) =
+        fake.requests.drop(from).filter { it.requestUrl!!.encodedPath == "/api/song" }.map { it.requestUrl!!.queryParameter("_start")!!.toInt() }
+
+    @Test
+    fun aFullScanWritesEveryStageWithItsJoins() {
+        val outcome = scan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(2, count("SELECT COUNT(*) FROM genre"))
+        assertEquals(2, count("SELECT COUNT(*) FROM artist"))
+        assertEquals(3, count("SELECT COUNT(*) FROM album"))
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+        assertEquals(4, count("SELECT COUNT(*) FROM album_genre")) // a1-g1, a2-g1, a2-g2, a3-g2
+        assertEquals(1, count("SELECT COUNT(*) FROM album_genre WHERE album_id = 'a2' AND genre_id = 'g2'"))
+        assertEquals(3, count("SELECT COUNT(*) FROM album_artist")) // a1-ar1, a2-ar1, a3-ar2
+        assertEquals(1, count("SELECT COUNT(*) FROM album_artist WHERE album_id = 'a3' AND artist_id = 'ar2'"))
+        assertEquals(5, count("SELECT COUNT(*) FROM song_genre")) // s1, s2: g1; s3: g1, g2; s4: g2
+        assertEquals(2, count("SELECT COUNT(*) FROM song_genre WHERE song_id = 's3'"))
+        assertEquals(12, count("SELECT COUNT(*) FROM (SELECT seen_scan FROM genre UNION ALL SELECT seen_scan FROM artist UNION ALL SELECT seen_scan FROM album UNION ALL SELECT seen_scan FROM song) WHERE seen_scan = 1"))
+    }
+
+    @Test
+    fun theLibraryListIsReplacedEachScan() {
+        fake.musicFolders = listOf(1 to "Music", 2 to "Audiobooks")
+        scan()
+        fake.musicFolders = listOf(1 to "Music")
+
+        scan()
+
+        assertEquals(1, count("SELECT COUNT(*) FROM library"))
+        assertEquals("Music", text("SELECT name FROM library WHERE id = 1"))
+    }
+
+    @Test
+    fun missingRowsAreNotWrittenAndStoredOnesAreDeleted() {
+        db.syncDao().upsertSongs(listOf(SongRow(id = "s9", albumId = "a1", title = "Gone")))
+        fake.songs += fake.song("s9", "a1", missing = true)
+        fake.songs += fake.song("s10", "a1", missing = true)
+
+        scan()
+
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id IN ('s9', 's10')"))
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+        assertEquals(7, state().stageReceived) // missing rows count as received
+    }
+
+    @Test
+    fun aGenreTheGenreStageDidNotSeeIsStillJoined() {
+        fake.songs += fake.song("s6", "a3", genres = listOf("gX" to "Unlisted"))
+
+        scan()
+
+        assertEquals("Unlisted", text("SELECT name FROM genre WHERE id = 'gX'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song_genre WHERE song_id = 's6' AND genre_id = 'gX'"))
+    }
+
+    @Test
+    fun anAlbumArtistMissingFromTheArtistStageGetsAStub() {
+        fake.albums += fake.album("a4", name = "Solo", artistId = "arX")
+
+        scan()
+
+        assertEquals("RarX", text("SELECT name FROM artist WHERE id = 'arX'"))
+        assertEquals("rarx", text("SELECT sort_name FROM artist WHERE id = 'arX'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM album_artist WHERE album_id = 'a4' AND artist_id = 'arX'"))
+    }
+
+    @Test
+    fun readyFlagsAreSetOncePerStageInOrder() {
+        scan()
+        assertEquals(listOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS), ready)
+        assertTrue(state().readyGenres && state().readyArtists && state().readyAlbums && state().readySongs)
+
+        ready.clear()
+        scan()
+
+        assertEquals(emptyList<Stage>(), ready)
+    }
+
+    @Test
+    fun aStubGenreKeepsItsSongsOverTwoFullScans() {
+        fake.songs += fake.song("s6", "a3", genres = listOf("gX" to "Unlisted"))
+
+        scan()
+        scan()
+
+        assertEquals(1, count("SELECT COUNT(*) FROM genre WHERE id = 'gX'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song_genre WHERE genre_id = 'gX'"))
+        assertEquals(2L, text("SELECT seen_scan FROM genre WHERE id = 'gX'")!!.toLong())
+    }
+
+    @Test
+    fun aStaleSweepOkFromTheLastScanNeverSweeps() {
+        scan()
+        assertTrue(state().sweepOk.split(",").contains("SONGS"))
+        fake.songs.removeAt(4) // s5 is gone from the server...
+        fake.extraTotal["/api/song"] = 1 // ...and this time the songs stage comes up short
+
+        scan()
+
+        assertFalse(state().sweepOk, state().sweepOk.split(",").contains("SONGS"))
+        assertTrue(state().sweepOk.split(",").contains("ALBUMS"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+    }
+
+    @Test
+    fun aResumeAfterAKillContinuesAtTheNextPage() {
+        scanKilledAtSongs(4)
+        val before = fake.requests.size
+
+        val outcome = scan(resume = true)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(4, songStarts(before).first())
+        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath == "/api/genre" })
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun aResumeKeepsTheScanId() {
+        scanKilledAtSongs(2)
+
+        scan(resume = true)
+
+        assertEquals(1L, state().scanId)
+        assertEquals(5, count("SELECT COUNT(*) FROM song WHERE seen_scan = 1"))
+    }
+
+    @Test
+    fun aMovedLastScanOnResumeRestartsTheStageFromTheStart() {
+        scanKilledAtSongs(4)
+        fake.lastScan = "2026-10-12T08:00:00Z"
+        val before = fake.requests.size
+
+        scan(resume = true)
+
+        assertEquals(0, songStarts(before).first())
+        assertTrue(state().scanMoved)
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun aNewScanStartsAtGenresWithTheNextScanId() {
+        scanKilledAtSongs(2)
+        val before = fake.requests.size
+
+        scan(resume = false)
+
+        assertEquals(2L, state().scanId)
+        val paths = fake.requests.drop(before).map { it.requestUrl!!.encodedPath }.distinct()
+        assertEquals("/rest/getScanStatus", paths.first())
+        assertEquals("/api/genre", paths.first { it.startsWith("/api/") })
+        assertEquals(listOf(0, 2, 4), songStarts(before))
+    }
+
+    @Test
+    fun aNewScanRecordsTheLastScanItStartedFrom() {
+        fake.lastScan = "2026-10-11T21:50:03Z"
+        now = 5_000
+
+        scan()
+
+        assertEquals("2026-10-11T21:50:03Z", state().lastScanAtStart)
+        assertEquals(5_000L, state().startedAt)
+        assertEquals("full", state().kind)
+    }
+
+    @Test
+    fun theWatermarkCandidateIsTheNewestImportedAt() {
+        scan()
+
+        // a2's 2026-10-03T00:00:00Z: date -u -d 2026-10-03T00:00:00Z +%s = 1790985600
+        assertEquals(1_790_985_600_000L, state().pendingWatermark)
+    }
+}
