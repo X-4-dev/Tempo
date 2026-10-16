@@ -9,9 +9,11 @@ import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
 
 /** The local library's tables: upserts that keep join rows, cascades, the one-row sync state. */
 @RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE) // the legacy SQLite has no unicode61 tokenizer
 class LibraryDatabaseTest {
     private lateinit var db: LibraryDatabase
     private lateinit var dao: SyncDao
