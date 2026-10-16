@@ -1,10 +1,12 @@
 package com.cappielloantonio.tempo.library.sync
 
 import android.content.Context
+import android.os.Build
 import android.util.Log
 import androidx.annotation.VisibleForTesting
 import androidx.work.Data
 import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
@@ -55,11 +57,25 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
             },
             isStopped = { isStopped },
             onReady = { LocalLibrary.get().markReady(it) },
-            stopIsByUser = { isUserStop(stopReason) },
+            stopIsByUser = { stoppedByUser() },
         ).use { engine -> FullScan(engine).run(resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
 
         afterOutcome(kind, outcome)
         return resultFor(outcome)
+    }
+
+    /**
+     * Whether the user stopped the sync (Stop, or a logout) rather than the system. Android 12+ says
+     * why a job was stopped; on Android 11 a cancelled job is CANCELLED, while one the system stopped
+     * goes back to ENQUEUED.
+     */
+    private fun stoppedByUser(): Boolean {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) return isUserStop(stopReason)
+        return try {
+            WorkManager.getInstance(applicationContext).getWorkInfoById(id).get()?.state == WorkInfo.State.CANCELLED
+        } catch (e: Exception) {
+            false
+        }
     }
 
     /**
