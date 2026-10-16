@@ -1,0 +1,263 @@
+package com.cappielloantonio.tempo.navidrome
+
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.GenreRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.google.gson.stream.JsonReader
+import com.google.gson.stream.JsonToken
+import java.io.IOException
+import java.io.Reader
+
+/**
+ * Reads the native listings one row at a time with Gson's [JsonReader], keeping only the fields
+ * the local library stores; everything else (lyrics, tags, MusicBrainz ids, other participants)
+ * is skipped unread. A page that doesn't parse, or a row without a required field, fails with
+ * [NativeApiException.ResponseChanged]; a [TransportFailure] from the reader passes through.
+ */
+object NativeParser {
+    fun songs(reader: Reader, total: Int): NativePage<SongItem> = page(reader, total, ::song)
+
+    fun albums(reader: Reader, total: Int): NativePage<AlbumItem> = page(reader, total, ::album)
+
+    fun artists(reader: Reader, total: Int): NativePage<ArtistItem> = page(reader, total, ::artist)
+
+    fun genres(reader: Reader, total: Int): NativePage<GenreItem> = page(reader, total, ::genre)
+
+    /** A row read: its id, whether the server lists it as missing, and the item (null if missing). */
+    private class Parsed<T>(val id: String?, val missing: Boolean, val build: () -> T)
+
+    private fun <T> page(reader: Reader, total: Int, row: (JsonReader) -> Parsed<T>): NativePage<T> {
+        val items = ArrayList<T>()
+        val missing = ArrayList<String>()
+        try {
+            val json = JsonReader(reader)
+            json.beginArray()
+            while (json.hasNext()) {
+                val parsed = row(json)
+                val id = parsed.id ?: throw changed("a row without id")
+                if (parsed.missing) missing += id else items += parsed.build()
+            }
+            json.endArray()
+        } catch (e: IOException) {
+            throw changed(e.toString())
+        } catch (e: IllegalStateException) {
+            throw changed(e.toString())
+        } catch (e: NumberFormatException) {
+            throw changed(e.toString())
+        }
+        return NativePage(items, missing, total)
+    }
+
+    private fun changed(detail: String) = NativeApiException.ResponseChanged(null, detail)
+
+    private fun song(json: JsonReader): Parsed<SongItem> {
+        val row = SongRow()
+        var albumId: String? = null
+        var title: String? = null
+        var genres: List<GenreRef> = emptyList()
+        var missing = false
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> row.id = text(json) ?: ""
+                "title" -> title = text(json)
+                "albumId" -> albumId = text(json)
+                "album" -> row.album = text(json)
+                "artist" -> row.artist = text(json)
+                "artistId" -> row.artistId = text(json)
+                "albumArtistId" -> row.albumArtistId = text(json)
+                "trackNumber" -> row.track = int(json)
+                "discNumber" -> row.disc = int(json)
+                "year" -> row.year = int(json)
+                "duration" -> row.duration = seconds(json)
+                "bitRate" -> row.bitRate = int(json)
+                "sampleRate" -> row.sampleRate = int(json)
+                "bitDepth" -> row.bitDepth = int(json)
+                "channels" -> row.channels = int(json)
+                "suffix" -> row.suffix = text(json)
+                "contentType" -> row.contentType = text(json)
+                "size" -> row.size = long(json)
+                "path" -> row.path = text(json)
+                "orderTitle" -> row.sortTitle = text(json)
+                "rgTrackGain" -> row.rgTrackGain = double(json)
+                "rgTrackPeak" -> row.rgTrackPeak = double(json)
+                "rgAlbumGain" -> row.rgAlbumGain = double(json)
+                "rgAlbumPeak" -> row.rgAlbumPeak = double(json)
+                "genre" -> row.genre = text(json)
+                "genres" -> genres = genreRefs(json)
+                "libraryId" -> row.libraryId = intOrNull(json)
+                "missing" -> missing = bool(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(row.id.ifEmpty { null }, missing) {
+            row.title = title ?: throw changed("song ${row.id} without title")
+            row.albumId = albumId ?: throw changed("song ${row.id} without albumId")
+            SongItem(row, genres)
+        }
+    }
+
+    private fun album(json: JsonReader): Parsed<AlbumItem> {
+        val row = AlbumRow()
+        var name: String? = null
+        var genres: List<GenreRef> = emptyList()
+        var albumArtists: List<ArtistRef> = emptyList()
+        var missing = false
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> row.id = text(json) ?: ""
+                "name" -> name = text(json)
+                "orderAlbumName" -> row.sortName = text(json)
+                "albumArtistId" -> row.albumArtistId = text(json)
+                "albumArtist" -> row.albumArtist = text(json)
+                "orderAlbumArtistName" -> row.albumArtistSort = text(json)
+                "minYear" -> row.minYear = int(json)
+                "maxYear" -> row.maxYear = int(json)
+                "date" -> row.date = text(json)
+                "songCount" -> row.songCount = int(json)
+                "duration" -> row.duration = seconds(json)
+                "mbzAlbumType" -> row.releaseType = text(json)
+                "compilation" -> row.compilation = bool(json)
+                "libraryId" -> row.libraryId = intOrNull(json)
+                "genre" -> row.genre = text(json)
+                "genres" -> genres = genreRefs(json)
+                "participants" -> albumArtists = albumArtistsOf(json)
+                "missing" -> missing = bool(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(row.id.ifEmpty { null }, missing) {
+            row.name = name ?: throw changed("album ${row.id} without name")
+            AlbumItem(row, genres, albumArtists)
+        }
+    }
+
+    private fun artist(json: JsonReader): Parsed<ArtistItem> {
+        val row = ArtistRow()
+        var name: String? = null
+        var missing = false
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> row.id = text(json) ?: ""
+                "name" -> name = text(json)
+                "orderArtistName" -> row.sortName = text(json)
+                "libraryId" -> row.libraryId = intOrNull(json)
+                "stats" -> albumArtistStats(json, row)
+                "missing" -> missing = bool(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(row.id.ifEmpty { null }, missing) {
+            row.name = name ?: throw changed("artist ${row.id} without name")
+            ArtistItem(row)
+        }
+    }
+
+    private fun genre(json: JsonReader): Parsed<GenreItem> {
+        val row = GenreRow()
+        var name: String? = null
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> row.id = text(json) ?: ""
+                "name" -> name = text(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(row.id.ifEmpty { null }, false) {
+            row.name = name ?: throw changed("genre ${row.id} without name")
+            GenreItem(row)
+        }
+    }
+
+    /** `[{id, name}]`; refs without an id are dropped. */
+    private fun genreRefs(json: JsonReader): List<GenreRef> = refs(json).map { (id, name) -> GenreRef(id, name) }
+
+    /** `participants`: only its `albumartist` list. */
+    private fun albumArtistsOf(json: JsonReader): List<ArtistRef> {
+        if (json.peek() == JsonToken.NULL) return emptyList<ArtistRef>().also { json.nextNull() }
+        var artists = emptyList<ArtistRef>()
+        json.beginObject()
+        while (json.hasNext()) {
+            if (json.nextName() == "albumartist") artists = refs(json).map { (id, name) -> ArtistRef(id, name) } else json.skipValue()
+        }
+        json.endObject()
+        return artists
+    }
+
+    /** `stats`: the album-artist counts. */
+    private fun albumArtistStats(json: JsonReader, row: ArtistRow) {
+        if (json.peek() == JsonToken.NULL) return json.nextNull()
+        json.beginObject()
+        while (json.hasNext()) {
+            if (json.nextName() != "albumartist" || json.peek() == JsonToken.NULL) {
+                json.skipValue()
+                continue
+            }
+            json.beginObject()
+            while (json.hasNext()) {
+                when (json.nextName()) {
+                    "albumCount" -> row.albumCount = int(json)
+                    "songCount" -> row.songCount = int(json)
+                    else -> json.skipValue()
+                }
+            }
+            json.endObject()
+        }
+        json.endObject()
+    }
+
+    private fun refs(json: JsonReader): List<Pair<String, String>> {
+        if (json.peek() == JsonToken.NULL) return emptyList<Pair<String, String>>().also { json.nextNull() }
+        val refs = ArrayList<Pair<String, String>>()
+        json.beginArray()
+        while (json.hasNext()) {
+            var id: String? = null
+            var name: String? = null
+            json.beginObject()
+            while (json.hasNext()) {
+                when (json.nextName()) {
+                    "id" -> id = text(json)
+                    "name" -> name = text(json)
+                    else -> json.skipValue()
+                }
+            }
+            json.endObject()
+            if (!id.isNullOrEmpty()) refs += id to (name ?: "")
+        }
+        json.endArray()
+        return refs
+    }
+
+    private fun text(json: JsonReader): String? =
+        if (json.peek() == JsonToken.NULL) null.also { json.nextNull() } else json.nextString()
+
+    private fun int(json: JsonReader): Int =
+        if (json.peek() == JsonToken.NULL) 0.also { json.nextNull() } else json.nextInt()
+
+    private fun intOrNull(json: JsonReader): Int? =
+        if (json.peek() == JsonToken.NULL) null.also { json.nextNull() } else json.nextInt()
+
+    private fun long(json: JsonReader): Long =
+        if (json.peek() == JsonToken.NULL) 0L.also { json.nextNull() } else json.nextLong()
+
+    private fun double(json: JsonReader): Double? =
+        if (json.peek() == JsonToken.NULL) null.also { json.nextNull() } else json.nextDouble()
+
+    /** Seconds sent as a float, truncated. */
+    private fun seconds(json: JsonReader): Int {
+        val value = double(json) ?: return 0
+        if (value.isNaN() || value < 0 || value > Int.MAX_VALUE) throw NumberFormatException("duration $value")
+        return value.toInt()
+    }
+
+    private fun bool(json: JsonReader): Boolean =
+        if (json.peek() == JsonToken.NULL) false.also { json.nextNull() } else json.nextBoolean()
+}
