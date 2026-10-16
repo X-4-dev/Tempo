@@ -1,0 +1,91 @@
+package com.cappielloantonio.tempo.library.read
+
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.GenreRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Genre
+import java.util.Date
+
+/**
+ * Local rows as the models the Subsonic answers gave, so the pages read them unchanged. Stars come
+ * from [LocalStarred]; ReplayGain isn't mapped (the player reads it from the file).
+ */
+object LocalMapping {
+    @JvmStatic
+    fun album(r: AlbumRow): AlbumID3 = fillAlbum(AlbumID3(), r)
+
+    private fun <T : AlbumID3> fillAlbum(album: T, r: AlbumRow): T = album.apply {
+        id = r.id
+        name = r.name
+        sortName = r.sortName
+        year = r.maxYear
+        artist = r.albumArtist
+        artistId = r.albumArtistId
+        coverArtId = r.coverArt
+        created = if (r.createdAt > 0) Date(r.createdAt) else null
+        genre = r.genre
+        songCount = r.songCount
+        duration = r.duration
+        isCompilation = r.compilation
+        releaseTypes = listOfNotNull(r.releaseType)
+    }
+
+    @JvmStatic
+    fun artist(r: ArtistRow): ArtistID3 = fillArtist(ArtistID3(), r)
+
+    private fun <T : ArtistID3> fillArtist(artist: T, r: ArtistRow): T = artist.apply {
+        id = r.id
+        name = r.name
+        albumCount = r.albumCount
+        coverArtId = r.coverArt
+    }
+
+    /** A playable song; its parent is its album, as Navidrome's folder view has it (plan deviation 15). */
+    @JvmStatic
+    fun song(r: SongRow): Child = Child(
+        id = r.id,
+        parentId = r.albumId,
+        isDir = false,
+        title = r.title,
+        album = r.album,
+        artist = r.artist,
+        track = r.track,
+        year = r.year,
+        genre = r.genre,
+        coverArtId = r.coverArt,
+        size = r.size,
+        contentType = r.contentType,
+        suffix = r.suffix,
+        duration = r.duration,
+        bitrate = r.bitRate,
+        samplingRate = r.sampleRate,
+        bitDepth = r.bitDepth,
+        path = r.path,
+        discNumber = r.disc,
+        created = if (r.createdAt > 0) Date(r.createdAt) else null,
+        albumId = r.albumId,
+        artistId = r.artistId,
+        type = "music",
+    )
+
+    @JvmStatic
+    fun genre(r: GenreRow): Genre = Genre().apply {
+        genre = r.name
+        songCount = r.songCount
+        albumCount = r.albumCount
+    }
+
+    @JvmStatic
+    fun albumWithSongs(a: AlbumRow, songs: List<SongRow>): AlbumWithSongsID3 =
+        fillAlbum(AlbumWithSongsID3(), a).apply { this.songs = songs.map(::song) }
+
+    @JvmStatic
+    fun artistWithAlbums(a: ArtistRow, albums: List<AlbumRow>): ArtistWithAlbumsID3 =
+        fillArtist(ArtistWithAlbumsID3(), a).apply { this.albums = albums.map(::album) }
+}

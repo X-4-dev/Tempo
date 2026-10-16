@@ -4,6 +4,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Starred2;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
@@ -124,6 +125,8 @@ public final class StarredLoader {
             waiting.clear();
             if (starred != null) {
                 answer = starred;
+                // Local lists take their stars from the last answer (plan deviation 11)
+                LocalStarred.remember(starred);
                 mainThread.postDelayed(() -> release(starred), SHARE_FOR_MS);
             }
         }

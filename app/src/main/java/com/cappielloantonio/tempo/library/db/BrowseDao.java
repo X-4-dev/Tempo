@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.library.db;
 import androidx.room.Dao;
 import androidx.room.Query;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /** What the app reads from the local library. */
@@ -14,4 +15,72 @@ public abstract class BrowseDao {
 
     @Query("SELECT (SELECT COUNT(*) FROM artist) AS artists, (SELECT COUNT(*) FROM album) AS albums, (SELECT COUNT(*) FROM song) AS songs")
     public abstract LibraryCounts counts();
+
+    // Every query takes the active library (null for all): albums and songs by library_id; artists and
+    // genres through their albums, so an album artist credited only in the album_artist join isn't hidden.
+
+    /** Genres by name; with a library, those with albums in it. */
+    @Query("SELECT * FROM genre WHERE :lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag JOIN album a ON a.id = ag.album_id "
+            + "WHERE ag.genre_id = genre.id AND a.library_id = :lib) ORDER BY name COLLATE NOCASE, id")
+    public abstract List<GenreRow> genres(Integer lib);
+
+    @Query("SELECT * FROM album WHERE id = :id")
+    public abstract AlbumRow album(String id);
+
+    @Query("SELECT * FROM artist WHERE id = :id")
+    public abstract ArtistRow artist(String id);
+
+    /** An artist's albums, newest first: as album artist, or credited through the album_artist join. */
+    @Query("SELECT * FROM album WHERE (album_artist_id = :artistId OR id IN (SELECT album_id FROM album_artist WHERE artist_id = :artistId)) "
+            + "AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year DESC, sort_name, id")
+    public abstract List<AlbumRow> albumsOfArtist(String artistId, Integer lib);
+
+    @Query("SELECT * FROM song WHERE album_id = :albumId ORDER BY disc, track, title COLLATE NOCASE, id")
+    public abstract List<SongRow> songsOfAlbum(String albumId);
+
+    @Query("SELECT * FROM song WHERE (artist_id = :artistId OR album_artist_id = :artistId) AND (:lib IS NULL OR library_id = :lib) "
+            + "ORDER BY album COLLATE NOCASE, album_id, disc, track, id")
+    public abstract List<SongRow> songsOfArtist(String artistId, Integer lib);
+
+    /** The songs of these albums, album by album in disc and track order. */
+    public List<SongRow> songsOfAlbums(List<String> albumIds) {
+        List<SongRow> songs = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) songs.addAll(songsOfAlbumsChunk(chunk));
+        return songs;
+    }
+
+    public List<AlbumRow> albumsByIds(List<String> ids) {
+        List<AlbumRow> albums = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) albums.addAll(albumsByIdsChunk(chunk));
+        return albums;
+    }
+
+    public List<SongRow> songsByIds(List<String> ids) {
+        List<SongRow> songs = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) songs.addAll(songsByIdsChunk(chunk));
+        return songs;
+    }
+
+    /** Songs whose title matches [match] (an FtsQuery.matchText), in title order. */
+    @Query("SELECT song.* FROM song JOIN song_fts ON song_fts.rowid = song.rowid WHERE song_fts MATCH :match "
+            + "AND (:lib IS NULL OR song.library_id = :lib) ORDER BY song.sort_title, song.id LIMIT :limit")
+    public abstract List<SongRow> searchSongs(String match, Integer lib, int limit);
+
+    @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match "
+            + "AND (:lib IS NULL OR album.library_id = :lib) ORDER BY album.sort_name, album.id LIMIT :limit")
+    public abstract List<AlbumRow> searchAlbums(String match, Integer lib, int limit);
+
+    @Query("SELECT artist.* FROM artist JOIN artist_fts ON artist_fts.rowid = artist.rowid WHERE artist_fts MATCH :match "
+            + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
+    public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
+
+    @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, id")
+    protected abstract List<SongRow> songsOfAlbumsChunk(List<String> albumIds);
+
+    @Query("SELECT * FROM album WHERE id IN (:ids)")
+    protected abstract List<AlbumRow> albumsByIdsChunk(List<String> ids);
+
+    @Query("SELECT * FROM song WHERE id IN (:ids)")
+    protected abstract List<SongRow> songsByIdsChunk(List<String> ids);
 }

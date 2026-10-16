@@ -119,6 +119,7 @@ class MainScreen : AutoCloseable {
         }
         com.cappielloantonio.tempo.util.FavoriteRegistry.clear()
         com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        com.cappielloantonio.tempo.library.read.LocalStarred.clear()
         com.cappielloantonio.tempo.util.MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
     }
 
