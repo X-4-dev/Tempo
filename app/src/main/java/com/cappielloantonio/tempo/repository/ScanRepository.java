@@ -7,6 +7,8 @@ import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import retrofit2.Callback;
 
+import java.util.function.Consumer;
+
 public class ScanRepository {
     public void startScan(ScanCallback callback) {
         App.getSubsonicClientInstance(false)
@@ -21,6 +23,23 @@ public class ScanRepository {
                 .getMediaLibraryScanningClient()
                 .getScanStatus()
                 .enqueue(scanAnswer(callback));
+    }
+
+    /**
+     * When Navidrome last finished a scan (getScanStatus's lastScan; null when the server doesn't
+     * say); {@code onFailure} when it couldn't be asked.
+     */
+    public void getLastScan(Consumer<String> onLastScan, Runnable onFailure) {
+        App.getSubsonicClientInstance(false)
+                .getMediaLibraryScanningClient()
+                .getScanStatus()
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response == null || response.getError() != null || response.getScanStatus() == null) {
+                        onFailure.run();
+                    } else {
+                        onLastScan.accept(response.getScanStatus().getLastScan());
+                    }
+                }, failure -> onFailure.run()));
     }
 
     // The scan's status or the server's error; a reply with neither is not answered

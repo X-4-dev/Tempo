@@ -540,4 +540,13 @@
     <string name="library_stage_artists">艺术家</string>
     <string name="library_stage_albums">专辑</string>
     <string name="library_stage_songs">歌曲</string>
+    <string name="library_sync_now">立即同步</string>
+    <string name="library_full_scan">完整扫描</string>
+    <string name="library_full_scan_summary">重新同步全部内容；移除服务器上已不存在的内容</string>
+    <string name="library_quick_scan">快速扫描</string>
+    <string name="library_quick_scan_summary">仅同步上次同步以来的更改；不会移除服务器上已清除的专辑</string>
+    <string name="library_quick_needs_full">完成完整扫描后可用</string>
+    <string name="library_up_to_date">已是最新：自上次同步以来 Navidrome 未进行扫描</string>
+    <string name="library_full_scan_anyway">自上次同步以来 Navidrome 未进行扫描。仍要同步吗？</string>
+    <string name="library_resume">继续</string>
 </resources>

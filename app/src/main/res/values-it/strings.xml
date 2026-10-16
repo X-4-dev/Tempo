@@ -552,4 +552,13 @@
     <string name="library_stage_artists">artisti</string>
     <string name="library_stage_albums">album</string>
     <string name="library_stage_songs">brani</string>
+    <string name="library_sync_now">Sincronizza ora</string>
+    <string name="library_full_scan">Scansione completa</string>
+    <string name="library_full_scan_summary">Risincronizza tutto; rimuove ciò che il server non ha più</string>
+    <string name="library_quick_scan">Scansione rapida</string>
+    <string name="library_quick_scan_summary">Solo ciò che è cambiato dall\'ultima sincronizzazione; non rimuove gli album eliminati dal server</string>
+    <string name="library_quick_needs_full">Disponibile dopo una scansione completa</string>
+    <string name="library_up_to_date">Aggiornata: Navidrome non ha eseguito scansioni dall\'ultima sincronizzazione</string>
+    <string name="library_full_scan_anyway">Navidrome non ha eseguito scansioni dall\'ultima sincronizzazione. Sincronizzare comunque?</string>
+    <string name="library_resume">Riprendi</string>
 </resources>

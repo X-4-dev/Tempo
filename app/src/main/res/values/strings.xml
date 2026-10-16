@@ -552,4 +552,13 @@
     <string name="library_stage_artists">artists</string>
     <string name="library_stage_albums">albums</string>
     <string name="library_stage_songs">songs</string>
+    <string name="library_sync_now">Sync now</string>
+    <string name="library_full_scan">Full Scan</string>
+    <string name="library_full_scan_summary">Resync everything; removes what the server no longer has</string>
+    <string name="library_quick_scan">Quick Scan</string>
+    <string name="library_quick_scan_summary">Only what changed since the last sync; doesn\'t remove albums purged from the server</string>
+    <string name="library_quick_needs_full">Available after a Full Scan</string>
+    <string name="library_up_to_date">Up to date: Navidrome hasn\'t scanned since the last sync</string>
+    <string name="library_full_scan_anyway">Navidrome hasn\'t scanned since the last sync. Sync anyway?</string>
+    <string name="library_resume">Resume</string>
 </resources>

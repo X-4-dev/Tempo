@@ -555,4 +555,13 @@
     <string name="library_stage_artists">исполнители</string>
     <string name="library_stage_albums">альбомы</string>
     <string name="library_stage_songs">треки</string>
+    <string name="library_sync_now">Синхронизировать сейчас</string>
+    <string name="library_full_scan">Полное сканирование</string>
+    <string name="library_full_scan_summary">Синхронизировать всё заново; удаляет то, чего больше нет на сервере</string>
+    <string name="library_quick_scan">Быстрое сканирование</string>
+    <string name="library_quick_scan_summary">Только то, что изменилось после последней синхронизации; не удаляет альбомы, стёртые с сервера</string>
+    <string name="library_quick_needs_full">Доступно после полного сканирования</string>
+    <string name="library_up_to_date">Актуально: Navidrome не сканировал после последней синхронизации</string>
+    <string name="library_full_scan_anyway">Navidrome не сканировал после последней синхронизации. Всё равно синхронизировать?</string>
+    <string name="library_resume">Продолжить</string>
 </resources>
