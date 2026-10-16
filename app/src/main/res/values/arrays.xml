@@ -274,4 +274,14 @@
         <item>3</item>
         <item>5</item>
     </string-array>
+    <string-array name="library_sync_network_titles">
+        <item>@string/library_sync_on_wifi_charging</item>
+        <item>@string/library_sync_on_wifi</item>
+        <item>@string/library_sync_on_any</item>
+    </string-array>
+    <string-array name="library_sync_network_values" translatable="false">
+        <item>wifi_charging</item>
+        <item>wifi</item>
+        <item>any</item>
+    </string-array>
 </resources>

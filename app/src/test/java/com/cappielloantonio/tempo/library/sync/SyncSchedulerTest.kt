@@ -150,6 +150,19 @@ class SyncSchedulerTest {
     }
 
     @Test
+    fun syncNowAnywayKeepsTheWaitingKind() {
+        SyncScheduler.enqueue(context, "quick", true, false)
+
+        SyncScheduler.enqueueAnyway(context)
+
+        val anyway = work.enqueued.last()
+        assertEquals(ExistingWorkPolicy.REPLACE, anyway.policy)
+        assertEquals("quick", anyway.request.workSpec.input.getString("kind"))
+        assertTrue(anyway.request.workSpec.input.getBoolean("resume", false))
+        assertEquals(NetworkType.CONNECTED, anyway.request.workSpec.constraints.requiredNetworkType)
+    }
+
+    @Test
     fun withoutALoginNothingIsEnqueued() {
         store.edit().remove("server_id").apply()
 

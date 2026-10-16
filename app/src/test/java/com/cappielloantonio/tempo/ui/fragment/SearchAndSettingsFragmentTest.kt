@@ -26,12 +26,20 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowToast
+import org.robolectric.shadows.ShadowDialog
+import androidx.appcompat.app.AlertDialog
+import androidx.preference.ListPreference
+import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
 
 /**
  * The search page and Settings' Log out in the running app (Robolectric, MainActivity).
  */
 @RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE) // the Local library section opens the library
 class SearchAndSettingsFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -182,5 +190,83 @@ class SearchAndSettingsFragmentTest {
         assertNull(Preferences.getUser())
         screen.media.verify { MediaManager.reset(any()) }
         assertTrue(View.GONE == screen.activity.bind.bottomNavigation.visibility)
+    }
+
+    // ---- Settings › Local library --------------------------------------------------------------
+
+    private fun openSettingsWith(library: InMemoryLibrary): PreferenceFragmentCompat {
+        screen.launch()
+        screen.open(R.id.settingsFragment)
+        library.idle()
+        screen.idle()
+        return screen.page()
+    }
+
+    @Test
+    fun settingsHaveALocalLibrarySection() {
+        InMemoryLibrary().use { library ->
+            val settings = openSettingsWith(library)
+
+            for (key in listOf("local_library_status", "local_library_sync_now", "library_sync_network", "local_library_size", "local_library_delete")) {
+                assertTrue(key, settings.findPreference<Preference>(key) != null)
+            }
+            val network = settings.findPreference<ListPreference>("library_sync_network")!!
+            assertEquals("wifi_charging", network.value)
+            assertEquals("Wi-Fi and charging", network.entry.toString())
+            assertEquals("Not synced yet", settings.findPreference<Preference>("local_library_status")!!.summary.toString())
+        }
+    }
+
+    @Test
+    fun theLibraryPickerOffersOnlySyncedLibraries() {
+        InMemoryLibrary().use { library ->
+            library.seed {
+                library(1, "Music")
+                album(AlbumRow(id = "a1", name = "A", libraryId = 1))
+            }
+            library.db.syncDao().replaceLibraries(listOf(
+                com.cappielloantonio.tempo.library.db.LibraryRow(1, "Music"),
+                com.cappielloantonio.tempo.library.db.LibraryRow(2, "Empty"),
+            ))
+            LocalLibrary.get().reloadLibraries()
+
+            screen.launch()
+            // Home's Library prefetch still asks (a later task reads it locally); Settings must not
+            val before = screen.server.count("getMusicFolders")
+            screen.open(R.id.settingsFragment)
+            library.idle()
+            screen.idle()
+            val settings = screen.page<PreferenceFragmentCompat>()
+
+            val picker = settings.findPreference<ListPreference>("active_music_folder_id")!!
+            assertEquals(listOf("All libraries", "Music"), picker.entries.map { it.toString() })
+            assertEquals(listOf("default", "1"), picker.entryValues.map { it.toString() })
+            assertEquals("Settings doesn't ask the server", before, screen.server.count("getMusicFolders"))
+        }
+    }
+
+    @Test
+    fun deletingTheLocalLibraryAsksFirst() {
+        InMemoryLibrary().use { library ->
+            LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+            Preferences.setNativeToken("srv-1", "test", "jwt")
+            val settings = openSettingsWith(library)
+            val delete = settings.findPreference<Preference>("local_library_delete")!!
+
+            delete.onPreferenceClickListener!!.onPreferenceClick(delete)
+            screen.idle()
+            val confirm = ShadowDialog.getLatestDialog() as AlertDialog
+            assertEquals(
+                "Delete the local library? Your library won't be available until it is synced again.",
+                confirm.findViewById<TextView>(android.R.id.message)!!.text.toString()
+            )
+            assertEquals("jwt", Preferences.getNativeToken("srv-1", "test"))
+
+            confirm.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+            screen.idle()
+
+            assertNull(Preferences.getNativeToken("srv-1", "test"))
+            assertTrue(library.work.cancelled.contains("library-sync-srv-1-test"))
+        }
     }
 }

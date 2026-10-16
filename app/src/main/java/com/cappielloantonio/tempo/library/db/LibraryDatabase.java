@@ -24,4 +24,6 @@ public abstract class LibraryDatabase extends RoomDatabase {
     }
 
     public abstract SyncDao syncDao();
+
+    public abstract BrowseDao browseDao();
 }

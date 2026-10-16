@@ -10,9 +10,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.db.LibraryRow;
 import com.cappielloantonio.tempo.repository.ScanRepository;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class SettingViewModel extends AndroidViewModel {
@@ -30,9 +34,19 @@ public class SettingViewModel extends AndroidViewModel {
         directoryRepository = new DirectoryRepository();
     }
 
+    /** The music libraries with synced albums, from the local copy (plan deviation 25); the server isn't asked. */
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         if (musicFolders.getValue() == null) {
-            directoryRepository.getMusicFolders().observe(owner, musicFolders::postValue);
+            LibraryDatabase db = LocalLibrary.get().database();
+            if (db == null) {
+                musicFolders.setValue(new ArrayList<>());
+            } else {
+                LocalLibrary.get().read(() -> db.browseDao().syncedLibraries(), libraries -> {
+                    List<MusicFolder> folders = new ArrayList<>();
+                    for (LibraryRow library : libraries) folders.add(new MusicFolder(String.valueOf(library.getId()), library.getName()));
+                    musicFolders.setValue(folders);
+                }, () -> musicFolders.setValue(new ArrayList<>()));
+            }
         }
 
         return musicFolders;

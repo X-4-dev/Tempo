@@ -78,6 +78,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     // B15: the folder observer is attached once per view
     private boolean musicFoldersObserved = false;
+    // Settings › Local library, bound once per view
+    private LocalLibrarySettings localLibrarySettings;
 
     // Null until the server answers with its folder list
     private Integer musicFolderCount = null;
@@ -137,6 +139,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         actionLogout();
         actionScan();
         actionDebugFullScan();
+        if (localLibrarySettings == null) {
+            localLibrarySettings = new LocalLibrarySettings(this);
+            localLibrarySettings.bind();
+        }
+        localLibrarySettings.onResume();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
         actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
@@ -167,6 +174,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         super.onDestroyView();
         // The flag means "this view already has the observer"
         musicFoldersObserved = false;
+        localLibrarySettings = null;
         scanStatusHandler.removeCallbacksAndMessages(null);
     }
 

@@ -37,6 +37,35 @@
             android:title="@string/settings_logout_title"/>
     </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
 
+    <!-- The local copy of the library (LocalLibrarySettings) -->
+    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/library_settings_title">
+        <Preference
+            android:key="local_library_status"
+            app:selectable="false"
+            app:summary="@string/library_never_synced" />
+
+        <Preference
+            android:key="local_library_sync_now"
+            android:title="@string/library_sync_now" />
+
+        <ListPreference
+            android:defaultValue="wifi_charging"
+            android:entries="@array/library_sync_network_titles"
+            android:entryValues="@array/library_sync_network_values"
+            android:key="library_sync_network"
+            android:title="@string/library_sync_on"
+            app:useSimpleSummaryProvider="true" />
+
+        <Preference
+            android:key="local_library_size"
+            android:title="@string/library_size"
+            app:selectable="false" />
+
+        <Preference
+            android:key="local_library_delete"
+            android:title="@string/library_delete" />
+    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+
     <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_ui">
         <ListPreference
             app:defaultValue="default"

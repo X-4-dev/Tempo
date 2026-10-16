@@ -1,0 +1,104 @@
+package com.cappielloantonio.tempo.library
+
+import android.content.Context
+import androidx.work.WorkInfo
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.library.db.LibraryCounts
+import com.cappielloantonio.tempo.library.db.SyncStateRow
+import com.cappielloantonio.tempo.library.sync.LibrarySyncWorker
+import com.cappielloantonio.tempo.library.sync.SyncConstraints
+import com.cappielloantonio.tempo.library.sync.SyncNotification
+import com.cappielloantonio.tempo.library.sync.SyncOutcome
+import com.cappielloantonio.tempo.library.sync.SyncProgress
+import java.text.DateFormat
+import java.text.NumberFormat
+import java.time.ZoneId
+import java.util.Date
+import java.util.TimeZone
+
+/** What the sync job is doing now: running (with its last progress), or waiting for its setting, or neither. */
+data class LiveStatus(val syncing: Boolean, val progress: SyncProgress?, val waitingSetting: String?)
+
+/** The status line of Settings › Local library. */
+object SyncStatusText {
+    private val idle = LiveStatus(syncing = false, progress = null, waitingSetting = null)
+
+    /**
+     * From the job's WorkInfos: running shows the progress it reported; queued before its first run
+     * waits for [waitingSetting]; queued again after a run is a retry in backoff, shown as running
+     * at the stored progress rather than as waiting.
+     */
+    @JvmStatic
+    fun liveStatus(infos: List<WorkInfo>?, state: SyncStateRow?, waitingSetting: String?): LiveStatus {
+        val info = infos?.firstOrNull { it.state == WorkInfo.State.RUNNING || it.state == WorkInfo.State.ENQUEUED } ?: return idle
+        return when {
+            info.state == WorkInfo.State.RUNNING -> LiveStatus(true, LibrarySyncWorker.progressFrom(info.progress) ?: storedProgress(state), null)
+            info.runAttemptCount > 0 -> LiveStatus(true, storedProgress(state), null)
+            else -> LiveStatus(false, null, waitingSetting)
+        }
+    }
+
+    private fun storedProgress(state: SyncStateRow?): SyncProgress? {
+        val stage = Stage.values().firstOrNull { it.name == state?.stage } ?: return null
+        if (state!!.stageFirstTotal < 0) return null
+        return SyncProgress(stage, state.stageReceived, state.stageFirstTotal)
+    }
+
+    @JvmStatic
+    fun describe(
+        context: Context,
+        state: SyncStateRow?,
+        live: LiveStatus,
+        scannedSince: Boolean,
+        counts: LibraryCounts?,
+        zone: ZoneId,
+        serverVersion: String?,
+    ): String {
+        if (live.syncing) return SyncNotification.text(context, live.progress)
+
+        val lines = mutableListOf<String>()
+        live.waitingSetting?.let { setting -> SyncConstraints.waitingFor(setting)?.let { lines += context.getString(it) } }
+
+        val numbers = NumberFormat.getIntegerInstance()
+        when (state?.result) {
+            null -> lines += context.getString(R.string.library_never_synced)
+            "STOPPED", "RUNNING" -> lines += stopped(context, state, zone, numbers)
+            "FAILED" -> {
+                lines += lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
+                lines += failure(context, state, serverVersion)
+            }
+            else -> {
+                lines += lastSync(context, state.lastSuccessKind, state.lastSuccessAt, R.string.library_result_done, zone)
+                if (state.result == "DONE_PARTIAL") lines += context.getString(R.string.library_sweep_skipped)
+            }
+        }
+        if (counts != null && state?.fullScanDone == true) {
+            lines += context.getString(R.string.library_counts, numbers.format(counts.artists), numbers.format(counts.albums), numbers.format(counts.songs))
+        }
+        if (scannedSince) lines += context.getString(R.string.library_scanned_since)
+        return lines.joinToString("\n")
+    }
+
+    /** A sync that stopped, or that was interrupted and isn't queued: where it got to. */
+    private fun stopped(context: Context, state: SyncStateRow, zone: ZoneId, numbers: NumberFormat): String {
+        val stage = Stage.values().firstOrNull { it.name == state.stage }
+        if (stage == null || state.stageFirstTotal < 0) return lastSync(context, state.kind, state.finishedAt, R.string.library_result_stopped, zone)
+        return context.getString(R.string.library_stopped_at, SyncNotification.stageName(context, stage), numbers.format(state.stageReceived), numbers.format(state.stageFirstTotal))
+    }
+
+    private fun lastSync(context: Context, kind: String?, at: Long, result: Int, zone: ZoneId): String {
+        val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply { timeZone = TimeZone.getTimeZone(zone) }
+        val kindName = context.getString(if (kind == "quick") R.string.library_quick_scan else R.string.library_full_scan)
+        return context.getString(R.string.library_last_sync, format.format(Date(at)), kindName, context.getString(result))
+    }
+
+    private fun failure(context: Context, state: SyncStateRow, serverVersion: String?): String = when (state.failureReason) {
+        SyncOutcome.Reason.RESPONSE_CHANGED.name ->
+            context.getString(R.string.library_response_changed, serverVersion ?: context.getString(R.string.login_server_type_unknown))
+        SyncOutcome.Reason.SIGN_IN_AGAIN.name -> context.getString(R.string.library_sign_in_again)
+        SyncOutcome.Reason.TOO_MANY_CHANGES.name -> context.getString(R.string.library_too_many_changes, state.error ?: "?")
+        SyncOutcome.Reason.DISK_FULL.name -> context.getString(R.string.library_disk_full)
+        SyncOutcome.Reason.NEEDS_FULL_SCAN.name -> context.getString(R.string.library_needs_full_scan)
+        else -> state.error ?: context.getString(R.string.library_result_failed)
+    }
+}

@@ -87,6 +87,11 @@ object SyncScheduler {
         Preferences.setLibrarySyncWaiting(if (anyway) SyncConstraints.ANY else setting, kind, resume)
     }
 
+    /** "Sync now anyway": the sync that was waiting, again, needing only a connection. */
+    @JvmStatic
+    fun enqueueAnyway(context: Context) =
+        enqueue(context, Preferences.getLibrarySyncWaitingKind(), Preferences.getLibrarySyncWaitingResume(), true)
+
     @JvmStatic
     fun cancel(context: Context?, serverId: String, user: String) = work.cancelUnique(uniqueName(serverId, user))
 
