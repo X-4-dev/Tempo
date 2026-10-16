@@ -8,6 +8,7 @@ import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
 import com.cappielloantonio.tempo.github.Github;
+import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.StarredLoader;
@@ -36,6 +37,9 @@ public class App extends Application {
 
         // Before any request: no screen or service may start on an untested local address
         Preferences.startOnPublicAddress();
+
+        // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
+        LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
     }
 
     public static App getInstance() {

@@ -8,6 +8,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.database.DatabaseWorker
+import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.InMemoryDatabase.Companion.answer
@@ -21,6 +22,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import java.io.File
 
 /**
  * The login screen's add/edit server dialog (Robolectric, the real database in memory): what it
@@ -211,6 +213,68 @@ class ServerSignupDialogTest {
         save()
 
         assertEquals("sesame", servers().single().password)
+    }
+
+    // ---- The server's local library (plan deviation 19) ----------------------------------------
+
+    private fun databaseDir() = screens.activity().get().getDatabasePath("x").parentFile!!.apply { mkdirs() }
+
+    /** Library files (and a journal) for two users of srv-1 and one of another server, with their tokens. */
+    private fun localLibraries() {
+        for ((server, user) in listOf("srv-1" to "anna", "srv-1" to "bob", "srv-2" to "anna")) {
+            val name = LocalLibrary.fileName(server, user)
+            File(databaseDir(), name).writeText("db")
+            File(databaseDir(), "$name-wal").writeText("wal")
+            screens.store.edit().putString("native_token_${server}_$user", "jwt").apply()
+        }
+    }
+
+    private fun libraryFiles() = databaseDir().listFiles()!!.map { it.name }.filter { it.startsWith("library_") }.sorted()
+
+    @Test
+    fun changingTheServerAddressDeletesItsLocalLibrary() {
+        localLibraries()
+        database.db.serverDao().insert(saved)
+        open(editing = saved)
+        type(R.id.server_text_view, "https://elsewhere.example")
+        save()
+
+        // The same server id could now point at another Navidrome: its copy would be wrong
+        assertEquals(listOf("library_srv-2_anna.db", "library_srv-2_anna.db-wal"), libraryFiles())
+        assertNull(screens.store.getString("native_token_srv-1_anna", null))
+        assertNull(screens.store.getString("native_token_srv-1_bob", null))
+        assertEquals("jwt", screens.store.getString("native_token_srv-2_anna", null))
+        assertEquals("https://elsewhere.example", servers().single().address)
+    }
+
+    @Test
+    fun changingOnlyTheLocalAddressKeepsTheLocalLibrary() {
+        localLibraries()
+        database.db.serverDao().insert(saved)
+        val before = libraryFiles()
+
+        open(editing = saved)
+        type(R.id.local_address_text_view, "http://192.168.1.2:4533")
+        type(R.id.server_name_text_view, "Home (new name)")
+        type(R.id.password_text_view, "new password")
+        type(R.id.server_text_view, saved.address + "/")
+        save()
+
+        assertEquals(before, libraryFiles())
+        assertEquals("jwt", screens.store.getString("native_token_srv-1_anna", null))
+    }
+
+    @Test
+    fun addingANewServerDeletesNothing() {
+        localLibraries()
+        val before = libraryFiles()
+
+        open()
+        fillIn(address = "https://elsewhere.example")
+        save()
+
+        assertEquals(before, libraryFiles())
+        assertEquals(1, servers().size)
     }
 
     @Test

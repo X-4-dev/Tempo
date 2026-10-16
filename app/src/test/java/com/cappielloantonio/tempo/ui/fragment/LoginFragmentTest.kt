@@ -22,12 +22,14 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowToast
 import java.util.concurrent.Executor
 import okhttp3.ExperimentalOkHttpApi
 
 /** The login page in the running app (Robolectric, MainActivity): the saved servers and signing in. */
 @RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE) // a login opens the local library, whose search tables need unicode61
 @OptIn(ExperimentalOkHttpApi::class)
 class LoginFragmentTest {
     @get:Rule
@@ -60,6 +62,8 @@ class LoginFragmentTest {
         NavidromeLogin.mainThread = savedMainThread
         NavidromeLogin.addressOverride = null
         navidrome.close()
+        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getDatabasePath("x").parentFile?.listFiles()?.filter { it.name.startsWith("library_") }?.forEach { it.delete() }
     }
 
     private fun servers(): RecyclerView = screen.activity.findViewById(R.id.server_list_recycler_view)
@@ -123,6 +127,45 @@ class LoginFragmentTest {
         assertEquals("40 - Wrong username or password", ShadowToast.getTextOfLatestToast())
         assertNull("signed out again", Preferences.getServerId())
         assertNull(Preferences.getPassword())
+    }
+
+    private fun libraryFiles(): List<String> =
+        screen.activity.getDatabasePath("x").parentFile!!.listFiles()?.map { it.name }?.filter { it.startsWith("library_") } ?: emptyList()
+
+    @Test
+    fun aSignedInServerOpensItsLocalLibraryAndLogoutClosesItButKeepsTheFile() {
+        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+        tapServer(0)
+        screen.server.last("ping").reply { it.type = "navidrome" }
+        screen.idle()
+        val library = com.cappielloantonio.tempo.library.LocalLibrary.get()
+        assertTrue(library.database() != null)
+        assertTrue(libraryFiles().contains("library_srv-1_anna.db"))
+
+        screen.activity.quit()
+        screen.idle()
+
+        assertNull(library.database())
+        assertTrue("the file stays for the next login", libraryFiles().contains("library_srv-1_anna.db"))
+        assertNull("the native token goes with the login", Preferences.getNativeToken("srv-1", "anna"))
+    }
+
+    @Test
+    fun aFailedLoginLeavesNoLibraryFile() {
+        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        tapServer(0)
+        screen.server.last("ping").refuse(40, "Wrong username or password")
+        screen.idle()
+
+        assertEquals(emptyList<String>(), libraryFiles())
+        assertNull(com.cappielloantonio.tempo.library.LocalLibrary.get().database())
     }
 
     @Test

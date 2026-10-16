@@ -25,6 +25,7 @@ import androidx.navigation.ui.NavigationUI;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
@@ -366,6 +367,12 @@ public class MainActivity extends BaseActivity {
 
     private void resetUserSession() {
         FavoriteRegistry.clear();
+
+        // The local library closes but stays on disk for the next login; the native token goes with the login
+        LocalLibrary.get().close();
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
+        if (serverId != null && user != null) Preferences.clearNativeToken(serverId, user);
 
         Preferences.setServerId(null);
         Preferences.setSalt(null);

@@ -168,6 +168,16 @@ object Preferences {
         App.getInstance().preferences.edit().remove(nativeTokenKey(serverId, user)).apply()
     }
 
+    /** Every user's native token for this server (the server is being deleted). */
+    @JvmStatic
+    fun clearNativeTokens(serverId: String) {
+        val prefix = NATIVE_TOKEN + "_" + serverId + "_"
+        val preferences = App.getInstance().preferences
+        val editor = preferences.edit()
+        preferences.all.keys.filter { it.startsWith(prefix) }.forEach { editor.remove(it) }
+        editor.apply()
+    }
+
     private fun nativeTokenKey(serverId: String, user: String): String = NATIVE_TOKEN + "_" + serverId + "_" + user
 
     @JvmStatic

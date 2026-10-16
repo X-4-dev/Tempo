@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
@@ -186,6 +187,17 @@ class SmallViewModelsTest {
 
         verify(constructed(ServerRepository::class.java)).delete(other)
         verify(constructed(ServerRepository::class.java), times(1)).delete(any())
+    }
+
+    @Test
+    fun deletingAServerRowForgetsItsLocalLibraryTokens() {
+        store.edit().putString("native_token_s2_user", "jwt").putString("native_token_s2_other", "jwt").putString("native_token_s1_user", "kept").apply()
+
+        LoginViewModel(application).deleteServer(server("s2"))
+
+        assertNull(store.getString("native_token_s2_user", null))
+        assertNull(store.getString("native_token_s2_other", null))
+        assertEquals("kept", store.getString("native_token_s1_user", null))
     }
 
     @Test

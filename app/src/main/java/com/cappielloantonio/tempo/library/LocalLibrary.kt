@@ -1,0 +1,327 @@
+package com.cappielloantonio.tempo.library
+
+import android.os.Handler
+import android.os.Looper
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SyncStateRow
+import com.cappielloantonio.tempo.util.Preferences
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
+import java.io.File
+import java.security.MessageDigest
+import java.util.concurrent.Callable
+import java.util.concurrent.Executor
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicLong
+import java.util.function.Consumer
+
+/**
+ * The local copy of the signed-in server's library, one database file per server and user
+ * (spec §4.1). Opened once a login has succeeded (and at start-up for a saved login), closed at
+ * logout, which keeps the file; deleting the server, or changing its address, deletes its files.
+ * Knows which stages a Full Scan has made ready and whether the first one has finished.
+ *
+ * Reads run on a database thread of their own and answer on the main thread; a failed read answers
+ * as a failure, never with a server request (plan deviation 20).
+ */
+object LocalLibrary {
+    private const val TAG = "LocalLibrary"
+
+    private val lock = Any()
+    private var active: Pair<String, String>? = null
+    private var db: LibraryDatabase? = null
+    private var generation = 0L
+    private var ready: Set<Stage> = emptySet()
+    /** Null until the state has been read. */
+    private var setUpValue: Boolean? = null
+    /** Null until read: the libraries with synced albums. */
+    private var libraries: Set<Int>? = null
+    private val setUpLive = MutableLiveData<Boolean?>(null)
+
+    private val defaultExecutor: Executor = Executors.newSingleThreadExecutor { Thread(it, "local-library").apply { isDaemon = true } }
+    private val defaultSearchExecutor: Executor = Executors.newSingleThreadExecutor { Thread(it, "local-library-search").apply { isDaemon = true } }
+    private val defaultMainThread: Executor = Executor { Handler(Looper.getMainLooper()).post(it) }
+    @Volatile private var executor: Executor = defaultExecutor
+    @Volatile private var searchExecutor: Executor = defaultSearchExecutor
+    @Volatile private var mainThread: Executor = defaultMainThread
+    private val latestSearch = AtomicLong()
+    private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name -> LibraryDatabase.open(context, name) }
+    @Volatile private var opener = defaultOpener
+
+    @JvmStatic
+    fun get(): LocalLibrary = this
+
+    /** `library_<server>_<user>.db`, each part kept to `[A-Za-z0-9_-]` (see [safe]). */
+    @JvmStatic
+    fun fileName(serverId: String, user: String): String = "library_${safe(serverId)}_${safe(user)}.db"
+
+    /**
+     * [text] with every character outside `[A-Za-z0-9_-]` replaced by `_`, plus a short hash of the
+     * exact text whenever something was replaced or it has capitals (file systems may ignore case),
+     * so two users never share a file.
+     */
+    private fun safe(text: String): String {
+        val kept = text.replace(Regex("[^A-Za-z0-9_-]"), "_")
+        if (kept == text && text.none { it.isUpperCase() }) return text
+        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+        return kept + "-" + digest.take(4).joinToString("") { "%02x".format(it) }
+    }
+
+    /**
+     * Whether two server addresses are the same server: trimmed, without a trailing `/`, scheme and
+     * host in lower case; the path as written.
+     */
+    @JvmStatic
+    fun sameAddress(a: String?, b: String?): Boolean = normalise(a) == normalise(b)
+
+    private fun normalise(address: String?): String? {
+        val trimmed = address?.trim()?.trimEnd('/') ?: return null
+        val url = trimmed.toHttpUrlOrNull() ?: return trimmed
+        val port = if (url.port == okhttp3.HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
+        return "${url.scheme}://${url.host}$port${url.encodedPath.trimEnd('/')}"
+    }
+
+    /** Opens the library of [serverId] and [user] (closing another one); a null for either closes. */
+    fun activate(serverId: String?, user: String?) {
+        if (serverId == null || user == null) return close()
+        val pair = serverId to user
+        synchronized(lock) { if (active == pair && db != null) return }
+        close()
+        val context = App.getContext() ?: return
+        val opened = opener(context, fileName(serverId, user))
+        val current = synchronized(lock) {
+            active = pair
+            db = opened
+            ++generation
+        }
+        executor.execute { load(current, opened) }
+    }
+
+    private fun load(current: Long, opened: LibraryDatabase) {
+        val state: SyncStateRow?
+        val synced: Set<Int>
+        try {
+            state = opened.syncDao().state()
+            synced = opened.syncDao().syncedLibraryIds().toSet()
+        } catch (e: Exception) {
+            Log.w(TAG, "Couldn't read the local library's state", e)
+            return
+        }
+        val setUp = synchronized(lock) {
+            if (current != generation) return
+            ready = readyStages(state)
+            setUpValue = state?.fullScanDone == true
+            libraries = synced
+            setUpValue
+        }
+        publishSetUp(current, setUp)
+    }
+
+    private fun readyStages(state: SyncStateRow?): Set<Stage> {
+        if (state == null) return emptySet()
+        return Stage.values().filter {
+            when (it) {
+                Stage.GENRES -> state.readyGenres
+                Stage.ARTISTS -> state.readyArtists
+                Stage.ALBUMS -> state.readyAlbums
+                Stage.SONGS -> state.readySongs
+            }
+        }.toSet()
+    }
+
+    private fun publishSetUp(current: Long, value: Boolean?) {
+        mainThread.execute { if (synchronized(lock) { current == generation }) setUpLive.value = value }
+    }
+
+    /** Closes the open library (a logout or a server switch); its file stays. */
+    fun close() {
+        val closing: LibraryDatabase?
+        val current = synchronized(lock) {
+            closing = db
+            db = null
+            active = null
+            ready = emptySet()
+            setUpValue = null
+            libraries = null
+            ++generation
+        }
+        // A sync of this library stops with it once there is one (SyncScheduler, plan Task 3.1)
+        closing?.close()
+        publishSetUp(current, null)
+    }
+
+    fun isReady(stage: Stage): Boolean = synchronized(lock) { stage in ready }
+
+    /** Whether the first Full Scan has finished; false when closed or not read yet. */
+    fun isSetUp(): Boolean = synchronized(lock) { setUpValue == true }
+
+    /** Null until the state has been read, then [isSetUp]. */
+    fun setUp(): LiveData<Boolean?> = setUpLive
+
+    /** A Full Scan has finished. */
+    fun markSetUp() {
+        val current = synchronized(lock) {
+            if (db == null) return
+            setUpValue = true
+            generation
+        }
+        publishSetUp(current, true)
+    }
+
+    fun markReady(stage: Stage) {
+        synchronized(lock) { if (db != null) ready = ready + stage }
+    }
+
+    /** Reads again which libraries have synced albums. */
+    fun reloadLibraries() {
+        val (current, opened) = synchronized(lock) { generation to db }
+        opened ?: return
+        executor.execute {
+            val synced = try {
+                opened.syncDao().syncedLibraryIds().toSet()
+            } catch (e: Exception) {
+                Log.w(TAG, "Couldn't read the synced libraries", e)
+                return@execute
+            }
+            synchronized(lock) { if (current == generation) libraries = synced }
+        }
+    }
+
+    @VisibleForTesting
+    fun syncedLibraryIds(): Set<Int> = synchronized(lock) { libraries ?: emptySet() }
+
+    fun database(): LibraryDatabase? = synchronized(lock) { db }
+
+    /** The open library if it is [serverId]'s and [user]'s; opens it when that is the signed-in login; else null. */
+    fun databaseFor(serverId: String, user: String): LibraryDatabase? {
+        synchronized(lock) { if (active == serverId to user) return db }
+        if (Preferences.getServerId() != serverId || Preferences.getUser() != user) return null
+        activate(serverId, user)
+        return database()
+    }
+
+    /**
+     * The library to show: null for all libraries. A chosen library that has no synced albums counts
+     * as all, and the setting goes back to all (plan deviation 25). Before the synced libraries are
+     * known, the choice is kept and nothing is filtered.
+     */
+    fun libraryFilter(): Int? {
+        val chosen = Preferences.getActiveMusicFolderId() ?: return null
+        val synced = synchronized(lock) { libraries } ?: return null
+        val id = chosen.toIntOrNull()
+        if (id != null && id in synced) return id
+        Preferences.setActiveMusicFolderId(null)
+        return null
+    }
+
+    /** Deletes this server's library for [user]: closes it if open, removes its files and the native token. */
+    fun delete(serverId: String, user: String) {
+        if (synchronized(lock) { active == serverId to user }) close()
+        val context = App.getContext()
+        context?.getDatabasePath(fileName(serverId, user))?.let(::deleteWithCompanions)
+        Preferences.clearNativeToken(serverId, user)
+    }
+
+    /** Deletes every user's library of [serverId] (the server is deleted, or its address changed). */
+    fun deleteServer(serverId: String) {
+        if (synchronized(lock) { active?.first == serverId }) close()
+        val directory = App.getContext()?.getDatabasePath("x")?.parentFile
+        val prefix = "library_${safe(serverId)}_"
+        directory?.listFiles { file -> file.name.startsWith(prefix) }?.forEach { it.delete() }
+        Preferences.clearNativeTokens(serverId)
+    }
+
+    private fun deleteWithCompanions(file: File) {
+        for (suffix in listOf("", "-wal", "-shm", "-journal")) File(file.path + suffix).delete()
+    }
+
+    /** The open library's files on disk, in bytes. */
+    fun sizeBytes(): Long {
+        val (pair, context) = synchronized(lock) { active } to App.getContext()
+        if (pair == null || context == null) return 0
+        val file = context.getDatabasePath(fileName(pair.first, pair.second)) ?: return 0
+        return listOf("", "-wal", "-shm").sumOf { File(file.path + it).length() }
+    }
+
+    /**
+     * Runs [query] on the database thread and answers [onResult] on the main thread; a failure is
+     * logged and answers [onFailure] there instead.
+     */
+    fun <T> read(query: Callable<T>, onResult: Consumer<T>, onFailure: Runnable) {
+        executor.execute {
+            val result = try {
+                query.call()
+            } catch (e: Exception) {
+                Log.w(TAG, "A local library read failed", e)
+                mainThread.execute(onFailure)
+                return@execute
+            }
+            mainThread.execute { onResult.accept(result) }
+        }
+    }
+
+    /**
+     * Runs [query] on the search thread and answers on the main thread, unless a newer search has
+     * been asked for meanwhile (it then doesn't run, or doesn't answer) or it was cancelled.
+     */
+    fun <T> search(query: Callable<T>, onResult: Consumer<T>): Cancellable {
+        val id = latestSearch.incrementAndGet()
+        val cancelled = AtomicBoolean(false)
+        fun current() = !cancelled.get() && id == latestSearch.get()
+        searchExecutor.execute {
+            if (!current()) return@execute
+            val result = try {
+                query.call()
+            } catch (e: Exception) {
+                Log.w(TAG, "A local library search failed", e)
+                return@execute
+            }
+            if (!current()) return@execute
+            mainThread.execute { if (current()) onResult.accept(result) }
+        }
+        return Cancellable { cancelled.set(true) }
+    }
+
+    @VisibleForTesting
+    fun executorsForTesting(executor: Executor, mainThread: Executor, searchExecutor: Executor = executor) {
+        this.executor = executor
+        this.mainThread = mainThread
+        this.searchExecutor = searchExecutor
+    }
+
+    /** Tests open files that allow queries on the main thread (their executors run in place). */
+    @VisibleForTesting
+    fun openerForTesting(open: (android.content.Context, String) -> LibraryDatabase) {
+        opener = open
+    }
+
+    @VisibleForTesting
+    fun installForTesting(db: LibraryDatabase, ready: Set<Stage>, executor: Executor, mainThread: Executor) {
+        close()
+        executorsForTesting(executor, mainThread)
+        val current = synchronized(lock) {
+            active = "test" to "test"
+            this.db = db
+            this.ready = ready
+            setUpValue = Stage.values().all { it in ready }
+            ++generation
+        }
+        reloadLibraries()
+        publishSetUp(current, synchronized(lock) { setUpValue })
+    }
+
+    @VisibleForTesting
+    fun resetForTesting() {
+        close()
+        executor = defaultExecutor
+        searchExecutor = defaultSearchExecutor
+        mainThread = defaultMainThread
+        latestSearch.set(0)
+        opener = defaultOpener
+    }
+}

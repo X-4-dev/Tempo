@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.databinding.FragmentLoginBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.SystemCallback;
 import com.cappielloantonio.tempo.model.Server;
+import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.navidrome.NavidromeLogin;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -136,6 +137,8 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 // Then Navidrome's own API, for the library sync: a refusal there blocks the login too
                 NavidromeLogin.signIn(server.getServerId(), server.getUsername(), server.getPassword(), Preferences.getInUseServerAddress(), failure -> {
                     if (failure == null) {
+                        // Only a proven login gets a local library file (plan deviation 18)
+                        LocalLibrary.get().activate(server.getServerId(), server.getUsername());
                         activity.goFromLogin();
                     } else {
                         failLogin(failure);

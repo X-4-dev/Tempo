@@ -113,6 +113,10 @@ public abstract class SyncDao {
             + "album_count = (SELECT COUNT(*) FROM album_genre WHERE album_genre.genre_id = genre.id)")
     public abstract void recountGenres();
 
+    /** The music libraries that have synced albums (the only ones offered, plan deviation 25). */
+    @Query("SELECT id FROM library WHERE EXISTS (SELECT 1 FROM album WHERE album.library_id = library.id)")
+    public abstract List<Integer> syncedLibraryIds();
+
     @Query("SELECT * FROM sync_state WHERE id = 1")
     public abstract SyncStateRow state();
 

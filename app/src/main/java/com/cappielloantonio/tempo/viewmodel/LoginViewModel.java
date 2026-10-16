@@ -6,6 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
+import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.repository.ServerRepository;
 
@@ -27,15 +28,20 @@ public class LoginViewModel extends AndroidViewModel {
     }
 
     public void addServer(Server server) {
+        // An edited server keeps its id: at a new address it may be another Navidrome, so its local
+        // library goes (plan deviation 19). A new local address, name, user or password keeps it.
+        if (toEdit != null && toEdit.getServerId().equals(server.getServerId())
+                && !LocalLibrary.sameAddress(toEdit.getAddress(), server.getAddress())) {
+            LocalLibrary.get().deleteServer(server.getServerId());
+        }
         serverRepository.insert(server);
     }
 
     public void deleteServer(Server server) {
-        if (server != null) {
-            serverRepository.delete(server);
-        } else if (toEdit != null) {
-            serverRepository.delete(toEdit);
-        }
+        Server deleted = server != null ? server : toEdit;
+        if (deleted == null) return;
+        serverRepository.delete(deleted);
+        LocalLibrary.get().deleteServer(deleted.getServerId());
     }
 
     public void setServerToEdit(Server server) {

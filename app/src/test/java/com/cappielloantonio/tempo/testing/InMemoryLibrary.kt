@@ -1,0 +1,74 @@
+package com.cappielloantonio.tempo.testing
+
+import android.content.Context
+import android.os.Handler
+import android.os.Looper
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.AlbumArtistRow
+import com.cappielloantonio.tempo.library.db.AlbumGenreRow
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.GenreRow
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.LibraryRow
+import com.cappielloantonio.tempo.library.db.SongGenreRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import org.robolectric.Shadows.shadowOf
+import java.util.concurrent.Executor
+
+/**
+ * A local library in memory, installed as the open [LocalLibrary] (Robolectric only; the test
+ * class needs `@SQLiteMode(SQLiteMode.Mode.NATIVE)` for the search tables). Queries run in place;
+ * answers are posted to the main looper, as the app's are, so call [idle] before asserting. Close
+ * it in `@After`.
+ */
+class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseable {
+    val db: LibraryDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+        .allowMainThreadQueries()
+        .build()
+
+    init {
+        LocalLibrary.get().installForTesting(db, ready, Executor { it.run() }, Executor { Handler(Looper.getMainLooper()).post(it) })
+    }
+
+    /** Writes rows through the sync's DAO. */
+    fun seed(block: Seed.() -> Unit) {
+        db.runInTransaction { Seed().block() }
+        LocalLibrary.get().reloadLibraries()
+    }
+
+    fun idle() = shadowOf(Looper.getMainLooper()).idle()
+
+    override fun close() {
+        LocalLibrary.get().resetForTesting()
+        db.close()
+    }
+
+    inner class Seed {
+        private val dao = db.syncDao()
+
+        fun library(id: Int, name: String = "Library $id") = dao.replaceLibraries(listOf(LibraryRow(id, name)))
+        fun genre(id: String, name: String) = dao.upsertGenres(listOf(GenreRow(id = id, name = name)))
+        fun artist(row: ArtistRow) = dao.upsertArtists(listOf(row))
+        fun album(row: AlbumRow, genres: List<String> = emptyList(), artists: List<String> = listOfNotNull(row.albumArtistId)) {
+            dao.upsertAlbums(listOf(row))
+            dao.insertIgnoreAlbumGenres(genres.map { AlbumGenreRow(row.id, it) })
+            dao.insertIgnoreAlbumArtists(artists.map { AlbumArtistRow(row.id, it) })
+        }
+        fun song(row: SongRow, genres: List<String> = emptyList()) {
+            dao.upsertSongs(listOf(row))
+            dao.insertIgnoreSongGenres(genres.map { SongGenreRow(row.id, it) })
+        }
+    }
+
+    companion object {
+        /** Opens library files that allow queries on the main thread, for tests whose executors run in place. */
+        @JvmStatic
+        val fileOpener: (Context, String) -> LibraryDatabase = { context, name ->
+            Room.databaseBuilder(context, LibraryDatabase::class.java, name).allowMainThreadQueries().fallbackToDestructiveMigration().build()
+        }
+    }
+}
