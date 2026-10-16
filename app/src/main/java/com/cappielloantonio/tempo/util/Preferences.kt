@@ -81,6 +81,7 @@ object Preferences {
     private const val LAST_INSTANT_MIX = "last_instant_mix"
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
     private const val NATIVE_TOKEN = "native_token"
+    private const val SERVER_VERSION = "server_version"
 
     const val MUSIC_FOLDER_ALL = "default"
 
@@ -138,6 +139,17 @@ object Preferences {
     @JvmStatic
     fun getPassword(): String? {
         return App.getInstance().preferences.getString(PASSWORD, null)
+    }
+
+    /** The server's version as its last ping gave it (`serverVersion`); null when not known. */
+    @JvmStatic
+    fun getServerVersion(): String? {
+        return App.getInstance().preferences.getString(SERVER_VERSION, null)
+    }
+
+    @JvmStatic
+    fun setServerVersion(version: String?) {
+        App.getInstance().preferences.edit().putString(SERVER_VERSION, version).apply()
     }
 
     /** Navidrome native API token (JWT) for this server and user; null when none. */

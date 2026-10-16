@@ -80,7 +80,7 @@ class LoginFragmentTest {
         assertEquals("anna", Preferences.getUser())
         assertEquals("https://music.example", Preferences.getServer())
 
-        screen.server.last("ping").reply { }
+        screen.server.last("ping").reply { it.type = "navidrome" }
         screen.idle()
 
         assertEquals(R.id.homeFragment, screen.destination)
@@ -139,5 +139,66 @@ class LoginFragmentTest {
         val dialog = screen.activity.supportFragmentManager.fragments.filterIsInstance<ServerSignupDialog>().single()
         assertTrue(dialog.requireDialog().isShowing)
         assertEquals("Home", dialog.requireDialog().findViewById<android.widget.EditText>(R.id.server_name_text_view).text.toString())
+    }
+
+    @Test
+    fun theLoginPageSaysItIsForNavidrome() {
+        screen.launch()
+
+        val note = screen.activity.findViewById<android.widget.TextView>(R.id.login_navidrome_only_text_view)
+        assertEquals("For Navidrome servers", note.text.toString())
+        assertEquals(View.VISIBLE, note.visibility)
+    }
+
+    @Test
+    fun aServerThatIsNotNavidromeIsRefusedAtLogin() {
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        tapServer(0)
+        screen.server.last("ping").reply { it.type = "gonic" }
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals("Tempo works with Navidrome only. This server is gonic.", ShadowToast.getTextOfLatestToast())
+        assertNull("signed out again", Preferences.getServerId())
+    }
+
+    // A saved server found not to be Navidrome at start-up shows why and logs out (plan deviation 14)
+    @Test
+    fun aSavedServerThatIsNotNavidromeLogsOutAtStartUp() {
+        screen.signedIn().launch()
+
+        screen.server.last("ping").reply { it.type = "subsonic" }
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals("Tempo works with Navidrome only. This server is subsonic.", ShadowToast.getTextOfLatestToast())
+        assertNull(Preferences.getServerId())
+    }
+
+    @Test
+    fun aSavedNavidromeServerStaysSignedInAndItsVersionIsKept() {
+        screen.signedIn().launch()
+
+        screen.server.last("ping").reply { it.type = "navidrome"; it.serverVersion = "0.58.0" }
+        screen.idle()
+
+        assertEquals(R.id.homeFragment, screen.destination)
+        assertEquals("0.58.0", Preferences.getServerVersion())
+    }
+
+    @Test
+    fun aLocalAddressThatIsNotNavidromeLogsOutToo() {
+        screen.store.edit().putString("local_address", "http://192.168.1.2:4533").apply()
+        screen.app.`when`<com.cappielloantonio.tempo.subsonic.Subsonic> { com.cappielloantonio.tempo.App.getSubsonicClientFor(org.mockito.ArgumentMatchers.anyString()) }
+            .thenReturn(screen.server.subsonic)
+        screen.signedIn().launch()
+
+        screen.server.last("ping").reply { it.type = "subsonic" }
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals("Tempo works with Navidrome only. This server is subsonic.", ShadowToast.getTextOfLatestToast())
     }
 }

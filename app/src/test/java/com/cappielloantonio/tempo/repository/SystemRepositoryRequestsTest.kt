@@ -1,6 +1,10 @@
 package com.cappielloantonio.tempo.repository
 
+import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.interfaces.SystemCallback
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
@@ -14,9 +18,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.junit.runner.RunWith
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 
+// Robolectric for the refusal's text (a string resource)
+@RunWith(AndroidJUnit4::class)
 class SystemRepositoryRequestsTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -41,6 +48,7 @@ class SystemRepositoryRequestsTest {
         server = FakeSubsonic()
         // Every preference at its default (0 / false): ping still gets a deadline (at least 1 s)
         preferences = mockStatic(Preferences::class.java)
+        server.app.`when`<Context> { App.getContext() }.thenReturn(ApplicationProvider.getApplicationContext())
     }
 
     @After
@@ -53,9 +61,37 @@ class SystemRepositoryRequestsTest {
     fun acceptedCredentialsAreTheOnesTheRequestCarried() {
         repository.checkUserCredential(credentials)
 
-        server.only("ping").reply({ }, "http://localhost/rest/ping?u=me&t=token&s=salt")
+        server.only("ping").reply({ it.type = "navidrome" }, "http://localhost/rest/ping?u=me&t=token&s=salt")
 
         assertEquals(listOf("ok null token salt"), results)
+    }
+
+    @Test
+    fun aServerThatIsNotNavidromeIsRefusedWithItsType() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").reply { it.type = "gonic" }
+
+        assertEquals(listOf("error Tempo works with Navidrome only. This server is gonic."), results)
+    }
+
+    @Test
+    fun aServerWithoutATypeIsRefusedAsUnknown() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").reply { }
+
+        assertEquals(listOf("error Tempo works with Navidrome only. This server is unknown."), results)
+    }
+
+    @Test
+    fun navidromeInAnyCaseIsAccepted() {
+        repository.checkUserCredential(credentials)
+
+        server.only("ping").reply({ it.type = "Navidrome"; it.serverVersion = "0.58.0" }, "http://localhost/rest/ping?u=me&t=token&s=salt")
+
+        assertEquals(listOf("ok null token salt"), results)
+        preferences.verify { Preferences.setServerVersion("0.58.0") }
     }
 
     @Test

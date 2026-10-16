@@ -61,7 +61,7 @@ object DebugSync {
             },
             tokens = token,
             subsonicParams = { App.getSubsonicClientInstance(false).params },
-            serverVersion = { null },
+            serverVersion = { Preferences.getServerVersion() },
         )
 
         val peak = AtomicLong()

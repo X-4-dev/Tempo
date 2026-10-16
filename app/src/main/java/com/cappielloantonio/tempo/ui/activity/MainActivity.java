@@ -9,6 +9,7 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
 import android.view.View;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
@@ -24,6 +25,8 @@ import androidx.navigation.ui.NavigationUI;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.cappielloantonio.tempo.databinding.ActivityMainBinding;
 import com.cappielloantonio.tempo.github.utils.UpdateUtil;
@@ -371,6 +374,7 @@ public class MainActivity extends BaseActivity {
         Preferences.setServer(null);
         Preferences.setLocalAddress(null);
         Preferences.setUser(null);
+        Preferences.setServerVersion(null);
 
         // TODO Enter all settings to be reset
         Preferences.setOpenSubsonic(false);
@@ -442,6 +446,7 @@ public class MainActivity extends BaseActivity {
             Preferences.setServerSwitchableTimer();
 
             if (response != null) {
+                if (refuseIfNotNavidrome(response)) return;
                 if (!Preferences.isInUseServerAddressLocal()) {
                     Preferences.switchInUseServerAddress();
                     App.refreshSubsonicClient();
@@ -472,9 +477,25 @@ public class MainActivity extends BaseActivity {
                     dialog.show(getSupportFragmentManager(), null);
                 }
             } else {
+                if (refuseIfNotNavidrome(subsonicResponse)) return;
                 Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
             }
         });
+    }
+
+    /**
+     * Tempo works with Navidrome only: a saved server that turns out to be something else says so
+     * and logs out (plan deviation 14). Otherwise keeps the server's version.
+     */
+    private boolean refuseIfNotNavidrome(SubsonicResponse response) {
+        String refusal = SystemRepository.notNavidromeMessage(this, response);
+        if (refusal == null) {
+            Preferences.setServerVersion(response.getServerVersion());
+            return false;
+        }
+        Toast.makeText(getApplicationContext(), refusal, Toast.LENGTH_LONG).show();
+        quit();
+        return true;
     }
 
     private void getOpenSubsonicExtensions() {

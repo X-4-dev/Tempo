@@ -134,6 +134,9 @@
     <string name="login_empty">Aucun serveur ajouté</string>
     <string name="login_title">Serveurs Subsonic</string>
     <string name="login_title_expanded">Serveurs Subsonic</string>
+    <string name="login_navidrome_only">Pour les serveurs Navidrome</string>
+    <string name="login_not_navidrome">Tempo ne fonctionne qu\'avec Navidrome. Ce serveur est %1$s.</string>
+    <string name="login_server_type_unknown">inconnu</string>
     <string name="media_route_menu_title">Cast</string>
     <string name="menu_add_button">Ajouter</string>
     <string name="menu_download_all_button">Télécharger tout</string>

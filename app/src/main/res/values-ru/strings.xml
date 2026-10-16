@@ -154,6 +154,9 @@
     <string name="login_empty">Сервер не добавлен</string>
     <string name="login_title">Subsonic серверы</string>
     <string name="login_title_expanded">Subsonic серверы</string>
+    <string name="login_navidrome_only">Для серверов Navidrome</string>
+    <string name="login_not_navidrome">Tempo работает только с Navidrome. Тип этого сервера: %1$s.</string>
+    <string name="login_server_type_unknown">неизвестен</string>
     <string name="media_route_menu_title">Cast</string>
     <string name="menu_add_button">Добавить</string>
     <string name="menu_download_all_button">Скачать все</string>

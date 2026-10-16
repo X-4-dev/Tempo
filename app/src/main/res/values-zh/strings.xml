@@ -138,6 +138,9 @@
     <string name="login_empty">尚未添加服务器</string>
     <string name="login_title">Subsonic 服务器</string>
     <string name="login_title_expanded">Subsonic 服务器</string>
+    <string name="login_navidrome_only">适用于 Navidrome 服务器</string>
+    <string name="login_not_navidrome">Tempo 仅支持 Navidrome。此服务器为 %1$s。</string>
+    <string name="login_server_type_unknown">未知</string>
     <string name="media_route_menu_title">投送</string>
     <string name="menu_add_button">添加</string>
     <string name="menu_download_all_button">全部下载</string>

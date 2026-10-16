@@ -1,11 +1,13 @@
 package com.cappielloantonio.tempo.repository;
 
+import android.content.Context;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.github.models.LatestRelease;
 import com.cappielloantonio.tempo.interfaces.SystemCallback;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
@@ -26,6 +28,17 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class SystemRepository {
+    /**
+     * Why a server can't be used: null for Navidrome (in any case), else "Tempo works with Navidrome
+     * only" with the server's type, or "unknown" when it gives none.
+     */
+    public static String notNavidromeMessage(Context context, SubsonicResponse response) {
+        String type = response.getType();
+        if ("navidrome".equalsIgnoreCase(type)) return null;
+        String shown = type == null || type.isEmpty() ? context.getString(R.string.login_server_type_unknown) : type;
+        return context.getString(R.string.login_not_navidrome, shown);
+    }
+
     public void checkUserCredential(SystemCallback callback) {
         App.getSubsonicClientInstance(false)
                 .getSystemClient()
@@ -40,6 +53,13 @@ public class SystemRepository {
                                 com.cappielloantonio.tempo.subsonic.models.Error apiError = response.body().getSubsonicResponse().getError();
                                 callback.onError(new Exception(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error"));
                             } else if (ResponseStatus.OK.equals(status)) {
+                                SubsonicResponse answer = response.body().getSubsonicResponse();
+                                String refusal = notNavidromeMessage(App.getContext(), answer);
+                                if (refusal != null) {
+                                    callback.onError(new Exception(refusal));
+                                    return;
+                                }
+                                Preferences.setServerVersion(answer.getServerVersion());
                                 String password = response.raw().request().url().queryParameter("p");
                                 String token = response.raw().request().url().queryParameter("t");
                                 String salt = response.raw().request().url().queryParameter("s");
