@@ -1,0 +1,672 @@
+[
+  {
+    "album" : "Shake the Shudder",
+    "albumArtist" : "!!!",
+    "albumArtistId" : "4dMclz76o0PBF3719MKSdE",
+    "albumId" : "40ujFr79poFCOAjad6Motm",
+    "artist" : "!!!",
+    "artistId" : "4dMclz76o0PBF3719MKSdE",
+    "birthTime" : "2026-07-13T09:51:25.054724538Z",
+    "bitRate" : 320,
+    "bookmarkPosition" : 0,
+    "catalogNum" : "WARPCD283",
+    "channels" : 2,
+    "codec" : "MP3",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.088601204Z",
+    "date" : "2017-05-19",
+    "discNumber" : 1,
+    "duration" : 266.24,
+    "explicitStatus" : "",
+    "folderId" : "7nylgauQqTjlQjOAFCwpRf",
+    "genre" : "Dance",
+    "genres" : [
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "0rKahHUxOK6VrE9yiKg4ej",
+        "name" : "Alternative Rock"
+      },
+      {
+        "id" : "4TekKaeL2lw3G54t3rr4YA",
+        "name" : "Indie"
+      },
+      {
+        "id" : "38I0WSpDX37vgWCeeCsuOI",
+        "name" : "Indie Rock"
+      }
+    ],
+    "hasCoverArt" : true,
+    "id" : "3DFN1T1l2KIpdEUK8T8KU8",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "lyrics" : "[{\"lang\":\"xxx\",\"line\":[{\"value\":\"Do whatever it takes to get me through the night ]}, {\\\"x\\\":[\"}],\"synced\":false}]",
+    "mbzAlbumId" : "b6cf534d-7945-40e8-8815-9c38ab9e47ba",
+    "mbzAlbumType" : "album",
+    "mbzRecordingID" : "1c366d39-a1e2-44b3-b24b-aca957925239",
+    "mbzReleaseGroupId" : "0181ab9f-5d34-45c0-bc12-166a39c30f2c",
+    "mbzReleaseTrackId" : "1c366d39-a1e2-44b3-b24b-aca957925239",
+    "missing" : false,
+    "orderAlbumArtistName" : "!!!",
+    "orderAlbumName" : "shake the shudder",
+    "orderArtistName" : "!!!",
+    "orderTitle" : "the one 2",
+    "originalDate" : "2017-05-19",
+    "originalYear" : 2017,
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ]
+    },
+    "path" : "!!!/Shake the Shudder (2017)/01-01 The One 2.mp3",
+    "releaseDate" : "2017-05-19",
+    "releaseYear" : 2017,
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "rgTrackGain" : null,
+    "rgTrackPeak" : null,
+    "sampleRate" : 44100,
+    "size" : 10716903,
+    "sortAlbumArtistName" : "!!!",
+    "sortArtistName" : "!!!",
+    "suffix" : "mp3",
+    "tags" : {
+      "asin" : [
+        "B06XRNJWP2"
+      ],
+      "barcode" : [
+        "0801061028329"
+      ],
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Dance",
+        "Alternative Rock",
+        "Indie",
+        "Indie Rock"
+      ],
+      "isrc" : [
+        "GBBPW1700012"
+      ],
+      "language" : [
+        "eng"
+      ],
+      "media" : [
+        "CD"
+      ],
+      "recordlabel" : [
+        "Warp"
+      ],
+      "releasecountry" : [
+        "XE"
+      ],
+      "releasestatus" : [
+        "Official"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "script" : [
+        "Latn"
+      ],
+      "tracktotal" : [
+        "12"
+      ]
+    },
+    "title" : "The One 2",
+    "trackNumber" : 1,
+    "updatedAt" : "2026-10-06T18:17:01.369446619Z",
+    "year" : 2017
+  },
+  {
+    "album" : "Shake the Shudder",
+    "albumArtist" : "!!!",
+    "albumArtistId" : "4dMclz76o0PBF3719MKSdE",
+    "albumId" : "40ujFr79poFCOAjad6Motm",
+    "artist" : "!!!",
+    "artistId" : "4dMclz76o0PBF3719MKSdE",
+    "birthTime" : "2026-07-13T09:51:25.054956032Z",
+    "bitRate" : 320,
+    "bookmarkPosition" : 0,
+    "catalogNum" : "WARPCD283",
+    "channels" : 2,
+    "codec" : "MP3",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.093067069Z",
+    "date" : "2017-05-19",
+    "discNumber" : 1,
+    "duration" : 267.44,
+    "explicitStatus" : "",
+    "folderId" : "7nylgauQqTjlQjOAFCwpRf",
+    "genre" : "Dance",
+    "genres" : [
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "0rKahHUxOK6VrE9yiKg4ej",
+        "name" : "Alternative Rock"
+      },
+      {
+        "id" : "4TekKaeL2lw3G54t3rr4YA",
+        "name" : "Indie"
+      },
+      {
+        "id" : "38I0WSpDX37vgWCeeCsuOI",
+        "name" : "Indie Rock"
+      }
+    ],
+    "hasCoverArt" : true,
+    "id" : "5LrSg1Ze9gg6SDFbF2taaF",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "lyrics" : "[{\"lang\":\"xxx\",\"line\":[{\"value\":\"Oh yeah I wanna to know What R U Up 2Day? ]}, {\\\"x\\\":[\"}],\"synced\":false}]",
+    "mbzAlbumId" : "b6cf534d-7945-40e8-8815-9c38ab9e47ba",
+    "mbzAlbumType" : "album",
+    "mbzRecordingID" : "23a317fa-da42-40d5-a5b3-1a985e67d31a",
+    "mbzReleaseGroupId" : "0181ab9f-5d34-45c0-bc12-166a39c30f2c",
+    "mbzReleaseTrackId" : "23a317fa-da42-40d5-a5b3-1a985e67d31a",
+    "missing" : false,
+    "orderAlbumArtistName" : "!!!",
+    "orderAlbumName" : "shake the shudder",
+    "orderArtistName" : "!!!",
+    "orderTitle" : "what r u up 2day?",
+    "originalDate" : "2017-05-19",
+    "originalYear" : 2017,
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ]
+    },
+    "path" : "!!!/Shake the Shudder (2017)/01-06 What R U Up 2Day_.mp3",
+    "releaseDate" : "2017-05-19",
+    "releaseYear" : 2017,
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "rgTrackGain" : null,
+    "rgTrackPeak" : null,
+    "sampleRate" : 44100,
+    "size" : 10765024,
+    "sortAlbumArtistName" : "!!!",
+    "sortArtistName" : "!!!",
+    "suffix" : "mp3",
+    "tags" : {
+      "asin" : [
+        "B06XRNJWP2"
+      ],
+      "barcode" : [
+        "0801061028329"
+      ],
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Dance",
+        "Alternative Rock",
+        "Indie",
+        "Indie Rock"
+      ],
+      "isrc" : [
+        "GBBPW1700017"
+      ],
+      "language" : [
+        "eng"
+      ],
+      "media" : [
+        "CD"
+      ],
+      "recordlabel" : [
+        "Warp"
+      ],
+      "releasecountry" : [
+        "XE"
+      ],
+      "releasestatus" : [
+        "Official"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "script" : [
+        "Latn"
+      ],
+      "tracktotal" : [
+        "12"
+      ]
+    },
+    "title" : "What R U Up 2Day?",
+    "trackNumber" : 6,
+    "updatedAt" : "2026-10-06T18:17:00.50546392Z",
+    "year" : 2017
+  },
+  {
+    "album" : "Shake the Shudder",
+    "albumArtist" : "!!!",
+    "albumArtistId" : "4dMclz76o0PBF3719MKSdE",
+    "albumId" : "40ujFr79poFCOAjad6Motm",
+    "artist" : "!!!",
+    "artistId" : "4dMclz76o0PBF3719MKSdE",
+    "birthTime" : "2026-07-13T09:51:25.055662117Z",
+    "bitRate" : 320,
+    "bookmarkPosition" : 0,
+    "catalogNum" : "WARPCD283",
+    "channels" : 2,
+    "codec" : "MP3",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.094777055Z",
+    "date" : "2017-05-19",
+    "discNumber" : 1,
+    "duration" : 239.46,
+    "explicitStatus" : "",
+    "folderId" : "7nylgauQqTjlQjOAFCwpRf",
+    "genre" : "Dance",
+    "genres" : [
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "0rKahHUxOK6VrE9yiKg4ej",
+        "name" : "Alternative Rock"
+      },
+      {
+        "id" : "4TekKaeL2lw3G54t3rr4YA",
+        "name" : "Indie"
+      },
+      {
+        "id" : "38I0WSpDX37vgWCeeCsuOI",
+        "name" : "Indie Rock"
+      }
+    ],
+    "hasCoverArt" : true,
+    "id" : "4jWhFu6owrSVoT4LgACrEV",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "lyrics" : "[{\"lang\":\"xxx\",\"line\":[{\"value\":\"Uh, what you see ]}, {\\\"x\\\":[\"}],\"synced\":false}]",
+    "mbzAlbumId" : "b6cf534d-7945-40e8-8815-9c38ab9e47ba",
+    "mbzAlbumType" : "album",
+    "mbzRecordingID" : "09c08be3-506a-4c1a-8011-ffc292a9a902",
+    "mbzReleaseGroupId" : "0181ab9f-5d34-45c0-bc12-166a39c30f2c",
+    "mbzReleaseTrackId" : "7ab6f6ab-a3fd-49ac-9f19-d914f9342074",
+    "missing" : false,
+    "orderAlbumArtistName" : "!!!",
+    "orderAlbumName" : "shake the shudder",
+    "orderArtistName" : "!!!",
+    "orderTitle" : "five companies",
+    "originalDate" : "2017-05-19",
+    "originalYear" : 2017,
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ]
+    },
+    "path" : "!!!/Shake the Shudder (2017)/01-07 Five Companies.mp3",
+    "releaseDate" : "2017-05-19",
+    "releaseYear" : 2017,
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "rgTrackGain" : null,
+    "rgTrackPeak" : null,
+    "sampleRate" : 44100,
+    "size" : 9644815,
+    "sortAlbumArtistName" : "!!!",
+    "sortArtistName" : "!!!",
+    "suffix" : "mp3",
+    "tags" : {
+      "asin" : [
+        "B06XRNJWP2"
+      ],
+      "barcode" : [
+        "0801061028329"
+      ],
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Dance",
+        "Alternative Rock",
+        "Indie",
+        "Indie Rock"
+      ],
+      "isrc" : [
+        "GBBPW1700018"
+      ],
+      "language" : [
+        "eng"
+      ],
+      "media" : [
+        "CD"
+      ],
+      "recordlabel" : [
+        "Warp"
+      ],
+      "releasecountry" : [
+        "XE"
+      ],
+      "releasestatus" : [
+        "Official"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "script" : [
+        "Latn"
+      ],
+      "tracktotal" : [
+        "12"
+      ]
+    },
+    "title" : "Five Companies",
+    "trackNumber" : 7,
+    "updatedAt" : "2026-10-06T18:16:59.857476896Z",
+    "year" : 2017
+  },
+  {
+    "album" : "Shake the Shudder",
+    "albumArtist" : "!!!",
+    "albumArtistId" : "4dMclz76o0PBF3719MKSdE",
+    "albumId" : "40ujFr79poFCOAjad6Motm",
+    "artist" : "!!!",
+    "artistId" : "4dMclz76o0PBF3719MKSdE",
+    "birthTime" : "2026-07-13T09:51:25.055934668Z",
+    "bitRate" : 320,
+    "bookmarkPosition" : 0,
+    "catalogNum" : "WARPCD283",
+    "channels" : 2,
+    "codec" : "MP3",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.097852582Z",
+    "date" : "2017-05-19",
+    "discNumber" : 1,
+    "duration" : 267.91,
+    "explicitStatus" : "",
+    "folderId" : "7nylgauQqTjlQjOAFCwpRf",
+    "genre" : "Dance",
+    "genres" : [
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "0rKahHUxOK6VrE9yiKg4ej",
+        "name" : "Alternative Rock"
+      },
+      {
+        "id" : "4TekKaeL2lw3G54t3rr4YA",
+        "name" : "Indie"
+      },
+      {
+        "id" : "38I0WSpDX37vgWCeeCsuOI",
+        "name" : "Indie Rock"
+      }
+    ],
+    "hasCoverArt" : true,
+    "id" : "0Be75kFSGDSytnHuYvm03I",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "lyrics" : "[{\"lang\":\"xxx\",\"line\":[{\"value\":\"You're much too hard on yourself, ]}, {\\\"x\\\":[\"}],\"synced\":false}]",
+    "mbzAlbumId" : "b6cf534d-7945-40e8-8815-9c38ab9e47ba",
+    "mbzAlbumType" : "album",
+    "mbzRecordingID" : "ea6c2802-9290-4893-930c-f2e829eb9527",
+    "mbzReleaseGroupId" : "0181ab9f-5d34-45c0-bc12-166a39c30f2c",
+    "mbzReleaseTrackId" : "d2dc5995-2a0d-4b6a-9c56-fbed3ce7f6d7",
+    "missing" : false,
+    "orderAlbumArtistName" : "!!!",
+    "orderAlbumName" : "shake the shudder",
+    "orderArtistName" : "!!!",
+    "orderTitle" : "our love (u can get)",
+    "originalDate" : "2017-05-19",
+    "originalYear" : 2017,
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ]
+    },
+    "path" : "!!!/Shake the Shudder (2017)/01-10 Our Love (U Can Get).mp3",
+    "releaseDate" : "2017-05-19",
+    "releaseYear" : 2017,
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "rgTrackGain" : null,
+    "rgTrackPeak" : null,
+    "sampleRate" : 44100,
+    "size" : 10783855,
+    "sortAlbumArtistName" : "!!!",
+    "sortArtistName" : "!!!",
+    "suffix" : "mp3",
+    "tags" : {
+      "asin" : [
+        "B06XRNJWP2"
+      ],
+      "barcode" : [
+        "0801061028329"
+      ],
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Dance",
+        "Alternative Rock",
+        "Indie",
+        "Indie Rock"
+      ],
+      "isrc" : [
+        "GBBPW1700021"
+      ],
+      "language" : [
+        "eng"
+      ],
+      "media" : [
+        "CD"
+      ],
+      "recordlabel" : [
+        "Warp"
+      ],
+      "releasecountry" : [
+        "XE"
+      ],
+      "releasestatus" : [
+        "Official"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "script" : [
+        "Latn"
+      ],
+      "tracktotal" : [
+        "12"
+      ]
+    },
+    "title" : "Our Love (U Can Get)",
+    "trackNumber" : 10,
+    "updatedAt" : "2026-10-06T18:17:00.133471369Z",
+    "year" : 2017
+  },
+  {
+    "album" : "Shake the Shudder",
+    "albumArtist" : "!!!",
+    "albumArtistId" : "4dMclz76o0PBF3719MKSdE",
+    "albumId" : "40ujFr79poFCOAjad6Motm",
+    "artist" : "!!!",
+    "artistId" : "4dMclz76o0PBF3719MKSdE",
+    "birthTime" : "2026-07-13T09:51:25.056168606Z",
+    "bitRate" : 320,
+    "bookmarkPosition" : 0,
+    "catalogNum" : "WARPCD283",
+    "channels" : 2,
+    "codec" : "MP3",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.099659751Z",
+    "date" : "2017-05-19",
+    "discNumber" : 1,
+    "duration" : 209.61,
+    "explicitStatus" : "",
+    "folderId" : "7nylgauQqTjlQjOAFCwpRf",
+    "genre" : "Dance",
+    "genres" : [
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "0rKahHUxOK6VrE9yiKg4ej",
+        "name" : "Alternative Rock"
+      },
+      {
+        "id" : "4TekKaeL2lw3G54t3rr4YA",
+        "name" : "Indie"
+      },
+      {
+        "id" : "38I0WSpDX37vgWCeeCsuOI",
+        "name" : "Indie Rock"
+      }
+    ],
+    "hasCoverArt" : true,
+    "id" : "79gkR0SgEx1jP1ziOdgMqy",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "lyrics" : "[{\"lang\":\"xxx\",\"line\":[{\"value\":\"The people ah bow say it hard ]}, {\\\"x\\\":[\"}],\"synced\":false}]",
+    "mbzAlbumId" : "b6cf534d-7945-40e8-8815-9c38ab9e47ba",
+    "mbzAlbumType" : "album",
+    "mbzRecordingID" : "307f15ef-fc30-443f-8583-36df4bafb90a",
+    "mbzReleaseGroupId" : "0181ab9f-5d34-45c0-bc12-166a39c30f2c",
+    "mbzReleaseTrackId" : "631ed803-a37f-4395-b7ff-69ebe67f4c6f",
+    "missing" : false,
+    "orderAlbumArtistName" : "!!!",
+    "orderAlbumName" : "shake the shudder",
+    "orderArtistName" : "!!!",
+    "orderTitle" : "things get hard",
+    "originalDate" : "2017-05-19",
+    "originalYear" : 2017,
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "4dMclz76o0PBF3719MKSdE",
+          "missing" : false,
+          "name" : "!!!"
+        }
+      ]
+    },
+    "path" : "!!!/Shake the Shudder (2017)/01-11 Things Get Hard.mp3",
+    "releaseDate" : "2017-05-19",
+    "releaseYear" : 2017,
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "rgTrackGain" : null,
+    "rgTrackPeak" : null,
+    "sampleRate" : 44100,
+    "size" : 8449304,
+    "sortAlbumArtistName" : "!!!",
+    "sortArtistName" : "!!!",
+    "suffix" : "mp3",
+    "tags" : {
+      "asin" : [
+        "B06XRNJWP2"
+      ],
+      "barcode" : [
+        "0801061028329"
+      ],
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Dance",
+        "Alternative Rock",
+        "Indie",
+        "Indie Rock"
+      ],
+      "isrc" : [
+        "GBBPW1700022"
+      ],
+      "language" : [
+        "eng"
+      ],
+      "media" : [
+        "CD"
+      ],
+      "recordlabel" : [
+        "Warp"
+      ],
+      "releasecountry" : [
+        "XE"
+      ],
+      "releasestatus" : [
+        "Official"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "script" : [
+        "Latn"
+      ],
+      "tracktotal" : [
+        "12"
+      ]
+    },
+    "title" : "Things Get Hard",
+    "trackNumber" : 11,
+    "updatedAt" : "2026-10-06T18:17:00.197470087Z",
+    "year" : 2017
+  }
+]

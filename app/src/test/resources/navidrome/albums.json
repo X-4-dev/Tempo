@@ -1,0 +1,278 @@
+[
+  {
+    "albumArtist" : "#ff85f7",
+    "albumArtistId" : "5M3yix6dQqjVozD8bfs3eW",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.246415117Z",
+    "date" : "2024-05-12",
+    "discs" : {
+      "1" : ""
+    },
+    "dominantColor" : "#21a2b3",
+    "duration" : 141.51,
+    "explicitStatus" : "",
+    "externalInfoUpdatedAt" : null,
+    "genre" : "Breakcore",
+    "genres" : [
+      {
+        "id" : "2vThBom11ksuP0xS4Iklpe",
+        "name" : "Breakcore"
+      },
+      {
+        "id" : "2Y5PaJ2ogPxlIeSiqe9n31",
+        "name" : "Rave"
+      },
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "6lzHn4hz2cQtSOBro5XJ4y",
+        "name" : "Hard Trance"
+      }
+    ],
+    "id" : "38wfC1Sk0YC2yP8P1lbbOh",
+    "imageHash" : "3e4ca3ecd9cac21e",
+    "imageHeight" : 1200,
+    "imageWidth" : 1200,
+    "importedAt" : "2026-10-05T20:37:03.593273295Z",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "maxOriginalYear" : 0,
+    "maxYear" : 2024,
+    "mbzAlbumType" : "single",
+    "minOriginalYear" : 0,
+    "minYear" : 2024,
+    "missing" : false,
+    "name" : "Aquamarine",
+    "orderAlbumArtistName" : "#ff85f7",
+    "orderAlbumName" : "aquamarine",
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ]
+    },
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "size" : 6585438,
+    "songCount" : 1,
+    "tags" : {
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Breakcore",
+        "Rave",
+        "Dance",
+        "Hard Trance"
+      ],
+      "recordlabel" : [
+        "222"
+      ],
+      "releasetype" : [
+        "single"
+      ],
+      "tracktotal" : [
+        "1"
+      ]
+    },
+    "thumbHash" : "4EUFFwZAiXiElndhmneXeXh4+GmZn5cG",
+    "updatedAt" : "2026-06-18T19:32:41Z"
+  },
+  {
+    "albumArtist" : "#ff85f7",
+    "albumArtistId" : "5M3yix6dQqjVozD8bfs3eW",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.289445858Z",
+    "date" : "2023-11-30",
+    "discs" : {
+      "1" : ""
+    },
+    "dominantColor" : "#e0eaf0",
+    "duration" : 160.03,
+    "explicitStatus" : "",
+    "externalInfoUpdatedAt" : null,
+    "genre" : "Breakcore",
+    "genres" : [
+      {
+        "id" : "2vThBom11ksuP0xS4Iklpe",
+        "name" : "Breakcore"
+      },
+      {
+        "id" : "2Y5PaJ2ogPxlIeSiqe9n31",
+        "name" : "Rave"
+      },
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "6lzHn4hz2cQtSOBro5XJ4y",
+        "name" : "Hard Trance"
+      }
+    ],
+    "id" : "3OVOtwixiVeKWEVag1sVZp",
+    "imageHash" : "d3525375a1ab3d60",
+    "imageHeight" : 1200,
+    "imageWidth" : 1200,
+    "importedAt" : "2026-10-05T20:37:05.999212323Z",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "maxOriginalYear" : 0,
+    "maxYear" : 2023,
+    "mbzAlbumType" : "single",
+    "minOriginalYear" : 0,
+    "minYear" : 2023,
+    "missing" : false,
+    "name" : "C15H10ClN3O3",
+    "orderAlbumArtistName" : "#ff85f7",
+    "orderAlbumName" : "c15h10cln3o3",
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ]
+    },
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "size" : 6995274,
+    "songCount" : 1,
+    "tags" : {
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Breakcore",
+        "Rave",
+        "Dance",
+        "Hard Trance"
+      ],
+      "recordlabel" : [
+        "222"
+      ],
+      "releasetype" : [
+        "single"
+      ],
+      "tracktotal" : [
+        "1"
+      ]
+    },
+    "thumbHash" : "IcUJHwScaGdwhIZkdEmIp4aXVj86+IwL",
+    "updatedAt" : "2026-06-18T19:35:45Z"
+  },
+  {
+    "albumArtist" : "#ff85f7",
+    "albumArtistId" : "5M3yix6dQqjVozD8bfs3eW",
+    "compilation" : false,
+    "createdAt" : "2026-07-13T09:51:25.507108529Z",
+    "date" : "2023-12-31",
+    "discs" : {
+      "1" : ""
+    },
+    "dominantColor" : "#a296a4",
+    "duration" : 2080.81,
+    "explicitStatus" : "",
+    "externalInfoUpdatedAt" : null,
+    "genre" : "Breakcore",
+    "genres" : [
+      {
+        "id" : "2vThBom11ksuP0xS4Iklpe",
+        "name" : "Breakcore"
+      },
+      {
+        "id" : "2Y5PaJ2ogPxlIeSiqe9n31",
+        "name" : "Rave"
+      },
+      {
+        "id" : "01T2kwzyeJQraLbr1InhLz",
+        "name" : "Dance"
+      },
+      {
+        "id" : "6lzHn4hz2cQtSOBro5XJ4y",
+        "name" : "Hard Trance"
+      }
+    ],
+    "id" : "1LIhRLQEE62aN3BzrA3ya1",
+    "imageHash" : "3272d41d2483fcc6",
+    "imageHeight" : 1200,
+    "imageWidth" : 1200,
+    "importedAt" : "2026-10-05T20:37:18.836944891Z",
+    "libraryId" : 1,
+    "libraryName" : "Music Library",
+    "libraryPath" : "/music",
+    "maxOriginalYear" : 0,
+    "maxYear" : 2023,
+    "mbzAlbumType" : "album",
+    "minOriginalYear" : 0,
+    "minYear" : 2023,
+    "missing" : false,
+    "name" : "Revitalize",
+    "orderAlbumArtistName" : "#ff85f7",
+    "orderAlbumName" : "revitalize",
+    "participants" : {
+      "albumartist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ],
+      "artist" : [
+        {
+          "id" : "5M3yix6dQqjVozD8bfs3eW",
+          "missing" : false,
+          "name" : "#ff85f7"
+        }
+      ]
+    },
+    "rgAlbumGain" : null,
+    "rgAlbumPeak" : null,
+    "size" : 85064008,
+    "songCount" : 11,
+    "tags" : {
+      "disctotal" : [
+        "1"
+      ],
+      "genre" : [
+        "Breakcore",
+        "Rave",
+        "Dance",
+        "Hard Trance"
+      ],
+      "recordlabel" : [
+        "222"
+      ],
+      "releasetype" : [
+        "album"
+      ],
+      "tracktotal" : [
+        "11"
+      ]
+    },
+    "thumbHash" : "5RcGDwIBRGUti5hYiMeoloh2is+4r6wM",
+    "updatedAt" : "2026-06-18T20:29:05Z"
+  }
+]

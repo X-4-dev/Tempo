@@ -1,0 +1,17 @@
+{
+  "subsonic-response" : {
+    "musicFolders" : {
+      "musicFolder" : [
+        {
+          "id" : 1,
+          "name" : "Music Library"
+        }
+      ]
+    },
+    "openSubsonic" : true,
+    "serverVersion" : "dev",
+    "status" : "ok",
+    "type" : "navidrome",
+    "version" : "1.16.1"
+  }
+}

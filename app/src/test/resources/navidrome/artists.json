@@ -1,0 +1,109 @@
+[
+  {
+    "albumCount" : 13,
+    "createdAt" : "2026-09-13T15:28:36.287255644Z",
+    "dominantColor" : "#e6e6e7",
+    "id" : "002KIq3zJmBjWTV46f5YSf",
+    "imageHash" : "edab92e0af2e4423",
+    "imageHeight" : 1000,
+    "imageWidth" : 1000,
+    "mbzArtistId" : "5b6bac92-9b60-4e96-ac13-935bb6941b96",
+    "missing" : false,
+    "name" : "MisterWives",
+    "orderArtistName" : "misterwives",
+    "size" : 1341378150,
+    "songCount" : 80,
+    "sortArtistName" : "MisterWives",
+    "stats" : {
+      "albumartist" : {
+        "albumCount" : 13,
+        "size" : 670689075,
+        "songCount" : 80
+      },
+      "artist" : {
+        "albumCount" : 13,
+        "size" : 670689075,
+        "songCount" : 80
+      },
+      "maincredit" : {
+        "albumCount" : 13,
+        "size" : 1341378150,
+        "songCount" : 80
+      }
+    },
+    "thumbHash" : "IxgSDwK4l5h9hXiPeHV3eHiFN1ApBJYA",
+    "updatedAt" : "2026-10-11T20:54:40.191955066Z"
+  },
+  {
+    "albumCount" : 1,
+    "createdAt" : "2026-07-13T14:50:48.015395988Z",
+    "externalInfoUpdatedAt" : "2026-08-22T22:52:02.789823006Z",
+    "externalUrl" : "https://www.last.fm/music/Symphonix,+Static+Movement",
+    "id" : "002aiHh2OftlHp50FN61Aq",
+    "imageAbsent" : true,
+    "missing" : false,
+    "name" : "Symphonix, Static Movement",
+    "orderArtistName" : "symphonix, static movement",
+    "size" : 13715580,
+    "songCount" : 1,
+    "stats" : {
+      "albumartist" : {
+        "albumCount" : 1,
+        "size" : 13715580,
+        "songCount" : 1
+      },
+      "maincredit" : {
+        "albumCount" : 1,
+        "size" : 13715580,
+        "songCount" : 1
+      }
+    },
+    "updatedAt" : "2026-10-06T05:41:35.036328041Z"
+  },
+  {
+    "albumCount" : 2,
+    "biography" : "Coming out of the jungle scene Sheffield's Oris Jay a.k.a Darqwan carved a name for himself way before he revolutionized Uk Garage by bringing true darkness to the sound, paving the way for dubstep alongside producers like El-B, Steve Gurley and Zed Bias.  Darqwan also produces as DQ1 and RS4 and runs the label Texture.",
+    "createdAt" : "2026-08-24T20:46:34.076046215Z",
+    "dominantColor" : "#038dca",
+    "externalInfoUpdatedAt" : "2026-09-06T14:18:58.245606385Z",
+    "externalUrl" : "https://music.apple.com/us/artist/-/15578354",
+    "id" : "0037FGwkkukZZCR0dxtvk3",
+    "imageHash" : "918ad1f00210c6f1",
+    "imageHeight" : 1000,
+    "imageWidth" : 1000,
+    "largeImageUrl" : "https://cdn-images.dzcdn.net/images/artist/66c4174ffda5f9ae2d56d0b3ff54ae4e/1000x1000-000000-80-0-0.jpg",
+    "mbzArtistId" : "8f9d4654-b135-4107-b19b-c3db556eef46",
+    "mediumImageUrl" : "https://cdn-images.dzcdn.net/images/artist/66c4174ffda5f9ae2d56d0b3ff54ae4e/500x500-000000-80-0-0.jpg",
+    "missing" : false,
+    "name" : "Darqwan",
+    "orderArtistName" : "darqwan",
+    "size" : 51599777,
+    "smallImageUrl" : "https://cdn-images.dzcdn.net/images/artist/66c4174ffda5f9ae2d56d0b3ff54ae4e/250x250-000000-80-0-0.jpg",
+    "songCount" : 3,
+    "sortArtistName" : "Darqwan",
+    "stats" : {
+      "albumartist" : {
+        "albumCount" : 1,
+        "size" : 25388894,
+        "songCount" : 2
+      },
+      "artist" : {
+        "albumCount" : 1,
+        "size" : 13643648,
+        "songCount" : 1
+      },
+      "maincredit" : {
+        "albumCount" : 1,
+        "size" : 39032542,
+        "songCount" : 2
+      },
+      "remixer" : {
+        "albumCount" : 1,
+        "size" : 12567235,
+        "songCount" : 1
+      }
+    },
+    "thumbHash" : "W4YJNw4XNzl4d4eAgXh4R4d4dI/n93gO",
+    "updatedAt" : "2026-10-09T00:58:38.35492609Z"
+  }
+]

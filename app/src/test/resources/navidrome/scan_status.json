@@ -1,0 +1,17 @@
+{
+  "subsonic-response" : {
+    "openSubsonic" : true,
+    "scanStatus" : {
+      "count" : 1441236,
+      "elapsedTime" : 8357085972352,
+      "folderCount" : 149189,
+      "lastScan" : "2026-10-11T21:50:03.085972352Z",
+      "scanType" : "quick",
+      "scanning" : false
+    },
+    "serverVersion" : "dev",
+    "status" : "ok",
+    "type" : "navidrome",
+    "version" : "1.16.1"
+  }
+}

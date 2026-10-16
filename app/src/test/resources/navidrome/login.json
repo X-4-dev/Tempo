@@ -1,0 +1,9 @@
+{
+  "id" : "0YqeQRZNxCW0M3xt7pFiEe",
+  "isAdmin" : false,
+  "name" : "Test",
+  "subsonicSalt" : "salt01",
+  "subsonicToken" : "0123456789abcdef0123456789abcdef",
+  "token" : "test-token",
+  "username" : "test"
+}

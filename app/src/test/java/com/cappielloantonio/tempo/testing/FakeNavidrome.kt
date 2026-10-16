@@ -1,0 +1,277 @@
+package com.cappielloantonio.tempo.testing
+
+import com.google.gson.Gson
+import com.google.gson.JsonArray
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
+import mockwebserver3.Dispatcher
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
+import mockwebserver3.RecordedRequest
+import mockwebserver3.SocketPolicy
+import okhttp3.ExperimentalOkHttpApi
+import java.util.Collections
+import java.util.concurrent.atomic.AtomicInteger
+
+/**
+ * Stands in for a Navidrome server's native API (and the two Subsonic calls the sync makes), on a
+ * MockWebServer. Rows start from the responses recorded from the owner's server
+ * (`src/test/resources/navidrome/`), so they carry every field a real one does: lyrics, tags,
+ * participants, MusicBrainz ids. Listings are served in list order (the server's "default order"),
+ * sliced by `_start`/`_end`, with `X-Total-Count`.
+ */
+@OptIn(ExperimentalOkHttpApi::class)
+class FakeNavidrome : AutoCloseable {
+    private val server = MockWebServer()
+
+    /** Served under this path, as a server behind a reverse proxy at `https://host/nd/` is. */
+    @Volatile var pathPrefix: String = ""
+
+    val baseUrl: String get() = server.url(pathPrefix).toString().trimEnd('/')
+
+    @Volatile var lastScan: String = "2026-10-11T21:50:03.085972352Z"
+    @Volatile var scanning: Boolean = false
+    @Volatile var musicFolders: List<Pair<Int, String>> = listOf(1 to "Music")
+
+    val songs: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val albums: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val artists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val genres: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+
+    /** The token logins hand out and every answer renews to. */
+    @Volatile var token: String = "test-token"
+    @Volatile var acceptLogin: Boolean = true
+    /** Every /api request is refused with 401, whatever its token. */
+    @Volatile var rejectTokens: Boolean = false
+    /** At most this many rows per answer, as a server capping page sizes would. */
+    @Volatile var pageCap: Int? = null
+    /** Added to a path's `X-Total-Count` (a total that disagrees with the rows served). */
+    val extraTotal: MutableMap<String, Int> = Collections.synchronizedMap(mutableMapOf())
+    /** Each answer waits this long first, so requests overlap visibly. */
+    @Volatile var answerDelayMs: Long = 0
+
+    private val issuedTokens = Collections.synchronizedSet(mutableSetOf<String>())
+    private val oneShots = Collections.synchronizedList(mutableListOf<Pair<String, (RecordedRequest) -> MockResponse?>>())
+    private val strip = Collections.synchronizedList(mutableListOf<Pair<String, String>>())
+    private val hooks = Collections.synchronizedMap(mutableMapOf<String, (RecordedRequest) -> Unit>())
+    private val recorded = Collections.synchronizedList(mutableListOf<RecordedRequest>())
+    private val inFlight = AtomicInteger()
+    private val peak = AtomicInteger()
+    @Volatile private var expireOnce = false
+
+    val requests: List<RecordedRequest> get() = synchronized(recorded) { recorded.toList() }
+
+    /** Requests to this path (without [pathPrefix]), oldest first. */
+    fun requests(path: String): List<RecordedRequest> = requests.filter { pathOf(it) == path }
+
+    /** The most requests the server was answering at once. */
+    val maxConcurrent: Int get() = peak.get()
+
+    private val songTemplate = template("songs.json")
+    private val albumTemplate = template("albums.json")
+    private val artistTemplate = template("artists.json")
+
+    init {
+        issuedTokens += token
+        server.dispatcher = object : Dispatcher() {
+            override fun dispatch(request: RecordedRequest): MockResponse {
+                recorded += request
+                val now = inFlight.incrementAndGet()
+                peak.accumulateAndGet(now) { a, b -> maxOf(a, b) }
+                try {
+                    if (answerDelayMs > 0) Thread.sleep(answerDelayMs)
+                    hooks[pathOf(request)]?.invoke(request)
+                    return answer(request)
+                } finally {
+                    inFlight.decrementAndGet()
+                }
+            }
+        }
+        server.start()
+    }
+
+    override fun close() {
+        server.close()
+    }
+
+    // ---- Rows ----------------------------------------------------------------------------------
+
+    fun song(id: String, albumId: String, title: String = "T$id", genres: List<Pair<String, String>> = emptyList(), missing: Boolean = false, disc: Int = 1): JsonObject =
+        songTemplate.deepCopy().apply {
+            addProperty("id", id)
+            addProperty("albumId", albumId)
+            addProperty("title", title)
+            addProperty("orderTitle", title.lowercase())
+            addProperty("discNumber", disc)
+            addProperty("missing", missing)
+            add("genres", refs(genres))
+            if (genres.isEmpty()) remove("genre") else addProperty("genre", genres.first().second)
+        }
+
+    fun album(id: String, name: String = "A$id", artistId: String = "ar1", importedAt: String = "2026-10-01T00:00:00Z", missing: Boolean = false, genres: List<Pair<String, String>> = emptyList()): JsonObject =
+        albumTemplate.deepCopy().apply {
+            addProperty("id", id)
+            addProperty("name", name)
+            addProperty("orderAlbumName", name.lowercase())
+            addProperty("albumArtistId", artistId)
+            addProperty("albumArtist", "R$artistId")
+            addProperty("importedAt", importedAt)
+            addProperty("missing", missing)
+            add("genres", refs(genres))
+            if (genres.isEmpty()) remove("genre") else addProperty("genre", genres.first().second)
+            add("participants", JsonObject().apply { add("albumartist", refs(listOf(artistId to "R$artistId"))) })
+        }
+
+    fun artist(id: String, name: String = "R$id"): JsonObject =
+        artistTemplate.deepCopy().apply {
+            addProperty("id", id)
+            addProperty("name", name)
+            addProperty("orderArtistName", name.lowercase())
+        }
+
+    fun genre(id: String, name: String): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        addProperty("name", name)
+    }
+
+    // ---- Failures ------------------------------------------------------------------------------
+
+    /** The next /api request is refused with 401, as an expired token is. */
+    fun expireTokenOnce() {
+        expireOnce = true
+    }
+
+    /** The next request to [path] answers [code] with no body. */
+    fun failNext(path: String, code: Int) {
+        oneShots += path to { _ -> MockResponse.Builder().code(code).addHeader("X-Nd-Authorization", token).build() }
+    }
+
+    /** The next request to [path] answers 200 with its body cut off mid-array. */
+    fun cutOffNext(path: String) {
+        oneShots += path to { request ->
+            val full = answer(request)
+            val body = okio.Buffer().also { full.body!!.writeTo(it) }.readUtf8()
+            full.newBuilder().body(body.substring(0, body.length / 2)).build()
+        }
+    }
+
+    /** The next request to [path] loses its connection partway through the body. */
+    fun disconnectMidBodyNext(path: String) {
+        oneShots += path to { request ->
+            answer(request).newBuilder().socketPolicy(SocketPolicy.DisconnectDuringResponseBody).build()
+        }
+    }
+
+    /** The next answer to [path] has [field] removed from every row. */
+    fun stripFieldNext(path: String, field: String) {
+        strip += path to field
+    }
+
+    /** The next request to [path] is redirected with [code] to [location]. */
+    fun redirectNext(path: String, code: Int, location: String) {
+        oneShots += path to { _ -> MockResponse.Builder().code(code).addHeader("Location", location).build() }
+    }
+
+    /** Runs [hook] before each answer to [path] (e.g. to move lastScan, or to block). */
+    fun beforeAnswer(path: String, hook: (RecordedRequest) -> Unit) {
+        hooks[path] = hook
+    }
+
+    // ---- Serving -------------------------------------------------------------------------------
+
+    private fun pathOf(request: RecordedRequest): String =
+        request.requestUrl!!.encodedPath.removePrefix(pathPrefix.trimEnd('/'))
+
+    private fun answer(request: RecordedRequest): MockResponse {
+        val path = pathOf(request)
+        takeOneShot(path)?.let { shot -> shot(request)?.let { return it } }
+
+        return when {
+            path == "/auth/login" -> login()
+            path.startsWith("/api/") -> api(request, path)
+            path == "/rest/getScanStatus" -> json(
+                """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
+                    """"scanStatus":{"scanning":$scanning,"count":${songs.size},"folderCount":1,"lastScan":${Gson().toJson(lastScan)},"scanType":"quick"}}}"""
+            )
+            path == "/rest/getMusicFolders" -> json(
+                """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
+                    """"musicFolders":{"musicFolder":${Gson().toJson(musicFolders.map { mapOf("id" to it.first, "name" to it.second) })}}}}"""
+            )
+            else -> MockResponse.Builder().code(404).build()
+        }
+    }
+
+    private fun takeOneShot(path: String): ((RecordedRequest) -> MockResponse?)? = synchronized(oneShots) {
+        val index = oneShots.indexOfFirst { it.first == path }
+        if (index < 0) null else oneShots.removeAt(index).second
+    }
+
+    private fun login(): MockResponse {
+        if (!acceptLogin) return MockResponse.Builder().code(401).body("""{"error":"Invalid username or password"}""").build()
+        issuedTokens += token
+        val body = template("login.json", array = false).apply { addProperty("token", token) }
+        return json(body.toString())
+    }
+
+    private fun api(request: RecordedRequest, path: String): MockResponse {
+        val bearer = request.headers["x-nd-authorization"]?.removePrefix("Bearer ")
+        if (rejectTokens || bearer == null || bearer !in issuedTokens || expireOnce.also { expireOnce = false }) {
+            return MockResponse.Builder().code(401).body("""{"error":"Unauthorized"}""").build()
+        }
+        issuedTokens += token
+
+        val url = request.requestUrl!!
+        var rows: List<JsonObject> = when (path) {
+            "/api/song" -> synchronized(songs) { songs.toList() }
+            "/api/album" -> synchronized(albums) { albums.toList() }
+            "/api/artist" -> synchronized(artists) { artists.toList() }
+            "/api/genre" -> synchronized(genres) { genres.toList() }
+            else -> return MockResponse.Builder().code(404).build()
+        }
+
+        val albumIds = url.queryParameterValues("album_id").filterNotNull()
+        if (albumIds.isNotEmpty()) rows = rows.filter { it["albumId"].asString in albumIds }
+        val ids = url.queryParameterValues("id").filterNotNull()
+        if (ids.isNotEmpty()) rows = rows.filter { it["id"].asString in ids }
+        if (url.queryParameter("_sort") == "importedAt" && url.queryParameter("_order") == "DESC") {
+            rows = rows.sortedByDescending { it["importedAt"].asString }
+        }
+
+        val total = rows.size + (extraTotal[path] ?: 0)
+        val start = url.queryParameter("_start")?.toInt() ?: 0
+        var end = url.queryParameter("_end")?.toInt() ?: rows.size
+        pageCap?.let { end = minOf(end, start + it) }
+        val page = rows.subList(minOf(start, rows.size), minOf(maxOf(end, start), rows.size)).map { it.deepCopy() }
+
+        synchronized(strip) {
+            strip.filter { it.first == path }.forEach { (_, field) -> page.forEach { row -> row.remove(field) } }
+            strip.removeAll { it.first == path }
+        }
+
+        return json(JsonArray().apply { page.forEach(::add) }.toString(), total)
+    }
+
+    private fun json(body: String, total: Int? = null): MockResponse =
+        MockResponse.Builder()
+            .addHeader("Content-Type", "application/json")
+            .addHeader("X-Nd-Authorization", token)
+            .apply { if (total != null) addHeader("X-Total-Count", total) }
+            .body(body)
+            .build()
+
+    private fun refs(pairs: List<Pair<String, String>>): JsonArray = JsonArray().apply {
+        pairs.forEach { (id, name) -> add(JsonObject().apply { addProperty("id", id); addProperty("name", name) }) }
+    }
+
+    companion object {
+        /** A recorded response under `src/test/resources/navidrome/`, as text. */
+        @JvmStatic
+        fun resource(name: String): String =
+            FakeNavidrome::class.java.getResourceAsStream("/navidrome/$name")!!.bufferedReader().use { it.readText() }
+
+        private fun template(name: String, array: Boolean = true): JsonObject {
+            val parsed = JsonParser.parseString(resource(name))
+            return if (array) parsed.asJsonArray[0].asJsonObject else parsed.asJsonObject
+        }
+    }
+}
