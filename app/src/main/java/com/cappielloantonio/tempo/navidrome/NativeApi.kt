@@ -129,7 +129,7 @@ class NativeApi(
         val body = gson.toJson(mapOf("username" to credentials.user, "password" to credentials.password))
         val request = Request.Builder().url(url("auth/login").build()).post(body.toRequestBody(JSON)).build()
         send(request).use { response ->
-            if (response.code == 401 || response.code == 403) throw NativeApiException.SignInAgain()
+            if (response.code == 401 || response.code == 403) throw NativeApiException.SignInAgain(refusal(response))
             if (!response.isSuccessful) throw NativeApiException.Retryable(IOException("login answered HTTP ${response.code}"))
             val token = try {
                 JsonParser.parseString(response.body.string()).asJsonObject["token"]?.takeUnless { it.isJsonNull }?.asString
@@ -142,6 +142,16 @@ class NativeApi(
             tokens.set(token)
             return token
         }
+    }
+
+    /** The `error` of a refused login's body (`{"error": "Invalid username or password"}`), else its HTTP code. */
+    private fun refusal(response: Response): String {
+        val error = try {
+            JsonParser.parseString(response.body.string()).asJsonObject["error"]?.takeUnless { it.isJsonNull }?.asString
+        } catch (e: Exception) {
+            null
+        }
+        return if (error.isNullOrBlank()) "HTTP ${response.code}" else error
     }
 
     /** A Subsonic call with the client's credentials; answers its `subsonic-response`. */

@@ -7,8 +7,8 @@ sealed class NativeApiException(message: String) : Exception(message) {
     /** The server answered something this version of Tempo doesn't understand: an update is needed. */
     class ResponseChanged(val serverVersion: String?, detail: String) : NativeApiException(detail)
 
-    /** The server refused the stored user name and password. */
-    class SignInAgain : NativeApiException("401 after re-login")
+    /** The server refused the stored user name and password; [message] is the server's reason when it gave one. */
+    class SignInAgain(detail: String = "401 after re-login") : NativeApiException(detail)
 
     /** A network failure or a server error: try again later. */
     open class Retryable(cause: Throwable?) : NativeApiException(cause?.toString() ?: "retry") {

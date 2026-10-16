@@ -6,6 +6,10 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.model.Server
+import com.cappielloantonio.tempo.navidrome.NavidromeLogin
+import com.cappielloantonio.tempo.subsonic.BackgroundLane
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.adapter.ServerAdapter
 import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog
@@ -19,14 +23,21 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.shadows.ShadowToast
+import java.util.concurrent.Executor
+import okhttp3.ExperimentalOkHttpApi
 
 /** The login page in the running app (Robolectric, MainActivity): the saved servers and signing in. */
 @RunWith(AndroidJUnit4::class)
+@OptIn(ExperimentalOkHttpApi::class)
 class LoginFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var screen: MainScreen
+    private val navidrome = FakeNavidrome()
+    private val savedClient = NavidromeLogin.client
+    private val savedWorker = NavidromeLogin.worker
+    private val savedMainThread = NavidromeLogin.mainThread
 
     private val home = Server("srv-1", "Home", "anna", "sesame", "https://music.example", null, 1L, false)
     private val office = Server("srv-2", "Office", "anna", "secret", "https://office.example", null, 2L, false)
@@ -34,11 +45,21 @@ class LoginFragmentTest {
     @Before
     fun setUp() {
         screen = MainScreen()
+        // The native login (after the Subsonic check) goes to a fake Navidrome, on this thread
+        NavidromeLogin.client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane())
+        NavidromeLogin.worker = Executor { it.run() }
+        NavidromeLogin.mainThread = Executor { it.run() }
+        NavidromeLogin.addressOverride = navidrome.baseUrl
     }
 
     @After
     fun tearDown() {
         screen.close()
+        NavidromeLogin.client = savedClient
+        NavidromeLogin.worker = savedWorker
+        NavidromeLogin.mainThread = savedMainThread
+        NavidromeLogin.addressOverride = null
+        navidrome.close()
     }
 
     private fun servers(): RecyclerView = screen.activity.findViewById(R.id.server_list_recycler_view)
@@ -85,6 +106,8 @@ class LoginFragmentTest {
 
         assertEquals(R.id.homeFragment, screen.destination)
         assertEquals(View.VISIBLE, screen.activity.bind.bottomNavigation.visibility)
+        assertEquals(1, navidrome.requests("/auth/login").size)
+        assertEquals("test-token", Preferences.getNativeToken("srv-1", "anna"))
     }
 
     @Test
@@ -100,6 +123,23 @@ class LoginFragmentTest {
         assertEquals("40 - Wrong username or password", ShadowToast.getTextOfLatestToast())
         assertNull("signed out again", Preferences.getServerId())
         assertNull(Preferences.getPassword())
+    }
+
+    @Test
+    fun aNativeLoginFailureBlocksTheLogin() {
+        navidrome.acceptLogin = false
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        tapServer(0)
+        screen.server.last("ping").reply { it.type = "navidrome" }
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals("Invalid username or password", ShadowToast.getTextOfLatestToast())
+        assertNull("signed out again", Preferences.getServerId())
+        assertNull(Preferences.getPassword())
+        assertNull(Preferences.getNativeToken("srv-1", "anna"))
     }
 
     @Test

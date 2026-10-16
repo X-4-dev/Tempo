@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.databinding.FragmentLoginBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.SystemCallback;
 import com.cappielloantonio.tempo.model.Server;
+import com.cappielloantonio.tempo.navidrome.NavidromeLogin;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog;
@@ -127,17 +128,28 @@ public class LoginFragment extends Fragment implements ClickCallback {
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {
-                Preferences.switchInUseServerAddress();
-                resetServerPreference();
-                // The answer can come after the page has gone (back pressed while it waited)
-                if (isAdded()) Toast.makeText(requireContext(), exception.getMessage(), Toast.LENGTH_SHORT).show();
+                failLogin(exception.getMessage());
             }
 
             @Override
             public void onSuccess(String password, String token, String salt) {
-                activity.goFromLogin();
+                // Then Navidrome's own API, for the library sync: a refusal there blocks the login too
+                NavidromeLogin.signIn(server.getServerId(), server.getUsername(), server.getPassword(), Preferences.getInUseServerAddress(), failure -> {
+                    if (failure == null) {
+                        activity.goFromLogin();
+                    } else {
+                        failLogin(failure);
+                    }
+                });
             }
         });
+    }
+
+    private void failLogin(String message) {
+        Preferences.switchInUseServerAddress();
+        resetServerPreference();
+        // The answer can come after the page has gone (back pressed while it waited)
+        if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
     }
 
     @Override
