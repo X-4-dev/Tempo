@@ -536,4 +536,11 @@
     <string name="intent_no_app">Keine App zum Öffnen gefunden</string>
     <string name="library_waiting_wifi_charging">Wartet auf WLAN und Laden</string>
     <string name="library_waiting_wifi">Wartet auf WLAN</string>
+    <string name="library_notification_channel">Bibliothekssynchronisierung</string>
+    <string name="library_stop">Stopp</string>
+    <string name="library_progress">Bibliothek wird synchronisiert: %1$s %2$s von %3$s</string>
+    <string name="library_stage_genres">Genres</string>
+    <string name="library_stage_artists">Künstler</string>
+    <string name="library_stage_albums">Alben</string>
+    <string name="library_stage_songs">Titel</string>
 </resources>

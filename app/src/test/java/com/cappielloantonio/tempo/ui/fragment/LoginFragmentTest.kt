@@ -112,6 +112,8 @@ class LoginFragmentTest {
         assertEquals(View.VISIBLE, screen.activity.bind.bottomNavigation.visibility)
         assertEquals(1, navidrome.requests("/auth/login").size)
         assertEquals("test-token", Preferences.getNativeToken("srv-1", "anna"))
+        // No sync starts by itself: the first one is started from the library setup page (plan deviation 21)
+        assertTrue(screen.work.enqueued.isEmpty())
     }
 
     @Test

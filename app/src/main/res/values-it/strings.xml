@@ -545,4 +545,11 @@
     <string name="intent_no_app">Nessuna app trovata per aprire questo contenuto</string>
     <string name="library_waiting_wifi_charging">In attesa di Wi-Fi e ricarica</string>
     <string name="library_waiting_wifi">In attesa di Wi-Fi</string>
+    <string name="library_notification_channel">Sincronizzazione della libreria</string>
+    <string name="library_stop">Interrompi</string>
+    <string name="library_progress">Sincronizzazione della libreria: %1$s %2$s di %3$s</string>
+    <string name="library_stage_genres">generi</string>
+    <string name="library_stage_artists">artisti</string>
+    <string name="library_stage_albums">album</string>
+    <string name="library_stage_songs">brani</string>
 </resources>

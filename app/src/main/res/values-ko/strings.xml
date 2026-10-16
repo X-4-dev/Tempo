@@ -533,4 +533,11 @@
     <string name="intent_no_app">이 항목을 열 수 있는 앱이 없습니다</string>
     <string name="library_waiting_wifi_charging">Wi-Fi 연결 및 충전 대기 중</string>
     <string name="library_waiting_wifi">Wi-Fi 연결 대기 중</string>
+    <string name="library_notification_channel">라이브러리 동기화</string>
+    <string name="library_stop">중지</string>
+    <string name="library_progress">라이브러리 동기화 중: %1$s %2$s / %3$s</string>
+    <string name="library_stage_genres">장르</string>
+    <string name="library_stage_artists">아티스트</string>
+    <string name="library_stage_albums">앨범</string>
+    <string name="library_stage_songs">곡</string>
 </resources>

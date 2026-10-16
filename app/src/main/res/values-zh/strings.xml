@@ -533,4 +533,11 @@
     <string name="intent_no_app">没有可以打开此内容的应用</string>
     <string name="library_waiting_wifi_charging">等待 Wi-Fi 和充电</string>
     <string name="library_waiting_wifi">等待 Wi-Fi</string>
+    <string name="library_notification_channel">媒体库同步</string>
+    <string name="library_stop">停止</string>
+    <string name="library_progress">正在同步媒体库：%1$s %2$s / %3$s</string>
+    <string name="library_stage_genres">流派</string>
+    <string name="library_stage_artists">艺术家</string>
+    <string name="library_stage_albums">专辑</string>
+    <string name="library_stage_songs">歌曲</string>
 </resources>

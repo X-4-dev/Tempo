@@ -545,4 +545,11 @@
     <string name="intent_no_app">No app found to open this</string>
     <string name="library_waiting_wifi_charging">Waiting for Wi-Fi and charging</string>
     <string name="library_waiting_wifi">Waiting for Wi-Fi</string>
+    <string name="library_notification_channel">Library sync</string>
+    <string name="library_stop">Stop</string>
+    <string name="library_progress">Syncing library: %1$s %2$s of %3$s</string>
+    <string name="library_stage_genres">genres</string>
+    <string name="library_stage_artists">artists</string>
+    <string name="library_stage_albums">albums</string>
+    <string name="library_stage_songs">songs</string>
 </resources>

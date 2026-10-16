@@ -548,4 +548,11 @@
     <string name="intent_no_app">Не найдено приложение, чтобы открыть это</string>
     <string name="library_waiting_wifi_charging">Ожидание Wi-Fi и зарядки</string>
     <string name="library_waiting_wifi">Ожидание Wi-Fi</string>
+    <string name="library_notification_channel">Синхронизация библиотеки</string>
+    <string name="library_stop">Остановить</string>
+    <string name="library_progress">Синхронизация библиотеки: %1$s %2$s из %3$s</string>
+    <string name="library_stage_genres">жанры</string>
+    <string name="library_stage_artists">исполнители</string>
+    <string name="library_stage_albums">альбомы</string>
+    <string name="library_stage_songs">треки</string>
 </resources>

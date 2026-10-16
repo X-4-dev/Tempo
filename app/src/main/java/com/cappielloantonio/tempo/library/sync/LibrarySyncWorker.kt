@@ -1,10 +1,124 @@
 package com.cappielloantonio.tempo.library.sync
 
 import android.content.Context
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.work.Data
+import androidx.work.WorkInfo
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.navidrome.Credentials
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.util.Preferences
 
-/** The library sync's WorkManager job (filled in by the next commit). */
+/**
+ * The library sync as a WorkManager job: a thin shell over [SyncEngine] and [FullScan] (spec §6.1).
+ * It runs as a foreground job with a progress notification when Android allows one, else as a plain
+ * job. A retried or system-stopped run resumes where the last one stopped; only the user's Stop
+ * marks the sync stopped. No sync starts by itself: the user starts the first one.
+ */
 class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
-    override fun doWork(): Result = Result.failure()
+    override fun doWork(): Result {
+        val serverId = inputData.getString(SyncScheduler.KEY_SERVER_ID) ?: return Result.failure()
+        val user = inputData.getString(SyncScheduler.KEY_USER) ?: return Result.failure()
+        val kind = inputData.getString(SyncScheduler.KEY_KIND) ?: FULL
+        showProgress(null, wait = true)
+
+        val db = LocalLibrary.get().databaseFor(serverId, user) ?: return Result.failure()
+        // Quick Scan arrives with plan phase 5
+        if (kind != FULL) return Result.failure()
+
+        val api = NativeApi(
+            client = SubsonicHttpClient.nativeClient,
+            baseUrl = { Preferences.getInUseServerAddress() },
+            credentials = {
+                val password = Preferences.getPassword()
+                if (password == null) null else Credentials(user, password)
+            },
+            tokens = PreferencesTokenStore(serverId, user),
+            subsonicParams = { App.getSubsonicClientInstance(false).params },
+            serverVersion = { Preferences.getServerVersion() },
+        )
+        val outcome = SyncEngine(
+            db = db,
+            api = api,
+            clock = { System.currentTimeMillis() },
+            progress = { progress ->
+                setProgressAsync(progressData(progress))
+                showProgress(progress, wait = false)
+            },
+            isStopped = { isStopped },
+            onReady = { LocalLibrary.get().markReady(it) },
+            stopIsByUser = { isUserStop(stopReason) },
+        ).use { engine -> FullScan(engine).run(resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
+
+        afterOutcome(kind, outcome)
+        return resultFor(outcome)
+    }
+
+    /**
+     * Asks to run in the foreground with the notification. Android 12+ refuses a foreground service
+     * started from the background (a sync waiting for Wi-Fi and charging often starts so): the job
+     * then carries on as a plain one, which the system stops after about 10 minutes and which
+     * resumes on its next run.
+     */
+    private fun showProgress(progress: SyncProgress?, wait: Boolean) {
+        try {
+            val request = setForegroundAsync(SyncNotification.foregroundInfo(applicationContext, id, progress))
+            if (wait) request.get()
+        } catch (e: Exception) {
+            Log.w(TAG, "Running without a foreground notification", e)
+        }
+    }
+
+    companion object {
+        private const val TAG = "LibrarySyncWorker"
+        private const val FULL = "full"
+        private const val KEY_STAGE = "stage"
+        private const val KEY_DONE = "done"
+        private const val KEY_TOTAL = "total"
+
+        @VisibleForTesting
+        @JvmStatic
+        fun resultFor(outcome: SyncOutcome): Result = when (outcome) {
+            is SyncOutcome.Done, SyncOutcome.UpToDate -> Result.success()
+            is SyncOutcome.Retry -> Result.retry()
+            // WorkManager discards a cancelled job's result anyway
+            is SyncOutcome.Failed, is SyncOutcome.Stopped -> Result.failure()
+        }
+
+        /** A retried or system-stopped run is the same request with the same input: it resumes. */
+        @VisibleForTesting
+        @JvmStatic
+        fun resumeFor(inputResume: Boolean, runAttemptCount: Int): Boolean = inputResume || runAttemptCount > 0
+
+        /** Only the user's Stop (a cancel) counts as stopped; the system's stops leave the sync resumable. */
+        @JvmStatic
+        fun isUserStop(reason: Int): Boolean = reason == WorkInfo.STOP_REASON_CANCELLED_BY_APP
+
+        /** A finished Full Scan sets the library up; every finished scan rereads the synced libraries. */
+        @JvmStatic
+        fun afterOutcome(kind: String, outcome: SyncOutcome) {
+            if (outcome !is SyncOutcome.Done && outcome != SyncOutcome.UpToDate) return
+            if (kind == FULL && outcome is SyncOutcome.Done) LocalLibrary.get().markSetUp()
+            LocalLibrary.get().reloadLibraries()
+        }
+
+        @JvmStatic
+        fun progressData(progress: SyncProgress): Data =
+            workDataOf(KEY_STAGE to progress.stage.name, KEY_DONE to progress.done, KEY_TOTAL to progress.total)
+
+        /** The progress a running sync reported, from its WorkInfo; null before its first page. */
+        @JvmStatic
+        fun progressFrom(data: Data): SyncProgress? {
+            val stage = Stage.values().firstOrNull { it.name == data.getString(KEY_STAGE) } ?: return null
+            return SyncProgress(stage, data.getInt(KEY_DONE, 0), data.getInt(KEY_TOTAL, 0))
+        }
+    }
 }
