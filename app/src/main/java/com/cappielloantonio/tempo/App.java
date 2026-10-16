@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.github.Github;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
-import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
@@ -113,8 +112,6 @@ public class App extends Application {
         // back in here without end.
         if (hadClient) StarredLoader.getInstance().invalidate();
         if (hadClient) LocalStarred.clear();
-        // Artists remembered from the previous server must not stand in for this one's.
-        ArtistRepository.forgetArtists();
     }
 
     private static Subsonic getSubsonicClient() {

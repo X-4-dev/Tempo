@@ -77,6 +77,10 @@ public abstract class BrowseDao {
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
     public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
 
+    /** The oldest and newest album year from 1900 to [maxYear] (a mistagged year 5 or 2099 adds no decade). */
+    @Query("SELECT MIN(max_year) AS first, MAX(max_year) AS last FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib)")
+    public abstract YearRange yearRange(Integer lib, int maxYear);
+
     // ---- Random samples (RandomSample) ----
 
     @Query("SELECT MAX(rowid) FROM song")

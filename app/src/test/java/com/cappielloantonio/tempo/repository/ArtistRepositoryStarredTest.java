@@ -46,7 +46,6 @@ public class ArtistRepositoryStarredTest {
     @Before
     public void setUp() {
         // Every getArtist goes through ArtistRepository's static memo; start and end without one.
-        ArtistRepository.forgetArtists();
         StarredLoader loader = new StarredLoader(requests::add, new StarredLoader.MainThread() {
             @Override
             public void post(Runnable task) {
@@ -64,7 +63,6 @@ public class ArtistRepositoryStarredTest {
     @After
     public void tearDown() {
         loaders.close();
-        ArtistRepository.forgetArtists();
     }
 
     private static ArtistID3 artist(String id) {
@@ -124,38 +122,5 @@ public class ArtistRepositoryStarredTest {
 
         assertEquals(2, starred.getValue().size());
         assertTrue(Arrays.asList(a, b, c).containsAll(starred.getValue()));
-    }
-
-    @Test
-    public void artistsMissingACoverAreFetched() {
-        ArtistID3 withCover = artist("a"), withoutCover = artist("b", null);
-        try (MockedStatic<App> app = mockStatic(App.class)) {
-            Subsonic subsonic = mock(Subsonic.class);
-            BrowsingClient browsing = mock(BrowsingClient.class);
-            @SuppressWarnings("unchecked") Call<ApiResponse> call = mock(Call.class);
-            app.when(() -> App.getSubsonicClientInstance(false)).thenReturn(subsonic);
-            when(subsonic.getBrowsingClient()).thenReturn(browsing);
-            when(browsing.getArtist("b")).thenReturn(call);
-
-            LiveData<List<ArtistID3>> starred = new ArtistRepository().getStarredArtists(false, -1);
-            answerWith(withCover, withoutCover);
-
-            // Shown straight away, then completed when the details arrive.
-            assertEquals(Arrays.asList(withCover, withoutCover), starred.getValue());
-            verify(browsing, never()).getArtist("a");
-
-            @SuppressWarnings("unchecked") ArgumentCaptor<Callback<ApiResponse>> callback = ArgumentCaptor.forClass(Callback.class);
-            verify(call).enqueue(callback.capture());
-            ArtistWithAlbumsID3 details = new ArtistWithAlbumsID3();
-            details.setId("b");
-            details.setCoverArtId("ar-b");
-            SubsonicResponse subsonicResponse = new SubsonicResponse();
-            subsonicResponse.setArtist(details);
-            ApiResponse body = new ApiResponse();
-            body.setSubsonicResponse(subsonicResponse);
-            callback.getValue().onResponse(call, Response.success(body));
-
-            assertEquals(Arrays.asList(withCover, details), starred.getValue());
-        }
     }
 }

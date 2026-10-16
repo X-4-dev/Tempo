@@ -4,6 +4,14 @@ import androidx.lifecycle.MutableLiveData;
 import android.util.Log;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.AlbumRow;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.LocalStarred;
+import com.cappielloantonio.tempo.library.read.RandomSample;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
@@ -17,14 +25,17 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Random;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
-import java.util.function.IntConsumer;
 
 public class AlbumRepository {
     private static final String TAG = "AlbumRepository";
 
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
+        // Library's samples come from the local copy; the other lists from the server for now
+        if ("random".equals(type)) return getRandomAlbums(size, fromYear, toYear);
+
         // No initial value, as in PlaylistRepository.getPlaylists: an empty list delivered before
         // the answer made a caller that hides a section on an empty list blank it on every refresh.
         MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
@@ -207,66 +218,53 @@ public class AlbumRepository {
                 }));
     }
 
+    /**
+     * Flashback's decades (plan deviation 16), from the local copy: from the oldest to the newest
+     * album year between 1900 and this year. No answer without albums, as for an empty reply.
+     */
     public MutableLiveData<List<Integer>> getDecades() {
         MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
 
-        // Both years asked for at once: one after the other, the decades waited for two of the
-        // server's slowest answers in a row (over a second each on a large library). Answers come on
-        // the main thread, so the years need no lock.
-        int[] years = {0, 0};
-        boolean[] answered = {false, false};
-        Runnable onBoth = () -> {
-            if (!answered[0] || !answered[1]) return;
-            int first = years[0];
-            int last = years[1];
-            if (first != -1 && last != -1) {
-                List<Integer> decadeList = new ArrayList<>();
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
+        int thisYear = Calendar.getInstance().get(Calendar.YEAR);
 
-                int startDecade = first - (first % 10);
-                int lastDecade = last - (last % 10);
-
-                while (startDecade <= lastDecade) {
-                    decadeList.add(startDecade);
-                    startDecade = startDecade + 10;
-                }
-
-                decades.setValue(decadeList);
+        library.read(() -> ready ? db.browseDao().yearRange(lib, thisYear) : null, range -> {
+            if (range == null || range.getFirst() == null || range.getLast() == null) return;
+            List<Integer> decadeList = new ArrayList<>();
+            int startDecade = range.getFirst() - (range.getFirst() % 10);
+            int lastDecade = range.getLast() - (range.getLast() % 10);
+            while (startDecade <= lastDecade) {
+                decadeList.add(startDecade);
+                startDecade = startDecade + 10;
             }
-        };
-
-        getFirstAlbum(first -> {
-            years[0] = first;
-            answered[0] = true;
-            onBoth.run();
-        });
-        getLastAlbum(last -> {
-            years[1] = last;
-            answered[1] = true;
-            onBoth.run();
+            decades.setValue(decadeList);
+        }, () -> {
         });
 
         return decades;
     }
 
-    // The year of the oldest album. Not answered for a reply without albums; -1 when it fails.
-    private void getFirstAlbum(IntConsumer onYear) {
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2("byYear", 1, 0, 1900, Calendar.getInstance().get(Calendar.YEAR))
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    List<AlbumID3> albums = albumsOf(response);
-                    if (albums != null && !albums.isEmpty()) onYear.accept(albums.get(0).getYear());
-                }, () -> onYear.accept(-1)));
-    }
+    /** Random albums from the local copy (Library's samples); none before the albums are synced. */
+    private MutableLiveData<List<AlbumID3>> getRandomAlbums(int size, Integer fromYear, Integer toYear) {
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
 
-    // The year of the newest album: -1 for an empty list or a failure; not answered without a list.
-    private void getLastAlbum(IntConsumer onYear) {
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2("byYear", 1, 0, Calendar.getInstance().get(Calendar.YEAR), 1900)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    List<AlbumID3> albums = albumsOf(response);
-                    if (albums != null) onYear.accept(!albums.isEmpty() ? albums.get(0).getYear() : -1);
-                }, () -> onYear.accept(-1)));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
+
+        library.read(() -> {
+            List<AlbumID3> albums = new ArrayList<>();
+            if (!ready) return albums;
+            for (AlbumRow row : new RandomSample(db.browseDao(), new Random()).albums(size, lib, fromYear, toYear, Collections.emptySet())) {
+                albums.add(LocalMapping.album(row));
+            }
+            return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
+        }, listLiveAlbums::setValue, () -> listLiveAlbums.setValue(new ArrayList<>()));
+
+        return listLiveAlbums;
     }
 }

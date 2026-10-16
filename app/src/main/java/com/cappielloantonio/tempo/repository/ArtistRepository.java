@@ -1,30 +1,32 @@
 package com.cappielloantonio.tempo.repository;
 
-import android.os.Handler;
-import android.os.Looper;
-import android.os.SystemClock;
 import android.util.Log;
 import androidx.annotation.Nullable;
-import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.AlbumRow;
+import com.cappielloantonio.tempo.library.db.ArtistRow;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.LocalStarred;
+import com.cappielloantonio.tempo.library.read.RandomSample;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.IndexID3;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.concurrent.Executor;
+import java.util.Random;
 import java.util.stream.Collectors;
 
 public class ArtistRepository {
@@ -82,70 +84,59 @@ public class ArtistRepository {
         }
     }
 
-    /*
-     * Random artists, taken from the artists of random albums. getArtists returns every artist in
-     * the library (14 MB of JSON for ~30k artists), which made the Library page wait seconds for a
-     * sample of ten. Artists with more albums are a little more likely to be picked.
+    /**
+     * Random artists, the album artists of random local albums (twice the size, so duplicates still
+     * leave enough). Artists with more albums are a little more likely to be picked. Before the
+     * artists and albums are synced, none.
      */
     public MutableLiveData<List<ArtistID3>> getRandomArtists(int size) {
         MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
 
-        // Twice the size, so duplicate artists and albums without an artist id still leave enough.
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2("random", size * 2, 0, null, null)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null) return;
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ARTISTS) && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
 
-                    List<AlbumID3> albums = response.getAlbumList2() != null ? response.getAlbumList2().getAlbums() : null;
-                    artistsOfAlbums(albums, size, listLiveArtists);
-                }));
+        library.read(() -> {
+            if (!ready) return new ArrayList<ArtistID3>();
+            List<String> ids = new ArrayList<>();
+            for (AlbumRow album : new RandomSample(db.browseDao(), new Random()).albums(size * 2, lib, null, null, Collections.emptySet())) {
+                if (album.getAlbumArtistId() != null && !ids.contains(album.getAlbumArtistId())) ids.add(album.getAlbumArtistId());
+                if (ids.size() >= size) break;
+            }
+            return artistsByIds(db, ids);
+        }, listLiveArtists::setValue, () -> {
+        });
 
         return listLiveArtists;
     }
 
     /**
      * As {@link #getRandomArtists(int)}, from random albums the caller already has: Library's album
-     * sample and artist sample share one random album list instead of sending one each.
+     * sample and artist sample share one random album list. Artists that aren't synced are left out.
      */
     public MutableLiveData<List<ArtistID3>> getArtistsOfAlbums(List<AlbumID3> albums, int size) {
         MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
-        artistsOfAlbums(albums, size, listLiveArtists);
+
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ARTISTS);
+        List<String> ids = sampleArtistIds(albums, size);
+
+        library.read(() -> ready ? artistsByIds(db, ids) : new ArrayList<ArtistID3>(), listLiveArtists::setValue, () -> {
+        });
+
         return listLiveArtists;
     }
 
-    private void artistsOfAlbums(List<AlbumID3> albums, int size, MutableLiveData<List<ArtistID3>> listLiveArtists) {
-        List<String> artistIds = sampleArtistIds(albums, size);
-        boolean missingIds = albums != null && albums.stream()
-                .anyMatch(album -> album.getArtistId() == null || album.getArtistId().isEmpty());
-        if (artistIds.size() < size && missingIds) {
-            // artistId is optional in album lists, and this server left it out
-            // of some, so the sample came up short. Pick from the full artist
-            // index as before.
-            sampleFromArtistIndex(size, listLiveArtists);
-        } else {
-            getArtistInfoByIds(artistIds, listLiveArtists);
+    /** The stored artists among {@code ids}, in their order, with their stars. Blocking. */
+    private static List<ArtistID3> artistsByIds(LibraryDatabase db, List<String> ids) {
+        List<ArtistID3> artists = new ArrayList<>();
+        for (String id : ids) {
+            ArtistRow row = db.browseDao().artist(id);
+            if (row != null) artists.add(LocalMapping.artist(row));
         }
-    }
-
-    private void sampleFromArtistIndex(int size, MutableLiveData<List<ArtistID3>> listLiveArtists) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtists()
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null) return;
-
-                    List<String> artistIds = new ArrayList<>();
-                    if (response.getArtists() != null && response.getArtists().getIndices() != null) {
-                        for (IndexID3 index : response.getArtists().getIndices()) {
-                            if (index.getArtists() == null) continue;
-                            for (ArtistID3 artist : index.getArtists()) artistIds.add(artist.getId());
-                        }
-                    }
-
-                    Collections.shuffle(artistIds);
-                    getArtistInfoByIds(artistIds.subList(0, Math.min(size, artistIds.size())), listLiveArtists);
-                }));
+        return LocalStarred.apply(artists, FavoriteRegistry.Kind.ARTIST);
     }
 
     static List<String> sampleArtistIds(List<AlbumID3> albums, int size) {
@@ -159,143 +150,34 @@ public class ArtistRepository {
                 .collect(Collectors.toList());
     }
 
-    /*
-     * Method that returns essential artist information (cover, album number, etc.)
-     */
-    /**
-     * Posts the artists once every request has answered, in the order of {@code artistIds} and
-     * without the ones that failed. Posting each as it arrived redrew the list ten times, and a
-     * refresh emptied it first.
-     */
-    private void getArtistInfoByIds(List<String> artistIds, MutableLiveData<List<ArtistID3>> list) {
-        if (artistIds.isEmpty()) {
-            list.setValue(new ArrayList<>());
-            return;
-        }
-
-        ArtistID3[] answers = new ArtistID3[artistIds.size()];
-        int[] pending = {artistIds.size()};
-
-        for (int i = 0; i < artistIds.size(); i++) {
-            int index = i;
-            // Answers come on the main thread, so the count needs no lock.
-            fetchArtist(artistIds.get(i), artist -> {
-                answers[index] = artist;
-                if (--pending[0] > 0) return;
-
-                List<ArtistID3> artists = new ArrayList<>();
-                for (ArtistID3 answer : answers) {
-                    if (answer != null) artists.add(answer);
-                }
-                list.setValue(artists);
-            });
-        }
-    }
-
-    // Recent getArtist answers, shared by every getArtist sent through fetchArtist (all of this
-    // class's and AlbumRepository's; Android Auto's AutomotiveRepository still sends its own).
-    // Opening an artist from an album page or the player asked for the artist to have something to
-    // open, then the artist page asked for the same artist again straight away for its albums. An
-    // answer this recent is reused.
-    private static final long ARTIST_MEMO_MS = 60_000;
-    // Room for Library's ten-artist sample (getArtistInfoByIds) plus the artists the user opened,
-    // so loading the sample doesn't push those out.
-    @VisibleForTesting
-    static final int ARTIST_MEMO_SIZE = 24;
-
-    // Hands a remembered answer over the way a network answer comes: on the main thread, after
-    // fetchArtist has returned. Callers then see one timing, and a LiveData they return is never
-    // already holding its answer (observeAnswer would take it for a placeholder). Tests replace it.
-    @VisibleForTesting
-    static Executor rememberedAnswers = new Handler(Looper.getMainLooper())::post;
-
-    private static final class MemoArtist {
-        final ArtistWithAlbumsID3 artist;
-        final long at;
-
-        MemoArtist(ArtistWithAlbumsID3 artist, long at) {
-            this.artist = artist;
-            this.at = at;
-        }
-    }
-
-    // Access order: an artist read again from the memo is kept over ones only fetched once, such as
-    // an older Library sample.
-    private static final Map<String, MemoArtist> artistMemo = new LinkedHashMap<String, MemoArtist>(16, 0.75f, true) {
-        @Override
-        protected boolean removeEldestEntry(Map.Entry<String, MemoArtist> eldest) {
-            return size() > ARTIST_MEMO_SIZE;
-        }
-    };
-
-    // Bumped by forgetArtists, so an answer to a request sent before then (to the previous server
-    // or account) is not remembered.
-    private static int memoGeneration = 0;
-
-    /** A getArtist answer for this artist from the last minute, or null. */
-    @Nullable
-    private static synchronized ArtistWithAlbumsID3 memoArtist(String id) {
-        MemoArtist memo = artistMemo.get(id);
-        if (memo == null) return null;
-        if (SystemClock.elapsedRealtime() - memo.at >= ARTIST_MEMO_MS) {
-            artistMemo.remove(id);
-            return null;
-        }
-        return memo.artist;
-    }
-
-    private static synchronized int memoGeneration() {
-        return memoGeneration;
-    }
-
-    private static synchronized void rememberArtist(String id, ArtistWithAlbumsID3 artist, int generation) {
-        if (id == null || artist == null || generation != memoGeneration) return;
-
-        long now = SystemClock.elapsedRealtime();
-        // Expired answers would otherwise stay in memory, full album lists and all, until their
-        // artist is asked for again or pushed out.
-        artistMemo.values().removeIf(memo -> now - memo.at >= ARTIST_MEMO_MS);
-        artistMemo.put(id, new MemoArtist(artist, now));
-    }
-
-    /** Drops the remembered artists, as when the server or account changes. */
-    public static synchronized void forgetArtists() {
-        artistMemo.clear();
-        memoGeneration++;
-    }
-
     interface ArtistAnswer {
-        /**
-         * @param artist the artist, or null when the lookup failed (HTTP, API error, unknown
-         *               artist or no network). A remembered artist is shared: copy its album list
-         *               before changing it.
-         */
+        /** @param artist the artist with its albums, or null when it isn't synced or the read failed. */
         void onArtist(@Nullable ArtistWithAlbumsID3 artist);
     }
 
     /**
-     * getArtist, answered from the memo when the artist was fetched in the last minute. Answers
-     * once, on the main thread, always after this returns.
+     * The artist with its albums (newest first, in the active library), from the local copy only
+     * (plan deviations 20, 22 and 24): an artist that isn't synced answers null. Answers once, on
+     * the main thread, always after this returns.
      */
     static void fetchArtist(String id, ArtistAnswer onAnswer) {
-        ArtistWithAlbumsID3 remembered = memoArtist(id);
-        if (remembered != null) {
-            rememberedAnswers.execute(() -> onAnswer.onArtist(remembered));
-            return;
-        }
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ARTISTS) && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
 
-        int generation = memoGeneration();
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtist(id)
-                .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    ArtistWithAlbumsID3 artist = response != null ? response.getArtist() : null;
-                    rememberArtist(id, artist, generation);
-                    onAnswer.onArtist(artist);
-                }));
+        library.read(() -> {
+            if (!ready || id == null) return null;
+            ArtistRow row = db.browseDao().artist(id);
+            if (row == null) return null;
+            ArtistWithAlbumsID3 artist = LocalMapping.artistWithAlbums(row, db.browseDao().albumsOfArtist(id, lib));
+            LocalStarred.apply(Collections.singletonList(artist), FavoriteRegistry.Kind.ARTIST);
+            if (artist.getAlbums() != null) LocalStarred.apply(artist.getAlbums(), FavoriteRegistry.Kind.ALBUM);
+            return artist;
+        }, onAnswer::onArtist, () -> onAnswer.onArtist(null));
     }
 
-    /** The artist, or null when the lookup fails (HTTP, API error, unknown artist or no network). */
+    /** The artist, or null when it isn't synced or the read fails. */
     public MutableLiveData<ArtistID3> getArtistInfo(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
         fetchArtist(id, artist::setValue);

@@ -52,8 +52,10 @@ class MainActivityTest {
         assertTrue("OpenSubsonic extensions asked for", screen.server.count("getOpenSubsonicExtensions") >= 1)
     }
 
+    // Library's album and artist samples come from the local copy (plan Task 3.7): its prefetch on
+    // Home's first frame no longer asks the server for random albums
     @Test
-    fun theLibraryIsLoadedInTheBackgroundAsSoonAsHomeDraws() {
+    fun theLibraryPrefetchAsksTheServerForNoAlbumSample() {
         // Robolectric's network has no internet capability, and the prefetch skips itself offline
         mockStatic(NetworkUtil::class.java, CALLS_REAL_METHODS).use { network ->
             network.`when`<Boolean> { NetworkUtil.isOffline() }.thenReturn(false)
@@ -61,9 +63,6 @@ class MainActivityTest {
             screen.idle()
         }
 
-        // No fixed wait: the background lane holds it behind Home's own requests
-        val samples = screen.server.calls("getAlbumList2").filter { it.arg<String>(0) == "random" }
-        assertEquals(1, samples.size)
-        assertTrue(samples.single().isSentInBackground)
+        assertEquals(0, screen.server.calls("getAlbumList2").count { it.arg<String>(0) == "random" })
     }
 }

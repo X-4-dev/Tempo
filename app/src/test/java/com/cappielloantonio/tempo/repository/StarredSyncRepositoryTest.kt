@@ -28,15 +28,10 @@ class StarredSyncRepositoryTest {
     @Before
     fun setUp() {
         server = FakeSubsonic()
-        ArtistRepository.forgetArtists()
-        mainThread = ArtistRepository.rememberedAnswers
-        ArtistRepository.rememberedAnswers = Executor { it.run() }
     }
 
     @After
     fun tearDown() {
-        ArtistRepository.rememberedAnswers = mainThread
-        ArtistRepository.forgetArtists()
         server.close()
     }
 
@@ -68,23 +63,6 @@ class StarredSyncRepositoryTest {
         albums[0].reply { it.album = AlbumWithSongsID3().apply { songs = listOf(Child(id = "a1"), Child(id = "a2")) } }
 
         assertEquals(listOf("A: a1,a2", "B: b1"), summary(groups.value))
-    }
-
-    @Test
-    fun eachStarredArtistIsAGroupOfTheirOwnTracks() {
-        val groups = StarredSyncRepository().getGroups(StarredSync.Kind.ARTISTS)
-
-        server.only("getStarred2").reply {
-            it.starred2 = Starred2().apply { artists = listOf(ArtistID3().apply { id = "ar"; name = "Artist" }) }
-        }
-        server.only("getArtist").reply {
-            it.artist = ArtistWithAlbumsID3().apply { id = "ar"; name = "Artist"; albums = listOf(AlbumID3().apply { id = "x" }) }
-        }
-        server.only("getAlbum").reply {
-            it.album = AlbumWithSongsID3().apply { songs = listOf(Child(id = "own", artistId = "ar"), Child(id = "guest", artistId = "other")) }
-        }
-
-        assertEquals(listOf("Artist: own"), summary(groups.value))
     }
 
     @Test

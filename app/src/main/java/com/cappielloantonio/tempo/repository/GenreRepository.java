@@ -1,76 +1,44 @@
 package com.cappielloantonio.tempo.repository;
 
-import android.os.SystemClock;
-
-import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.GenreRow;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
-import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
-import com.cappielloantonio.tempo.util.SharedAnswer;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.Comparator;
 import java.util.List;
-import java.util.function.Consumer;
-import java.util.stream.Collectors;
 
 public class GenreRepository {
-    /*
-     * getGenres answers every genre (618, with counts, on a 1.4 million song library: seconds under
-     * load), and Library's sample, the genre page and the genre filter each asked for it. One answer
-     * now serves them for ten minutes; a genre's counts change only as music is added.
+    /**
+     * All genres sorted by name, or {@code size} random ones, from the local copy (never the
+     * server: plan deviation 20). Before the genres are synced, none; nothing when the read fails.
      */
-    private static final long GENRES_KEPT_MS = 10 * 60 * 1000;
-    private static final SharedAnswer<List<Genre>> allGenres = new SharedAnswer<>(GENRES_KEPT_MS, SystemClock::elapsedRealtime);
-
-    @VisibleForTesting
-    static void forgetGenres() {
-        allGenres.forget();
-    }
-
-    /** All genres sorted by name, or {@code size} random ones; nothing when the request fails. */
     public MutableLiveData<List<Genre>> getGenres(boolean random, int size) {
         MutableLiveData<List<Genre>> genres = new MutableLiveData<>();
 
-        allGenres.get(App.getSubsonicClientInstance(false), GenreRepository::fetchGenres, all -> {
-            if (all == null) return;
-            if (all.isEmpty()) {
-                genres.setValue(Collections.emptyList());
-                return;
-            }
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.GENRES);
+        Integer lib = ready ? library.libraryFilter() : null;
 
-            // A copy: the answer is shared
-            List<Genre> genreList = new ArrayList<>(all);
+        library.read(() -> {
+            List<Genre> genreList = new ArrayList<>();
+            if (!ready) return genreList;
+            for (GenreRow row : db.browseDao().genres(lib)) genreList.add(LocalMapping.genre(row));
+            return genreList;
+        }, genreList -> {
             if (random) {
                 Collections.shuffle(genreList);
             }
-
-            if (size != -1) {
-                genres.setValue(genreList.subList(0, Math.min(size, genreList.size())));
-            } else {
-                // A genre without a name (an untagged one, on some servers) threw in the sort
-                genres.setValue(genreList.stream().sorted(Comparator.comparing(Genre::getGenre, Comparator.nullsLast(Comparator.naturalOrder()))).collect(Collectors.toList()));
-            }
+            genres.setValue(size != -1 ? new ArrayList<>(genreList.subList(0, Math.min(size, genreList.size()))) : genreList);
+        }, () -> {
         });
 
         return genres;
-    }
-
-    // Every genre, an empty list for a reply without any, or null when the request fails
-    private static void fetchGenres(Consumer<List<Genre>> onAnswer) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getGenres()
-                .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    if (response == null || response.getGenres() == null) {
-                        onAnswer.accept(null);
-                        return;
-                    }
-                    List<Genre> genreList = response.getGenres().getGenres();
-                    onAnswer.accept(genreList != null ? genreList : Collections.emptyList());
-                }));
     }
 }

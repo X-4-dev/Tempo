@@ -32,15 +32,10 @@ class ArtistRepositoryRequestsTest {
     @Before
     fun setUp() {
         server = FakeSubsonic()
-        ArtistRepository.forgetArtists()
-        mainThread = ArtistRepository.rememberedAnswers
-        ArtistRepository.rememberedAnswers = Executor { it.run() }
     }
 
     @After
     fun tearDown() {
-        ArtistRepository.rememberedAnswers = mainThread
-        ArtistRepository.forgetArtists()
         server.close()
     }
 
@@ -55,34 +50,6 @@ class ArtistRepositoryRequestsTest {
     private fun album(id: String, songCount: Int = 1) = AlbumID3().apply { this.id = id; this.songCount = songCount }
 
     private fun songs(vararg ids: String) = ids.map { Child(id = it) }
-
-    @Test
-    fun artistInfoAnswersNullWhenTheLookupFails() {
-        val info = repository.getArtistInfo("a")
-
-        server.only("getArtist").fail()
-
-        assertTrue(info.isInitialized)
-        assertNull(info.value)
-    }
-
-    @Test
-    fun artistAnswersNothingWhenTheLookupFails() {
-        val artist = repository.getArtist("a")
-
-        server.only("getArtist").httpError(500)
-
-        assertFalse(artist.isInitialized)
-    }
-
-    @Test
-    fun artistAnswersTheArtist() {
-        val artist = repository.getArtist("a")
-
-        server.only("getArtist").reply { it.artist = artistWith("a", "A") }
-
-        assertEquals("A", artist.value?.name)
-    }
 
     @Test
     fun fullInfoAnswersOnlyAReply() {
@@ -124,37 +91,6 @@ class ArtistRepositoryRequestsTest {
     }
 
     @Test
-    fun allSongsAreTheArtistsOwnTracksAlbumByAlbum() {
-        val songs = repository.getArtistAllSongs("artist")
-
-        server.only("getArtist").reply { it.artist = artistWith("artist", "Artist", album("x"), album("y")) }
-        val albums = server.calls("getAlbum")
-        albums[1].reply {
-            it.album = AlbumWithSongsID3().apply { this.songs = listOf(Child(id = "y1", artistId = "artist")) }
-        }
-        albums[0].reply {
-            it.album = AlbumWithSongsID3().apply {
-                this.songs = listOf(Child(id = "x1", artistId = "artist"), Child(id = "guest", artistId = "other", artist = "Other"))
-            }
-        }
-
-        assertEquals(listOf("x1", "y1"), songs.value?.map { it.id })
-    }
-
-    @Test
-    fun allSongsOfAnArtistThatCannotBeLoadedAreEmpty() {
-        val failed = repository.getArtistAllSongs("a")
-        val noAlbums = repository.getArtistAllSongs("b")
-
-        server.calls("getArtist")[0].fail()
-        server.calls("getArtist")[1].reply { it.artist = artistWith("b", "B") }
-
-        assertEquals(emptyList<Child>(), failed.value)
-        assertEquals(emptyList<Child>(), noAlbums.value)
-        assertEquals(0, server.count("getAlbum"))
-    }
-
-    @Test
     fun randomSongsComeFromEnoughAlbumsToReachTheCount() {
         // 4 x the count: with 2 songs wanted, albums are taken until 8 songs, plus the one crossing it
         val random = repository.getRandomSong(listOf(album("a", 5), album("b", 5), album("c", 5)), 2)
@@ -166,19 +102,6 @@ class ArtistRepositoryRequestsTest {
         }
 
         assertEquals(2, random.value?.size)
-    }
-
-    @Test
-    fun shufflingAnArtistWithoutAlbumsAnswersAnEmptyList() {
-        val noAlbums = repository.getRandomSong(artistNamed("a"), 50)
-        val failed = repository.getRandomSong(artistNamed("b"), 50)
-
-        server.calls("getArtist")[0].reply { it.artist = artistWith("a", "A") }
-        server.calls("getArtist")[1].fail()
-
-        assertEquals(emptyList<Child>(), noAlbums.value)
-        assertEquals(emptyList<Child>(), failed.value)
-        assertEquals(0, server.count("getAlbum"))
     }
 
     @Test

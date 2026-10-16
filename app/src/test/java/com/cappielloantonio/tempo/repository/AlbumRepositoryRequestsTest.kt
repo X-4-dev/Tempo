@@ -33,15 +33,10 @@ class AlbumRepositoryRequestsTest {
     @Before
     fun setUp() {
         server = FakeSubsonic()
-        ArtistRepository.forgetArtists()
-        mainThread = ArtistRepository.rememberedAnswers
-        ArtistRepository.rememberedAnswers = Executor { it.run() }
     }
 
     @After
     fun tearDown() {
-        ArtistRepository.rememberedAnswers = mainThread
-        ArtistRepository.forgetArtists()
         StarredLoader.getInstance().invalidate()
         server.close()
     }
@@ -145,40 +140,6 @@ class AlbumRepositoryRequestsTest {
     }
 
     @Test
-    fun artistAlbumsAreNewestFirst() {
-        val albums = repository.getArtistAlbums("artist")
-        val placeholder = albums.value
-
-        server.only("getArtist").reply {
-            it.artist = ArtistWithAlbumsID3().apply { this.albums = listOf(album("old", 1990), album("new", 2020), album("mid", 2000)) }
-        }
-
-        assertEquals(emptyList<AlbumID3>(), placeholder)
-        assertEquals(listOf("new", "mid", "old"), albums.value?.map { it.id })
-    }
-
-    @Test
-    fun anArtistWithoutAlbumsAnswersAnEmptyList() {
-        val albums = repository.getArtistAlbums("artist")
-        val placeholder = albums.value
-
-        server.only("getArtist").reply { it.artist = ArtistWithAlbumsID3() }
-
-        assertTrue(albums.value!!.isEmpty())
-        assertFalse(placeholder === albums.value)
-    }
-
-    @Test
-    fun artistAlbumsKeepThePlaceholderWhenTheArtistFails() {
-        val albums = repository.getArtistAlbums("artist")
-        val placeholder = albums.value
-
-        server.only("getArtist").fail()
-
-        assertSame(placeholder, albums.value)
-    }
-
-    @Test
     fun albumWithSongsCallsBackWithTheAlbumOrNull() {
         val answers = mutableListOf<AlbumWithSongsID3?>()
         repository.getAlbumWithSongs("a") { answers.add(it) }
@@ -255,48 +216,6 @@ class AlbumRepositoryRequestsTest {
     // getDecades' two requests: the oldest album (from 1900) and the newest (down to 1900)
     private fun firstAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(3) == 1900 }
     private fun lastAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(4) == 1900 }
-
-    @Test
-    fun decadesAskForBothYearsAtOnce() {
-        repository.getDecades()
-
-        // Both sent before either answers, not one after the other
-        assertEquals(2, server.count("getAlbumList2"))
-        assertTrue(firstAlbumCall().isSent)
-        assertTrue(lastAlbumCall().isSent)
-    }
-
-    @Test
-    fun decadesSpanTheFirstAndLastAlbumYears() {
-        val decades = repository.getDecades()
-
-        firstAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("first", 1974)) } }
-        assertFalse(decades.isInitialized)
-        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
-
-        assertEquals(listOf(1970, 1980, 1990, 2000), decades.value)
-    }
-
-    @Test
-    fun decadesWaitForBothYearsWhicheverAnswersFirst() {
-        val decades = repository.getDecades()
-
-        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
-        assertFalse(decades.isInitialized)
-        firstAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("first", 1974)) } }
-
-        assertEquals(listOf(1970, 1980, 1990, 2000), decades.value)
-    }
-
-    @Test
-    fun decadesAreNotAnsweredWithoutAlbums() {
-        val decades = repository.getDecades()
-
-        firstAlbumCall().fail()
-        lastAlbumCall().reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("last", 2003)) } }
-
-        assertFalse(decades.isInitialized)
-    }
 
     @Test
     fun ratingIsSent() {
