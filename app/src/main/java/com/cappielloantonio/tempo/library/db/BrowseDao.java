@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library.db;
 
+import android.database.Cursor;
+
 import androidx.room.Dao;
 import androidx.room.Query;
 
@@ -74,6 +76,50 @@ public abstract class BrowseDao {
             + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
     public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
+
+    // ---- Random samples (RandomSample) ----
+
+    @Query("SELECT MAX(rowid) FROM song")
+    public abstract Long maxSongRowid();
+
+    @Query("SELECT MAX(rowid) FROM album")
+    public abstract Long maxAlbumRowid();
+
+    public List<SongRow> songsByRowids(List<Long> rowids, Integer lib) {
+        List<SongRow> songs = new ArrayList<>();
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX - 1)) songs.addAll(songsByRowidsChunk(chunk, lib));
+        return songs;
+    }
+
+    public List<AlbumRow> albumsByRowids(List<Long> rowids, Integer lib) {
+        List<AlbumRow> albums = new ArrayList<>();
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX - 1)) albums.addAll(albumsByRowidsChunk(chunk, lib));
+        return albums;
+    }
+
+    /** Every song id in the library, for one sampling pass. */
+    @Query("SELECT id FROM song WHERE :lib IS NULL OR library_id = :lib")
+    public abstract Cursor songIds(Integer lib);
+
+    /** Album ids of these years (from the album(max_year, sort_name, id) index alone without a library). */
+    @Query("SELECT id FROM album WHERE max_year BETWEEN :fromYear AND :toYear AND (:lib IS NULL OR library_id = :lib)")
+    public abstract Cursor albumIdsOfYears(int fromYear, int toYear, Integer lib);
+
+    @Query("SELECT id FROM genre WHERE name = :name COLLATE NOCASE ORDER BY id LIMIT 1")
+    public abstract String genreIdByName(String name);
+
+    /** A genre's song ids, from the song_genre(genre_id, song_id) index alone. */
+    @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId")
+    public abstract Cursor songIdsOfGenre(String genreId);
+
+    @Query("SELECT sg.song_id FROM song_genre sg JOIN song ON song.id = sg.song_id WHERE sg.genre_id = :genreId AND song.library_id = :lib")
+    public abstract Cursor songIdsOfGenreInLibrary(String genreId, int lib);
+
+    @Query("SELECT * FROM song WHERE rowid IN (:rowids) AND (:lib IS NULL OR library_id = :lib)")
+    protected abstract List<SongRow> songsByRowidsChunk(List<Long> rowids, Integer lib);
+
+    @Query("SELECT * FROM album WHERE rowid IN (:rowids) AND (:lib IS NULL OR library_id = :lib)")
+    protected abstract List<AlbumRow> albumsByRowidsChunk(List<Long> rowids, Integer lib);
 
     @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, id")
     protected abstract List<SongRow> songsOfAlbumsChunk(List<String> albumIds);
