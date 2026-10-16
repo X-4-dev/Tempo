@@ -26,13 +26,16 @@ object DebugSync {
     private const val TAG = "LibraryProto"
     private const val FILE = "library_debug.db"
 
-    /** Starts the run on a thread of its own; [songLimit] stops the songs stage after that many rows. */
-    fun runFullScan(context: Context, songLimit: Int?, log: (String) -> Unit) {
+    /**
+     * Starts the run on a thread of its own; [songLimit] stops the songs stage after that many rows,
+     * and [resume] continues the last run from where it stopped instead of starting a new scan.
+     */
+    fun runFullScan(context: Context, songLimit: Int?, resume: Boolean, log: (String) -> Unit) {
         val app = context.applicationContext
-        Thread({ measure(app, songLimit) { message -> Log.i(TAG, message); log(message) } }, "library-proto").start()
+        Thread({ measure(app, songLimit, resume) { message -> Log.i(TAG, message); log(message) } }, "library-proto").start()
     }
 
-    private fun measure(context: Context, songLimit: Int?, log: (String) -> Unit) {
+    private fun measure(context: Context, songLimit: Int?, resume: Boolean, log: (String) -> Unit) {
         val wire = AtomicLong()
         val client = SubsonicHttpClient.nativeClient.newBuilder()
             .eventListener(object : EventListener() {
@@ -98,8 +101,8 @@ object DebugSync {
             onReady = { log("ready: $it") },
         )
         try {
-            log("Full Scan started" + (songLimit?.let { ", songs limited to $it" } ?: ""))
-            val outcome = FullScan(engine).run(resume = false)
+            log((if (resume) "Full Scan resumed" else "Full Scan started") + (songLimit?.let { ", songs limited to $it" } ?: ""))
+            val outcome = FullScan(engine).run(resume)
             endStage()
             log("outcome: $outcome")
         } catch (e: Exception) {

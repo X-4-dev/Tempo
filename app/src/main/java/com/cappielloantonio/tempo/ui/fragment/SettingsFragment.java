@@ -464,8 +464,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         preference.setOnPreferenceClickListener(p -> {
             new MaterialAlertDialogBuilder(requireContext())
                     .setTitle("Library Full Scan")
-                    .setItems(new CharSequence[]{"First 100,000 songs", "All songs"}, (dialog, which) ->
-                            DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, message -> {
+                    .setItems(new CharSequence[]{"First 100,000 songs", "All songs", "Resume the last run"}, (dialog, which) ->
+                            DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, which == 2, message -> {
                                 activity.runOnUiThread(() -> {
                                     if (!isViewGone()) preference.setSummary(message);
                                 });
