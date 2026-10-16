@@ -28,6 +28,7 @@ import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
@@ -135,16 +136,16 @@ class SmallViewModelsTest {
 
     // ---- Settings, genres ----------------------------------------------------------------------
 
+    // The library picker lists the synced libraries (plan deviation 25; the local read itself is in
+    // SearchAndSettingsFragmentTest): the server is never asked, and with no library open there are none
     @Test
-    fun settingsAskForTheMusicFoldersOnce() {
+    fun settingsNeverAskTheServerForMusicFolders() {
         val viewModel = SettingViewModel(application)
         val folders = viewModel.getMusicFolders(owner)
-        val answer = listOf(MusicFolder("1", "Music"))
-        folderAnswers.single().value = answer
 
         assertSame(folders, viewModel.getMusicFolders(owner))
-        assertEquals(1, folderAnswers.size)
-        assertEquals(answer, folders.value)
+        assertTrue(folderAnswers.isEmpty())
+        assertEquals(emptyList<MusicFolder>(), folders.value)
     }
 
     @Test
