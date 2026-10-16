@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.navidrome.AlbumItem
 import com.cappielloantonio.tempo.navidrome.ArtistItem
 import com.cappielloantonio.tempo.navidrome.GenreRef
 import com.cappielloantonio.tempo.navidrome.NativePage
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.SongItem
 import java.util.Locale
 
@@ -34,18 +35,72 @@ class FullScan(private val engine: SyncEngine) {
             startNewScan(state)
         }
 
-        val first = Stage.values().indexOfFirst { it.name == state.stage }
-        for ((index, stage) in Stage.values().withIndex()) {
-            if (first >= 0 && index < first) continue
-            if (stage.name != state.stage) {
-                engine.lastScanMoved(state)
-                state.stage = stage.name
+        val first = STEPS.indexOf(state.stage).coerceAtLeast(0)
+        for (step in STEPS.drop(first)) {
+            val stage = Stage.values().firstOrNull { it.name == step }
+            if (step != state.stage) {
+                // SWEEP reads the scan status itself, for its guard
+                if (stage != null) engine.lastScanMoved(state)
+                state.stage = step
                 restartStage(state)
             }
-            runStage(stage, state)
-            finishStage(stage, state)
+            when (step) {
+                SWEEP -> sweep(state)
+                FINISH -> return@run finish(state)
+                else -> {
+                    runStage(stage!!, state)
+                    finishStage(stage, state)
+                }
+            }
         }
-        SyncOutcome.Done(emptySet())
+        throw IllegalStateException("Full Scan ended without finishing")
+    }
+
+    /**
+     * Deletes, table by table, the rows this scan didn't see: only where every row of the stage
+     * arrived and its total held, and only if Navidrome hasn't scanned since the scan started.
+     * Otherwise that removal waits for the next Full Scan.
+     */
+    private fun sweep(state: SyncStateRow) {
+        val calm = !engine.lastScanMoved(state) && !state.scanMoved
+        if (!calm) return
+        for (stage in Stage.values()) {
+            if (stage.name !in sweptStages(state)) continue
+            while (true) {
+                val deleted = engine.db.runInTransaction<Int> { sweepChunk(stage, state.scanId) }
+                if (deleted == 0) break
+            }
+        }
+    }
+
+    private fun sweepChunk(stage: Stage, scanId: Long): Int = when (stage) {
+        Stage.GENRES -> dao.sweepGenres(scanId)
+        Stage.ARTISTS -> dao.sweepArtists(scanId)
+        Stage.ALBUMS -> dao.sweepAlbums(scanId)
+        Stage.SONGS -> dao.sweepSongs(scanId)
+    }
+
+    /** The stages whose counts held; none count once Navidrome scanned during the sync. */
+    private fun sweptStages(state: SyncStateRow): Set<String> =
+        if (state.scanMoved) emptySet() else state.sweepOk.split(",").filter { it.isNotEmpty() }.toSet()
+
+    private fun finish(state: SyncStateRow): SyncOutcome {
+        val skipped = Stage.values().filter { it.name !in sweptStages(state) }.toSet()
+        dao.recountGenres()
+        val now = engine.clock()
+        state.apply {
+            // An album that Navidrome's scan re-imported after we read it can sit below newer ones read
+            // later: the next Quick Scan then starts from before that scan
+            watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
+            lastSuccessLastScan = lastScanAtStart
+            lastSuccessKind = KIND
+            lastSuccessAt = now
+            fullScanDone = true
+            finishedAt = now
+            result = if (skipped.isEmpty()) "DONE" else "DONE_PARTIAL"
+        }
+        engine.save(state)
+        return SyncOutcome.Done(skipped)
     }
 
     private fun isResumable(state: SyncStateRow) =
@@ -165,5 +220,8 @@ class FullScan(private val engine: SyncEngine) {
 
     private companion object {
         const val KIND = "full"
+        const val SWEEP = "SWEEP"
+        const val FINISH = "FINISH"
+        val STEPS = Stage.values().map { it.name } + listOf(SWEEP, FINISH)
     }
 }

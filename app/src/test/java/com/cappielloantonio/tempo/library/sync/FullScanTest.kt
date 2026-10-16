@@ -86,19 +86,21 @@ class FullScanTest {
         )
     }
 
-    private fun scan(resume: Boolean = false, afterPage: (Stage, Int) -> Unit = { _, _ -> }): SyncOutcome {
+    private fun scan(resume: Boolean = false, inFlight: Int = 2, afterPage: (Stage, Int) -> Unit = { _, _ -> }): SyncOutcome {
         val engine = SyncEngine(
             db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = { ready += it },
-            afterPage = afterPage, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2), inFlight = 2,
+            afterPage = afterPage, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2), inFlight = inFlight,
         )
         engines += engine
         return FullScan(engine).run(resume)
     }
 
-    /** A scan killed (a test exception from afterPage) once the songs stage has committed [offset]. */
+    /** A scan killed (a test exception from afterPage) once the songs stage has committed [offset]. Without
+     * prefetch: a request still in flight from the killed scan could reach the server after the
+     * resumed one has started. */
     private fun scanKilledAtSongs(offset: Int) {
         try {
-            scan(afterPage = { stage, next -> if (stage == Stage.SONGS && next == offset) throw Kill() })
+            scan(inFlight = 1, afterPage = { stage, next -> if (stage == Stage.SONGS && next == offset) throw Kill() })
             fail("expected the kill")
         } catch (e: Kill) {
         }
@@ -153,7 +155,7 @@ class FullScanTest {
 
         assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id IN ('s9', 's10')"))
         assertEquals(5, count("SELECT COUNT(*) FROM song"))
-        assertEquals(7, state().stageReceived) // missing rows count as received
+        assertTrue(state().sweepOk.split(",").contains("SONGS")) // missing rows count as received: 7 of a total of 7
     }
 
     @Test
@@ -283,5 +285,185 @@ class FullScanTest {
 
         // a2's 2026-10-03T00:00:00Z: date -u -d 2026-10-03T00:00:00Z +%s = 1790985600
         assertEquals(1_790_985_600_000L, state().pendingWatermark)
+    }
+
+    // ---- Sweep and finish ----------------------------------------------------------------------
+
+    private fun removeFromServer(vararg ids: String) {
+        fake.albums.removeAll { it["id"].asString in ids }
+        fake.songs.removeAll { it["id"].asString in ids }
+        fake.artists.removeAll { it["id"].asString in ids }
+        fake.genres.removeAll { it["id"].asString in ids }
+    }
+
+    @Test
+    fun rowsTheServerNoLongerHasAreSwept() {
+        scan()
+        removeFromServer("a3", "s5", "s4")
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(emptySet()), outcome)
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id IN ('s4', 's5')"))
+        assertEquals(0, count("SELECT COUNT(*) FROM album_genre WHERE album_id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM album_artist WHERE album_id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM song_genre WHERE song_id = 's4'"))
+        assertEquals(3, count("SELECT COUNT(*) FROM song"))
+        assertEquals("DONE", state().result)
+    }
+
+    @Test
+    fun aShortStageSkipsOnlyItsOwnSweep() {
+        scan()
+        removeFromServer("a3", "s5")
+        fake.extraTotal["/api/song"] = 1 // 4 rows answered, a total of 5
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(setOf(Stage.SONGS)), outcome)
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals("DONE_PARTIAL", state().result)
+    }
+
+    @Test
+    fun aTotalThatChangedDuringTheStageSkipsItsSweep() {
+        scan()
+        removeFromServer("a3")
+        fake.beforeAnswer("/api/song") { request ->
+            if (request.requestUrl!!.queryParameter("_start") == "4") fake.extraTotal["/api/song"] = 1 // 5 at first, 6 at the end
+        }
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(setOf(Stage.SONGS)), outcome)
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+    }
+
+    @Test
+    fun aTotalThatShrankDuringTheStageSkipsItsSweep() {
+        scan()
+        removeFromServer("a3")
+        // 6 on the first page, 5 after it: the 5 rows received match the last total, not the first
+        fake.beforeAnswer("/api/song") { request ->
+            fake.extraTotal["/api/song"] = if (request.requestUrl!!.queryParameter("_start") == "0") 1 else 0
+        }
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(setOf(Stage.SONGS)), outcome)
+    }
+
+    @Test
+    fun aScanMovedDuringTheSyncSkipsEverySweep() {
+        scan()
+        removeFromServer("a3", "s5")
+        fake.beforeAnswer("/api/song") { request ->
+            if (request.requestUrl!!.queryParameter("_start") == "2") fake.lastScan = "2026-10-12T08:00:00Z"
+        }
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)), outcome)
+        assertEquals(1, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        assertEquals("DONE_PARTIAL", state().result)
+    }
+
+    @Test
+    fun aRowListedAsMissingGoesEvenWhenTheSweepIsSkipped() {
+        scan()
+        fake.songs[4] = fake.song("s5", "a3", missing = true)
+        fake.albums[2] = fake.album("a3", artistId = "ar2", missing = true)
+        fake.beforeAnswer("/api/song") { fake.lastScan = "2026-10-12T08:00:00Z" } // every sweep is skipped
+
+        scan()
+
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals("DONE_PARTIAL", state().result)
+    }
+
+    @Test
+    fun aBrokenPageNeverDeletesStoredRows() {
+        scan()
+        removeFromServer("s5")
+        var songRequests = 0
+        fake.beforeAnswer("/api/song") { if (++songRequests == 2) fake.cutOffNext("/api/song") }
+
+        val failed = scan()
+
+        assertEquals(SyncOutcome.Reason.RESPONSE_CHANGED, (failed as SyncOutcome.Failed).reason)
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+
+        val resumed = scan(resume = true)
+
+        // The rerun picks up the songs stage where it broke; every row then counted, so the sweep runs
+        assertEquals(SyncOutcome.Done(emptySet()), resumed)
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        assertEquals(4, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun genreCountsAreCountedLocally() {
+        scan()
+
+        assertEquals(3, count("SELECT song_count FROM genre WHERE id = 'g1'")) // s1, s2, s3
+        assertEquals(2, count("SELECT album_count FROM genre WHERE id = 'g1'")) // a1, a2
+        assertEquals(2, count("SELECT song_count FROM genre WHERE id = 'g2'")) // s3, s4
+        assertEquals(2, count("SELECT album_count FROM genre WHERE id = 'g2'")) // a2, a3
+    }
+
+    @Test
+    fun finishingStoresTheWatermarkAndTheLastScanAtStart() {
+        fake.lastScan = "2026-10-11T21:50:03Z"
+        now = 7_000
+
+        scan()
+
+        val state = state()
+        assertEquals(1_790_985_600_000L, state.watermark) // a2's importedAt, 2026-10-03T00:00:00Z
+        assertEquals("2026-10-11T21:50:03Z", state.lastSuccessLastScan)
+        assertEquals("full", state.lastSuccessKind)
+        assertEquals(7_000L, state.lastSuccessAt)
+        assertEquals(7_000L, state.finishedAt)
+        assertTrue(state.fullScanDone)
+        assertEquals("DONE", state.result)
+        assertEquals("FINISH", state.stage)
+    }
+
+    @Test
+    fun aScanDuringTheFullScanKeepsTheWatermarkAtTheStart() {
+        fake.lastScan = "2026-10-02T12:00:00Z" // before a2's importedAt (2026-10-03)
+        fake.beforeAnswer("/api/song") { fake.lastScan = "2026-10-12T08:00:00Z" }
+
+        scan()
+
+        // date -u -d 2026-10-02T12:00:00Z +%s = 1790942400
+        assertEquals(1_790_942_400_000L, state().watermark)
+    }
+
+    @Test
+    fun aResumeAfterTheStagesFinishesWithoutRefetching() {
+        scanKilledAtSongs(5)
+        val before = fake.requests.size
+
+        val outcome = scan(resume = true)
+
+        assertEquals(SyncOutcome.Done(emptySet()), outcome)
+        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath.startsWith("/api/") && it.requestUrl!!.encodedPath != "/api/song" })
+        assertEquals("DONE", state().result)
+    }
+
+    @Test
+    fun theSweepWorksInChunks() {
+        db.syncDao().upsertSongs((1..25_001).map { SongRow(id = "x$it", albumId = "a1", title = "T", seenScan = 1) })
+        db.syncDao().upsertSongs(listOf(SongRow(id = "kept", albumId = "a1", title = "T", seenScan = 2)))
+
+        val chunks = (1..4).map { db.syncDao().sweepSongs(2) }
+
+        assertEquals(listOf(10_000, 10_000, 5_001, 0), chunks)
+        assertEquals(1, count("SELECT COUNT(*) FROM song"))
     }
 }

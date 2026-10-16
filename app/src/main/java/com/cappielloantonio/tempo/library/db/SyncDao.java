@@ -93,6 +93,26 @@ public abstract class SyncDao {
         insertLibraries(rows);
     }
 
+    // Sweeps: rows a Full Scan didn't see, up to 10,000 at a time (each call its own transaction).
+    // "<" rather than "<>": it plans as a range search on the seen_scan index; scan ids only grow.
+
+    @Query("DELETE FROM song WHERE rowid IN (SELECT rowid FROM song WHERE seen_scan < :scanId LIMIT 10000)")
+    public abstract int sweepSongs(long scanId);
+
+    @Query("DELETE FROM album WHERE rowid IN (SELECT rowid FROM album WHERE seen_scan < :scanId LIMIT 10000)")
+    public abstract int sweepAlbums(long scanId);
+
+    @Query("DELETE FROM artist WHERE rowid IN (SELECT rowid FROM artist WHERE seen_scan < :scanId LIMIT 10000)")
+    public abstract int sweepArtists(long scanId);
+
+    @Query("DELETE FROM genre WHERE rowid IN (SELECT rowid FROM genre WHERE seen_scan < :scanId LIMIT 10000)")
+    public abstract int sweepGenres(long scanId);
+
+    /** Each genre's song and album counts, from the join tables. */
+    @Query("UPDATE genre SET song_count = (SELECT COUNT(*) FROM song_genre WHERE song_genre.genre_id = genre.id), "
+            + "album_count = (SELECT COUNT(*) FROM album_genre WHERE album_genre.genre_id = genre.id)")
+    public abstract void recountGenres();
+
     @Query("SELECT * FROM sync_state WHERE id = 1")
     public abstract SyncStateRow state();
 
