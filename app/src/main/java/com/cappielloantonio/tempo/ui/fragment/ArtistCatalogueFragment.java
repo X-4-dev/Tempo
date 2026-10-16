@@ -28,7 +28,7 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.adapter.ArtistCatalogueAdapter;
+import com.cappielloantonio.tempo.ui.adapter.ArtistCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistCatalogueViewModel;
@@ -41,7 +41,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     private MainActivity activity;
     private ArtistCatalogueViewModel artistCatalogueViewModel;
 
-    private ArtistCatalogueAdapter artistAdapter;
+    private ArtistCataloguePagingAdapter artistAdapter;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -72,7 +72,6 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
 
     private void initData() {
         artistCatalogueViewModel = new ViewModelProvider(requireActivity()).get(ArtistCatalogueViewModel.class);
-        artistCatalogueViewModel.loadArtists();
     }
 
     private void initAppBar() {
@@ -106,10 +105,10 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         bind.artistCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.artistCatalogueRecyclerView.setHasFixedSize(true);
 
-        artistAdapter = new ArtistCatalogueAdapter(this);
+        artistAdapter = new ArtistCataloguePagingAdapter(this);
         artistAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.artistCatalogueRecyclerView.setAdapter(artistAdapter);
-        artistCatalogueViewModel.getArtistList().observe(getViewLifecycleOwner(), artistList -> artistAdapter.setItems(artistList));
+        artistCatalogueViewModel.getArtists().observe(getViewLifecycleOwner(), artists -> artistAdapter.submitData(getViewLifecycleOwner().getLifecycle(), artists));
 
         bind.artistCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -133,13 +132,13 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             @Override
             public boolean onQueryTextSubmit(String query) {
                 searchView.clearFocus();
-                artistAdapter.getFilter().filter(query);
+                artistCatalogueViewModel.setQuery(query);
                 return true;
             }
 
             @Override
             public boolean onQueryTextChange(String newText) {
-                artistAdapter.getFilter().filter(newText);
+                artistCatalogueViewModel.setQuery(newText);
                 return true;
             }
         });
@@ -158,10 +157,10 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
 
         popup.setOnMenuItemClickListener(menuItem -> {
             if (menuItem.getItemId() == R.id.menu_artist_sort_name) {
-                artistAdapter.sort(Constants.ARTIST_ORDER_BY_NAME);
+                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_NAME);
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_artist_sort_random) {
-                artistAdapter.sort(Constants.ARTIST_ORDER_BY_RANDOM);
+                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_RANDOM);
                 return true;
             }
 

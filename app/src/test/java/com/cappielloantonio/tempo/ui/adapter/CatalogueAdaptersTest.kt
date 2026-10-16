@@ -102,40 +102,6 @@ class CatalogueAdaptersTest {
 
     private fun ArtistCatalogueAdapter.names() = (0 until itemCount).map { getItem(it).name }
 
-    @Test
-    fun artistsSortByNameInAnyCaseWithNamelessLast() {
-        val adapter = ArtistCatalogueAdapter(click).apply { setItems(listOf(artist("nina"), artist(null), artist("Bach"))) }
-
-        adapter.sort(Constants.ARTIST_ORDER_BY_NAME)
-
-        assertEquals(listOf("Bach", "nina", null), adapter.names())
-    }
-
-    @Test
-    fun anArtistSortHoldsWhileSearching() {
-        val adapter = ArtistCatalogueAdapter(click).apply { setItems(listOf(artist("Nina Simone"), artist("Bach"), artist("Nina Hagen"))) }
-        adapter.sort(Constants.ARTIST_ORDER_BY_NAME)
-
-        adapter.filter.filter("nina")
-        settle()
-        assertEquals(listOf("Nina Hagen", "Nina Simone"), adapter.names())
-
-        adapter.filter.filter("")
-        settle()
-        assertEquals(listOf("Bach", "Nina Hagen", "Nina Simone"), adapter.names())
-    }
-
-    @Test
-    fun theArtistListIsACopy() {
-        // Sorting must not reorder the view model's own list
-        val theirs = mutableListOf(artist("b"), artist("a"))
-        val adapter = ArtistCatalogueAdapter(click).apply { setItems(theirs) }
-
-        adapter.sort(Constants.ARTIST_ORDER_BY_NAME)
-
-        assertEquals(listOf("b", "a"), theirs.map { it.name })
-    }
-
     // ---- Genres --------------------------------------------------------------------------------
 
     private fun genre(name: String) = Genre().apply { genre = name }

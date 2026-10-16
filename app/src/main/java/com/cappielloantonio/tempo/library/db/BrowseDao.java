@@ -121,6 +121,24 @@ public abstract class BrowseDao {
     @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY (album.rowid * :seed) % 2147483647, album.id")
     public abstract PagingSource<Integer, AlbumRow> albumsRandomMatching(String match, Integer lib, long seed);
 
+    // ---- The artist catalogue (ArtistPagingSources) ----
+
+    static final String ARTIST_LIB = "(:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib))";
+    static final String ARTIST_MATCH = "JOIN artist_fts ON artist_fts.rowid = artist.rowid WHERE artist_fts MATCH :match AND ";
+
+    @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY sort_name, id")
+    public abstract PagingSource<Integer, ArtistRow> artistsByName(Integer lib);
+
+    @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
+    public abstract PagingSource<Integer, ArtistRow> artistsRandom(Integer lib, long seed);
+
+    @Query("SELECT artist.* FROM artist " + ARTIST_MATCH + ARTIST_LIB + " ORDER BY artist.sort_name, artist.id")
+    public abstract PagingSource<Integer, ArtistRow> artistsByNameMatching(String match, Integer lib);
+
+    @Query("SELECT artist.* FROM artist " + ARTIST_MATCH + ARTIST_LIB + " ORDER BY (artist.rowid * :seed) % 2147483647, artist.id")
+    public abstract PagingSource<Integer, ArtistRow> artistsRandomMatching(String match, Integer lib, long seed);
+
     // ---- What the local copy has (LocalFilter) ----
 
     public List<String> storedAlbumIds(List<String> ids) {
