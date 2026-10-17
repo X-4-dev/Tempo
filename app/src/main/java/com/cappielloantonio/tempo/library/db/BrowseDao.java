@@ -82,6 +82,21 @@ public abstract class BrowseDao {
     @Query("SELECT MIN(max_year) AS first, MAX(max_year) AS last FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib)")
     public abstract YearRange yearRange(Integer lib, int maxYear);
 
+    // ---- The folder view (LocalFolders, plan deviation 26) ----
+
+    /** The album artists of the library, in Navidrome's index order (orderArtistName, byte order). */
+    @Query("SELECT * FROM artist WHERE " + ARTIST_LIB_ANY + " ORDER BY sort_name, id")
+    public abstract List<ArtistRow> albumArtistsOf(Integer lib);
+
+    /** An artist's albums as its folder lists them, as Navidrome does: by year, then release date. */
+    @Query("SELECT * FROM album WHERE (album_artist_id = :artistId OR id IN (SELECT album_id FROM album_artist WHERE artist_id = :artistId)) "
+            + "AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year, date, sort_name, id")
+    public abstract List<AlbumRow> folderAlbumsOfArtist(String artistId, Integer lib);
+
+    // An album artist of any library, or of the given one
+    static final String ARTIST_LIB_ANY = "EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND (:lib IS NULL OR a.library_id = :lib))";
+
     // ---- Home's Recently added and New releases (plain lists, with their "See all") ----
 
     @Query("SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id LIMIT :size")

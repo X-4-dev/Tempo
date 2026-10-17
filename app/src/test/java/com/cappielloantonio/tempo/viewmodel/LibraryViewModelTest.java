@@ -30,7 +30,6 @@ import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
-import com.cappielloantonio.tempo.repository.MusicIndexCache;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -62,8 +61,6 @@ public class LibraryViewModelTest {
     private MockedConstruction<DirectoryRepository> directoryRepositories;
     private MockedConstruction<GenreRepository> genreRepositories;
     private MockedConstruction<PlaylistRepository> playlistRepositories;
-    private MockedStatic<MusicIndexCache> indexCaches;
-    private final MusicIndexCache indexCache = mock(MusicIndexCache.class);
 
     // Unanswered requests: the repositories hand these back and the test decides when they answer.
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
@@ -112,15 +109,11 @@ public class LibraryViewModelTest {
         playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
                 when(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
 
-        indexCaches = mockStatic(MusicIndexCache.class);
-        indexCaches.when(MusicIndexCache::getInstance).thenReturn(indexCache);
-
         viewModel = new LibraryViewModel(mock(Application.class), () -> now);
     }
 
     @After
     public void tearDown() {
-        indexCaches.close();
         playlistRepositories.close();
         genreRepositories.close();
         directoryRepositories.close();
@@ -267,26 +260,6 @@ public class LibraryViewModelTest {
         viewModel.getAlbumSample(owner);
 
         assertEquals(List.of(false), albumRequestsInBackground);
-    }
-
-    @Test
-    public void prefetchLoadsEachMusicFoldersIndexOnceTheFoldersAreKnown() {
-        viewModel.prefetch(owner);
-        verify(indexCache, never()).prefetch(anyString());
-
-        folderRequests.get(0).setValue(List.of(new MusicFolder("1", "Music"), new MusicFolder("2", "Audiobooks")));
-
-        verify(indexCache).prefetch("1");
-        verify(indexCache).prefetch("2");
-    }
-
-    @Test
-    public void thePageAskingForTheFoldersLoadsNoIndex() {
-        viewModel.getMusicFolders(owner);
-
-        folderRequests.get(0).setValue(List.of(new MusicFolder("1", "Music")));
-
-        verify(indexCache, never()).prefetch(anyString());
     }
 
     @Test

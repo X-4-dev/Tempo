@@ -99,7 +99,12 @@ object LocalLibrary {
             db = opened
             ++generation
         }
-        executor.execute { load(current, opened) }
+        executor.execute {
+            // The folder index the server used to send was kept here (MusicIndexCache, replaced by
+            // the local copy in plan deviation 26): gone once it is deleted
+            File(context.cacheDir, "indexes").takeIf { it.exists() }?.deleteRecursively()
+            load(current, opened)
+        }
     }
 
     private fun load(current: Long, opened: LibraryDatabase) {

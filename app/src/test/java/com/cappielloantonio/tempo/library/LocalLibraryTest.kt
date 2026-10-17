@@ -176,6 +176,18 @@ class LocalLibraryTest {
         assertEquals(listOf("library-sync-s1-bob", "library-sync-s2-amy"), work.cancelled)
     }
 
+    // The folder index the server used to send was kept on disk (MusicIndexCache, gone with plan
+    // deviation 26): the first library opened clears it
+    @Test
+    fun openingALibraryDeletesTheOldFolderIndexFiles() {
+        val old = File(context.cacheDir, "indexes").apply { mkdirs() }
+        File(old, "srv_0.json.gz").writeText("old")
+
+        library.activate("s1", "bob")
+
+        assertFalse(old.exists())
+    }
+
     @Test
     fun activatingWithoutALoginCloses() {
         library.activate("s1", "bob")

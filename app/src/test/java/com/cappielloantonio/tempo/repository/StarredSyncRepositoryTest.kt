@@ -59,24 +59,4 @@ class StarredSyncRepositoryTest {
         assertEquals(emptyList<String>(), summary(none.value))
         assertEquals(emptyList<String>(), summary(failed.value))
     }
-
-    @Test
-    fun aFolderTreeIsReadUpToTheCap() {
-        var songs: List<Child>? = null
-        DirectoryRepository().getFolderSongs("root") { songs = it }
-
-        // A root with more subfolders than the cap, each answering with one song
-        server.only("getMusicDirectory").reply {
-            it.directory = Directory().apply {
-                children = (1..DirectoryRepository.MAX_FOLDERS + 50).map { n -> Child(id = "d$n", isDir = true, title = "%05d".format(n)) }
-            }
-        }
-        val subfolders = server.calls("getMusicDirectory").drop(1)
-        subfolders.forEach { call -> call.reply { it.directory = Directory().apply { children = listOf(Child(id = "song in " + call.arg<String>(0))) } } }
-
-        // The root counts as one of the folders read
-        assertEquals(DirectoryRepository.MAX_FOLDERS - 1, subfolders.size)
-        assertEquals(DirectoryRepository.MAX_FOLDERS - 1, songs?.size)
-        assertEquals("song in d1", songs?.first()?.id)
-    }
 }

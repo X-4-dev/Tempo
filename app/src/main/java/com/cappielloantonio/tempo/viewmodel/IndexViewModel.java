@@ -6,7 +6,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
-import com.cappielloantonio.tempo.repository.MusicIndexCache;
+import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.subsonic.models.Indexes;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 
@@ -17,9 +17,9 @@ public class IndexViewModel extends AndroidViewModel {
         super(application);
     }
 
-    /** The kept index at once, checked with the server (MusicIndexCache). */
+    /** The music folder's index, from the local copy (plan deviation 26). */
     public LiveData<Indexes> getIndexes(String musicFolderId) {
-        return MusicIndexCache.getInstance().get(musicFolderId);
+        return new DirectoryRepository().getIndexes(musicFolderId, null);
     }
 
     public String getMusicFolderName() {

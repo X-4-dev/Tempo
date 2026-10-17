@@ -3,41 +3,41 @@ package com.cappielloantonio.tempo.viewmodel
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.MutableLiveData
-import com.cappielloantonio.tempo.repository.MusicIndexCache
+import com.cappielloantonio.tempo.repository.DirectoryRepository
 import com.cappielloantonio.tempo.subsonic.models.Indexes
 import org.junit.After
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.MockedStatic
+import org.mockito.ArgumentMatchers.isNull
+import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.`when`
 
 class IndexViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private lateinit var caches: MockedStatic<MusicIndexCache>
-    private val cache = mock(MusicIndexCache::class.java)
+    private val local = MutableLiveData(Indexes())
+    private lateinit var directories: MockedConstruction<DirectoryRepository>
 
     @Before
     fun setUp() {
-        caches = mockStatic(MusicIndexCache::class.java)
-        caches.`when`<MusicIndexCache> { MusicIndexCache.getInstance() }.thenReturn(cache)
+        directories = mockConstruction(DirectoryRepository::class.java) { repository, _ ->
+            `when`(repository.getIndexes(org.mockito.ArgumentMatchers.eq("1"), isNull())).thenReturn(local)
+        }
     }
 
     @After
     fun tearDown() {
-        caches.close()
+        directories.close()
     }
 
+    // The folder's index is read from the local copy (plan deviation 26), no longer a kept server answer
     @Test
-    fun theFolderPageShowsTheKeptIndex() {
-        val kept = MutableLiveData(Indexes())
-        `when`(cache.get("1")).thenReturn(kept)
-
-        assertSame(kept, IndexViewModel(mock(Application::class.java)).getIndexes("1"))
+    fun theFolderPageShowsTheLocalIndex() {
+        assertSame(local, IndexViewModel(mock(Application::class.java)).getIndexes("1"))
     }
 }

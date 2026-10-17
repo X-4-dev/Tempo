@@ -196,48 +196,6 @@ class LibraryRepositoriesRequestsTest {
 
     // Folders
 
-    @Test
-    fun musicFoldersIndexesAndDirectoriesAnswerOnlyAReply() {
-        val directories = DirectoryRepository()
-        val folders = directories.getMusicFolders()
-        val indexes = directories.getIndexes("1", 10L)
-        val directory = directories.getMusicDirectory("d")
-        val failed = directories.getMusicDirectory("e")
-
-        server.only("getMusicFolders").reply { it.musicFolders = MusicFolders().apply { musicFolders = listOf(MusicFolder("1", "Music")) } }
-        server.only("getIndexes").reply { it.indexes = Indexes().apply { lastModified = 7 } }
-        server.calls("getMusicDirectory")[0].reply { it.directory = Directory().apply { id = "d" } }
-        server.calls("getMusicDirectory")[1].fail()
-
-        assertEquals(listOf("1"), folders.value?.map { it.id })
-        assertEquals(10L, server.only("getIndexes").arg<Long>(1))
-        assertEquals(7L, indexes.value?.lastModified)
-        assertEquals("d", directory.value?.id)
-        assertFalse(failed.isInitialized)
-    }
-
-    @Test
-    fun folderSongsAreEachSubfolderThenTheFolderFilesInOrder() {
-        var songs: List<Child>? = null
-        DirectoryRepository().getFolderSongs("root") { songs = it }
-
-        server.only("getMusicDirectory").reply {
-            it.directory = Directory().apply {
-                children = listOf(
-                    file("own2", 2), folder("b", "B side"), file("own1", 1),
-                    Child(id = "clip", isVideo = true), folder("a", "A side")
-                )
-            }
-        }
-        val subfolders = server.calls("getMusicDirectory").drop(1)
-        assertEquals(listOf("a", "b"), subfolders.map { it.arg<String>(0) })
-        subfolders[1].reply { it.directory = Directory().apply { children = listOf(file("b1")) } }
-        assertNull(songs)
-        subfolders[0].fail()
-
-        assertEquals(listOf("b1", "own1", "own2"), songs?.map { it.id })
-    }
-
     // Search
 
     // Genres
