@@ -10,6 +10,7 @@ import android.widget.Filterable;
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.media3.common.util.UnstableApi;
+import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
@@ -72,10 +73,59 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
-            songs = (List<Child>) results.values;
-            notifyDataSetChanged();
+            List<Child> old = songs;
+            List<Child> fresh = (List<Child>) results.values;
+            // Only the rows that changed: redrawing every row (a page appended, the server's user
+            // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again
+            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
+                @Override
+                public int getOldListSize() {
+                    return old.size();
+                }
+
+                @Override
+                public int getNewListSize() {
+                    return fresh.size();
+                }
+
+                @Override
+                public boolean areItemsTheSame(int oldPosition, int newPosition) {
+                    return Objects.equals(old.get(oldPosition).getId(), fresh.get(newPosition).getId());
+                }
+
+                @Override
+                public boolean areContentsTheSame(int oldPosition, int newPosition) {
+                    return sameRow(old.get(oldPosition), fresh.get(newPosition))
+                            && startsDisc(old, oldPosition) == startsDisc(fresh, newPosition);
+                }
+            }, false);
+            songs = fresh;
+            diff.dispatchUpdatesTo(SongHorizontalAdapter.this);
         }
     };
+
+    /** Whether two songs (one id) show the same row: Child has no equals, and lists come as new objects. */
+    private static boolean sameRow(Child a, Child b) {
+        return a == b || (Objects.equals(a.getTitle(), b.getTitle())
+                && Objects.equals(a.getArtist(), b.getArtist())
+                && Objects.equals(a.getAlbum(), b.getAlbum())
+                && Objects.equals(a.getDuration(), b.getDuration())
+                && Objects.equals(a.getTrack(), b.getTrack())
+                && Objects.equals(a.getDiscNumber(), b.getDiscNumber())
+                && Objects.equals(a.getCoverArtId(), b.getCoverArtId())
+                && (a.getStarred() == null) == (b.getStarred() == null)
+                && Objects.equals(a.getUserRating(), b.getUserRating())
+                && Objects.equals(MusicUtil.getReadableAudioQualityString(a), MusicUtil.getReadableAudioQualityString(b)));
+    }
+
+    /** Whether the row at [position] of [list] opens a disc (its header shows on album pages). */
+    private boolean startsDisc(List<Child> list, int position) {
+        if (showCoverArt) return false;
+        if (position == 0) return true;
+        Integer previous = list.get(position - 1).getDiscNumber();
+        Integer current = list.get(position).getDiscNumber();
+        return previous != null && current != null && previous < current;
+    }
 
     public SongHorizontalAdapter(ClickCallback click, boolean showCoverArt, boolean showAlbum, AlbumID3 album) {
         this.click = click;
@@ -135,15 +185,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         holder.item.trackNumberTextView.setVisibility(showCoverArt ? View.INVISIBLE : View.VISIBLE);
         holder.item.songCoverImageView.setVisibility(showCoverArt ? View.VISIBLE : View.INVISIBLE);
 
-        if (!showCoverArt &&
-                (position == 0 ||
-                        (position > 0 && songs.get(position - 1) != null &&
-                                songs.get(position - 1).getDiscNumber() != null &&
-                                songs.get(position).getDiscNumber() != null &&
-                                songs.get(position - 1).getDiscNumber() < songs.get(position).getDiscNumber()
-                        )
-                )
-        ) {
+        if (startsDisc(songs, position)) {
             holder.item.differentDiskDividerSector.setVisibility(View.VISIBLE);
 
             if (songs.get(position).getDiscNumber() != null && !Objects.requireNonNull(songs.get(position).getDiscNumber()).toString().isBlank()) {

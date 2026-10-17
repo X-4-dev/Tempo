@@ -296,6 +296,58 @@ class SongHorizontalAdapterTest {
         assertEquals(listOf("Charlie", "Bravo", "Alpha"), adapter.titles())
     }
 
+    // ---- Updates (emulator pass 2026-10-17: each appended page redrew every row, and Glide ------
+    // cancelled the covers in flight and asked for them again)
+
+    /** What the adapter tells its list from now on. */
+    private fun SongHorizontalAdapter.events() = mutableListOf<String>().also { events ->
+        registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() { events += "all" }
+            override fun onItemRangeChanged(start: Int, count: Int) { events += "changed $start+$count" }
+            override fun onItemRangeChanged(start: Int, count: Int, payload: Any?) { events += "changed $start+$count" }
+            override fun onItemRangeInserted(start: Int, count: Int) { events += "inserted $start+$count" }
+            override fun onItemRangeRemoved(start: Int, count: Int) { events += "removed $start+$count" }
+            override fun onItemRangeMoved(from: Int, to: Int, count: Int) { events += "moved $from>$to" }
+        })
+    }
+
+    @Test
+    fun moreSongsOnlyAddRows() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("a"), song("b"))) }
+        val events = adapter.events()
+
+        // The same songs again, as new objects (a new page of the list), then two more
+        adapter.show(listOf(song("a"), song("b"), song("c"), song("d")))
+
+        assertEquals(listOf("inserted 2+2"), events)
+    }
+
+    @Test
+    fun aSongThatChangedIsRedrawnAlone() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("a"), song("b"), song("c"))) }
+        val events = adapter.events()
+
+        adapter.show(listOf(song("a"), song("b").apply { userRating = 4 }, song("c")))
+
+        assertEquals(listOf("changed 1+1"), events)
+    }
+
+    @Test
+    fun aFilterRedrawsTheRowThatNowStartsADisc() {
+        val album = AlbumID3().apply { id = "al-1" }
+        val adapter = SongHorizontalAdapter(click, false, false, album)
+            .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1))) }
+        val rows = list(adapter)
+
+        adapter.filter.filter("outro")
+        settle()
+        rows.relayOut()
+
+        assertEquals(View.VISIBLE, rows.at(0).item.differentDiskDividerSector.visibility)
+    }
+
+    private fun RecyclerView.relayOut() = with(screens) { this@relayOut.layOut() }
+
     // ---- What a tap does -----------------------------------------------------------------------
 
     @Test
