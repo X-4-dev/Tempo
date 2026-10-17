@@ -344,7 +344,8 @@ public class MainActivity extends BaseActivity {
     private void prefetchLibraryAfterHomeDraws() {
         View root = bind.getRoot();
         OneShotPreDrawListener.add(root, () -> root.post(() -> {
-            if (!isDestroyed() && hasCredentials()) LibraryFragment.prefetch(this);
+            // Not while the first sync runs: the samples would read an empty library and be kept
+            if (!isDestroyed() && hasCredentials() && LocalLibrary.get().isSetUp()) LibraryFragment.prefetch(this);
         }));
     }
 

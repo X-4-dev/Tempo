@@ -160,6 +160,31 @@ class LibrarySetupFragmentTest {
         assertEquals(R.id.homeFragment, screen.destination)
     }
 
+    // Library's samples were prefetched while the first sync ran, read an empty library and were kept:
+    // after the sync Library showed no albums, artists or genres until the app restarted
+    @Test
+    fun afterTheFirstSyncLibraryShowsWhatWasSynced() {
+        // Robolectric's network has no internet capability, and the prefetch skips itself offline
+        org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { network ->
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(false)
+            val library = firstStart()
+            library.seed {
+                (1..12).forEach { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "a$it", name = "Album $it")) }
+            }
+
+            Stage.values().forEach { LocalLibrary.get().markReady(it) }
+            LocalLibrary.get().markSetUp()
+            library.idle()
+            screen.idle()
+            tap(R.id.libraryFragment)
+            library.idle()
+            screen.idle()
+        }
+
+        assertEquals(R.id.libraryFragment, screen.destination)
+        assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.library_album_sector).visibility)
+    }
+
     @Test
     fun aSyncedLibraryOpensHomeDirectly() {
         screen.signedIn().launch()

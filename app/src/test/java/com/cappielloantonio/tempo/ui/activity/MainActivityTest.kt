@@ -18,6 +18,7 @@ import org.junit.runner.RunWith
 
 /** The app starting (Robolectric, the real MainActivity): where it lands, signed in or not. */
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
 class MainActivityTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -64,5 +65,27 @@ class MainActivityTest {
         }
 
         assertEquals(0, screen.server.calls("getAlbumList2").count { it.arg<String>(0) == "random" })
+    }
+
+    // The prefetch waits for the library's state, which loads just after start-up: a synced library
+    // still has its samples loaded behind Home
+    @Test
+    fun aSyncedLibrarysSamplesArePrefetchedAtStartUp() {
+        val library = com.cappielloantonio.tempo.testing.InMemoryLibrary()
+        try {
+            library.seed { (1..12).forEach { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "a$it", name = "Album $it")) } }
+            mockStatic(NetworkUtil::class.java, CALLS_REAL_METHODS).use { network ->
+                network.`when`<Boolean> { NetworkUtil.isOffline() }.thenReturn(false)
+                screen.signedIn().launch()
+                library.idle()
+                screen.idle()
+            }
+
+            val viewModel = androidx.lifecycle.ViewModelProvider(screen.activity).get(com.cappielloantonio.tempo.viewmodel.LibraryViewModel::class.java)
+            // Already there: asking now would only start the read
+            assertEquals("Library samples 10 of the 12", 10, viewModel.getAlbumSample(screen.activity).value?.size)
+        } finally {
+            library.close()
+        }
     }
 }
