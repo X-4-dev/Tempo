@@ -48,9 +48,9 @@ public class SongListPageViewModel extends AndroidViewModel {
     private boolean pagingEnded;
     // The genre's last request came back full, so the genre may have more
     private boolean genreSampleFull;
-    // The rest of the first page is on its way (see getSongList): scrolling asks for nothing until then
-    private boolean backfilling;
-    // Shuffles waiting for that rest (whenFirstPageLoaded)
+    // A genre's or decade's first page is on its way: scrolling asks for nothing until then
+    private boolean loadingFirstPage;
+    // Shuffles waiting for it (whenFirstPageLoaded)
     private final List<Consumer<List<Child>>> onFirstPageLoaded = new ArrayList<>();
     // The decade page's albums so far, so a page doesn't pick one twice
     private final Set<String> decadeAlbums = new HashSet<>();
@@ -60,19 +60,15 @@ public class SongListPageViewModel extends AndroidViewModel {
 
     public int year = 0;
     /*
-     * A genre or decade page first asks for enough to fill the screen two and a half times over,
-     * shows it, then asks for the rest of its first page. The first page in one request (500 random
-     * songs of a genre, 40 albums of a decade) took 1.5 to 2 s on a large genre and up to 40 album
-     * requests on a decade before anything showed; 25 songs take about 0.5 s.
+     * A genre's or decade's first page comes in one read of the local copy. It used to come in two
+     * (25 songs shown, then the rest) because the server took 1.5 to 2 s for 500 random songs of a
+     * large genre; the local copy reads them at once (owner's request, 2026-10-17).
      */
-    public int genreFirstSongs = 25;
-    // The genre's first page in all, as it was in one request
     public int maxNumberByGenre = 500;
     // A genre's next page: more random songs, those already shown left out
     public int genrePageSize = 100;
-    // Albums, one song from each: the decade's first ones, the rest of its first page, then each next page
-    public int decadeFirstAlbums = 25;
-    public int decadeBackfillAlbums = 15;
+    // Albums, one song from each: the decade's first page, then each next page
+    public int decadeFirstAlbums = 500;
     public int decadePageAlbums = 25;
 
     public SongListPageViewModel(@NonNull Application application) {
@@ -93,7 +89,7 @@ public class SongListPageViewModel extends AndroidViewModel {
         songListFailed.setValue(false);
         pagingEnded = false;
         genreSampleFull = false;
-        backfilling = false;
+        loadingFirstPage = false;
         // A Shuffle waiting for the page left is dropped
         onFirstPageLoaded.clear();
         decadeAlbums.clear();
@@ -141,6 +137,7 @@ public class SongListPageViewModel extends AndroidViewModel {
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
                 songList = new MutableLiveData<>();
+                loadingFirstPage = true;
                 loadGenreFirstPage();
                 break;
             case Constants.MEDIA_BY_ARTIST:
@@ -151,6 +148,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 break;
             case Constants.MEDIA_BY_YEAR:
                 songList = new MutableLiveData<>();
+                loadingFirstPage = true;
                 loadDecade(decadeFirstAlbums, true);
                 break;
             case Constants.MEDIA_STARRED:
@@ -166,8 +164,8 @@ public class SongListPageViewModel extends AndroidViewModel {
      * nothing new (the list is then complete), and a page that fails adds nothing either.
      */
     public void getSongsByPage(LifecycleOwner owner) {
-        // The first page's rest adds songs soon, and a page sent now could pick the same ones
-        if (!hasMorePages() || backfilling) return;
+        // The first page adds songs soon, and a page sent now could pick the same ones
+        if (!hasMorePages() || loadingFirstPage) return;
 
         switch (title) {
             case Constants.MEDIA_BY_GENRE:
@@ -211,14 +209,16 @@ public class SongListPageViewModel extends AndroidViewModel {
     private void loadDecade(int albums, boolean firstPage) {
         int request = songListRequest;
         MutableLiveData<List<Child>> target = songList;
-        // The first page's rest is the one request sent while backfilling
-        boolean backfill = backfilling;
-        // A first page that fails says so; a later one adds nothing and ends the paging. A failed
-        // first-page rest doesn't: one slow answer left a decade at its first 25 songs for good.
-        Runnable onFailure = firstPage ? onSongListFailure() : () -> {
+        // A first page that fails says so; a later one adds nothing and ends the paging
+        Runnable failed = onSongListFailure();
+        Runnable onFailure = () -> {
             if (request != songListRequest) return;
-            if (!backfill) pagingEnded = true;
-            backfillDone();
+            if (firstPage) {
+                failed.run();
+                firstPageDone();
+            } else {
+                pagingEnded = true;
+            }
         };
 
         albumRepository.getRandomAlbumsOfYears(year, year + 9, albums, decadeAlbums, picked -> {
@@ -226,8 +226,10 @@ public class SongListPageViewModel extends AndroidViewModel {
 
             if (picked.isEmpty()) {
                 pagingEnded = true;
-                if (firstPage) target.setValue(new ArrayList<>());
-                backfillDone();
+                if (firstPage) {
+                    target.setValue(new ArrayList<>());
+                    firstPageDone();
+                }
                 return;
             }
             for (AlbumID3 album : picked) decadeAlbums.add(album.getId());
@@ -243,44 +245,31 @@ public class SongListPageViewModel extends AndroidViewModel {
                 List<Child> page = oneSongPerAlbum(songs);
                 if (firstPage) {
                     target.setValue(page);
-                    // Shown: now the rest of the first page
-                    backfilling = true;
-                    loadDecade(decadeBackfillAlbums, false);
+                    firstPageDone();
                 } else {
                     addPage(target, page);
-                    backfillDone();
                 }
             });
         }, onFailure);
     }
 
-    /**
-     * A genre's first songs, then once they are shown the rest of its first page. No year range:
-     * 0 to 3000 left every song in but made the server's query several times slower (a 380,000
-     * song genre took over the 30 s read timeout with it).
-     */
+    /** A genre's first page: {@link #maxNumberByGenre} random songs of it, in one read. */
     private void loadGenreFirstPage() {
         int request = songListRequest;
         MutableLiveData<List<Child>> target = songList;
+        Runnable failed = onSongListFailure();
 
-        LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genreFirstSongs, null, null, genre.getGenre(), onSongListFailure()), songs -> {
+        LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(maxNumberByGenre, null, null, genre.getGenre(), () -> {
+            if (request != songListRequest) return;
+            failed.run();
+            firstPageDone();
+        }), songs -> {
             if (request != songListRequest) return;
 
             target.setValue(songs);
             // Fewer than asked for: that was the whole genre
-            genreSampleFull = songs.size() >= genreFirstSongs;
-            if (!genreSampleFull) return;
-
-            int rest = maxNumberByGenre - genreFirstSongs;
-            backfilling = true;
-            LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(rest, null, null, genre.getGenre(), () -> {
-                if (request == songListRequest) backfillDone();
-            }), more -> {
-                if (request != songListRequest) return;
-                genreSampleFull = more.size() >= rest;
-                addPage(target, more);
-                backfillDone();
-            });
+            genreSampleFull = songs.size() >= maxNumberByGenre;
+            firstPageDone();
         });
     }
 
@@ -302,13 +291,12 @@ public class SongListPageViewModel extends AndroidViewModel {
     }
 
     /**
-     * Hands over the page's list once its whole first page is in: at once, or when the rest of a
-     * genre's or decade's first page arrives (or fails, with what there is). For Shuffle, which
-     * plays one of the first songs at once and queues the rest from the whole page. Nothing is
-     * handed over if the page is left first.
+     * Hands over the page's list once its first page is in: at once, or when a genre's or decade's
+     * first page arrives (or fails, with nothing). For Shuffle, which plays the whole page. Nothing
+     * is handed over if the page is left first.
      */
     public void whenFirstPageLoaded(Consumer<List<Child>> onLoaded) {
-        if (backfilling) {
+        if (loadingFirstPage) {
             onFirstPageLoaded.add(onLoaded);
         } else {
             onLoaded.accept(currentSongs());
@@ -319,8 +307,8 @@ public class SongListPageViewModel extends AndroidViewModel {
         return songList != null && songList.getValue() != null ? songList.getValue() : new ArrayList<>();
     }
 
-    private void backfillDone() {
-        backfilling = false;
+    private void firstPageDone() {
+        loadingFirstPage = false;
         List<Consumer<List<Child>>> waiting = new ArrayList<>(onFirstPageLoaded);
         onFirstPageLoaded.clear();
         for (Consumer<List<Child>> onLoaded : waiting) onLoaded.accept(currentSongs());

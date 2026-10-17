@@ -86,7 +86,7 @@ class SongListPageFragmentTest {
 
     private fun allSongs() = (1..30).map { "s$it" }.toSet()
 
-    /** The first songs (25 of the genre's 30); then, the second time, the rest of the first page. */
+    /** The genre's first page: its 30 songs, in one read. */
     private fun runPageRead() = library.runHeldRead()
 
     private fun tapShuffle() {
@@ -108,47 +108,20 @@ class SongListPageFragmentTest {
     }
 
     @Test
-    fun shufflePlaysOneOfTheFirstSongsAtOnceThenTheRestOnceTheyArrive() {
+    fun shufflePlaysOneSongThenQueuesTheRestOfThePage() {
         runPageRead()
 
         tapShuffle()
 
         val seed = startedWith()
         assertTrue(seed.id in allSongs())
-        screen.media.verify({ MediaManager.addToMix(any(), anyString(), anyList()) }, never())
-
-        runPageRead()
-
+        // The first page came in one read: the rest is queued at once
         val rest = addedAfter(seed.id)
         assertEquals(29, rest.size)
         assertEquals(allSongs() - seed.id, rest.toSet())
         screen.media.verify({ MediaManager.startQueue(any(), anyList(), org.mockito.ArgumentMatchers.anyInt()) }, never())
         // No genre request: the songs came from the local copy (Home's own Discover asks without one)
         assertTrue(screen.server.calls("getRandomSongs").none { runCatching { it.arg<String?>(3) }.getOrNull() == "Jazz" })
-    }
-
-    @Test
-    fun shuffleOnceEverythingIsLoadedQueuesTheRestAtOnce() {
-        runPageRead()
-        runPageRead()
-
-        tapShuffle()
-
-        val seed = startedWith()
-        assertEquals(29, addedAfter(seed.id).size)
-    }
-
-    @Test
-    fun aFailedBackfillStillQueuesTheOtherFirstSongs() {
-        runPageRead()
-        tapShuffle()
-        val seed = startedWith()
-
-        // The rest of the first page fails to read
-        library.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
-        runPageRead()
-
-        assertEquals(24, addedAfter(seed.id).size)
     }
 
     // Flashback's decade row opens this page with these arguments (YearAdapter)

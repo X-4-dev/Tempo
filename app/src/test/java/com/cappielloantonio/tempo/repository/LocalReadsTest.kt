@@ -410,11 +410,10 @@ class LocalReadsTest {
 
         val seen = answers(page.songList).filterNotNull()
 
-        assertEquals("the first songs, then the rest of the first page", 2, seen.size)
-        assertEquals(25, seen[0].size)
-        assertTrue(seen[1].size in 475..500)
-        assertEquals(seen[1].size, seen[1].map { it.id }.toSet().size)
-        assertTrue(seen[1].all { it.id.startsWith("Jazz") })
+        assertEquals("the first page in one read", 1, seen.size)
+        assertEquals(500, seen[0].size)
+        assertEquals(500, seen[0].map { it.id }.toSet().size)
+        assertTrue(seen[0].all { it.id.startsWith("Jazz") })
         assertTrue(page.hasMorePages())
         assertEquals(0, server.count("getRandomSongs"))
     }
