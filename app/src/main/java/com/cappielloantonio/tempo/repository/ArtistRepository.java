@@ -13,6 +13,8 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
+import com.cappielloantonio.tempo.library.read.UserFields;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
@@ -27,6 +29,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 public class ArtistRepository {
@@ -175,6 +178,20 @@ public class ArtistRepository {
             if (artist.getAlbums() != null) LocalStarred.apply(artist.getAlbums(), FavoriteRegistry.Kind.ALBUM);
             return artist;
         }, onAnswer::onArtist, () -> onAnswer.onArtist(null));
+    }
+
+    /**
+     * One getArtist in the background lane, for the star of an artist the page shows from the local
+     * copy: answers {@code local} with the server's star (plan deviation 23); a failure answers nothing.
+     */
+    public void refreshArtistFields(ArtistID3 local, Consumer<ArtistID3> onFields) {
+        if (local == null || local.getId() == null) return;
+        SubsonicHttpClient.runInBackground(() -> App.getSubsonicClientInstance(false)
+                .getBrowsingClient()
+                .getArtist(local.getId())
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response != null && response.getArtist() != null) onFields.accept(UserFields.mergeArtist(local, response.getArtist()));
+                })));
     }
 
     /** The artist, or null when it isn't synced or the read fails. */

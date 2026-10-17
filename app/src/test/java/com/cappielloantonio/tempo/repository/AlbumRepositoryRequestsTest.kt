@@ -101,73 +101,15 @@ class AlbumRepositoryRequestsTest {
     }
 
     @Test
-    fun albumTracksAnswerTheSongsOrAnEmptyList() {
-        val tracks = repository.getAlbumTracks("a")
-        val withoutSongs = repository.getAlbumTracks("b")
-        val failed = repository.getAlbumTracks("c")
-
-        server.calls("getAlbum")[0].reply { it.album = albumWith("a", "1", "2") }
-        server.calls("getAlbum")[1].reply { it.album = AlbumWithSongsID3() }
-        server.calls("getAlbum")[2].fail()
-
-        assertEquals(listOf("1", "2"), ids(tracks.value))
-        assertEquals(emptyList<String>(), ids(withoutSongs.value))
-        assertEquals(emptyList<String>(), ids(failed.value))
-    }
-
-    @Test
-    fun tracksOfAlbumsKeepTheAlbumOrderWhateverOrderTheyAnswerIn() {
-        var answer: List<Child>? = null
-        repository.getTracksOfAlbums(listOf(album("a"), album("b"), album("c"))) { answer = it }
-
-        val calls = server.calls("getAlbum")
-        assertEquals(listOf("a", "b", "c"), calls.map { it.arg<String>(0) })
-        calls[2].reply { it.album = albumWith("c", "c1") }
-        calls[1].fail()
-        assertNull(answer)
-        calls[0].reply { it.album = albumWith("a", "a1", "a2") }
-
-        assertEquals(listOf("a1", "a2", "c1"), ids(answer))
-    }
-
-    @Test
-    fun tracksOfNoAlbumsAnswerAtOnce() {
-        var answer: List<Child>? = null
-        repository.getTracksOfAlbums(emptyList()) { answer = it }
-
-        assertEquals(emptyList<Child>(), answer)
-        assertEquals(0, server.count("getAlbum"))
-    }
-
-    @Test
-    fun albumWithSongsCallsBackWithTheAlbumOrNull() {
-        val answers = mutableListOf<AlbumWithSongsID3?>()
-        repository.getAlbumWithSongs("a") { answers.add(it) }
-        repository.getAlbumWithSongs("b") { answers.add(it) }
-        repository.getAlbumWithSongs("c") { answers.add(it) }
-
-        server.calls("getAlbum")[0].reply { it.album = albumWith("a", "1") }
-        server.calls("getAlbum")[1].httpError(404)
-        server.calls("getAlbum")[2].fail()
-
-        assertEquals("a", answers[0]?.id)
-        assertNull(answers[1])
-        assertNull(answers[2])
-    }
-
-    @Test
-    fun albumAndAlbumInfoAnswerOnlyAReply() {
-        val album = repository.getAlbum("a")
+    fun albumInfoAnswersOnlyAReply() {
         val info = repository.getAlbumInfo("a")
-        val failedAlbum = repository.getAlbum("b")
+        val failed = repository.getAlbumInfo("b")
 
-        server.calls("getAlbum")[0].reply { it.album = albumWith("a") }
-        server.only("getAlbumInfo2").reply { it.albumInfo = AlbumInfo().apply { notes = "notes" } }
-        server.calls("getAlbum")[1].fail()
+        server.calls("getAlbumInfo2")[0].reply { it.albumInfo = AlbumInfo().apply { notes = "notes" } }
+        server.calls("getAlbumInfo2")[1].fail()
 
-        assertEquals("a", album.value?.id)
         assertEquals("notes", info.value?.notes)
-        assertFalse(failedAlbum.isInitialized)
+        assertFalse(failed.isInitialized)
     }
 
     @Test

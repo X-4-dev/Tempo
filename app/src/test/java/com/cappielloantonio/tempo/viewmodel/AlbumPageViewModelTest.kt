@@ -105,6 +105,22 @@ class AlbumPageViewModelTest {
         assertEquals(1, loads.size)
     }
 
+    // The repository answers twice: the local copy, then the same with the server's user fields
+    @Test
+    fun theUserFieldsRefreshRedrawsThePageAndIsKeptForTheNextVisit() {
+        viewModel.setAlbum(owner, album("a"))
+        answer(0, loaded("a", "1", "2"))
+        answer(0, loaded("a", "1", "2").apply { userRating = 4 })
+
+        assertEquals(4, viewModel.album.value?.userRating)
+        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList.value?.map { it.id })
+
+        viewModel.setAlbum(owner, album("a"))
+
+        assertEquals(1, loads.size)
+        assertEquals(4, viewModel.album.value?.userRating)
+    }
+
     @Test
     fun returningToTheLastAlbumDrawsItFromMemory() {
         viewModel.setAlbum(owner, album("a"))

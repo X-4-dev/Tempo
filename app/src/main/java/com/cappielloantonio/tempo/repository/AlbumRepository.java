@@ -10,7 +10,10 @@ import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
+import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.RandomSample;
+import com.cappielloantonio.tempo.library.read.UserFields;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
@@ -24,9 +27,11 @@ import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.Map;
 import java.util.List;
 import java.util.Random;
-import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 public class AlbumRepository {
@@ -82,23 +87,11 @@ public class AlbumRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    /** The album's tracks; an empty list for any failure, so a caller can ask again. */
+    /** The album's tracks from the local copy; an empty list when it isn't synced or the read fails. */
     public MutableLiveData<List<Child>> getAlbumTracks(String id) {
         MutableLiveData<List<Child>> albumTracks = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getAlbum(id)
-                .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    List<Child> songs = songsOf(response);
-                    albumTracks.setValue(songs != null ? new ArrayList<>(songs) : new ArrayList<>());
-                }));
-
+        getTracksOfAlbumIds(Collections.singletonList(id), albumTracks::setValue);
         return albumTracks;
-    }
-
-    private static List<Child> songsOf(SubsonicResponse response) {
-        return response != null && response.getAlbum() != null ? response.getAlbum().getSongs() : null;
     }
 
     public interface AlbumsTracksCallback {
@@ -106,39 +99,35 @@ public class AlbumRepository {
     }
 
     /**
-     * The tracks of every album in [albums], album by album in the given order (the requests run
-     * in parallel and answer in any order). An album that fails to load adds nothing. Answered
+     * The tracks of every album in [albums] from the local copy, album by album in the given order,
+     * disc and track within. An album that isn't synced adds nothing (plan deviation 22). Answered
      * once, on the main thread.
      */
     public void getTracksOfAlbums(List<AlbumID3> albums, AlbumsTracksCallback callback) {
-        if (albums == null || albums.isEmpty()) {
-            callback.onSongsCollected(new ArrayList<>());
-            return;
-        }
+        List<String> ids = new ArrayList<>();
+        if (albums != null) for (AlbumID3 album : albums) ids.add(album.getId());
+        getTracksOfAlbumIds(ids, callback);
+    }
 
-        List<List<Child>> songsPerAlbum = new ArrayList<>(Collections.nCopies(albums.size(), Collections.<Child>emptyList()));
-        AtomicInteger remainingAlbums = new AtomicInteger(albums.size());
+    private static void getTracksOfAlbumIds(List<String> ids, AlbumsTracksCallback callback) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.SONGS);
 
-        for (int i = 0; i < albums.size(); i++) {
-            final int slot = i;
-            App.getSubsonicClientInstance(false)
-                    .getBrowsingClient()
-                    .getAlbum(albums.get(i).getId())
-                    .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                        List<Child> songs = songsOf(response);
-                        synchronized (songsPerAlbum) {
-                            if (songs != null) songsPerAlbum.set(slot, songs);
-                        }
-
-                        if (remainingAlbums.decrementAndGet() == 0) {
-                            List<Child> allSongs = new ArrayList<>();
-                            synchronized (songsPerAlbum) {
-                                for (List<Child> albumSongs : songsPerAlbum) allSongs.addAll(albumSongs);
-                            }
-                            callback.onSongsCollected(allSongs);
-                        }
-                    }));
-        }
+        library.read(() -> {
+            List<Child> songs = new ArrayList<>();
+            if (!ready || ids.isEmpty()) return songs;
+            // One query; songsOfAlbums answers album by album in id order, so regroup in the given order
+            Map<String, List<SongRow>> byAlbum = new HashMap<>();
+            for (SongRow row : db.browseDao().songsOfAlbums(new ArrayList<>(new LinkedHashSet<>(ids)))) {
+                byAlbum.computeIfAbsent(row.getAlbumId(), key -> new ArrayList<>()).add(row);
+            }
+            for (String id : ids) {
+                List<SongRow> rows = byAlbum.get(id);
+                if (rows != null) for (SongRow row : rows) songs.add(LocalMapping.song(row));
+            }
+            return LocalStarred.apply(songs, FavoriteRegistry.Kind.SONG);
+        }, callback::onSongsCollected, () -> callback.onSongsCollected(new ArrayList<>()));
     }
 
     public MutableLiveData<List<AlbumID3>> getArtistAlbums(String id) {
@@ -166,25 +155,55 @@ public class AlbumRepository {
     }
 
     /**
-     * The album with its tracks, from one getAlbum. Calls back with null when the request fails.
+     * The album with its tracks from the local copy, at once; null when it isn't synced or the read
+     * fails. Then, in the background lane, one getAlbum whose stars, rating and play counts are
+     * merged into it and answered again (plan deviation 23); a failed refresh answers nothing more.
      */
     public void getAlbumWithSongs(String id, Consumer<AlbumWithSongsID3> onResult) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getAlbum(id)
-                .enqueue(SubsonicCallbacks.onAnswer(response -> onResult.accept(response != null ? response.getAlbum() : null)));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS) && library.isReady(Stage.SONGS);
+
+        library.read(() -> ready ? localAlbumWithSongs(db, id) : null, local -> {
+            onResult.accept(local);
+            if (local != null) refreshUserFields(local, onResult);
+        }, () -> onResult.accept(null));
     }
 
-    /** The album; nothing when the request fails. */
+    private static AlbumWithSongsID3 localAlbumWithSongs(LibraryDatabase db, String id) {
+        AlbumRow row = id != null ? db.browseDao().album(id) : null;
+        if (row == null) return null;
+        AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id));
+        LocalStarred.apply(Collections.singletonList(album), FavoriteRegistry.Kind.ALBUM);
+        if (album.getSongs() != null) LocalStarred.apply(album.getSongs(), FavoriteRegistry.Kind.SONG);
+        return album;
+    }
+
+    private static void refreshUserFields(AlbumWithSongsID3 local, Consumer<AlbumWithSongsID3> onResult) {
+        SubsonicHttpClient.runInBackground(() -> App.getSubsonicClientInstance(false)
+                .getBrowsingClient()
+                .getAlbum(local.getId())
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response != null && response.getAlbum() != null) onResult.accept(UserFields.mergeAlbum(local, response.getAlbum()));
+                })));
+    }
+
+    /** The album from the local copy (plan deviation 24); nothing when it isn't synced or the read fails. */
     public MutableLiveData<AlbumID3> getAlbum(String id) {
         MutableLiveData<AlbumID3> album = new MutableLiveData<>();
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getAlbum(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getAlbum() != null) album.setValue(response.getAlbum());
-                }));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS);
+
+        library.read(() -> {
+            AlbumRow row = ready && id != null ? db.browseDao().album(id) : null;
+            if (row == null) return null;
+            return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row)), FavoriteRegistry.Kind.ALBUM).get(0);
+        }, found -> {
+            if (found != null) album.setValue(found);
+        }, () -> {
+        });
 
         return album;
     }

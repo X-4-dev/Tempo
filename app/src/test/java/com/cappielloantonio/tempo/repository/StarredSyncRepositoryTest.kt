@@ -49,23 +49,6 @@ class StarredSyncRepositoryTest {
     }
 
     @Test
-    fun eachStarredAlbumIsAGroupOfItsTracksInTheStarredOrder() {
-        val groups = StarredSyncRepository().getGroups(StarredSync.Kind.ALBUMS)
-
-        server.only("getStarred2").reply {
-            it.starred2 = Starred2().apply {
-                albums = listOf(AlbumID3().apply { id = "a"; name = "A" }, AlbumID3().apply { id = "b"; name = "B" })
-            }
-        }
-        val albums = server.calls("getAlbum")
-        albums[1].reply { it.album = AlbumWithSongsID3().apply { songs = listOf(Child(id = "b1")) } }
-        assertFalse(groups.isInitialized)
-        albums[0].reply { it.album = AlbumWithSongsID3().apply { songs = listOf(Child(id = "a1"), Child(id = "a2")) } }
-
-        assertEquals(listOf("A: a1,a2", "B: b1"), summary(groups.value))
-    }
-
-    @Test
     fun nothingStarredOrNoServerIsNoGroups() {
         val none = StarredSyncRepository().getGroups(StarredSync.Kind.ALBUMS)
         val failed = StarredSyncRepository().getGroups(StarredSync.Kind.ARTISTS)

@@ -157,4 +157,21 @@ class ArtistPageViewModelTest {
         viewModel.setFavorite(context)
         verify(syncs.constructed()[0]).syncArtist(context, "a")
     }
+
+    // The local artist is shown at once; the server's star arrives in the background (plan deviation 23)
+    @Test
+    fun theServersStarIsRefreshedOncePerArtist() {
+        val captor = org.mockito.ArgumentCaptor.forClass(java.util.function.Consumer::class.java)
+        verify(artistRepository()).refreshArtistFields(org.mockito.ArgumentMatchers.eq(viewModel.artist), captor.capture() as java.util.function.Consumer<ArtistID3>?)
+        val starred = ArtistID3().apply { id = "a"; name = "Artist a"; this.starred = java.util.Date(5) }
+
+        @Suppress("UNCHECKED_CAST")
+        (captor.value as java.util.function.Consumer<ArtistID3>).accept(starred)
+
+        assertSame(starred, viewModel.artist)
+        assertSame(starred, viewModel.refreshedArtist.value)
+        viewModel.setArtist(artist("a"))
+        verify(artistRepository(), times(1)).refreshArtistFields(any(), any())
+        assertSame("the refreshed artist is kept for its page", starred, viewModel.artist)
+    }
 }

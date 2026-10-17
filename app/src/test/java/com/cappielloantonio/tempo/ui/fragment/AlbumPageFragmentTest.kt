@@ -9,12 +9,16 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
-import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -24,42 +28,49 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.eq
+import org.robolectric.annotation.SQLiteMode
 import org.robolectric.fakes.RoboMenuItem
 
 /**
- * An album's page in the running app (Robolectric, MainActivity): what it shows once its one
- * getAlbum answers, and what Play, Shuffle, a song and the menu send to the player.
+ * An album's page in the running app (Robolectric, MainActivity): what it shows from the local copy,
+ * and what Play, Shuffle, a song and the menu send to the player.
  */
 @RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 class AlbumPageFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var screen: MainScreen
+    private lateinit var library: InMemoryLibrary
 
     @Before
     fun setUp() {
         screen = MainScreen().signedIn().launch()
+        library = InMemoryLibrary()
     }
 
     @After
     fun tearDown() {
+        library.close()
         screen.close()
     }
 
-    private val tracks = (1..3).map { n ->
-        Child("s$n").apply { title = "Track $n"; artist = "Miles Davis"; album = "Kind of Blue"; track = n; discNumber = 1; duration = 300 }
-    }
+    private val trackIds = listOf("s1", "s2", "s3")
 
+    /** Opens the synced album: the page draws the local copy (plan deviation 23). */
     private fun openAlbum(year: Int = 1959, genre: String? = null) {
-        val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year }
-        screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
-        screen.server.last("getAlbum").reply {
-            it.album = AlbumWithSongsID3().apply {
-                id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year
-                songCount = 3; duration = 900; songs = tracks; this.genre = genre
+        library.seed {
+            artist(ArtistRow(id = "ar-1", name = "Miles Davis", sortName = "miles davis"))
+            album(AlbumRow(id = "al-1", name = "Kind of Blue", albumArtist = "Miles Davis", albumArtistId = "ar-1", maxYear = year,
+                songCount = 3, duration = 900, genre = genre))
+            (1..3).forEach { n ->
+                song(SongRow(id = "s$n", albumId = "al-1", title = "Track $n", artist = "Miles Davis", album = "Kind of Blue", track = n, disc = 1, duration = 300))
             }
         }
+        val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year }
+        screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
+        library.idle()
         screen.idle()
     }
 
@@ -77,12 +88,12 @@ class AlbumPageFragmentTest {
     }
 
     @Test
-    fun thePageAsksForTheAlbumOnceAndShowsIt() {
+    fun thePageShowsTheLocalAlbumAndAsksOnceForItsUserFields() {
         openAlbum()
 
         assertEquals(R.id.albumPageFragment, screen.destination)
-        assertEquals(1, screen.server.count("getAlbum"))
         assertEquals("al-1", screen.server.only("getAlbum").arg<String>(0))
+        assertTrue(screen.server.only("getAlbum").isSentInBackground)
         assertEquals("Kind of Blue", text(R.id.album_name_label))
         assertEquals("Miles Davis", text(R.id.album_artist_label))
         assertEquals("1959", text(R.id.album_release_year_label))
@@ -155,10 +166,10 @@ class AlbumPageFragmentTest {
         val page = screen.page<AlbumPageFragment>()
 
         page.onOptionsItemSelected(RoboMenuItem(R.id.action_play_next))
-        screen.media.verify { MediaManager.enqueue(any(), eq(tracks), eq(true)) }
+        screen.media.verify { MediaManager.enqueue(any(), org.mockito.ArgumentMatchers.argThat<List<Child>> { it.map { song -> song.id } == trackIds }, eq(true)) }
 
         page.onOptionsItemSelected(RoboMenuItem(R.id.action_add_to_queue))
-        screen.media.verify { MediaManager.enqueue(any(), eq(tracks), eq(false)) }
+        screen.media.verify { MediaManager.enqueue(any(), org.mockito.ArgumentMatchers.argThat<List<Child>> { it.map { song -> song.id } == trackIds }, eq(false)) }
     }
 
     @Test

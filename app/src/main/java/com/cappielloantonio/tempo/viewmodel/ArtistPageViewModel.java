@@ -7,6 +7,7 @@ import android.os.SystemClock;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
@@ -28,6 +29,8 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final StarredSyncRepository starredSyncRepository;
 
     private ArtistID3 artist;
+    private String refreshedId;
+    private final MutableLiveData<ArtistID3> refreshedArtist = new MutableLiveData<>();
 
     // Each kept per artist, for redrawing the page and returning to it. The info is shared by the
     // bio and Similar artists, the albums by the list and Shuffle. getTopSongs answers a failure
@@ -91,8 +94,29 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return artist;
     }
 
+    /** The artist with the server's star, once the background refresh has answered. */
+    public LiveData<ArtistID3> getRefreshedArtist() {
+        return refreshedArtist;
+    }
+
+    /**
+     * Shows {@code artist} (from the local copy) and asks the server for its star once per artist
+     * (plan deviation 23); the page coming back to the same artist keeps the refreshed one.
+     */
     public void setArtist(ArtistID3 artist) {
-        this.artist = artist;
+        ArtistID3 refreshed = refreshedArtist.getValue();
+        boolean same = artist != null && refreshedId != null && refreshedId.equals(artist.getId());
+        this.artist = same && refreshed != null ? refreshed : artist;
+        if (same || artist == null) return;
+
+        String id = artist.getId();
+        refreshedId = id;
+        refreshedArtist.setValue(null);
+        artistRepository.refreshArtistFields(artist, fields -> {
+            if (!id.equals(refreshedId)) return;
+            this.artist = fields;
+            refreshedArtist.setValue(fields);
+        });
     }
 
     public void setFavorite(Context context) {

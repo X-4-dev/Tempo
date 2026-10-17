@@ -7,8 +7,15 @@ import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.LibraryRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
+import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.testing.FreshProcess
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
@@ -20,6 +27,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 import java.util.Calendar
+import java.util.Date
 
 /** The Library pages and Home's Flashback read the local copy only: nothing is asked of the server. */
 @RunWith(AndroidJUnit4::class)
@@ -33,6 +41,7 @@ class LocalReadsTest {
 
     @Before
     fun setUp() {
+        FreshProcess.reset()
         server = FakeSubsonic()
         FakePreferences.installOn(server.app)
         Preferences.setServerId("srv-1")
@@ -42,7 +51,11 @@ class LocalReadsTest {
     fun tearDown() {
         library?.close()
         server.close()
+        FreshProcess.reset()
     }
+
+    /** Requests sent, but for getStarred2: stars are user fields, which the server still gives. */
+    private fun libraryRequests() = server.methods().filter { it != "getStarred2" }
 
     private fun library(ready: Set<Stage> = Stage.values().toSet()) = InMemoryLibrary(ready).also { library = it }
 
@@ -76,7 +89,7 @@ class LocalReadsTest {
         library(ready = emptySet()).seed { genre("g1", "Rock") }
 
         assertEquals(listOf(emptyList<Any>()), answers(GenreRepository().getGenres(false, -1)))
-        assertTrue(server.methods().isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
     }
 
     @Test
@@ -111,7 +124,7 @@ class LocalReadsTest {
         val artist = answers(ArtistRepository().getArtist("ar1")).last()!!
 
         assertEquals("Rar1", artist.name)
-        assertTrue(server.methods().isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
     }
 
     @Test
@@ -120,7 +133,7 @@ class LocalReadsTest {
 
         assertEquals(listOf(null), answers(ArtistRepository().getArtistInfo("unknown")))
         assertTrue("getArtist answers nothing for it", answers(ArtistRepository().getArtist("unknown")).isEmpty())
-        assertTrue(server.methods().isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
     }
 
     @Test
@@ -146,7 +159,7 @@ class LocalReadsTest {
         val artists = answers(ArtistRepository().getArtistsOfAlbums(albums, 10)).last()!!
 
         assertEquals(listOf("ar1", "ar2"), artists.map { it.id })
-        assertTrue(server.methods().isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
     }
 
     @Test
@@ -211,6 +224,153 @@ class LocalReadsTest {
 
         // As a failed request answered: nothing
         assertTrue(answers(GenreRepository().getGenres(false, -1)).isEmpty())
-        assertTrue(server.methods().isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    // ---- Album pages and lookups (Task 4.1) ----
+
+    private fun InMemoryLibrary.albumWithSongs(id: String, vararg songs: SongRow) = seed {
+        artist(ArtistRow(id = "ar1", name = "Artist", sortName = "artist"))
+        album(AlbumRow(id = id, name = "Local $id", albumArtistId = "ar1", maxYear = 2000, songCount = songs.size))
+        songs.forEach { song(it) }
+    }
+
+    private fun songsOfA1() = arrayOf(
+        SongRow(id = "s3", albumId = "a1", title = "Disc two", disc = 2, track = 1),
+        SongRow(id = "s2", albumId = "a1", title = "Second", disc = 1, track = 2),
+        SongRow(id = "s1", albumId = "a1", title = "First", disc = 1, track = 1),
+    )
+
+    private fun albumAnswers(id: String): MutableList<AlbumWithSongsID3?> {
+        val seen = mutableListOf<AlbumWithSongsID3?>()
+        AlbumRepository().getAlbumWithSongs(id) { seen += it }
+        library!!.idle()
+        return seen
+    }
+
+    @Test
+    fun anAlbumPageShowsTheLocalCopyAtOnce() {
+        library().albumWithSongs("a1", *songsOfA1())
+
+        val seen = albumAnswers("a1")
+
+        // Answered before the server has replied
+        assertEquals(1, seen.size)
+        assertEquals("Local a1", seen[0]!!.name)
+        assertEquals(listOf("s1", "s2", "s3"), seen[0]!!.songs!!.map { it.id })
+    }
+
+    @Test
+    fun theRefreshBringsOnlyUserFields() {
+        library().albumWithSongs("a1", *songsOfA1())
+        val starredAt = Date(1_700_000_000_000)
+
+        val seen = albumAnswers("a1")
+        server.only("getAlbum").reply {
+            it.album = AlbumWithSongsID3().apply {
+                id = "a1"; name = "Server title"; starred = starredAt; userRating = 4; playCount = 9
+                songs = listOf(Child(id = "s2", title = "Renamed", starred = starredAt), Child(id = "extra", title = "Extra"))
+            }
+        }
+
+        assertEquals(2, seen.size)
+        val merged = seen[1]!!
+        assertEquals("Local a1", merged.name)
+        assertEquals(listOf("s1", "s2", "s3"), merged.songs!!.map { it.id })
+        assertEquals("Second", merged.songs!![1].title)
+        assertEquals(starredAt, merged.starred)
+        assertEquals(4, merged.userRating)
+        assertEquals(9L, merged.playCount)
+        assertEquals(starredAt, merged.songs!![1].starred)
+    }
+
+    @Test
+    fun aRefreshThatFailsKeepsTheLocalCopyAlone() {
+        library().albumWithSongs("a1", *songsOfA1())
+
+        val failed = albumAnswers("a1")
+        server.only("getAlbum").fail()
+        val refused = albumAnswers("a1")
+        server.last("getAlbum").refuse(70, "Album not found")
+
+        assertEquals(1, failed.size)
+        assertEquals(1, refused.size)
+        assertEquals("nothing deleted", "Local a1", albumAnswers("a1")[0]!!.name)
+    }
+
+    @Test
+    fun anAlbumThatIsNotSyncedIsNotAvailable() {
+        library().albumWithSongs("a1", *songsOfA1())
+
+        assertEquals(listOf<AlbumWithSongsID3?>(null), albumAnswers("new"))
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    @Test
+    fun tracksOfAlbumsSkipAlbumsThatAreNotSynced() {
+        library().albumWithSongs("a1", *songsOfA1())
+        library!!.albumWithSongs("a0", SongRow(id = "z1", albumId = "a0", title = "Z", track = 1))
+        val albums = listOf("a1", "aNew", "a0").map { id -> AlbumID3().apply { this.id = id } }
+
+        var answer: List<Child>? = null
+        AlbumRepository().getTracksOfAlbums(albums) { answer = it }
+        library!!.idle()
+        val tracks = answers(AlbumRepository().getAlbumTracks("a1")).last()!!
+
+        assertEquals("album by album in the given order", listOf("s1", "s2", "s3", "z1"), answer!!.map { it.id })
+        assertEquals(listOf("s1", "s2", "s3"), tracks.map { it.id })
+        assertEquals(0, server.count("getAlbum"))
+    }
+
+    // Starred albums kept for offline use: the starred list from the server, their tracks from the local copy
+    @Test
+    fun eachStarredAlbumIsAGroupOfItsLocalTracksInTheStarredOrder() {
+        library().albumWithSongs("a1", *songsOfA1())
+        library!!.albumWithSongs("a0", SongRow(id = "z1", albumId = "a0", title = "Z", track = 1))
+
+        val groups = StarredSyncRepository().getGroups(com.cappielloantonio.tempo.util.StarredSync.Kind.ALBUMS)
+        server.only("getStarred2").reply {
+            it.starred2 = com.cappielloantonio.tempo.subsonic.models.Starred2().apply {
+                albums = listOf(AlbumID3().apply { id = "a1"; name = "A" }, AlbumID3().apply { id = "a0"; name = "B" })
+            }
+        }
+        library!!.idle()
+
+        assertEquals(listOf("A: s1,s2,s3", "B: z1"), groups.value!!.map { g -> "${g.name}: " + g.songs.joinToString(",") { it.id } })
+        assertEquals(0, server.count("getAlbum"))
+    }
+
+    @Test
+    fun goToAlbumReadsTheLocalCopy() {
+        library().albumWithSongs("a1", *songsOfA1())
+
+        assertEquals("Local a1", answers(AlbumRepository().getAlbum("a1")).last()!!.name)
+        assertTrue("not stored: no answer", answers(AlbumRepository().getAlbum("nope")).isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    @Test
+    fun theRefreshGoesThroughTheBackgroundLane() {
+        library().albumWithSongs("a1", *songsOfA1())
+
+        albumAnswers("a1")
+
+        assertTrue(server.only("getAlbum").isSentInBackground)
+    }
+
+    @Test
+    fun anArtistsUserFieldsAreRefreshed() {
+        library().albumWithSongs("a1", *songsOfA1())
+        val starredAt = Date(1_700_000_000_000)
+        val local = answers(ArtistRepository().getArtist("ar1")).last()!!
+
+        val seen = mutableListOf<ArtistID3>()
+        ArtistRepository().refreshArtistFields(local) { seen += it }
+        server.only("getArtist").reply { it.artist = ArtistWithAlbumsID3().apply { id = "ar1"; name = "Server"; starred = starredAt } }
+
+        assertTrue(server.only("getArtist").isSentInBackground)
+        assertEquals(1, seen.size)
+        assertEquals("Artist", seen[0].name)
+        assertEquals(starredAt, seen[0].starred)
     }
 }

@@ -91,20 +91,6 @@ class ArtistRepositoryRequestsTest {
     }
 
     @Test
-    fun randomSongsComeFromEnoughAlbumsToReachTheCount() {
-        // 4 x the count: with 2 songs wanted, albums are taken until 8 songs, plus the one crossing it
-        val random = repository.getRandomSong(listOf(album("a", 5), album("b", 5), album("c", 5)), 2)
-
-        val albums = server.calls("getAlbum")
-        assertEquals(2, albums.size)
-        albums.forEach { call ->
-            call.reply { it.album = AlbumWithSongsID3().apply { songs = songs(call.arg<String>(0) + "1", call.arg<String>(0) + "2") } }
-        }
-
-        assertEquals(2, random.value?.size)
-    }
-
-    @Test
     fun shufflingAnEmptyAlbumListAnswersAnEmptyList() {
         val random = repository.getRandomSong(emptyList(), 50)
 
