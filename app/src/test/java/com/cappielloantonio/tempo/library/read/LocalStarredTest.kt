@@ -37,8 +37,8 @@ class LocalStarredTest {
 
     @After
     fun tearDown() {
-        LocalStarred.clear()
-        FavoriteRegistry.clear()
+        // No getStarred2 left waiting for the next class
+        com.cappielloantonio.tempo.testing.FreshProcess.resetStarred()
         server.close()
     }
 
@@ -87,6 +87,14 @@ class LocalStarredTest {
 
         assertNull(first[0].starred)
         assertEquals(1, server.count("getStarred2"))
+    }
+
+    // A read that found nothing (or ran before the library was synced) has nothing to star
+    @Test
+    fun anEmptyListAsksForNoStars() {
+        LocalStarred.apply(emptyList<Child>(), FavoriteRegistry.Kind.SONG)
+
+        assertEquals(0, server.count("getStarred2"))
     }
 
     @Test

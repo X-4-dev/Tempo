@@ -43,6 +43,7 @@ object LocalStarred {
     /** Sets each item's `starred` from the remembered answer and the pending stars; answers [items]. */
     @JvmStatic
     fun <T> apply(items: List<T>, kind: FavoriteRegistry.Kind): List<T> {
+        if (items.isEmpty()) return items
         val known = snapshot
         if (known == null && asked.compareAndSet(false, true)) StarredLoader.getInstance().load(::remember)
         val dates = when (kind) {

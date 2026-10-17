@@ -7,6 +7,18 @@ package com.cappielloantonio.tempo.testing
 object FreshProcess {
     @JvmStatic
     fun reset() {
+        resetStarred()
+        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        com.cappielloantonio.tempo.util.MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
+    }
+
+    /**
+     * The starred state alone (StarredLoader, LocalStarred, FavoriteRegistry), for plain JVM tests:
+     * they share one StarredLoader, apart from the Robolectric tests' sandbox, and a getStarred2
+     * left waiting is sent through the real App by the next class's invalidate().
+     */
+    @JvmStatic
+    fun resetStarred() {
         val loader = com.cappielloantonio.tempo.repository.StarredLoader.getInstance()
         fun field(name: String) = loader.javaClass.getDeclaredField(name).apply { isAccessible = true }
         synchronized(loader) {
@@ -16,8 +28,6 @@ object FreshProcess {
             field("generation").setInt(loader, field("generation").getInt(loader) + 1)
         }
         com.cappielloantonio.tempo.util.FavoriteRegistry.clear()
-        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
         com.cappielloantonio.tempo.library.read.LocalStarred.clear()
-        com.cappielloantonio.tempo.util.MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
     }
 }
