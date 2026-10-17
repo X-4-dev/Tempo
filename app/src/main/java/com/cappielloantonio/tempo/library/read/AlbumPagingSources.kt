@@ -13,7 +13,7 @@ import androidx.paging.map
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.AlbumRow
-import com.cappielloantonio.tempo.library.db.BrowseDao
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.FavoriteRegistry
@@ -37,9 +37,21 @@ object AlbumPagingSources {
 
     /** The local source for [sort], searched by [query] when it has words; null for a ranked sort. */
     @JvmStatic
-    fun local(dao: BrowseDao, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, AlbumRow>? {
+    fun local(db: LibraryDatabase, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, AlbumRow>? {
         if (rankedType(sort) != null) return null
+        val dao = db.browseDao()
         val match = query?.let { FtsQuery.matchText(it) }
+        // The whole library in a stored order: counted by the table, not the query
+        if (match == null && lib == null) {
+            val page: ((Int, Int) -> List<AlbumRow>)? = when (sort) {
+                Constants.ALBUM_ORDER_BY_ARTIST -> dao::albumsByArtistPage
+                Constants.ALBUM_ORDER_BY_YEAR -> dao::albumsByYearPage
+                Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao::albumsNewestPage
+                Constants.ALBUM_ORDER_BY_RANDOM -> null
+                else -> dao::albumsByNamePage
+            }
+            if (page != null) return CountedPagingSource(db, arrayOf("album"), dao::albumCount, page)
+        }
         return when (sort) {
             Constants.ALBUM_ORDER_BY_ARTIST -> if (match == null) dao.albumsByArtist(lib) else dao.albumsByArtistMatching(match, lib)
             Constants.ALBUM_ORDER_BY_YEAR -> if (match == null) dao.albumsByYear(lib) else dao.albumsByYearMatching(match, lib)
@@ -59,7 +71,7 @@ object AlbumPagingSources {
         val library = LocalLibrary.get()
         val db = library.database()
         if (db == null || !library.isReady(Stage.ALBUMS)) return EmptySource<AlbumRow>()
-        return local(db.browseDao(), sort, query, seed, library.libraryFilter())!!
+        return local(db, sort, query, seed, library.libraryFilter())!!
     }
 
     /** The catalogue's pages for [sort] and [query], kept for [scope]. */

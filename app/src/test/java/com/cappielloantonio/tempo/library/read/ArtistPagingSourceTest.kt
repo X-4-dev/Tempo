@@ -55,7 +55,7 @@ class ArtistPagingSourceTest {
     }
 
     private fun local(sort: String, query: String? = null, seed: Long = 1_234_567_891, lib: Int? = null) =
-        ArtistPagingSources.local(library.db.browseDao(), sort, query, seed, lib)
+        ArtistPagingSources.local(library.db, sort, query, seed, lib)
 
     @Test
     fun artistsPageInSortNameOrder() {

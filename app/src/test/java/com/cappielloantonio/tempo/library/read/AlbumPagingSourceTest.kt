@@ -67,7 +67,7 @@ class AlbumPagingSourceTest {
     }
 
     private fun local(sort: String, query: String? = null, seed: Long = 7, lib: Int? = null) =
-        AlbumPagingSources.local(library.db.browseDao(), sort, query, seed, lib)!!
+        AlbumPagingSources.local(library.db, sort, query, seed, lib)!!
 
     @Test
     fun albumsPageInSortNameOrderWithoutGapsOrRepeats() {
@@ -142,7 +142,7 @@ class AlbumPagingSourceTest {
         }
 
         assertTrue(server.methods().isEmpty())
-        assertNull("the ranked sorts aren't local", AlbumPagingSources.local(library.db.browseDao(), Constants.ALBUM_ORDER_BY_MOST_PLAYED, null, 1, null))
+        assertNull("the ranked sorts aren't local", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_MOST_PLAYED, null, 1, null))
     }
 
     // ---- The server-ranked sorts ---------------------------------------------------------------

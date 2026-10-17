@@ -13,7 +13,7 @@ import androidx.paging.map
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.ArtistRow
-import com.cappielloantonio.tempo.library.db.BrowseDao
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.FavoriteRegistry
@@ -25,8 +25,13 @@ object ArtistPagingSources {
 
     /** The local source for [sort], searched by [query] when it has words. */
     @JvmStatic
-    fun local(dao: BrowseDao, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
+    fun local(db: LibraryDatabase, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
+        val dao = db.browseDao()
         val match = query?.let { FtsQuery.matchText(it) }
+        // All artists by name: counted by the table, not the query (see CountedPagingSource)
+        if (match == null && lib == null && sort != Constants.ARTIST_ORDER_BY_RANDOM) {
+            return CountedPagingSource(db, arrayOf("artist"), dao::artistCount, dao::artistsByNamePage)
+        }
         return when (sort) {
             Constants.ARTIST_ORDER_BY_RANDOM -> if (match == null) dao.artistsRandom(lib, seed) else dao.artistsRandomMatching(match, lib, seed)
             else -> if (match == null) dao.artistsByName(lib) else dao.artistsByNameMatching(match, lib)
@@ -39,7 +44,7 @@ object ArtistPagingSources {
         val library = LocalLibrary.get()
         val db = library.database()
         if (db == null || !library.isReady(Stage.ARTISTS)) return EmptySource()
-        return local(db.browseDao(), sort, query, seed, library.libraryFilter())
+        return local(db, sort, query, seed, library.libraryFilter())
     }
 
     @JvmStatic

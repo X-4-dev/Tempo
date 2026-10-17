@@ -16,7 +16,9 @@ import androidx.room.PrimaryKey
         Index("max_year", "sort_name", "id"),
         Index("album_artist_id"),
         Index("imported_at"),
-        Index("created_at"),
+        Index("created_at", "id"),
+        Index("max_year", "created_at", "id"),
+        Index("library_id"),
         Index("seen_scan"),
     ]
 )
