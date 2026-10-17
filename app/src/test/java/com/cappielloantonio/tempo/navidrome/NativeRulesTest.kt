@@ -13,10 +13,12 @@ class NativeRulesTest {
         assertEquals("al-38wfC1Sk0YC2yP8P1lbbOh_3e4ca3ecd9cac21e", NativeRules.albumCover("38wfC1Sk0YC2yP8P1lbbOh", "3e4ca3ecd9cac21e"))
     }
 
+    // Plan Task 1.10 step 4 (2026-10-17): of 2,000 albums, the 20 without an image hash are the 20
+    // the server sends no coverArt for; the other 1,980 match
     @Test
-    fun anAlbumWithoutAHashGetsThePlainId() {
-        assertEquals("al-a1", NativeRules.albumCover("a1", null))
-        assertEquals("al-a1", NativeRules.albumCover("a1", ""))
+    fun anAlbumWithoutAHashHasNoCover() {
+        assertNull(NativeRules.albumCover("a1", null))
+        assertNull(NativeRules.albumCover("a1", ""))
     }
 
     @Test
@@ -25,9 +27,17 @@ class NativeRulesTest {
         assertEquals("dc-a1:2", NativeRules.songCover("a1", 2))
     }
 
+    // Step 4: the server's artist coverArt is ar-<id>_<imageHash> (31,234 of 35,187 artists), none
+    // without an image (3,953); the bare ar-<id> matched none of them
     @Test
-    fun anArtistCoverIsItsId() {
-        assertEquals("ar-r1", NativeRules.artistCover("r1"))
+    fun anArtistCoverCarriesItsImageHash() {
+        assertEquals("ar-4dMclz76o0PBF3719MKSdE_7e6ee8b27fc877f1", NativeRules.artistCover("4dMclz76o0PBF3719MKSdE", "7e6ee8b27fc877f1"))
+    }
+
+    @Test
+    fun anArtistWithoutAHashHasNoCover() {
+        assertNull(NativeRules.artistCover("r1", null))
+        assertNull(NativeRules.artistCover("r1", ""))
     }
 
     @Test
@@ -70,7 +80,7 @@ class NativeRulesTest {
     fun parsedRowsCarryTheirDerivedFields() {
         val song = NativeParser.songs(StringReader(FakeNavidrome.resource("songs.json")), 5).items[0].row
         val album = NativeParser.albums(StringReader(FakeNavidrome.resource("albums.json")), 3).items[0].row
-        val artist = NativeParser.artists(StringReader(FakeNavidrome.resource("artists.json")), 3).items[0].row
+        val artists = NativeParser.artists(StringReader(FakeNavidrome.resource("artists.json")), 3).items.map { it.row }
 
         assertEquals("dc-40ujFr79poFCOAjad6Motm:1", song.coverArt)
         assertEquals("audio/mpeg", song.contentType) // the server sends no contentType: from suffix mp3
@@ -78,7 +88,8 @@ class NativeRulesTest {
         assertEquals("al-38wfC1Sk0YC2yP8P1lbbOh_3e4ca3ecd9cac21e", album.coverArt)
         assertEquals(1_791_232_623_593L, album.importedAt) // 2026-10-05T20:37:03.593273295Z
         assertEquals(1_783_936_285_246L, album.createdAt) // 2026-07-13T09:51:25.246415117Z
-        assertEquals("ar-002KIq3zJmBjWTV46f5YSf", artist.coverArt)
+        assertEquals("ar-002KIq3zJmBjWTV46f5YSf_edab92e0af2e4423", artists[0].coverArt)
+        assertNull("no image hash", artists[1].coverArt)
     }
 
     @Test

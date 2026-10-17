@@ -25,17 +25,22 @@ object NativeRules {
         "dsf" to "audio/x-dsf",
     )
 
-    /** Subsonic's album `coverArt`: `al-<id>_<imageHash>`, or `al-<id>` without a hash. */
+    /**
+     * Subsonic's album `coverArt`: `al-<id>_<imageHash>`; none without a hash, as the server sends
+     * none for an album without an image (plan Task 1.10 step 4: 2,000 albums compared).
+     */
     @JvmStatic
-    fun albumCover(albumId: String, imageHash: String?): String =
-        if (imageHash.isNullOrEmpty()) "al-$albumId" else "al-${albumId}_$imageHash"
+    fun albumCover(albumId: String, imageHash: String?): String? =
+        if (imageHash.isNullOrEmpty()) null else "al-${albumId}_$imageHash"
 
     /** Subsonic's song `coverArt`: its album and disc. */
     @JvmStatic
     fun songCover(albumId: String, disc: Int): String = "dc-$albumId:$disc"
 
+    /** Subsonic's artist `coverArt`: `ar-<id>_<imageHash>`; none without a hash (35,187 artists compared). */
     @JvmStatic
-    fun artistCover(artistId: String): String = "ar-$artistId"
+    fun artistCover(artistId: String, imageHash: String?): String? =
+        if (imageHash.isNullOrEmpty()) null else "ar-${artistId}_$imageHash"
 
     /** The server's content type when it gives one, else the suffix's; null for an unknown suffix. */
     @JvmStatic

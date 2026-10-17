@@ -147,6 +147,7 @@ object NativeParser {
     private fun artist(json: JsonReader): Parsed<ArtistItem> {
         val row = ArtistRow()
         var name: String? = null
+        var imageHash: String? = null
         var missing = false
         json.beginObject()
         while (json.hasNext()) {
@@ -155,6 +156,7 @@ object NativeParser {
                 "name" -> name = text(json)
                 "orderArtistName" -> row.sortName = text(json)
                 "libraryId" -> row.libraryId = intOrNull(json)
+                "imageHash" -> imageHash = text(json)
                 "stats" -> albumArtistStats(json, row)
                 "missing" -> missing = bool(json)
                 else -> json.skipValue()
@@ -163,7 +165,7 @@ object NativeParser {
         json.endObject()
         return Parsed(row.id.ifEmpty { null }, missing) {
             row.name = name ?: throw changed("artist ${row.id} without name")
-            row.coverArt = NativeRules.artistCover(row.id)
+            row.coverArt = NativeRules.artistCover(row.id, imageHash)
             ArtistItem(row)
         }
     }
