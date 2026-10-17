@@ -212,7 +212,17 @@ public class ArtistRepository {
                 .getBrowsingClient()
                 .getArtistInfo2(id)
                 .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getArtistInfo2() != null) artistFullInfo.setValue(response.getArtistInfo2());
+                    if (response == null || response.getArtistInfo2() == null) return;
+                    ArtistInfo2 info = response.getArtistInfo2();
+                    // Only the synced similar artists (plan deviation 22)
+                    if (info.getSimilarArtists() == null || info.getSimilarArtists().isEmpty()) {
+                        artistFullInfo.setValue(info);
+                        return;
+                    }
+                    LocalFilter.artistsThen(info.getSimilarArtists(), synced -> {
+                        info.setSimilarArtists(synced);
+                        artistFullInfo.setValue(info);
+                    });
                 }));
 
         return artistFullInfo;
