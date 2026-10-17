@@ -19,7 +19,6 @@ import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
-import com.cappielloantonio.tempo.subsonic.models.Indexes;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
@@ -42,7 +41,6 @@ public class LibraryViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
-    private final MutableLiveData<Indexes> indexes = new MutableLiveData<>(null);
     private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>(null);
     private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
@@ -96,25 +94,17 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     /**
-     * Loads the samples before the Library page is first opened, so it draws them from memory
-     * instead of waiting on the network. The page doesn't send them again while they're in flight.
-     *
-     * @return false when skipped, so the caller doesn't ask for the samples itself either
+     * Asks for the playlist sample before the Library page is first opened, so it draws from memory
+     * instead of waiting on the network; the page doesn't ask again while it's in flight. Only the
+     * playlists: the other samples read the local copy when the page opens (owner, 2026-10-17).
      */
-    public boolean prefetch(LifecycleOwner owner) {
+    public void prefetch(LifecycleOwner owner) {
         // Skipped when it would spend data the user may never need, or could only fail. The page
-        // then loads its samples when opened, as it always did.
-        if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return false;
+        // then asks when opened.
+        if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return;
 
         // Behind every request someone is waiting on (SubsonicHttpClient.runInBackground)
-        SubsonicHttpClient.runInBackground(() -> {
-            if (Preferences.isMusicDirectorySectionVisible()) getMusicFolders(owner);
-            getAlbumSample(owner);
-            getArtistSample(owner);
-            getGenreSample(owner);
-            getPlaylistSample(owner);
-        });
-        return true;
+        SubsonicHttpClient.runInBackground(() -> getPlaylistSample(owner));
     }
 
     /**
@@ -136,14 +126,6 @@ public class LibraryViewModel extends AndroidViewModel {
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         requestIfNeeded(musicFolders, owner, directoryRepository::getMusicFolders, musicFolders::postValue);
         return musicFolders;
-    }
-
-    public LiveData<Indexes> getIndexes(LifecycleOwner owner) {
-        if (indexes.getValue() == null) {
-            directoryRepository.getIndexes("0", null).observe(owner, indexes::postValue);
-        }
-
-        return indexes;
     }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {

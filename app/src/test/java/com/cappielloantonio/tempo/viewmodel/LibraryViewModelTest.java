@@ -66,6 +66,8 @@ public class LibraryViewModelTest {
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
     // Whether each album request was sent in the background lane
     private final List<Boolean> albumRequestsInBackground = new ArrayList<>();
+    // Whether each playlist request was sent in the background lane
+    private final List<Boolean> playlistRequestsInBackground = new ArrayList<>();
     private final List<MutableLiveData<List<MusicFolder>>> folderRequests = new ArrayList<>();
     private final List<MutableLiveData<List<ArtistID3>>> artistRequests = new ArrayList<>();
     // The albums each artist sample was asked to take its artists from
@@ -107,7 +109,10 @@ public class LibraryViewModelTest {
         genreRepositories = mockConstruction(GenreRepository.class, (repository, context) ->
                 when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
         playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
-                when(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
+                when(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer(i -> {
+                    playlistRequestsInBackground.add(SubsonicHttpClient.isInBackground());
+                    return new MutableLiveData<>();
+                }));
 
         viewModel = new LibraryViewModel(mock(Application.class), () -> now);
     }
@@ -143,21 +148,21 @@ public class LibraryViewModelTest {
         return albums.stream().map(AlbumID3::getId).collect(Collectors.toList());
     }
 
+    // Only the playlist sample is prefetched (owner, 2026-10-17, plan Task 6.1 step 2): it is the one
+    // server request. The other samples read the local copy when Library opens.
     @Test
-    public void prefetchRequestsEverySample() {
+    public void prefetchAsksOnlyForThePlaylists() {
         viewModel.prefetch(owner);
 
-        verify(directoryRepositories.constructed().get(0)).getMusicFolders();
-        // One random album list for both the album and the artist sample
-        verify(albumRepository(), times(1)).getAlbums("random", 20, null, null);
-        verify(artistRepository(), never()).getRandomArtists(anyInt());
-        verify(genreRepositories.constructed().get(0)).getGenres(true, 15);
         verify(playlistRepositories.constructed().get(0)).getPlaylists(true, 10);
+        verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
+        verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
+        verify(directoryRepositories.constructed().get(0), never()).getMusicFolders();
     }
 
     @Test
     public void theAlbumAndArtistSamplesShareOneRandomAlbumList() {
-        viewModel.prefetch(owner);
+        viewModel.getAlbumSample(owner);
         List<AlbumID3> random = albums(20);
 
         albumRequests.get(0).setValue(random);
@@ -177,7 +182,7 @@ public class LibraryViewModelTest {
 
     @Test
     public void aSmallLibraryGivesWhatItHas() {
-        viewModel.prefetch(owner);
+        viewModel.getAlbumSample(owner);
         List<AlbumID3> random = albums(4);
 
         albumRequests.get(0).setValue(random);
@@ -187,25 +192,16 @@ public class LibraryViewModelTest {
     }
 
     @Test
-    public void openingDuringPrefetchDoesNotRequestAgain() {
-        viewModel.prefetch(owner);
-        now += 5_000;
-
+    public void thePagesTwoSamplesReadOneRandomList() {
         viewModel.getAlbumSample(owner);
         viewModel.getArtistSample(owner);
-        viewModel.getGenreSample(owner);
-        viewModel.getPlaylistSample(owner);
-        viewModel.getMusicFolders(owner);
 
         verify(albumRepository(), times(1)).getAlbums("random", 20, null, null);
-        verify(genreRepositories.constructed().get(0), times(1)).getGenres(true, 15);
-        verify(playlistRepositories.constructed().get(0), times(1)).getPlaylists(true, 10);
-        verify(directoryRepositories.constructed().get(0), times(1)).getMusicFolders();
     }
 
     @Test
-    public void openingAfterPrefetchAnsweredUsesTheAnswer() {
-        viewModel.prefetch(owner);
+    public void samplesAlreadyReadAreNotReadAgain() {
+        viewModel.getAlbumSample(owner);
         albumRequests.get(0).setValue(albums(20));
         artistRequests.get(0).setValue(new ArrayList<>());
 
@@ -217,18 +213,28 @@ public class LibraryViewModelTest {
     }
 
     @Test
-    public void unansweredPrefetchIsRetriedOnceItHasTimedOut() {
+    public void openingDuringThePlaylistPrefetchDoesNotAskAgain() {
         viewModel.prefetch(owner);
-        now += 31_000;
+        now += 5_000;
 
-        viewModel.getArtistSample(owner);
+        viewModel.getPlaylistSample(owner);
 
-        verify(albumRepository(), times(2)).getAlbums("random", 20, null, null);
+        verify(playlistRepositories.constructed().get(0), times(1)).getPlaylists(true, 10);
     }
 
     @Test
-    public void musicFolderChangeRequestsAgainDuringPrefetch() {
+    public void anUnansweredPlaylistPrefetchIsAskedAgainOnceItHasTimedOut() {
         viewModel.prefetch(owner);
+        now += 31_000;
+
+        viewModel.getPlaylistSample(owner);
+
+        verify(playlistRepositories.constructed().get(0), times(2)).getPlaylists(true, 10);
+    }
+
+    @Test
+    public void musicFolderChangeReadsTheSamplesAgain() {
+        viewModel.getAlbumSample(owner);
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
 
         viewModel.clearCacheIfMusicFolderChanged();
@@ -239,7 +245,7 @@ public class LibraryViewModelTest {
 
     @Test
     public void anAnswerForTheLibraryLeftIsDropped() {
-        viewModel.prefetch(owner);
+        viewModel.getAlbumSample(owner);
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
         viewModel.clearCacheIfMusicFolderChanged();
 
@@ -249,17 +255,19 @@ public class LibraryViewModelTest {
     }
 
     @Test
-    public void prefetchSendsItsRequestsInTheBackground() {
+    public void prefetchSendsItsRequestInTheBackground() {
         viewModel.prefetch(owner);
 
-        assertEquals(List.of(true), albumRequestsInBackground);
+        assertEquals(List.of(true), playlistRequestsInBackground);
     }
 
     @Test
     public void thePagesOwnRequestsAreNotInTheBackground() {
         viewModel.getAlbumSample(owner);
+        viewModel.getPlaylistSample(owner);
 
         assertEquals(List.of(false), albumRequestsInBackground);
+        assertEquals(List.of(false), playlistRequestsInBackground);
     }
 
     @Test
@@ -268,8 +276,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(artistRepository(), never()).getRandomArtists(anyInt());
-        verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
+        verify(playlistRepositories.constructed().get(0), never()).getPlaylists(anyBoolean(), anyInt());
     }
 
     @Test
@@ -278,8 +285,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
-        verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
+        verify(playlistRepositories.constructed().get(0), never()).getPlaylists(anyBoolean(), anyInt());
     }
 
     private static class TestOwner implements LifecycleOwner {

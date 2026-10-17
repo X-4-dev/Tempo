@@ -67,10 +67,10 @@ class MainActivityTest {
         assertEquals(0, screen.server.calls("getAlbumList2").count { it.arg<String>(0) == "random" })
     }
 
-    // The prefetch waits for the library's state, which loads just after start-up: a synced library
-    // still has its samples loaded behind Home
+    // Only the playlist sample is prefetched (owner, 2026-10-17): the other samples read the local
+    // copy when Library opens, so none is taken early (an early read once kept an empty library's)
     @Test
-    fun aSyncedLibrarysSamplesArePrefetchedAtStartUp() {
+    fun aSyncedLibrarysPlaylistSampleIsPrefetchedAtStartUp() {
         val library = com.cappielloantonio.tempo.testing.InMemoryLibrary()
         try {
             library.seed { (1..12).forEach { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "a$it", name = "Album $it")) } }
@@ -80,10 +80,14 @@ class MainActivityTest {
                 library.idle()
                 screen.idle()
             }
+            val sent = screen.server.count("getPlaylists")
 
             val viewModel = androidx.lifecycle.ViewModelProvider(screen.activity).get(com.cappielloantonio.tempo.viewmodel.LibraryViewModel::class.java)
-            // Already there: asking now would only start the read
-            assertEquals("Library samples 10 of the 12", 10, viewModel.getAlbumSample(screen.activity).value?.size)
+            viewModel.getPlaylistSample(screen.activity)
+            screen.idle()
+
+            assertTrue("asked for at start-up: $sent", sent >= 1)
+            assertEquals("already asked for: the page asks for nothing more", sent, screen.server.count("getPlaylists"))
         } finally {
             library.close()
         }
