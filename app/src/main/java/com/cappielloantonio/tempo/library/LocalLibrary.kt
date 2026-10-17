@@ -26,7 +26,7 @@ import java.util.function.Consumer
  * logout, which keeps the file; deleting the server, or changing its address, deletes its files.
  * Knows which stages a Full Scan has made ready and whether the first one has finished.
  *
- * Reads run on a database thread of their own and answer on the main thread; a failed read answers
+ * Reads run on a few database threads of their own and answer on the main thread; a failed read answers
  * as a failure, never with a server request (plan deviation 20).
  */
 object LocalLibrary {
@@ -43,7 +43,10 @@ object LocalLibrary {
     private var libraries: Set<Int>? = null
     private val setUpLive = MutableLiveData<Boolean?>(null)
 
-    private val defaultExecutor: Executor = Executors.newSingleThreadExecutor { Thread(it, "local-library").apply { isDaemon = true } }
+    // Several readers (SQLite in WAL mode reads concurrently): on one thread, a slow read held every
+    // other page's reads up behind it
+    private val readerCount = java.util.concurrent.atomic.AtomicInteger()
+    private val defaultExecutor: Executor = Executors.newFixedThreadPool(3) { Thread(it, "local-library-" + readerCount.incrementAndGet()).apply { isDaemon = true } }
     private val defaultSearchExecutor: Executor = Executors.newSingleThreadExecutor { Thread(it, "local-library-search").apply { isDaemon = true } }
     private val defaultMainThread: Executor = Executor { Handler(Looper.getMainLooper()).post(it) }
     @Volatile private var executor: Executor = defaultExecutor

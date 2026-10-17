@@ -184,6 +184,23 @@ class HomeViewModelSectionsTest {
         assertEquals(listOf("this month"), topSongs.value!!.map { it.id })
     }
 
+    // Each answer is trimmed to synced songs on the library's readers, which may finish in any order:
+    // the previous period's list must not land last and replace the one chosen
+    @Test
+    fun anOlderPeriodsListFinishingLastIsDropped() {
+        val viewModel = viewModel()
+        val topSongs = viewModel.getChronologySample(owner)
+        library.holdReads()
+        topSongsRequests[0].answer.value = listOf(played("this week"))
+        viewModel.changeChronologyPeriod(owner, 1)
+        topSongsRequests[1].answer.value = listOf(played("this month"))
+
+        library.runNewestHeldRead()
+        library.runNewestHeldRead()
+
+        assertEquals(listOf("this month"), topSongs.value!!.map { it.id })
+    }
+
     @Test
     fun aNewPlayDoesntBringBackThePreviousPeriod() {
         // Room answers a query again on every play: last week's used to overwrite the month shown

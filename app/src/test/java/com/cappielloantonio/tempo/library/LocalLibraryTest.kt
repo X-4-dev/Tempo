@@ -348,6 +348,23 @@ class LocalLibraryTest {
         assertEquals(listOf("failure"), answers)
     }
 
+    // On a cold start two slow reads (New releases, Flashback's decades) held every other read on
+    // Home and Library up for ~9.5 s behind them on the one reader thread
+    @Test
+    fun aSlowReadDoesntHoldUpTheOthers() {
+        library.resetForTesting() // the app's own reader threads
+        val release = CountDownLatch(1)
+        val fastRan = CountDownLatch(1)
+        try {
+            library.read({ release.await(5, TimeUnit.SECONDS) }, { }, { })
+            library.read({ fastRan.countDown() }, { }, { })
+
+            assertTrue("the fast read ran while the slow one was still running", fastRan.await(2, TimeUnit.SECONDS))
+        } finally {
+            release.countDown()
+        }
+    }
+
     @Test
     fun aSupersededSearchNeverRuns() {
         val searches = Executors.newSingleThreadExecutor()

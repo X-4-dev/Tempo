@@ -66,6 +66,12 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         idle()
     }
 
+    /** Runs the newest waiting read first: the app's readers may finish in any order. */
+    fun runNewestHeldRead() {
+        held.removeLast().run()
+        idle()
+    }
+
     /** Writes rows through the sync's DAO. */
     fun seed(block: Seed.() -> Unit) {
         db.runInTransaction { Seed().block() }

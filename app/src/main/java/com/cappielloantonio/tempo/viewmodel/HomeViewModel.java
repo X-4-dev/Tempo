@@ -133,10 +133,15 @@ public class HomeViewModel extends AndroidViewModel {
     // The top songs' query for the period shown. Room answers it again on every play, so the
     // previous period's query is dropped: it used to overwrite the period just chosen.
     private LiveData<List<Chronology>> topSongsSource;
-    // Only songs in the local copy (plan deviation 22)
+    // Only songs in the local copy (plan deviation 22). The library's readers may finish in any
+    // order, so only the newest answer's list is kept.
+    private int topSongsAnswer;
     private final Observer<List<Chronology>> topSongsObserver = chronologies -> {
+        int answer = ++topSongsAnswer;
         if (chronologies == null) thisGridTopSong.postValue(null);
-        else LocalFilter.songsThen(chronologies, thisGridTopSong::postValue);
+        else LocalFilter.songsThen(chronologies, songs -> {
+            if (answer == topSongsAnswer) thisGridTopSong.postValue(songs);
+        });
     };
 
     private void followTopSongs(LifecycleOwner owner, LiveData<List<Chronology>> source) {
