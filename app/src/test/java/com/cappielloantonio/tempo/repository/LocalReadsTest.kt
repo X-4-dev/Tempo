@@ -325,6 +325,19 @@ class LocalReadsTest {
         assertEquals(0, server.count("getAlbum"))
     }
 
+    // Each read waits for its own stage: while the songs stage runs, an album's songs are only partly
+    // written (Phase 4 mutation check: a read gated on the album stage passed every test)
+    @Test
+    fun albumSongReadsWaitForTheSongStage() {
+        library(ready = setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS)).albumWithSongs("a1", *songsOfA1())
+
+        var answer: List<Child>? = null
+        AlbumRepository().getTracksOfAlbums(listOf(AlbumID3().apply { id = "a1" })) { answer = it }
+        library!!.idle()
+
+        assertEquals(emptyList<Child>(), answer)
+    }
+
     // ---- Artist songs and Shuffle (Task 4.2) ----
 
     @Test
