@@ -6,6 +6,8 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
+import androidx.media3.exoplayer.upstream.DefaultLoadErrorHandlingPolicy
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import java.io.ByteArrayOutputStream
 
 /**
@@ -98,6 +100,25 @@ object ServerItemGone {
         }
     }
 
+    /**
+     * The player's load errors as Media3's default handles them, except a gone song: the server
+     * has answered, so asking again only delays the skip (on the emulator, three retries and 4.5 s).
+     */
+    class LoadErrorPolicy : DefaultLoadErrorHandlingPolicy() {
+        override fun getRetryDelayMsFor(loadErrorInfo: LoadErrorHandlingPolicy.LoadErrorInfo): Long =
+            if (isGone(loadErrorInfo.exception)) C.TIME_UNSET else super.getRetryDelayMsFor(loadErrorInfo)
+    }
+
+    /** Whether [error] is, or was caused by, a gone song's stream. */
+    fun isGone(error: Throwable?): Boolean {
+        var cause = error
+        while (cause != null) {
+            if (cause is Exception) return true
+            cause = cause.cause
+        }
+        return false
+    }
+
     /** On a gone song: says so ([onGone]) and plays the next one, if there is one. */
     class Skipper(private val player: Player, private val onGone: Runnable) : Player.Listener {
         override fun onPlayerError(error: PlaybackException) {
@@ -107,15 +128,6 @@ object ServerItemGone {
                 player.seekToNextMediaItem()
                 player.prepare()
             }
-        }
-
-        private fun isGone(error: PlaybackException): Boolean {
-            var cause: Throwable? = error
-            while (cause != null) {
-                if (cause is Exception) return true
-                cause = cause.cause
-            }
-            return false
         }
     }
 }

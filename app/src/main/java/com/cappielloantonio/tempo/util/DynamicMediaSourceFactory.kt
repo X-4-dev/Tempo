@@ -13,6 +13,7 @@ import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.media3.extractor.DefaultExtractorsFactory
 import androidx.media3.extractor.ExtractorsFactory
+import com.cappielloantonio.tempo.service.ServerItemGone
 
 @UnstableApi
 class DynamicMediaSourceFactory(
@@ -43,6 +44,8 @@ class DynamicMediaSourceFactory(
                 // showed 0:00; the wrapper fills it from the song's metadata only in that case.
                 MetadataDurationMediaSource(
                     ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
+                        // A song the server no longer has isn't asked for again (plan Task 4.8)
+                        .setLoadErrorHandlingPolicy(ServerItemGone.LoadErrorPolicy())
                         .createMediaSource(mediaItem)
                 )
             }

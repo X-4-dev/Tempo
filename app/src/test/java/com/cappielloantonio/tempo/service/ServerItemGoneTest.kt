@@ -8,6 +8,9 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.HttpDataSource
 import androidx.media3.datasource.TransferListener
 import androidx.media3.exoplayer.ExoPlaybackException
+import androidx.media3.exoplayer.source.LoadEventInfo
+import androidx.media3.exoplayer.source.MediaLoadData
+import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -139,6 +142,18 @@ class ServerItemGoneTest {
     }
 
     // ---- The player ----------------------------------------------------------------------------
+
+    private fun loadError(e: IOException) = LoadErrorHandlingPolicy.LoadErrorInfo(
+        LoadEventInfo(0, spec, 0), MediaLoadData(C.DATA_TYPE_MEDIA), e, 1)
+
+    // On the emulator the default policy asked three more times (4.5 s) before the player heard
+    @Test
+    fun aGoneSongIsNotAskedForAgain() {
+        val policy = ServerItemGone.LoadErrorPolicy()
+
+        assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(loadError(ServerItemGone.Exception(spec))))
+        assertTrue("a network error is still retried", policy.getRetryDelayMsFor(loadError(IOException("reset"))) != C.TIME_UNSET)
+    }
 
     private fun gone(): PlaybackException =
         ExoPlaybackException.createForSource(ServerItemGone.Exception(spec), PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
