@@ -12,7 +12,6 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
-import com.cappielloantonio.tempo.repository.YearRangeAlbums;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -34,7 +33,6 @@ public class SongListPageViewModel extends AndroidViewModel {
     private final SongRepository songRepository;
     private final ArtistRepository artistRepository;
     private final AlbumRepository albumRepository;
-    private final YearRangeAlbums yearRangeAlbums;
 
     public String title;
     public String toolbarTitle;
@@ -83,7 +81,6 @@ public class SongListPageViewModel extends AndroidViewModel {
         songRepository = new SongRepository();
         artistRepository = new ArtistRepository();
         albumRepository = new AlbumRepository();
-        yearRangeAlbums = new YearRangeAlbums();
     }
 
     /**
@@ -209,9 +206,7 @@ public class SongListPageViewModel extends AndroidViewModel {
     /**
      * One random song from each of a set of random albums of the decade (its ten years, 2000 to
      * 2009 for the 2000s), in random order, so the list reads like the random songs it used to be.
-     * getRandomSongs with the decade's years is a slow query on a large library: on a 1.4 million
-     * song server even 50 songs from the 2000s ran past the proxy's 60 s. Albums by year answer in
-     * about a second, and each album's songs in a fraction of one, several at once.
+     * Both the albums and their songs come from the local copy (plan deviations 6 and 16).
      */
     private void loadDecade(int albums, boolean firstPage) {
         int request = songListRequest;
@@ -226,7 +221,7 @@ public class SongListPageViewModel extends AndroidViewModel {
             backfillDone();
         };
 
-        yearRangeAlbums.getRandomAlbums(year, year + 9, albums, decadeAlbums, picked -> {
+        albumRepository.getRandomAlbumsOfYears(year, year + 9, albums, decadeAlbums, picked -> {
             if (request != songListRequest) return;
 
             if (picked.isEmpty()) {
@@ -239,7 +234,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
             albumRepository.getTracksOfAlbums(picked, songs -> {
                 if (request != songListRequest) return;
-                // Every album failed: the server is there but not answering these
+                // None of the albums has songs: nothing to show for them
                 if (songs.isEmpty()) {
                     onFailure.run();
                     return;

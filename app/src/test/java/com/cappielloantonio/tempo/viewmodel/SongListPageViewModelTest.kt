@@ -9,7 +9,6 @@ import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.SongRepository
-import com.cappielloantonio.tempo.repository.YearRangeAlbums
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Child
@@ -46,13 +45,12 @@ class SongListPageViewModelTest {
 
     private class DecadeRequest(
         val fromYear: Int, val toYear: Int, val count: Int, val shown: Set<String>,
-        val answer: YearRangeAlbums.Albums, val onFailure: Runnable
+        val answer: AlbumRepository.YearAlbums, val onFailure: Runnable
     )
 
     private lateinit var songs: MockedConstruction<SongRepository>
     private lateinit var artists: MockedConstruction<ArtistRepository>
     private lateinit var albums: MockedConstruction<AlbumRepository>
-    private lateinit var yearRanges: MockedConstruction<YearRangeAlbums>
 
     // What the page asked for, in order, for the test to answer
     private val genreRequests = mutableListOf<GenreRequest>()
@@ -79,19 +77,16 @@ class SongListPageViewModelTest {
                 trackRequests.add(it.getArgument(1))
                 null
             }.`when`(repository).getTracksOfAlbums(anyList(), any())
-        }
-        yearRanges = mockConstruction(YearRangeAlbums::class.java) { repository, _ ->
             doAnswer {
                 decadeRequests.add(DecadeRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), HashSet(it.getArgument<Set<String>>(3)), it.getArgument(4), it.getArgument(5)))
                 null
-            }.`when`(repository).getRandomAlbums(anyInt(), anyInt(), anyInt(), any(), any(), any())
+            }.`when`(repository).getRandomAlbumsOfYears(anyInt(), anyInt(), anyInt(), any(), any(), any())
         }
         viewModel = SongListPageViewModel(mock(Application::class.java))
     }
 
     @After
     fun tearDown() {
-        yearRanges.close()
         albums.close()
         artists.close()
         songs.close()
@@ -489,7 +484,6 @@ class SongListPageViewModelTest {
 
         assertEquals(589, list.value?.size)
         assertEquals(589, list.value?.map { it.id }?.toSet()?.size)
-        verify(songRepository(), never()).getSongsByGenre(anyString(), anyInt())
     }
 
     @Test

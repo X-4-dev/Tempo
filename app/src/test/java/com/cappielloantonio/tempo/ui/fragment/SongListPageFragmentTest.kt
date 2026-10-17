@@ -7,7 +7,9 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Genre
-import com.cappielloantonio.tempo.subsonic.models.Songs
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
@@ -23,21 +25,34 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.never
+import org.robolectric.annotation.SQLiteMode
 
 /**
- * A genre page in the running app (Robolectric, MainActivity): Shuffle plays a song at once from
- * the first ones loaded, and the rest follow once the page has them all, as Instant Mix does.
+ * A genre page in the running app (Robolectric, MainActivity), drawn from the local copy: Shuffle
+ * plays a song at once from the first ones loaded, and the rest follow once the page has them all,
+ * as Instant Mix does. And the decade page Flashback opens.
  */
 @RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SongListPageFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var screen: MainScreen
+    private lateinit var library: InMemoryLibrary
 
     @Before
     fun setUp() {
         screen = MainScreen().signedIn().launch()
+        library = InMemoryLibrary()
+        // Jazz: 30 songs, s1 to s30, on three albums
+        library.seed {
+            genre("g-jazz", "Jazz")
+            (1..3).forEach { album(AlbumRow(id = "al$it", name = "Album $it"), genres = listOf("g-jazz")) }
+            (1..30).forEach { song(SongRow(id = "s$it", albumId = "al${(it + 9) / 10}", title = "Song $it"), genres = listOf("g-jazz")) }
+        }
+        // The page's reads wait, so a test can tap Shuffle between the first songs and the rest
+        library.holdReads()
         screen.open(R.id.songListPageFragment, Bundle().apply {
             putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE)
             putParcelable(Constants.GENRE_OBJECT, Genre().apply { genre = "Jazz" })
@@ -46,6 +61,7 @@ class SongListPageFragmentTest {
 
     @After
     fun tearDown() {
+        library.close()
         screen.close()
     }
 
@@ -68,15 +84,10 @@ class SongListPageFragmentTest {
         assertEquals("Jazz", toolbarTitle())
     }
 
-    private fun songs(count: Int, from: Int = 1) = (from until from + count).map { Child(id = "s$it").apply { title = "Song $it" } }
+    private fun allSongs() = (1..30).map { "s$it" }.toSet()
 
-    // The genre page's own requests (Home's Discovery asks for random songs too)
-    private fun genreCalls() = screen.server.calls("getRandomSongs").filter { runCatching { it.arg<String?>(3) }.getOrNull() == "Jazz" }
-
-    private fun answerRandomSongs(index: Int, songs: List<Child>) {
-        genreCalls()[index].reply { it.randomSongs = Songs().apply { this.songs = songs } }
-        screen.idle()
-    }
+    /** The first songs (25 of the genre's 30); then, the second time, the rest of the first page. */
+    private fun runPageRead() = library.runHeldRead()
 
     private fun tapShuffle() {
         screen.activity.findViewById<android.view.View>(R.id.song_list_shuffle_image_view).performClick()
@@ -98,44 +109,68 @@ class SongListPageFragmentTest {
 
     @Test
     fun shufflePlaysOneOfTheFirstSongsAtOnceThenTheRestOnceTheyArrive() {
-        val first = songs(25)
-        answerRandomSongs(0, first)
+        runPageRead()
 
         tapShuffle()
 
         val seed = startedWith()
-        assertTrue(seed.id in first.map { it.id })
+        assertTrue(seed.id in allSongs())
         screen.media.verify({ MediaManager.addToMix(any(), anyString(), anyList()) }, never())
 
-        answerRandomSongs(1, songs(475, from = 26))
+        runPageRead()
 
         val rest = addedAfter(seed.id)
-        assertEquals(499, rest.size)
-        assertFalse(seed.id in rest)
-        assertEquals((1..500).map { "s$it" }.toSet() - seed.id, rest.toSet())
+        assertEquals(29, rest.size)
+        assertEquals(allSongs() - seed.id, rest.toSet())
         screen.media.verify({ MediaManager.startQueue(any(), anyList(), org.mockito.ArgumentMatchers.anyInt()) }, never())
+        // No genre request: the songs came from the local copy (Home's own Discover asks without one)
+        assertTrue(screen.server.calls("getRandomSongs").none { runCatching { it.arg<String?>(3) }.getOrNull() == "Jazz" })
     }
 
     @Test
     fun shuffleOnceEverythingIsLoadedQueuesTheRestAtOnce() {
-        answerRandomSongs(0, songs(25))
-        answerRandomSongs(1, songs(475, from = 26))
+        runPageRead()
+        runPageRead()
 
         tapShuffle()
 
         val seed = startedWith()
-        assertEquals(499, addedAfter(seed.id).size)
+        assertEquals(29, addedAfter(seed.id).size)
     }
 
     @Test
     fun aFailedBackfillStillQueuesTheOtherFirstSongs() {
-        answerRandomSongs(0, songs(25))
+        runPageRead()
         tapShuffle()
         val seed = startedWith()
 
-        genreCalls()[1].fail()
-        screen.idle()
+        // The rest of the first page fails to read
+        library.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
+        runPageRead()
 
         assertEquals(24, addedAfter(seed.id).size)
+    }
+
+    // Flashback's decade row opens this page with these arguments (YearAdapter)
+    @Test
+    fun aFlashbackDecadeOpensLocalSongs() {
+        while (library.heldReads > 0) runPageRead()
+        library.seed {
+            (1995..2012).forEach { y ->
+                album(AlbumRow(id = "y$y", name = "Y$y", maxYear = y))
+                song(SongRow(id = "y$y-1", albumId = "y$y", title = "From $y"))
+            }
+        }
+        val homeRequests = screen.server.methods().size
+        screen.open(R.id.songListPageFragment, Bundle().apply {
+            putString(Constants.MEDIA_BY_YEAR, Constants.MEDIA_BY_YEAR)
+            putInt("year_object", 2000)
+        })
+        while (library.heldReads > 0) runPageRead()
+
+        val list = screen.activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.song_list_recycler_view)
+        assertEquals(10, list.adapter!!.itemCount)
+        val pageRequests = screen.server.methods().drop(homeRequests)
+        assertTrue(pageRequests.toString(), pageRequests.none { it in setOf("getAlbumList2", "getAlbum", "getRandomSongs") })
     }
 }

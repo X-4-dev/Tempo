@@ -28,10 +28,12 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.List;
 import java.util.Random;
+import java.util.Set;
 import java.util.function.Consumer;
 
 public class AlbumRepository {
@@ -264,6 +266,33 @@ public class AlbumRepository {
         });
 
         return decades;
+    }
+
+    public interface YearAlbums {
+        void onAlbums(List<AlbumID3> albums);
+    }
+
+    /**
+     * Up to {@code count} random albums of {@code fromYear} to {@code toYear} from the local copy,
+     * none of {@code exclude} (the decade page's albums so far), in random order; none before the
+     * albums are synced. {@code onFailure} for a failed read. Answers on the main thread.
+     */
+    public void getRandomAlbumsOfYears(int fromYear, int toYear, int count, Set<String> exclude, YearAlbums onAlbums, Runnable onFailure) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
+        // A copy: the page adds to its set on the main thread while this reads
+        Set<String> shown = new HashSet<>(exclude);
+
+        library.read(() -> {
+            List<AlbumID3> albums = new ArrayList<>();
+            if (!ready) return albums;
+            for (AlbumRow row : new RandomSample(db.browseDao(), new Random()).albums(count, lib, fromYear, toYear, shown)) {
+                albums.add(LocalMapping.album(row));
+            }
+            return albums;
+        }, onAlbums::onAlbums, onFailure);
     }
 
     /** Random albums from the local copy (Library's samples); none before the albums are synced. */

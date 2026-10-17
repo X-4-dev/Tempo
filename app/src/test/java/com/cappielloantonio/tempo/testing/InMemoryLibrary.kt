@@ -33,8 +33,23 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         .allowMainThreadQueries()
         .build()
 
+    private val mainThread = Executor { Handler(Looper.getMainLooper()).post(it) }
+    private val held = ArrayDeque<Runnable>()
+
     init {
-        LocalLibrary.get().installForTesting(db, ready, Executor { it.run() }, Executor { Handler(Looper.getMainLooper()).post(it) })
+        LocalLibrary.get().installForTesting(db, ready, Executor { it.run() }, mainThread)
+    }
+
+    /** From now on reads wait until [runHeldRead] runs them, so a test can act between two of them. */
+    fun holdReads() = LocalLibrary.get().executorsForTesting(Executor { held.addLast(it) }, mainThread)
+
+    /** Reads waiting (see [holdReads]). */
+    val heldReads: Int get() = held.size
+
+    /** Runs the oldest waiting read and delivers its answer. */
+    fun runHeldRead() {
+        held.removeFirst().run()
+        idle()
     }
 
     /** Writes rows through the sync's DAO. */

@@ -149,76 +149,6 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
-    fun randomSampleWithGenreSendsTheGenre() {
-        val sample = repository.getRandomSampleWithGenre(10, null, null, "Rock")
-
-        val call = server.only("getRandomSongs")
-        assertEquals("Rock", call.arg<String>(3))
-        call.httpError(503)
-
-        assertEquals(emptyList<String>(), ids(sample.value))
-    }
-
-    @Test
-    fun aPageSampleAnswersTheSongsWithoutReportingAFailure() {
-        var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
-
-        val call = server.only("getRandomSongs")
-        assertEquals(listOf<Any?>(500, null, null, "Rock"), (0..3).map { call.arg<Any?>(it) })
-        call.reply { it.randomSongs = Songs().apply { songs = songs("a") } }
-
-        assertEquals(listOf("a"), ids(sample.value))
-        assertFalse(failed)
-    }
-
-    @Test
-    fun aPageSampleWithoutSongsIsAnEmptyListNotAFailure() {
-        var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
-
-        server.only("getRandomSongs").reply { it.randomSongs = Songs() }
-
-        assertEquals(emptyList<String>(), ids(sample.value))
-        assertFalse(failed)
-    }
-
-    @Test
-    fun aPageSampleReportsNoReply() {
-        var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
-
-        val call = server.only("getRandomSongs")
-        assertEquals("Rock", call.arg<String>(3))
-        call.fail()
-
-        assertTrue(failed)
-        assertFalse(sample.isInitialized)
-    }
-
-    @Test
-    fun aPageSampleReportsAnHttpError() {
-        var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
-
-        server.only("getRandomSongs").httpError(503)
-
-        assertTrue(failed)
-        assertFalse(sample.isInitialized)
-    }
-
-    @Test
-    fun aPageSampleReportsTheServersRefusal() {
-        var failed = false
-        val sample = repository.getRandomSampleWithGenre(500, null, null, "Rock") { failed = true }
-
-        server.only("getRandomSongs").refuse(0, "Generic error")
-
-        assertTrue(failed)
-        assertFalse(sample.isInitialized)
-    }
-
-    @Test
     fun scrobbleAndRatingAreSent() {
         repository.scrobble("song", true)
         repository.setRating("song", 4)
@@ -234,39 +164,6 @@ class SongRepositoryRequestsTest {
         // Nobody waits for these answers
         scrobble.fail()
         rating.reply { }
-    }
-
-    @Test
-    fun songsByGenrePagesByAHundred() {
-        val songs = repository.getSongsByGenre("Jazz", 2)
-
-        val call = server.only("getSongsByGenre")
-        assertEquals(listOf<Any>("Jazz", 100, 200), listOf(call.arg<String>(0), call.arg<Int>(1), call.arg<Int>(2)))
-        call.reply { it.songsByGenre = Songs().apply { this.songs = songs("a") } }
-
-        assertEquals(listOf("a"), ids(songs.value))
-    }
-
-    @Test
-    fun songsByGenresAreEveryGenresSongsInTheChosenOrder() {
-        val songs = repository.getSongsByGenres(arrayListOf("Jazz", "Blues", "Funk"))
-
-        val calls = server.calls("getSongsByGenre")
-        assertEquals(listOf("Jazz", "Blues", "Funk"), calls.map { it.arg<String>(0) })
-        calls[1].reply { it.songsByGenre = Songs().apply { this.songs = songs("b1", "both") } }
-        calls[2].fail()
-        assertFalse(songs.isInitialized)
-        calls[0].reply { it.songsByGenre = Songs().apply { this.songs = songs("j1", "both") } }
-
-        assertEquals(listOf("j1", "both", "b1"), ids(songs.value))
-    }
-
-    @Test
-    fun songsByNoGenresAnswerAtOnce() {
-        val songs = repository.getSongsByGenres(arrayListOf())
-
-        assertEquals(emptyList<String>(), ids(songs.value))
-        assertEquals(0, server.count("getSongsByGenre"))
     }
 
     @Test

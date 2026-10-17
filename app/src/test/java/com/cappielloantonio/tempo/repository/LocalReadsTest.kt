@@ -20,6 +20,7 @@ import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -375,6 +376,164 @@ class LocalReadsTest {
         assertEquals(listOf(emptyList<Child>()), answers(ArtistRepository().getRandomSong(ArtistID3().apply { id = "ar1" }, 50)))
         assertEquals(listOf(emptyList<Child>()), answers(ArtistRepository().getRandomSong(ArtistID3().apply { id = "unknown" }, 50)))
         assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    // ---- Genre, genres and decade song lists (Task 4.3) ----
+
+    private val pageOwner = object : androidx.lifecycle.LifecycleOwner {
+        val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
+        override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+    }
+
+    private fun songListPage() = com.cappielloantonio.tempo.viewmodel.SongListPageViewModel(androidx.test.core.app.ApplicationProvider.getApplicationContext())
+
+    /** A genre named [name] with [count] songs `<prefix>1…`, on albums of ten songs. */
+    private fun InMemoryLibrary.genreWithSongs(name: String, count: Int, prefix: String = name) = seed {
+        genre("g-$name", name)
+        (1..(count + 9) / 10).forEach { album(AlbumRow(id = "$prefix-al$it", name = "$prefix $it"), genres = listOf("g-$name")) }
+        (1..count).forEach { song(SongRow(id = "$prefix$it", albumId = "$prefix-al${(it + 9) / 10}", title = "$prefix $it", genre = name), genres = listOf("g-$name")) }
+    }
+
+    private fun genrePage(name: String) = songListPage().apply {
+        genre = com.cappielloantonio.tempo.subsonic.models.Genre().apply { genre = name }
+        title = com.cappielloantonio.tempo.util.Constants.MEDIA_BY_GENRE
+        clearSongList()
+    }
+
+    @Test
+    fun aGenrePageDrawsItsSongsLocally() {
+        library().genreWithSongs("Jazz", 600)
+        library!!.genreWithSongs("Rock", 50)
+        val page = genrePage("Jazz")
+
+        val seen = answers(page.songList).filterNotNull()
+
+        assertEquals("the first songs, then the rest of the first page", 2, seen.size)
+        assertEquals(25, seen[0].size)
+        assertTrue(seen[1].size in 475..500)
+        assertEquals(seen[1].size, seen[1].map { it.id }.toSet().size)
+        assertTrue(seen[1].all { it.id.startsWith("Jazz") })
+        assertTrue(page.hasMorePages())
+        assertEquals(0, server.count("getRandomSongs"))
+    }
+
+    @Test
+    fun aGenrePageMorePagesAddOnlyNewSongs() {
+        library().genreWithSongs("Jazz", 600)
+        val page = genrePage("Jazz")
+        val list = page.songList
+        answers(list)
+        val before = list.value!!.map { it.id }
+
+        page.getSongsByPage(pageOwner)
+        library!!.idle()
+
+        val after = list.value!!.map { it.id }
+        assertTrue(after.size > before.size)
+        assertEquals(before, after.take(before.size))
+        assertEquals(after.size, after.toSet().size)
+        assertTrue(after.all { it.startsWith("Jazz") })
+        assertEquals(0, server.count("getRandomSongs"))
+    }
+
+    @Test
+    fun severalGenresGiveEachGenresSongsOnce() {
+        library().seed {
+            genre("g-rock", "Rock"); genre("g-jazz", "Jazz")
+            album(AlbumRow(id = "al", name = "Al"))
+            song(SongRow(id = "r1", albumId = "al", title = "R1"), genres = listOf("g-rock"))
+            song(SongRow(id = "r2", albumId = "al", title = "R2"), genres = listOf("g-rock"))
+            song(SongRow(id = "j1", albumId = "al", title = "J1"), genres = listOf("g-jazz"))
+            song(SongRow(id = "both", albumId = "al", title = "Both"), genres = listOf("g-rock", "g-jazz"))
+        }
+
+        val songs = answers(SongRepository().getSongsByGenres(arrayListOf("Jazz", "Rock"))).last()!!.map { it.id }
+
+        assertEquals(4, songs.size)
+        assertEquals(setOf("j1", "both"), songs.take(2).toSet())
+        assertEquals(setOf("r1", "r2"), songs.drop(2).toSet())
+        assertEquals(0, server.count("getSongsByGenre"))
+    }
+
+    @Test
+    fun aGenreSampleThatCannotBeReadReportsAFailure() {
+        library().genreWithSongs("Jazz", 30)
+        library!!.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
+        var failed = false
+
+        val sample = answers(SongRepository().getRandomSampleWithGenre(25, null, null, "Jazz") { failed = true })
+
+        assertTrue(failed)
+        assertTrue(sample.isEmpty())
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    @Test
+    fun aGenreSampleWithYearsKeepsThoseYears() {
+        library().seed {
+            genre("g-jazz", "Jazz")
+            album(AlbumRow(id = "al", name = "Al"))
+            (1990..2009).forEach { y -> song(SongRow(id = "s$y", albumId = "al", title = "S$y", year = y), genres = listOf("g-jazz")) }
+        }
+
+        val songs = answers(SongRepository().getRandomSampleWithGenre(100, 2000, 2004, "Jazz")).last()!!
+
+        assertEquals((2000..2004).map { "s$it" }.toSet(), songs.map { it.id }.toSet())
+    }
+
+    @Test
+    fun noGenresAndUnknownGenresGiveNoSongs() {
+        library().genreWithSongs("Jazz", 5)
+
+        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf())).last())
+        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf("Polka"))).last())
+        assertEquals(emptyList<Child>(), answers(SongRepository().getRandomSampleWithGenre(10, null, null, "Polka")).last())
+    }
+
+    private fun decadePage(year: Int) = songListPage().apply {
+        this.year = year
+        title = com.cappielloantonio.tempo.util.Constants.MEDIA_BY_YEAR
+        clearSongList()
+    }
+
+    @Test
+    fun aDecadePageTakesOneSongFromEachOfItsAlbums() {
+        library().seed {
+            (1995..2014).forEach { y ->
+                album(AlbumRow(id = "y$y", name = "Y$y", maxYear = y))
+                (1..3).forEach { t -> song(SongRow(id = "y$y-$t", albumId = "y$y", title = "T$t", track = t)) }
+            }
+        }
+
+        val songs = answers(decadePage(2000).songList).filterNotNull().last()
+
+        assertEquals((2000..2009).map { "y$it" }.toSet(), songs.map { it.albumId }.toSet())
+        assertEquals(10, songs.size)
+        assertEquals(0, server.count("getAlbumList2"))
+        assertEquals(0, server.count("getAlbum"))
+    }
+
+    @Test
+    fun aDecadePageNeverRepeatsAnAlbum() {
+        library().seed {
+            (1..60).forEach { n ->
+                album(AlbumRow(id = "d$n", name = "D$n", maxYear = 2000 + n % 10))
+                (1..2).forEach { t -> song(SongRow(id = "d$n-$t", albumId = "d$n", title = "T$t", track = t)) }
+            }
+        }
+        val page = decadePage(2000)
+        val list = page.songList
+        answers(list)
+
+        repeat(5) {
+            if (page.hasMorePages()) page.getSongsByPage(pageOwner)
+            library!!.idle()
+        }
+
+        val albums = list.value!!.map { it.albumId }
+        assertEquals(60, albums.size)
+        assertEquals(60, albums.toSet().size)
+        assertFalse(page.hasMorePages())
     }
 
     // Starred albums kept for offline use: the starred list from the server, their tracks from the local copy
