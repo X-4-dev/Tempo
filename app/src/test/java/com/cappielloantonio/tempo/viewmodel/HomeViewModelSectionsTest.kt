@@ -306,15 +306,19 @@ class HomeViewModelSectionsTest {
         albumRequests.clear()
         randomSampleRequests.clear()
 
-        Preferences.setActiveMusicFolderId("mf-2")
+        // A synced library: only those can be chosen, any other choice counts as all (plan deviation 25)
+        library.seed { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "in-2", name = "In 2", libraryId = 2)) }
+        library.db.syncDao().replaceLibraries(listOf(com.cappielloantonio.tempo.library.db.LibraryRow(2, "Two")))
+        com.cappielloantonio.tempo.library.LocalLibrary.get().reloadLibraries()
+        Preferences.setActiveMusicFolderId("2")
         viewModel.reloadIfMusicFolderChanged(owner)
 
         assertEquals("only the sections on Home", listOf("frequent"), albumRequests.map { it.first })
         assertEquals(1, randomSampleRequests.size)
         assertTrue("no decades: Flashback isn't on Home", decadeRequests.isEmpty())
 
-        albumRequests.single().second.value = listOf(AlbumID3().apply { id = "from mf-2" })
-        assertEquals("the section on screen gets the new answer", "from mf-2", mostPlayed.value!!.single().id)
+        albumRequests.single().second.value = listOf(AlbumID3().apply { id = "from library 2" })
+        assertEquals("the section on screen gets the new answer", "from library 2", mostPlayed.value!!.single().id)
         assertSame(discovery, viewModel.getDiscoverSongSample(owner))
     }
 

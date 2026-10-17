@@ -160,6 +160,29 @@ class LibrarySetupFragmentTest {
         assertEquals(R.id.homeFragment, screen.destination)
     }
 
+    // Emulator pass 2026-10-17, finding 7: with a chosen music folder that wasn't synced, Home's own
+    // reads dropped the choice (it counts as all) while Home was being drawn; its music folder check
+    // then saw a change and asked again for most played and last played
+    @Test
+    fun theFirstHomeAfterTheSyncAsksOnceForEachList() {
+        val library = firstStart()
+        com.cappielloantonio.tempo.util.Preferences.setActiveMusicFolderId("7")
+        library.seed { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "a1", name = "Album", libraryId = 1)) }
+        library.db.syncDao().replaceLibraries(listOf(com.cappielloantonio.tempo.library.db.LibraryRow(1, "Music")))
+        LocalLibrary.get().reloadLibraries()
+        val before = screen.server.methods().size
+
+        Stage.values().forEach { LocalLibrary.get().markReady(it) }
+        LocalLibrary.get().markSetUp()
+        library.idle()
+        screen.idle()
+
+        assertEquals(R.id.homeFragment, screen.destination)
+        val sent = screen.server.methods().drop(before)
+        assertEquals(sent.toString(), 2, sent.count { it == "getAlbumList2" }) // most played, last played
+        assertEquals(sent.toString(), 1, sent.count { it == "getPlaylists" })
+    }
+
     // Library's samples were prefetched while the first sync ran, read an empty library and were kept:
     // after the sync Library showed no albums, artists or genres until the app restarted
     @Test

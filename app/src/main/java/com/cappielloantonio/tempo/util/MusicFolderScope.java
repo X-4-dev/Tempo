@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.util;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
+import com.cappielloantonio.tempo.library.LocalLibrary;
+
 import java.util.Objects;
 
 /**
@@ -16,7 +18,7 @@ import java.util.Objects;
  * new generation, and an answer sent in an older one is dropped.
  */
 public final class MusicFolderScope {
-    private String musicFolderId = Preferences.getActiveMusicFolderId();
+    private String musicFolderId = active();
     private int generation = 0;
 
     /**
@@ -24,12 +26,23 @@ public final class MusicFolderScope {
      * which case everything cached under the old one is stale.
      */
     public boolean changed() {
-        String active = Preferences.getActiveMusicFolderId();
+        String active = active();
         if (Objects.equals(active, musicFolderId)) return false;
 
         musicFolderId = active;
         generation++;
         return true;
+    }
+
+    /**
+     * The chosen library, once a choice that isn't a synced library is dropped (it counts as all,
+     * plan deviation 25). Dropped here, before comparing: the page's own local reads dropped it
+     * while it was drawn, and the next check saw a change and fetched everything again (emulator
+     * pass 2026-10-17: most played and last played twice on Home's first open after the sync).
+     */
+    private static String active() {
+        LocalLibrary.get().libraryFilter();
+        return Preferences.getActiveMusicFolderId();
     }
 
     /**
