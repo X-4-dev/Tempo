@@ -227,6 +227,30 @@ class LocalLibraryTest {
         assertEquals(1, library.libraryFilter())
     }
 
+    // Emulator pass 2026-10-17: with one library, choosing it sent every read through the per-library
+    // queries (the folder index looked up an album per artist: 6.4 s cold instead of 1.5 s)
+    @Test
+    fun theOnlySyncedLibraryIsAll() {
+        library.activate("s1", "bob")
+        library.database()!!.syncDao().replaceLibraries(listOf(LibraryRow(1, "Music")))
+        library.database()!!.syncDao().upsertAlbums(listOf(AlbumRow(id = "a1", name = "A", libraryId = 1)))
+        library.reloadLibraries()
+        Preferences.setServerId("s1")
+
+        Preferences.setActiveMusicFolderId("1")
+        assertNull(library.libraryFilter())
+        assertEquals("the choice is kept", "1", Preferences.getActiveMusicFolderId())
+        assertNull("a music folder's own library too", library.narrow(1))
+        assertNull(library.narrow(null))
+    }
+
+    @Test
+    fun oneOfSeveralLibrariesStaysAFilter() {
+        syncedLibraries()
+
+        assertEquals(2, library.narrow(2))
+    }
+
     @Test
     fun aLibraryThatIsNotSyncedCountsAsAll() {
         syncedLibraries()

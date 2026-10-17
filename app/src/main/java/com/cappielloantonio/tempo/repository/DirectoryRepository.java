@@ -72,7 +72,8 @@ public class DirectoryRepository {
         if (musicFolderId != null) {
             try {
                 int id = Integer.parseInt(musicFolderId);
-                if (id > 0) return id;
+                // The only synced library is all of them: its index reads no album
+                if (id > 0) return library.narrow(id);
             } catch (NumberFormatException ignored) {
                 // Not a library id: the active library
             }

@@ -225,9 +225,20 @@ object LocalLibrary {
         val chosen = Preferences.getActiveMusicFolderId() ?: return null
         val synced = synchronized(lock) { libraries } ?: return null
         val id = chosen.toIntOrNull()
-        if (id != null && id in synced) return id
+        if (id != null && id in synced) return narrow(id)
         Preferences.setActiveMusicFolderId(null)
         return null
+    }
+
+    /**
+     * [id] as a filter: null (all) when it is the only synced library, whose rows are all of them.
+     * Its queries read only indexes without a library; with one they looked up an album per row
+     * (the folder index: 6.4 s cold instead of 1.5 s, emulator pass 2026-10-17).
+     */
+    fun narrow(id: Int?): Int? {
+        id ?: return null
+        val synced = synchronized(lock) { libraries }
+        return if (synced == setOf(id)) null else id
     }
 
     /** Deletes this server's library for [user]: closes it if open, removes its files and the native token. */
