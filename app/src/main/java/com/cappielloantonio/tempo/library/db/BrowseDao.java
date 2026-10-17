@@ -82,6 +82,15 @@ public abstract class BrowseDao {
     @Query("SELECT MIN(max_year) AS first, MAX(max_year) AS last FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib)")
     public abstract YearRange yearRange(Integer lib, int maxYear);
 
+    // ---- Home's Recently added and New releases (plain lists, with their "See all") ----
+
+    @Query("SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id LIMIT :size")
+    public abstract List<AlbumRow> newestAlbumList(Integer lib, int size);
+
+    @Query("SELECT * FROM album WHERE max_year BETWEEN :fromYear AND :toYear AND (:lib IS NULL OR library_id = :lib) "
+            + "ORDER BY created_at DESC, id LIMIT :size")
+    public abstract List<AlbumRow> albumListOfYears(Integer lib, int fromYear, int toYear, int size);
+
     // ---- The album catalogue (AlbumPagingSources): offset pages, each order ending in id ----
 
     static final String LIB = "(:lib IS NULL OR album.library_id = :lib)";

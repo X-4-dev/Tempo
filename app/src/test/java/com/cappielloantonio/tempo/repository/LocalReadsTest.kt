@@ -669,6 +669,69 @@ class LocalReadsTest {
         assertEquals(emptyList<String>(), libraryRequests())
     }
 
+    // ---- Home's Discover, Recently added and New releases (Task 4.5) ----
+
+    @Test
+    fun discoverIsRandomLocalSongs() {
+        library().seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            (1..30).forEach { song(SongRow(id = "s$it", albumId = "al", title = "S$it")) }
+        }
+
+        val songs = answers(SongRepository().getRandomSample(10, null, null)).last()!!
+
+        assertEquals(10, songs.size)
+        assertEquals(10, songs.map { it.id }.toSet().size)
+        assertTrue(songs.all { it.id.startsWith("s") })
+        assertEquals(0, server.count("getRandomSongs"))
+    }
+
+    @Test
+    fun recentlyAddedIsTheNewestLocalAlbums() {
+        library().albums(*(1..30).map { AlbumRow(id = "a$it", name = "A$it", createdAt = it * 1000L) }.toTypedArray())
+
+        val albums = answers(AlbumRepository().getAlbums("newest", 20, null, null)).last()!!
+
+        assertEquals((30 downTo 11).map { "a$it" }, albums.map { it.id })
+        assertEquals(0, server.count("getAlbumList2"))
+    }
+
+    @Test
+    fun newReleasesAreThisYearsLocalAlbumsNewestFirst() {
+        val thisYear = Calendar.getInstance().get(Calendar.YEAR)
+        library().albums(
+            AlbumRow(id = "older", name = "Older", maxYear = thisYear, createdAt = 1_000),
+            AlbumRow(id = "newer", name = "Newer", maxYear = thisYear, createdAt = 2_000),
+            AlbumRow(id = "lastYear", name = "Last year", maxYear = thisYear - 1, createdAt = 3_000),
+            AlbumRow(id = "undated", name = "Undated", maxYear = 0, createdAt = 4_000),
+        )
+
+        val albums = answers(AlbumRepository().getAlbums("byYear", 500, thisYear, thisYear)).last()!!
+
+        assertEquals(listOf("newer", "older"), albums.map { it.id })
+        assertEquals(0, server.count("getAlbumList2"))
+    }
+
+    @Test
+    fun seeAllRecentlyAddedListsFiveHundred() {
+        library().albums(*(1..600).map { AlbumRow(id = "a$it", name = "A$it", createdAt = it.toLong()) }.toTypedArray())
+
+        val albums = answers(AlbumRepository().getAlbums("newest", 500, null, null)).last()!!
+
+        assertEquals(500, albums.size)
+        assertEquals("a600", albums.first().id)
+    }
+
+    @Test
+    fun homesRankedSectionsStillAskTheServer() {
+        library()
+
+        AlbumRepository().getAlbums("frequent", 20, null, null)
+        AlbumRepository().getAlbums("recent", 20, null, null)
+
+        assertEquals(listOf("frequent", "recent"), server.calls("getAlbumList2").map { it.arg<String>(0) })
+    }
+
     // Starred albums kept for offline use: the starred list from the server, their tracks from the local copy
     @Test
     fun eachStarredAlbumIsAGroupOfItsLocalTracksInTheStarredOrder() {

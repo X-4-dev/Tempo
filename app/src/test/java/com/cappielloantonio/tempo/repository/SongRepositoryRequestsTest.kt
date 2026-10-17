@@ -120,35 +120,6 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
-    fun randomSampleAnswersTheSongs() {
-        val sample = repository.getRandomSample(10, 1990, 1999)
-
-        val call = server.only("getRandomSongs")
-        assertEquals(listOf(10, 1990, 1999), listOf(call.arg<Int>(0), call.arg<Int>(1), call.arg<Int>(2)))
-        call.reply { it.randomSongs = Songs().apply { songs = songs("a") } }
-
-        assertEquals(listOf("a"), ids(sample.value))
-    }
-
-    @Test
-    fun randomSampleAnswersEmptyForAReplyWithoutSongs() {
-        val sample = repository.getRandomSample(10, null, null)
-
-        server.only("getRandomSongs").reply { it.randomSongs = Songs() }
-
-        assertEquals(emptyList<String>(), ids(sample.value))
-    }
-
-    @Test
-    fun randomSampleAnswersNothingWhenTheRequestFails() {
-        val sample = repository.getRandomSample(10, null, null)
-
-        server.only("getRandomSongs").fail()
-
-        assertFalse(sample.isInitialized)
-    }
-
-    @Test
     fun scrobbleAndRatingAreSent() {
         repository.scrobble("song", true)
         repository.setRating("song", 4)

@@ -15,7 +15,6 @@ import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 
@@ -132,13 +131,24 @@ public class SongRepository {
         return result;
     }
 
+    /**
+     * Up to {@code number} random songs from the local copy (Home's Discover and its Shuffle all);
+     * none before the songs are synced. Years, when given, keep only the sampled songs of those
+     * years. Answers nothing when the read fails, as a failed request did.
+     */
     public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
 
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getRandomSongs(number, fromYear, toYear)
-                .enqueue(SubsonicCallbacks.onReply(response -> randomSongsSample.setValue(randomSongs(response))));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.SONGS);
+        Integer lib = ready ? library.libraryFilter() : null;
+
+        library.read(() -> {
+            if (!ready) return new ArrayList<Child>();
+            return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear));
+        }, randomSongsSample::setValue, () -> {
+        });
 
         return randomSongsSample;
     }
@@ -186,15 +196,6 @@ public class SongRepository {
 
     private static List<Child> starred(List<Child> songs) {
         return LocalStarred.apply(songs, FavoriteRegistry.Kind.SONG);
-    }
-
-    // A new list: the reply's songs, or none for a reply without them or an HTTP error
-    private static List<Child> randomSongs(SubsonicResponse response) {
-        List<Child> songs = new ArrayList<>();
-        if (response != null && response.getRandomSongs() != null && response.getRandomSongs().getSongs() != null) {
-            songs.addAll(response.getRandomSongs().getSongs());
-        }
-        return songs;
     }
 
     public void scrobble(String id, boolean submission) {

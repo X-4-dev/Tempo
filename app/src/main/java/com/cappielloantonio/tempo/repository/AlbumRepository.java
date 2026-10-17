@@ -40,8 +40,10 @@ public class AlbumRepository {
     private static final String TAG = "AlbumRepository";
 
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
-        // Library's samples come from the local copy; the other lists from the server for now
+        // Library's samples and Home's library sections come from the local copy (plan deviation 16);
+        // the lists the server ranks by plays from the server
         if ("random".equals(type)) return getRandomAlbums(size, fromYear, toYear);
+        if ("newest".equals(type) || "byYear".equals(type)) return getLocalAlbumList(type, size, fromYear, toYear);
 
         // No initial value, as in PlaylistRepository.getPlaylists: an empty list delivered before
         // the answer made a caller that hides a section on an empty list blank it on every refresh.
@@ -293,6 +295,31 @@ public class AlbumRepository {
             }
             return albums;
         }, onAlbums::onAlbums, onFailure);
+    }
+
+    /**
+     * Recently added ("newest": newest first) or New releases ("byYear": those years, newest added
+     * first) from the local copy; an empty list before the albums are synced or for a failed read.
+     */
+    private MutableLiveData<List<AlbumID3>> getLocalAlbumList(String type, int size, Integer fromYear, Integer toYear) {
+        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
+
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ALBUMS);
+        Integer lib = ready ? library.libraryFilter() : null;
+
+        library.read(() -> {
+            List<AlbumID3> albums = new ArrayList<>();
+            if (!ready) return albums;
+            List<AlbumRow> rows = "newest".equals(type)
+                    ? db.browseDao().newestAlbumList(lib, size)
+                    : db.browseDao().albumListOfYears(lib, fromYear != null ? fromYear : Integer.MIN_VALUE, toYear != null ? toYear : Integer.MAX_VALUE, size);
+            for (AlbumRow row : rows) albums.add(LocalMapping.album(row));
+            return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
+        }, listLiveAlbums::setValue, () -> listLiveAlbums.setValue(new ArrayList<>()));
+
+        return listLiveAlbums;
     }
 
     /** Random albums from the local copy (Library's samples); none before the albums are synced. */

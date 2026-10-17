@@ -113,6 +113,8 @@ class MainScreen : AutoCloseable {
 
     override fun close() {
         controller?.let { runCatching { it.pause().stop().destroy() } }
+        // And leaves none behind: a starred request the page asked for would reach the next test
+        freshProcess()
         work.close()
         downloads.close()
         media.close()

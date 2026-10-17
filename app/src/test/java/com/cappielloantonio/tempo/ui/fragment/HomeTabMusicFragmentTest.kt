@@ -8,12 +8,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.model.Chronology
 import com.cappielloantonio.tempo.service.MediaManager
-import com.cappielloantonio.tempo.subsonic.models.AlbumID3
-import com.cappielloantonio.tempo.subsonic.models.AlbumList2
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.Songs
 import com.cappielloantonio.tempo.subsonic.models.Starred2
-import com.cappielloantonio.tempo.testing.FakeCall
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.Preferences
@@ -37,11 +33,13 @@ import org.robolectric.shadows.ShadowPopupMenu
  * answers (or from the play history), hidden when empty, and what their taps play or open.
  */
 @RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
 class HomeTabMusicFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var screen: MainScreen
+    private var library: com.cappielloantonio.tempo.testing.InMemoryLibrary? = null
 
     @Before
     fun setUp() {
@@ -50,7 +48,13 @@ class HomeTabMusicFragmentTest {
 
     @After
     fun tearDown() {
+        library?.close()
         screen.close()
+    }
+
+    /** A synced library for Home's library sections (plan deviation 16), installed before launch. */
+    private fun synced(block: com.cappielloantonio.tempo.testing.InMemoryLibrary.Seed.() -> Unit) {
+        library = com.cappielloantonio.tempo.testing.InMemoryLibrary().also { it.seed(block) }
     }
 
     private fun view(id: Int): View = screen.activity.findViewById(id)
@@ -78,27 +82,27 @@ class HomeTabMusicFragmentTest {
 
     @Test
     fun sectionsAskTheServerInTheOrderTheyAreArranged() {
+        // The sections the server ranks; the library sections read the local copy
         Preferences.setHomeSectorList(listOf(
-            HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, "Recently added", true, 0),
-            HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 1),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Last played", true, 0),
+            HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 1),
         ))
         screen.launch()
 
-        val asked = screen.server.methods().filter { it == "getRandomSongs" || it == "getAlbumList2" }.take(2)
-        assertEquals(listOf("getAlbumList2", "getRandomSongs"), asked)
-        assertEquals("newest", screen.server.calls("getAlbumList2")[0].arg<String>(0))
+        assertEquals(listOf("recent", "frequent"), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.take(2))
     }
 
     @Test
     fun aSectionUntickedInTheRearrangementAsksNothing() {
         Preferences.setHomeSectorList(listOf(
-            HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 0),
-            HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, "Recently added", false, 1),
+            HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 0),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Last played", false, 1),
         ))
         screen.launch()
 
-        assertEquals(1, screen.server.count("getRandomSongs"))
-        assertEquals(emptyList<String>(), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.filter { it == "newest" })
+        val asked = screen.server.calls("getAlbumList2").map { it.arg<String>(0) }
+        assertTrue("frequent" in asked)
+        assertTrue("recent" !in asked)
     }
 
     @Test
@@ -171,29 +175,33 @@ class HomeTabMusicFragmentTest {
 
     @Test
     fun shuffleAllPlaysAHundredRandomSongs() {
+        synced {
+            album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al", name = "Al"))
+            (1..150).forEach { song(com.cappielloantonio.tempo.library.db.SongRow(id = "r$it", albumId = "al", title = "Song r$it")) }
+        }
         screen.launch()
 
         view(R.id.discovery_text_view_clickable).performClick()
-        screen.idle()
-        val request = screen.server.calls("getRandomSongs").single { it.arg<Int>(0) == 100 }
-        request.reply { it.randomSongs = Songs().apply { songs = (1..100).map { n -> song("r$n") } } }
         screen.idle()
 
         val (songs, start) = queued()
         assertEquals(100, songs.size)
         assertEquals(0, start)
+        assertEquals(0, screen.server.count("getRandomSongs"))
     }
 
     // ---- New releases --------------------------------------------------------------------------
 
-    private fun FakeCall.replyAlbums(vararg names: String) =
-        reply { it.albumList2 = AlbumList2().apply { albums = names.map { n -> AlbumID3().apply { id = "al-$n"; name = n; artist = "Someone" } } } }
+    private val thisYear = java.util.Calendar.getInstance().get(java.util.Calendar.YEAR)
+
+    private fun syncedAlbums(vararg names: String, year: Int = thisYear) = synced {
+        names.forEachIndexed { i, n -> album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al-$n", name = n, albumArtist = "Someone", maxYear = year, createdAt = i + 1L)) }
+    }
 
     @Test
-    fun newReleasesShowOnceAnsweredAndSeeAllOpensTheList() {
+    fun newReleasesShowThisYearsAlbumsAndSeeAllOpensTheList() {
+        syncedAlbums("Fresh", "Newer")
         screen.launch()
-        screen.server.calls("getAlbumList2").single { it.arg<String>(0) == "byYear" && it.arg<Int>(1) == 500 }.replyAlbums("Fresh", "Newer")
-        screen.idle()
 
         assertEquals(View.VISIBLE, view(R.id.home_new_releases_sector).visibility)
         assertEquals(2, (view(R.id.new_releases_recycler_view) as RecyclerView).adapter!!.itemCount)
@@ -207,9 +215,8 @@ class HomeTabMusicFragmentTest {
 
     @Test
     fun noNewReleasesHidesTheSection() {
+        syncedAlbums("Old", year = thisYear - 3)
         screen.launch()
-        screen.server.calls("getAlbumList2").single { it.arg<String>(0) == "byYear" && it.arg<Int>(1) == 500 }.replyAlbums()
-        screen.idle()
 
         assertEquals(View.GONE, view(R.id.home_new_releases_sector).visibility)
     }

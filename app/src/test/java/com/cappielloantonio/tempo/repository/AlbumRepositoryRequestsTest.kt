@@ -52,11 +52,11 @@ class AlbumRepositoryRequestsTest {
 
     @Test
     fun albumsAnswerTheList() {
-        val albums = repository.getAlbums("newest", 20, null, null)
+        val albums = repository.getAlbums("frequent", 20, null, null)
         assertFalse(albums.isInitialized)
 
         val call = server.only("getAlbumList2")
-        assertEquals("newest", call.arg<String>(0))
+        assertEquals("frequent", call.arg<String>(0))
         assertEquals(20, call.arg<Int>(1))
         call.reply { it.albumList2 = AlbumList2().apply { this.albums = listOf(album("a")) } }
 
@@ -65,9 +65,9 @@ class AlbumRepositoryRequestsTest {
 
     @Test
     fun albumsAnswerEmptyOnEveryKindOfFailure() {
-        val omitted = repository.getAlbums("newest", 20, null, null)
-        val httpError = repository.getAlbums("newest", 20, null, null)
-        val failed = repository.getAlbums("newest", 20, null, null)
+        val omitted = repository.getAlbums("frequent", 20, null, null)
+        val httpError = repository.getAlbums("frequent", 20, null, null)
+        val failed = repository.getAlbums("frequent", 20, null, null)
 
         server.calls("getAlbumList2")[0].reply { it.albumList2 = AlbumList2() }
         server.calls("getAlbumList2")[1].httpError(500)
