@@ -28,14 +28,12 @@ object ArtistPagingSources {
     fun local(db: LibraryDatabase, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
         val dao = db.browseDao()
         val match = query?.let { FtsQuery.matchText(it) }
-        // All artists by name: counted by the table, not the query (see CountedPagingSource)
-        if (match == null && lib == null && sort != Constants.ARTIST_ORDER_BY_RANDOM) {
-            return CountedPagingSource(db, arrayOf("artist"), dao::artistCount, dao::artistsByNamePage)
+        if (sort == Constants.ARTIST_ORDER_BY_RANDOM) {
+            return if (match == null) dao.artistsRandom(lib, seed) else dao.artistsRandomMatching(match, lib, seed)
         }
-        return when (sort) {
-            Constants.ARTIST_ORDER_BY_RANDOM -> if (match == null) dao.artistsRandom(lib, seed) else dao.artistsRandomMatching(match, lib, seed)
-            else -> if (match == null) dao.artistsByName(lib) else dao.artistsByNameMatching(match, lib)
-        }
+        if (match != null) return dao.artistsByNameMatching(match, lib)
+        // By name: counted without the sort (see CountedPagingSource); an album's artists change with it
+        return CountedPagingSource(db, arrayOf("artist", "album_artist", "album"), { dao.artistCount(lib) }) { limit, offset -> dao.artistsByNamePage(lib, limit, offset) }
     }
 
     /** The source a pager starts from now; nothing before the artists are synced. */

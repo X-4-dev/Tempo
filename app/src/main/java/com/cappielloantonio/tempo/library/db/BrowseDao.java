@@ -13,25 +13,31 @@ import java.util.List;
 @Dao
 public abstract class BrowseDao {
     // Queries whose plans LibraryQueryPlanTest checks. Without a library ("ALL") a query names no
-    // library_id, so the catalogues' counts and the samples' id passes read an index, not every row.
+    // library_id, so it reads an index, not every row.
 
     static final String YEAR_FIRST = "SELECT max_year FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year LIMIT 1";
     static final String YEAR_LAST = "SELECT max_year FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year DESC LIMIT 1";
     static final String ALBUMS_OF_YEAR = "SELECT * FROM album WHERE max_year = :year AND (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC LIMIT :size";
     static final String NEWEST_ALBUMS = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC LIMIT :size";
-    static final String ALBUMS_BY_NAME_ALL = "SELECT * FROM album ORDER BY sort_name, id";
-    static final String ALBUMS_BY_ARTIST_ALL = "SELECT * FROM album ORDER BY album_artist_sort, sort_name, id";
-    static final String ALBUMS_BY_YEAR_ALL = "SELECT * FROM album ORDER BY max_year, sort_name, id";
-    static final String ALBUMS_NEWEST_ALL = "SELECT * FROM album ORDER BY created_at DESC, id DESC";
-    static final String ARTISTS_BY_NAME_ALL = "SELECT * FROM artist ORDER BY sort_name, id";
+    // The catalogues' pages (CountedPagingSource): the library is a filter on the sort's index (an OR
+    // with a parameter takes no index), since a library_id lookup would sort the library every page
+    static final String ALBUMS_BY_NAME = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY sort_name, id";
+    static final String ALBUMS_BY_ARTIST = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY album_artist_sort, sort_name, id";
+    static final String ALBUMS_BY_YEAR = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY max_year, sort_name, id";
+    static final String ALBUMS_NEWEST = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC";
+    static final String ARTISTS_BY_NAME = "SELECT * FROM artist WHERE (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY sort_name, id";
     // album_artist rows go with their album (ON DELETE CASCADE): without a library no album is read
     static final String ALBUM_ARTISTS_ALL = "SELECT * FROM artist WHERE EXISTS (SELECT 1 FROM album_artist aa WHERE aa.artist_id = artist.id) ORDER BY sort_name, id";
     static final String SONGS_OF_ALBUM = "SELECT * FROM song WHERE album_id = :albumId ORDER BY disc, track, title COLLATE NOCASE, id";
     static final String SYNCED_LIBRARIES = "SELECT * FROM library WHERE EXISTS (SELECT 1 FROM album WHERE album.library_id = library.id) ORDER BY name COLLATE NOCASE, id";
     static final String ALBUM_IDS_OF_YEARS_ALL = "SELECT id FROM album WHERE max_year BETWEEN :fromYear AND :toYear";
     static final String SONG_IDS_ALL = "SELECT id FROM song";
-    static final String ALBUM_COUNT = "SELECT COUNT(*) FROM album";
-    static final String ARTIST_COUNT = "SELECT COUNT(*) FROM artist";
+    // Their counts, without the sort: Room's paging source counts COUNT(*) FROM (the ordered query),
+    // which SQLite runs in the sort's order, row by row
+    static final String ALBUM_COUNT = "SELECT COUNT(*) FROM album WHERE :lib IS NULL OR library_id = :lib";
+    static final String ARTIST_COUNT = "SELECT COUNT(*) FROM artist WHERE :lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)";
 
     /** The music libraries that have synced albums, by name (the only ones offered, plan deviation 25). */
     @Query(SYNCED_LIBRARIES)
@@ -150,38 +156,20 @@ public abstract class BrowseDao {
     static final String LIB = "(:lib IS NULL OR album.library_id = :lib)";
     static final String MATCH = "JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match AND ";
 
-    // Without a library: pages by LIMIT and OFFSET for CountedPagingSource, which counts the table
-    // (albumCount) instead of the query
-
     @Query(ALBUM_COUNT)
-    public abstract int albumCount();
+    public abstract int albumCount(Integer lib);
 
-    @Query(ALBUMS_BY_NAME_ALL + " LIMIT :limit OFFSET :offset")
-    public abstract List<AlbumRow> albumsByNamePage(int limit, int offset);
+    @Query(ALBUMS_BY_NAME + " LIMIT :limit OFFSET :offset")
+    public abstract List<AlbumRow> albumsByNamePage(Integer lib, int limit, int offset);
 
-    @Query(ALBUMS_BY_ARTIST_ALL + " LIMIT :limit OFFSET :offset")
-    public abstract List<AlbumRow> albumsByArtistPage(int limit, int offset);
+    @Query(ALBUMS_BY_ARTIST + " LIMIT :limit OFFSET :offset")
+    public abstract List<AlbumRow> albumsByArtistPage(Integer lib, int limit, int offset);
 
-    @Query(ALBUMS_BY_YEAR_ALL + " LIMIT :limit OFFSET :offset")
-    public abstract List<AlbumRow> albumsByYearPage(int limit, int offset);
+    @Query(ALBUMS_BY_YEAR + " LIMIT :limit OFFSET :offset")
+    public abstract List<AlbumRow> albumsByYearPage(Integer lib, int limit, int offset);
 
-    @Query(ALBUMS_NEWEST_ALL + " LIMIT :limit OFFSET :offset")
-    public abstract List<AlbumRow> albumsNewestPage(int limit, int offset);
-
-    // With a library: the condition is a filter on the sort's index (an OR with a parameter takes no
-    // index), since a library_id lookup would sort the whole library for every page
-
-    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY sort_name, id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByName(Integer lib);
-
-    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY album_artist_sort, sort_name, id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByArtist(Integer lib);
-
-    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY max_year, sort_name, id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByYear(Integer lib);
-
-    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY created_at DESC, id DESC")
-    public abstract PagingSource<Integer, AlbumRow> albumsNewest(Integer lib);
+    @Query(ALBUMS_NEWEST + " LIMIT :limit OFFSET :offset")
+    public abstract List<AlbumRow> albumsNewestPage(Integer lib, int limit, int offset);
 
     /**
      * A stable random order: {@code seed} in [1, 2147483646] makes {@code rowid * seed mod 2147483647}
@@ -212,13 +200,10 @@ public abstract class BrowseDao {
     static final String ARTIST_MATCH = "JOIN artist_fts ON artist_fts.rowid = artist.rowid WHERE artist_fts MATCH :match AND ";
 
     @Query(ARTIST_COUNT)
-    public abstract int artistCount();
+    public abstract int artistCount(Integer lib);
 
-    @Query(ARTISTS_BY_NAME_ALL + " LIMIT :limit OFFSET :offset")
-    public abstract List<ArtistRow> artistsByNamePage(int limit, int offset);
-
-    @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY sort_name, id")
-    public abstract PagingSource<Integer, ArtistRow> artistsByName(Integer lib);
+    @Query(ARTISTS_BY_NAME + " LIMIT :limit OFFSET :offset")
+    public abstract List<ArtistRow> artistsByNamePage(Integer lib, int limit, int offset);
 
     @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
     public abstract PagingSource<Integer, ArtistRow> artistsRandom(Integer lib, long seed);

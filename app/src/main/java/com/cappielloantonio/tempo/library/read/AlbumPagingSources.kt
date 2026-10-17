@@ -41,23 +41,24 @@ object AlbumPagingSources {
         if (rankedType(sort) != null) return null
         val dao = db.browseDao()
         val match = query?.let { FtsQuery.matchText(it) }
-        // The whole library in a stored order: counted by the table, not the query
-        if (match == null && lib == null) {
-            val page: ((Int, Int) -> List<AlbumRow>)? = when (sort) {
+        if (match == null) {
+            // A stored order: counted without the sort (see CountedPagingSource)
+            val page: ((Int?, Int, Int) -> List<AlbumRow>)? = when (sort) {
                 Constants.ALBUM_ORDER_BY_ARTIST -> dao::albumsByArtistPage
                 Constants.ALBUM_ORDER_BY_YEAR -> dao::albumsByYearPage
                 Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao::albumsNewestPage
                 Constants.ALBUM_ORDER_BY_RANDOM -> null
                 else -> dao::albumsByNamePage
             }
-            if (page != null) return CountedPagingSource(db, arrayOf("album"), dao::albumCount, page)
+            if (page != null) return CountedPagingSource(db, arrayOf("album"), { dao.albumCount(lib) }) { limit, offset -> page(lib, limit, offset) }
+            return dao.albumsRandom(lib, seed)
         }
         return when (sort) {
-            Constants.ALBUM_ORDER_BY_ARTIST -> if (match == null) dao.albumsByArtist(lib) else dao.albumsByArtistMatching(match, lib)
-            Constants.ALBUM_ORDER_BY_YEAR -> if (match == null) dao.albumsByYear(lib) else dao.albumsByYearMatching(match, lib)
-            Constants.ALBUM_ORDER_BY_RANDOM -> if (match == null) dao.albumsRandom(lib, seed) else dao.albumsRandomMatching(match, lib, seed)
-            Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> if (match == null) dao.albumsNewest(lib) else dao.albumsNewestMatching(match, lib)
-            else -> if (match == null) dao.albumsByName(lib) else dao.albumsByNameMatching(match, lib)
+            Constants.ALBUM_ORDER_BY_ARTIST -> dao.albumsByArtistMatching(match, lib)
+            Constants.ALBUM_ORDER_BY_YEAR -> dao.albumsByYearMatching(match, lib)
+            Constants.ALBUM_ORDER_BY_RANDOM -> dao.albumsRandomMatching(match, lib, seed)
+            Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao.albumsNewestMatching(match, lib)
+            else -> dao.albumsByNameMatching(match, lib)
         }
     }
 

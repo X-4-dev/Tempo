@@ -17,7 +17,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
-/** The catalogues' source for the whole library: pages both ways, its own count, and a sync's writes. */
+/** The catalogues' source for a stored order: pages both ways, its own count, and a sync's writes. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class CountedPagingSourceTest {
@@ -38,11 +38,21 @@ class CountedPagingSourceTest {
         runBlocking { source.load(params) as PagingSource.LoadResult.Page }
 
     @Test
-    fun theWholeLibraryIsCountedByItsTable() {
+    fun theStoredOrdersAreCountedWithoutTheirSort() {
         assertTrue(source() is CountedPagingSource)
-        assertTrue("a chosen library keeps Room's source", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, 1) !is CountedPagingSource)
-        assertTrue("so does a search", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, "a1", 1, null) !is CountedPagingSource)
-        assertTrue(ArtistPagingSources.local(library.db, Constants.ARTIST_ORDER_BY_NAME, null, 1, null) is CountedPagingSource)
+        assertTrue("with a library too", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, 1) is CountedPagingSource)
+        assertTrue("a search keeps Room's source", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, "a1", 1, null) !is CountedPagingSource)
+        assertTrue(ArtistPagingSources.local(library.db, Constants.ARTIST_ORDER_BY_NAME, null, 1, 1) is CountedPagingSource)
+    }
+
+    @Test
+    fun aLibrarysCountIsItsOwn() {
+        library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "b1", name = "B", sortName = "b1", libraryId = 2)))
+
+        val page = load(AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, 2)!!, PagingSource.LoadParams.Refresh(null, 3, false))
+
+        assertEquals(listOf("b1"), page.data.map { it.id })
+        assertEquals(0, page.itemsAfter)
     }
 
     @Test

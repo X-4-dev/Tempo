@@ -66,19 +66,20 @@ class LibraryQueryPlanTest {
     }
 
     @Test
-    fun theCataloguesCountAnIndexWithoutALibrary() {
+    fun theCataloguesCountAnIndex() {
         // CountedPagingSource's counts: Room's own, COUNT(*) FROM (the ordered query), reads every row
-        for (sql in listOf(BrowseDao.ALBUM_COUNT, BrowseDao.ARTIST_COUNT)) {
-            val plan = plan(sql)
-            assertTrue("$sql\n$plan", plan.contains("COVERING INDEX"))
+        for (lib in listOf(null, 1)) {
+            val albums = plan(BrowseDao.ALBUM_COUNT, mapOf("lib" to lib))
+            assertTrue("lib $lib: $albums", albums.contains("COVERING INDEX"))
         }
+        val artists = plan(BrowseDao.ARTIST_COUNT)
+        assertTrue(artists, artists.contains("COVERING INDEX"))
     }
 
     @Test
     fun theCataloguesPagesNeedNoSort() {
-        for (sql in listOf(BrowseDao.ALBUMS_BY_NAME_ALL, BrowseDao.ALBUMS_BY_ARTIST_ALL, BrowseDao.ALBUMS_BY_YEAR_ALL,
-            BrowseDao.ALBUMS_NEWEST_ALL, BrowseDao.ARTISTS_BY_NAME_ALL)) {
-            assertNoSort(plan("$sql LIMIT 60 OFFSET 120"))
+        for (sql in listOf(BrowseDao.ALBUMS_BY_NAME, BrowseDao.ALBUMS_BY_ARTIST, BrowseDao.ALBUMS_BY_YEAR, BrowseDao.ALBUMS_NEWEST, BrowseDao.ARTISTS_BY_NAME)) {
+            for (lib in listOf(null, 1)) assertNoSort(plan("$sql LIMIT 60 OFFSET 120", mapOf("lib" to lib)))
         }
     }
 
