@@ -345,10 +345,10 @@ class LocalLibraryTest {
         val ran = java.util.Collections.synchronizedList(mutableListOf<String>())
         val answered = java.util.Collections.synchronizedList(mutableListOf<String>())
 
-        library.search({ firstStarted.countDown(); release.await(5, TimeUnit.SECONDS); ran += "a"; "a" }) { answered += it }
+        library.search({ firstStarted.countDown(); release.await(5, TimeUnit.SECONDS); ran += "a"; "a" }, { answered += it })
         assertTrue(firstStarted.await(5, TimeUnit.SECONDS))
-        library.search({ ran += "b"; "b" }) { answered += it }
-        library.search({ ran += "c"; "c" }) { answered += it }
+        library.search({ ran += "b"; "b" }, { answered += it })
+        library.search({ ran += "c"; "c" }, { answered += it })
         release.countDown()
         searches.shutdown()
         assertTrue(searches.awaitTermination(5, TimeUnit.SECONDS))
@@ -363,7 +363,7 @@ class LocalLibraryTest {
         library.executorsForTesting(direct, direct, Executor { queued += it })
         val answered = mutableListOf<String>()
 
-        val search = library.search({ "a" }) { answered += it }
+        val search = library.search({ "a" }, { answered += it })
         search.cancel()
         queued.forEach { it.run() }
 

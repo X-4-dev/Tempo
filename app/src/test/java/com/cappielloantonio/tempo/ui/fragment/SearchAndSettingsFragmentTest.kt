@@ -53,6 +53,7 @@ class SearchAndSettingsFragmentTest {
 
     @After
     fun tearDown() {
+        searchLibrary?.close()
         screen.close()
     }
 
@@ -62,8 +63,18 @@ class SearchAndSettingsFragmentTest {
 
     // ---- Search --------------------------------------------------------------------------------
 
+    private var searchLibrary: InMemoryLibrary? = null
+
+    /** The search page over a synced library: Kind of Blue (with Blue in Green) and Nina Simone. */
     private fun openSearch() {
         screen.launch()
+        searchLibrary = InMemoryLibrary().also { library ->
+            library.seed {
+                artist(com.cappielloantonio.tempo.library.db.ArtistRow(id = "ar-1", name = "Nina Simone", sortName = "nina simone"))
+                album(AlbumRow(id = "al-1", name = "Kind of Blue", sortName = "kind of blue"))
+                song(com.cappielloantonio.tempo.library.db.SongRow(id = "s1", albumId = "al-1", title = "Blue in Green", sortTitle = "blue in green", duration = 300))
+            }
+        }
         screen.open(R.id.searchFragment)
     }
 
@@ -75,32 +86,21 @@ class SearchAndSettingsFragmentTest {
     }
 
     @Test
-    fun aSearchSendsTheQueryAndShowsTheResults() {
+    fun aSearchShowsTheLocalResults() {
         openSearch()
         searchFor("blue")
-
-        val request = screen.server.last("search3")
-        assertEquals("blue", request.arg<String>(0))
-        request.reply {
-            it.searchResult3 = SearchResult3().apply {
-                albums = listOf(AlbumID3().apply { id = "al-1"; name = "Kind of Blue" })
-                songs = listOf(Child("s1").apply { title = "Blue in Green"; duration = 300 })
-            }
-        }
-        screen.idle()
 
         assertEquals(View.GONE, view(R.id.search_status_text_view).visibility)
         assertEquals(View.GONE, view(R.id.search_artist_sector).visibility)
         assertEquals(View.VISIBLE, view(R.id.search_album_sector).visibility)
         assertEquals(View.VISIBLE, view(R.id.search_song_sector).visibility)
+        assertEquals(0, screen.server.count("search3"))
     }
 
     @Test
     fun aSearchWithoutResultsSaysSo() {
         openSearch()
         searchFor("zzzz")
-        screen.server.last("search3").reply { it.searchResult3 = SearchResult3() }
-        screen.idle()
 
         assertEquals("No results for “zzzz”", text(R.id.search_status_text_view))
         assertEquals(View.GONE, view(R.id.search_song_sector).visibility)
@@ -109,19 +109,18 @@ class SearchAndSettingsFragmentTest {
     @Test
     fun aFailedSearchSaysSo() {
         openSearch()
+        searchLibrary!!.db.openHelper.writableDatabase.execSQL("DROP TABLE artist_fts")
         searchFor("blue")
-        screen.server.last("search3").fail()
-        screen.idle()
 
         assertEquals(screen.activity.getString(R.string.search_status_failed), text(R.id.search_status_text_view))
     }
 
     @Test
-    fun aQueryTooShortIsntSentAndSaysWhy() {
+    fun aQueryTooShortIsntSearchedAndSaysWhy() {
         openSearch()
         searchFor("ab")
 
-        assertEquals(0, screen.server.count("search3"))
+        assertEquals(View.GONE, view(R.id.search_album_sector).visibility)
         assertEquals(screen.activity.getString(R.string.search_info_minimum_characters), ShadowToast.getTextOfLatestToast())
     }
 
@@ -145,14 +144,16 @@ class SearchAndSettingsFragmentTest {
         searchFor("nina simone")
         com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
         assertEquals(listOf("nina simone"), screen.database.db.recentSearchDao().recent)
+        assertEquals(View.VISIBLE, view(R.id.search_artist_sector).visibility)
 
+        // Gone from the library: the second search finds nothing, which shows it ran
+        searchLibrary!!.db.openHelper.writableDatabase.execSQL("DELETE FROM artist")
         (view(R.id.search_view) as SearchView).editText.setText("")
         screen.idle()
         (view(R.id.search_view_suggestion_container) as ViewGroup).getChildAt(0).performClick()
         screen.idle()
 
-        assertEquals(2, screen.server.count("search3"))
-        assertEquals("nina simone", screen.server.last("search3").arg<String>(0))
+        assertEquals("No results for “nina simone”", text(R.id.search_status_text_view))
     }
 
     // ---- Settings: reaching it -----------------------------------------------------------------

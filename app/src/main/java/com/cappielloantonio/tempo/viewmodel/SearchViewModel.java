@@ -7,6 +7,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.library.Cancellable;
 import com.cappielloantonio.tempo.model.RecentSearch;
 import com.cappielloantonio.tempo.repository.SearchingRepository;
 import com.cappielloantonio.tempo.subsonic.models.SearchResult3;
@@ -15,14 +16,12 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
-import retrofit2.Call;
-
 public class SearchViewModel extends AndroidViewModel {
     private static final String TAG = "SearchViewModel";
 
     /**
-     * The shortest query sent to the server, for suggestions and for a search. On a large library
-     * a two-letter query ran past the server's 60 s ("lo", "th") and held up the ones after it.
+     * The shortest query searched for, for suggestions and for a search: one or two letters match
+     * most of a large library.
      */
     public static final int MIN_QUERY_LENGTH = 3;
 
@@ -35,9 +34,9 @@ public class SearchViewModel extends AndroidViewModel {
 
     private final MutableLiveData<SearchState> searchState = new MutableLiveData<>(SearchState.IDLE);
     private final MutableLiveData<SearchResult3> searchResult = new MutableLiveData<>();
-    // The requests in flight; a newer one cancels the older, so a late answer can't replace it
-    private Call<?> searchCall;
-    private Call<?> suggestionCall;
+    // The searches waiting; a newer one cancels the older, so a late answer can't replace it
+    private Cancellable searchCall;
+    private Cancellable suggestionCall;
 
     public SearchViewModel(@NonNull Application application) {
         super(application);

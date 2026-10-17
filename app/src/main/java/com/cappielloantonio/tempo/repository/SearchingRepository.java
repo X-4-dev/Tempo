@@ -1,90 +1,91 @@
 package com.cappielloantonio.tempo.repository;
 
-import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.library.Cancellable;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.AlbumRow;
+import com.cappielloantonio.tempo.library.db.ArtistRow;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.db.SongRow;
+import com.cappielloantonio.tempo.library.read.FtsQuery;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.RecentSearchDao;
 import com.cappielloantonio.tempo.model.RecentSearch;
-import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SearchResult3;
-import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
+import com.cappielloantonio.tempo.util.FavoriteRegistry;
 
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.function.Consumer;
 
-import retrofit2.Call;
-
 public class SearchingRepository {
     private final RecentSearchDao recentSearchDao = AppDatabase.getInstance().recentSearchDao();
 
     /**
-     * The results page's search: {@code onResult} with the result (an empty one for a reply
-     * without it), or {@code onFailure} for no reply, an HTTP error or the server's refusal. A
-     * search used to answer nothing then, so the page stayed blank. Returns the request, for the
-     * caller to cancel when a newer search replaces it; a cancelled one answers nothing.
+     * The results page's search, in the local copy: up to 20 artists, albums and songs whose names
+     * have words starting with the query's words, accents and case aside. {@code onResult} with the
+     * result (an empty one for text without words, or before the library is synced), or
+     * {@code onFailure} for a failed read. Returns a handle for the caller to cancel when a newer
+     * search replaces it; a cancelled or superseded search answers nothing.
      */
-    public Call<ApiResponse> search3(String query, Consumer<SearchResult3> onResult, Runnable onFailure) {
-        Call<ApiResponse> call = App.getSubsonicClientInstance(false)
-                .getSearchingClient()
-                .search3(query, 20, 20, 20);
+    public Cancellable search3(String query, Consumer<SearchResult3> onResult, Runnable onFailure) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        Integer lib = db != null ? library.libraryFilter() : null;
+        String match = FtsQuery.matchText(query != null ? query : "");
 
-        call.enqueue(SubsonicCallbacks.onReply(response -> {
-            if (call.isCanceled()) return;
-            if (response == null || ResponseStatus.FAILED.equals(response.getStatus())) {
-                onFailure.run();
-            } else {
-                onResult.accept(response.getSearchResult3() != null ? response.getSearchResult3() : new SearchResult3());
-            }
-        }, () -> {
-            if (!call.isCanceled()) onFailure.run();
-        }));
-
-        return call;
+        return library.search(() -> find(library, db, match, lib, 20), onResult, "search", onFailure);
     }
 
     /**
-     * Artist, album and song names matching {@code query}, each once, for the search box; nothing
-     * when the request fails. Returns the request, for the caller to cancel when the text changes:
-     * on a large library a short query keeps the server busy for a minute, and requests left
-     * running for older text held the connections the newer ones needed.
+     * Artist, album and song names matching {@code query} in the local copy, five of each, each
+     * name once, for the search box; nothing when the read fails. Returns a handle for the caller
+     * to cancel when the text changes.
      */
-    public Call<ApiResponse> getSuggestions(String query, Consumer<List<String>> onSuggestions) {
-        Call<ApiResponse> call = App.getSubsonicClientInstance(false)
-                .getSearchingClient()
-                .search3(query, 5, 5, 5);
+    public Cancellable getSuggestions(String query, Consumer<List<String>> onSuggestions) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        Integer lib = db != null ? library.libraryFilter() : null;
+        String match = FtsQuery.matchText(query != null ? query : "");
 
-        call.enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (call.isCanceled() || response == null || response.getSearchResult3() == null) return;
+        return library.search(() -> {
+            SearchResult3 result = find(library, db, match, lib, 5);
+            List<String> names = new ArrayList<>();
+            for (ArtistID3 artist : result.getArtists()) names.add(artist.getName());
+            for (AlbumID3 album : result.getAlbums()) names.add(album.getName());
+            for (Child song : result.getSongs()) names.add(song.getTitle());
+            return (List<String>) new ArrayList<>(new LinkedHashSet<>(names));
+        }, onSuggestions, "suggestions", null);
+    }
 
-                    List<String> newSuggestions = new ArrayList<>();
-                    if (response.getSearchResult3().getArtists() != null) {
-                        for (ArtistID3 artistID3 : response.getSearchResult3().getArtists()) {
-                            newSuggestions.add(artistID3.getName());
-                        }
-                    }
-
-                    if (response.getSearchResult3().getAlbums() != null) {
-                        for (AlbumID3 albumID3 : response.getSearchResult3().getAlbums()) {
-                            newSuggestions.add(albumID3.getName());
-                        }
-                    }
-
-                    if (response.getSearchResult3().getSongs() != null) {
-                        for (Child song : response.getSearchResult3().getSongs()) {
-                            newSuggestions.add(song.getTitle());
-                        }
-                    }
-
-                    onSuggestions.accept(new ArrayList<>(new LinkedHashSet<>(newSuggestions)));
-                }));
-
-        return call;
+    // Each kind once its stage is synced; nothing for text without words. Blocking.
+    private static SearchResult3 find(LocalLibrary library, LibraryDatabase db, String match, Integer lib, int limit) {
+        SearchResult3 result = new SearchResult3();
+        List<ArtistID3> artists = new ArrayList<>();
+        List<AlbumID3> albums = new ArrayList<>();
+        List<Child> songs = new ArrayList<>();
+        if (db != null && match != null) {
+            if (library.isReady(Stage.ARTISTS)) {
+                for (ArtistRow row : db.browseDao().searchArtists(match, lib, limit)) artists.add(LocalMapping.artist(row));
+            }
+            if (library.isReady(Stage.ALBUMS)) {
+                for (AlbumRow row : db.browseDao().searchAlbums(match, lib, limit)) albums.add(LocalMapping.album(row));
+            }
+            if (library.isReady(Stage.SONGS)) {
+                for (SongRow row : db.browseDao().searchSongs(match, lib, limit)) songs.add(LocalMapping.song(row));
+            }
+        }
+        result.setArtists(LocalStarred.apply(artists, FavoriteRegistry.Kind.ARTIST));
+        result.setAlbums(LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM));
+        result.setSongs(LocalStarred.apply(songs, FavoriteRegistry.Kind.SONG));
+        return result;
     }
 
     public void insert(RecentSearch recentSearch) {

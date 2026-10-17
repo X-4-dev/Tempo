@@ -49,7 +49,7 @@ object LocalLibrary {
     @Volatile private var executor: Executor = defaultExecutor
     @Volatile private var searchExecutor: Executor = defaultSearchExecutor
     @Volatile private var mainThread: Executor = defaultMainThread
-    private val latestSearch = AtomicLong()
+    private val latestSearch = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
     private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name -> LibraryDatabase.open(context, name) }
     @Volatile private var opener = defaultOpener
 
@@ -270,19 +270,24 @@ object LocalLibrary {
     }
 
     /**
-     * Runs [query] on the search thread and answers on the main thread, unless a newer search has
-     * been asked for meanwhile (it then doesn't run, or doesn't answer) or it was cancelled.
+     * Runs [query] on the search thread and answers on the main thread, unless a newer search of
+     * the same [lane] has been asked for meanwhile (it then doesn't run, or doesn't answer) or it was
+     * cancelled. Lanes keep the search box's suggestions from replacing the page's search. A failed
+     * query answers [onFailure] instead, under the same conditions.
      */
-    fun <T> search(query: Callable<T>, onResult: Consumer<T>): Cancellable {
-        val id = latestSearch.incrementAndGet()
+    @JvmOverloads
+    fun <T> search(query: Callable<T>, onResult: Consumer<T>, lane: String = "search", onFailure: Runnable? = null): Cancellable {
+        val latest = latestSearch.computeIfAbsent(lane) { AtomicLong() }
+        val id = latest.incrementAndGet()
         val cancelled = AtomicBoolean(false)
-        fun current() = !cancelled.get() && id == latestSearch.get()
+        fun current() = !cancelled.get() && id == latest.get()
         searchExecutor.execute {
             if (!current()) return@execute
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library search failed", e)
+                if (onFailure != null) mainThread.execute { if (current()) onFailure.run() }
                 return@execute
             }
             if (!current()) return@execute
@@ -337,7 +342,7 @@ object LocalLibrary {
         executor = defaultExecutor
         searchExecutor = defaultSearchExecutor
         mainThread = defaultMainThread
-        latestSearch.set(0)
+        latestSearch.clear()
         opener = defaultOpener
     }
 }
