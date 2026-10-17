@@ -562,6 +562,7 @@
     <string name="library_quick_scan_summary">Только то, что изменилось после последней синхронизации; не удаляет альбомы, стёртые с сервера</string>
     <string name="library_quick_needs_full">Доступно после полного сканирования</string>
     <string name="library_up_to_date">Актуально: Navidrome не сканировал после последней синхронизации</string>
+    <string name="library_item_gone">Больше нет на сервере. Запустите быстрое сканирование, чтобы обновить библиотеку.</string>
     <string name="library_full_scan_anyway">Navidrome не сканировал после последней синхронизации. Всё равно синхронизировать?</string>
     <string name="library_resume">Продолжить</string>
     <string name="library_settings_title">Локальная библиотека</string>

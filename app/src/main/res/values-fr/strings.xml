@@ -556,6 +556,7 @@
     <string name="library_quick_scan_summary">Seulement ce qui a changé depuis la dernière synchronisation ; ne supprime pas les albums effacés du serveur</string>
     <string name="library_quick_needs_full">Disponible après une analyse complète</string>
     <string name="library_up_to_date">À jour : Navidrome n\'a pas analysé depuis la dernière synchronisation</string>
+    <string name="library_item_gone">N\'est plus sur le serveur. Lancez une analyse rapide pour mettre à jour la bibliothèque.</string>
     <string name="library_full_scan_anyway">Navidrome n\'a pas analysé depuis la dernière synchronisation. Synchroniser quand même ?</string>
     <string name="library_resume">Reprendre</string>
     <string name="library_settings_title">Bibliothèque locale</string>

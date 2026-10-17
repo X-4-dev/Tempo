@@ -556,6 +556,7 @@
     <string name="library_quick_scan_summary">Só o que mudou desde a última sincronização; não remove álbuns apagados do servidor</string>
     <string name="library_quick_needs_full">Disponível após uma verificação completa</string>
     <string name="library_up_to_date">Atualizada: o Navidrome não fez uma varredura desde a última sincronização</string>
+    <string name="library_item_gone">Já não está no servidor. Execute uma verificação rápida para atualizar a biblioteca.</string>
     <string name="library_full_scan_anyway">O Navidrome não fez uma varredura desde a última sincronização. Sincronizar mesmo assim?</string>
     <string name="library_resume">Retomar</string>
     <string name="library_settings_title">Biblioteca local</string>

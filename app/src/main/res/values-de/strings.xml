@@ -550,6 +550,7 @@
     <string name="library_quick_scan_summary">Nur, was sich seit der letzten Synchronisierung geändert hat; entfernt keine vom Server gelöschten Alben</string>
     <string name="library_quick_needs_full">Nach einem vollständigen Scan verfügbar</string>
     <string name="library_up_to_date">Aktuell: Navidrome hat seit der letzten Synchronisierung nicht gescannt</string>
+    <string name="library_item_gone">Nicht mehr auf dem Server. Führe einen Schnellscan aus, um die Bibliothek zu aktualisieren.</string>
     <string name="library_full_scan_anyway">Navidrome hat seit der letzten Synchronisierung nicht gescannt. Trotzdem synchronisieren?</string>
     <string name="library_resume">Fortsetzen</string>
     <string name="library_settings_title">Lokale Bibliothek</string>

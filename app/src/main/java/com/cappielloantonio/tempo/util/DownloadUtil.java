@@ -24,6 +24,7 @@ import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
 
 import com.cappielloantonio.tempo.service.DownloaderManager;
+import com.cappielloantonio.tempo.service.ServerItemGone;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 
 import java.io.File;
@@ -69,10 +70,11 @@ public final class DownloadUtil {
         if (httpDataSourceFactory == null) {
             // On the API's connection pool (SubsonicHttpClient.mediaClient), which follows redirects
             // from http to https as DefaultHttpDataSource was set to. The user agent is the one
-            // HttpURLConnection sent: Navidrome tells players apart by it.
-            httpDataSourceFactory = new OkHttpDataSource
+            // HttpURLConnection sent: Navidrome tells players apart by it. A song the server no
+            // longer has fails as gone (ServerItemGone), not as audio it can't parse.
+            httpDataSourceFactory = new ServerItemGone.Factory(new OkHttpDataSource
                     .Factory(SubsonicHttpClient.getMediaClient())
-                    .setUserAgent(System.getProperty("http.agent"));
+                    .setUserAgent(System.getProperty("http.agent")));
         }
 
         return httpDataSourceFactory;

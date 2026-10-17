@@ -33,6 +33,8 @@ import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSession.ControllerInfo
 import androidx.media3.session.SessionCommand
 import androidx.media3.session.SessionResult
+import android.widget.Toast
+import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
@@ -96,6 +98,10 @@ abstract class BasePlaybackService : MediaLibraryService() {
         initializeMediaLibrarySession()
         initializePlayerListener()
         playbackRecovery = PlaybackRecovery(this, player)
+        // A song the server no longer has: say so and play the next (plan Task 4.8)
+        player.addListener(ServerItemGone.Skipper(player) {
+            Toast.makeText(this, R.string.library_item_gone, Toast.LENGTH_LONG).show()
+        })
         onSessionCreated()
         initializeSleepTimer()
         registerNetworkCallback()
