@@ -296,8 +296,9 @@ public class ArtistRepository {
 
     /**
      * All of the artist's songs, for adding to the queue or a playlist (B9, Tempus c8c28d44):
-     * album by album in the server's order, in track order within each, and on compilations only
-     * the artist's own tracks. Answers an empty list when the artist can't be loaded.
+     * album by album from the local copy (newest first, as the artist page lists them), in track order
+     * within each, and on compilations only the artist's own tracks. Answers an empty list when the
+     * artist isn't synced.
      */
     public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
         MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();

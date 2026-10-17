@@ -322,6 +322,61 @@ class LocalReadsTest {
         assertEquals(0, server.count("getAlbum"))
     }
 
+    // ---- Artist songs and Shuffle (Task 4.2) ----
+
+    @Test
+    fun anArtistsSongsComeLocallyWithoutCompilationStrangers() {
+        library().seed {
+            artist(ArtistRow(id = "ar1", name = "Miles", sortName = "miles"))
+            artist(ArtistRow(id = "va", name = "Various", sortName = "various"))
+            album(AlbumRow(id = "own", name = "Own", albumArtistId = "ar1", maxYear = 1959))
+            album(AlbumRow(id = "comp", name = "Comp", albumArtistId = "va", maxYear = 1970), artists = listOf("va", "ar1"))
+            song(SongRow(id = "o1", albumId = "own", title = "O1", artistId = "ar1", artist = "Miles", track = 1))
+            song(SongRow(id = "o2", albumId = "own", title = "O2", artistId = "ar1", artist = "Miles", track = 2))
+            song(SongRow(id = "c1", albumId = "comp", title = "C1", artistId = "other", artist = "Stranger", track = 1))
+            song(SongRow(id = "c2", albumId = "comp", title = "C2", artistId = "ar1", artist = "Miles", track = 2))
+        }
+
+        val songs = answers(ArtistRepository().getArtistAllSongs("ar1")).last()!!
+
+        // Albums newest first, as the artist page lists them; the stranger's track left out
+        assertEquals(listOf("c2", "o1", "o2"), songs.map { it.id })
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    @Test
+    fun shuffleDrawsFromTheArtistsLocalSongs() {
+        library().seed {
+            artist(ArtistRow(id = "ar1", name = "Miles", sortName = "miles"))
+            artist(ArtistRow(id = "ar2", name = "Other", sortName = "other"))
+            (1..3).forEach { a ->
+                album(AlbumRow(id = "a$a", name = "A$a", albumArtistId = "ar1", maxYear = 1950 + a, songCount = 30))
+                (1..30).forEach { t -> song(SongRow(id = "a$a-$t", albumId = "a$a", title = "T$t", artistId = "ar1", track = t)) }
+            }
+            album(AlbumRow(id = "x", name = "X", albumArtistId = "ar2", songCount = 30))
+            (1..30).forEach { t -> song(SongRow(id = "x-$t", albumId = "x", title = "X$t", artistId = "ar2", track = t)) }
+        }
+        val artist = ArtistID3().apply { id = "ar1"; name = "Miles" }
+
+        val shuffled = answers(ArtistRepository().getRandomSong(artist, 50)).last()!!
+
+        assertEquals(50, shuffled.size)
+        assertEquals(50, shuffled.map { it.id }.toSet().size)
+        assertTrue(shuffled.all { it.id.startsWith("a") })
+        // 50 x 4 = 200 songs wanted, more than the artist's 90: every album is drawn from
+        assertEquals(setOf("a1", "a2", "a3"), shuffled.map { it.albumId }.toSet())
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    @Test
+    fun shuffleOfAnArtistWithoutAlbumsAnswersEmpty() {
+        library().seed { artist(ArtistRow(id = "ar1", name = "Miles", sortName = "miles")) }
+
+        assertEquals(listOf(emptyList<Child>()), answers(ArtistRepository().getRandomSong(ArtistID3().apply { id = "ar1" }, 50)))
+        assertEquals(listOf(emptyList<Child>()), answers(ArtistRepository().getRandomSong(ArtistID3().apply { id = "unknown" }, 50)))
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
     // Starred albums kept for offline use: the starred list from the server, their tracks from the local copy
     @Test
     fun eachStarredAlbumIsAGroupOfItsLocalTracksInTheStarredOrder() {
