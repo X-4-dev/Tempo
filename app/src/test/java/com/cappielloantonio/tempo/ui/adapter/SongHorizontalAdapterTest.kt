@@ -346,6 +346,22 @@ class SongHorizontalAdapterTest {
         assertEquals(View.VISIBLE, rows.at(0).item.differentDiskDividerSector.visibility)
     }
 
+    @Test
+    fun aNewAlbumRedrawsOnlyIfItsArtistOrDiscTitlesChanged() {
+        val adapter = SongHorizontalAdapter(click, false, false, AlbumID3().apply { id = "al-1"; artist = "Miles Davis" })
+            .apply { show(listOf(song("a", disc = 1), song("b", disc = 2))) }
+        val rows = list(adapter)
+        val events = adapter.events()
+
+        adapter.setAlbum(AlbumID3().apply { id = "al-1"; artist = "Miles Davis"; userRating = 4 })
+        assertEquals("the user fields alone", emptyList<String>(), events)
+
+        adapter.setAlbum(AlbumID3().apply { id = "al-1"; artist = "Miles Davis"; discTitles = listOf(DiscTitle().apply { disc = 2; title = "Bonus" }) })
+        assertEquals(listOf("changed 0+2"), events)
+        rows.relayOut()
+        assertEquals("Disc 2 - Bonus", rows.at(1).item.discTitleTextView.text.toString())
+    }
+
     private fun RecyclerView.relayOut() = with(screens) { this@relayOut.layOut() }
 
     // ---- What a tap does -----------------------------------------------------------------------

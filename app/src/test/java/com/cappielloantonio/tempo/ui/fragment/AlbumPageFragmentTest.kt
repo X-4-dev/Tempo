@@ -9,6 +9,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
@@ -18,6 +19,7 @@ import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -98,6 +100,33 @@ class AlbumPageFragmentTest {
         assertEquals("Miles Davis", text(R.id.album_artist_label))
         assertEquals("1959", text(R.id.album_release_year_label))
         assertEquals(3, songList().adapter!!.itemCount)
+    }
+
+    // Emulator pass 2026-10-17, finding 6: each album emission (the one passed in, the local one, the
+    // one with the server's user fields) made a new song list and added another songs observer
+    @Test
+    fun theServersUserFieldsKeepTheSongList() {
+        openAlbum()
+        val adapter = songList().adapter!!
+        var publishes = 0
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onChanged() { publishes++ }
+            override fun onItemRangeChanged(start: Int, count: Int) { publishes++ }
+            override fun onItemRangeChanged(start: Int, count: Int, payload: Any?) { publishes++ }
+        })
+
+        screen.server.only("getAlbum").reply {
+            it.album = AlbumWithSongsID3().apply {
+                id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; userRating = 4
+                songs = trackIds.map { id -> Child(id = id, title = "Track ${id.last()}", userRating = 5) }
+            }
+        }
+        library.idle()
+        screen.idle()
+
+        assertSame("the same list", adapter, songList().adapter)
+        assertEquals(3, adapter.itemCount)
+        assertEquals("one publish of the rated songs, not one per observer", 1, publishes)
     }
 
     @Test

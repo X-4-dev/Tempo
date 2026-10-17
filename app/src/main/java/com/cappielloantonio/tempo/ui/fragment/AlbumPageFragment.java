@@ -312,18 +312,19 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    // One list for the page: each album emission (passed in, the local copy, the server's user
+    // fields) made a new one and added another songs observer, so every row was built again
     private void initSongsView() {
+        bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        bind.songRecyclerView.setHasFixedSize(true);
+
+        songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, albumPageViewModel.getAlbum().getValue());
+        bind.songRecyclerView.setAdapter(songHorizontalAdapter);
+
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (bind != null && album != null) {
-                bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-                bind.songRecyclerView.setHasFixedSize(true);
-
-                songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, album);
-                bind.songRecyclerView.setAdapter(songHorizontalAdapter);
-
-                albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> songHorizontalAdapter.setItems(songs));
-            }
+            if (album != null) songHorizontalAdapter.setAlbum(album);
         });
+        albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> songHorizontalAdapter.setItems(songs));
     }
 
     private void initializeMediaBrowser() {

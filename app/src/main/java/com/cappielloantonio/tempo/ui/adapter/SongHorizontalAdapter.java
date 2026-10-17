@@ -39,7 +39,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
-    private final AlbumID3 album;
+    private AlbumID3 album;
 
     private List<Child> songsFull;
     private List<Child> songs;
@@ -194,7 +194,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 holder.item.discTitleTextView.setText(null);
             }
 
-            if (album.getDiscTitles() != null) {
+            if (album != null && album.getDiscTitles() != null) {
                 Optional<DiscTitle> discTitle = album.getDiscTitles().stream().filter(title -> Objects.equals(title.getDisc(), songs.get(position).getDiscNumber())).findFirst();
 
                 if (discTitle.isPresent() && discTitle.get().getDisc() != null && discTitle.get().getTitle() != null && !discTitle.get().getTitle().isEmpty()) {
@@ -235,6 +235,28 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         super.onViewRecycled(holder);
         // Let the cover's bitmap go while the row waits in the pool
         Glide.with(holder.itemView).clear(holder.item.songCoverImageView);
+    }
+
+    /**
+     * The album page's album, as it comes (passed in, the local copy, then with the server's user
+     * fields): the rows are redrawn only if what they take from it, the artist and disc titles, changed.
+     */
+    public void setAlbum(AlbumID3 album) {
+        boolean redraw = !Objects.equals(artistOf(this.album), artistOf(album)) || !discTitlesOf(this.album).equals(discTitlesOf(album));
+        this.album = album;
+        if (redraw) notifyItemRangeChanged(0, getItemCount());
+    }
+
+    private static String artistOf(AlbumID3 album) {
+        return album != null ? album.getArtist() : null;
+    }
+
+    private static List<String> discTitlesOf(AlbumID3 album) {
+        List<String> titles = new ArrayList<>();
+        if (album != null && album.getDiscTitles() != null) {
+            for (DiscTitle title : album.getDiscTitles()) titles.add(title.getDisc() + ":" + title.getTitle());
+        }
+        return titles;
     }
 
     // The filter publishes the list and notifies the change, so this doesn't notify itself.
