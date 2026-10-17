@@ -5,13 +5,16 @@ import android.app.Application;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
+import com.cappielloantonio.tempo.repository.ShownPlaylist;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.Share;
+import com.cappielloantonio.tempo.util.PlaylistOrder;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -25,7 +28,9 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     private ArrayList<Child> songsToAdd;
     private Playlist toEdit;
 
-    private MutableLiveData<List<Child>> songLiveList = new MutableLiveData<>();
+    // The playlist as the server has it, and its synced songs, which the editor shows (plan deviation 22)
+    private LiveData<ShownPlaylist> shown;
+    private MediatorLiveData<List<Child>> songLiveList = new MediatorLiveData<>();
 
     public PlaylistEditorViewModel(@NonNull Application application) {
         super(application);
@@ -76,10 +81,15 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     public void setPlaylistToEdit(Playlist playlist) {
         this.toEdit = playlist;
 
+        MediatorLiveData<List<Child>> songs = new MediatorLiveData<>();
+        this.songLiveList = songs;
         if (playlist != null) {
-            this.songLiveList = playlistRepository.getPlaylistSongs(toEdit.getId());
+            LiveData<ShownPlaylist> loading = playlistRepository.getShownPlaylistSongs(toEdit.getId());
+            this.shown = loading;
+            // A copy the editor can change: remove and reorder act on the shown songs
+            songs.addSource(loading, playlistShown -> songs.setValue(new ArrayList<>(playlistShown.getSongs())));
         } else {
-            this.songLiveList = new MutableLiveData<>();
+            this.shown = null;
         }
     }
 
@@ -99,20 +109,22 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         songLiveList.postValue(songs);
     }
 
-    /** @return the edited song ids, or null if the playlist's songs never loaded (so they must not be overwritten) */
+    /**
+     * @return the song ids to save: the edited ones, with the songs the editor hid (not synced) in
+     * their places (PlaylistOrder); or null if the playlist's songs never loaded (so they must not
+     * be overwritten)
+     */
     private ArrayList<String> getPlaylistSongIds() {
         List<Child> songs = songLiveList.getValue();
-        if (songs == null) return null;
+        ShownPlaylist playlistShown = shown != null ? shown.getValue() : null;
+        if (songs == null || playlistShown == null) return null;
 
-        ArrayList<String> ids = new ArrayList<>();
+        List<String> all = new ArrayList<>();
+        for (Child song : playlistShown.getAll()) all.add(song.getId());
+        List<String> edited = new ArrayList<>();
+        for (Child song : songs) edited.add(song.getId());
 
-        if (!songs.isEmpty()) {
-            for (Child song : songs) {
-                ids.add(song.getId());
-            }
-        }
-
-        return ids;
+        return new ArrayList<>(PlaylistOrder.merge(all, playlistShown.hiddenIndexes(), edited));
     }
 
     public MutableLiveData<Share> sharePlaylist() {

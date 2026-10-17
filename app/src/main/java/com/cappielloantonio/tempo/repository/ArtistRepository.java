@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.ArtistRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
@@ -52,14 +53,17 @@ public class ArtistRepository {
             // A copy: the other starred sections share these lists. The starred answer already has
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist. None starred is an empty list.
-            List<ArtistID3> artists = starred.getArtists() != null ? new ArrayList<>(starred.getArtists()) : new ArrayList<>();
-            if (random) {
-                Collections.shuffle(artists);
-                artists = new ArrayList<>(artists.subList(0, Math.min(size, artists.size())));
-            }
+            // Only the synced ones, sampled after filtering (plan deviation 22).
+            LocalFilter.artistsThen(starred.getArtists(), synced -> {
+                List<ArtistID3> artists = synced;
+                if (random) {
+                    Collections.shuffle(artists);
+                    artists = new ArrayList<>(artists.subList(0, Math.min(size, artists.size())));
+                }
 
-            starredArtists.setValue(artists);
-            fetchMissingCovers(artists, starredArtists);
+                starredArtists.setValue(artists);
+                fetchMissingCovers(artists, starredArtists);
+            });
         });
 
         return starredArtists;
@@ -237,7 +241,11 @@ public class ArtistRepository {
                 .getBrowsingClient()
                 .getSimilarSongs2(artist.getId(), count)
                 .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getSimilarSongs2() != null) instantMix.setValue(response.getSimilarSongs2().getSongs());
+                    if (response == null || response.getSimilarSongs2() == null) return;
+                    List<Child> songs = response.getSimilarSongs2().getSongs();
+                    // Only the synced songs (plan deviation 22); none similar stays null
+                    if (songs == null) instantMix.setValue(null);
+                    else LocalFilter.songsThen(songs, instantMix::setValue);
                 }));
 
         return instantMix;
@@ -328,8 +336,9 @@ public class ArtistRepository {
                 .getTopSongs(artistName, count)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     List<Child> fetched = response != null && response.getTopSongs() != null ? response.getTopSongs().getSongs() : null;
-                    // A new list even when empty, so callers can tell the answer from the placeholder
-                    topSongs.setValue(fetched != null ? fetched : new ArrayList<>());
+                    // A new list even when empty, so callers can tell the answer from the placeholder; only
+                    // the synced songs (plan deviation 22)
+                    LocalFilter.songsThen(fetched, topSongs::setValue);
                 }));
 
         return topSongs;

@@ -25,6 +25,13 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
+import org.junit.runner.RunWith;
+import org.robolectric.annotation.SQLiteMode;
+import androidx.test.ext.junit.runners.AndroidJUnit4;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.testing.InMemoryLibrary;
+import java.util.Collections;
+import java.util.EnumSet;
 import org.mockito.ArgumentCaptor;
 import org.mockito.MockedStatic;
 
@@ -36,12 +43,15 @@ import retrofit2.Call;
 import retrofit2.Callback;
 import retrofit2.Response;
 
+@RunWith(AndroidJUnit4.class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 public class ArtistRepositoryStarredTest {
     @Rule
     public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
     private final List<Callback<ApiResponse>> requests = new ArrayList<>();
     private MockedStatic<StarredLoader> loaders;
+    private InMemoryLibrary library;
 
     @Before
     public void setUp() {
@@ -58,10 +68,15 @@ public class ArtistRepositoryStarredTest {
         });
         loaders = mockStatic(StarredLoader.class);
         loaders.when(StarredLoader::getInstance).thenReturn(loader);
+        // The starred artists are synced: the starred list shows only those (plan deviation 22)
+        library = new InMemoryLibrary(EnumSet.allOf(Stage.class));
+        library.stored(Collections.emptyList(), Collections.emptyList(), Arrays.asList("a", "b", "c"));
+        library.answerInPlace();
     }
 
     @After
     public void tearDown() {
+        library.close();
         loaders.close();
     }
 

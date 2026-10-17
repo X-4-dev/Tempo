@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.db.SongRow;
@@ -55,7 +56,8 @@ public class AlbumRepository {
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     List<AlbumID3> albums = albumsOf(response);
                     if (albums == null) Log.e(TAG, "getAlbums(" + type + "): no albums in the answer");
-                    listLiveAlbums.setValue(albums != null ? albums : new ArrayList<>());
+                    // Only the synced albums, in the server's order (plan deviation 22)
+                    LocalFilter.albumsThen(albums, listLiveAlbums::setValue);
                 }));
 
         return listLiveAlbums;
@@ -71,14 +73,16 @@ public class AlbumRepository {
         MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
-            // A copy: the other starred sections share these lists. None starred is an empty list.
-            List<AlbumID3> albums = starred.getAlbums() != null ? new ArrayList<>(starred.getAlbums()) : new ArrayList<>();
-            if (random) {
-                Collections.shuffle(albums);
-                starredAlbums.setValue(albums.subList(0, Math.min(size, albums.size())));
-            } else {
-                starredAlbums.setValue(albums);
-            }
+            // The synced ones (a new list: the other starred sections share the answer), sampled after
+            // filtering so a sample isn't short of synced albums. None starred is an empty list.
+            LocalFilter.albumsThen(starred.getAlbums(), albums -> {
+                if (random) {
+                    Collections.shuffle(albums);
+                    starredAlbums.setValue(albums.subList(0, Math.min(size, albums.size())));
+                } else {
+                    starredAlbums.setValue(albums);
+                }
+            });
         });
 
         return starredAlbums;
@@ -231,13 +235,9 @@ public class AlbumRepository {
                 .getBrowsingClient()
                 .getSimilarSongs2(album.getId(), count)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    List<Child> songs = new ArrayList<>();
-                    // Servers leave "song" out when nothing is similar; addAll(null) threw on the main thread
-                    if (response != null && response.getSimilarSongs2() != null && response.getSimilarSongs2().getSongs() != null) {
-                        songs.addAll(response.getSimilarSongs2().getSongs());
-                    }
-
-                    callback.onLoadMedia(songs);
+                    // Servers leave "song" out when nothing is similar; only the synced songs are played
+                    List<Child> songs = response != null && response.getSimilarSongs2() != null ? response.getSimilarSongs2().getSongs() : null;
+                    LocalFilter.songsThen(songs, callback::onLoadMedia);
                 }));
     }
 

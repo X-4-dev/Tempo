@@ -12,6 +12,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.PlaylistDao;
+import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
@@ -117,18 +118,41 @@ public class PlaylistRepository {
     }
 
     /**
-     * As {@link #getPlaylistSongs}, for the playlist page: the songs kept from the last load first,
-     * at once if there are any (PlaylistSongsCache), then the server's, which are kept for next time.
-     * {@code onCurrent} runs just before the server's songs are set. Only for showing a playlist:
-     * the editor, which saves the songs it has back to the server, must never start from a stale
-     * copy.
+     * The playlist as the editor shows it: the server's songs, the synced ones shown (plan deviation
+     * 22). Nothing when the request fails. Never from a kept copy: the editor saves what it has back
+     * to the server.
      */
-    public MutableLiveData<List<Child>> getPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
-        MutableLiveData<List<Child>> songs = new MutableLiveData<>();
+    public MutableLiveData<ShownPlaylist> getShownPlaylistSongs(String id) {
+        MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
+
+        App.getSubsonicClientInstance(false)
+                .getPlaylistClient()
+                .getPlaylist(id)
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response == null || response.getPlaylist() == null) return;
+                    // As getPlaylistSongs: no "entry" is an empty playlist
+                    List<Child> entries = response.getPlaylist().getEntries();
+                    showSynced(entries != null ? entries : new ArrayList<>(), shown::setValue);
+                }));
+
+        return shown;
+    }
+
+    /**
+     * As {@link #getShownPlaylistSongs}, for the playlist page: the songs kept from the last load
+     * first, at once if there are any (PlaylistSongsCache), then the server's, which are kept for
+     * next time. {@code onCurrent} runs just before the server's songs are set. Only for showing a
+     * playlist: the editor must never start from a stale copy.
+     */
+    public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
+        MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
         boolean[] current = {false};
 
         PlaylistSongsCache.read(id, kept -> {
-            if (!current[0] && kept != null) songs.setValue(kept);
+            if (current[0] || kept == null) return;
+            showSynced(kept, playlist -> {
+                if (!current[0]) shown.setValue(playlist);
+            });
         });
 
         App.getSubsonicClientInstance(false)
@@ -142,11 +166,18 @@ public class PlaylistRepository {
                     List<Child> loaded = entries != null ? entries : new ArrayList<>();
                     current[0] = true;
                     PlaylistSongsCache.write(id, loaded);
-                    onCurrent.run();
-                    songs.setValue(loaded);
+                    showSynced(loaded, playlist -> {
+                        onCurrent.run();
+                        shown.setValue(playlist);
+                    });
                 }));
 
-        return songs;
+        return shown;
+    }
+
+    // The synced songs of the whole list, with their places in it
+    private static void showSynced(List<Child> all, Consumer<ShownPlaylist> onShown) {
+        LocalFilter.songsThen(all, synced -> onShown.accept(ShownPlaylist.of(all, synced)));
     }
 
     /**

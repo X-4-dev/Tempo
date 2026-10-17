@@ -44,6 +44,11 @@ class HomeTabMusicFragmentTest {
     @Before
     fun setUp() {
         screen = MainScreen().signedIn()
+        // The songs the play history and the starred answers below name are synced: the sections the
+        // server ranks show only synced items (plan deviation 22)
+        library = com.cappielloantonio.tempo.testing.InMemoryLibrary().apply {
+            stored(songs = listOf("a", "b", "last month", "old", "once", "this week", "three weeks ago", "thrice", "twice", "s1", "s2"))
+        }
     }
 
     @After
@@ -52,9 +57,9 @@ class HomeTabMusicFragmentTest {
         screen.close()
     }
 
-    /** A synced library for Home's library sections (plan deviation 16), installed before launch. */
+    /** A synced library for Home's library sections (plan deviation 16), seeded before launch. */
     private fun synced(block: com.cappielloantonio.tempo.testing.InMemoryLibrary.Seed.() -> Unit) {
-        library = com.cappielloantonio.tempo.testing.InMemoryLibrary().also { it.seed(block) }
+        library!!.seed(block)
     }
 
     private fun view(id: Int): View = screen.activity.findViewById(id)
@@ -135,6 +140,15 @@ class HomeTabMusicFragmentTest {
 
         assertEquals(View.VISIBLE, view(R.id.home_grid_tracks_sector).visibility)
         assertEquals(listOf("Song thrice", "Song twice", "Song once"), list(R.id.top_songs_recycler_view).titles())
+    }
+
+    @Test
+    fun homesTopSongsFromHistoryShowOnlySyncedSongs() {
+        listOf(played("not synced", 1), played("not synced", 2), played("once", 1))
+            .forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+
+        assertEquals(listOf("Song once"), list(R.id.top_songs_recycler_view).titles())
     }
 
     @Test

@@ -46,6 +46,20 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     /** Reads waiting (see [holdReads]). */
     val heldReads: Int get() = held.size
 
+    /**
+     * Stores bare rows with these ids, for tests of lists the server ranks: LocalFilter keeps what
+     * is stored (plan deviation 22).
+     */
+    fun stored(songs: List<String> = emptyList(), albums: List<String> = emptyList(), artists: List<String> = emptyList()) = seed {
+        artists.forEach { artist(ArtistRow(id = it, name = it)) }
+        albums.forEach { album(AlbumRow(id = it, name = it)) }
+        if (songs.isNotEmpty()) album(AlbumRow(id = "stored-album", name = "Stored"))
+        songs.forEach { song(SongRow(id = it, albumId = "stored-album")) }
+    }
+
+    /** Reads, and their answers, run in place on the test's thread: a request test asserts right after its reply. */
+    fun answerInPlace() = LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+
     /** Runs the oldest waiting read and delivers its answer. */
     fun runHeldRead() {
         held.removeFirst().run()

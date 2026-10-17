@@ -57,7 +57,10 @@ import java.util.Date
  * menu, the new releases section, the reload after a library change, which sections are set up,
  * the shares section, and the offline star queue for albums and artists.
  */
+@org.junit.runner.RunWith(androidx.test.ext.junit.runners.AndroidJUnit4::class)
+@org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
 class HomeViewModelSectionsTest {
+    private lateinit var library: com.cappielloantonio.tempo.testing.InMemoryLibrary
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
@@ -86,6 +89,11 @@ class HomeViewModelSectionsTest {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
         Preferences.setServerId("srv-1")
+        // The songs played are synced: Top songs shows only those (plan deviation 22)
+        library = com.cappielloantonio.tempo.testing.InMemoryLibrary().apply {
+            stored(songs = listOf("a", "b", "this month", "this week", "this week, after a new play"))
+            answerInPlace()
+        }
 
         constructions += mockConstruction(ChronologyRepository::class.java) { repository, _ ->
             `when`(repository.getChronology(nullable(String::class.java), anyLong(), anyLong())).thenAnswer {
@@ -116,6 +124,7 @@ class HomeViewModelSectionsTest {
 
     @After
     fun tearDown() {
+        library.close()
         constructions.reversed().forEach { it.close() }
         app.close()
     }

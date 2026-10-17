@@ -11,6 +11,10 @@ import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.Starred2
 import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,22 +26,33 @@ import org.junit.Rule
 import org.junit.Test
 import java.util.concurrent.Executor
 
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
 class AlbumRepositoryRequestsTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var server: FakeSubsonic
+    private lateinit var library: InMemoryLibrary
     private lateinit var mainThread: Executor
     private val repository = AlbumRepository()
 
     @Before
     fun setUp() {
+        com.cappielloantonio.tempo.testing.FreshProcess.reset()
         server = FakeSubsonic()
+        // What the server lists here is synced: the lists the server ranks show only that (plan deviation 22)
+        library = InMemoryLibrary().apply {
+            stored(songs = listOf("a", "b", "c", "s", "1", "2"), albums = listOf("a", "b"), artists = listOf("a", "b", "c"))
+            answerInPlace()
+        }
     }
 
     @After
     fun tearDown() {
+        library.close()
         StarredLoader.getInstance().invalidate()
+        com.cappielloantonio.tempo.testing.FreshProcess.reset()
         server.close()
     }
 

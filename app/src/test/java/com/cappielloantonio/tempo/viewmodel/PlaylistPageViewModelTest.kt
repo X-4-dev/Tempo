@@ -7,6 +7,7 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.PlaylistRepository
+import com.cappielloantonio.tempo.repository.ShownPlaylist
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import org.junit.After
@@ -33,7 +34,7 @@ class PlaylistPageViewModelTest {
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
     private lateinit var playlists: MockedConstruction<PlaylistRepository>
-    private val songs = MutableLiveData<List<Child>>()
+    private val songs = MutableLiveData<ShownPlaylist>()
     private val pins = MutableLiveData<List<Playlist>>()
     // removeSongFromPlaylist calls waiting for the server
     private val removals = mutableListOf<Consumer<Boolean>>()
@@ -53,7 +54,7 @@ class PlaylistPageViewModelTest {
     @Before
     fun setUp() {
         playlists = mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
+            `when`(repository.getShownPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
                 val current = it.getArgument<Runnable>(1)
                 if (serverAnswersAtOnce) current.run() else onCurrent.add(current)
                 songs
@@ -66,6 +67,8 @@ class PlaylistPageViewModelTest {
         }
         viewModel = PlaylistPageViewModel(mock(Application::class.java))
         viewModel.setPlaylist(playlist)
+        // The page observes its list
+        viewModel.playlistSongLiveList.observeForever { }
     }
 
     @After
@@ -75,18 +78,21 @@ class PlaylistPageViewModelTest {
 
     private fun repository() = playlists.constructed()[0]
 
+    // A playlist whose songs are all synced: rows and server positions are the same
+    private fun shown(songs: List<Child>) = ShownPlaylist.of(songs, songs)
+
     @Test
     fun theRowsSongObjectGivesItsIndex() {
         val twice = Child(id = "x")
         val again = Child(id = "x")
-        songs.value = listOf(Child(id = "a"), twice, again)
+        songs.value = shown(listOf(Child(id = "a"), twice, again))
 
         assertEquals(2, viewModel.indexInPlaylist(again))
     }
 
     @Test
     fun aSongIdFoundOnceGivesItsIndexAndOneFoundTwiceGivesNone() {
-        songs.value = listOf(Child(id = "a"), Child(id = "x"), Child(id = "x"))
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "x"), Child(id = "x")))
 
         assertEquals(0, viewModel.indexInPlaylist(Child(id = "a")))
         assertEquals(-1, viewModel.indexInPlaylist(Child(id = "x")))
@@ -96,12 +102,12 @@ class PlaylistPageViewModelTest {
 
     @Test
     fun aRemovalTakesTheSongOffThePageOnceTheServerAgrees() {
-        songs.value = listOf(Child(id = "a"), Child(id = "b"), Child(id = "c"))
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "b"), Child(id = "c")))
         var removed = 0
 
         viewModel.removeSong(1) { removed++ }
         // Indexes on the page are stale while the server works
-        assertEquals(-1, viewModel.indexInPlaylist(songs.value!![0]))
+        assertEquals(-1, viewModel.indexInPlaylist(songs.value!!.songs[0]))
         viewModel.removeSong(0) { removed++ }
         removals[0].accept(true)
 
@@ -113,7 +119,7 @@ class PlaylistPageViewModelTest {
 
     @Test
     fun aRefusedRemovalKeepsTheList() {
-        songs.value = listOf(Child(id = "a"), Child(id = "b"))
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "b")))
         var removed = false
 
         viewModel.removeSong(0) { removed = true }
@@ -128,7 +134,7 @@ class PlaylistPageViewModelTest {
 
     @Test
     fun aRemovalAnsweredAfterTheUserOpenedAnotherPlaylistLeavesThatOneAlone() {
-        songs.value = listOf(Child(id = "a"), Child(id = "b"))
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "b")))
         viewModel.removeSong(0, null)
 
         viewModel.setPlaylist(Playlist("other"))
@@ -154,7 +160,7 @@ class PlaylistPageViewModelTest {
 
         verify(repository()).insert(playlist)
         verify(repository()).delete(playlist)
-        verify(repository(), times(1)).getPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())
+        verify(repository(), times(1)).getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())
         assertTrue(viewModel.playlist === playlist)
     }
 
@@ -163,13 +169,13 @@ class PlaylistPageViewModelTest {
         serverAnswersAtOnce = false
         viewModel.setPlaylist(Playlist("q"))
         val kept = listOf(Child(id = "a"), Child(id = "b"))
-        songs.value = kept
+        songs.value = shown(kept)
 
         // The playlist may have changed on the server since: no position, so no removal
         assertEquals(-1, viewModel.indexInPlaylist(kept[1]))
 
         onCurrent.single().run()
-        songs.value = listOf(Child(id = "b"), Child(id = "a"))
+        songs.value = shown(listOf(Child(id = "b"), Child(id = "a")))
         assertEquals(1, viewModel.indexInPlaylist(Child(id = "a")))
     }
 
@@ -181,7 +187,7 @@ class PlaylistPageViewModelTest {
 
         // q's answer arriving late doesn't make r's kept songs current
         onCurrent[0].run()
-        songs.value = listOf(Child(id = "a"))
+        songs.value = shown(listOf(Child(id = "a")))
 
         assertEquals(-1, viewModel.indexInPlaylist(Child(id = "a")))
     }

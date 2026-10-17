@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
+import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
@@ -38,14 +39,16 @@ public class SongRepository {
         MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
-            // A copy: the other starred sections share these lists. None starred is an empty list.
-            List<Child> songs = starred.getSongs() != null ? new ArrayList<>(starred.getSongs()) : new ArrayList<>();
-            if (!random) {
-                starredSongs.setValue(songs);
-            } else {
-                Collections.shuffle(songs);
-                starredSongs.setValue(songs.subList(0, Math.min(size, songs.size())));
-            }
+            // The synced ones (a new list: the other starred sections share the answer), sampled after
+            // filtering (plan deviation 22). None starred is an empty list.
+            LocalFilter.songsThen(starred.getSongs(), songs -> {
+                if (!random) {
+                    starredSongs.setValue(songs);
+                } else {
+                    Collections.shuffle(songs);
+                    starredSongs.setValue(songs.subList(0, Math.min(size, songs.size())));
+                }
+            });
         });
 
         return starredSongs;
@@ -59,9 +62,11 @@ public class SongRepository {
                 .getBrowsingClient()
                 .getSimilarSongs2(id, count)
                 .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getSimilarSongs2() != null) {
-                        instantMix.setValue(response.getSimilarSongs2().getSongs());
-                    }
+                    if (response == null || response.getSimilarSongs2() == null) return;
+                    List<Child> songs = response.getSimilarSongs2().getSongs();
+                    // Only the synced songs (plan deviation 22); none similar stays null
+                    if (songs == null) instantMix.setValue(null);
+                    else LocalFilter.songsThen(songs, instantMix::setValue);
                 }, () -> instantMix.setValue(null)));
 
         return instantMix;
@@ -81,15 +86,16 @@ public class SongRepository {
                 .getBrowsingClient()
                 .getSimilarSongs(seed.getId(), count)
                 .enqueue(SubsonicCallbacks.onReply(response -> {
-                    List<Child> songs = response != null && response.getSimilarSongs() != null && response.getSimilarSongs().getSongs() != null
-                            ? withoutSeed(response.getSimilarSongs().getSongs(), seed.getId(), count)
-                            : new ArrayList<>();
-
-                    if (!songs.isEmpty()) {
-                        callback.onSongsAvailable(songs);
-                    } else {
-                        getSimilarToArtist(seed, count, callback);
-                    }
+                    List<Child> similar = response != null && response.getSimilarSongs() != null ? response.getSimilarSongs().getSongs() : null;
+                    // Only the synced songs (plan deviation 22): none of those is as none similar
+                    LocalFilter.songsThen(similar, synced -> {
+                        List<Child> songs = withoutSeed(synced, seed.getId(), count);
+                        if (!songs.isEmpty()) {
+                            callback.onSongsAvailable(songs);
+                        } else {
+                            getSimilarToArtist(seed, count, callback);
+                        }
+                    });
                 }, () -> {
                     Log.e(TAG, "getSimilarToTrack: no reply");
                     getSimilarToArtist(seed, count, callback);
@@ -108,9 +114,8 @@ public class SongRepository {
                 .getSimilarSongs2(artistId, count)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     if (response == null) Log.e(TAG, "getSimilarToArtist: no answer");
-                    callback.onSongsAvailable(response != null && response.getSimilarSongs2() != null && response.getSimilarSongs2().getSongs() != null
-                            ? withoutSeed(response.getSimilarSongs2().getSongs(), seed.getId(), count)
-                            : new ArrayList<>());
+                    List<Child> similar = response != null && response.getSimilarSongs2() != null ? response.getSimilarSongs2().getSongs() : null;
+                    LocalFilter.songsThen(similar, synced -> callback.onSongsAvailable(withoutSeed(synced, seed.getId(), count)));
                 }));
     }
 
