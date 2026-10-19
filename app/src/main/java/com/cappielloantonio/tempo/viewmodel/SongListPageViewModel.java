@@ -160,6 +160,26 @@ public class SongListPageViewModel extends AndroidViewModel {
     }
 
     /**
+     * A new first batch for a genre or decade page (a long press on its title), into the list the
+     * page already observes. A next page still on its way for the old batch is dropped; while the
+     * first batch is still loading, nothing changes.
+     */
+    public void reloadSongList() {
+        if (songList == null || loadingFirstPage) return;
+        if (!Constants.MEDIA_BY_GENRE.equals(title) && !Constants.MEDIA_BY_YEAR.equals(title)) return;
+
+        songListRequest++;
+        songListFailed.setValue(false);
+        pagingEnded = false;
+        genreSampleFull = false;
+        decadeAlbums.clear();
+        loadingFirstPage = true;
+
+        if (Constants.MEDIA_BY_GENRE.equals(title)) loadGenreFirstPage();
+        else loadDecade(decadeFirstAlbums, true);
+    }
+
+    /**
      * The next page of a genre or decade list, added to it. Nothing is added once a page brings
      * nothing new (the list is then complete), and a page that fails adds nothing either.
      */

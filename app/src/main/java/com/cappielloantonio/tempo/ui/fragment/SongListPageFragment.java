@@ -266,6 +266,15 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.songListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_song_popup_menu));
+
+        // A genre's or decade's random songs: a long press on the title brings a new batch, from the top
+        if (isGenreOrDecade()) {
+            bind.pageTitleLabel.setOnLongClickListener(v -> {
+                songListPageViewModel.reloadSongList();
+                bind.songListRecyclerView.scrollToPosition(0);
+                return true;
+            });
+        }
     }
 
     @Override

@@ -146,4 +146,53 @@ class SongListPageFragmentTest {
         val pageRequests = screen.server.methods().drop(homeRequests)
         assertTrue(pageRequests.toString(), pageRequests.none { it in setOf("getAlbumList2", "getAlbum", "getRandomSongs") })
     }
+
+    // ---- Long press on the title: a new batch (owner's request 2026-10-19) ---------------------
+
+    private fun songList() = screen.activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.song_list_recycler_view)
+
+    private fun longPressTitle() {
+        assertTrue(screen.activity.findViewById<android.view.View>(R.id.page_title_label).performLongClick())
+        screen.idle()
+        while (library.heldReads > 0) runPageRead()
+    }
+
+    @Test
+    fun longPressingAGenresTitleLoadsANewBatch() {
+        runPageRead()
+        assertEquals(30, songList().adapter!!.itemCount)
+
+        library.seed {
+            album(AlbumRow(id = "al4", name = "Album 4"), genres = listOf("g-jazz"))
+            (31..40).forEach { song(SongRow(id = "s$it", albumId = "al4", title = "Song $it"), genres = listOf("g-jazz")) }
+        }
+        longPressTitle()
+
+        assertEquals(40, songList().adapter!!.itemCount)
+    }
+
+    @Test
+    fun longPressingADecadesTitleLoadsANewBatch() {
+        while (library.heldReads > 0) runPageRead()
+        library.seed {
+            (2000..2009).forEach { y ->
+                album(AlbumRow(id = "y$y", name = "Y$y", maxYear = y))
+                song(SongRow(id = "y$y-1", albumId = "y$y", title = "From $y"))
+            }
+        }
+        screen.open(R.id.songListPageFragment, Bundle().apply {
+            putString(Constants.MEDIA_BY_YEAR, Constants.MEDIA_BY_YEAR)
+            putInt("year_object", 2000)
+        })
+        while (library.heldReads > 0) runPageRead()
+        assertEquals(10, songList().adapter!!.itemCount)
+
+        library.seed {
+            album(AlbumRow(id = "y2005b", name = "Y2005b", maxYear = 2005))
+            song(SongRow(id = "y2005b-1", albumId = "y2005b", title = "Also from 2005"))
+        }
+        longPressTitle()
+
+        assertEquals(11, songList().adapter!!.itemCount)
+    }
 }
