@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.library.sync
 
+import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -17,6 +18,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -392,5 +394,24 @@ class QuickScanTest {
             assertEquals("DONE", result)
         }
         assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+    }
+
+    @Test
+    fun aBatchThatFailsToWriteKeepsTheAlbumsSongs() {
+        fullScan()
+        fake.songs += fake.song("s6", "a2")
+        bump("a2")
+        // the write of s6 fails partway through the batch's transaction, as a full disk would
+        db.openHelper.writableDatabase.execSQL(
+            "CREATE TEMP TRIGGER fail_s6 BEFORE INSERT ON song WHEN NEW.id = 's6' BEGIN SELECT RAISE(ABORT, 'write failed'); END"
+        )
+
+        try {
+            quickScan()
+            fail("expected the write to fail")
+        } catch (e: SQLiteException) {
+        }
+
+        assertEquals(2, count("SELECT COUNT(*) FROM song WHERE album_id = 'a2'")) // s3 and s4, as before
     }
 }
