@@ -38,6 +38,7 @@ class ArtistRepositoryRequestsTest {
 
     private lateinit var server: FakeSubsonic
     private lateinit var library: InMemoryLibrary
+    private lateinit var prefs: FakePreferences
     private lateinit var mainThread: Executor
     private val repository = ArtistRepository()
 
@@ -46,7 +47,7 @@ class ArtistRepositoryRequestsTest {
         com.cappielloantonio.tempo.testing.FreshProcess.reset()
         server = FakeSubsonic()
         // Local reads ask the preferences for the active library
-        FakePreferences.installOn(server.app)
+        prefs = FakePreferences.installOn(server.app)
         Preferences.setServerId("srv-1")
         // What the server lists here is synced: the lists the server ranks show only that (plan deviation 22)
         library = InMemoryLibrary().apply {
@@ -237,6 +238,27 @@ class ArtistRepositoryRequestsTest {
 
         assertEquals(listOf("first a1", "backfill a1"), mix.events)
         assertEquals(listOf("a2"), mix.rest.map { it.id })
+    }
+
+    @Test
+    fun songsBelowTheMinimumRatingNeverPlayFirstAndAreLeftOut() {
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        library.stored(songs = listOf("low", "s2", "r-low", "a1"), artists = listOf("r1"))
+        val mix = MixRecorder()
+        repository.getArtistMix(seedArtist(), null, info("r1" to "R1"), mix)
+
+        val topCalls = server.calls("getTopSongs")
+        topCalls[0].reply {
+            it.topSongs = TopSongs().apply { songs = by("seed", "low", "s2").also { songs -> songs[0].userRating = 1 } }
+        }
+        assertEquals(listOf("first s2"), mix.events)
+
+        topCalls[1].reply {
+            it.topSongs = TopSongs().apply { songs = by("r1", "r-low", "a1").also { songs -> songs[0].userRating = 1 } }
+        }
+
+        assertEquals(listOf("first s2", "backfill s2"), mix.events)
+        assertEquals(listOf("a1"), mix.rest.map { it.id })
     }
 
     @Test

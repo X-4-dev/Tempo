@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.SimilarArtistID3;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.util.ArtistMix;
+import com.cappielloantonio.tempo.util.MusicUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -68,12 +69,19 @@ final class ArtistMixRequest {
 
     // The artist's own first track plays now; the related artists can take much longer
     private void onSeed(List<Child> tracks) {
-        seedTracks = tracks;
-        if (!tracks.isEmpty()) {
+        seedTracks = allowed(tracks);
+        if (!seedTracks.isEmpty()) {
             firstSent = true;
-            callbacks.onFirst(tracks.get(0));
+            callbacks.onFirst(seedTracks.get(0));
         }
         finishWhenAllAnswered();
+    }
+
+    // Without the songs below the minimum rating, before any is picked to play first
+    private static List<Child> allowed(List<Child> tracks) {
+        List<Child> songs = new ArrayList<>(tracks);
+        MusicUtil.ratingFilter(songs);
+        return songs;
     }
 
     private void fetchRelated() {
@@ -114,7 +122,7 @@ final class ArtistMixRequest {
         for (int i = 0; i < artists.size(); i++) {
             int slot = i;
             topSongsOrOwnTracks(artists.get(i), ArtistMix.RELATED_TRACKS_FETCHED, songs -> {
-                tracks.set(slot, songs);
+                tracks.set(slot, allowed(songs));
                 pendingRelated--;
                 finishWhenAllAnswered();
             });
