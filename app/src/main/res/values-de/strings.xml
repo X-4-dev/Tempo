@@ -94,6 +94,7 @@
     <string name="filter_title">Filter</string>
     <string name="filter_title_expanded">Genres filtern</string>
     <string name="genre_catalogue_title">Genre Übersicht</string>
+    <string name="genre_mix_empty">Für dieses Genre konnte kein Mix erstellt werden</string>
     <string name="genre_catalogue_title_expanded">Genres durchsuchen</string>
     <string name="home_rearrangement_dialog_negative_button">Abbrechen</string>
     <string name="home_rearrangement_dialog_neutral_button">Zurücksetzen</string>

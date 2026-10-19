@@ -100,6 +100,7 @@
     <string name="folder_play_playing">Playing %d songs</string>
     <string name="folder_play_no_songs">No songs found in folder</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
+    <string name="genre_mix_empty">Couldn\'t make a mix for this genre</string>
     <string name="genre_catalogue_title_expanded">Browse Genres</string>
     <string name="home_rearrangement_dialog_negative_button">Cancel</string>
     <string name="home_rearrangement_dialog_neutral_button">Reset</string>

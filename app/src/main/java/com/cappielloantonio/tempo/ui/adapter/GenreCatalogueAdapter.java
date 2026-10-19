@@ -119,6 +119,17 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
 
                 click.onGenreClick(bundle);
             });
+
+            itemView.setOnLongClickListener(v -> {
+                int position = getBindingAdapterPosition();
+                if (position == RecyclerView.NO_POSITION) return false;
+
+                Bundle bundle = new Bundle();
+                bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(position));
+
+                click.onGenreLongClick(bundle);
+                return true;
+            });
         }
     }
 

@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.GenreCatalogueAdapter;
+import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.GenreCatalogueViewModel;
@@ -172,5 +173,10 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     public void onGenreClick(Bundle bundle) {
         NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
         hideKeyboard(requireView());
+    }
+
+    @Override
+    public void onGenreLongClick(Bundle bundle) {
+        GenreMixMenu.show(this, bundle);
     }
 }

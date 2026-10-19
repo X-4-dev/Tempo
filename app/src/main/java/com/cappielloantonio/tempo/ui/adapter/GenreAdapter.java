@@ -66,6 +66,7 @@ public class GenreAdapter extends RecyclerView.Adapter<GenreAdapter.ViewHolder> 
             this.item = item;
 
             itemView.setOnClickListener(v -> onClick());
+            itemView.setOnLongClickListener(v -> onLongClick());
         }
 
         private void onClick() {
@@ -79,6 +80,17 @@ public class GenreAdapter extends RecyclerView.Adapter<GenreAdapter.ViewHolder> 
             bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(position));
 
             click.onGenreClick(bundle);
+        }
+
+        private boolean onLongClick() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return false;
+
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.GENRE_OBJECT, genres.get(position));
+
+            click.onGenreLongClick(bundle);
+            return true;
         }
     }
 }

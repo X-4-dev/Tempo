@@ -29,6 +29,7 @@ import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
 import com.cappielloantonio.tempo.ui.adapter.MusicFolderAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -272,6 +273,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     @Override
     public void onGenreClick(Bundle bundle) {
         NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
+    }
+
+    @Override
+    public void onGenreLongClick(Bundle bundle) {
+        GenreMixMenu.show(this, bundle);
     }
 
     @Override

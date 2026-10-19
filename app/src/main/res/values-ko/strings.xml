@@ -87,6 +87,7 @@
     <string name="filter_title">필터</string>
     <string name="filter_title_expanded">장르 필터링</string>
     <string name="genre_catalogue_title">장르 카탈로그</string>
+    <string name="genre_mix_empty">이 장르로 믹스를 만들 수 없습니다</string>
     <string name="genre_catalogue_title_expanded">장르 찾아보기</string>
     <string name="home_subtitle_best_of">최애 아티스트의 인기곡</string>
     <string name="home_subtitle_made_for_you">좋아하는 음악으로 믹스를 시작해 보세요.</string>

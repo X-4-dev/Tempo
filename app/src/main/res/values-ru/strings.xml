@@ -94,6 +94,7 @@
     <string name="filter_title">Фильтр</string>
     <string name="filter_title_expanded">Фильтровать жанры</string>
     <string name="genre_catalogue_title">Каталог жанров</string>
+    <string name="genre_mix_empty">Не удалось создать микс для этого жанра</string>
     <string name="genre_catalogue_title_expanded">Просмотр жанров</string>
     <string name="home_rearrangement_dialog_negative_button">Отмена</string>
     <string name="home_rearrangement_dialog_neutral_button">Перезагрузить</string>

@@ -88,6 +88,7 @@
     <string name="filter_title">Filtro</string>
     <string name="filter_title_expanded">Filtrar por Gêneros</string>
     <string name="genre_catalogue_title">Catálogo de Gêneros</string>
+    <string name="genre_mix_empty">Não foi possível criar um mix para este gênero</string>
     <string name="genre_catalogue_title_expanded">Navegar pelos Gêneros</string>
     <string name="home_subtitle_best_of">Músicas populares dos seus artistas favoritos</string>
     <string name="home_subtitle_made_for_you">Comece a mixagem de uma música que você favoritou</string>

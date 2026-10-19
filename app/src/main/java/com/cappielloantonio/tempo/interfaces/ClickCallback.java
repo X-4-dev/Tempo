@@ -14,6 +14,7 @@ public interface ClickCallback {
     default void onArtistClick(Bundle bundle) {}
     default void onArtistLongClick(Bundle bundle) {}
     default void onGenreClick(Bundle bundle) {}
+    default void onGenreLongClick(Bundle bundle) {}
     default void onPlaylistClick(Bundle bundle) {}
     default void onPlaylistLongClick(Bundle bundle) {}
     default void onYearClick(Bundle bundle) {}
