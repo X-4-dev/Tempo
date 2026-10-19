@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Genre
+import com.cappielloantonio.tempo.subsonic.models.ItemGenre
 import java.util.Date
 
 /**
@@ -82,8 +83,12 @@ object LocalMapping {
     }
 
     @JvmStatic
-    fun albumWithSongs(a: AlbumRow, songs: List<SongRow>): AlbumWithSongsID3 =
-        fillAlbum(AlbumWithSongsID3(), a).apply { this.songs = songs.map(::song) }
+    @JvmOverloads
+    fun albumWithSongs(a: AlbumRow, songs: List<SongRow>, genres: List<String> = emptyList()): AlbumWithSongsID3 =
+        fillAlbum(AlbumWithSongsID3(), a).apply {
+            this.songs = songs.map(::song)
+            this.genres = genres.map { name -> ItemGenre().apply { this.name = name } }
+        }
 
     @JvmStatic
     fun artistWithAlbums(a: ArtistRow, albums: List<AlbumRow>): ArtistWithAlbumsID3 =

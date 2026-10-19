@@ -181,7 +181,7 @@ public class AlbumRepository {
     private static AlbumWithSongsID3 localAlbumWithSongs(LibraryDatabase db, String id) {
         AlbumRow row = id != null ? db.browseDao().album(id) : null;
         if (row == null) return null;
-        AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id));
+        AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id), db.browseDao().genreNamesOfAlbum(id));
         LocalStarred.apply(Collections.singletonList(album), FavoriteRegistry.Kind.ALBUM);
         if (album.getSongs() != null) LocalStarred.apply(album.getSongs(), FavoriteRegistry.Kind.SONG);
         return album;

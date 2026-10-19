@@ -57,6 +57,11 @@ public abstract class BrowseDao {
     @Query("SELECT * FROM album WHERE id = :id")
     public abstract AlbumRow album(String id);
 
+    /** The album's genres by name (the join keeps no order of its own). */
+    @Query("SELECT g.name FROM album_genre ag JOIN genre g ON g.id = ag.genre_id WHERE ag.album_id = :albumId AND g.name IS NOT NULL "
+            + "ORDER BY g.name COLLATE NOCASE, g.id")
+    public abstract List<String> genreNamesOfAlbum(String albumId);
+
     @Query("SELECT * FROM artist WHERE id = :id")
     public abstract ArtistRow artist(String id);
 

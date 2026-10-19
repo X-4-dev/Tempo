@@ -61,11 +61,12 @@ class AlbumPageFragmentTest {
     private val trackIds = listOf("s1", "s2", "s3")
 
     /** Opens the synced album: the page draws the local copy (plan deviation 23). */
-    private fun openAlbum(year: Int = 1959, genre: String? = null) {
+    private fun openAlbum(year: Int = 1959, genre: String? = null, genres: List<String> = emptyList()) {
         library.seed {
             artist(ArtistRow(id = "ar-1", name = "Miles Davis", sortName = "miles davis"))
+            genres.forEach { genre("g-$it", it) }
             album(AlbumRow(id = "al-1", name = "Kind of Blue", albumArtist = "Miles Davis", albumArtistId = "ar-1", maxYear = year,
-                songCount = 3, duration = 900, genre = genre))
+                songCount = 3, duration = 900, genre = genre), genres = genres.map { "g-$it" })
             (1..3).forEach { n ->
                 song(SongRow(id = "s$n", albumId = "al-1", title = "Track $n", artist = "Miles Davis", album = "Kind of Blue", track = n, disc = 1, duration = 300))
             }
@@ -151,6 +152,21 @@ class AlbumPageFragmentTest {
 
         assertEquals("Jazz", text(R.id.album_release_year_label))
         assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
+    }
+
+    // Owner's request 2026-10-19: up to three of the album's genres, its own genre first
+    @Test
+    fun upToThreeGenresShowTheAlbumsOwnFirst() {
+        openAlbum(year = 1959, genre = "Jazz", genres = listOf("Soul", "Jazz", "Funk", "Blues"))
+
+        assertEquals("1959 • Jazz, Blues, Funk", text(R.id.album_release_year_label))
+    }
+
+    @Test
+    fun genresWithoutTheAlbumsOwnShowByName() {
+        openAlbum(year = 0, genre = null, genres = listOf("Soul", "Blues"))
+
+        assertEquals("Blues, Soul", text(R.id.album_release_year_label))
     }
 
     @Test

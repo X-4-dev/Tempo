@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.ItemGenre;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
@@ -178,6 +179,22 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    private static final int GENRES_SHOWN = 3;
+
+    /** Up to three of the album's genres, its own genre first, the rest by name ("Jazz, Blues, Funk"). */
+    private static String genresOf(AlbumID3 album) {
+        List<String> names = new ArrayList<>();
+        if (album.getGenre() != null && !album.getGenre().isEmpty()) names.add(album.getGenre());
+        if (album.getGenres() != null) {
+            for (ItemGenre genre : album.getGenres()) {
+                String name = genre.getName();
+                if (name == null || name.isEmpty() || names.stream().anyMatch(name::equalsIgnoreCase)) continue;
+                names.add(name);
+            }
+        }
+        return TextUtils.join(", ", names.subList(0, Math.min(GENRES_SHOWN, names.size())));
+    }
+
     private void initAppBar() {
         activity.setSupportActionBar(bind.animToolbar);
 
@@ -194,7 +211,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                 // Year and genre share one line ("1959 • Jazz"), either alone when the other is missing
                 List<String> yearAndGenre = new ArrayList<>();
                 if (album.getYear() != 0) yearAndGenre.add(String.valueOf(album.getYear()));
-                if (album.getGenre() != null && !album.getGenre().isEmpty()) yearAndGenre.add(album.getGenre());
+                String genres = genresOf(album);
+                if (!genres.isEmpty()) yearAndGenre.add(genres);
                 bind.albumReleaseYearLabel.setText(TextUtils.join(" • ", yearAndGenre));
                 bind.albumReleaseYearLabel.setVisibility(yearAndGenre.isEmpty() ? View.GONE : View.VISIBLE);
                 bind.albumSongCountDurationTextview.setText(getString(R.string.album_page_tracks_count_and_duration, album.getSongCount(), album.getDuration() != null ? album.getDuration() / 60 : 0));
