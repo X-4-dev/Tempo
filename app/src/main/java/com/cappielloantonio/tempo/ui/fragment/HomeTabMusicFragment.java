@@ -229,6 +229,26 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             return true;
         });
 
+        bind.newReleasesTextViewRefreshable.setOnLongClickListener(v -> {
+            homeViewModel.refreshRecentlyReleasedAlbums(getViewLifecycleOwner());
+            return true;
+        });
+
+        bind.flashbackTextViewRefreshable.setOnLongClickListener(v -> {
+            homeViewModel.refreshYearList(getViewLifecycleOwner());
+            return true;
+        });
+
+        bind.gridTracksTextView.setOnLongClickListener(v -> {
+            homeViewModel.refreshTopSongs(getViewLifecycleOwner());
+            return true;
+        });
+
+        bind.pinnedPlaylistsTextView.setOnLongClickListener(v -> {
+            homeViewModel.refreshPinnedPlaylists(getViewLifecycleOwner());
+            return true;
+        });
+
         bind.gridTracksPreTextView.setOnClickListener(view -> showPopupMenu(view, R.menu.filter_top_songs_popup_menu));
     }
 

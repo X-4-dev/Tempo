@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.repository;
 import android.os.SystemClock;
 import android.widget.Toast;
 
-import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -55,8 +54,8 @@ public class PlaylistRepository {
     private static final long PLAYLISTS_KEPT_MS = 30_000;
     private static final SharedAnswer<List<Playlist>> allPlaylists = new SharedAnswer<>(PLAYLISTS_KEPT_MS, SystemClock::elapsedRealtime);
 
-    @VisibleForTesting
-    static void forgetPlaylists() {
+    /** The next read asks the server: a refresh the user asked for, or a test. */
+    public static void forgetPlaylists() {
         allPlaylists.forget();
     }
 

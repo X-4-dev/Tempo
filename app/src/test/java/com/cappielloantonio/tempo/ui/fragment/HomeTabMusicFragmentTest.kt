@@ -227,6 +227,78 @@ class HomeTabMusicFragmentTest {
         assertEquals(Constants.ALBUM_NEW_RELEASES, screen.page.requireArguments().getString(Constants.ALBUM_NEW_RELEASES))
     }
 
+    // ---- Long press on a title refreshes its section (owner's request 2026-10-19) ---------------
+
+    private fun longPress(id: Int) {
+        assertTrue(view(id).performLongClick())
+        library!!.idle()
+        screen.idle()
+    }
+
+    @Test
+    fun longPressingNewReleasesShowsAlbumsSyncedSince() {
+        syncedAlbums("Fresh")
+        screen.launch()
+        assertEquals(1, (view(R.id.new_releases_recycler_view) as RecyclerView).adapter!!.itemCount)
+
+        synced { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al-Newer", name = "Newer", albumArtist = "Someone", maxYear = thisYear, createdAt = 5L)) }
+        longPress(R.id.new_releases_text_view_refreshable)
+
+        assertEquals(2, (view(R.id.new_releases_recycler_view) as RecyclerView).adapter!!.itemCount)
+    }
+
+    @Test
+    fun longPressingFlashbackShowsDecadesSyncedSince() {
+        syncedAlbums("Nineties", year = 1995)
+        screen.launch()
+        assertEquals(1, (view(R.id.years_recycler_view) as RecyclerView).adapter!!.itemCount)
+
+        synced { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al-Seventies", name = "Seventies", albumArtist = "Someone", maxYear = 1975, createdAt = 5L)) }
+        longPress(R.id.flashback_text_view_refreshable)
+
+        // The 1970s, 1980s and 1990s: every decade from the first to the last
+        assertEquals(3, (view(R.id.years_recycler_view) as RecyclerView).adapter!!.itemCount)
+    }
+
+    @Test
+    fun longPressingTopSongsShowsSongsSyncedSince() {
+        listOf(played("late", 1), played("late", 3), played("once", 2)).forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+        assertEquals(listOf("Song once"), list(R.id.top_songs_recycler_view).titles())
+
+        library!!.stored(songs = listOf("late"))
+        longPress(R.id.grid_tracks_text_view)
+
+        assertEquals(listOf("Song late", "Song once"), list(R.id.top_songs_recycler_view).titles())
+    }
+
+    @Test
+    fun longPressingTopSongsKeepsThePeriodChosen() {
+        listOf(played("this week", 1), played("three weeks ago", 21), played("three weeks ago", 22)).forEach(screen.database.db.chronologyDao()::insert)
+        screen.launch()
+        view(R.id.grid_tracks_pre_text_view).performClick()
+        val menu = ShadowPopupMenu.getLatestPopupMenu()
+        shadowOf(menu).onMenuItemClickListener.onMenuItemClick(menu.menu.findItem(R.id.menu_last_month_name))
+        screen.idle()
+
+        longPress(R.id.grid_tracks_text_view)
+
+        assertEquals(listOf("Song three weeks ago", "Song this week"), list(R.id.top_songs_recycler_view).titles())
+    }
+
+    @Test
+    fun longPressingPinnedPlaylistsAsksTheServerAgain() {
+        screen.launch()
+        // Answered: one still on its way is joined, but an answer is kept for 30 s
+        screen.server.last("getPlaylists").reply { }
+        screen.idle()
+        val asked = screen.server.count("getPlaylists")
+
+        longPress(R.id.pinned_playlists_text_view)
+
+        assertEquals(asked + 1, screen.server.count("getPlaylists"))
+    }
+
     @Test
     fun noNewReleasesHidesTheSection() {
         syncedAlbums("Old", year = thisYear - 3)

@@ -117,6 +117,8 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Chronology>> getChronologySample(LifecycleOwner owner) {
+        // A new view shows last week, as its menu label does
+        chronologyPeriod = 0;
         Calendar cal = Calendar.getInstance();
         String server = Preferences.getServerId();
 
@@ -284,6 +286,12 @@ public class HomeViewModel extends AndroidViewModel {
         return pinnedPlaylists;
     }
 
+    /** The pinned playlists from a new getPlaylists, not the answer shared for 30 s. */
+    public void refreshPinnedPlaylists(LifecycleOwner owner) {
+        PlaylistRepository.forgetPlaylists();
+        getPinnedPlaylists(owner);
+    }
+
     private void showPinnedPlaylists() {
         if (serverPlaylists == null || pins == null) return;
 
@@ -318,7 +326,16 @@ public class HomeViewModel extends AndroidViewModel {
         return groups;
     }
 
+    // The top songs' period on screen (0 last week, 1 last month, 2 last year), for a refresh
+    private int chronologyPeriod = 0;
+
+    /** The top songs again for the period shown: songs synced since then now pass the filter. */
+    public void refreshTopSongs(LifecycleOwner owner) {
+        changeChronologyPeriod(owner, chronologyPeriod);
+    }
+
     public void changeChronologyPeriod(LifecycleOwner owner, int period) {
+        chronologyPeriod = period;
         Calendar cal = Calendar.getInstance();
         String server = Preferences.getServerId();
         int currentWeek = cal.get(Calendar.WEEK_OF_YEAR);
