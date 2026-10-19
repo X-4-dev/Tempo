@@ -66,6 +66,7 @@ public class PlayerControllerFragment extends Fragment {
     private ToggleButton buttonFavorite;
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
+    private TextView playerAlbumNameLabel;
     private Button playbackSpeedButton;
     private ToggleButton skipSilenceToggleButton;
     private Chip playerMediaExtension;
@@ -136,6 +137,7 @@ public class PlayerControllerFragment extends Fragment {
         buttonFavorite = bind.getRoot().findViewById(R.id.button_favorite);
         playerMediaTitleLabel = bind.getRoot().findViewById(R.id.player_media_title_label);
         playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
+        playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
         playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
         playerMediaExtension = bind.getRoot().findViewById(R.id.player_media_extension);
@@ -246,8 +248,13 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaTitleLabel.setText(String.valueOf(mediaMetadata.title));
         playerArtistNameLabel.setText(MusicUtil.getArtistLine(requireContext(), mediaMetadata));
 
+        // Podcasts and radio have no album title, and the line goes
+        playerAlbumNameLabel.setText(mediaMetadata.albumTitle != null ? mediaMetadata.albumTitle : "");
+
         playerMediaTitleLabel.setSelected(true);
         playerArtistNameLabel.setSelected(true);
+        playerAlbumNameLabel.setSelected(true);
+        playerAlbumNameLabel.setVisibility(mediaMetadata.albumTitle != null && !Objects.equals(mediaMetadata.albumTitle, "") ? View.VISIBLE : View.GONE);
 
         playerMediaTitleLabel.setVisibility(mediaMetadata.title != null && !Objects.equals(mediaMetadata.title, "") ? View.VISIBLE : View.GONE);
         playerArtistNameLabel.setVisibility(
@@ -447,12 +454,15 @@ public class PlayerControllerFragment extends Fragment {
     private void initMediaLabelButton() {
         playerBottomSheetViewModel.getLiveAlbum().observe(getViewLifecycleOwner(), album -> {
             if (album != null) {
-                playerMediaTitleLabel.setOnClickListener(view -> {
+                // The title and the album line both open the album
+                View.OnClickListener openAlbum = view -> {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ALBUM_OBJECT, album);
                     NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
                     activity.collapseBottomSheetDelayed();
-                });
+                };
+                playerMediaTitleLabel.setOnClickListener(openAlbum);
+                playerAlbumNameLabel.setOnClickListener(openAlbum);
             }
         });
     }
