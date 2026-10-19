@@ -43,7 +43,7 @@ import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.service.BasePlaybackService;
+import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
@@ -259,7 +259,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if ((intent.resolveActivity(requireActivity().getPackageManager()) != null)) {
             equalizer.setOnPreferenceClickListener(preference -> {
                 // The player's session, so the equalizer changes what is playing straight away
-                int audioSessionId = BasePlaybackService.getAudioSessionId();
+                int audioSessionId = MediaService.getAudioSessionId();
                 if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
                     intent.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId);
                 }

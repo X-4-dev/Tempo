@@ -17,7 +17,7 @@ import java.util.Locale;
  * song), that fades the music out and pauses. One instance per process, on the main thread.
  *
  * The app and the playback service share the process, so the player screen starts and cancels
- * the timer here directly and the service (BasePlaybackService) does the fading and pausing, with
+ * the timer here directly and the service (MediaService) does the fading and pausing, with
  * or without the screen. The state is saved, so a timer survives the process being killed: a
  * countdown resumes from its wall-clock end time.
  */
