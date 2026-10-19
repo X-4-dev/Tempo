@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.util.ArtistMix;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
@@ -242,6 +243,28 @@ public class ArtistRepository {
             if (answer != null) artist.setValue(answer);
         });
         return artist;
+    }
+
+    /** What an artist mix tells its caller (see {@link #getArtistMix}). All on the main thread. */
+    public interface ArtistMixCallbacks {
+        /** The song to play now. Called at most once, and before {@link #onBackfill}. */
+        void onFirst(Child first);
+
+        /** The rest of the mix, to add after {@code first}. Called once, after {@link #onFirst}; may be empty. */
+        void onBackfill(Child first, List<Child> rest);
+
+        /** No song for a mix at all. Called instead of the other two. */
+        void onEmpty();
+    }
+
+    /**
+     * The artist instant mix ({@link ArtistMix}), synced songs only: the first song as soon as the
+     * artist's own top tracks are known, the rest once every related artist has answered.
+     * {@code cachedTopSongs} and {@code cachedInfo} are what the artist page already has (synced
+     * only already); null (or no top songs) sends the request.
+     */
+    public void getArtistMix(ArtistID3 artist, @Nullable List<Child> cachedTopSongs, @Nullable ArtistInfo2 cachedInfo, ArtistMixCallbacks callbacks) {
+        new ArtistMixRequest(this, artist, cachedTopSongs, cachedInfo, callbacks).start();
     }
 
     public MutableLiveData<List<Child>> getInstantMix(ArtistID3 artist, int count) {
