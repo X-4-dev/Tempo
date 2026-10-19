@@ -22,6 +22,7 @@ import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
+import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.doAnswer
@@ -58,6 +59,7 @@ class MediaManagerTest {
 
     // What the mix code asked the song repositories for; each test answers them itself
     private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
+    private val genreAnswers = mutableListOf<Pair<String, SongRepository.SimilarSongsCallback>>()
 
     // The player's queue by media id, for the mix tests (see usePlayingQueue)
     private val playing = mutableListOf<String>()
@@ -110,6 +112,10 @@ class MediaManagerTest {
                 similarAnswers.add(it.getArgument(2))
                 null
             }.`when`(repository).getSimilarToTrack(any(Child::class.java), anyInt(), any())
+            doAnswer {
+                genreAnswers.add(it.getArgument<String>(0) to it.getArgument(2))
+                null
+            }.`when`(repository).getGenreMix(anyString(), anyInt(), any())
         }
         doAnswer {
             val id = it.getArgument<MediaItem>(0).mediaId
@@ -241,6 +247,50 @@ class MediaManagerTest {
         runThreads()
 
         assertEquals(listOf("set seed"), events)
+        assertEquals(1, empty)
+    }
+
+    @Test
+    fun aGenreMixPlaysItsFirstSongThenTheRest() {
+        usePlayingQueue()
+        var started = 0
+
+        MediaManager.startGenreMix(future, "R&B / Soul", { started++ }) {}
+        runThreads()
+        assertTrue(events.isEmpty())
+
+        val (genre, answer) = genreAnswers.single()
+        assertEquals("R&B / Soul", genre)
+        answer.onSongsAvailable(songs("a", "b", "c"))
+        runThreads()
+
+        assertEquals(listOf("set a", "insert 1 b,c"), events)
+        assertEquals(1, started)
+    }
+
+    @Test
+    fun aGenreMixSkipsAFirstSongBelowTheMinimumRating() {
+        usePlayingQueue()
+        prefs.edit().putInt("min_star_rating", 3).apply()
+
+        MediaManager.startGenreMix(future, "Rock", {}) {}
+        genreAnswers.single().second.onSongsAvailable(listOf(rated("low", 1), Child(id = "b"), Child(id = "c")))
+        runThreads()
+
+        assertEquals(listOf("set b", "insert 1 c"), events)
+    }
+
+    @Test
+    fun anEmptyGenreMixSaysSoAndPlaysNothing() {
+        var started = 0
+        var empty = 0
+
+        MediaManager.startGenreMix(future, "Rock", { started++ }) { empty++ }
+        genreAnswers.single().second.onSongsAvailable(emptyList())
+        runThreads()
+
+        assertTrue(events.isEmpty())
+        assertEquals(0, started)
         assertEquals(1, empty)
     }
 

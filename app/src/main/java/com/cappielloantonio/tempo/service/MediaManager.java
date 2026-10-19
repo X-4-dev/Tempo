@@ -64,6 +64,8 @@ public class MediaManager {
     @VisibleForTesting
     static Executor mainThread = new Handler(Looper.getMainLooper())::post;
 
+    static final int GENRE_MIX_SIZE = 50;
+
     // A queue command that fails on the background thread (a song that won't map) is logged and
     // dropped: thrown there, it ended the app
     private static Executor logFailures(Executor executor) {
@@ -244,6 +246,27 @@ public class MediaManager {
     public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
         startMix(mediaBrowserListenableFuture, seed);
         getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(mediaBrowserListenableFuture, seed, songs, onEmpty));
+    }
+
+    /**
+     * Instant mix from a genre: random synced songs of it, read from the local copy. The first
+     * plays when the read answers, the rest follow it. {@code onStarted} runs when something plays,
+     * {@code onEmpty} when there is nothing to play.
+     */
+    public static void startGenreMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String genre, Runnable onStarted, Runnable onEmpty) {
+        getSongRepository().getGenreMix(genre, GENRE_MIX_SIZE, songs -> {
+            List<Child> mix = new ArrayList<>(songs);
+            MusicUtil.ratingFilter(mix);
+            if (mix.isEmpty()) {
+                onEmpty.run();
+                return;
+            }
+
+            Child first = mix.remove(0);
+            startMix(mediaBrowserListenableFuture, first);
+            onStarted.run();
+            if (!mix.isEmpty()) addToMix(mediaBrowserListenableFuture, first.getId(), mix);
+        });
     }
 
     /**

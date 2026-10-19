@@ -25,6 +25,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Random;
 import java.util.Set;
+import java.util.function.Consumer;
 
 import retrofit2.Call;
 import retrofit2.Callback;
@@ -174,7 +175,21 @@ public class SongRepository {
      */
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Runnable onFailure) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
+        readGenreSample(number, fromYear, toYear, genre, randomSongsSample::setValue, onFailure);
+        return randomSongsSample;
+    }
 
+    /**
+     * Up to {@code count} random songs of {@code genre} from the local copy, for the genre instant
+     * mix. Always calls back exactly once, on the main thread: an empty list when the songs aren't
+     * synced, the genre is unknown or the read fails.
+     */
+    public void getGenreMix(String genre, int count, SimilarSongsCallback callback) {
+        readGenreSample(count, null, null, genre, callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
+    }
+
+    // The genre page's sample and the genre mix: one read of the local copy
+    private static void readGenreSample(int number, Integer fromYear, Integer toYear, String genre, Consumer<List<Child>> onSongs, Runnable onFailure) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.SONGS);
@@ -183,9 +198,7 @@ public class SongRepository {
         library.read(() -> {
             if (!ready || genre == null) return new ArrayList<Child>();
             return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songsOfGenre(genre, number, lib), fromYear, toYear));
-        }, randomSongsSample::setValue, onFailure);
-
-        return randomSongsSample;
+        }, onSongs::accept, onFailure);
     }
 
     // The songs of those years, mapped; no bound given keeps them all

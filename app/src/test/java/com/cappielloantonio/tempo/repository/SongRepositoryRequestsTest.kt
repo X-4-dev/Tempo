@@ -1,13 +1,17 @@
 package com.cappielloantonio.tempo.repository
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Lyrics
 import com.cappielloantonio.tempo.subsonic.models.SimilarSongs
 import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.Songs
+import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.util.Preferences
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
@@ -35,6 +39,9 @@ class SongRepositoryRequestsTest {
     fun setUp() {
         com.cappielloantonio.tempo.testing.FreshProcess.reset()
         server = FakeSubsonic()
+        // Local reads ask the preferences for the active library
+        FakePreferences.installOn(server.app)
+        Preferences.setServerId("srv-1")
         // What the server lists here is synced: the lists the server ranks show only that (plan deviation 22)
         library = InMemoryLibrary().apply {
             stored(songs = listOf("a", "b", "c", "s", "1", "2"), albums = listOf("a", "b"), artists = listOf("a", "b", "c"))
@@ -227,5 +234,66 @@ class SongRepositoryRequestsTest {
         assertEquals(2, starred.value?.size)
         assertTrue(listOf("a", "b", "c").containsAll(ids(starred.value)!!))
         StarredLoader.getInstance().invalidate()
+    }
+
+    /** A genre of [ids], plus a song of no genre, synced. */
+    private fun syncedGenre(name: String, vararg ids: String) = library.seed {
+        genre("g-$name", name)
+        album(AlbumRow(id = "genre-album", name = "G"))
+        ids.forEach { song(SongRow(id = it, albumId = "genre-album"), genres = listOf("g-$name")) }
+        song(SongRow(id = "no-genre", albumId = "genre-album"))
+    }
+
+    @Test
+    fun genreMixIsRandomSyncedSongsOfTheGenreWithoutARequest() {
+        syncedGenre("Rock", "r1", "r2", "r3")
+        var answer: List<Child>? = null
+
+        repository.getGenreMix("Rock", 50) { answer = it }
+
+        assertEquals(setOf("r1", "r2", "r3"), answer!!.map { it.id }.toSet())
+        assertEquals(3, answer!!.size)
+        // Only the session's one getStarred2: stars are user fields, which the server still gives
+        assertEquals(emptyList<String>(), server.methods().filter { it != "getStarred2" })
+    }
+
+    @Test
+    fun genreMixTakesAtMostTheCount() {
+        syncedGenre("Rock", "r1", "r2", "r3")
+        var answer: List<Child>? = null
+
+        repository.getGenreMix("Rock", 2) { answer = it }
+
+        assertEquals(2, answer!!.size)
+    }
+
+    @Test
+    fun genreMixFindsAGenreWithSpecialCharacters() {
+        syncedGenre("R&B / Soul", "s1")
+        var answer: List<Child>? = null
+
+        repository.getGenreMix("R&B / Soul", 50) { answer = it }
+
+        assertEquals(listOf("s1"), ids(answer))
+    }
+
+    @Test
+    fun genreMixOfAnUnknownGenreAnswersEmptyOnce() {
+        val answers = mutableListOf<List<Child>>()
+
+        repository.getGenreMix("Polka", 50) { answers.add(it) }
+
+        assertEquals(listOf(emptyList<Child>()), answers)
+    }
+
+    @Test
+    fun genreMixBeforeTheSongsAreSyncedAnswersEmptyOnce() {
+        library.close()
+        library = InMemoryLibrary(ready = emptySet()).apply { answerInPlace() }
+        val answers = mutableListOf<List<Child>>()
+
+        repository.getGenreMix("Rock", 50) { answers.add(it) }
+
+        assertEquals(listOf(emptyList<Child>()), answers)
     }
 }
