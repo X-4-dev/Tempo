@@ -5,7 +5,10 @@ import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaController
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
+import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.SongRepository
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
@@ -23,6 +26,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.same
 import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.doAnswer
@@ -60,6 +64,11 @@ class MediaManagerTest {
     // What the mix code asked the song repositories for; each test answers them itself
     private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
     private val genreAnswers = mutableListOf<Pair<String, SongRepository.SimilarSongsCallback>>()
+
+    private lateinit var artistRepositories: MockedConstruction<ArtistRepository>
+
+    // What the mix code asked the artist repositories for; each test answers them itself
+    private val artistMixes = mutableListOf<ArtistRepository.ArtistMixCallbacks>()
 
     // The player's queue by media id, for the mix tests (see usePlayingQueue)
     private val playing = mutableListOf<String>()
@@ -117,6 +126,12 @@ class MediaManagerTest {
                 null
             }.`when`(repository).getGenreMix(anyString(), anyInt(), any())
         }
+        artistRepositories = mockConstruction(ArtistRepository::class.java) { repository, _ ->
+            doAnswer {
+                artistMixes.add(it.getArgument(3))
+                null
+            }.`when`(repository).getArtistMix(any(), any(), any(), any())
+        }
         doAnswer {
             val id = it.getArgument<MediaItem>(0).mediaId
             playing.clear()
@@ -138,6 +153,7 @@ class MediaManagerTest {
     @After
     fun tearDown() {
         songRepositories.close()
+        artistRepositories.close()
         app.close()
         MediaManager.backgroundExecutor = originalBackground
         MediaManager.mainThread = originalMain
@@ -292,6 +308,61 @@ class MediaManagerTest {
         assertTrue(events.isEmpty())
         assertEquals(0, started)
         assertEquals(1, empty)
+    }
+
+    private fun artistTracks(vararg ids: String) = ids.map { Child(id = it).apply { artistId = "a" } }
+
+    private val pageArtist = ArtistID3().apply { id = "a"; name = "A" }
+
+    @Test
+    fun anArtistMixPlaysItsFirstSongThenTheRest() {
+        usePlayingQueue()
+        var started = 0
+        val top = artistTracks("a1", "a2")
+        val info = ArtistInfo2()
+
+        MediaManager.startArtistMix(future, pageArtist, top, info, { started++ }) {}
+        verify(artistRepositories.constructed()[0]).getArtistMix(same(pageArtist), same(top), same(info), any())
+
+        val mix = artistMixes.single()
+        mix.onFirst(top[0])
+        runThreads()
+        assertEquals(listOf("set a1"), events)
+        assertEquals(1, started)
+
+        mix.onBackfill(top[0], listOf(top[1]))
+        runThreads()
+        assertEquals(listOf("set a1", "insert 1 a2"), events)
+    }
+
+    @Test
+    fun aSecondTapDoesNotDoubleTheMix() {
+        usePlayingQueue()
+        val tracks = artistTracks("a1", "a2", "a3")
+
+        // Two quick taps: both mixes are answered before either reaches the player
+        MediaManager.startArtistMix(future, pageArtist, tracks, ArtistInfo2(), {}) {}
+        MediaManager.startArtistMix(future, pageArtist, tracks, ArtistInfo2(), {}) {}
+        artistMixes.forEach { mix ->
+            mix.onFirst(tracks[0])
+            mix.onBackfill(tracks[0], tracks.drop(1))
+        }
+        runThreads()
+
+        assertEquals(3, playing.size)
+        assertEquals(setOf("a1", "a2", "a3"), playing.toSet())
+    }
+
+    @Test
+    fun anArtistMixWithNothingToPlaySaysSo() {
+        var empty = 0
+
+        MediaManager.startArtistMix(future, pageArtist, null, null, {}) { empty++ }
+        artistMixes.single().onEmpty()
+        runThreads()
+
+        assertEquals(1, empty)
+        assertTrue(events.isEmpty())
     }
 
     @Test

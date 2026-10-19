@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.SimilarArtistID3
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.TopSongs
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
@@ -276,15 +275,6 @@ class ArtistRepositoryRequestsTest {
 
         assertEquals(listOf("b", "c"), info.value!!.similarArtists!!.map { it.id })
         assertEquals("the rest as it came", "Bio", info.value!!.biography)
-    }
-
-    @Test
-    fun instantMixAnswersTheSimilarSongs() {
-        val mix = repository.getInstantMix(artistNamed("a"), 20)
-
-        server.only("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = songs("s") } }
-
-        assertEquals(listOf("s"), mix.value?.map { it.id })
     }
 
     @Test

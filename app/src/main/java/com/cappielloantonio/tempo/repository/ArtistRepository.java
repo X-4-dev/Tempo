@@ -267,23 +267,6 @@ public class ArtistRepository {
         new ArtistMixRequest(this, artist, cachedTopSongs, cachedInfo, callbacks).start();
     }
 
-    public MutableLiveData<List<Child>> getInstantMix(ArtistID3 artist, int count) {
-        MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getSimilarSongs2(artist.getId(), count)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null || response.getSimilarSongs2() == null) return;
-                    List<Child> songs = response.getSimilarSongs2().getSongs();
-                    // Only the synced songs (plan deviation 22); none similar stays null
-                    if (songs == null) instantMix.setValue(null);
-                    else LocalFilter.songsThen(songs, instantMix::setValue);
-                }));
-
-        return instantMix;
-    }
-
     /**
      * As {@link #getRandomSong(ArtistID3, int)}, from an album list the caller already has, such
      * as the artist page's, so the artist is not asked for again.

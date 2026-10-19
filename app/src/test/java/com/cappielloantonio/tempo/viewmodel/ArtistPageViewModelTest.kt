@@ -11,10 +11,12 @@ import com.cappielloantonio.tempo.repository.FavoriteRepository
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakePreferences
 import org.junit.After
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Rule
@@ -173,5 +175,29 @@ class ArtistPageViewModelTest {
         viewModel.setArtist(artist("a"))
         verify(artistRepository(), times(1)).refreshArtistFields(any(), any())
         assertSame("the refreshed artist is kept for its page", starred, viewModel.artist)
+    }
+
+    @Test
+    fun theMixGetsTheTopSongsThePageLoaded() {
+        assertNull(viewModel.loadedTopSongs)
+
+        viewModel.artistTopSongList
+        // The placeholder isn't an answer
+        assertNull(viewModel.loadedTopSongs)
+
+        val songs = listOf(Child(id = "s"))
+        topSongRequests[0].value = songs
+        assertSame(songs, viewModel.loadedTopSongs)
+    }
+
+    @Test
+    @Suppress("UNCHECKED_CAST")
+    fun theMixGetsTheInfoThePageLoaded() {
+        assertNull(viewModel.loadedArtistInfo)
+
+        val info = ArtistInfo2()
+        (viewModel.getArtistInfo("a") as MutableLiveData<ArtistInfo2>).value = info
+
+        assertSame(info, viewModel.loadedArtistInfo)
     }
 }

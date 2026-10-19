@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -93,21 +94,16 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
 
         TextView playRadio = view.findViewById(R.id.play_radio_text_view);
         playRadio.setOnClickListener(v -> {
-            ArtistRepository artistRepository = new ArtistRepository();
+            MainActivity activity = (MainActivity) requireActivity();
 
-            artistRepository.getInstantMix(artist, 20).observe(getViewLifecycleOwner(), songs -> {
-                // navidrome may return null for this
-                if (songs == null)
-                    return;
-                MusicUtil.ratingFilter(songs);
-
-                if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-                }
-
-                dismissBottomSheet();
-            });
+            // Close the sheet at once; the mix outlives it, so it uses the activity's browser (the
+            // sheet's own is released on close) and its toasts must not touch the sheet.
+            Context appContext = requireContext().getApplicationContext();
+            Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
+            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artist, null, null,
+                    () -> activity.setBottomSheetInPeek(true),
+                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
+            dismissBottomSheet();
         });
 
         TextView playRandom = view.findViewById(R.id.play_random_text_view);

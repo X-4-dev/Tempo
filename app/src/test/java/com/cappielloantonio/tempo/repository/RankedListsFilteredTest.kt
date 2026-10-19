@@ -141,8 +141,6 @@ class RankedListsFilteredTest {
     fun instantMixesPlayOnlySyncedSongs() {
         val songMix = SongRepository().getInstantMix("s1", 20)
         server.last("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(song("sX"), song("s2")) } }
-        val artistMix = ArtistRepository().getInstantMix(artist("ar1"), 20)
-        server.last("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(song("s3"), song("sX")) } }
         var albumMix: List<Child>? = null
         AlbumRepository().getInstantMix(album("al1"), 20, object : MediaCallback {
             override fun onError(exception: Exception?) {}
@@ -158,7 +156,6 @@ class RankedListsFilteredTest {
         val genreMix = SongRepository().getRandomSampleWithGenre(20, null, null, "Polka")
 
         assertEquals(listOf("s2"), last(songMix)!!.map { it.id })
-        assertEquals(listOf("s3"), last(artistMix)!!.map { it.id })
         idle()
         assertEquals(listOf("s1"), albumMix!!.map { it.id })
         assertEquals(listOf("s2", "s3"), trackMix!!.map { it.id })

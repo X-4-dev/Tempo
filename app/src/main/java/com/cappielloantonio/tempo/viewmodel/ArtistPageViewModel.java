@@ -5,6 +5,7 @@ import android.content.Context;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -86,8 +87,16 @@ public class ArtistPageViewModel extends AndroidViewModel {
         return artistRepository.getArtistAllSongs(artist.getId());
     }
 
-    public LiveData<List<Child>> getArtistInstantMix() {
-        return artistRepository.getInstantMix(artist, 20);
+    /** The current artist's top songs if the page has them, else null: the artist mix starts from them at once. */
+    @Nullable
+    public List<Child> getLoadedTopSongs() {
+        return topSongs.answer(artist.getId());
+    }
+
+    /** The current artist's info (similar artists) if the page has it, else null: for the artist mix. */
+    @Nullable
+    public ArtistInfo2 getLoadedArtistInfo() {
+        return artistInfo.answer(artist.getId());
     }
 
     public ArtistID3 getArtist() {

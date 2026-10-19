@@ -25,9 +25,12 @@ import androidx.media3.session.SessionToken;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Queue;
+import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
@@ -266,6 +269,32 @@ public class MediaManager {
             startMix(mediaBrowserListenableFuture, first);
             onStarted.run();
             if (!mix.isEmpty()) addToMix(mediaBrowserListenableFuture, first.getId(), mix);
+        });
+    }
+
+    /**
+     * Instant mix from an artist ({@link com.cappielloantonio.tempo.util.ArtistMix}): their first
+     * top track plays as soon as it is known (at once with the artist page's
+     * {@code cachedTopSongs}); the rest is added when every related artist has answered.
+     * {@code onStarted} runs when something plays, {@code onEmpty} when there is nothing to play.
+     */
+    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, @Nullable List<Child> cachedTopSongs, @Nullable ArtistInfo2 cachedInfo, Runnable onStarted, Runnable onEmpty) {
+        getArtistRepository().getArtistMix(artist, cachedTopSongs, cachedInfo, new ArtistRepository.ArtistMixCallbacks() {
+            @Override
+            public void onFirst(Child first) {
+                startMix(mediaBrowserListenableFuture, first);
+                onStarted.run();
+            }
+
+            @Override
+            public void onBackfill(Child first, List<Child> rest) {
+                backfillMix(mediaBrowserListenableFuture, first, rest, () -> {});
+            }
+
+            @Override
+            public void onEmpty() {
+                onEmpty.run();
+            }
         });
     }
 
@@ -591,6 +620,10 @@ public class MediaManager {
 
     private static SongRepository getSongRepository() {
         return new SongRepository();
+    }
+
+    private static ArtistRepository getArtistRepository() {
+        return new ArtistRepository();
     }
 
     private static ChronologyRepository getChronologyRepository() {

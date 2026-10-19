@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
 import android.os.Bundle;
@@ -254,14 +255,14 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.artistPageRadioButton.setOnClickListener(v -> {
-            artistPageViewModel.getArtistInstantMix().observe(getViewLifecycleOwner(), songs -> {
-                if (songs != null && !songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
-                    activity.setBottomSheetInPeek(true);
-                } else {
-                    Toast.makeText(requireContext(), getString(R.string.artist_error_retrieving_radio), Toast.LENGTH_SHORT).show();
-                }
-            });
+            // The mix outlives this page (the rest arrives later), so it uses the activity's
+            // browser, as this page's own is released when it closes, and its toast must not
+            // touch the page.
+            Context appContext = requireContext().getApplicationContext();
+            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
+                    artistPageViewModel.getLoadedTopSongs(), artistPageViewModel.getLoadedArtistInfo(),
+                    () -> activity.setBottomSheetInPeek(true),
+                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
         });
     }
 
