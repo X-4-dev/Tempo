@@ -415,4 +415,32 @@ class SongHorizontalAdapterTest {
         assertEquals(listOf("b", "a"), longPresses.map { it.getParcelable<Child>(Constants.TRACK_OBJECT)!!.id })
         assertEquals("a long press doesn't play", 0, taps.size)
     }
+
+    // ---- In a window ---------------------------------------------------------------------------
+
+    @Test
+    fun songsGivenToAnEmptyListAlreadyOnScreenTakeRoom() {
+        // Home's starred tracks after a trip to Library and back: the list (wrap_content, of fixed
+        // size) is laid out with no rows and no height, then its rows arrive. Added as inserted
+        // ranges, they never made it measure again, so the section showed its title over nothing.
+        val activity = screens.activity().get()
+        val adapter = SongHorizontalAdapter(click, true, false, null)
+        val rows = RecyclerView(activity).apply {
+            layoutParams = android.view.ViewGroup.LayoutParams(android.view.ViewGroup.LayoutParams.MATCH_PARENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT)
+            layoutManager = androidx.recyclerview.widget.GridLayoutManager(activity, 2, RecyclerView.HORIZONTAL, false)
+            setHasFixedSize(true)
+            this.adapter = adapter
+        }
+        activity.setContentView(android.widget.LinearLayout(activity).apply {
+            orientation = android.widget.LinearLayout.VERTICAL
+            addView(rows)
+        })
+        settle()
+        assertEquals("laid out empty first", 0, rows.height)
+
+        adapter.show(listOf(song("a"), song("b")))
+
+        assertEquals(true, rows.height > 0)
+        assertEquals(true, rows.childCount > 0)
+    }
 }

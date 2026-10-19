@@ -75,6 +75,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         protected void publishResults(CharSequence constraint, FilterResults results) {
             List<Child> old = songs;
             List<Child> fresh = (List<Child>) results.values;
+            // From no rows there's nothing to keep, and a list of fixed size (Home's) isn't
+            // measured again for inserted ones: laid out empty, it kept no height and showed none
+            if (old.isEmpty()) {
+                songs = fresh;
+                notifyDataSetChanged();
+                return;
+            }
             // Only the rows that changed: redrawing every row (a page appended, the server's user
             // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again
             DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
