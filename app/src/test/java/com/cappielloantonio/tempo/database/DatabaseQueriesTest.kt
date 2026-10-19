@@ -156,24 +156,6 @@ class DatabaseQueriesTest {
         Chronology(id).apply { timestamp = at; this.server = server; title = "Song $id" }
 
     @Test
-    fun recentlyPlayedIsNewestFirstForThisServerOnly() {
-        listOf(played("a", 1_000), played("b", 3_000), played("c", 2_000), played("other", 4_000, server = "srv-2"))
-            .forEach(db.chronologyDao()::insert)
-
-        assertEquals(listOf("b", "c", "a"), db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!.map { it.id })
-        assertEquals(listOf("b", "c"), db.chronologyDao().getLastPlayed("srv-1", 2).answer()!!.map { it.id })
-    }
-
-    @Test
-    fun playingASongAgainMovesItToTheTopOnce() {
-        db.chronologyDao().insert(played("a", 1_000))
-        db.chronologyDao().insert(played("b", 2_000))
-        db.chronologyDao().insert(played("a", 3_000))
-
-        assertEquals(listOf("a", "b"), db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!.map { it.id })
-    }
-
-    @Test
     fun topSongsCoverTheWeekBeforeNowOnThisServer() {
         // HomeViewModel asks with start = now and end = a week earlier
         val now = 10 * DAY
@@ -238,20 +220,6 @@ class DatabaseQueriesTest {
     }
 
     @Test
-    fun recentlyPlayedListsASongOnceAtItsLatestPlay() {
-        db.chronologyDao().insert(played("a", 1_000))
-        db.chronologyDao().insert(played("b", 2_000))
-        db.chronologyDao().insert(played("a", 3_000))
-        db.chronologyDao().insert(played("c", 4_000))
-        db.chronologyDao().insert(played("b", 5_000))
-
-        val recent = db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!
-
-        assertEquals(listOf("b", "c", "a"), recent.map { it.id })
-        assertEquals(listOf(5_000L, 4_000L, 3_000L), recent.map { it.timestamp })
-    }
-
-    @Test
     fun lastYearsTopSongsStillCountPlaysFromElevenMonthsAgo() {
         // The top songs menu offers last week, last month and last year (52 weeks); recording a
         // play prunes old ones, which must not reach into that year
@@ -272,23 +240,20 @@ class DatabaseQueriesTest {
         db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM chronology").use { it.moveToFirst(); it.getInt(0) }
 
     @Test
-    fun oldPlaysArePrunedButEachSongsLatestStays() {
+    fun playsFromBeforeTheWindowArePruned() {
         db.chronologyDao().insertPlay(played("a", 1 * DAY), 0)
         db.chronologyDao().insertPlay(played("a", 2 * DAY), 0)
-        db.chronologyDao().insertPlay(played("b", 3 * DAY), 0)
         db.chronologyDao().insertPlay(played("b", 3 * DAY, server = "srv-2"), 0)
         db.chronologyDao().insertPlay(played("c", 40 * DAY), 0)
         db.chronologyDao().insertPlay(played("c", 41 * DAY), 0)
-        assertEquals(6, historyRows())
+        assertEquals(5, historyRows())
 
-        // Plays from before day 30 go, except each song's latest one on each server
+        // Plays from before day 30 go, on every server: only "Your top songs" reads the history,
+        // and only within the window
         db.chronologyDao().insertPlay(played("d", 42 * DAY), 30 * DAY)
 
-        assertEquals(6, historyRows())
-        assertEquals(listOf("d", "c", "b", "a"), db.chronologyDao().getLastPlayed("srv-1", 10).answer()!!.map { it.id })
-        assertEquals(listOf("b"), db.chronologyDao().getLastPlayed("srv-2", 10).answer()!!.map { it.id })
-        assertEquals("both of this month's plays of c stay", listOf("c", "d"),
-            db.chronologyDao().getAllFrom(43 * DAY, 35 * DAY, "srv-1").answer()!!.map { it.id })
+        assertEquals(3, historyRows())
+        assertEquals(listOf("c", "d"), db.chronologyDao().getAllFrom(43 * DAY, 35 * DAY, "srv-1").answer()!!.map { it.id })
     }
 
     // ---- Saved lyrics --------------------------------------------------------------------------

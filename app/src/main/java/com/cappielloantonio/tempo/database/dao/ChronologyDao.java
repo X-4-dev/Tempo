@@ -14,11 +14,6 @@ import java.util.List;
 /** The play history: a row per play (see {@link Chronology}). */
 @Dao
 public interface ChronologyDao {
-    /** Each song played on the server once, at its latest play, newest first (Android Auto). */
-    @Query("SELECT * FROM chronology WHERE uid IN (SELECT MAX(uid) FROM chronology WHERE server = :server GROUP BY id) " +
-            "ORDER BY timestamp DESC LIMIT :count")
-    LiveData<List<Chronology>> getLastPlayed(String server, int count);
-
     /**
      * "Your top songs": the 20 songs played most on the server from {@code endDate} up to (not
      * including) {@code startDate}, each as its latest play there; as many plays, newest first.
@@ -33,11 +28,8 @@ public interface ChronologyDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Chronology chronologyObject);
 
-    /**
-     * Drops the plays from before {@code before}, except each song's latest play on each server,
-     * which "recently played" lists however long ago it was.
-     */
-    @Query("DELETE FROM chronology WHERE timestamp < :before AND uid NOT IN (SELECT MAX(uid) FROM chronology GROUP BY id, server)")
+    /** Drops the plays from before {@code before}: only "Your top songs" reads them, within its window. */
+    @Query("DELETE FROM chronology WHERE timestamp < :before")
     void prune(long before);
 
     /** Records a play and drops the plays from before {@code pruneBefore} (see {@link #prune}). */
