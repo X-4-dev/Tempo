@@ -37,17 +37,13 @@ android {
 
     flavorDimensions += "default"
 
-    // The same two builds as Tempus: tempo (Cast, Android Auto; sources in src/tempo, like Tempus's
-    // src/tempus) and degoogled (no Google Play services; src/degoogled). App ids of their own, not
-    // upstream's (com.cappielloantonio.tempo, ...notquitemy.tempo): the same id signed with another
-    // key looks like a repackaged app to Play Protect, which blocked installs. The source package
-    // (namespace below) stays com.cappielloantonio.tempo.
+    // One build: degoogled (no Google Play services, so no Cast or Android Auto; sources in
+    // src/degoogled). Tempus's tempo flavor was removed on 2026-10-19; the flavor stays so the app
+    // id, the Gradle task names and src/degoogled stay as they were. Its app id is our own, not
+    // upstream's (...notquitemy.tempo): the same id signed with another key looks like a repackaged
+    // app to Play Protect, which blocked installs. The source package (namespace below) stays
+    // com.cappielloantonio.tempo.
     productFlavors {
-        tempo {
-            dimension = "default"
-            applicationId 'com.x_4.tempo'
-        }
-
         degoogled {
             dimension = "default"
             applicationId 'com.x_4.tempo.degoogled'
@@ -112,7 +108,6 @@ dependencies {
     implementation 'androidx.media3:media3-exoplayer-hls:1.5.1'
     // Streams on the API's OkHttp connection pool (SubsonicHttpClient.mediaClient)
     implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
-    tempoImplementation 'androidx.media3:media3-cast:1.5.1'
 
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
     annotationProcessor 'androidx.room:room-compiler:2.6.1'

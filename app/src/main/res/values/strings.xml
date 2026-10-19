@@ -174,7 +174,6 @@
     <string name="login_navidrome_only">For Navidrome servers</string>
     <string name="login_not_navidrome">Tempo works with Navidrome only. This server is %1$s.</string>
     <string name="login_server_type_unknown">unknown</string>
-    <string name="media_route_menu_title">Cast</string>
     <string name="menu_add_button">Add</string>
     <string name="menu_download_all_button">Download all</string>
     <string name="menu_download_label">Download</string>

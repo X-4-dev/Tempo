@@ -21,7 +21,6 @@ import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.repository.ServerRepository;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.util.Flavors;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -62,7 +61,6 @@ public class ToolbarFragment extends Fragment {
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.main_page_menu, menu);
-        Flavors.setUpMediaRouteButton(requireContext(), menu);
     }
 
     @Override

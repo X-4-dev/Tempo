@@ -160,7 +160,6 @@
     <string name="login_navidrome_only">Per server Navidrome</string>
     <string name="login_not_navidrome">Tempo funziona solo con Navidrome. Questo server è %1$s.</string>
     <string name="login_server_type_unknown">sconosciuto</string>
-	<string name="media_route_menu_title">Trasmetti</string>
 	<string name="menu_add_button">Aggiungi</string>
 	<string name="menu_download_all_button">Scarica tutto</string>
 	<string name="menu_download_label">Scarica</string>

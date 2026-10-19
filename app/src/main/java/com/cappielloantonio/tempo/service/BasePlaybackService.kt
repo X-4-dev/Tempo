@@ -52,11 +52,10 @@ import kotlin.random.Random
 private const val TAG = "BasePlaybackService"
 
 /**
- * The playback service code every flavor shares: the ExoPlayer, its listener (scrobbling,
- * continuous play, resume point, shuffle/repeat), error recovery and the media session.
- * Each flavor's MediaService adds only what differs: Cast and Android Auto browsing
- * (src/tempo), or its own session callback without them (src/degoogled, the build without
- * Google Play services).
+ * The playback service's shared part: the ExoPlayer, its listener (scrobbling, continuous play,
+ * resume point, shuffle/repeat), error recovery and the media session. MediaService
+ * (src/degoogled, the only build) adds its session callback. The split dates from when a second
+ * flavor (tempo, removed 2026-10-19) added Cast and Android Auto here; the hooks below remain.
  *
  * Tempo's own base, not Tempus's BaseMediaService (handoff/PHASE_B_PLAN.md, F2).
  */
@@ -274,7 +273,7 @@ abstract class BasePlaybackService : MediaLibraryService() {
 
     /**
      * Saves shuffle and repeat (restored on start) and refreshes the notification's buttons. On every
-     * player the session uses: the ExoPlayer here, and the Cast player in the cast flavor.
+     * player the session uses (the ExoPlayer).
      */
     protected val playerModesListener = object : Player.Listener {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
