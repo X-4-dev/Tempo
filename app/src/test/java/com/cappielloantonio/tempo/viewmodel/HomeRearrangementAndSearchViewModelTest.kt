@@ -113,6 +113,7 @@ class HomeRearrangementAndSearchViewModelTest {
 
         assertEquals(listOf("queen", "abba", "new"), recent)
         viewModel.deleteRecentSearch("abba")
-        verify(searches.constructed()[0]).delete(RecentSearch("abba"))
+        // Room deletes by the key, the search; the timestamp is whenever the delete was asked for
+        verify(searches.constructed()[0]).delete(argThat<RecentSearch> { it.search == "abba" })
     }
 }
