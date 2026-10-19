@@ -1,19 +1,12 @@
 package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.Stage
-import com.cappielloantonio.tempo.library.db.AlbumArtistRow
-import com.cappielloantonio.tempo.library.db.AlbumGenreRow
-import com.cappielloantonio.tempo.library.db.ArtistRow
-import com.cappielloantonio.tempo.library.db.GenreRow
-import com.cappielloantonio.tempo.library.db.SongGenreRow
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.AlbumItem
 import com.cappielloantonio.tempo.navidrome.ArtistItem
-import com.cappielloantonio.tempo.navidrome.GenreRef
 import com.cappielloantonio.tempo.navidrome.NativePage
 import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.SongItem
-import java.util.Locale
 
 /**
  * Downloads the whole library (spec §7): genres, album artists, albums and songs, each row marked
@@ -24,6 +17,7 @@ import java.util.Locale
 class FullScan(private val engine: SyncEngine) {
     private val dao = engine.db.syncDao()
     private val api = engine.api
+    private val writer = RowWriter(dao)
 
     fun run(resume: Boolean): SyncOutcome = engine.run {
         val state = engine.state()
@@ -157,38 +151,14 @@ class FullScan(private val engine: SyncEngine) {
     }
 
     private fun writeAlbums(page: NativePage<AlbumItem>, state: SyncStateRow) {
-        val scanId = state.scanId
-        dao.upsertAlbums(page.items.map { it.row.apply { seenScan = scanId } })
-
-        val genres = page.items.flatMap { it.genres }.distinctBy { it.id }
-        val artists = page.items.flatMap { it.albumArtists }.distinctBy { it.id }
-        stubGenres(genres, scanId)
-        dao.insertIgnoreArtists(artists.map { ArtistRow(id = it.id, name = it.name, sortName = it.name.lowercase(Locale.ROOT), seenScan = scanId) })
-        dao.touchArtists(artists.map { it.id }, scanId)
-
-        val ids = page.items.map { it.row.id }
-        dao.deleteAlbumGenres(ids)
-        dao.insertIgnoreAlbumGenres(page.items.flatMap { item -> item.genres.map { AlbumGenreRow(item.row.id, it.id) } })
-        dao.deleteAlbumArtists(ids)
-        dao.insertIgnoreAlbumArtists(page.items.flatMap { item -> item.albumArtists.map { AlbumArtistRow(item.row.id, it.id) } })
-
+        writer.albums(page.items, state.scanId)
         page.items.maxOfOrNull { it.row.importedAt }?.let { state.pendingWatermark = maxOf(state.pendingWatermark, it) }
         dao.deleteAlbums(page.missingIds)
     }
 
     private fun writeSongs(page: NativePage<SongItem>, state: SyncStateRow) {
-        val scanId = state.scanId
-        dao.upsertSongs(page.items.map { it.row.apply { seenScan = scanId } })
-        stubGenres(page.items.flatMap { it.genres }.distinctBy { it.id }, scanId)
-        dao.deleteSongGenres(page.items.map { it.row.id })
-        dao.insertIgnoreSongGenres(page.items.flatMap { item -> item.genres.map { SongGenreRow(item.row.id, it.id) } })
+        writer.songs(page.items, state.scanId)
         dao.deleteSongs(page.missingIds)
-    }
-
-    /** Stub rows for genres not stored yet, and every named genre marked seen, so the sweep keeps them. */
-    private fun stubGenres(genres: List<GenreRef>, scanId: Long) {
-        dao.insertIgnoreGenres(genres.map { GenreRow(id = it.id, name = it.name, seenScan = scanId) })
-        dao.touchGenres(genres.map { it.id }, scanId)
     }
 
     /** Records whether the stage's counts allow its sweep, and marks it ready the first time. */

@@ -83,7 +83,8 @@ class SyncEngine(
         commit(stage, state, fetch(), write)
     }
 
-    private fun checkStop(stage: Stage, state: SyncStateRow) {
+    /** Ends the run as stopped (see [run]) when the job was asked to stop. */
+    fun checkStop(stage: Stage, state: SyncStateRow) {
         if (isStopped()) throw StopRequested(stage, state.stageReceived, state.stageFirstTotal)
     }
 
@@ -115,19 +116,20 @@ class SyncEngine(
         } catch (e: NativeApiException.Retryable) {
             SyncOutcome.Retry(e)
         } catch (e: NativeApiException.ResponseChanged) {
-            fail(SyncOutcome.Reason.RESPONSE_CHANGED, e.serverVersion, e)
+            fail(SyncOutcome.Reason.RESPONSE_CHANGED, e.serverVersion, e.message ?: e.toString())
         } catch (e: NativeApiException.SignInAgain) {
-            fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e)
+            fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e.message ?: e.toString())
         } catch (e: SQLiteFullException) {
-            fail(SyncOutcome.Reason.DISK_FULL, null, e)
+            fail(SyncOutcome.Reason.DISK_FULL, null, e.message ?: e.toString())
         }
     }
 
-    private fun fail(reason: SyncOutcome.Reason, detail: String?, e: Exception): SyncOutcome {
+    /** Records the sync as failed for [reason], with [error] (credentials removed) for the status line. */
+    fun fail(reason: SyncOutcome.Reason, detail: String?, error: String): SyncOutcome {
         save(state().apply {
             result = "FAILED"
             failureReason = reason.name
-            error = Util.redactCredentials(e.message ?: e.toString())
+            this.error = Util.redactCredentials(error)
             finishedAt = clock()
         })
         return SyncOutcome.Failed(reason, detail)

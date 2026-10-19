@@ -55,6 +55,15 @@ public abstract class SyncDao {
         for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) deleteAlbumsChunk(chunk);
     }
 
+    /** These albums and their songs (songs have no foreign key to their album). */
+    @Transaction
+    public void deleteAlbumsWithSongs(List<String> ids) {
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) {
+            deleteSongsOfAlbumsChunk(chunk);
+            deleteAlbumsChunk(chunk);
+        }
+    }
+
     @Transaction
     public void deleteArtists(List<String> ids) {
         for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) deleteArtistsChunk(chunk);
@@ -131,6 +140,9 @@ public abstract class SyncDao {
 
     @Query("DELETE FROM artist WHERE id IN (:ids)")
     protected abstract void deleteArtistsChunk(List<String> ids);
+
+    @Query("DELETE FROM song WHERE album_id IN (:albumIds)")
+    protected abstract void deleteSongsOfAlbumsChunk(List<String> albumIds);
 
     @Query("DELETE FROM album_genre WHERE album_id IN (:albumIds)")
     protected abstract void deleteAlbumGenresChunk(List<String> albumIds);

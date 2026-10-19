@@ -1,0 +1,265 @@
+package com.cappielloantonio.tempo.library.sync
+
+import androidx.room.Room
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.navidrome.Credentials
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.TokenStore
+import com.cappielloantonio.tempo.subsonic.BackgroundLane
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.testing.FakeNavidrome
+import com.google.gson.JsonObject
+import okhttp3.ExperimentalOkHttpApi
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+
+/**
+ * Quick Scan after a Full Scan: changed albums down to the watermark, their songs and artists, the
+ * albums songs moved out of, and the guards (up to date, too many changes, Navidrome scanning).
+ */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+@OptIn(ExperimentalOkHttpApi::class)
+class QuickScanTest {
+    private val fake = FakeNavidrome()
+    private lateinit var db: LibraryDatabase
+    private val engines = mutableListOf<SyncEngine>()
+    private var now = 1_000L
+
+    private val api = NativeApi(
+        client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
+        baseUrl = { fake.baseUrl },
+        credentials = { Credentials("test", "test") },
+        tokens = object : TokenStore {
+            @Volatile var token: String? = "test-token"
+            override fun get() = token
+            override fun set(token: String?) {
+                this.token = token
+            }
+        },
+        subsonicParams = { mapOf("u" to "test", "p" to "test", "v" to "1.16.1", "c" to "tempo", "f" to "json") },
+        serverVersion = { "0.58.0" },
+    )
+
+    /** The newest album at the Full Scan, so the watermark. */
+    private val w = "2026-10-03T00:00:00Z"
+
+    @Before
+    fun setUp() {
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .allowMainThreadQueries()
+            .build()
+        library()
+    }
+
+    @After
+    fun tearDown() {
+        engines.forEach { it.close() }
+        db.close()
+        fake.close()
+    }
+
+    /** 2 genres, 2 album artists, 3 albums, 5 songs: a1 (s1, s2) and a2 (s3, s4) by ar1, a3 (s5) by ar2. */
+    private fun library() {
+        val rock = "g1" to "Rock"
+        val jazz = "g2" to "Jazz"
+        fake.genres += listOf(fake.genre("g1", "Rock"), fake.genre("g2", "Jazz"))
+        fake.artists += listOf(fake.artist("ar1"), fake.artist("ar2"))
+        fake.albums += listOf(
+            fake.album("a1", artistId = "ar1", genres = listOf(rock), importedAt = "2026-10-01T00:00:00Z"),
+            fake.album("a2", artistId = "ar1", genres = listOf(rock, jazz), importedAt = w),
+            fake.album("a3", artistId = "ar2", genres = listOf(jazz), importedAt = "2026-10-02T00:00:00Z"),
+        )
+        fake.songs += listOf(
+            fake.song("s1", "a1", genres = listOf(rock)),
+            fake.song("s2", "a1", genres = listOf(rock)),
+            fake.song("s3", "a2", genres = listOf(rock, jazz)),
+            fake.song("s4", "a2", genres = listOf(jazz)),
+            fake.song("s5", "a3"),
+        )
+    }
+
+    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2)) =
+        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, pageSizes = pageSizes, inFlight = 1)
+            .also { engines += it }
+
+    private fun fullScan() {
+        val outcome = FullScan(engine()).run(resume = false)
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+    }
+
+    /** A Quick Scan after Navidrome scanned again. */
+    private fun quickScan(
+        maxChangedAlbums: Int = 50_000, albumPage: Int = 500, songBatch: Int = 50, artistBatch: Int = 100,
+        serverScanned: Boolean = true,
+    ): SyncOutcome {
+        if (serverScanned) fake.lastScan = "2026-10-12T08:00:00Z"
+        now += 1_000
+        return QuickScan(engine(), maxChangedAlbums, albumPage, songBatch, artistBatch).run()
+    }
+
+    private fun album(id: String): JsonObject = fake.albums.first { it["id"].asString == id }
+
+    private fun song(id: String): JsonObject = fake.songs.first { it["id"].asString == id }
+
+    private fun count(sql: String): Int = db.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
+
+    private fun text(sql: String): String? = db.openHelper.readableDatabase.query(sql).use { if (it.moveToFirst()) it.getString(0) else null }
+
+    private fun state() = db.syncDao().state()!!
+
+    private fun requestsSince(mark: Int, path: String) = fake.requests.drop(mark).count { it.requestUrl!!.encodedPath == path }
+
+    @Test
+    fun quickScanStopsAtTheWatermark() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z") // W+2
+        album("a3").addProperty("importedAt", "2026-10-04T00:00:00Z") // W+1
+        fake.albums += fake.album("a4", importedAt = "2026-10-02T12:00:00Z") // W-1, never synced
+        val mark = fake.requests.size
+
+        val outcome = quickScan(albumPage = 1)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(4, requestsSince(mark, "/api/album")) // a1, a3, a2 (= W), then a4 (< W) ends it
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a4'"))
+    }
+
+    @Test
+    fun albumsEqualToTheWatermarkAreFetchedAgain() {
+        fullScan()
+        album("a2").addProperty("name", "Renamed")
+
+        quickScan()
+
+        assertEquals("Renamed", text("SELECT name FROM album WHERE id = 'a2'"))
+    }
+
+    @Test
+    fun aMissingAlbumIsDeletedWithItsSongs() {
+        fullScan()
+        album("a1").apply {
+            addProperty("missing", true)
+            addProperty("importedAt", "2026-10-05T00:00:00Z")
+        }
+        song("s1").addProperty("missing", true)
+        song("s2").addProperty("missing", true)
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a1'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE album_id = 'a1'"))
+        assertEquals(3, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun tooManyChangedAlbumsStopsWithoutMovingTheWatermark() {
+        fullScan()
+        val watermark = state().watermark
+        for (day in 6..10) fake.albums += fake.album("n$day", importedAt = "2026-10-${"%02d".format(day)}T00:00:00Z")
+
+        val outcome = quickScan(maxChangedAlbums = 3, albumPage = 2)
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.TOO_MANY_CHANGES, "4"), outcome)
+        assertEquals(4, count("SELECT COUNT(*) FROM album WHERE id LIKE 'n%'"))
+        assertEquals(watermark, state().watermark)
+        assertEquals("FAILED", state().result)
+        assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
+        assertEquals("4", state().error)
+    }
+
+    @Test
+    fun aTimedOutAlbumPageStopsWithTheFullScanSuggestion() {
+        fullScan()
+        val watermark = state().watermark
+        fake.failNext("/api/album", 504)
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.TOO_MANY_CHANGES, "0"), outcome)
+        assertEquals(watermark, state().watermark)
+    }
+
+    @Test
+    fun quickScanIsUpToDateWhenNavidromeHasNotScanned() {
+        fullScan()
+        val mark = fake.requests.size
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertEquals(SyncOutcome.UpToDate, outcome)
+        assertEquals("UP_TO_DATE", state().result)
+        assertEquals(0, fake.requests.drop(mark).count { it.requestUrl!!.encodedPath.startsWith("/api/") })
+    }
+
+    @Test
+    fun quickScanRefreshesGenresAndSweepsThemWithGuards() {
+        fullScan()
+        fake.genres.clear()
+        fake.genres += fake.genre("g1", "Rock and Roll") // g2 gone from the server, and from what it lists
+        val rock = "g1" to "Rock and Roll"
+        fake.albums[1] = fake.album("a2", artistId = "ar1", genres = listOf(rock), importedAt = w)
+        fake.songs[2] = fake.song("s3", "a2", genres = listOf(rock))
+        fake.songs[3] = fake.song("s4", "a2")
+        fake.extraTotal["/api/genre"] = 1 // the count doesn't hold: no sweep this time
+
+        quickScan()
+
+        assertEquals("Rock and Roll", text("SELECT name FROM genre WHERE id = 'g1'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM genre WHERE id = 'g2'"))
+
+        fake.extraTotal.clear()
+        fake.lastScan = "2026-10-12T09:00:00Z"
+        quickScan(serverScanned = false)
+
+        assertEquals(0, count("SELECT COUNT(*) FROM genre WHERE id = 'g2'"))
+    }
+
+    @Test
+    fun aServerScanDuringAQuickScanRestartsItOnce() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        var albumRequests = 0
+        // Navidrome scans while the first pass reads albums: the check before the songs phase sees it
+        fake.beforeAnswer("/api/album") { if (++albumRequests == 1) fake.lastScan = "2026-10-12T09:00:00Z" }
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(2, requestsSince(mark, "/api/genre"))
+        assertEquals("DONE", state().result)
+    }
+
+    @Test
+    fun aServerStillScanningEndsTheQuickScanWithARetry() {
+        fullScan()
+        val watermark = state().watermark
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        var albumRequests = 0
+        fake.beforeAnswer("/api/album") { fake.lastScan = "2026-10-12T1${++albumRequests}:00:00Z" }
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Retry)
+        assertEquals(watermark, state().watermark)
+    }
+
+    @Test
+    fun withoutAFullScanQuickScanWritesNothing() {
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null), outcome)
+        assertNull(db.syncDao().state())
+        assertEquals(0, count("SELECT COUNT(*) FROM genre"))
+    }
+}
