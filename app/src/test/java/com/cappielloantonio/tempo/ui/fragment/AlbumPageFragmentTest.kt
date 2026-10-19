@@ -217,6 +217,29 @@ class AlbumPageFragmentTest {
         screen.media.verify { MediaManager.enqueue(any(), org.mockito.ArgumentMatchers.argThat<List<Child>> { it.map { song -> song.id } == trackIds }, eq(false)) }
     }
 
+    // Owner's report 2026-10-19: laid out before its songs came, the list kept its empty height (its
+    // padding, about three rows) and the rest of the page stayed blank: rows added as inserted
+    // ranges don't make a list of fixed size measure again
+    @Test
+    fun songsThatArriveAfterThePageIsDrawnFillIt() {
+        library.seed {
+            album(AlbumRow(id = "al-1", name = "Kind of Blue", maxYear = 1959, songCount = 20))
+            (1..20).forEach { n -> song(SongRow(id = "s$n", albumId = "al-1", title = "Track $n", track = n, disc = 1, duration = 300)) }
+        }
+        library.holdReads()
+        screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "al-1"; name = "Kind of Blue" }) })
+        screen.idle()
+        val list = songList()
+        val empty = list.paddingTop + list.paddingBottom
+        assertEquals("drawn empty first", empty, list.height)
+
+        library.runHeldRead()
+        // The adapter's filter answers through the main thread
+        repeat(20) { screen.idle(); Thread.sleep(5) }
+
+        assertTrue("the list grew past its empty height (${list.height}px)", list.height > empty)
+    }
+
     @Test
     fun beforeTheSongsArriveTheMenuSendsNothing() {
         val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue" }
