@@ -171,6 +171,26 @@ class SongListPageFragmentTest {
         assertEquals(40, songList().adapter!!.itemCount)
     }
 
+    // Emulator pass 2026-10-19: scrolled at the long press, the page kept its place on an old row
+    // wherever the new batch put it (and, near the end, loaded the next page at once)
+    @Test
+    fun aNewBatchShowsFromTheTop() {
+        library.seed {
+            album(AlbumRow(id = "al4", name = "Album 4"), genres = listOf("g-jazz"))
+            (31..80).forEach { song(SongRow(id = "s$it", albumId = "al4", title = "Song $it"), genres = listOf("g-jazz")) }
+        }
+        runPageRead()
+        val layout = songList().layoutManager as androidx.recyclerview.widget.LinearLayoutManager
+        layout.scrollToPositionWithOffset(40, 0)
+        screen.idle()
+        assertEquals(40, layout.findFirstVisibleItemPosition())
+
+        longPressTitle()
+        repeat(20) { screen.idle(); Thread.sleep(5) }
+
+        assertEquals(0, layout.findFirstVisibleItemPosition())
+    }
+
     @Test
     fun longPressingADecadesTitleLoadsANewBatch() {
         while (library.heldReads > 0) runPageRead()

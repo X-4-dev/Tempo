@@ -163,10 +163,12 @@ public class SongListPageViewModel extends AndroidViewModel {
      * A new first batch for a genre or decade page (a long press on its title), into the list the
      * page already observes. A next page still on its way for the old batch is dropped; while the
      * first batch is still loading, nothing changes.
+     *
+     * @return whether a new batch is on its way
      */
-    public void reloadSongList() {
-        if (songList == null || loadingFirstPage) return;
-        if (!Constants.MEDIA_BY_GENRE.equals(title) && !Constants.MEDIA_BY_YEAR.equals(title)) return;
+    public boolean reloadSongList() {
+        if (songList == null || loadingFirstPage) return false;
+        if (!Constants.MEDIA_BY_GENRE.equals(title) && !Constants.MEDIA_BY_YEAR.equals(title)) return false;
 
         songListRequest++;
         songListFailed.setValue(false);
@@ -177,6 +179,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
         if (Constants.MEDIA_BY_GENRE.equals(title)) loadGenreFirstPage();
         else loadDecade(decadeFirstAlbums, true);
+        return true;
     }
 
     /**

@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
@@ -267,11 +268,38 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
         bind.songListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_song_popup_menu));
 
-        // A genre's or decade's random songs: a long press on the title brings a new batch, from the top
+        // A genre's or decade's random songs: a long press on the title brings a new batch, from the
+        // top. Scrolled once the batch is in: scrolled before, the list kept its place on an old row
+        // wherever the new batch put it, and near the end loaded the next page at once.
         if (isGenreOrDecade()) {
             bind.pageTitleLabel.setOnLongClickListener(v -> {
-                songListPageViewModel.reloadSongList();
-                bind.songListRecyclerView.scrollToPosition(0);
+                if (!songListPageViewModel.reloadSongList()) return true;
+                songHorizontalAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
+                    @Override
+                    public void onChanged() {
+                        toTop();
+                    }
+
+                    @Override
+                    public void onItemRangeInserted(int positionStart, int itemCount) {
+                        toTop();
+                    }
+
+                    @Override
+                    public void onItemRangeRemoved(int positionStart, int itemCount) {
+                        toTop();
+                    }
+
+                    @Override
+                    public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
+                        toTop();
+                    }
+
+                    private void toTop() {
+                        songHorizontalAdapter.unregisterAdapterDataObserver(this);
+                        if (bind != null) bind.songListRecyclerView.scrollToPosition(0);
+                    }
+                });
                 return true;
             });
         }
