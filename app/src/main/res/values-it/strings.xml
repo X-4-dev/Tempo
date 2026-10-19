@@ -95,11 +95,6 @@
 	<string name="filter_title_expanded">Filtra Generi</string>
 	<string name="genre_catalogue_title">Catalogo dei Generi</string>
 	<string name="genre_catalogue_title_expanded">Sfoglia Generi</string>
-	<string name="github_update_dialog_negative_button">Ricordamelo più tardi</string>
-	<string name="github_update_dialog_neutral_button">Supportami</string>
-	<string name="github_update_dialog_positive_button">Scarica ora</string>
-	<string name="github_update_dialog_summary">È disponibile una nuova versione dell\'app su Github.</string>
-	<string name="github_update_dialog_title">Aggiornamento disponibile</string>
 	<string name="home_rearrangement_dialog_negative_button">Annulla</string>
 	<string name="home_rearrangement_dialog_neutral_button">Reimposta</string>
 	<string name="home_rearrangement_dialog_positive_button">Salva</string>

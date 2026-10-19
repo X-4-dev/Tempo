@@ -398,11 +398,6 @@
     <string name="content_description_shuffle_button">Aleatório</string>
     <string name="disc_titlefull">Disco %1$s - %2$s</string>
     <string name="disc_titleless">Disco %1$s</string>
-    <string name="github_update_dialog_negative_button">Lembrar mais tarde</string>
-    <string name="github_update_dialog_neutral_button">Apoie-me</string>
-    <string name="github_update_dialog_positive_button">Baixar agora</string>
-    <string name="github_update_dialog_summary">Há uma nova versão do aplicativo disponível no GitHub.</string>
-    <string name="github_update_dialog_title">Atualização disponível</string>
     <string name="home_rearrangement_dialog_negative_button">Cancelar</string>
     <string name="home_rearrangement_dialog_neutral_button">Redefinir</string>
     <string name="home_rearrangement_dialog_positive_button">Salvar</string>

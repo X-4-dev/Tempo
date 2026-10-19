@@ -76,7 +76,6 @@ object Preferences {
     private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
     private const val HOME_SECTOR_LIST = "home_sector_list"
     private const val RATING_PER_ITEM = "rating_per_item"
-    private const val NEXT_UPDATE_CHECK = "next_update_check"
     private const val CONTINUOUS_PLAY = "continuous_play"
     private const val LAST_INSTANT_MIX = "last_instant_mix"
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
@@ -742,18 +741,6 @@ object Preferences {
     @JvmStatic
     fun showItemRating(): Boolean {
         return App.getInstance().preferences.getBoolean(RATING_PER_ITEM, false)
-    }
-
-    @JvmStatic
-    fun showTempoUpdateDialog(): Boolean {
-        return App.getInstance().preferences.getLong(
-                NEXT_UPDATE_CHECK, 0
-        ) + 86400000 < System.currentTimeMillis()
-    }
-
-    @JvmStatic
-    fun setTempoUpdateReminder() {
-        App.getInstance().preferences.edit().putLong(NEXT_UPDATE_CHECK, System.currentTimeMillis()).apply()
     }
 
     @JvmStatic

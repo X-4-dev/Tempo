@@ -400,11 +400,6 @@
     <string name="disc_titlefull">디스크 %1$s - %2$s</string>
     <string name="disc_titleless">디스크 %1$s</string>
     <string name="download_shuffle_all_subtitle">모두 셔플</string>
-    <string name="github_update_dialog_negative_button">나중에 알림</string>
-    <string name="github_update_dialog_neutral_button">후원하기</string>
-    <string name="github_update_dialog_positive_button">지금 다운로드</string>
-    <string name="github_update_dialog_summary">GitHub에 새 버전의 앱이 있습니다.</string>
-    <string name="github_update_dialog_title">업데이트 가능</string>
     <string name="home_rearrangement_dialog_negative_button">취소</string>
     <string name="home_rearrangement_dialog_neutral_button">초기화</string>
     <string name="home_rearrangement_dialog_positive_button">저장</string>

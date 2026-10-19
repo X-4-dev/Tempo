@@ -95,11 +95,6 @@
     <string name="filter_title_expanded">Фильтровать жанры</string>
     <string name="genre_catalogue_title">Каталог жанров</string>
     <string name="genre_catalogue_title_expanded">Просмотр жанров</string>
-    <string name="github_update_dialog_negative_button">Напомнить позже</string>
-    <string name="github_update_dialog_neutral_button">Поддержать меня</string>
-    <string name="github_update_dialog_positive_button">Скачать сейчас</string>
-    <string name="github_update_dialog_summary">На Github доступна новая версия приложения.</string>
-    <string name="github_update_dialog_title">Доступно обновление</string>
     <string name="home_rearrangement_dialog_negative_button">Отмена</string>
     <string name="home_rearrangement_dialog_neutral_button">Перезагрузить</string>
     <string name="home_rearrangement_dialog_positive_button">Сохранять</string>

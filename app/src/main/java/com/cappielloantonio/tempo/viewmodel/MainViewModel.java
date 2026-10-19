@@ -8,7 +8,6 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.github.models.LatestRelease;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
@@ -68,9 +67,5 @@ public class MainViewModel extends AndroidViewModel {
 
     public LiveData<List<OpenSubsonicExtension>> getOpenSubsonicExtensions() {
         return systemRepository.getOpenSubsonicExtensions();
-    }
-
-    public LiveData<LatestRelease> checkTempoUpdate() {
-        return systemRepository.checkTempoUpdate();
     }
 }

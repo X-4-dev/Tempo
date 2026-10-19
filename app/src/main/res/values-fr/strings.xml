@@ -397,11 +397,6 @@
     <string name="disc_titlefull">Disque %1$s - %2$s</string>
     <string name="disc_titleless">Disque %1$s</string>
     <string name="download_shuffle_all_subtitle">Tout mélanger</string>
-    <string name="github_update_dialog_negative_button">Me le rappeler plus tard</string>
-    <string name="github_update_dialog_neutral_button">Me soutenir</string>
-    <string name="github_update_dialog_positive_button">Télécharger maintenant</string>
-    <string name="github_update_dialog_summary">Une nouvelle version de l\'application est disponible sur GitHub.</string>
-    <string name="github_update_dialog_title">Mise à jour disponible</string>
     <string name="home_rearrangement_dialog_negative_button">Annuler</string>
     <string name="home_rearrangement_dialog_neutral_button">Réinitialiser</string>
     <string name="home_rearrangement_dialog_positive_button">Enregistrer</string>

@@ -397,9 +397,6 @@
     <string name="disc_titlefull">第 %1$s 张光盘 - %2$s</string>
     <string name="disc_titleless">第 %1$s 张光盘</string>
     <string name="download_shuffle_all_subtitle">随机播放</string>
-    <string name="github_update_dialog_negative_button">稍后提醒</string>
-    <string name="github_update_dialog_positive_button">现在下载</string>
-    <string name="github_update_dialog_title">有可用更新</string>
     <string name="home_rearrangement_dialog_negative_button">取消</string>
     <string name="home_rearrangement_dialog_neutral_button">重置</string>
     <string name="home_rearrangement_dialog_positive_button">保存</string>
@@ -428,8 +425,6 @@
     <string name="playlist_editor_dialog_action_delete_failure">删除播放列表失败</string>
     <string name="album_page_release_dates_label">发行于 %1$s，最初发行于 %2$s</string>
     <string name="content_description_shuffle_button">随机播放</string>
-    <string name="github_update_dialog_neutral_button">支持我</string>
-    <string name="github_update_dialog_summary">GitHub 上有新版本的应用可用。</string>
     <string name="home_rearrangement_dialog_title">重新排列主页</string>
     <string name="home_rearrangement_dialog_subtitle">请注意，需要重新启动应用才能使更改生效。</string>
     <string name="home_option_reorganize">重新排列</string>

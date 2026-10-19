@@ -7,7 +7,6 @@ import android.content.SharedPreferences;
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
-import com.cappielloantonio.tempo.github.Github;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
@@ -20,7 +19,6 @@ public class App extends Application {
     private static App instance;
     private static Context context;
     private static Subsonic subsonic;
-    private static Github github;
     private static SharedPreferences preferences;
 
     @Override
@@ -81,13 +79,6 @@ public class App extends Application {
         SubsonicPreferences preferences = getSubsonicPreferences();
         preferences.setServerUrl(server);
         return new Subsonic(preferences);
-    }
-
-    public static Github getGithubClientInstance() {
-        if (github == null) {
-            github = new Github();
-        }
-        return github;
     }
 
     public SharedPreferences getPreferences() {
