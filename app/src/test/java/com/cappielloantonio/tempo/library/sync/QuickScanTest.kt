@@ -6,6 +6,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.TokenStore
 import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
@@ -261,5 +262,135 @@ class QuickScanTest {
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null), outcome)
         assertNull(db.syncDao().state())
         assertEquals(0, count("SELECT COUNT(*) FROM genre"))
+    }
+
+    // ---- Their songs and artists, finish (Task 5.2) ---------------------------------------------
+
+    private fun bump(vararg albumIds: String) = albumIds.forEach { album(it).addProperty("importedAt", "2026-10-05T00:00:00Z") }
+
+    private fun songAlbum(id: String) = text("SELECT album_id FROM song WHERE id = '$id'")
+
+    @Test
+    fun aMovedSongEndsUpOnlyInItsNewAlbum() {
+        fullScan()
+        song("s1").addProperty("albumId", "a2")
+        bump("a1", "a2")
+
+        quickScan()
+
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's1'"))
+        assertEquals("a2", songAlbum("s1"))
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun aSongGoneMissingDropsOutWithItsAlbumsRefetch() {
+        fullScan()
+        song("s2").addProperty("missing", true)
+        bump("a1")
+
+        quickScan()
+
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's2'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's1'"))
+    }
+
+    @Test
+    fun anAlbumWithMoreThanAPageOfSongsIsFetchedWhole() {
+        fullScan()
+        fake.songs += fake.song("s6", "a2")
+        bump("a2")
+        val mark = fake.requests.size
+
+        quickScan()
+
+        // a1 and a3 unchanged: one batch, a2's three songs at two per page
+        assertEquals(2, requestsSince(mark, "/api/song"))
+        assertEquals(3, count("SELECT COUNT(*) FROM song WHERE album_id = 'a2'"))
+    }
+
+    @Test
+    fun anArtistNoLongerReferencedIsDeleted() {
+        fullScan()
+        fake.albums[2] = fake.album("a3", artistId = "ar3", importedAt = "2026-10-05T00:00:00Z")
+        fake.artists.removeAt(1) // ar2 is no longer an album artist
+        fake.artists += fake.artist("ar3")
+
+        quickScan()
+
+        assertEquals(0, count("SELECT COUNT(*) FROM artist WHERE id = 'ar2'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM artist WHERE id = 'ar3'"))
+    }
+
+    @Test
+    fun anArtistStillReferencedElsewhereStays() {
+        fullScan()
+        fake.albums[1] = fake.album("a2", artistId = "ar2", importedAt = "2026-10-05T00:00:00Z")
+        fake.artists.removeAt(0) // ar1 isn't returned, but a1 still names it here
+
+        quickScan()
+
+        assertEquals(1, count("SELECT COUNT(*) FROM artist WHERE id = 'ar1'"))
+    }
+
+    @Test
+    fun anAlbumAMoveLeavesEmptyIsDeletedWithItsArtist() {
+        fullScan()
+        // As Navidrome does (write tests, 2026-10-19): s5 retagged into a2 leaves a3 empty, and a3 is
+        // deleted outright, never listed as missing; ar2 is no longer an album artist
+        song("s5").addProperty("albumId", "a2")
+        fake.albums.removeAt(2)
+        fake.artists.removeAt(1)
+        bump("a2")
+
+        quickScan()
+
+        assertEquals("a2", songAlbum("s5"))
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist WHERE id = 'ar2'"))
+    }
+
+    @Test
+    fun anAlbumAMoveLeavesWithSongsIsRecounted() {
+        album("a1").addProperty("songCount", 2)
+        fullScan()
+        // s1 retagged into a2: Navidrome bumps a2 but not a1, whose row keeps its old counts
+        song("s1").addProperty("albumId", "a2")
+        bump("a2")
+
+        quickScan()
+
+        assertEquals(1, count("SELECT song_count FROM album WHERE id = 'a1'"))
+        assertEquals(count("SELECT duration FROM song WHERE id = 's2'"), count("SELECT duration FROM album WHERE id = 'a1'"))
+    }
+
+    @Test
+    fun finishingMovesTheWatermarkToTheNewestSeen() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T10:00:00Z")
+        fake.songs[1] = fake.song("s2", "a1") // no longer Rock
+
+        quickScan()
+
+        assertEquals(NativeRules.epochMillis("2026-10-05T10:00:00Z"), state().watermark)
+        assertEquals(2, count("SELECT song_count FROM genre WHERE id = 'g1'")) // recounted: s1, s3
+    }
+
+    @Test
+    fun aSuccessfulQuickScanLeavesFullScanDoneAndReadyFlags() {
+        fullScan()
+        bump("a1")
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        state().apply {
+            assertTrue(fullScanDone && readyGenres && readyArtists && readyAlbums && readySongs)
+            assertEquals("quick", lastSuccessKind)
+            assertEquals("2026-10-12T08:00:00Z", lastSuccessLastScan)
+            assertEquals(now, lastSuccessAt)
+            assertEquals("DONE", result)
+        }
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
     }
 }

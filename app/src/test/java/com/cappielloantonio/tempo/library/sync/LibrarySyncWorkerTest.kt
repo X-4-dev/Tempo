@@ -13,6 +13,13 @@ import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.navidrome.NativeApiException
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.navidrome.Credentials
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.TokenStore
+import com.cappielloantonio.tempo.subsonic.BackgroundLane
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import androidx.room.Room
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -131,5 +138,36 @@ class LibrarySyncWorkerTest {
         assertEquals(SyncProgress(Stage.SONGS, 412_000, 1_441_246), LibrarySyncWorker.progressFrom(data))
         assertNull(LibrarySyncWorker.progressFrom(workDataOf()))
         assertNull(LibrarySyncWorker.progressFrom(workDataOf("stage" to "NOT_A_STAGE", "done" to 1, "total" to 2)))
+    }
+
+    /** An engine on an empty library whose server can't be reached. */
+    private fun unreachableEngine(db: LibraryDatabase) = SyncEngine(
+        db = db,
+        api = NativeApi(
+            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
+            baseUrl = { "http://127.0.0.1:9" },
+            credentials = { Credentials("test", "test") },
+            tokens = object : TokenStore {
+                override fun get() = "token"
+                override fun set(token: String?) {}
+            },
+            subsonicParams = { emptyMap() },
+            serverVersion = { null },
+        ),
+        clock = { 0L }, progress = {}, isStopped = { false }, onReady = {},
+    )
+
+    @Test
+    fun eachKindRunsItsScan() {
+        val db = Room.inMemoryDatabaseBuilder(context, LibraryDatabase::class.java).allowMainThreadQueries().build()
+        try {
+            unreachableEngine(db).use { engine ->
+                // Quick Scan refuses an unsynced library before any request; Full Scan tries the server
+                assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null), LibrarySyncWorker.scanFor("quick", engine, resume = false))
+                assertTrue(LibrarySyncWorker.scanFor("full", engine, resume = false) is SyncOutcome.Retry)
+            }
+        } finally {
+            db.close()
+        }
     }
 }

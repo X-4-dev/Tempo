@@ -3,7 +3,9 @@ package com.cappielloantonio.tempo.library.sync
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.NativeApiException
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.ScanState
+import com.cappielloantonio.tempo.navidrome.SongItem
 
 /**
  * Brings a fully synced library up to date with what Navidrome changed since (spec §8): the albums
@@ -59,10 +61,19 @@ class QuickScan(
         phase(state, Stage.GENRES)
         genres(state)
         phase(state, Stage.ALBUMS)
-        albums(state)
+        val changes = albums(state)
         phase(state, Stage.SONGS)
+        songs(changes, state)
         phase(state, Stage.ARTISTS)
+        artists(changes.artists, state)
         return finish(state)
+    }
+
+    /** What the albums phase found: albums still listed, every changed id, and album artists to check. */
+    private class Changes {
+        val listed = LinkedHashSet<String>()
+        val all = LinkedHashSet<String>()
+        val artists = LinkedHashSet<String>()
     }
 
     /** Before each phase: starts the pass again if Navidrome has scanned since it began. */
@@ -112,8 +123,9 @@ class QuickScan(
      * Albums by import time, newest first, down to the first one imported before the watermark (those
      * equal to it are read again). Missing ones are deleted with their songs.
      */
-    private fun albums(state: SyncStateRow) {
-        val changed = LinkedHashSet<String>()
+    private fun albums(state: SyncStateRow): Changes {
+        val changes = Changes()
+        val changed = changes.all
         var start = 0
         while (true) {
             engine.checkStop(Stage.ALBUMS, state)
@@ -124,11 +136,15 @@ class QuickScan(
             }
             val fresh = page.items.filter { it.row.importedAt >= state.watermark }
             engine.db.runInTransaction {
+                // the artists they named before, as well as now
+                changes.artists += dao.albumArtistIdsOf(fresh.map { it.row.id } + page.missingIds)
                 writer.albums(fresh, state.scanId)
                 fresh.maxOfOrNull { it.row.importedAt }?.let { state.pendingWatermark = maxOf(state.pendingWatermark, it) }
                 dao.deleteAlbumsWithSongs(page.missingIds)
                 engine.save(state)
             }
+            changes.listed += fresh.map { it.row.id }
+            changes.artists += fresh.flatMap { item -> item.albumArtists.map { it.id } + listOfNotNull(item.row.albumArtistId) }
             changed += fresh.map { it.row.id }
             changed += page.missingIds
             engine.progress(SyncProgress(Stage.ALBUMS, changed.size, changed.size))
@@ -137,6 +153,60 @@ class QuickScan(
             start += page.received
             if (fresh.size < page.items.size || page.received == 0 || start >= page.total) break
         }
+        return changes
+    }
+
+    /**
+     * The changed albums' songs, [songBatch] albums at a time, each batch replaced in one transaction.
+     * Then the albums songs moved out of, which Navidrome doesn't list as changed (write tests,
+     * 2026-10-19): deleted when no song is left, else recounted.
+     */
+    private fun songs(changes: Changes, state: SyncStateRow) {
+        val movedFrom = LinkedHashSet<String>()
+        var done = 0
+        for (batch in changes.listed.toList().chunked(songBatch)) {
+            engine.checkStop(Stage.SONGS, state)
+            val items = mutableListOf<SongItem>()
+            val missing = mutableListOf<String>()
+            var start = 0
+            while (true) {
+                val page = api.songs(start, start + engine.pageSizes.songs, batch)
+                items += page.items
+                missing += page.missingIds
+                start += page.received
+                if (page.received == 0 || start >= page.total) break
+            }
+            engine.db.runInTransaction {
+                movedFrom += dao.albumsSongsLeave(items.map { it.row.id } + missing, batch)
+                dao.deleteSongsOfAlbums(batch)
+                writer.songs(items, state.scanId)
+                dao.deleteSongs(missing)
+            }
+            done += batch.size
+            engine.progress(SyncProgress(Stage.SONGS, done, changes.listed.size))
+        }
+
+        val left = (movedFrom - changes.all).toList()
+        if (left.isEmpty()) return
+        engine.db.runInTransaction {
+            val empty = dao.albumsWithoutSongs(left)
+            changes.artists += dao.albumArtistIdsOf(empty)
+            dao.deleteAlbumsWithSongs(empty)
+            dao.recountAlbums(left - empty.toSet())
+        }
+    }
+
+    /** The album artists to check, [artistBatch] at a time: refreshed, or deleted when gone and unused. */
+    private fun artists(ids: Set<String>, state: SyncStateRow) {
+        for (batch in ids.toList().chunked(artistBatch)) {
+            engine.checkStop(Stage.ARTISTS, state)
+            val page = api.albumArtists(0, batch.size, batch)
+            engine.db.runInTransaction {
+                dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
+                val returned = page.items.map { it.row.id }.toSet()
+                dao.deleteArtists(dao.unreferencedArtists(batch.filter { it !in returned }))
+            }
+        }
     }
 
     /** Rows already written stay; the watermark doesn't move, so the next sync sees them again. */
@@ -144,8 +214,17 @@ class QuickScan(
         Ended(engine.fail(SyncOutcome.Reason.TOO_MANY_CHANGES, count.toString(), count.toString()))
 
     private fun finish(state: SyncStateRow): SyncOutcome {
-        state.finishedAt = engine.clock()
-        state.result = "DONE"
+        dao.recountGenres()
+        val now = engine.clock()
+        state.apply {
+            // as Full Scan: no later than a scan Navidrome ran meanwhile
+            watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
+            lastSuccessLastScan = lastScanAtStart
+            lastSuccessKind = KIND
+            lastSuccessAt = now
+            finishedAt = now
+            result = "DONE"
+        }
         engine.save(state)
         return SyncOutcome.Done(emptySet())
     }

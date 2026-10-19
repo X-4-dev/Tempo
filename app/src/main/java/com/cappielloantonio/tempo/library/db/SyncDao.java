@@ -7,6 +7,7 @@ import androidx.room.Query;
 import androidx.room.Transaction;
 import androidx.room.Upsert;
 
+import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -62,6 +63,51 @@ public abstract class SyncDao {
             deleteSongsOfAlbumsChunk(chunk);
             deleteAlbumsChunk(chunk);
         }
+    }
+
+    /** The songs of these albums (a Quick Scan writes their songs again). */
+    @Transaction
+    public void deleteSongsOfAlbums(List<String> albumIds) {
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) deleteSongsOfAlbumsChunk(chunk);
+    }
+
+    /** The albums other than {@code albumIds} that these songs are stored under: where they moved from. */
+    @Transaction
+    public List<String> albumsSongsLeave(List<String> songIds, List<String> albumIds) {
+        List<String> left = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX - albumIds.size())) left.addAll(albumsSongsLeaveChunk(chunk, albumIds));
+        return left;
+    }
+
+    /** The album artists these albums name, by their own column or the join. */
+    @Transaction
+    public List<String> albumArtistIdsOf(List<String> albumIds) {
+        List<String> ids = new ArrayList<>();
+        // the query binds the ids twice
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX / 2)) ids.addAll(albumArtistIdsOfChunk(chunk));
+        return ids;
+    }
+
+    /** Those of these albums that no stored song belongs to. */
+    @Transaction
+    public List<String> albumsWithoutSongs(List<String> albumIds) {
+        List<String> ids = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) ids.addAll(albumsWithoutSongsChunk(chunk));
+        return ids;
+    }
+
+    /** These albums' song count and duration, from their stored songs. */
+    @Transaction
+    public void recountAlbums(List<String> albumIds) {
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) recountAlbumsChunk(chunk);
+    }
+
+    /** Those of these artists that no stored album names. */
+    @Transaction
+    public List<String> unreferencedArtists(List<String> artistIds) {
+        List<String> ids = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(artistIds, Chunks.MAX)) ids.addAll(unreferencedArtistsChunk(chunk));
+        return ids;
     }
 
     @Transaction
@@ -143,6 +189,25 @@ public abstract class SyncDao {
 
     @Query("DELETE FROM song WHERE album_id IN (:albumIds)")
     protected abstract void deleteSongsOfAlbumsChunk(List<String> albumIds);
+
+    @Query("SELECT DISTINCT album_id FROM song WHERE id IN (:songIds) AND album_id IS NOT NULL AND album_id NOT IN (:albumIds)")
+    protected abstract List<String> albumsSongsLeaveChunk(List<String> songIds, List<String> albumIds);
+
+    @Query("SELECT artist_id FROM album_artist WHERE album_id IN (:albumIds) "
+            + "UNION SELECT album_artist_id FROM album WHERE id IN (:albumIds) AND album_artist_id IS NOT NULL")
+    protected abstract List<String> albumArtistIdsOfChunk(List<String> albumIds);
+
+    @Query("SELECT id FROM album WHERE id IN (:albumIds) AND NOT EXISTS (SELECT 1 FROM song WHERE song.album_id = album.id)")
+    protected abstract List<String> albumsWithoutSongsChunk(List<String> albumIds);
+
+    @Query("UPDATE album SET song_count = (SELECT COUNT(*) FROM song WHERE song.album_id = album.id), "
+            + "duration = (SELECT COALESCE(SUM(song.duration), 0) FROM song WHERE song.album_id = album.id) WHERE id IN (:albumIds)")
+    protected abstract void recountAlbumsChunk(List<String> albumIds);
+
+    @Query("SELECT id FROM artist WHERE id IN (:artistIds) "
+            + "AND NOT EXISTS (SELECT 1 FROM album WHERE album.album_artist_id = artist.id) "
+            + "AND NOT EXISTS (SELECT 1 FROM album_artist WHERE album_artist.artist_id = artist.id)")
+    protected abstract List<String> unreferencedArtistsChunk(List<String> artistIds);
 
     @Query("DELETE FROM album_genre WHERE album_id IN (:albumIds)")
     protected abstract void deleteAlbumGenresChunk(List<String> albumIds);

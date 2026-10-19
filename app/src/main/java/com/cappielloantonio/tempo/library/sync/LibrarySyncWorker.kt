@@ -20,7 +20,7 @@ import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.util.Preferences
 
 /**
- * The library sync as a WorkManager job: a thin shell over [SyncEngine] and [FullScan] (spec §6.1).
+ * The library sync as a WorkManager job: a thin shell over [SyncEngine], [FullScan] and [QuickScan] (spec §6.1).
  * It runs as a foreground job with a progress notification when Android allows one, else as a plain
  * job. A retried or system-stopped run resumes where the last one stopped; only the user's Stop
  * marks the sync stopped. No sync starts by itself: the user starts the first one.
@@ -33,8 +33,6 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
         showProgress(null, wait = true)
 
         val db = LocalLibrary.get().databaseFor(serverId, user) ?: return Result.failure()
-        // Quick Scan arrives with plan phase 5
-        if (kind != FULL) return Result.failure()
 
         val api = NativeApi(
             client = SubsonicHttpClient.nativeClient,
@@ -58,7 +56,7 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
             isStopped = { isStopped },
             onReady = { LocalLibrary.get().markReady(it) },
             stopIsByUser = { stoppedByUser() },
-        ).use { engine -> FullScan(engine).run(resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
+        ).use { engine -> scanFor(kind, engine, resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
 
         afterOutcome(kind, outcome)
         return resultFor(outcome)
@@ -96,6 +94,7 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
     companion object {
         private const val TAG = "LibrarySyncWorker"
         private const val FULL = "full"
+        private const val QUICK = "quick"
         private const val KEY_STAGE = "stage"
         private const val KEY_DONE = "done"
         private const val KEY_TOTAL = "total"
@@ -108,6 +107,13 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
             // WorkManager discards a cancelled job's result anyway
             is SyncOutcome.Failed, is SyncOutcome.Stopped -> Result.failure()
         }
+
+        /** Runs the scan [kind] names on [engine]. */
+        @VisibleForTesting
+        @JvmStatic
+        fun scanFor(kind: String, engine: SyncEngine, resume: Boolean): SyncOutcome =
+            // a stopped Quick Scan isn't resumed but run again (plan deviation 9)
+            if (kind == QUICK) QuickScan(engine).run() else FullScan(engine).run(resume)
 
         /** A retried or system-stopped run is the same request with the same input: it resumes. */
         @VisibleForTesting
