@@ -243,15 +243,7 @@ public class MediaManager {
      */
     public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
         startMix(mediaBrowserListenableFuture, seed);
-
-        getSongRepository().getSimilarToTrack(seed, count, songs -> {
-            MusicUtil.ratingFilter(songs);
-            if (songs.isEmpty()) {
-                onEmpty.run();
-                return;
-            }
-            addToMix(mediaBrowserListenableFuture, seed.getId(), songs);
-        });
+        getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(mediaBrowserListenableFuture, seed, songs, onEmpty));
     }
 
     /**
@@ -268,6 +260,21 @@ public class MediaManager {
     /** Adds a mix's other songs after its first, unless the user has started something else since. */
     public static void addToMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String firstId, List<Child> songs) {
         addMixIfQueueStartsWith(mediaBrowserListenableFuture, firstId, songs);
+    }
+
+    /**
+     * Adds the rest of a mix started with {@link #startMix} after its first song, without the songs
+     * below the minimum rating; dropped as {@link #addToMix}'s are. {@code onEmpty} runs when
+     * nothing is left to add.
+     */
+    public static void backfillMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first, List<Child> rest, Runnable onEmpty) {
+        List<Child> songs = new ArrayList<>(rest);
+        MusicUtil.ratingFilter(songs);
+        if (songs.isEmpty()) {
+            onEmpty.run();
+            return;
+        }
+        addToMix(mediaBrowserListenableFuture, first.getId(), songs);
     }
 
     // Instant mix plays the seed at once and adds the similar songs when the server answers,

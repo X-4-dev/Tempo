@@ -3,9 +3,12 @@ package com.cappielloantonio.tempo.service
 import androidx.media3.common.MediaItem
 import androidx.media3.session.MediaBrowser
 import androidx.media3.session.MediaController
+import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
+import com.cappielloantonio.tempo.repository.SongRepository
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakeDatabase
+import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.MappingUtil
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
@@ -19,9 +22,11 @@ import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
+import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -46,6 +51,16 @@ class MediaManagerTest {
     private val events = mutableListOf<String>()
     private var released = false
     private var queueSize = 3
+
+    private lateinit var app: MockedStatic<App>
+    private lateinit var prefs: FakePreferences
+    private lateinit var songRepositories: MockedConstruction<SongRepository>
+
+    // What the mix code asked the song repositories for; each test answers them itself
+    private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
+
+    // The player's queue by media id, for the mix tests (see usePlayingQueue)
+    private val playing = mutableListOf<String>()
 
     private lateinit var browser: MediaBrowser
     private lateinit var future: ListenableFuture<MediaBrowser>
@@ -86,10 +101,38 @@ class MediaManagerTest {
             null
         }.`when`(browser).setMediaItems(anyList())
         future = Futures.immediateFuture(browser)
+
+        // startMix marks the mix in the preferences; the rating filter reads them
+        app = mockStatic(App::class.java)
+        prefs = FakePreferences.installOn(app)
+        songRepositories = mockConstruction(SongRepository::class.java) { repository, _ ->
+            doAnswer {
+                similarAnswers.add(it.getArgument(2))
+                null
+            }.`when`(repository).getSimilarToTrack(any(Child::class.java), anyInt(), any())
+        }
+        doAnswer {
+            val id = it.getArgument<MediaItem>(0).mediaId
+            playing.clear()
+            playing.add(id)
+            events.add("set $id")
+            null
+        }.`when`(browser).setMediaItem(any(MediaItem::class.java))
+        doAnswer {
+            val index = it.getArgument<Int>(0)
+            val items = it.getArgument<List<MediaItem>>(1)
+            playing.addAll(index, items.map { item -> item.mediaId })
+            events.add("insert $index " + ids(items))
+            null
+        }.`when`(browser).addMediaItems(anyInt(), anyList())
+        // Null past the queue's end: a test that stubs getMediaItemAt itself calls this one once
+        `when`(browser.getMediaItemAt(anyInt())).thenAnswer { playing.getOrNull(it.getArgument(0))?.let(::item) }
     }
 
     @After
     fun tearDown() {
+        songRepositories.close()
+        app.close()
         MediaManager.backgroundExecutor = originalBackground
         MediaManager.mainThread = originalMain
         controllers.close()
@@ -109,6 +152,96 @@ class MediaManagerTest {
             while (background.isNotEmpty()) background.removeFirst().run()
             while (main.isNotEmpty()) main.removeFirst().run()
         }
+    }
+
+    /** The browser's queue length follows [playing], as the mix code reads it back. */
+    private fun usePlayingQueue() {
+        `when`(browser.mediaItemCount).thenAnswer { playing.size }
+    }
+
+    private fun rated(id: String, rating: Int) = Child(id = id).apply { userRating = rating }
+
+    @Test
+    fun aMixPlaysItsFirstSongAtOnceAndAddsTheRestAfterIt() {
+        usePlayingQueue()
+        val first = Child(id = "first")
+
+        MediaManager.startMix(future, first)
+        runThreads()
+        assertEquals(listOf("set first"), events)
+
+        MediaManager.backfillMix(future, first, songs("b", "c")) { throw AssertionError("not empty") }
+        runThreads()
+
+        assertEquals(listOf("set first", "insert 1 b,c"), events)
+        verify(browser).play()
+    }
+
+    @Test
+    fun aBackfillAfterTheUserStartedSomethingElseIsDropped() {
+        usePlayingQueue()
+        val first = Child(id = "first")
+
+        MediaManager.startMix(future, first)
+        MediaManager.startQueue(future, Child(id = "other"))
+        runThreads()
+        MediaManager.backfillMix(future, first, songs("b")) {}
+        runThreads()
+
+        assertEquals(listOf("set first", "set other"), events)
+    }
+
+    @Test
+    fun anEmptyBackfillRunsOnEmptyAndTouchesNothing() {
+        var empty = 0
+
+        MediaManager.backfillMix(future, Child(id = "first"), emptyList()) { empty++ }
+        runThreads()
+
+        assertEquals(1, empty)
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun aBackfillLeavesOutSongsBelowTheMinimumRating() {
+        usePlayingQueue()
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        val first = Child(id = "first")
+
+        MediaManager.startMix(future, first)
+        runThreads()
+        MediaManager.backfillMix(future, first, listOf(rated("low", 1), rated("ok", 4), Child(id = "unrated"))) {}
+        runThreads()
+
+        assertEquals(listOf("set first", "insert 1 ok,unrated"), events)
+    }
+
+    @Test
+    fun aSongMixStillPlaysTheSeedThenItsSimilarSongs() {
+        usePlayingQueue()
+        var empty = 0
+
+        MediaManager.startInstantMix(future, Child(id = "seed"), 20) { empty++ }
+        runThreads()
+        similarAnswers.single().onSongsAvailable(songs("b", "c"))
+        runThreads()
+
+        assertEquals(listOf("set seed", "insert 1 b,c"), events)
+        assertEquals(0, empty)
+    }
+
+    @Test
+    fun aSongMixWithNothingSimilarSaysSo() {
+        usePlayingQueue()
+        var empty = 0
+
+        MediaManager.startInstantMix(future, Child(id = "seed"), 20) { empty++ }
+        runThreads()
+        similarAnswers.single().onSongsAvailable(emptyList())
+        runThreads()
+
+        assertEquals(listOf("set seed"), events)
+        assertEquals(1, empty)
     }
 
     @Test
