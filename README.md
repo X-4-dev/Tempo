@@ -10,36 +10,24 @@
   Tempo is a client for Navidrome servers.
 </p>
 
-<p align="center">
-    <a href="https://github.com/CappielloAntonio/tempo/releases"><img src="https://i.ibb.co/q0mdc4Z/get-it-on-github.png" width="200"></a>
-</p>
-<p align="center">
-    <a href="https://f-droid.org/packages/com.cappielloantonio.notquitemy.tempo"><img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png" width="200"></a>
-    <a href="https://apt.izzysoft.de/fdroid/index/apk/com.cappielloantonio.tempo"><img src="https://gitlab.com/IzzyOnDroid/repo/-/raw/master/assets/IzzyOnDroid.png" width="200"></a>
-</p>
-
-**Tempo** is an open-source and lightweight music client for Subsonic, designed and built natively for Android. It provides a seamless and intuitive music streaming experience, allowing you to access and play your Subsonic music library directly from your Android device. 
+**Tempo** is an open-source music client for [Navidrome](https://www.navidrome.org/), built natively for Android. This is a fork of [Tempo by Antonio Cappiello](https://github.com/CappielloAntonio/tempo) that works with **Navidrome only** and keeps a **copy of your library's metadata on the phone**, so even a very large library (over a million songs) opens and browses at once instead of waiting on the server. It also carries fixes and features from the [Tempus](https://github.com/eddyizm/tempus) fork.
 
 Tempo does not rely on magic algorithms to decide what you should listen to. Instead, the interface is built around your listening history, randomness, and optionally integrates with services like Last.fm to personalize your music experience.
 
-**If you find Tempo useful, please consider starring the project on GitHub. It would mean a lot to me and help promote the app to a wider audience.**
-
-**Use the Github version of the app for full Android Auto and Chromecast support.**
-
-Tempo needs Android 11 or later.
+**One build:** the app has no Google Play services dependency, so there is **no Chromecast or Android Auto support**. Its app id is `com.x_4.tempo.degoogled`; it installs next to upstream Tempo rather than replacing it. Tempo needs **Android 11 or later**.
 
 ## Features
-- **Subsonic Integration**: Tempo seamlessly integrates with your Subsonic server, providing you with easy access to your entire music collection on the go.
-- **Sleek and Intuitive UI**: Enjoy a clean and user-friendly interface designed to enhance your music listening experience, tailored to your preferences and listening history.
-- **Browse and Search**: Easily navigate through your music library using various browsing and searching options, including artists, albums, genres, playlists, decades and more.
-- **Streaming and Offline Mode**: Stream music directly from your Subsonic server. Offline mode is currently under active development and may have limitations when using multiple servers.
-- **Playlist Management**: Create, edit, and manage playlists to curate your perfect music collection.
-- **Gapless Playback**: Experience uninterrupted playback with gapless listening mode.
-- **Chromecast Support**: Stream your music to Chromecast devices. The support is currently in a rudimentary state.
-- **Scrobbling Integration**: Optionally integrate Tempo with Last.fm to scrobble your played tracks, gather music insights, and further personalize your music recommendations, if supported by your Subsonic server.
-- **Podcasts and Radio**: If your Subsonic server supports it, listen to podcasts and radio shows directly within Tempo, expanding your audio entertainment options.
-- **Transcoding Support**: Activate transcoding of tracks on your Subsonic server, allowing you to set a transcoding profile for optimized streaming directly from the app. This feature requires support from your Subsonic server.
-- **Android Auto Support**: Enjoy your favorite music on the go with full Android Auto integration, allowing you to seamlessly control and listen to your tracks directly from your mobile device while driving.
+- **Navidrome only**: Tempo signs in to Navidrome's own API as well as its Subsonic API, and refuses other Subsonic servers at login.
+- **Local library**: albums, artists, songs and genres are synced to the phone (a Full Scan the first time, then a Quick Scan for what changed), and every catalogue, page, list and search reads that copy. Syncs run in the background, on Wi-Fi and charging by default. Streams, covers, stars, ratings, play counts and playlists still come from the server.
+- **Sleek and Intuitive UI**: a clean interface tailored to your preferences and listening history.
+- **Browse and Search**: artists, albums, genres, playlists, decades, folders and more, from the local copy.
+- **Streaming and Offline Mode**: stream from your server, or download tracks (with their lyrics) to play offline.
+- **Playlist Management**: create, edit and manage playlists.
+- **Gapless Playback**: uninterrupted playback between tracks.
+- **Scrobbling Integration**: Last.fm scrobbling and recommendations through Navidrome.
+- **Radio**: internet radio stations configured on the server.
+- **Transcoding Support**: choose a transcoding profile for streaming and downloads; Navidrome does the transcoding.
+- **Music libraries**: switch between the server's music libraries from the toolbar.
 
 <p align="center">
     <img src="mockup/feat/1_screenshot.png" width=200>
@@ -52,10 +40,10 @@ Tempo needs Android 11 or later.
     <img src="mockup/feat/8_screenshot.png" width=200>
 </p>
 
-## Sponsors
-Tempo is an open-source project developed and maintained solely by me. I would like to express my heartfelt thanks to all the users who have shown their love and support for Tempo. Your contributions and encouragement mean a lot to me, and they help drive the development and improvement of the app.
+## Credits
+Tempo was created and is maintained upstream by Antonio Cappiello: [CappielloAntonio/tempo](https://github.com/CappielloAntonio/tempo). If you would like to support the original project, you can do so on its [**sponsorship page**](https://www.buymeacoffee.com/a.cappiello). Many fixes and features in this fork come from [Tempus](https://github.com/eddyizm/tempus) and its contributors; their commits keep their authors.
 
-If you would like to sponsor the project and show your support, you can make a donation or contribution by visiting the [**sponsorship page**](https://www.buymeacoffee.com/a.cappiello). Your generosity will help cover the costs of development and further enhancements.
+The screenshots below are upstream's and may differ from this build.
 
 ## Screenshot
 
