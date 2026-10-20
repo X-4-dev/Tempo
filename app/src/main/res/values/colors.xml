@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="md_theme_light_primary">#4554A8</color>
+    <color name="md_theme_light_primary">#58629D</color>
     <color name="md_theme_light_onPrimary">#FFFFFF</color>
     <color name="md_theme_light_primaryContainer">#DEE0FF</color>
     <color name="md_theme_light_onPrimaryContainer">#00105B</color>
@@ -36,9 +36,9 @@
     <color name="md_theme_light_outlineVariant">#C6C7DA</color>
     <color name="md_theme_light_inverseOnSurface">#F3F0F4</color>
     <color name="md_theme_light_inverseSurface">#303034</color>
-    <color name="md_theme_light_primaryInverse">#BAC3FF</color>
+    <color name="md_theme_light_primaryInverse">#C0C5E7</color>
 
-    <color name="md_theme_dark_primary">#BAC3FF</color>
+    <color name="md_theme_dark_primary">#C0C5E7</color>
     <color name="md_theme_dark_onPrimary">#15267B</color>
     <color name="md_theme_dark_primaryContainer">#2F3F92</color>
     <color name="md_theme_dark_onPrimaryContainer">#DEE0FF</color>
@@ -71,7 +71,7 @@
     <color name="md_theme_dark_outlineVariant">#45475A</color>
     <color name="md_theme_dark_inverseOnSurface">#303034</color>
     <color name="md_theme_dark_inverseSurface">#E4E1E6</color>
-    <color name="md_theme_dark_primaryInverse">#4554A8</color>
+    <color name="md_theme_dark_primaryInverse">#58629D</color>
 
     <color name="gradientTitleColor">#FFFFFF</color>
     <color name="gradientSubtitleColor">#BFBFBF</color>
