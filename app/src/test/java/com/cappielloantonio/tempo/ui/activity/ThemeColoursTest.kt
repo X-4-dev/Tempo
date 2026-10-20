@@ -1,0 +1,54 @@
+package com.cappielloantonio.tempo.ui.activity
+
+import android.util.TypedValue
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.testing.MainScreen
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.Config
+
+/** The signature colour (UI refresh §1): Indigo in both modes, never the wallpaper's colours. */
+@RunWith(AndroidJUnit4::class)
+@org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
+class ThemeColoursTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+
+    @Before
+    fun setUp() {
+        screen = MainScreen()
+    }
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    private fun primary(): Int {
+        val value = TypedValue()
+        screen.activity.theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, value, true)
+        return value.data
+    }
+
+    @Test
+    fun thePrimaryIsIndigo() {
+        screen.signedIn().launch()
+
+        assertEquals(Integer.toHexString(0xFF4554A8.toInt()), Integer.toHexString(primary()))
+    }
+
+    @Test
+    @Config(qualifiers = "night")
+    fun theDarkPrimaryIsLightIndigo() {
+        screen.signedIn().launch()
+
+        assertEquals(Integer.toHexString(0xFFBAC3FF.toInt()), Integer.toHexString(primary()))
+    }
+}
