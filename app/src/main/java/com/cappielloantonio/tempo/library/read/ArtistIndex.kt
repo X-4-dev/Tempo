@@ -1,0 +1,75 @@
+package com.cappielloantonio.tempo.library.read
+
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SongRow
+
+/** An album artist as the artist browser lists it, with its letter group. */
+data class IndexArtist(
+    val id: String,
+    val name: String,
+    val sortName: String?,
+    val albumCount: Int,
+    val coverArt: String?,
+    val letter: String,
+)
+
+/**
+ * The artist browser's reads from the local copy (UI refresh §3): every album artist A–Z, a filter
+ * over their names, albums by title, and an artist's songs. Call off the main thread.
+ */
+object ArtistIndex {
+    private val WORD = Regex("[\\p{L}\\p{N}]+")
+
+    /** The letter groups, as LocalFolders.letter names them ("[Unknown]" aside). */
+    @JvmField
+    val LETTERS: List<String> = listOf("#") + ('A'..'W').map { it.toString() } + listOf("X-Z")
+
+    @JvmStatic
+    fun load(db: LibraryDatabase, lib: Int?): List<IndexArtist> =
+        db.browseDao().albumArtistsOf(lib).map {
+            IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, LocalFolders.letter(it.sortName, it.name))
+        }
+
+    private fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
+
+    /**
+     * The artists whose name has, for every typed word, a word starting with it ("dorh" finds Kenny
+     * Dorham, "orham" doesn't), case and accents aside; everyone for blank text.
+     */
+    @JvmStatic
+    fun filter(all: List<IndexArtist>, text: String): List<IndexArtist> {
+        val typed = words(text)
+        if (typed.isEmpty()) return all
+        return all.filter { artist ->
+            val name = words(artist.name)
+            typed.all { word -> name.any { it.startsWith(word) } }
+        }
+    }
+
+    /** Albums whose title matches [text], from its third letter or digit (shorter searches are slow on a large library). */
+    @JvmStatic
+    @JvmOverloads
+    fun albumMatches(db: LibraryDatabase, text: String, lib: Int?, limit: Int = 50): List<AlbumRow> {
+        if (words(text).sumOf { it.length } < 3) return emptyList()
+        val match = FtsQuery.matchText(text) ?: return emptyList()
+        return db.browseDao().searchAlbums(match, lib, limit)
+    }
+
+    /** The first row of [letter]'s group; without one, the next group's first row; past the end, the last row. */
+    @JvmStatic
+    fun positionOf(list: List<IndexArtist>, letter: String): Int {
+        if (list.isEmpty()) return 0
+        val wanted = LETTERS.indexOf(letter).coerceAtLeast(0)
+        val found = list.indexOfFirst { LETTERS.indexOf(it.letter) >= wanted }
+        return if (found >= 0) found else list.size - 1
+    }
+
+    /** An artist's songs, album by album (oldest first, as its folder lists them), each in track order. */
+    @JvmStatic
+    fun artistSongs(db: LibraryDatabase, artistId: String, lib: Int?): List<SongRow> {
+        val albums = db.browseDao().folderAlbumsOfArtist(artistId, lib)
+        val byAlbum = db.browseDao().songsOfAlbums(albums.map { it.id }).groupBy { it.albumId }
+        return albums.flatMap { byAlbum[it.id].orEmpty() }
+    }
+}

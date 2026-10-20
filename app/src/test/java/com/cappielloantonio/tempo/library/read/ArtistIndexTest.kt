@@ -1,0 +1,153 @@
+package com.cappielloantonio.tempo.library.read
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+
+/** The artist browser's reads (UI refresh §3): the A–Z list, its filter, letters and an artist's songs. */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class ArtistIndexTest {
+    private lateinit var library: InMemoryLibrary
+
+    @Before
+    fun setUp() {
+        library = InMemoryLibrary()
+    }
+
+    @After
+    fun tearDown() = library.close()
+
+    private fun artist(id: String, name: String, sortName: String? = name.lowercase(), albums: Int = 1) =
+        library.seed { artist(ArtistRow(id = id, name = name, sortName = sortName, albumCount = albums)) }
+
+    private fun album(id: String, name: String, artistId: String, year: Int = 0) =
+        library.seed { album(AlbumRow(id = id, name = name, sortName = name.lowercase(), albumArtistId = artistId, maxYear = year)) }
+
+    private fun jazz() {
+        artist("kd", "Kenny Dorham", "kenny dorham", albums = 9)
+        artist("kb", "Kenny Burrell", "kenny burrell", albums = 4)
+        artist("kg", "Kenny G", "kenny g")
+        artist("kga", "Kenny Garrett", "kenny garrett")
+        artist("bj", "Björk", "bjork")
+        artist("md", "Miles Davis", "miles davis")
+        listOf("kd", "kb", "kg", "kga", "bj", "md").forEach { album("al-$it", "Album $it", it) }
+    }
+
+    private fun all() = ArtistIndex.load(library.db, null)
+
+    private fun names(list: List<IndexArtist>) = list.map { it.name }
+
+    @Test
+    fun loadsAlbumArtistsInIndexOrder() {
+        jazz()
+
+        val all = all()
+
+        assertEquals(listOf("Björk", "Kenny Burrell", "Kenny Dorham", "Kenny G", "Kenny Garrett", "Miles Davis"), names(all))
+        assertEquals(9, all.single { it.id == "kd" }.albumCount)
+        assertEquals(listOf("B", "K", "K", "K", "K", "M"), all.map { it.letter })
+    }
+
+    @Test
+    fun oddNamesGoUnderHash() {
+        artist("a", "!!!", "!!!")
+        artist("b", "#####", "#####")
+        artist("c", "Nameless", "")
+        artist("d", "“Weird Al” Yankovic", "“weird al” yankovic")
+        listOf("a", "b", "c", "d").forEach { album("al-$it", "Album $it", it) }
+
+        val letters = all().associate { it.name to it.letter }
+
+        assertEquals("#", letters["!!!"])
+        assertEquals("#", letters["#####"])
+        assertEquals("N", letters["Nameless"])
+        assertEquals("#", letters["“Weird Al” Yankovic"])
+    }
+
+    @Test
+    fun filterIsCaseAndAccentBlind() {
+        jazz()
+
+        assertEquals(listOf("Björk"), names(ArtistIndex.filter(all(), "bjork")))
+        assertEquals(listOf("Björk"), names(ArtistIndex.filter(all(), "BJÖRK")))
+    }
+
+    @Test
+    fun everyWordMustMatch() {
+        jazz()
+
+        assertEquals(listOf("Kenny Dorham"), names(ArtistIndex.filter(all(), "kenny dor")))
+        assertEquals(listOf("Kenny G", "Kenny Garrett"), names(ArtistIndex.filter(all(), "kenny g")))
+        assertEquals(listOf("Kenny Dorham"), names(ArtistIndex.filter(all(), "dorh")))
+    }
+
+    @Test
+    fun filterMatchesWordStartsOnly() {
+        jazz()
+
+        assertEquals(emptyList<String>(), names(ArtistIndex.filter(all(), "orham")))
+    }
+
+    @Test
+    fun blankFilterKeepsEveryone() {
+        jazz()
+
+        assertEquals(6, ArtistIndex.filter(all(), "  ").size)
+    }
+
+    @Test
+    fun albumsJoinFromTheThirdLetter() {
+        jazz()
+        album("ws", "Whistle Stop", "kd", 1961)
+
+        assertEquals(emptyList<String>(), ArtistIndex.albumMatches(library.db, "wh", null).map { it.name })
+        assertEquals(listOf("Whistle Stop"), ArtistIndex.albumMatches(library.db, "whi", null).map { it.name })
+    }
+
+    @Test
+    fun positionOfLetter() {
+        jazz()
+        val all = all()
+
+        assertEquals(1, ArtistIndex.positionOf(all, "K"))
+        // No artist under "C" or "L": the next group's first row
+        assertEquals(1, ArtistIndex.positionOf(all, "C"))
+        assertEquals(5, ArtistIndex.positionOf(all, "L"))
+        // Nothing after "X-Z": the last row
+        assertEquals(5, ArtistIndex.positionOf(all, "X-Z"))
+        assertEquals(0, ArtistIndex.positionOf(all, "#"))
+    }
+
+    @Test
+    fun theLettersAreNavidromesGroups() {
+        assertEquals("#", ArtistIndex.LETTERS.first())
+        assertEquals("X-Z", ArtistIndex.LETTERS.last())
+        assertEquals(25, ArtistIndex.LETTERS.size)
+        assertTrue("W" in ArtistIndex.LETTERS)
+    }
+
+    @Test
+    fun artistSongsComeAlbumByAlbum() {
+        artist("kd", "Kenny Dorham")
+        album("a61", "Whistle Stop", "kd", 1961)
+        album("a55", "Afro-Cuban", "kd", 1955)
+        library.seed {
+            song(SongRow(id = "w2", albumId = "a61", track = 2))
+            song(SongRow(id = "w1", albumId = "a61", track = 1))
+            song(SongRow(id = "c2", albumId = "a55", track = 2))
+            song(SongRow(id = "c1", albumId = "a55", track = 1))
+        }
+
+        assertEquals(listOf("c1", "c2", "w1", "w2"), ArtistIndex.artistSongs(library.db, "kd", null).map { it.id })
+    }
+}
