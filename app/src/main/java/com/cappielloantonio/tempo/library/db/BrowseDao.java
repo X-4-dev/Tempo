@@ -15,8 +15,11 @@ public abstract class BrowseDao {
     // Queries whose plans LibraryQueryPlanTest checks. Without a library ("ALL") a query names no
     // library_id, so it reads an index, not every row.
 
-    static final String YEAR_FIRST = "SELECT max_year FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year LIMIT 1";
-    static final String YEAR_LAST = "SELECT max_year FROM album WHERE max_year BETWEEN 1900 AND :maxYear AND (:lib IS NULL OR library_id = :lib) ORDER BY max_year DESC LIMIT 1";
+    // Each decade from 1900 to :maxYear that has an album: one index lookup per decade (DISTINCT over
+    // the years would read every album)
+    static final String DECADES_WITH_MUSIC = "WITH RECURSIVE d(decade) AS (SELECT 1900 UNION ALL SELECT decade + 10 FROM d WHERE decade + 10 <= :maxYear) "
+            + "SELECT decade FROM d WHERE EXISTS (SELECT 1 FROM album WHERE max_year BETWEEN decade AND MIN(decade + 9, :maxYear) "
+            + "AND (:lib IS NULL OR library_id = :lib)) ORDER BY decade";
     static final String ALBUMS_OF_YEAR = "SELECT * FROM album WHERE max_year = :year AND (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC LIMIT :size";
     static final String NEWEST_ALBUMS = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC LIMIT :size";
     // The catalogues' pages (CountedPagingSource): the library is a filter on the sort's index (an OR
@@ -106,19 +109,9 @@ public abstract class BrowseDao {
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
     public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
 
-    /**
-     * The oldest and newest album year from 1900 to [maxYear] (a mistagged year 5 or 2099 adds no
-     * decade): one album from each end of the year index (MIN and MAX in one query read every album).
-     */
-    public YearRange yearRange(Integer lib, int maxYear) {
-        return new YearRange(firstYear(lib, maxYear), lastYear(lib, maxYear));
-    }
-
-    @Query(YEAR_FIRST)
-    protected abstract Integer firstYear(Integer lib, int maxYear);
-
-    @Query(YEAR_LAST)
-    protected abstract Integer lastYear(Integer lib, int maxYear);
+    /** The decades from 1900 to [maxYear] that have an album (a mistagged year 5 or 2099 adds none), oldest first. */
+    @Query(DECADES_WITH_MUSIC)
+    public abstract List<Integer> decadesWithMusic(Integer lib, int maxYear);
 
     // ---- The folder view (LocalFolders, plan deviation 26) ----
 

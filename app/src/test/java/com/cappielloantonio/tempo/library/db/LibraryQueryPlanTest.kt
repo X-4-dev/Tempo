@@ -43,11 +43,11 @@ class LibraryQueryPlanTest {
     private fun assertNoSort(plan: String) = assertFalse(plan, plan.contains("TEMP B-TREE"))
 
     @Test
-    fun flashbacksDecadesReadOneAlbumAtEachEnd() {
-        for (sql in listOf(BrowseDao.YEAR_FIRST, BrowseDao.YEAR_LAST)) {
-            val plan = plan(sql, mapOf("maxYear" to 2026))
-            assertTrue(plan, plan.contains("index_album_max_year"))
-            assertNoSort(plan)
+    fun flashbacksDecadesLookUpTheYearIndex() {
+        for (lib in listOf(null, 1)) {
+            val plan = plan(BrowseDao.DECADES_WITH_MUSIC, mapOf("maxYear" to 2026, "lib" to lib))
+            assertTrue("lib $lib: $plan", plan.contains("index_album_max_year"))
+            assertFalse("lib $lib: $plan", plan.contains("SCAN album"))
         }
     }
 

@@ -242,8 +242,8 @@ public class AlbumRepository {
     }
 
     /**
-     * Flashback's decades (plan deviation 16), from the local copy: from the oldest to the newest
-     * album year between 1900 and this year. No answer without albums, as for an empty reply.
+     * Flashback's decades (plan deviation 16), from the local copy: those from 1900 to this year
+     * that have an album, oldest first. No answer without albums, as for an empty reply.
      */
     public MutableLiveData<List<Integer>> getDecades() {
         MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
@@ -254,15 +254,8 @@ public class AlbumRepository {
         Integer lib = ready ? library.libraryFilter() : null;
         int thisYear = Calendar.getInstance().get(Calendar.YEAR);
 
-        library.read(() -> ready ? db.browseDao().yearRange(lib, thisYear) : null, range -> {
-            if (range == null || range.getFirst() == null || range.getLast() == null) return;
-            List<Integer> decadeList = new ArrayList<>();
-            int startDecade = range.getFirst() - (range.getFirst() % 10);
-            int lastDecade = range.getLast() - (range.getLast() % 10);
-            while (startDecade <= lastDecade) {
-                decadeList.add(startDecade);
-                startDecade = startDecade + 10;
-            }
+        library.read(() -> ready ? db.browseDao().decadesWithMusic(lib, thisYear) : null, decadeList -> {
+            if (decadeList == null || decadeList.isEmpty()) return;
             decades.setValue(decadeList);
         }, () -> {
         });

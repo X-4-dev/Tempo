@@ -173,6 +173,20 @@ class LocalReadsTest {
         assertEquals(0, server.count("getAlbumList2"))
     }
 
+    // Flashback offered every decade between the oldest and newest album, empty ones too (UI refresh §5.1)
+    @Test
+    fun flashbackOffersOnlyDecadesThatHaveAlbums() {
+        library().albums(
+            AlbumRow(id = "a", name = "A", maxYear = 1959),
+            AlbumRow(id = "b", name = "B", maxYear = 1961),
+            AlbumRow(id = "c", name = "C", maxYear = 1995),
+            AlbumRow(id = "d", name = "D", maxYear = 1850),
+            AlbumRow(id = "e", name = "E", maxYear = 0),
+        )
+
+        assertEquals(listOf(1950, 1960, 1990), answers(AlbumRepository().getDecades()).last())
+    }
+
     @Test
     fun implausibleYearsAddNoDecades() {
         val nextYear = Calendar.getInstance().get(Calendar.YEAR) + 1
