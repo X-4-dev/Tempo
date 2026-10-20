@@ -402,6 +402,7 @@
     <string name="home_title_last_year">Sur la dernière année</string>
     <string name="home_title_pinned_playlists">Playlists</string>
     <string name="home_option_reorganize">Réorganiser</string>
+    <string name="library_rearrangement_dialog_title">Réorganiser la bibliothèque</string>
     <string name="menu_last_week_name">La semaine dernière</string>
     <string name="menu_last_month_name">Le mois dernier</string>
     <string name="menu_last_year_name">L\'année dernière</string>

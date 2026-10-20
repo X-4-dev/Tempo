@@ -95,6 +95,39 @@ class MainActivityTest {
         }
     }
 
+    // Nor when the user hid Library's playlists with Reorganize
+    @Test
+    fun aHiddenPlaylistSampleIsNotPrefetched() {
+        assertEquals(0, playlistRequestsAtStartUp(libraryPlaylistsShown = false))
+    }
+
+    @Test
+    fun aShownPlaylistSampleIsPrefetched() {
+        assertEquals(1, playlistRequestsAtStartUp(libraryPlaylistsShown = true))
+    }
+
+    private fun playlistRequestsAtStartUp(libraryPlaylistsShown: Boolean): Int {
+        val library = com.cappielloantonio.tempo.testing.InMemoryLibrary()
+        try {
+            library.seed { (1..12).forEach { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "a$it", name = "Album $it")) } }
+            com.cappielloantonio.tempo.util.Preferences.setLibrarySectorList(listOf(
+                com.cappielloantonio.tempo.model.HomeSector(com.cappielloantonio.tempo.util.Constants.LIBRARY_SECTOR_PLAYLISTS, "Playlists", libraryPlaylistsShown, 1)))
+            // Home's pinned playlists ask for the server's playlists too
+            com.cappielloantonio.tempo.util.Preferences.setHomeSectorList(listOf(
+                com.cappielloantonio.tempo.model.HomeSector(com.cappielloantonio.tempo.util.Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", false, 1)))
+            mockStatic(NetworkUtil::class.java, CALLS_REAL_METHODS).use { network ->
+                network.`when`<Boolean> { NetworkUtil.isOffline() }.thenReturn(false)
+                screen.signedIn().launch()
+                library.idle()
+                screen.idle()
+            }
+
+            return screen.server.count("getPlaylists")
+        } finally {
+            library.close()
+        }
+    }
+
     private fun sheet() = com.google.android.material.bottomsheet.BottomSheetBehavior.from(screen.activity.findViewById<View>(R.id.player_bottom_sheet))
 
     /** Signed in with a song queued, so the mini-player shows, then the player opened full size. */

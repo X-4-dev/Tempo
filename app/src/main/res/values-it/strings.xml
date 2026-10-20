@@ -135,6 +135,7 @@
 	<string name="home_title_starred_tracks_see_all_button">Vedi tutto</string>
 	<string name="home_title_top_songs">I tuoi migliori brani</string>
 	<string name="home_option_reorganize">Riorganizza</string>
+	<string name="library_rearrangement_dialog_title">Riorganizza libreria</string>
 	<string name="label_dot_separator" translatable="false">•</string>
 	<string name="label_placeholder" translatable="false">--</string>
 	<string name="library_title_album">Album</string>

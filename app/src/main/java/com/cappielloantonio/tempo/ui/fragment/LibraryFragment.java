@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.library.db.LibraryCounts;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
+import com.cappielloantonio.tempo.model.HomeSector;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -40,6 +41,7 @@ import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
+import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
@@ -47,12 +49,17 @@ import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 @UnstableApi
 public class LibraryFragment extends Fragment implements ClickCallback {
@@ -79,6 +86,10 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private LibraryCounts libraryCounts;
     private List<MusicFolder> musicFolders;
 
+    // The sections as arranged with Reorganize, and those set up so far (each asks for its content)
+    private List<HomeSector> arrangement;
+    private final Set<String> setUp = new HashSet<>();
+
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -103,12 +114,12 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
-        initArtistsEntry();
-        initAlbumView();
-        initArtistView();
-        initGenreView();
-        initPlaylistView();
+        arrangement = LibraryRearrangementViewModel.arrangement(requireActivity().getApplication());
+        initShownSections();
         initMusicFolderChangeListener();
+        initLibraryReorganizer();
+
+        reorder();
     }
 
     @Override
@@ -120,19 +131,45 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     @Override
     public void onResume() {
         super.onResume();
-        refreshPlaylistView();
+        if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        setUp.clear();
         bind = null;
     }
 
     // B15: a library chosen from the toolbar refetches this screen's library scoped sections
     private void initMusicFolderChangeListener() {
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
-                libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
+                libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner(), usesRandomAlbums()));
+    }
+
+    // The artist card's avatars, and the album and artist rows, come from the random albums
+    private boolean usesRandomAlbums() {
+        return setUp.contains(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY)
+                || setUp.contains(Constants.LIBRARY_SECTOR_ALBUMS)
+                || setUp.contains(Constants.LIBRARY_SECTOR_ARTISTS);
+    }
+
+    /**
+     * Sets up the sections shown, in their arranged order, so the first on screen asks first. A
+     * hidden one sets nothing up and asks for nothing; it is set up once it is shown again.
+     */
+    private void initShownSections() {
+        Map<String, Runnable> sections = new HashMap<>();
+        sections.put(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, this::initArtistsEntry);
+        sections.put(Constants.LIBRARY_SECTOR_ALBUMS, this::initAlbumView);
+        sections.put(Constants.LIBRARY_SECTOR_ARTISTS, this::initArtistView);
+        sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
+        sections.put(Constants.LIBRARY_SECTOR_PLAYLISTS, this::initPlaylistView);
+
+        for (HomeSector sector : arrangement) {
+            Runnable init = sections.get(sector.getId());
+            if (init != null && sector.isVisible() && setUp.add(sector.getId())) init.run();
+        }
     }
 
     private void init() {
@@ -317,6 +354,46 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
             if (OutlineFrames.show(bind.libraryPlaylistSector, bind.playlistRecyclerView, SECTION_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) playlistHorizontalAdapter.setItems(playlists);
         });
+    }
+
+    // Unlike Home's, the new arrangement shows as soon as it is saved
+    private void initLibraryReorganizer() {
+        bind.librarySectorRearrangementButton.setOnClickListener(v ->
+                new LibraryRearrangementDialog().show(getChildFragmentManager(), null));
+        getChildFragmentManager().setFragmentResultListener(LibraryRearrangementDialog.RESULT, getViewLifecycleOwner(), (key, result) -> {
+            arrangement = LibraryRearrangementViewModel.arrangement(requireActivity().getApplication());
+            initShownSections();
+            reorder();
+        });
+    }
+
+    /** The sections in the order chosen with Reorganize, those unticked left out, the button last. */
+    private void reorder() {
+        if (bind == null) return;
+
+        bind.libraryLinearLayoutContainer.removeAllViews();
+        for (HomeSector sector : arrangement) {
+            if (!sector.isVisible()) continue;
+
+            switch (sector.getId()) {
+                case Constants.LIBRARY_SECTOR_ARTISTS_ENTRY:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryMusicFolderSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_ALBUMS:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryAlbumSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_ARTISTS:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryArtistSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_GENRES:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryGenresSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_PLAYLISTS:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryPlaylistSector);
+                    break;
+            }
+        }
+        bind.libraryLinearLayoutContainer.addView(bind.librarySectorRearrangementButton);
     }
 
     private void refreshPlaylistView() {

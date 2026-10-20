@@ -135,6 +135,7 @@
     <string name="home_title_starred_tracks_see_all_button">Alle zeigen</string>
     <string name="home_title_top_songs">Deine Top Songs</string>
     <string name="home_option_reorganize">Neu anordnen</string>
+    <string name="library_rearrangement_dialog_title">Bibliothek anpassen</string>
     <string name="library_title_album">Alben</string>
     <string name="library_title_album_see_all_button">Alle zeigen</string>
     <string name="library_title_artist">Künstler</string>

@@ -5,17 +5,15 @@ import android.os.Bundle;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.recyclerview.widget.ItemTouchHelper;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogHomeRearrangementBinding;
+import com.cappielloantonio.tempo.helper.recyclerview.SectorDrag;
 import com.cappielloantonio.tempo.ui.adapter.HomeSectorHorizontalAdapter;
 import com.cappielloantonio.tempo.viewmodel.HomeRearrangementViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.Collections;
 import java.util.Objects;
 
 public class HomeRearrangementDialog extends DialogFragment {
@@ -76,42 +74,7 @@ public class HomeRearrangementDialog extends DialogFragment {
         bind.homeSectorItemRecyclerView.setAdapter(homeSectorHorizontalAdapter);
         homeSectorHorizontalAdapter.setItems(homeRearrangementViewModel.getHomeSectorList());
 
-        new ItemTouchHelper(new ItemTouchHelper.SimpleCallback(ItemTouchHelper.UP | ItemTouchHelper.DOWN, 0) {
-            int originalPosition = -1;
-            int fromPosition = -1;
-            int toPosition = -1;
-
-            @Override
-            public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
-                if (originalPosition == -1) originalPosition = viewHolder.getBindingAdapterPosition();
-
-                fromPosition = viewHolder.getBindingAdapterPosition();
-                toPosition = target.getBindingAdapterPosition();
-                // A row being laid out again has no position: swap(-1) threw
-                if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
-
-                Collections.swap(homeSectorHorizontalAdapter.getItems(), fromPosition, toPosition);
-                Objects.requireNonNull(recyclerView.getAdapter()).notifyItemMoved(fromPosition, toPosition);
-
-                return false;
-            }
-
-            @Override
-            public void clearView(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
-                super.clearView(recyclerView, viewHolder);
-
-                homeRearrangementViewModel.orderSectorLiveListAfterSwap(homeSectorHorizontalAdapter.getItems());
-
-                originalPosition = -1;
-                fromPosition = -1;
-                toPosition = -1;
-            }
-
-            @Override
-            public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
-
-            }
-        }
-        ).attachToRecyclerView(bind.homeSectorItemRecyclerView);
+        SectorDrag.attach(bind.homeSectorItemRecyclerView, homeSectorHorizontalAdapter,
+                () -> homeRearrangementViewModel.orderSectorLiveListAfterSwap(homeSectorHorizontalAdapter.getItems()));
     }
 }

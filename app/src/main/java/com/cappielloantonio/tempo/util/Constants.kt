@@ -116,6 +116,12 @@ object Constants {
     const val HOME_SECTOR_PINNED_PLAYLISTS = "HOME_SECTOR_PINNED_PLAYLISTS"
     const val HOME_SECTOR_SHARED = "HOME_SECTOR_SHARED"
 
+    const val LIBRARY_SECTOR_ARTISTS_ENTRY = "LIBRARY_SECTOR_ARTISTS_ENTRY"
+    const val LIBRARY_SECTOR_ALBUMS = "LIBRARY_SECTOR_ALBUMS"
+    const val LIBRARY_SECTOR_ARTISTS = "LIBRARY_SECTOR_ARTISTS"
+    const val LIBRARY_SECTOR_GENRES = "LIBRARY_SECTOR_GENRES"
+    const val LIBRARY_SECTOR_PLAYLISTS = "LIBRARY_SECTOR_PLAYLISTS"
+
     // "Play next" shuffle-order fixup: the app inserts the items on the timeline, then
     // asks the service (which owns the ExoPlayer) to move them next in the shuffle order.
     const val CUSTOM_COMMAND_PLAY_NEXT = "com.cappielloantonio.tempo.PLAY_NEXT_FIXUP"

@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -89,10 +90,11 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     /**
-     * Same reasoning as HomeViewModel.reloadIfMusicFolderChanged.
+     * Same reasoning as HomeViewModel.reloadIfMusicFolderChanged. {@code refetch} is false when no
+     * section shown uses the random albums: they are then asked for when one is shown again.
      */
-    public void reloadIfMusicFolderChanged(LifecycleOwner owner) {
-        if (!clearCacheIfMusicFolderChanged()) return;
+    public void reloadIfMusicFolderChanged(LifecycleOwner owner, boolean refetch) {
+        if (!clearCacheIfMusicFolderChanged() || !refetch) return;
 
         requestRandomAlbums(owner);
     }
@@ -106,6 +108,8 @@ public class LibraryViewModel extends AndroidViewModel {
         // Skipped when it would spend data the user may never need, or could only fail. The page
         // then asks when opened.
         if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return;
+        // Nor for a section hidden with Reorganize
+        if (!LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_PLAYLISTS)) return;
 
         // Behind every request someone is waiting on (SubsonicHttpClient.runInBackground)
         SubsonicHttpClient.runInBackground(() -> getPlaylistSample(owner));

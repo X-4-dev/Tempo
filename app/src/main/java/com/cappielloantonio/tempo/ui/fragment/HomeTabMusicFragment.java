@@ -624,7 +624,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     private void refreshSharesView() {
         handler.postDelayed(() -> {
-            if (getView() != null && bind != null && Preferences.isSharingEnabled()) {
+            // A hidden Shares section asked the server again on every return to Home
+            if (getView() != null && bind != null && Preferences.isSharingEnabled()
+                    && !homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_SHARED)) {
                 homeViewModel.refreshShares(getViewLifecycleOwner());
             }
         }, 100);

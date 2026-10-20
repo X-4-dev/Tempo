@@ -2,17 +2,26 @@ package com.cappielloantonio.tempo.ui.fragment
 
 import android.view.View
 import android.view.ViewGroup
+import android.widget.CheckBox
 import android.widget.TextView
+import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.model.HomeSector
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
+import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -130,5 +139,136 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(View.GONE, view(R.id.library_music_folder_sector).visibility)
+    }
+
+    // The page's sections, top to bottom, by id
+    private fun shownSections(): List<Int> {
+        val container = view(R.id.library_linear_layout_container) as ViewGroup
+        return (0 until container.childCount).map { container.getChildAt(it).id }
+    }
+
+    @Test
+    fun withNothingSavedTheSectionsKeepTheirOrderAndReorganizeComesLast() {
+        open()
+
+        assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_album_sector, R.id.library_artist_sector,
+            R.id.library_genres_sector, R.id.library_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
+    }
+
+    @Test
+    fun aSavedArrangementOrdersThePageAndLeavesOutTheUnticked() {
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, "Playlists", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_GENRES, "Genres", false, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", true, 3),
+        ))
+        open()
+
+        // The two left out of the saved list (saved before they existed) follow, shown
+        assertEquals(listOf(R.id.library_playlist_sector, R.id.library_album_sector, R.id.library_music_folder_sector,
+            R.id.library_artist_sector, R.id.library_sector_rearrangement_button), shownSections())
+    }
+
+    @Test
+    fun savingTheDialogRearrangesThePageAtOnce() {
+        open()
+        view(R.id.library_sector_rearrangement_button).performClick()
+        screen.idle()
+        val dialog = screen.page.childFragmentManager.fragments.filterIsInstance<LibraryRearrangementDialog>().single()
+        val alert = dialog.dialog as AlertDialog
+        val rows = alert.findViewById<RecyclerView>(R.id.home_sector_item_recycler_view)!!
+        rows.measure(0, 0)
+        rows.layout(0, 0, 1000, 2000)
+
+        // Untick Albums, the second row
+        (rows.findViewHolderForAdapterPosition(1)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
+        alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        assertTrue(R.id.library_album_sector !in shownSections())
+        assertEquals(R.id.library_sector_rearrangement_button, shownSections().last())
+    }
+
+    private fun hidden(vararg ids: String) = Preferences.setLibrarySectorList(ids.mapIndexed { i, id -> HomeSector(id, id, false, i + 1) })
+
+    // A hidden section is off the page, out of reach of findViewById
+    private fun binding() = LibraryFragment::class.java.getDeclaredField("bind").apply { isAccessible = true }.get(screen.page) as FragmentLibraryBinding
+
+    // Home's pinned playlists ask for the server's playlists too, and Library's then reuse that
+    // answer: hidden, so that Library alone asks
+    private fun openCountingPlaylists(): Int {
+        Preferences.setHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", false, 1)))
+        open()
+        // Its onResume refresh is posted 100 ms on
+        screen.idleFor(500)
+        return screen.server.count("getPlaylists")
+    }
+
+    @Test
+    fun aHiddenPlaylistsSectionAsksTheServerForNothing() {
+        hidden(Constants.LIBRARY_SECTOR_PLAYLISTS)
+
+        assertEquals(0, openCountingPlaylists())
+        assertNull(binding().playlistRecyclerView.adapter)
+    }
+
+    @Test
+    fun aShownPlaylistsSectionAsksForItsPlaylists() {
+        assertTrue(openCountingPlaylists() >= 1)
+        assertNotNull(binding().playlistRecyclerView.adapter)
+    }
+
+    @Test
+    fun hiddenSectionsAreNotSetUp() {
+        synced()
+        hidden(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, Constants.LIBRARY_SECTOR_ALBUMS, Constants.LIBRARY_SECTOR_ARTISTS, Constants.LIBRARY_SECTOR_GENRES)
+        open()
+
+        assertNull(binding().albumRecyclerView.adapter)
+        assertNull(binding().artistRecyclerView.adapter)
+        assertNull(binding().genreRecyclerView.adapter)
+        assertEquals(0, binding().libraryLettersRow.childCount)
+    }
+
+    @Test
+    fun aSectionTickedBackOnIsSetUpWhenSaved() {
+        synced()
+        hidden(Constants.LIBRARY_SECTOR_ALBUMS)
+        open()
+        assertNull(binding().albumRecyclerView.adapter)
+
+        view(R.id.library_sector_rearrangement_button).performClick()
+        screen.idle()
+        val dialog = screen.page.childFragmentManager.fragments.filterIsInstance<LibraryRearrangementDialog>().single()
+        val alert = dialog.dialog as AlertDialog
+        val rows = alert.findViewById<RecyclerView>(R.id.home_sector_item_recycler_view)!!
+        rows.measure(0, 0)
+        rows.layout(0, 0, 1000, 2000)
+        // Albums comes first, as the saved list put it
+        (rows.findViewHolderForAdapterPosition(0)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
+        alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        library.idle()
+        screen.idle()
+
+        assertNotNull(binding().albumRecyclerView.adapter)
+        assertEquals(R.id.library_album_sector, shownSections().first())
+        assertEquals(View.VISIBLE, view(R.id.library_album_sector).visibility)
+        // Set up once: the artist card's letters are not added again
+        assertEquals(25, (view(R.id.library_letters_row) as ViewGroup).childCount)
+    }
+
+    @Test
+    fun aResetBringsBackTheStandardOrder() {
+        Preferences.setLibrarySectorList(listOf(HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", false, 1)))
+        open()
+        view(R.id.library_sector_rearrangement_button).performClick()
+        screen.idle()
+        val dialog = screen.page.childFragmentManager.fragments.filterIsInstance<LibraryRearrangementDialog>().single()
+
+        (dialog.dialog as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
+        screen.idle()
+
+        assertEquals(6, shownSections().size)
+        assertEquals(R.id.library_album_sector, shownSections()[1])
     }
 }

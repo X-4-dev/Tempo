@@ -134,6 +134,7 @@
     <string name="home_title_starred_tracks_see_all_button">Увидеть все</string>
     <string name="home_title_top_songs">Ваши лучшие треки</string>
     <string name="home_option_reorganize">Реорганизовать</string>
+    <string name="library_rearrangement_dialog_title">Настроить библиотеку</string>
     <string name="library_title_album">Альбомы</string>
     <string name="library_title_album_see_all_button">Увидеть все</string>
     <string name="library_title_artist">Исполнители</string>

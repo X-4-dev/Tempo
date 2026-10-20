@@ -395,8 +395,7 @@ public class HomeViewModel extends AndroidViewModel {
 
         // Guarded the same way the init methods in HomeTabMusicFragment are, so reload asks for a
         // sector exactly when that sector was set up. The predicate reports the opposite of its
-        // name: true means the id is absent from the saved sector list, which is not the same as
-        // the user hiding it, since hiding keeps the entry and only clears its isVisible flag.
+        // name: true means the sector is hidden (left out of the saved list, or unticked in it).
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) refreshDiscoverySongSample(owner);
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) refreshRecentlyReleasedAlbums(owner);
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) refreshMostPlayedAlbums(owner);

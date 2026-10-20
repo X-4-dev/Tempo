@@ -405,6 +405,7 @@
     <string name="home_title_last_year">지난 해</string>
     <string name="home_title_pinned_playlists">플레이리스트</string>
     <string name="home_option_reorganize">재정렬</string>
+    <string name="library_rearrangement_dialog_title">라이브러리 재정렬</string>
     <string name="menu_last_week_name">지난 주</string>
     <string name="menu_last_month_name">지난 달</string>
     <string name="menu_last_year_name">지난 해</string>

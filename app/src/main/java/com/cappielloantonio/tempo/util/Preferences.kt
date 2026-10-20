@@ -75,6 +75,7 @@ object Preferences {
     private const val ALWAYS_ON_DISPLAY = "always_on_display"
     private const val AUDIO_QUALITY_PER_ITEM = "audio_quality_per_item"
     private const val HOME_SECTOR_LIST = "home_sector_list"
+    private const val LIBRARY_SECTOR_LIST = "library_sector_list"
     private const val RATING_PER_ITEM = "rating_per_item"
     private const val CONTINUOUS_PLAY = "continuous_play"
     private const val LAST_INSTANT_MIX = "last_instant_mix"
@@ -736,6 +737,16 @@ object Preferences {
     @JvmStatic
     fun setHomeSectorList(extension: List<HomeSector>?) {
         App.getInstance().preferences.edit().putString(HOME_SECTOR_LIST, Gson().toJson(extension)).apply()
+    }
+
+    @JvmStatic
+    fun getLibrarySectorList(): String? {
+        return App.getInstance().preferences.getString(LIBRARY_SECTOR_LIST, null)
+    }
+
+    @JvmStatic
+    fun setLibrarySectorList(sectors: List<HomeSector>?) {
+        App.getInstance().preferences.edit().putString(LIBRARY_SECTOR_LIST, Gson().toJson(sectors)).apply()
     }
 
     @JvmStatic
