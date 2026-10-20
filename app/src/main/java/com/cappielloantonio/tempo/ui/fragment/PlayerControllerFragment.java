@@ -29,6 +29,7 @@ import androidx.viewpager2.widget.ViewPager2;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerControllerBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.PlaybackSpeedDialog;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
@@ -37,6 +38,7 @@ import com.cappielloantonio.tempo.ui.dialog.TrackInfoDialog;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPager;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
+import com.cappielloantonio.tempo.util.AlbumYearGenresLine;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MediaInfoLine;
@@ -64,6 +66,7 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
     private TextView playerAlbumNameLabel;
+    private TextView playerAlbumYearGenresLabel;
     private ToggleButton skipSilenceToggleButton;
     private TextView playerMediaInfoLine;
     private ConstraintLayout playerQuickActionView;
@@ -82,6 +85,10 @@ public class PlayerControllerFragment extends Fragment {
     private boolean speedAvailable = true;
     private MediaMetadata infoMetadata;
     private PlayerColors tint;
+    // The year and genres line shows the loaded album only while it is the playing track's album,
+    // so the last album's line doesn't linger while the next one loads
+    private String currentAlbumId;
+    private AlbumID3 loadedAlbum;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -144,6 +151,7 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaTitleLabel = bind.getRoot().findViewById(R.id.player_media_title_label);
         playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
         playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
+        playerAlbumYearGenresLabel = bind.getRoot().findViewById(R.id.player_album_year_genres_label);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
         playerMediaInfoLine = bind.getRoot().findViewById(R.id.player_media_info_line);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
@@ -282,6 +290,20 @@ public class PlayerControllerFragment extends Fragment {
                         || MusicUtil.isRadioWithAddress(mediaMetadata)
                         ? View.VISIBLE
                         : View.GONE);
+
+        currentAlbumId = mediaMetadata.extras != null ? mediaMetadata.extras.getString("albumId") : null;
+        renderAlbumYearGenres();
+    }
+
+    /** The album's year and genres under its name ("1959 • Jazz, Blues"); gone for podcasts, radio, or nothing known. */
+    private void renderAlbumYearGenres() {
+        if (bind == null) return;
+        String text = loadedAlbum != null && currentAlbumId != null && currentAlbumId.equals(loadedAlbum.getId())
+                ? AlbumYearGenresLine.text(loadedAlbum)
+                : "";
+        playerAlbumYearGenresLabel.setText(text);
+        playerAlbumYearGenresLabel.setSelected(true);
+        playerAlbumYearGenresLabel.setVisibility(text.isEmpty() ? View.GONE : View.VISIBLE);
     }
 
     // B21 (Tempus 181af686, 98a45b60, 29c9d79b, dec72868): the format and quality from the item's
@@ -502,6 +524,8 @@ public class PlayerControllerFragment extends Fragment {
 
     private void initMediaLabelButton() {
         playerBottomSheetViewModel.getLiveAlbum().observe(getViewLifecycleOwner(), album -> {
+            loadedAlbum = album;
+            renderAlbumYearGenres();
             if (album != null) {
                 // The title and the album line both open the album
                 View.OnClickListener openAlbum = view -> {

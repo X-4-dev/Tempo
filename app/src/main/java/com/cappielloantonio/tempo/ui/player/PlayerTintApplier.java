@@ -33,7 +33,7 @@ public final class PlayerTintApplier {
 
     private static final int[] INK_TEXT = {R.id.player_media_title_label};
     private static final int[] SECONDARY_TEXT = {
-            R.id.player_artist_name_label, R.id.player_album_name_label, R.id.player_media_info_line,
+            R.id.player_artist_name_label, R.id.player_album_name_label, R.id.player_album_year_genres_label, R.id.player_media_info_line,
             R.id.exo_position, R.id.exo_duration,
             R.id.player_sleep_timer_label, R.id.player_lyrics_label, R.id.player_queue_label,
     };

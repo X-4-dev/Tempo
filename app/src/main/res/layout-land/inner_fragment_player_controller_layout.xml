@@ -67,6 +67,22 @@
         app:layout_constraintEnd_toStartOf="@+id/button_favorite"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
         app:layout_constraintTop_toBottomOf="@+id/player_artist_name_label"
+        app:layout_constraintBottom_toTopOf="@id/player_album_year_genres_label"/>
+
+    <!-- The album's year and genres ("1959 • Jazz, Blues"), gone when neither is known -->
+    <TextView
+        android:id="@+id/player_album_year_genres_label"
+        style="@style/TextBodySecondary"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginEnd="24dp"
+        android:ellipsize="marquee"
+        android:singleLine="true"
+        android:visibility="gone"
+        app:layout_constraintEnd_toStartOf="@+id/button_favorite"
+        app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
+        app:layout_constraintTop_toBottomOf="@+id/player_album_name_label"
         app:layout_constraintBottom_toTopOf="@id/exo_progress"/>
 
     <ToggleButton
@@ -107,7 +123,7 @@
         app:buffered_color="?attr/colorOnSecondaryContainer"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toEndOf="@+id/vertical_guideline"
-        app:layout_constraintTop_toBottomOf="@+id/player_album_name_label"
+        app:layout_constraintTop_toBottomOf="@+id/player_album_year_genres_label"
         app:layout_constraintBottom_toTopOf="@+id/player_play_pause_placeholder_view"
         app:played_color="?attr/colorOnPrimaryContainer"
         app:scrubber_color="?attr/colorOnPrimaryContainer"
