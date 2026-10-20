@@ -503,7 +503,6 @@
     </plurals>
     <string name="track_info_bit_depth">Bittiefe</string>
     <string name="track_info_sampling_rate">Abtastrate</string>
-    <string name="player_unknown_format">Unbekanntes Format</string>
     <string name="player_transcoding">Umwandeln</string>
     <string name="player_lyrics_download_content_description">Liedtexte für Offline-Wiedergabe herunterladen</string>
     <string name="player_lyrics_downloaded_content_description">Liedtexte für Offline-Wiedergabe heruntergeladen</string>
@@ -586,4 +585,9 @@
     </plurals>
     <string name="library_find_artist_or_album">Künstler oder Album finden</string>
     <string name="library_artists_az">Künstler A–Z</string>
+    <string name="player_label_timer">Timer</string>
+    <string name="player_label_lyrics">Songtext</string>
+    <string name="player_label_queue">Warteschlange</string>
+    <string name="player_menu_track_info">Titelinfo</string>
+    <string name="player_menu_playback_speed">Wiedergabegeschwindigkeit</string>
 </resources>

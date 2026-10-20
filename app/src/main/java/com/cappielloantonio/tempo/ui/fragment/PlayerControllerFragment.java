@@ -2,12 +2,11 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.res.ColorStateList;
 import android.os.Bundle;
-import android.text.TextUtils;
 import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Button;
+import android.widget.PopupMenu;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.ToggleButton;
@@ -38,23 +37,18 @@ import com.cappielloantonio.tempo.ui.dialog.TrackInfoDialog;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPager;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.MediaInfoLine;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.SleepTimerManager;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
-import com.google.android.material.chip.Chip;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Locale;
 import java.util.Objects;
 
 @UnstableApi
@@ -67,16 +61,23 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerMediaTitleLabel;
     private TextView playerArtistNameLabel;
     private TextView playerAlbumNameLabel;
-    private Button playbackSpeedButton;
     private ToggleButton skipSilenceToggleButton;
-    private Chip playerMediaExtension;
-    private TextView playerMediaBitrate;
+    private TextView playerMediaInfoLine;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerOpenLyricsButton;
     private ImageButton playerSleepTimerButton;
     private TextView playerSleepTimerLabel;
-    private ImageButton playerTrackInfo;
+
+    // What the meta line shows (MediaInfoLine): kept so a speed change can redraw it
+    private String infoFormat;
+    private String infoTranscodedLabel;
+    private int infoBitrateKbps;
+    private int infoBitDepth;
+    private int infoSampleRateHz;
+    // Radio plays at normal speed and offers no speed choice
+    private boolean speedAvailable = true;
+    private MediaMetadata infoMetadata;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -138,33 +139,31 @@ public class PlayerControllerFragment extends Fragment {
         playerMediaTitleLabel = bind.getRoot().findViewById(R.id.player_media_title_label);
         playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
         playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
-        playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
-        playerMediaExtension = bind.getRoot().findViewById(R.id.player_media_extension);
-        playerMediaBitrate = bind.getRoot().findViewById(R.id.player_media_bitrate);
+        playerMediaInfoLine = bind.getRoot().findViewById(R.id.player_media_info_line);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
         playerSleepTimerButton = bind.getRoot().findViewById(R.id.player_sleep_timer_button);
         playerSleepTimerLabel = bind.getRoot().findViewById(R.id.player_sleep_timer_label);
-        playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
     }
 
     private void initQuickActionView() {
         playerQuickActionView.setBackgroundColor(SurfaceColors.getColorForElevation(requireContext(), 8));
 
-        playerOpenQueueButton.setOnClickListener(view -> {
+        // Each labelled column is the tap target, icon and label together
+        bind.getRoot().findViewById(R.id.player_queue_container).setOnClickListener(view -> {
             PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) requireActivity().getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
             if (playerBottomSheetFragment != null) {
                 playerBottomSheetFragment.goToQueuePage();
             }
         });
 
-        playerSleepTimerButton.setOnClickListener(view ->
+        bind.getRoot().findViewById(R.id.player_sleep_timer_container).setOnClickListener(view ->
                 new SleepTimerDialog().show(requireActivity().getSupportFragmentManager(), null));
 
         // The cover's sideways swipe changes the track, so lyrics open from here (Tempus #1026)
-        playerOpenLyricsButton.setOnClickListener(view ->
+        bind.getRoot().findViewById(R.id.player_lyrics_container).setOnClickListener(view ->
                 playerMediaCoverViewPager.setCurrentItem(playerMediaCoverViewPager.getCurrentItem() == 0 ? 1 : 0, true));
         updateLyricsButtonTint(false);
     }
@@ -177,7 +176,7 @@ public class PlayerControllerFragment extends Fragment {
         ImageViewCompat.setImageTintList(playerOpenLyricsButton, ColorStateList.valueOf(color));
     }
 
-    /** The sleep timer button is highlighted while a timer runs, with the time left (or "End of track") below it. */
+    /** The sleep timer button is highlighted while a timer runs, with the time left (or "End of track") below it, else "Timer". */
     private void updateSleepTimerUI() {
         if (bind == null) return;
 
@@ -186,8 +185,7 @@ public class PlayerControllerFragment extends Fragment {
 
         playerSleepTimerLabel.setText(active
                 ? (timer.isEndOfTrack() ? getString(R.string.sleep_timer_end_of_track_label) : timer.getRemainingFormatted())
-                : "");
-        playerSleepTimerLabel.setVisibility(active ? View.VISIBLE : View.GONE);
+                : getString(R.string.player_label_timer));
 
         int color = MaterialColors.getColor(playerSleepTimerButton, active
                 ? com.google.android.material.R.attr.colorPrimary
@@ -271,24 +269,21 @@ public class PlayerControllerFragment extends Fragment {
     private void setMediaInfo(MediaMetadata mediaMetadata) {
         boolean isLocal = MusicUtil.isCurrentTrackLocal(getBrowser());
 
+        infoFormat = null;
+        infoTranscodedLabel = null;
+        infoBitrateKbps = 0;
+        infoBitDepth = 0;
+        infoSampleRateHz = 0;
+
         if (mediaMetadata.extras != null) {
-            String extension = mediaMetadata.extras.getString("suffix", getString(R.string.player_unknown_format));
             int bitrate = mediaMetadata.extras.getInt("bitrate", 0);
-            int samplingRate = mediaMetadata.extras.getInt("samplingRate", 0);
-            int bitDepth = mediaMetadata.extras.getInt("bitDepth", 0);
 
-            playerMediaExtension.setText(extension);
-
-            if (bitrate == 0 && !isLocal) {
-                playerMediaBitrate.setVisibility(View.GONE);
-            } else {
-                List<String> mediaQualityItems = new ArrayList<>();
-                if (bitrate != 0) mediaQualityItems.add(bitrate + "kbps");
-                if (bitDepth != 0) mediaQualityItems.add(bitDepth + "b");
-                if (samplingRate != 0) mediaQualityItems.add(new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(samplingRate / 1000.0) + "kHz");
-
-                playerMediaBitrate.setText(TextUtils.join(" • ", mediaQualityItems));
-                playerMediaBitrate.setVisibility(mediaQualityItems.isEmpty() ? View.GONE : View.VISIBLE);
+            infoFormat = mediaMetadata.extras.getString("suffix", null);
+            // A stream without a known bitrate shows no quality at all, as before
+            if (bitrate != 0 || isLocal) {
+                infoBitrateKbps = bitrate;
+                infoBitDepth = mediaMetadata.extras.getInt("bitDepth", 0);
+                infoSampleRateHz = mediaMetadata.extras.getInt("samplingRate", 0);
             }
         }
 
@@ -296,10 +291,34 @@ public class PlayerControllerFragment extends Fragment {
             setMediaFormatFromFileReturnedByServer();
         }
 
-        playerTrackInfo.setOnClickListener(view -> {
-            TrackInfoDialog dialog = TrackInfoDialog.newInstance(mediaMetadata);
-            dialog.show(activity.getSupportFragmentManager(), null);
+        infoMetadata = mediaMetadata;
+        renderMediaInfoLine();
+    }
+
+    private void renderMediaInfoLine() {
+        if (bind == null) return;
+        float speed = speedAvailable ? Preferences.getPlaybackSpeed() : 1f;
+        playerMediaInfoLine.setText(MediaInfoLine.text(infoFormat, infoTranscodedLabel, infoBitrateKbps, infoBitDepth, infoSampleRateHz, speed));
+    }
+
+    /** The meta line's menu: today's ⓘ details, and the speed choice where speed applies. */
+    private void showMediaInfoMenu(View anchor) {
+        PopupMenu menu = new PopupMenu(requireContext(), anchor);
+        menu.getMenu().add(0, R.id.player_menu_track_info, 0, R.string.player_menu_track_info);
+        if (speedAvailable) menu.getMenu().add(0, R.id.player_menu_playback_speed, 1, R.string.player_menu_playback_speed);
+        menu.setOnMenuItemClickListener(item -> {
+            if (item.getItemId() == R.id.player_menu_track_info) {
+                if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(activity.getSupportFragmentManager(), null);
+                return true;
+            }
+            if (item.getItemId() == R.id.player_menu_playback_speed) {
+                // Each change comes back through applySavedPlaybackSpeed (a fragment result)
+                new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null);
+                return true;
+            }
+            return false;
         });
+        menu.show();
     }
 
     private MediaBrowser getBrowser() {
@@ -315,7 +334,7 @@ public class PlayerControllerFragment extends Fragment {
     // What the server actually sent, read from the decoder: tagged "(Transcoding)" only when it
     // differs from the source format. A file played from the device keeps its metadata.
     private void setMediaFormatFromFileReturnedByServer() {
-        if (bind == null || playerMediaExtension == null) return;
+        if (bind == null || playerMediaInfoLine == null) return;
 
         MediaBrowser browser = getBrowser();
         if (browser == null || MusicUtil.isCurrentTrackLocal(browser)) return;
@@ -329,24 +348,32 @@ public class PlayerControllerFragment extends Fragment {
         boolean transcoded = MusicUtil.isTranscodedFormat(actual, original);
 
         if (actual != null && !actual.isEmpty()) {
-            playerMediaExtension.setText(transcoded
-                    ? actual + " (" + getString(R.string.player_transcoding) + ")"
-                    : actual);
+            infoFormat = actual;
+            infoTranscodedLabel = transcoded ? getString(R.string.player_transcoding) : null;
         }
 
         boolean isRadio = MusicUtil.isRadio(browser.getMediaMetadata());
         boolean decoderKnowsBitrate = format.bitrate != Format.NO_VALUE && format.bitrate > 0;
         if (isRadio || transcoded) {
             // The source's bitrate, sample rate and bit depth no longer apply
+            infoBitDepth = 0;
+            infoSampleRateHz = 0;
             if (decoderKnowsBitrate) {
-                playerMediaBitrate.setText((format.bitrate / 1000) + "kbps");
-                playerMediaBitrate.setVisibility(View.VISIBLE);
+                infoBitrateKbps = format.bitrate / 1000;
             } else if (transcoded && !MusicUtil.getBitratePreference().equals("0")) {
-                playerMediaBitrate.setText(MusicUtil.getBitratePreference() + "kbps");
-                playerMediaBitrate.setVisibility(View.VISIBLE);
+                infoBitrateKbps = parseKbps(MusicUtil.getBitratePreference());
             } else {
-                playerMediaBitrate.setVisibility(View.GONE);
+                infoBitrateKbps = 0;
             }
+        }
+        renderMediaInfoLine();
+    }
+
+    private static int parseKbps(String value) {
+        try {
+            return Integer.parseInt(value);
+        } catch (NumberFormatException e) {
+            return 0;
         }
     }
 
@@ -362,7 +389,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(false);
                     bind.getRoot().setShowFastForwardButton(true);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
+                    speedAvailable = true;
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     setPlaybackParameters(mediaBrowser);
@@ -374,7 +401,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(false);
                     bind.getRoot().setShowFastForwardButton(false);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.GONE);
+                    speedAvailable = false;
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     resetPlaybackParameters(mediaBrowser);
@@ -387,7 +414,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(true);
                     bind.getRoot().setShowFastForwardButton(false);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-                    bind.getRoot().findViewById(R.id.player_playback_speed_button).setVisibility(View.VISIBLE);
+                    speedAvailable = true;
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
                     setPlaybackParameters(mediaBrowser);
@@ -481,9 +508,8 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initPlaybackSpeedButton() {
-        // Each change comes back through applySavedPlaybackSpeed (a fragment result)
-        playbackSpeedButton.setOnClickListener(view ->
-                new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
+        // Speed and the track details moved from the top into the meta line's menu (UI refresh §4)
+        playerMediaInfoLine.setOnClickListener(this::showMediaInfoMenu);
 
         skipSilenceToggleButton.setOnClickListener(view -> {
             Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
@@ -499,12 +525,11 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setPlaybackParameters(MediaBrowser mediaBrowser) {
-        Button playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         float currentSpeed = Preferences.getPlaybackSpeed();
         boolean skipSilence = Preferences.isSkipSilenceMode();
 
         mediaBrowser.setPlaybackParameters(PlaybackSpeed.parameters(currentSpeed));
-        playbackSpeedButton.setText(getString(R.string.player_playback_speed, currentSpeed));
+        renderMediaInfoLine();
 
         // TODO Skippare il silenzio
         skipSilenceToggleButton.setChecked(skipSilence);

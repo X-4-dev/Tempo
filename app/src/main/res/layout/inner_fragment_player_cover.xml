@@ -10,6 +10,8 @@
         android:id="@+id/now_playing_song_cover_swipe_layout"
         android:layout_width="0dp"
         android:layout_height="0dp"
+        android:elevation="8dp"
+        android:outlineProvider="bounds"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"

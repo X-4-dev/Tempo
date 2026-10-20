@@ -201,7 +201,6 @@
     <string name="playback_speed_manual_pitch_increase_button_content_description">Increase manual pitch</string>
     <string name="playback_speed_dialog_reset_button">Reset</string>
     <string name="playback_speed_dialog_negative_button">Close</string>
-    <string name="player_unknown_format">Unknown format</string>
     <string name="player_transcoding">Transcoding</string>
     <string name="player_lyrics_download_content_description">Download lyrics for offline playback</string>
     <string name="player_lyrics_downloaded_content_description">Lyrics downloaded for offline playback</string>
@@ -595,4 +594,9 @@
     </plurals>
     <string name="library_find_artist_or_album">Find an artist or album</string>
     <string name="library_artists_az">Artists A–Z</string>
+    <string name="player_label_timer">Timer</string>
+    <string name="player_label_lyrics">Lyrics</string>
+    <string name="player_label_queue">Queue</string>
+    <string name="player_menu_track_info">Track info</string>
+    <string name="player_menu_playback_speed">Playback speed</string>
 </resources>

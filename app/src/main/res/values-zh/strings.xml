@@ -500,7 +500,6 @@
     </plurals>
     <string name="track_info_bit_depth">位深</string>
     <string name="track_info_sampling_rate">采样率</string>
-    <string name="player_unknown_format">未知格式</string>
     <string name="player_transcoding">正在转码</string>
     <string name="player_lyrics_download_content_description">下载离线歌词</string>
     <string name="player_lyrics_downloaded_content_description">已下载的离线歌词</string>
@@ -581,4 +580,9 @@
     </plurals>
     <string name="library_find_artist_or_album">查找艺人或专辑</string>
     <string name="library_artists_az">艺人 A–Z</string>
+    <string name="player_label_timer">定时</string>
+    <string name="player_label_lyrics">歌词</string>
+    <string name="player_label_queue">队列</string>
+    <string name="player_menu_track_info">曲目信息</string>
+    <string name="player_menu_playback_speed">播放速度</string>
 </resources>
