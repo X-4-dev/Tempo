@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.adapter;
 
+import android.content.res.ColorStateList;
 import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -8,11 +9,13 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.content.res.AppCompatResources;
+import androidx.core.widget.ImageViewCompat;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.RequestBuilder;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.databinding.ItemPlayerQueueSongBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -34,6 +37,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private List<Child> songs;
+    private PlayerColors colors;
 
     public PlayerSongQueueAdapter(ClickCallback click) {
         this.click = click;
@@ -71,6 +75,12 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
                 .build()
                 .thumbnail(thumbnail)
                 .into(holder.item.queueSongCoverImageView);
+
+        if (colors != null) {
+            holder.item.queueSongTitleTextView.setTextColor(colors.getInk());
+            holder.item.queueSongSubtitleTextView.setTextColor(colors.getInkSecondary());
+            ImageViewCompat.setImageTintList(holder.item.queueSongHolderImage, ColorStateList.valueOf(colors.getInkSecondary()));
+        }
 
         MediaManager.getCurrentIndex(mediaBrowserListenableFuture, new MediaIndexCallback() {
             @Override
@@ -128,6 +138,12 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     @Override
     public long getItemId(int position) {
         return position;
+    }
+
+    /** The tinted player's colours for the rows (UI refresh §4); null keeps the theme's. */
+    public void setColors(PlayerColors colors) {
+        this.colors = colors;
+        notifyDataSetChanged();
     }
 
     public void setMediaBrowserListenableFuture(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {

@@ -22,6 +22,9 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
+import com.cappielloantonio.tempo.ui.player.PlayerColors;
+import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
+import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.cappielloantonio.tempo.ui.dialog.ClearQueueDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -42,6 +45,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private PlayerSongQueueAdapter playerSongQueueAdapter;
+    private PlayerColors shownColors;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -51,8 +55,23 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
 
         initQueueRecyclerView();
+        initTint();
 
         return view;
+    }
+
+    /** The queue page takes the cover's wash, as the rest of the player (UI refresh §4). */
+    private void initTint() {
+        PlayerTintViewModel tint = new ViewModelProvider(requireActivity()).get(PlayerTintViewModel.class);
+        tint.getColors().observe(getViewLifecycleOwner(), colors -> {
+            if (bind == null || colors == null) return;
+            PlayerColors from = shownColors != null ? shownColors : colors;
+            shownColors = colors;
+            PlayerTintApplier.animate(from, colors, step -> {
+                if (bind != null) PlayerTintApplier.background(bind.getRoot(), step);
+            });
+            PlayerTintApplier.queue(bind.playerQueueRecyclerView, colors);
+        });
     }
 
     @Override

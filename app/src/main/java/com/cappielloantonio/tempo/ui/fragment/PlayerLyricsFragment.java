@@ -27,6 +27,9 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.player.PlayerColors;
+import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
+import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerLyricsBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Line;
@@ -52,6 +55,7 @@ public class PlayerLyricsFragment extends Fragment {
     private MediaBrowser mediaBrowser;
     private Handler syncLyricsHandler;
     private Integer lastLineIdx;
+    private PlayerColors tint;
     private String currentLyrics;
     private LyricsList currentLyricsList;
     private String currentDescription;
@@ -74,6 +78,18 @@ public class PlayerLyricsFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         initPanelContent();
+        initTint();
+    }
+
+    /** The lyrics take the cover's ink, over the controller's wash (UI refresh §4). */
+    private void initTint() {
+        new ViewModelProvider(requireActivity()).get(PlayerTintViewModel.class).getColors().observe(getViewLifecycleOwner(), colors -> {
+            if (bind == null || colors == null) return;
+            tint = colors;
+            PlayerTintApplier.lyrics(bind.getRoot(), colors);
+            // The synced lines are drawn with their colours: draw them again
+            lastLineIdx = null;
+        });
     }
 
     @Override
@@ -353,8 +369,8 @@ public class PlayerLyricsFragment extends Fragment {
 
             // Make each line clickable to seek to it, and highlight the current one. The colours are
             // read now: the spans draw later, when requireContext() threw if the page had gone.
-            int highlightColor = requireContext().getResources().getColor(R.color.lyricsTextColor, null);
-            int shadowColor = requireContext().getResources().getColor(R.color.shadowsLyricsTextColor, null);
+            int highlightColor = tint != null ? tint.getInk() : requireContext().getResources().getColor(R.color.lyricsTextColor, null);
+            int shadowColor = tint != null ? tint.getInkSecondary() : requireContext().getResources().getColor(R.color.shadowsLyricsTextColor, null);
             int offset = 0;
             int highlightStart = -1;
             for (int i = 0; i < lines.size(); i++) {

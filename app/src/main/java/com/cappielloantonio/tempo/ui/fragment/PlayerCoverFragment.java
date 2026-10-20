@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -57,8 +58,18 @@ public class PlayerCoverFragment extends Fragment {
 
         initOverlay();
         initInnerButton();
+        initShadowTint();
 
         return view;
+    }
+
+    /** The cover's soft shadow takes the cover's colour (UI refresh §4). */
+    private void initShadowTint() {
+        new ViewModelProvider(requireActivity()).get(PlayerTintViewModel.class).getColors().observe(getViewLifecycleOwner(), colors -> {
+            if (bind == null || colors == null) return;
+            bind.nowPlayingSongCoverSwipeLayout.setOutlineSpotShadowColor(colors.getButton());
+            bind.nowPlayingSongCoverSwipeLayout.setOutlineAmbientShadowColor(colors.getButton());
+        });
     }
 
     @Override

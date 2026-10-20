@@ -1,0 +1,136 @@
+package com.cappielloantonio.tempo.ui.player;
+
+import android.animation.ArgbEvaluator;
+import android.animation.ValueAnimator;
+import android.content.res.ColorStateList;
+import android.graphics.Color;
+import android.graphics.drawable.GradientDrawable;
+import android.view.View;
+import android.view.Window;
+import android.widget.ImageView;
+import android.widget.TextView;
+
+import androidx.annotation.OptIn;
+import androidx.core.graphics.ColorUtils;
+import androidx.core.view.WindowInsetsControllerCompat;
+import androidx.core.widget.ImageViewCompat;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.ui.DefaultTimeBar;
+import androidx.recyclerview.widget.RecyclerView;
+
+import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
+
+import java.util.function.Consumer;
+
+/**
+ * Paints the player's pages in the cover's colours (UI refresh §4): the controller, the lyrics over
+ * it, the queue, and the system bars while the player is open. The mini-player is left as it is.
+ */
+@OptIn(markerClass = UnstableApi.class)
+public final class PlayerTintApplier {
+    private static final long CROSSFADE_MS = 300;
+
+    private static final int[] INK_TEXT = {R.id.player_media_title_label};
+    private static final int[] SECONDARY_TEXT = {
+            R.id.player_artist_name_label, R.id.player_album_name_label, R.id.player_media_info_line,
+            R.id.exo_position, R.id.exo_duration,
+            R.id.player_sleep_timer_label, R.id.player_lyrics_label, R.id.player_queue_label,
+    };
+    private static final int[] INK_ICONS = {
+            R.id.exo_shuffle, R.id.exo_rew, R.id.exo_prev, R.id.exo_next, R.id.exo_ffwd, R.id.exo_repeat_toggle,
+            R.id.player_sleep_timer_button, R.id.player_open_lyrics_button, R.id.player_open_queue_button,
+    };
+    // Toggle buttons draw their icon as a background
+    private static final int[] INK_TOGGLES = {R.id.player_skip_silence_toggle_button, R.id.button_favorite};
+
+    private PlayerTintApplier() {
+    }
+
+    /** The page's wash: a vertical gradient from {@code top} to {@code bottom}. */
+    public static void background(View root, PlayerColors c) {
+        root.setBackground(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{c.getTop(), c.getBottom()}));
+    }
+
+    public static void controller(View root, PlayerColors c) {
+        background(root, c);
+
+        for (int id : INK_TEXT) text(root, id, c.getInk());
+        for (int id : SECONDARY_TEXT) text(root, id, c.getInkSecondary());
+        for (int id : INK_ICONS) {
+            View view = root.findViewById(id);
+            if (view instanceof ImageView) ImageViewCompat.setImageTintList((ImageView) view, ColorStateList.valueOf(c.getInk()));
+        }
+        for (int id : INK_TOGGLES) {
+            View view = root.findViewById(id);
+            if (view != null) view.setBackgroundTintList(ColorStateList.valueOf(c.getInk()));
+        }
+
+        // The wash shows through the bottom row
+        View quickActions = root.findViewById(R.id.player_quick_action_view);
+        if (quickActions != null) quickActions.setBackgroundColor(Color.TRANSPARENT);
+
+        View play = root.findViewById(R.id.exo_play_pause);
+        if (play instanceof ImageView) {
+            GradientDrawable circle = new GradientDrawable();
+            circle.setShape(GradientDrawable.OVAL);
+            circle.setColor(c.getButton());
+            play.setBackground(circle);
+            ImageViewCompat.setImageTintList((ImageView) play, ColorStateList.valueOf(c.getOnButton()));
+        }
+
+        View progress = root.findViewById(R.id.exo_progress);
+        if (progress instanceof DefaultTimeBar) {
+            DefaultTimeBar bar = (DefaultTimeBar) progress;
+            bar.setPlayedColor(c.getInk());
+            bar.setScrubberColor(c.getInk());
+            bar.setBufferedColor(c.getTrack());
+            bar.setUnplayedColor(ColorUtils.setAlphaComponent(c.getTrack(), 0x80));
+        }
+    }
+
+    /** The lyrics sit in the controller's pager, over its wash, so they take only the text colours. */
+    public static void lyrics(View root, PlayerColors c) {
+        root.setBackground(null);
+        text(root, R.id.now_playing_song_lyrics_text_view, c.getInk());
+        text(root, R.id.title_empty_description_label, c.getInkSecondary());
+    }
+
+    public static void queue(RecyclerView list, PlayerColors c) {
+        if (list.getAdapter() instanceof PlayerSongQueueAdapter) ((PlayerSongQueueAdapter) list.getAdapter()).setColors(c);
+    }
+
+    /** The status and navigation bars take the wash's ends while the player is open. */
+    public static void systemBars(Window window, PlayerColors c, boolean dark) {
+        window.setStatusBarColor(c.getTop());
+        window.setNavigationBarColor(c.getBottom());
+        WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(window, window.getDecorView());
+        bars.setAppearanceLightStatusBars(!dark);
+        bars.setAppearanceLightNavigationBars(!dark);
+    }
+
+    /** A short crossfade from one song's colours to the next. */
+    public static ValueAnimator animate(PlayerColors from, PlayerColors to, Consumer<PlayerColors> apply) {
+        ArgbEvaluator argb = new ArgbEvaluator();
+        ValueAnimator animator = ValueAnimator.ofFloat(0f, 1f);
+        animator.setDuration(CROSSFADE_MS);
+        animator.addUpdateListener(animation -> {
+            float f = (float) animation.getAnimatedValue();
+            apply.accept(new PlayerColors(
+                    (int) argb.evaluate(f, from.getTop(), to.getTop()),
+                    (int) argb.evaluate(f, from.getBottom(), to.getBottom()),
+                    (int) argb.evaluate(f, from.getInk(), to.getInk()),
+                    (int) argb.evaluate(f, from.getInkSecondary(), to.getInkSecondary()),
+                    (int) argb.evaluate(f, from.getTrack(), to.getTrack()),
+                    (int) argb.evaluate(f, from.getButton(), to.getButton()),
+                    (int) argb.evaluate(f, from.getOnButton(), to.getOnButton())));
+        });
+        animator.start();
+        return animator;
+    }
+
+    private static void text(View root, int id, int color) {
+        View view = root.findViewById(id);
+        if (view instanceof TextView) ((TextView) view).setTextColor(color);
+    }
+}

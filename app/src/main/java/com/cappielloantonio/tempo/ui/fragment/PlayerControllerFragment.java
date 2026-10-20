@@ -35,6 +35,8 @@ import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
 import com.cappielloantonio.tempo.ui.dialog.SleepTimerDialog;
 import com.cappielloantonio.tempo.ui.dialog.TrackInfoDialog;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerHorizontalPager;
+import com.cappielloantonio.tempo.ui.player.PlayerColors;
+import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MediaInfoLine;
@@ -44,6 +46,7 @@ import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.SleepTimerManager;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
+import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -78,6 +81,7 @@ public class PlayerControllerFragment extends Fragment {
     // Radio plays at normal speed and offers no speed choice
     private boolean speedAvailable = true;
     private MediaMetadata infoMetadata;
+    private PlayerColors tint;
 
     private MainActivity activity;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
@@ -98,6 +102,7 @@ public class PlayerControllerFragment extends Fragment {
         initMediaListenable();
         initMediaLabelButton();
         initArtistLabelButton();
+        initTint();
 
         return view;
     }
@@ -170,10 +175,30 @@ public class PlayerControllerFragment extends Fragment {
 
     /** The lyrics button is highlighted while the lyrics show. */
     private void updateLyricsButtonTint(boolean lyricsShowing) {
-        int color = MaterialColors.getColor(playerOpenLyricsButton, lyricsShowing
+        ImageViewCompat.setImageTintList(playerOpenLyricsButton, ColorStateList.valueOf(quickActionColor(playerOpenLyricsButton, lyricsShowing)));
+    }
+
+    /** A bottom-row icon's colour: the accent when on, else the ink; the cover's colours once the player is tinted. */
+    private int quickActionColor(View view, boolean highlighted) {
+        if (tint != null) return highlighted ? tint.getButton() : tint.getInk();
+        return MaterialColors.getColor(view, highlighted
                 ? com.google.android.material.R.attr.colorPrimary
                 : com.google.android.material.R.attr.colorOnSurface);
-        ImageViewCompat.setImageTintList(playerOpenLyricsButton, ColorStateList.valueOf(color));
+    }
+
+    /** The whole page takes the cover's colours, crossfading from the last song's (UI refresh §4). */
+    private void initTint() {
+        new ViewModelProvider(requireActivity()).get(PlayerTintViewModel.class).getColors().observe(getViewLifecycleOwner(), colors -> {
+            if (bind == null || colors == null) return;
+            PlayerColors from = tint != null ? tint : colors;
+            tint = colors;
+            PlayerTintApplier.animate(from, colors, step -> {
+                if (bind == null) return;
+                PlayerTintApplier.controller(bind.getRoot(), step);
+                updateLyricsButtonTint(playerMediaCoverViewPager.getCurrentItem() == 1);
+                updateSleepTimerUI();
+            });
+        });
     }
 
     /** The sleep timer button is highlighted while a timer runs, with the time left (or "End of track") below it, else "Timer". */
@@ -187,10 +212,7 @@ public class PlayerControllerFragment extends Fragment {
                 ? (timer.isEndOfTrack() ? getString(R.string.sleep_timer_end_of_track_label) : timer.getRemainingFormatted())
                 : getString(R.string.player_label_timer));
 
-        int color = MaterialColors.getColor(playerSleepTimerButton, active
-                ? com.google.android.material.R.attr.colorPrimary
-                : com.google.android.material.R.attr.colorOnSurface);
-        ImageViewCompat.setImageTintList(playerSleepTimerButton, ColorStateList.valueOf(color));
+        ImageViewCompat.setImageTintList(playerSleepTimerButton, ColorStateList.valueOf(quickActionColor(playerSleepTimerButton, active)));
     }
 
     private void initializeBrowser() {

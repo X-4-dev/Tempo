@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.ui.activity;
 
 import android.content.Context;
 import android.content.IntentFilter;
+import android.content.res.Configuration;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
@@ -14,6 +15,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.OneShotPreDrawListener;
+import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
@@ -37,14 +39,18 @@ import com.cappielloantonio.tempo.ui.dialog.ConnectionAlertDialog;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.fragment.LibraryFragment;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
+import com.cappielloantonio.tempo.ui.player.PlayerColors;
+import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
+import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
+import com.google.android.material.color.MaterialColors;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Collections;
@@ -65,6 +71,7 @@ public class MainActivity extends BaseActivity {
     private boolean librarySetUpWatched = false;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
+    private PlayerTintViewModel playerTintViewModel;
 
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
 
@@ -83,6 +90,12 @@ public class MainActivity extends BaseActivity {
         setContentView(view);
 
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+
+        // A new song's colours reach the bars too while the player is open
+        playerTintViewModel = new ViewModelProvider(this).get(PlayerTintViewModel.class);
+        playerTintViewModel.getColors().observe(this, colors -> {
+            if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) updateSystemBars(true);
+        });
 
         connectivityStatusBroadcastReceiver = new ConnectivityStatusBroadcastReceiver(this);
         connectivityStatusReceiverManager(true);
@@ -197,14 +210,18 @@ public class MainActivity extends BaseActivity {
 
                     switch (state) {
                         case BottomSheetBehavior.STATE_HIDDEN:
+                            updateSystemBars(false);
                             resetMusicSession();
                             break;
                         case BottomSheetBehavior.STATE_COLLAPSED:
+                            updateSystemBars(false);
                             if (playerBottomSheetFragment != null)
                                 playerBottomSheetFragment.goBackToFirstPage();
                             break;
-                        case BottomSheetBehavior.STATE_SETTLING:
                         case BottomSheetBehavior.STATE_EXPANDED:
+                            updateSystemBars(true);
+                            break;
+                        case BottomSheetBehavior.STATE_SETTLING:
                         case BottomSheetBehavior.STATE_DRAGGING:
                         case BottomSheetBehavior.STATE_HALF_EXPANDED:
                             break;
@@ -217,6 +234,26 @@ public class MainActivity extends BaseActivity {
                     animateBottomNavigation(slideOffset, navigationHeight);
                 }
             };
+
+    /**
+     * The status and navigation bars take the player's colours while it is open, and the app's
+     * surface again once it is collapsed (UI refresh §4).
+     */
+    private void updateSystemBars(boolean playerOpen) {
+        boolean dark = (getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
+        PlayerColors colors = playerTintViewModel != null ? playerTintViewModel.getColors().getValue() : null;
+        if (playerOpen && colors != null) {
+            PlayerTintApplier.systemBars(getWindow(), colors, dark);
+            return;
+        }
+
+        int surface = MaterialColors.getColor(bind.getRoot(), com.google.android.material.R.attr.colorSurface);
+        getWindow().setStatusBarColor(surface);
+        getWindow().setNavigationBarColor(surface);
+        WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());
+        bars.setAppearanceLightStatusBars(!dark);
+        bars.setAppearanceLightNavigationBars(!dark);
+    }
 
     private void animateBottomSheet(float slideOffset) {
         PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
