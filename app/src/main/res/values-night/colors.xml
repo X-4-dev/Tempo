@@ -1,8 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="titleTextColor">#DADADA</color>
-    <color name="subtitleTextColor">#9B9B9B</color>
-    <color name="dividerColor">#404040</color>
+    <color name="titleTextColor">#E3E2EC</color>
+    <color name="subtitleTextColor">#C5C6D8</color>
+    <color name="dividerColor">#2E3044</color>
 
     <color name="lyricsTextColor">#DADADA</color>
     <color name="shadowsLyricsTextColor">#606060</color>

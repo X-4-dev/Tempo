@@ -5,11 +5,13 @@
         android:id="@+id/action_search"
         android:icon="@drawable/ic_search"
         android:title="@string/menu_search_button"
+        app:iconTint="?attr/colorOnSurfaceVariant"
         app:showAsAction="always" />
 
     <item
         android:id="@+id/action_settings"
         android:icon="@drawable/ic_settings"
         android:title="@string/menu_settings_button"
+        app:iconTint="?attr/colorOnSurfaceVariant"
         app:showAsAction="always" />
 </menu>

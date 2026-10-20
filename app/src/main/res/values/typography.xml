@@ -32,7 +32,15 @@
         <item name="android:textColor">?attr/colorOnSurface</item>
     </style>
 
-    <!-- Subtitles, "See all", descriptions -->
+    <!-- "See all" and other text links: the accent, so they read as one family with the
+         coloured elements (UI refresh, tonal surfaces) -->
+    <style name="TextLink" parent="AppFontFamily">
+        <item name="android:textSize">14sp</item>
+        <item name="android:fontFamily">sans-serif-medium</item>
+        <item name="android:textColor">?attr/colorPrimary</item>
+    </style>
+
+    <!-- Subtitles, descriptions -->
     <style name="TextBodySecondary" parent="AppFontFamily">
         <item name="android:textSize">14sp</item>
         <item name="android:textColor">?attr/colorOnSurfaceVariant</item>

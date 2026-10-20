@@ -16,13 +16,24 @@
     <color name="md_theme_light_errorContainer">#FFDAD6</color>
     <color name="md_theme_light_onError">#FFFFFF</color>
     <color name="md_theme_light_onErrorContainer">#410002</color>
-    <color name="md_theme_light_background">#FEFBFF</color>
-    <color name="md_theme_light_onBackground">#1B1B1F</color>
-    <color name="md_theme_light_surface">#FEFBFF</color>
-    <color name="md_theme_light_onSurface">#1B1B1F</color>
-    <color name="md_theme_light_surfaceVariant">#E3E1EC</color>
-    <color name="md_theme_light_onSurfaceVariant">#46464F</color>
+    <!-- Surfaces carry a faint Indigo cast, so the chrome (page, search fields, mini player,
+         bottom nav) belongs to the same family as the Indigo and pastel elements
+         (UI refresh, tonal surfaces, 2026-10-20) -->
+    <color name="md_theme_light_background">#FAF9FF</color>
+    <color name="md_theme_light_onBackground">#1A1B23</color>
+    <color name="md_theme_light_surface">#FAF9FF</color>
+    <color name="md_theme_light_onSurface">#1A1B23</color>
+    <color name="md_theme_light_surfaceVariant">#E1E2F2</color>
+    <color name="md_theme_light_onSurfaceVariant">#474A5E</color>
+    <color name="md_theme_light_surfaceDim">#DAD9E4</color>
+    <color name="md_theme_light_surfaceBright">#FAF9FF</color>
+    <color name="md_theme_light_surfaceContainerLowest">#FFFFFF</color>
+    <color name="md_theme_light_surfaceContainerLow">#F4F3FD</color>
+    <color name="md_theme_light_surfaceContainer">#EEEEFA</color>
+    <color name="md_theme_light_surfaceContainerHigh">#E8E9F8</color>
+    <color name="md_theme_light_surfaceContainerHighest">#E2E3F3</color>
     <color name="md_theme_light_outline">#767680</color>
+    <color name="md_theme_light_outlineVariant">#C6C7DA</color>
     <color name="md_theme_light_inverseOnSurface">#F3F0F4</color>
     <color name="md_theme_light_inverseSurface">#303034</color>
     <color name="md_theme_light_primaryInverse">#BAC3FF</color>
@@ -43,22 +54,30 @@
     <color name="md_theme_dark_errorContainer">#93000A</color>
     <color name="md_theme_dark_onError">#690005</color>
     <color name="md_theme_dark_onErrorContainer">#FFB4AB</color>
-    <color name="md_theme_dark_background">#1B1B1F</color>
-    <color name="md_theme_dark_onBackground">#E4E1E6</color>
-    <color name="md_theme_dark_surface">#1B1B1F</color>
-    <color name="md_theme_dark_onSurface">#E4E1E6</color>
-    <color name="md_theme_dark_surfaceVariant">#46464F</color>
-    <color name="md_theme_dark_onSurfaceVariant">#C6C5D0</color>
+    <color name="md_theme_dark_background">#121319</color>
+    <color name="md_theme_dark_onBackground">#E3E2EC</color>
+    <color name="md_theme_dark_surface">#121319</color>
+    <color name="md_theme_dark_onSurface">#E3E2EC</color>
+    <color name="md_theme_dark_surfaceVariant">#45475A</color>
+    <color name="md_theme_dark_onSurfaceVariant">#C5C6D8</color>
+    <color name="md_theme_dark_surfaceDim">#121319</color>
+    <color name="md_theme_dark_surfaceBright">#383948</color>
+    <color name="md_theme_dark_surfaceContainerLowest">#0D0E14</color>
+    <color name="md_theme_dark_surfaceContainerLow">#1A1B23</color>
+    <color name="md_theme_dark_surfaceContainer">#1E1F2C</color>
+    <color name="md_theme_dark_surfaceContainerHigh">#282937</color>
+    <color name="md_theme_dark_surfaceContainerHighest">#333444</color>
     <color name="md_theme_dark_outline">#90909A</color>
+    <color name="md_theme_dark_outlineVariant">#45475A</color>
     <color name="md_theme_dark_inverseOnSurface">#303034</color>
     <color name="md_theme_dark_inverseSurface">#E4E1E6</color>
     <color name="md_theme_dark_primaryInverse">#4554A8</color>
 
     <color name="gradientTitleColor">#FFFFFF</color>
     <color name="gradientSubtitleColor">#BFBFBF</color>
-    <color name="titleTextColor">#252525</color>
-    <color name="subtitleTextColor">#646464</color>
-    <color name="dividerColor">#e0e0e0</color>
+    <color name="titleTextColor">#1A1B23</color>
+    <color name="subtitleTextColor">#474A5E</color>
+    <color name="dividerColor">#E1E2F2</color>
     <color name="white">#FFFFFF</color>
 
     <color name="lyricsTextColor">#252525</color>

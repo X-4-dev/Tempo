@@ -53,6 +53,7 @@ import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
+import com.google.android.material.color.MaterialColors;
 
 import java.util.HashMap;
 import java.util.HashSet;
@@ -222,9 +223,11 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         bind.libraryArtistsCard.setOnClickListener(v -> openArtists(null, false));
 
         int target = getResources().getDimensionPixelSize(R.dimen.touch_target);
+        int letterColor = MaterialColors.getColor(bind.libraryLettersRow, androidx.appcompat.R.attr.colorPrimary);
         for (String letter : ArtistIndex.LETTERS) {
             TextView view = new TextView(requireContext(), null, 0, R.style.TextCaption);
             view.setText(letter);
+            view.setTextColor(letterColor);
             view.setGravity(Gravity.CENTER);
             view.setBackgroundResource(R.drawable.bg_letter_circle);
             view.setLayoutParams(new LinearLayout.LayoutParams(target, target));

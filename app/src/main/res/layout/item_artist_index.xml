@@ -56,12 +56,13 @@
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/artist_index_play"
-        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+        style="@style/Widget.Material3.Button.IconButton"
         android:layout_width="48dp"
         android:layout_height="48dp"
         android:insetLeft="0dp"
         android:insetTop="0dp"
         android:insetRight="0dp"
         android:insetBottom="0dp"
-        app:icon="@drawable/ic_play" />
+        app:icon="@drawable/ic_play"
+        app:iconTint="?attr/colorPrimary" />
 </LinearLayout>

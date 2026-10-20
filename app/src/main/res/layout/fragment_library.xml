@@ -58,7 +58,7 @@
                     android:layout_marginTop="@dimen/spacing_md"
                     android:clickable="true"
                     android:focusable="true"
-                    app:cardBackgroundColor="?attr/colorPrimaryContainer">
+                    app:cardBackgroundColor="?attr/colorSurfaceContainer">
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -88,15 +88,13 @@
                                     style="@style/TextTitle"
                                     android:layout_width="wrap_content"
                                     android:layout_height="wrap_content"
-                                    android:text="@string/library_artists_az"
-                                    android:textColor="?attr/colorOnPrimaryContainer" />
+                                    android:text="@string/library_artists_az" />
 
                                 <TextView
                                     android:id="@+id/library_artists_caption"
                                     style="@style/TextBodySecondary"
                                     android:layout_width="wrap_content"
-                                    android:layout_height="wrap_content"
-                                    android:textColor="?attr/colorOnPrimaryContainer" />
+                                    android:layout_height="wrap_content" />
                             </LinearLayout>
 
                             <ImageView
@@ -104,7 +102,7 @@
                                 android:layout_height="24dp"
                                 android:importantForAccessibility="no"
                                 android:src="@drawable/ic_navigate_next"
-                                app:tint="?attr/colorOnPrimaryContainer" />
+                                app:tint="?attr/colorPrimary" />
                         </LinearLayout>
 
                         <HorizontalScrollView
@@ -155,7 +153,7 @@
 
                     <TextView
                         android:id="@+id/album_catalogue_text_view_clickable"
-                        style="@style/TextBodySecondary"
+                        style="@style/TextLink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingStart="8dp"
@@ -209,7 +207,7 @@
 
                     <TextView
                         android:id="@+id/artist_catalogue_text_view_clickable"
-                        style="@style/TextBodySecondary"
+                        style="@style/TextLink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingStart="8dp"
@@ -263,7 +261,7 @@
 
                     <TextView
                         android:id="@+id/genre_catalogue_text_view_clickable"
-                        style="@style/TextBodySecondary"
+                        style="@style/TextLink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingStart="8dp"
@@ -314,7 +312,7 @@
 
                     <TextView
                         android:id="@+id/playlist_catalogue_text_view_clickable"
-                        style="@style/TextBodySecondary"
+                        style="@style/TextLink"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:paddingStart="8dp"

@@ -58,7 +58,7 @@
 
                 <TextView
                     android:id="@+id/discovery_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -284,7 +284,7 @@
 
                 <TextView
                     android:id="@+id/starred_tracks_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -333,7 +333,7 @@
 
                 <TextView
                     android:id="@+id/starred_albums_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -382,7 +382,7 @@
 
                 <TextView
                     android:id="@+id/starred_artists_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -440,7 +440,7 @@
 
                 <TextView
                     android:id="@+id/new_releases_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -535,7 +535,7 @@
 
                 <TextView
                     android:id="@+id/most_played_albums_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -588,7 +588,7 @@
 
                 <TextView
                     android:id="@+id/recently_played_albums_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
@@ -642,7 +642,7 @@
 
                 <TextView
                     android:id="@+id/recently_added_albums_text_view_clickable"
-                    style="@style/TextBodySecondary"
+                    style="@style/TextLink"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:paddingStart="8dp"
