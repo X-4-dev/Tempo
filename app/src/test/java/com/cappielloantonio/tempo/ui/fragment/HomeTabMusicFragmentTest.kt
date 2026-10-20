@@ -18,6 +18,8 @@ import com.bumptech.glide.Priority
 import com.cappielloantonio.tempo.model.HomeSector
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -297,6 +299,19 @@ class HomeTabMusicFragmentTest {
         longPress(R.id.pinned_playlists_text_view)
 
         assertEquals(asked + 1, screen.server.count("getPlaylists"))
+    }
+
+    // New releases were song-style rows with a ⋮ button; they are album covers now, as Recently added (UI refresh §5.2)
+    @Test
+    fun newReleasesAreAlbumCovers() {
+        syncedAlbums("Fresh", "Newer")
+        screen.launch()
+
+        val releases = list(R.id.new_releases_recycler_view)
+        assertTrue(releases.adapter is com.cappielloantonio.tempo.ui.adapter.AlbumAdapter)
+        val first = releases.findViewHolderForAdapterPosition(0)!!.itemView
+        assertNotNull(first.findViewById<View>(R.id.album_cover_image_view))
+        assertNull(first.findViewById<View>(R.id.album_more_button))
     }
 
     @Test

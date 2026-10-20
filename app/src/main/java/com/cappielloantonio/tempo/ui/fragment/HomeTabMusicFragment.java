@@ -96,7 +96,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private AlbumAdapter recentlyAddedAlbumAdapter;
     private AlbumAdapter recentlyPlayedAlbumAdapter;
     private AlbumAdapter mostPlayedAlbumAdapter;
-    private AlbumHorizontalAdapter newReleasesAlbumAdapter;
+    private AlbumAdapter newReleasesAlbumAdapter;
     private YearAdapter yearAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
     private ShareHorizontalAdapter shareHorizontalAdapter;
@@ -487,21 +487,18 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void initNewReleasesView() {
         if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) return;
 
+        bind.newReleasesRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
         bind.newReleasesRecyclerView.setHasFixedSize(true);
 
-        newReleasesAlbumAdapter = new AlbumHorizontalAdapter(this, false);
+        newReleasesAlbumAdapter = new AlbumAdapter(this);
         bind.newReleasesRecyclerView.setAdapter(newReleasesAlbumAdapter);
-        OutlineFrames.frame(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, R.layout.item_horizontal_album, Constants.HOME_SECTOR_NEW_RELEASES, 5);
+        OutlineFrames.frame(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_NEW_RELEASES, 1);
         homeViewModel.getRecentlyReleasedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (!OutlineFrames.show(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, Constants.HOME_SECTOR_NEW_RELEASES, albums, gridRows(albums, 5))) return;
-
-            setPagedGrid(bind.newReleasesRecyclerView, albums.size(), 5);
-            newReleasesAlbumAdapter.setItems(albums);
+            if (OutlineFrames.show(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, Constants.HOME_SECTOR_NEW_RELEASES, albums, 1)) newReleasesAlbumAdapter.setItems(albums);
         });
 
-        SnapHelper newReleasesSnapHelper = new PagerSnapHelper();
+        CustomLinearSnapHelper newReleasesSnapHelper = new CustomLinearSnapHelper();
         newReleasesSnapHelper.attachToRecyclerView(bind.newReleasesRecyclerView);
-        addDotsIndicator(bind.newReleasesRecyclerView);
     }
 
     private void initYearSongView() {
