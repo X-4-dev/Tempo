@@ -592,4 +592,6 @@
         <item quantity="one">%d Künstler</item>
         <item quantity="other">%d Künstler</item>
     </plurals>
+    <string name="library_find_artist_or_album">Künstler oder Album finden</string>
+    <string name="library_artists_az">Künstler A–Z</string>
 </resources>

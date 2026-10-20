@@ -2,6 +2,12 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
 import android.os.Handler;
+import android.graphics.drawable.GradientDrawable;
+import android.view.Gravity;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -20,24 +26,32 @@ import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
+import com.cappielloantonio.tempo.library.db.LibraryCounts;
+import com.cappielloantonio.tempo.library.read.ArtistIndex;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
-import com.cappielloantonio.tempo.ui.adapter.MusicFolderAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.Initials;
+import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
 
+import java.util.List;
 import java.util.Objects;
 
 @UnstableApi
@@ -45,7 +59,6 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LibraryFragment";
 
     // Keys for the rows each section showed last time (OutlineFrames)
-    private static final String SECTION_FOLDERS = "LIBRARY_FOLDERS";
     private static final String SECTION_ALBUMS = "LIBRARY_ALBUMS";
     private static final String SECTION_ARTISTS = "LIBRARY_ARTISTS";
     private static final String SECTION_GENRES = "LIBRARY_GENRES";
@@ -56,13 +69,15 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     private LibraryViewModel libraryViewModel;
     private MainViewModel mainViewModel;
 
-    private MusicFolderAdapter musicFolderAdapter;
     private AlbumAdapter albumAdapter;
     private ArtistAdapter artistAdapter;
     private GenreAdapter genreAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
 
     private MaterialToolbar materialToolbar;
+
+    private LibraryCounts libraryCounts;
+    private List<MusicFolder> musicFolders;
 
     @Nullable
     @Override
@@ -88,7 +103,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
-        initMusicFolderView();
+        initArtistsEntry();
         initAlbumView();
         initArtistView();
         initGenreView();
@@ -155,21 +170,94 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }
 
-    private void initMusicFolderView() {
+    /**
+     * The way into the artist browser (UI refresh §3a), where Music folders was: a filter button,
+     * and a card with a few artists, the counts and letter shortcuts. The setting that hid the
+     * folders hides it.
+     */
+    private void initArtistsEntry() {
         if (!Preferences.isMusicDirectorySectionVisible()) {
             bind.libraryMusicFolderSector.setVisibility(View.GONE);
             return;
         }
 
-        bind.musicFolderRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.musicFolderRecyclerView.setHasFixedSize(true);
+        bind.libraryFilterButton.setOnClickListener(v -> openArtists(null, true));
+        bind.libraryArtistsCard.setOnClickListener(v -> openArtists(null, false));
 
-        musicFolderAdapter = new MusicFolderAdapter(this);
-        bind.musicFolderRecyclerView.setAdapter(musicFolderAdapter);
-        OutlineFrames.frame(bind.libraryMusicFolderSector, bind.musicFolderRecyclerView, R.layout.item_library_music_folder, SECTION_FOLDERS, 1);
-        libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolders -> {
-            if (OutlineFrames.show(bind.libraryMusicFolderSector, bind.musicFolderRecyclerView, SECTION_FOLDERS, musicFolders, musicFolders != null ? musicFolders.size() : 0)) musicFolderAdapter.setItems(musicFolders);
+        int target = getResources().getDimensionPixelSize(R.dimen.touch_target);
+        for (String letter : ArtistIndex.LETTERS) {
+            TextView view = new TextView(requireContext(), null, 0, R.style.TextCaption);
+            view.setText(letter);
+            view.setGravity(Gravity.CENTER);
+            view.setBackgroundResource(R.drawable.bg_letter_circle);
+            view.setLayoutParams(new LinearLayout.LayoutParams(target, target));
+            view.setOnClickListener(v -> openArtists(letter, false));
+            bind.libraryLettersRow.addView(view);
+        }
+
+        libraryViewModel.getLibraryCounts(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), counts -> {
+            if (bind == null) return;
+            libraryCounts = counts;
+            bind.libraryMusicFolderSector.setVisibility(counts.getArtists() > 0 ? View.VISIBLE : View.GONE);
+            showArtistsCaption();
         });
+        libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), folders -> {
+            musicFolders = folders;
+            showArtistsCaption();
+        });
+        libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), this::showArtistAvatars);
+    }
+
+    /** "N artists · M albums", naming the active library when there is a choice of them. */
+    private void showArtistsCaption() {
+        if (bind == null || libraryCounts == null) return;
+
+        String caption = getResources().getQuantityString(R.plurals.artist_count, libraryCounts.getArtists(), libraryCounts.getArtists())
+                + " · " + getResources().getQuantityString(R.plurals.album_count, libraryCounts.getAlbums(), libraryCounts.getAlbums());
+        String activeId = Preferences.getActiveMusicFolderId();
+        if (musicFolders != null && musicFolders.size() > 1 && activeId != null) {
+            String name = MusicFolderUtil.resolveMusicFolderName(musicFolders, activeId);
+            if (name != null) caption += " · " + name;
+        }
+        bind.libraryArtistsCaption.setText(caption);
+    }
+
+    /** Up to three overlapping round photos from the artist sample, pastel initials for those without. */
+    private void showArtistAvatars(List<ArtistID3> artists) {
+        if (bind == null) return;
+        bind.libraryArtistsAvatars.removeAllViews();
+        if (artists == null) return;
+
+        int size = getResources().getDimensionPixelSize(R.dimen.library_artist_avatar);
+        int step = getResources().getDimensionPixelSize(R.dimen.spacing_xl);
+        for (int i = 0; i < Math.min(3, artists.size()); i++) {
+            ArtistID3 artist = artists.get(i);
+            FrameLayout.LayoutParams params = new FrameLayout.LayoutParams(size, size);
+            params.setMarginStart(i * step);
+
+            if (artist.getCoverArtId() != null) {
+                ImageView photo = new ImageView(requireContext());
+                CustomGlideRequest.Builder.from(requireContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist).build().circleCrop().into(photo);
+                bind.libraryArtistsAvatars.addView(photo, params);
+            } else {
+                TextView initials = new TextView(requireContext(), null, 0, R.style.TextCaption);
+                GradientDrawable oval = new GradientDrawable();
+                oval.setShape(GradientDrawable.OVAL);
+                oval.setColor(Pastels.background(requireContext(), artist.getName()));
+                initials.setBackground(oval);
+                initials.setTextColor(Pastels.ink(requireContext()));
+                initials.setGravity(Gravity.CENTER);
+                initials.setText(Initials.of(artist.getName()));
+                bind.libraryArtistsAvatars.addView(initials, params);
+            }
+        }
+    }
+
+    private void openArtists(@Nullable String letter, boolean focusFilter) {
+        Bundle bundle = new Bundle();
+        if (letter != null) bundle.putString(Constants.ARTIST_INDEX_LETTER, letter);
+        bundle.putBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER, focusFilter);
+        NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_artistIndexFragment, bundle);
     }
 
     private void initAlbumView() {
@@ -298,8 +386,4 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         dialog.show(activity.getSupportFragmentManager(), null);
     }
 
-    @Override
-    public void onMusicFolderClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.indexFragment, bundle);
-    }
 }

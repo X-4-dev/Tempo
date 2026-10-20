@@ -601,4 +601,6 @@
         <item quantity="one">%d artist</item>
         <item quantity="other">%d artists</item>
     </plurals>
+    <string name="library_find_artist_or_album">Find an artist or album</string>
+    <string name="library_artists_az">Artists A–Z</string>
 </resources>

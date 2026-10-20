@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A 32dp letter circle inside its 48dp touch target (the Library tab's letter shortcuts) -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android"
+    android:inset="8dp">
+    <shape android:shape="oval">
+        <solid android:color="?attr/colorSurface" />
+    </shape>
+</inset>

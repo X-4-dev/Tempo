@@ -587,4 +587,6 @@
     <plurals name="artist_count">
         <item quantity="other">아티스트 %d명</item>
     </plurals>
+    <string name="library_find_artist_or_album">아티스트 또는 앨범 찾기</string>
+    <string name="library_artists_az">아티스트 A–Z</string>
 </resources>

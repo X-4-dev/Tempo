@@ -600,4 +600,6 @@
         <item quantity="many">%d artistes</item>
         <item quantity="other">%d artistes</item>
     </plurals>
+    <string name="library_find_artist_or_album">Trouver un artiste ou un album</string>
+    <string name="library_artists_az">Artistes A–Z</string>
 </resources>

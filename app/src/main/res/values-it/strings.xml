@@ -603,4 +603,6 @@
         <item quantity="many">%d artisti</item>
         <item quantity="other">%d artisti</item>
     </plurals>
+    <string name="library_find_artist_or_album">Trova un artista o un album</string>
+    <string name="library_artists_az">Artisti A–Z</string>
 </resources>

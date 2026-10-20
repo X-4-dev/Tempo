@@ -116,6 +116,9 @@
         <action
             android:id="@+id/action_libraryFragment_to_indexFragment"
             app:destination="@id/indexFragment" />
+        <action
+            android:id="@+id/action_libraryFragment_to_artistIndexFragment"
+            app:destination="@id/artistIndexFragment" />
     </fragment>
     <fragment
         android:id="@+id/downloadFragment"

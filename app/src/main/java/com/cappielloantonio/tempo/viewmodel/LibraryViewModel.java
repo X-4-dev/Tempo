@@ -10,6 +10,9 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.LibraryCounts;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
@@ -45,6 +48,7 @@ public class LibraryViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>(null);
+    private final MutableLiveData<LibraryCounts> libraryCounts = new MutableLiveData<>();
 
     private final MusicFolderScope musicFolder = new MusicFolderScope();
 
@@ -126,6 +130,21 @@ public class LibraryViewModel extends AndroidViewModel {
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         requestIfNeeded(musicFolders, owner, directoryRepository::getMusicFolders, musicFolders::postValue);
         return musicFolders;
+    }
+
+    /**
+     * The active library's album artists and albums, for the artist browser's card (UI refresh
+     * §3a), from the local copy; read again on each call, since a sync may have added some.
+     */
+    public LiveData<LibraryCounts> getLibraryCounts(LifecycleOwner owner) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        Integer lib = library.libraryFilter();
+        library.read(() -> db != null
+                        ? new LibraryCounts(db.browseDao().artistCount(lib), db.browseDao().albumCount(lib), 0)
+                        : new LibraryCounts(0, 0, 0),
+                libraryCounts::setValue, () -> libraryCounts.setValue(new LibraryCounts(0, 0, 0)));
+        return libraryCounts;
     }
 
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
