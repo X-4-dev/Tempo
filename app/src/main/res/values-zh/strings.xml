@@ -272,8 +272,8 @@
     <string name="settings_max_bitrate_mobile">移动数据下的比特率</string>
     <string name="settings_max_bitrate_wifi">Wi-Fi 下的比特率</string>
     <string name="settings_media_cache">媒体文件缓存大小</string>
-    <string name="settings_music_directory">显示音乐目录</string>
-    <string name="settings_music_directory_summary">如果启用，则显示音乐目录部分。 请注意，要使文件夹导航正常工作，服务器必须支持此功能。</string>
+    <string name="settings_music_directory">显示艺人 A–Z</string>
+    <string name="settings_music_directory_summary">在音乐库标签页顶部显示艺人查找和“艺人 A–Z”卡片。</string>
     <string name="settings_podcast">显示播客</string>
     <string name="settings_podcast_summary">如果启用，则显示播客部分。</string>
     <string name="settings_audio_quality">显示音频质量</string>

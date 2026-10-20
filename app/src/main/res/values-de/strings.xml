@@ -291,8 +291,8 @@
     <string name="settings_max_bitrate_mobile">Bitrate bei mobiler Nutzung</string>
     <string name="settings_max_bitrate_wifi">Bitrate bei Wi-Fi Nutzung</string>
     <string name="settings_media_cache">Größe des Medienfile Caches</string>
-    <string name="settings_music_directory">Zeige Musikverzeichnisse</string>
-    <string name="settings_music_directory_summary">Zeige den Bereich für Musikverzeichnisse. Der Server muss das Feature unterstützen.</string>
+    <string name="settings_music_directory">Künstler A–Z anzeigen</string>
+    <string name="settings_music_directory_summary">Zeigt die Künstlersuche und die Karte „Künstler A–Z“ oben im Bibliothek-Tab.</string>
     <string name="settings_podcast">Podcasts anzeigen</string>
     <string name="settings_podcast_summary">Zeige den Bereich für Podcasts.</string>
     <string name="settings_audio_quality">Zeige Audioqualität</string>

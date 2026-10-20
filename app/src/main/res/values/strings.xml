@@ -331,8 +331,8 @@
     <string name="settings_max_bitrate_mobile">Bitrate in mobile</string>
     <string name="settings_max_bitrate_wifi">Bitrate in Wi-Fi</string>
     <string name="settings_media_cache">Size of media file cache</string>
-    <string name="settings_music_directory">Show music directories</string>
-    <string name="settings_music_directory_summary">If enabled, show the music directory section. Please note that for folder navigation to work properly, the server must support this feature.</string>
+    <string name="settings_music_directory">Show Artists A–Z</string>
+    <string name="settings_music_directory_summary">Shows the artist finder and the Artists A–Z card at the top of the Library tab.</string>
     <string name="settings_podcast">Show podcast</string>
     <string name="settings_podcast_summary">If enabled, show the podcast section. Restart the app for it to take full effect.</string>
     <string name="settings_audio_quality">Show audio quality</string>

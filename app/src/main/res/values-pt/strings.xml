@@ -265,8 +265,8 @@
     <string name="settings_max_bitrate_mobile">Taxa de bits para a rede móvel</string>
     <string name="settings_max_bitrate_wifi">Bitrate no Wi-Fi</string>
     <string name="settings_media_cache">Tamanho do cache dos arquivos de mídia</string>
-    <string name="settings_music_directory">Mostrar diretórios de música</string>
-    <string name="settings_music_directory_summary">Se ativado, mostrará a seção do diretório de música. Observe que, para que a navegação na pasta funcione corretamente, o servidor deve oferecer suporte a esse recurso.</string>
+    <string name="settings_music_directory">Mostrar Artistas A–Z</string>
+    <string name="settings_music_directory_summary">Mostra a busca de artistas e o cartão “Artistas A–Z” no topo da aba Biblioteca.</string>
     <string name="settings_podcast">Mostrar podcast</string>
     <string name="settings_podcast_summary">Se ativado, mostrará a seção de podcasts. Reinicie o aplicativo para que as mudanças tenham efeito.</string>
     <string name="settings_queue_syncing_countdown">Temporizador de sincronização</string>

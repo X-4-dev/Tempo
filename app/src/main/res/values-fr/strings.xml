@@ -263,8 +263,8 @@
     <string name="settings_max_bitrate_mobile">Bitrate en données mobile</string>
     <string name="settings_max_bitrate_wifi">Bitrate en Wi-Fi</string>
     <string name="settings_media_cache">Taille du cache des fichiers audios</string>
-    <string name="settings_music_directory">Afficher les dossiers</string>
-    <string name="settings_music_directory_summary">Si activé, rend possible la navigation dans les répertoires. À noter que pour que la navigation dans les dossiers fonctionne correctement, le serveur doit supporter cette fonctionnalité.</string>
+    <string name="settings_music_directory">Afficher Artistes A–Z</string>
+    <string name="settings_music_directory_summary">Affiche la recherche d\'artistes et la carte « Artistes A–Z » en haut de l\'onglet Bibliothèque.</string>
     <string name="settings_podcast">Voir les podcasts</string>
     <string name="settings_podcast_summary">Si activé, rend visible la section Podcast</string>
     <string name="settings_queue_syncing_countdown">Minuteur de synchronisation</string>

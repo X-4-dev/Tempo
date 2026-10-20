@@ -265,8 +265,8 @@
     <string name="settings_max_bitrate_mobile">데이터 사용 시 비트 전송률</string>
     <string name="settings_max_bitrate_wifi">Wi-Fi 사용 시 비트 전송률</string>
     <string name="settings_media_cache">미디어 파일 캐시 크기</string>
-    <string name="settings_music_directory">음악 디렉토리 보기</string>
-    <string name="settings_music_directory_summary">활성화 시, 음악 디렉터리 섹션을 표시합니다. 폴더 탐색이 제대로 작동하려면 서버가 이 기능을 지원해야 합니다.</string>
+    <string name="settings_music_directory">아티스트 A–Z 표시</string>
+    <string name="settings_music_directory_summary">보관함 탭 상단에 아티스트 찾기와 ‘아티스트 A–Z’ 카드를 표시합니다.</string>
     <string name="settings_podcast">팟캐스트 보기</string>
     <string name="settings_podcast_summary">활성화 시, 팟캐스트 섹션을 표시합니다.</string>
     <string name="settings_queue_syncing_countdown">동기화 타이머</string>

@@ -294,8 +294,8 @@
 	<string name="settings_max_bitrate_mobile">Bitrate su mobile</string>
 	<string name="settings_max_bitrate_wifi">Bitrate su Wi-Fi</string>
 	<string name="settings_media_cache">Dimensione della cache dei file multimediali</string>
-	<string name="settings_music_directory">Mostra directory musicali</string>
-	<string name="settings_music_directory_summary">Se abilitato, mostra la sezione delle directory musicali. Nota che per la navigazione nelle cartelle è necessario che il server supporti questa funzionalità.</string>
+	<string name="settings_music_directory">Mostra Artisti A–Z</string>
+	<string name="settings_music_directory_summary">Mostra la ricerca degli artisti e la scheda “Artisti A–Z” in cima alla scheda Libreria.</string>
 	<string name="settings_podcast">Mostra podcast</string>
 	<string name="settings_podcast_summary">Se abilitato, mostra la sezione podcast. Riavvia l\'app per rendere effettive le modifiche.</string>
 	<string name="settings_audio_quality">Mostra qualità audio</string>
