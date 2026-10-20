@@ -256,8 +256,8 @@ class HomeTabMusicFragmentTest {
         synced { album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al-Seventies", name = "Seventies", albumArtist = "Someone", maxYear = 1975, createdAt = 5L)) }
         longPress(R.id.flashback_text_view_refreshable)
 
-        // The 1970s, 1980s and 1990s: every decade from the first to the last
-        assertEquals(3, (view(R.id.years_recycler_view) as RecyclerView).adapter!!.itemCount)
+        // The 1970s and 1990s: only decades with music, so no empty 1980s
+        assertEquals(2, (view(R.id.years_recycler_view) as RecyclerView).adapter!!.itemCount)
     }
 
     @Test
