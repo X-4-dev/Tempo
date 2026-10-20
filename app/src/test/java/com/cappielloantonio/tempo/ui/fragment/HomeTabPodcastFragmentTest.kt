@@ -7,6 +7,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.viewpager2.widget.ViewPager2
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.subsonic.models.Podcasts
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Preferences
@@ -122,6 +123,23 @@ class HomeTabPodcastFragmentTest {
             listOf(screen.activity.getString(R.string.home_section_music), screen.activity.getString(R.string.home_section_radio)),
             (0 until tabs.tabCount).map { tabs.getTabAt(it)!!.text.toString() }
         )
+    }
+
+    // The line under the title was GONE on the Music tab and showed the server on Podcast, so the header
+    // changed height when swiping between tabs (UI refresh §5.3)
+    @Test
+    fun theLibraryLineKeepsItsSpaceOnTheMusicTab() {
+        screen.database.db.serverDao().insert(Server("srv-1", "Home", "anna", "sesame", "https://music.example", null, 1L, false))
+        screen.idle()
+        val line = screen.page<HomeFragment>().requireView().findViewById<TextView>(R.id.toolbar_music_library_text_view)
+
+        assertEquals(View.INVISIBLE, line.visibility)
+
+        screen.activity.findViewById<ViewPager2>(R.id.homeViewPager).currentItem = 1
+        screen.idle()
+
+        assertEquals(View.VISIBLE, line.visibility)
+        assertEquals("Home", line.text.toString())
     }
 
     private fun musicTab() = screen.page<HomeFragment>().childFragmentManager.fragments
