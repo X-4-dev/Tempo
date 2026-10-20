@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Tiles and missing images (UI refresh §2): lilac, sky, mint, peach, blush, butter -->
+    <color name="pastel_1">#EADCF4</color>
+    <color name="pastel_2">#D9E6F2</color>
+    <color name="pastel_3">#DDEDDA</color>
+    <color name="pastel_4">#F5E2D2</color>
+    <color name="pastel_5">#F3DAE1</color>
+    <color name="pastel_6">#F1EBC9</color>
+    <color name="pastel_ink">#2A2427</color>
+</resources>

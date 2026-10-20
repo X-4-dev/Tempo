@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.adapter;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -10,6 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cappielloantonio.tempo.databinding.ItemHomeYearBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.Pastels;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -36,7 +38,11 @@ public class YearAdapter extends RecyclerView.Adapter<YearAdapter.ViewHolder> {
     public void onBindViewHolder(ViewHolder holder, int position) {
         int year = years.get(position);
 
-        holder.item.yearLabel.setText(Integer.toString(year));
+        String label = Integer.toString(year);
+        Context context = holder.itemView.getContext();
+        holder.item.yearLabel.setText(label);
+        holder.item.cardView.setCardBackgroundColor(Pastels.background(context, label));
+        holder.item.yearLabel.setTextColor(Pastels.ink(context));
     }
 
     @Override

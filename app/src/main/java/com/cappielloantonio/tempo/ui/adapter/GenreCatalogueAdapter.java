@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.adapter;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
@@ -13,6 +14,7 @@ import com.cappielloantonio.tempo.databinding.ItemLibraryCatalogueGenreBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.Pastels;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -74,6 +76,10 @@ public class GenreCatalogueAdapter extends RecyclerView.Adapter<GenreCatalogueAd
         Genre genre = genres.get(position);
 
         holder.item.genreLabel.setText(genre.getGenre());
+
+        Context context = holder.itemView.getContext();
+        holder.item.cardView.setCardBackgroundColor(Pastels.background(context, genre.getGenre()));
+        holder.item.genreLabel.setTextColor(Pastels.ink(context));
     }
 
     @Override

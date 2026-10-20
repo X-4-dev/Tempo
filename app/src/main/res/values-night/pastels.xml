@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="pastel_1">#3A2F46</color>
+    <color name="pastel_2">#27384A</color>
+    <color name="pastel_3">#2C3D2E</color>
+    <color name="pastel_4">#47352A</color>
+    <color name="pastel_5">#46303A</color>
+    <color name="pastel_6">#3E3A26</color>
+    <color name="pastel_ink">#EDE6E9</color>
+</resources>

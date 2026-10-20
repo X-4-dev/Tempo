@@ -3,13 +3,17 @@ package com.cappielloantonio.tempo.ui.adapter
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.google.android.material.card.MaterialCardView
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.Pastels
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -142,6 +146,27 @@ class CatalogueAdaptersTest {
         adapter.sort(Constants.GENRE_ORDER_BY_NAME)
 
         assertEquals(listOf("Soul", "Jazz"), theirs.map { it.genre })
+    }
+
+    private fun RecyclerView.ViewHolder.card() = itemView.findViewById<MaterialCardView>(R.id.card_view)
+
+    @Test
+    fun aGenreTileIsItsPastel() {
+        val pastel = Pastels.background(screens.context, "Jazz")
+        val catalogue = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
+        val tiles = GenreAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
+
+        assertEquals(pastel, with(screens) { list(catalogue).row<GenreCatalogueAdapter.ViewHolder>(0) }.card().cardBackgroundColor.defaultColor)
+        assertEquals(pastel, with(screens) { list(tiles).row<GenreAdapter.ViewHolder>(0) }.card().cardBackgroundColor.defaultColor)
+    }
+
+    @Test
+    fun aDecadeTileIsItsPastel() {
+        val tiles = YearAdapter(click).apply { setItems(listOf(1960)); settle() }
+
+        val card = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }.card()
+
+        assertEquals(Pastels.background(screens.context, "1960"), card.cardBackgroundColor.defaultColor)
     }
 
     @Test
