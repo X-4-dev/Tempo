@@ -13,7 +13,10 @@ data class IndexArtist(
     val albumCount: Int,
     val coverArt: String?,
     val letter: String,
-)
+) {
+    // The name's words, case and accents folded, for the filter: worked out once, not on every keystroke
+    internal val words: List<String> by lazy { ArtistIndex.words(name) }
+}
 
 /**
  * The artist browser's reads from the local copy (UI refresh §3): every album artist A–Z, a filter
@@ -52,7 +55,7 @@ object ArtistIndex {
             IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, letter(it.sortName, it.name))
         }.sortedBy { LETTERS.indexOf(it.letter) }
 
-    private fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
+    internal fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
 
     /**
      * The artists whose name has, for every typed word, a word starting with it ("dorh" finds Kenny
@@ -63,8 +66,7 @@ object ArtistIndex {
         val typed = words(text)
         if (typed.isEmpty()) return all
         return all.filter { artist ->
-            val name = words(artist.name)
-            typed.all { word -> name.any { it.startsWith(word) } }
+            typed.all { word -> artist.words.any { it.startsWith(word) } }
         }
     }
 
@@ -84,6 +86,20 @@ object ArtistIndex {
         val wanted = LETTERS.indexOf(letter).coerceAtLeast(0)
         val found = list.indexOfFirst { LETTERS.indexOf(it.letter) >= wanted }
         return if (found >= 0) found else list.size - 1
+    }
+
+    /**
+     * The song playing an artist starts with, read without reading all of them: the oldest album's
+     * first song, or with [random] a random song of a random album. Null for an artist without songs.
+     */
+    @JvmStatic
+    fun firstSong(db: LibraryDatabase, artistId: String, lib: Int?, random: java.util.Random?): SongRow? {
+        val albums = db.browseDao().folderAlbumsOfArtist(artistId, lib)
+        for (album in if (random != null) albums.shuffled(random) else albums) {
+            val songs = db.browseDao().songsOfAlbum(album.id)
+            if (songs.isNotEmpty()) return if (random != null) songs[random.nextInt(songs.size)] else songs[0]
+        }
+        return null
     }
 
     /** An artist's songs, album by album (oldest first, as its folder lists them), each in track order. */

@@ -585,4 +585,5 @@
     <string name="player_label_queue">队列</string>
     <string name="player_menu_track_info">曲目信息</string>
     <string name="player_menu_playback_speed">播放速度</string>
+    <string name="artist_index_load_failed">无法读取音乐库。请返回后重试。</string>
 </resources>

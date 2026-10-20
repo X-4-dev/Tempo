@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
@@ -30,17 +31,25 @@ import java.util.function.Consumer;
  */
 public class ArtistIndexViewModel extends AndroidViewModel {
     static final long DEBOUNCE_MS = 250;
+    // Filters run in their own search lane: a newer filter makes an older one skip or drop its answer
+    private static final String FILTER_LANE = "artist-index";
 
     /** What the filter found for {@code text}: everyone, and no albums, for blank text. */
     public static final class Results {
         private final String text;
         private final List<IndexArtist> artists;
         private final List<AlbumRow> albums;
+        private final boolean failed;
 
         public Results(String text, List<IndexArtist> artists, List<AlbumRow> albums) {
+            this(text, artists, albums, false);
+        }
+
+        Results(String text, List<IndexArtist> artists, List<AlbumRow> albums, boolean failed) {
             this.text = text;
             this.artists = artists;
             this.albums = albums;
+            this.failed = failed;
         }
 
         public String getText() {
@@ -54,13 +63,21 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         public List<AlbumRow> getAlbums() {
             return albums;
         }
+
+        /** The library couldn't be read: there is nothing to show, and not because it is empty. */
+        public boolean isFailed() {
+            return failed;
+        }
     }
 
     private final MutableLiveData<List<IndexArtist>> artists = new MutableLiveData<>();
     private final MutableLiveData<Results> results = new MutableLiveData<>();
     private final Handler handler = new Handler(Looper.getMainLooper());
 
+    private final Object loadLock = new Object();
     private volatile List<IndexArtist> all;
+    // How many times every artist was read (once is the aim)
+    private final AtomicInteger loads = new AtomicInteger();
     private boolean loading;
     private String text = "";
     private Runnable pending;
@@ -77,14 +94,33 @@ public class ArtistIndexViewModel extends AndroidViewModel {
             LocalLibrary library = LocalLibrary.get();
             LibraryDatabase db = library.database();
             Integer lib = library.libraryFilter();
-            library.read(() -> db != null ? ArtistIndex.load(db, lib) : Collections.<IndexArtist>emptyList(), list -> {
-                all = list;
+            library.read(() -> db != null ? everyone(db, lib) : Collections.<IndexArtist>emptyList(), list -> {
                 artists.setValue(list);
                 // The filter may have been typed before the list arrived
                 if (text.trim().isEmpty()) results.setValue(new Results(text, list, Collections.emptyList()));
-            }, () -> artists.setValue(Collections.emptyList()));
+            }, () -> {
+                artists.setValue(Collections.emptyList());
+                results.setValue(new Results(text, Collections.emptyList(), Collections.emptyList(), true));
+            });
         }
         return artists;
+    }
+
+    /**
+     * Every artist, read once and shared: a filter typed while the first read runs waits for it.
+     * Reading them again alongside it doubled the work, and on a large library a first filter after a
+     * cold start answered only after about 10 s.
+     */
+    private List<IndexArtist> everyone(LibraryDatabase db, Integer lib) {
+        List<IndexArtist> loaded = all;
+        if (loaded != null) return loaded;
+        synchronized (loadLock) {
+            if (all == null) {
+                loads.incrementAndGet();
+                all = ArtistIndex.load(db, lib);
+            }
+            return all;
+        }
     }
 
     public LiveData<Results> getResults() {
@@ -99,8 +135,8 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         pending = null;
 
         if (text.trim().isEmpty()) {
-            List<IndexArtist> everyone = all;
-            if (everyone != null) results.setValue(new Results(text, everyone, Collections.emptyList()));
+            List<IndexArtist> loaded = all;
+            if (loaded != null) results.setValue(new Results(text, loaded, Collections.emptyList()));
             return;
         }
 
@@ -108,11 +144,10 @@ public class ArtistIndexViewModel extends AndroidViewModel {
             LocalLibrary library = LocalLibrary.get();
             LibraryDatabase db = library.database();
             Integer lib = library.libraryFilter();
-            library.read(() -> {
+            library.search(() -> {
                 if (db == null) return new Results(text, Collections.emptyList(), Collections.emptyList());
-                List<IndexArtist> everyone = all != null ? all : ArtistIndex.load(db, lib);
-                return new Results(text, ArtistIndex.filter(everyone, text), ArtistIndex.albumMatches(db, text, lib));
-            }, found -> deliver(current, found), () -> {
+                return new Results(text, ArtistIndex.filter(everyone(db, lib), text), ArtistIndex.albumMatches(db, text, lib));
+            }, found -> deliver(current, found), FILTER_LANE, () -> {
             });
         };
         handler.postDelayed(pending, DEBOUNCE_MS);
@@ -130,23 +165,19 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         return generation;
     }
 
-    /** An artist's songs, album by album (oldest first). */
-    public void artistSongs(String artistId, Consumer<List<Child>> onSongs) {
-        songs(db -> ArtistIndex.artistSongs(db, artistId, LocalLibrary.get().libraryFilter()), onSongs);
+    @VisibleForTesting
+    public int getLoads() {
+        return loads.get();
     }
 
     /** An album's songs, in track order. */
     public void albumSongs(String albumId, Consumer<List<Child>> onSongs) {
-        songs(db -> db.browseDao().songsOfAlbum(albumId), onSongs);
-    }
-
-    private void songs(java.util.function.Function<LibraryDatabase, List<SongRow>> query, Consumer<List<Child>> onSongs) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         library.read(() -> {
             List<Child> songs = new ArrayList<>();
             if (db == null) return songs;
-            for (SongRow row : query.apply(db)) songs.add(LocalMapping.song(row));
+            for (SongRow row : db.browseDao().songsOfAlbum(albumId)) songs.add(LocalMapping.song(row));
             return songs;
         }, onSongs, () -> onSongs.accept(Collections.emptyList()));
     }

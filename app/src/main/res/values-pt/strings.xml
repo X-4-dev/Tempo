@@ -598,4 +598,5 @@
     <string name="player_label_queue">Fila</string>
     <string name="player_menu_track_info">Informações da faixa</string>
     <string name="player_menu_playback_speed">Velocidade de reprodução</string>
+    <string name="artist_index_load_failed">Não foi possível ler a biblioteca. Volte e tente de novo.</string>
 </resources>

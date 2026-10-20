@@ -29,6 +29,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
+import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
@@ -141,9 +142,9 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         if (!empty) return;
 
         String text = results.getText().trim();
-        bind.artistIndexEmpty.setText(text.isEmpty()
-                ? getString(R.string.artist_index_empty_library)
-                : getString(R.string.artist_index_no_match, text));
+        if (results.isFailed()) bind.artistIndexEmpty.setText(R.string.artist_index_load_failed);
+        else if (text.isEmpty()) bind.artistIndexEmpty.setText(R.string.artist_index_empty_library);
+        else bind.artistIndexEmpty.setText(getString(R.string.artist_index_no_match, text));
     }
 
     private void initFilter(boolean focus) {
@@ -186,7 +187,9 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onArtistPlay(IndexArtist artist) {
-        viewModel.artistSongs(artist.getId(), this::play);
+        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), false, () -> {
+            if (isAdded()) activity.setBottomSheetInPeek(true);
+        });
     }
 
     @Override

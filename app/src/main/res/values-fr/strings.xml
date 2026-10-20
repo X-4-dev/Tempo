@@ -598,4 +598,5 @@
     <string name="player_label_queue">File d\'attente</string>
     <string name="player_menu_track_info">Infos du morceau</string>
     <string name="player_menu_playback_speed">Vitesse de lecture</string>
+    <string name="artist_index_load_failed">Impossible de lire la bibliothèque. Revenez en arrière et réessayez.</string>
 </resources>

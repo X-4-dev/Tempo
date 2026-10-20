@@ -601,4 +601,5 @@
     <string name="player_label_queue">Coda</string>
     <string name="player_menu_track_info">Info brano</string>
     <string name="player_menu_playback_speed">Velocità di riproduzione</string>
+    <string name="artist_index_load_failed">Impossibile leggere la libreria. Torna indietro e riprova.</string>
 </resources>

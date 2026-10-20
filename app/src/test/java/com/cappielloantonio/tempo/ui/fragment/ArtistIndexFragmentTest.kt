@@ -158,7 +158,48 @@ class ArtistIndexFragmentTest {
         row(3).findViewById<View>(R.id.artist_index_play).performClick()
         settle()
 
-        assertEquals(ArtistIndex.artistSongs(library.db, "kenny-dorham", null).map { it.id }, queued())
+        // The first song at once, as Instant Mix starts its seed; the rest after it
+        val songs = ArtistIndex.artistSongs(library.db, "kenny-dorham", null).map { it.id }
+        val first = ArgumentCaptor.forClass(Child::class.java)
+        screen.media.verify { MediaManager.startMix(any(), first.capture()) }
+        assertEquals(songs.first(), first.value.id)
+        @Suppress("UNCHECKED_CAST")
+        val rest = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
+        screen.media.verify { MediaManager.addToMix(any(), org.mockito.ArgumentMatchers.eq(songs.first()), rest.capture()) }
+        assertEquals(songs.drop(1), rest.value.map { it.id })
+    }
+
+    // Typed before the list had loaded, the filter loaded all the artists a second time, alongside
+    // the first load: on the owner's 35k artists its answer took about 10 s on a cold start
+    @Test
+    fun aFilterTypedWhileTheListLoadsWaitsForThatLoad() {
+        jazz()
+        library.holdReads()
+        open()
+        val model = androidx.lifecycle.ViewModelProvider(screen.page).get(ArtistIndexViewModel::class.java)
+        type("kenny")
+        assertEquals(2, library.heldReads)
+
+        // The filter's read happens to run first, then the list's
+        library.runNewestHeldRead()
+        library.runHeldRead()
+        settle()
+
+        assertEquals(1, model.loads)
+        assertEquals(listOf("Kenny Burrell", "Kenny Dorham"), shownNames())
+    }
+
+    @Test
+    fun aFailedReadSaysSo() {
+        jazz()
+        // Any read of the artists now fails
+        library.db.openHelper.writableDatabase.execSQL("DROP TABLE artist")
+
+        open()
+
+        val empty = view(R.id.artist_index_empty) as TextView
+        assertEquals(View.VISIBLE, empty.visibility)
+        assertEquals(screen.activity.getString(R.string.artist_index_load_failed), empty.text.toString())
     }
 
     @Test

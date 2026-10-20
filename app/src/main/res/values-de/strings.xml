@@ -590,4 +590,5 @@
     <string name="player_label_queue">Warteschlange</string>
     <string name="player_menu_track_info">Titelinfo</string>
     <string name="player_menu_playback_speed">Wiedergabegeschwindigkeit</string>
+    <string name="artist_index_load_failed">Die Bibliothek konnte nicht gelesen werden. Geh zurück und versuch es noch einmal.</string>
 </resources>

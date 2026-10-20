@@ -606,4 +606,5 @@
     <string name="player_label_queue">Очередь</string>
     <string name="player_menu_track_info">Сведения о треке</string>
     <string name="player_menu_playback_speed">Скорость воспроизведения</string>
+    <string name="artist_index_load_failed">Не удалось прочитать библиотеку. Вернитесь назад и попробуйте снова.</string>
 </resources>
