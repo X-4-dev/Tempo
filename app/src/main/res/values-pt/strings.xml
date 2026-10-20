@@ -582,4 +582,5 @@
     <string name="library_setup_body">O Tempo guarda uma cópia da sua biblioteca neste telefone, para que ela abra na hora e seja navegada sem esperar pelo servidor. A primeira sincronização pode demorar e usar muitos dados em uma biblioteca grande; ela roda em segundo plano.</string>
     <string name="library_setup_sync_on">Sincroniza em: %1$s</string>
     <string name="library_setup_change">Alterar</string>
+    <string name="download_browse_albums">Explorar álbuns</string>
 </resources>

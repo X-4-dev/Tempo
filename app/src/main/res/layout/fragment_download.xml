@@ -57,6 +57,14 @@
             android:paddingStart="56dp"
             android:paddingEnd="56dp"
             android:text="@string/download_info_empty_subtitle" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/empty_download_browse_button"
+            style="@style/Widget.Material3.Button.TonalButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_lg"
+            android:text="@string/download_browse_albums" />
     </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout

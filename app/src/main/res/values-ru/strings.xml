@@ -588,4 +588,5 @@
     <string name="library_setup_body">Tempo хранит копию библиотеки на этом телефоне, поэтому она открывается сразу и просматривается без ожидания сервера. Первая синхронизация большой библиотеки может занять время и израсходовать много трафика; она выполняется в фоне.</string>
     <string name="library_setup_sync_on">Синхронизация: %1$s</string>
     <string name="library_setup_change">Изменить</string>
+    <string name="download_browse_albums">Обзор альбомов</string>
 </resources>

@@ -573,4 +573,5 @@
     <string name="library_setup_body">Tempo 会在这部手机上保存媒体库的副本，打开即用，浏览时无需等待服务器。媒体库很大时，首次同步可能需要一段时间并消耗大量数据；同步在后台进行。</string>
     <string name="library_setup_sync_on">同步条件：%1$s</string>
     <string name="library_setup_change">更改</string>
+    <string name="download_browse_albums">浏览专辑</string>
 </resources>

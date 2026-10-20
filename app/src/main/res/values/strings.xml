@@ -585,4 +585,5 @@
     <string name="library_setup_body">Tempo keeps a copy of your library on this phone, so it opens at once and browses without waiting on the server. The first sync can take a while and use a lot of data on a large library; it runs in the background.</string>
     <string name="library_setup_sync_on">Syncs on: %1$s</string>
     <string name="library_setup_change">Change</string>
+    <string name="download_browse_albums">Browse albums</string>
 </resources>

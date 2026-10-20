@@ -66,6 +66,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         initAppBar();
         initDownloadedView();
+
+        bind.emptyDownloadBrowseButton.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.albumCatalogueFragment, null));
     }
 
     @Override

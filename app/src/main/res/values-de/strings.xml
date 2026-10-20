@@ -576,4 +576,5 @@
     <string name="library_setup_body">Tempo legt eine Kopie deiner Bibliothek auf diesem Telefon an, damit sie sofort öffnet und ohne Warten auf den Server durchsucht werden kann. Die erste Synchronisierung kann bei einer großen Bibliothek eine Weile dauern und viele Daten verbrauchen; sie läuft im Hintergrund.</string>
     <string name="library_setup_sync_on">Synchronisiert bei: %1$s</string>
     <string name="library_setup_change">Ändern</string>
+    <string name="download_browse_albums">Alben durchsuchen</string>
 </resources>
