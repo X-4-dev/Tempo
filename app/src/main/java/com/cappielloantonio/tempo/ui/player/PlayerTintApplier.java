@@ -98,8 +98,12 @@ public final class PlayerTintApplier {
         if (list.getAdapter() instanceof PlayerSongQueueAdapter) ((PlayerSongQueueAdapter) list.getAdapter()).setColors(c);
     }
 
-    /** The status and navigation bars take the wash's ends while the player is open. */
+    /**
+     * The status and navigation bars take the wash's ends while the player is open, and the window
+     * behind it the wash: in landscape the camera cutout shows the window beside the player.
+     */
     public static void systemBars(Window window, PlayerColors c, boolean dark) {
+        window.setBackgroundDrawable(new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{c.getTop(), c.getBottom()}));
         window.setStatusBarColor(c.getTop());
         window.setNavigationBarColor(c.getBottom());
         WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(window, window.getDecorView());

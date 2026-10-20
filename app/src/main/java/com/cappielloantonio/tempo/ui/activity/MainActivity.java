@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.activity;
 import android.content.Context;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
+import android.graphics.drawable.Drawable;
 import android.net.ConnectivityManager;
 import android.net.NetworkInfo;
 import android.os.Bundle;
@@ -71,6 +72,7 @@ public class MainActivity extends BaseActivity {
     private boolean librarySetUpWatched = false;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
+    private Drawable windowBackground;
     private PlayerTintViewModel playerTintViewModel;
 
     ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
@@ -88,6 +90,8 @@ public class MainActivity extends BaseActivity {
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         View view = bind.getRoot();
         setContentView(view);
+        // The theme's, given back when the player closes (the player tints the window, see updateSystemBars)
+        windowBackground = getWindow().getDecorView().getBackground();
 
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
 
@@ -182,7 +186,17 @@ public class MainActivity extends BaseActivity {
 
     private void checkBottomSheetAfterStateChanged() {
         final Handler handler = new Handler();
-        final Runnable runnable = () -> setBottomSheetInPeek(mainViewModel.isQueueLoaded());
+        final Runnable runnable = () -> {
+            boolean queueLoaded = mainViewModel.isQueueLoaded();
+            // After a rotation the sheet comes back open: it stays open, with what opening it does
+            // (the bars tinted, the mini-player and the bottom navigation out of the way)
+            if (queueLoaded && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
+                bottomSheetCallback.onSlide(findViewById(R.id.player_bottom_sheet), 1f);
+                updateSystemBars(true);
+            } else {
+                setBottomSheetInPeek(queueLoaded);
+            }
+        };
         handler.postDelayed(runnable, 100);
     }
 
@@ -248,6 +262,7 @@ public class MainActivity extends BaseActivity {
         }
 
         int surface = MaterialColors.getColor(bind.getRoot(), com.google.android.material.R.attr.colorSurface);
+        getWindow().setBackgroundDrawable(windowBackground);
         getWindow().setStatusBarColor(surface);
         getWindow().setNavigationBarColor(surface);
         WindowInsetsControllerCompat bars = new WindowInsetsControllerCompat(getWindow(), getWindow().getDecorView());

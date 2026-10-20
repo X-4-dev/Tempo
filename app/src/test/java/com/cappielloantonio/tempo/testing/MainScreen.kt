@@ -93,6 +93,15 @@ class MainScreen : AutoCloseable {
 
     fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
+    /** Runs what is queued over the next [millis], delayed posts included (the app's 100 ms bottom-sheet checks). */
+    fun idleFor(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis))
+
+    /** Recreates MainActivity with its saved state, as a rotation does. */
+    fun recreate(): MainScreen = apply {
+        controller!!.recreate()
+        idle()
+    }
+
     /** The page the navigation shows now. */
     val page: Fragment get() = navHost().childFragmentManager.primaryNavigationFragment!!
 

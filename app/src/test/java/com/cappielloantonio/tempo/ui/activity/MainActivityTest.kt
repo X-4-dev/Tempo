@@ -6,6 +6,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.NetworkUtil
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
+import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.mockStatic
 import org.junit.After
@@ -91,5 +93,58 @@ class MainActivityTest {
         } finally {
             library.close()
         }
+    }
+
+    private fun sheet() = com.google.android.material.bottomsheet.BottomSheetBehavior.from(screen.activity.findViewById<View>(R.id.player_bottom_sheet))
+
+    /** Signed in with a song queued, so the mini-player shows, then the player opened full size. */
+    private fun playerOpen() {
+        screen.database.db.queueDao().insertAll(listOf(com.cappielloantonio.tempo.model.Queue("s1").apply { trackOrder = 0; title = "Afrodisia" }))
+        screen.signedIn().launch()
+        screen.idleFor(200)
+        screen.activity.expandBottomSheet()
+        screen.idleFor(1_000)
+        assertEquals(STATE_EXPANDED, sheet().state)
+    }
+
+    // Turning the phone recreates the activity, and its start-up check used to collapse the player
+    // a moment later (emulator, 2026-10-20)
+    @Test
+    fun theOpenPlayerStaysOpenWhenThePhoneTurns() {
+        playerOpen()
+
+        screen.recreate()
+        screen.idleFor(1_000)
+
+        assertEquals(STATE_EXPANDED, sheet().state)
+        assertEquals("the bottom navigation stays out of the way", screen.activity.bind.bottomNavigation.height.toFloat(), screen.activity.bind.bottomNavigation.translationY)
+    }
+
+    @Test
+    fun theMiniPlayerStaysCollapsedWhenThePhoneTurns() {
+        screen.database.db.queueDao().insertAll(listOf(com.cappielloantonio.tempo.model.Queue("s1").apply { trackOrder = 0; title = "Afrodisia" }))
+        screen.signedIn().launch()
+        screen.idleFor(200)
+
+        screen.recreate()
+        screen.idleFor(1_000)
+
+        assertEquals(STATE_COLLAPSED, sheet().state)
+    }
+
+    // In landscape the camera cutout shows the window background beside the player; the player
+    // tints it while open (PlayerTintApplier.systemBars) and closing gives the app's back
+    @Test
+    fun closingThePlayerGivesTheWindowItsBackgroundBack() {
+        playerOpen()
+        val window = screen.activity.window
+        val before = window.decorView.background
+
+        com.cappielloantonio.tempo.ui.player.PlayerTintApplier.systemBars(window, com.cappielloantonio.tempo.ui.player.PlayerColors(1, 2, 3, 4, 5, 6, 7), false)
+        sheet().state = STATE_COLLAPSED
+        screen.idleFor(1_000)
+
+        assertEquals(STATE_COLLAPSED, sheet().state)
+        assertTrue("the window's own background is back", before === window.decorView.background)
     }
 }

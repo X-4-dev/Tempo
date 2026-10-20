@@ -110,6 +110,9 @@ class PlayerTintApplierTest {
         assertEquals(colors.top, window.statusBarColor)
         assertEquals(colors.bottom, window.navigationBarColor)
         assertTrue(WindowInsetsControllerCompat(window, window.decorView).isAppearanceLightStatusBars)
+        // The window behind takes the wash too: in landscape the camera cutout shows it beside the
+        // player, a white strip otherwise (emulator, 2026-10-20)
+        assertEquals(listOf(colors.top, colors.bottom), gradient(window.decorView))
 
         PlayerTintApplier.systemBars(window, colors, true)
 
