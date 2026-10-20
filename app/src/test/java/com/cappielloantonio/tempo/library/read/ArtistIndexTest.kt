@@ -93,6 +93,23 @@ class ArtistIndexTest {
         assertTrue(letters.values.all { it in ArtistIndex.LETTERS })
     }
 
+    // Byte order puts other scripts and “-quoted names after "z": they were a second "#" group at
+    // the end, which the "#" shortcut never reached (final review I-1)
+    @Test
+    fun theHashGroupIsOneGroupAtTheTop() {
+        listOf(
+            Triple("korean", "이문세", "이문세"), Triple("al", "“Weird Al” Yankovic", "“weird al” yankovic"),
+            Triple("10cc", "10cc", "10cc"), Triple("abba", "ABBA", "abba"), Triple("zappa", "Frank Zappa", "zappa frank"),
+        ).forEach { (id, name, sort) -> artist(id, name, sort); album("al-$id", "Album of $name", id) }
+
+        val all = all()
+
+        assertEquals(listOf("#", "#", "#", "A", "X-Z"), all.map { it.letter })
+        assertEquals(listOf("10cc", "“Weird Al” Yankovic", "이문세"), all.take(3).map { it.name })
+        assertEquals(0, ArtistIndex.positionOf(all, "#"))
+        assertEquals(4, ArtistIndex.positionOf(all, "X-Z"))
+    }
+
     @Test
     fun filterIsCaseAndAccentBlind() {
         jazz()

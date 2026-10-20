@@ -107,10 +107,9 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
         bind.artistAlbumsName.setText(artist.getName());
 
         if (artist.getCoverArtId() != null) {
-            CustomGlideRequest.Builder
+            CustomGlideRequest.circle(requireContext(), CustomGlideRequest.Builder
                     .from(requireContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
-                    .build()
-                    .circleCrop()
+                    .build())
                     .into(bind.artistAlbumsPhoto);
         } else {
             GradientDrawable oval = new GradientDrawable();

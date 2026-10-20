@@ -262,6 +262,37 @@ class ArtistIndexFragmentTest {
         assertEquals(ArtistIndex.positionOf(all, "K"), first)
     }
 
+    // Coming back from an artist jumped to the start letter again and reopened the keyboard (final review I-2)
+    @Test
+    fun backFromAnArtistKeepsThePlaceAndTheKeyboardShut() {
+        library.seed {
+            ('A'..'Z').forEach { c ->
+                (1..5).forEach { i ->
+                    val name = "$c$c Artist $i"
+                    artist(ArtistRow(id = "$c$i", name = name, sortName = name.lowercase()))
+                    album(AlbumRow(id = "al-$c$i", name = "Album", albumArtistId = "$c$i"))
+                }
+            }
+        }
+        open(Bundle().apply {
+            putString(Constants.ARTIST_INDEX_LETTER, "K")
+            putBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER, true)
+        })
+        val shown = view(R.id.artist_index_recycler_view) as RecyclerView
+        view(R.id.artist_index_filter).clearFocus()
+        shown.scrollToPosition(0)
+        screen.idle()
+
+        shown.findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+        screen.idle()
+        screen.activity.navController.navigateUp()
+        settle()
+
+        val back = view(R.id.artist_index_recycler_view) as RecyclerView
+        assertEquals(0, (back.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition())
+        assertTrue(!view(R.id.artist_index_filter).hasFocus())
+    }
+
     @Test
     fun theBubbleShowsTheLetter() {
         jazz()

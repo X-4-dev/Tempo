@@ -12,14 +12,19 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.bumptech.glide.Glide;
+import com.bumptech.glide.request.FutureTarget;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.ui.player.CoverTint;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
+import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
+import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.BooleanSupplier;
 
 /**
  * The tinted player's colours (UI refresh §4), shared by its pages and the activity's system bars:
@@ -29,6 +34,7 @@ public class PlayerTintViewModel extends AndroidViewModel {
     private static final String TAG = "PlayerTintViewModel";
     // Small enough to read fast; the quantizer needs no more
     private static final int SIZE = 64;
+    private static final long LOAD_TIMEOUT_SECONDS = 10;
 
     /** The pixels of a cover, or null when it can't be had. Called off the main thread. */
     public interface CoverLoader {
@@ -39,6 +45,7 @@ public class PlayerTintViewModel extends AndroidViewModel {
     private final MutableLiveData<PlayerColors> colors = new MutableLiveData<>();
     private final Executor executor;
     private final CoverLoader loader;
+    private final BooleanSupplier dataSaving;
     private final AtomicInteger generation = new AtomicInteger();
 
     private String lastCover;
@@ -49,14 +56,15 @@ public class PlayerTintViewModel extends AndroidViewModel {
             Thread thread = new Thread(runnable, "PlayerTint");
             thread.setDaemon(true);
             return thread;
-        }), id -> glidePixels(application, id));
+        }), id -> glidePixels(application, id), Preferences::isDataSavingMode);
     }
 
     @VisibleForTesting
-    PlayerTintViewModel(@NonNull Application application, Executor executor, CoverLoader loader) {
+    PlayerTintViewModel(@NonNull Application application, Executor executor, CoverLoader loader, BooleanSupplier dataSaving) {
         super(application);
         this.executor = executor;
         this.loader = loader;
+        this.dataSaving = dataSaving;
     }
 
     public LiveData<PlayerColors> getColors() {
@@ -71,7 +79,10 @@ public class PlayerTintViewModel extends AndroidViewModel {
 
         int current = generation.incrementAndGet();
         executor.execute(() -> {
-            int[] pixels = coverArtId != null ? loader.pixels(coverArtId) : null;
+            // Skipped past before its turn came: no download for a song no longer playing
+            if (current != generation.get()) return;
+            // Covers are off in data saving mode, so the player stays Indigo
+            int[] pixels = coverArtId != null && !dataSaving.getAsBoolean() ? loader.pixels(coverArtId) : null;
             int source = pixels != null && pixels.length > 0 ? CoverTint.sourceColor(pixels) : CoverTint.FALLBACK;
             PlayerColors result = CoverTint.colors(source, dark);
             // A newer song asked meanwhile: its answer is the one to show
@@ -80,14 +91,24 @@ public class PlayerTintViewModel extends AndroidViewModel {
     }
 
     private static int[] glidePixels(Application application, String coverArtId) {
+        FutureTarget<Bitmap> target = Glide.with(application).asBitmap().load(CustomGlideRequest.createUrl(coverArtId, SIZE)).submit(SIZE, SIZE);
         try {
-            Bitmap bitmap = Glide.with(application).asBitmap().load(CustomGlideRequest.createUrl(coverArtId, SIZE)).submit(SIZE, SIZE).get();
+            // A slow server leaves the player in the last colours rather than holding the next song's back
+            Bitmap bitmap = target.get(LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);
             int[] pixels = new int[bitmap.getWidth() * bitmap.getHeight()];
             bitmap.getPixels(pixels, 0, bitmap.getWidth(), 0, 0, bitmap.getWidth(), bitmap.getHeight());
             return pixels;
         } catch (Exception e) {
             Log.w(TAG, "No cover colours for " + coverArtId, e);
             return null;
+        } finally {
+            Glide.with(application).clear(target);
         }
+    }
+
+    @Override
+    protected void onCleared() {
+        if (executor instanceof ExecutorService) ((ExecutorService) executor).shutdownNow();
+        super.onCleared();
     }
 }

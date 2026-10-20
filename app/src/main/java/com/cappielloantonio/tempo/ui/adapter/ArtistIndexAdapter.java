@@ -123,10 +123,9 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
             if (artist.getCoverArt() != null) {
                 item.artistIndexInitials.setVisibility(View.GONE);
-                CustomGlideRequest.Builder
+                CustomGlideRequest.circle(context, CustomGlideRequest.Builder
                         .from(context, artist.getCoverArt(), CustomGlideRequest.ResourceType.Artist)
-                        .build()
-                        .circleCrop()
+                        .build())
                         .into(item.artistIndexAvatar);
             } else {
                 Glide.with(item.artistIndexAvatar).clear(item.artistIndexAvatar);

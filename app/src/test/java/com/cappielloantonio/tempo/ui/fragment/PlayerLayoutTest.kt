@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.Screens
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -73,6 +74,12 @@ class PlayerLayoutTest {
         assertNotNull(line)
         val seekBar = player.findViewById<View>(R.id.exo_progress)
         assertTrue("line at ${top(line)}, seek bar ends at ${bottom(seekBar)}", top(line) >= bottom(seekBar))
+        // The only way to Track info and Playback speed: a full tap target, named, and never an
+        // empty invisible strip when nothing is known of the format (final review M-1)
+        val density = screens.context.resources.displayMetrics.density
+        assertTrue("line ${line.height}px high", line.height >= 48 * density)
+        assertNotNull(line.contentDescription)
+        assertEquals(screens.context.getString(R.string.player_menu_track_info), (line as TextView).hint.toString())
 
         // The bottom row is labelled
         val labels = texts(player.findViewById(R.id.player_quick_action_view))

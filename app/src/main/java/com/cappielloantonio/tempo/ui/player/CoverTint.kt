@@ -34,6 +34,16 @@ object CoverTint {
     @JvmStatic
     fun sourceColor(pixels: IntArray): Int = Score.score(QuantizerCelebi.quantize(pixels, 128), 1, FALLBACK)[0]
 
+    /**
+     * The synced lyrics' other lines: the ink 60% of the way into the wash, so the playing line
+     * (in ink) stands well apart from them.
+     */
+    @JvmStatic
+    fun lyricShadow(c: PlayerColors): Int {
+        fun mix(shift: Int) = ((c.ink shr shift and 0xFF) * 0.4 + (c.top shr shift and 0xFF) * 0.6).toInt() shl shift
+        return (0xFF shl 24) or mix(16) or mix(8) or mix(0)
+    }
+
     @JvmStatic
     fun colors(source: Int, dark: Boolean): PlayerColors {
         val hct = Hct.fromInt(source)

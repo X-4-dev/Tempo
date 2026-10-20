@@ -27,6 +27,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.player.CoverTint;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
@@ -370,7 +371,7 @@ public class PlayerLyricsFragment extends Fragment {
             // Make each line clickable to seek to it, and highlight the current one. The colours are
             // read now: the spans draw later, when requireContext() threw if the page had gone.
             int highlightColor = tint != null ? tint.getInk() : requireContext().getResources().getColor(R.color.lyricsTextColor, null);
-            int shadowColor = tint != null ? tint.getInkSecondary() : requireContext().getResources().getColor(R.color.shadowsLyricsTextColor, null);
+            int shadowColor = tint != null ? CoverTint.lyricShadow(tint) : requireContext().getResources().getColor(R.color.shadowsLyricsTextColor, null);
             int offset = 0;
             int highlightStart = -1;
             for (int i = 0; i < lines.size(); i++) {

@@ -10,6 +10,7 @@ import android.view.ViewGroup;
 import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -47,8 +48,21 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     private ArtistIndexAdapter adapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    /** The letter to open at, used once, when the list first arrives. */
+    // The letter to open at and whether to open typing: used once, on the first view. A view built
+    // again on Back keeps its place and leaves the keyboard shut (it reapplied both).
     private String startLetter;
+    private boolean focusFilter;
+
+    @Override
+    public void onCreate(@Nullable Bundle savedInstanceState) {
+        super.onCreate(savedInstanceState);
+
+        Bundle args = getArguments();
+        if (savedInstanceState == null && args != null) {
+            startLetter = args.getString(Constants.ARTIST_INDEX_LETTER);
+            focusFilter = args.getBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER);
+        }
+    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -57,12 +71,10 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         bind = FragmentArtistIndexBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(ArtistIndexViewModel.class);
 
-        Bundle args = getArguments();
-        startLetter = savedInstanceState == null && args != null ? args.getString(Constants.ARTIST_INDEX_LETTER) : null;
-
         initAppBar();
         initList();
-        initFilter(savedInstanceState == null && args != null && args.getBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER));
+        initFilter(focusFilter);
+        focusFilter = false;
 
         return bind.getRoot();
     }

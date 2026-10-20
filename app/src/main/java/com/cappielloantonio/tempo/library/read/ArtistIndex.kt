@@ -42,11 +42,15 @@ object ArtistIndex {
         }
     }
 
+    /**
+     * Every album artist, group by group in [LETTERS] order, sort-name order within each: byte order
+     * alone puts other scripts and “-quoted names after "z", a second "#" group the shortcut missed.
+     */
     @JvmStatic
     fun load(db: LibraryDatabase, lib: Int?): List<IndexArtist> =
         db.browseDao().albumArtistsOf(lib).map {
             IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, letter(it.sortName, it.name))
-        }
+        }.sortedBy { LETTERS.indexOf(it.letter) }
 
     private fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
 

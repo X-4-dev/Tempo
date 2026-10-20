@@ -18,12 +18,42 @@ class PlayerTintViewModelTest {
     private val orange = IntArray(100) { 0xFFE59A2B.toInt() }
     private val blue = IntArray(100) { 0xFF1F4E86.toInt() }
 
-    private fun model(executor: Executor = Executor { it.run() }) = PlayerTintViewModel(mock(Application::class.java), executor) { id ->
+    private val loaded = mutableListOf<String>()
+    private var dataSaving = false
+
+    private fun model(executor: Executor = Executor { it.run() }) = PlayerTintViewModel(mock(Application::class.java), executor, { id ->
+        loaded += id
         when (id) {
             "a" -> orange
             "b" -> blue
             else -> null
         }
+    }) { dataSaving }
+
+    // Covers are off in data saving mode; the player's colours mustn't fetch them anyway (final review I-3)
+    @Test
+    fun dataSavingFetchesNoCover() {
+        dataSaving = true
+        val model = model()
+
+        model.onCover("b", false)
+
+        assertEquals(emptyList<String>(), loaded)
+        assertEquals(CoverTint.colors(CoverTint.FALLBACK, false), model.colors.value)
+    }
+
+    // Skipping fast queued a cover download per song skipped, before the current one's (final review I-3)
+    @Test
+    fun aSkippedSongsCoverIsNotFetched() {
+        val model = model(Executor { held.addLast(it) })
+
+        model.onCover("a", false)
+        model.onCover("b", false)
+        held.removeFirst().run()
+        held.removeFirst().run()
+
+        assertEquals(listOf("b"), loaded)
+        assertEquals(CoverTint.colors(CoverTint.sourceColor(blue), false), model.colors.value)
     }
 
     @Test

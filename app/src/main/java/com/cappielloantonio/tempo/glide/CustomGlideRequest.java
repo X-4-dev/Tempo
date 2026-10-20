@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.glide;
 import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
+import android.graphics.drawable.GradientDrawable;
 import android.util.Log;
 
 import androidx.annotation.DrawableRes;
@@ -139,6 +140,17 @@ public class CustomGlideRequest {
         Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
 
         return uri.toString();
+    }
+
+    /**
+     * A round photo (artist avatars). The crossfade keeps the stand-in drawn under the photo, so
+     * the stand-ins are round too: the square ones showed as squares behind each round photo.
+     */
+    public static RequestBuilder<Drawable> circle(Context context, RequestBuilder<Drawable> request) {
+        GradientDrawable oval = new GradientDrawable();
+        oval.setShape(GradientDrawable.OVAL);
+        oval.setColor(SurfaceColors.SURFACE_5.getColor(context));
+        return request.circleCrop().placeholder(oval).error(oval).fallback(oval);
     }
 
     public static class Builder {

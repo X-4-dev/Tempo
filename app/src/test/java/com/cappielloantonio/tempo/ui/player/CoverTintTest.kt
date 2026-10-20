@@ -54,6 +54,15 @@ class CoverTintTest {
         assertTrue(tone(dark.top) < 35 && tone(dark.bottom) < tone(dark.top))
     }
 
+    // The playing line was ink and the others inkSecondary, too close to tell apart (final review I-4)
+    @Test
+    fun thePlayingLyricLineStandsOut() {
+        for ((name, source) in sources) for (dark in listOf(false, true)) {
+            val c = CoverTint.colors(source, dark)
+            assertTrue("$name, dark=$dark", ratio(c.ink, CoverTint.lyricShadow(c)) >= 3.0)
+        }
+    }
+
     @Test
     fun aGreyCoverFallsBackToIndigo() {
         assertEquals(CoverTint.FALLBACK, CoverTint.sourceColor(IntArray(64 * 64) { 0xFF808080.toInt() }))
