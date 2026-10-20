@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.library.read
 
 import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SongRow
 import java.util.Locale
@@ -39,23 +40,65 @@ object ArtistIndex {
         val first = (sortName?.takeIf { it.isNotEmpty() } ?: FtsQuery.fold(name).orEmpty()).firstOrNull() ?: return "#"
         val upper = first.toString().uppercase(Locale.ROOT)
         return when {
-            upper in listOf("X", "Y", "Z") -> "X-Z"
+            upper == "X" || upper == "Y" || upper == "Z" -> "X-Z"
             upper.length == 1 && upper[0] in 'A'..'W' -> upper
             else -> "#"
         }
     }
+
+    private val GROUP = LETTERS.withIndex().associate { it.value to it.index }
 
     /**
      * Every album artist, group by group in [LETTERS] order, sort-name order within each: byte order
      * alone puts other scripts and “-quoted names after "z", a second "#" group the shortcut missed.
      */
     @JvmStatic
-    fun load(db: LibraryDatabase, lib: Int?): List<IndexArtist> =
-        db.browseDao().albumArtistsOf(lib).map {
-            IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, letter(it.sortName, it.name))
-        }.sortedBy { LETTERS.indexOf(it.letter) }
+    fun load(db: LibraryDatabase, lib: Int?): List<IndexArtist> = grouped(db.browseDao().albumArtistsOf(lib))
 
-    internal fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
+    /**
+     * The artists whose name has a word starting with each typed word, from the name index, in
+     * browser order: what [filter] finds, without the whole list, which takes seconds to read on a
+     * cold start. At most [limit] of them.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun searchArtists(db: LibraryDatabase, text: String, lib: Int?, limit: Int = 2000): List<IndexArtist> {
+        val match = FtsQuery.matchText(text) ?: return emptyList()
+        return grouped(db.browseDao().searchArtists(match, lib, limit))
+    }
+
+    // One pass into the groups, sort-name order kept within each: a sort by group looked each
+    // artist's group up on every comparison, which took most of two seconds for 35k artists
+    private fun grouped(rows: List<ArtistRow>): List<IndexArtist> {
+        val groups = Array(LETTERS.size) { ArrayList<IndexArtist>() }
+        for (row in rows) {
+            val letter = letter(row.sortName, row.name)
+            groups[GROUP.getValue(letter)] += IndexArtist(row.id, row.name.orEmpty(), row.sortName, row.albumCount, row.coverArt, letter)
+        }
+        return groups.flatMapTo(ArrayList(rows.size)) { it }
+    }
+
+    /**
+     * [text]'s words, accents off and lower case, split on anything but letters and digits. Plain
+     * ASCII names (most of them) skip the Unicode folding, which made a first filter of 35k names
+     * take about a second.
+     */
+    internal fun words(text: String?): List<String> {
+        if (text == null) return emptyList()
+        if (!text.all { it.code < 0x80 }) return WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
+
+        val words = ArrayList<String>(4)
+        var start = -1
+        for (i in 0..text.length) {
+            if (i < text.length && text[i].isLetterOrDigit()) {
+                if (start < 0) start = i
+            } else if (start >= 0) {
+                words += text.substring(start, i).lowercase(Locale.ROOT)
+                start = -1
+            }
+        }
+        return words
+    }
 
     /**
      * The artists whose name has, for every typed word, a word starting with it ("dorh" finds Kenny

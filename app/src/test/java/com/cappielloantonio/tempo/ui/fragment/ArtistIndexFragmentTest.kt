@@ -189,6 +189,23 @@ class ArtistIndexFragmentTest {
         assertEquals(listOf("Kenny Burrell", "Kenny Dorham"), shownNames())
     }
 
+    // A cold read of 35k artists takes seconds; a filter typed meanwhile answers from the name index
+    @Test
+    fun aFilterAnswersBeforeTheListHasLoaded() {
+        jazz()
+        library.holdReads()
+        open()
+        val model = androidx.lifecycle.ViewModelProvider(screen.page).get(ArtistIndexViewModel::class.java)
+        type("kenny")
+
+        // Only the filter's read runs; the list's still waits
+        library.runNewestHeldRead()
+        settle()
+
+        assertEquals(0, model.loads)
+        assertEquals(listOf("Kenny Burrell", "Kenny Dorham"), shownNames())
+    }
+
     @Test
     fun aFailedReadSaysSo() {
         jazz()

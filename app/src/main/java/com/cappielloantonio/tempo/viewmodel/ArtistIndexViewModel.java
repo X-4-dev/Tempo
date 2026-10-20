@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.viewmodel;
 import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
@@ -30,6 +32,7 @@ import java.util.function.Consumer;
  * and what the filter finds, artists from the first character and albums from the third.
  */
 public class ArtistIndexViewModel extends AndroidViewModel {
+    private static final String TAG = "ArtistIndexViewModel";
     static final long DEBOUNCE_MS = 250;
     // Filters run in their own search lane: a newer filter makes an older one skip or drop its answer
     private static final String FILTER_LANE = "artist-index";
@@ -96,8 +99,10 @@ public class ArtistIndexViewModel extends AndroidViewModel {
             Integer lib = library.libraryFilter();
             library.read(() -> db != null ? everyone(db, lib) : Collections.<IndexArtist>emptyList(), list -> {
                 artists.setValue(list);
-                // The filter may have been typed before the list arrived
+                // A filter typed before the list arrived was answered from the name index: run it
+                // again on the list, which finds every match
                 if (text.trim().isEmpty()) results.setValue(new Results(text, list, Collections.emptyList()));
+                else setFilter(text);
             }, () -> {
                 artists.setValue(Collections.emptyList());
                 results.setValue(new Results(text, Collections.emptyList(), Collections.emptyList(), true));
@@ -117,7 +122,9 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         synchronized (loadLock) {
             if (all == null) {
                 loads.incrementAndGet();
+                long start = SystemClock.elapsedRealtime();
                 all = ArtistIndex.load(db, lib);
+                Log.d(TAG, "Read " + all.size() + " artists in " + (SystemClock.elapsedRealtime() - start) + " ms");
             }
             return all;
         }
@@ -144,10 +151,17 @@ public class ArtistIndexViewModel extends AndroidViewModel {
             LocalLibrary library = LocalLibrary.get();
             LibraryDatabase db = library.database();
             Integer lib = library.libraryFilter();
+            long asked = SystemClock.elapsedRealtime();
             library.search(() -> {
                 if (db == null) return new Results(text, Collections.emptyList(), Collections.emptyList());
-                return new Results(text, ArtistIndex.filter(everyone(db, lib), text), ArtistIndex.albumMatches(db, text, lib));
-            }, found -> deliver(current, found), FILTER_LANE, () -> {
+                // Before the list has loaded (seconds on a cold start) the name index answers
+                List<IndexArtist> loaded = all;
+                List<IndexArtist> found = loaded != null ? ArtistIndex.filter(loaded, text) : ArtistIndex.searchArtists(db, text, lib);
+                return new Results(text, found, ArtistIndex.albumMatches(db, text, lib));
+            }, found -> {
+                Log.d(TAG, "Filter answered " + (SystemClock.elapsedRealtime() - asked) + " ms after it was asked");
+                deliver(current, found);
+            }, FILTER_LANE, () -> {
             });
         };
         handler.postDelayed(pending, DEBOUNCE_MS);

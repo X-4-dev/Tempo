@@ -110,6 +110,22 @@ class ArtistIndexTest {
         assertEquals(4, ArtistIndex.positionOf(all, "X-Z"))
     }
 
+    // The filter's words come from a fast path for plain names; they must be what folding every name
+    // (accents off, lower case, split on anything but letters and digits) gave
+    @Test
+    fun aNamesWordsAreItsFoldedWords() {
+        fun folded(name: String) = Regex("[\\p{L}\\p{N}]+").findAll(FtsQuery.fold(name)!!).map { it.value }.toList()
+
+        for (name in listOf(
+            "Kenny Dorham", "BJÖRK", "Björk", "“Weird Al” Yankovic", "AC/DC", "10cc", "!!!", "", "Sigur Rós",
+            "이문세", "Mötley Crüe", "K’naan", "Florence + the Machine", "Ⅻ Twelve", "Straße", "SZA", "a-ha", "Beyoncé",
+            "Café del Mar", "MØ", "İbrahim", "Ella\tFitzgerald", "123 456", "Ŝtrange_Name",
+        )) {
+            assertEquals(name, folded(name), ArtistIndex.words(name))
+        }
+        assertEquals(emptyList<String>(), ArtistIndex.words(null))
+    }
+
     @Test
     fun filterIsCaseAndAccentBlind() {
         jazz()
