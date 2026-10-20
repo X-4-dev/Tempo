@@ -1,0 +1,67 @@
+package com.cappielloantonio.tempo.util;
+
+import androidx.annotation.OptIn;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
+
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.db.SongRow;
+import com.cappielloantonio.tempo.library.read.ArtistIndex;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Random;
+
+/**
+ * Plays an artist from the local copy as Instant Mix plays a mix: the first song starts at once and
+ * the others follow when they have been read. Reading every song of a large artist first left a
+ * silent pause after the tap.
+ */
+@OptIn(markerClass = UnstableApi.class)
+public final class ArtistPlay {
+    // As a genre's shuffle: a very large artist plays its first 500 songs
+    static final int MAX_SONGS = 500;
+
+    private ArtistPlay() {
+    }
+
+    /**
+     * Starts {@code artistId}'s first song (a random one with {@code shuffle}) through {@code browser},
+     * then adds the rest, in album order or shuffled, through {@code lateBrowser}, which outlives the
+     * screen the tap came from. {@code onStarted} runs once the first song is queued.
+     */
+    public static void play(ListenableFuture<MediaBrowser> browser, ListenableFuture<MediaBrowser> lateBrowser,
+                            String artistId, boolean shuffle, Runnable onStarted) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        if (db == null) return;
+        Integer lib = library.libraryFilter();
+        Random random = shuffle ? new Random() : null;
+
+        library.read(() -> ArtistIndex.firstSong(db, artistId, lib, random), firstRow -> {
+            if (firstRow == null) return;
+            Child first = LocalMapping.song(firstRow);
+            MediaManager.startMix(browser, first);
+            onStarted.run();
+
+            library.read(() -> {
+                List<Child> rest = new ArrayList<>();
+                for (SongRow row : ArtistIndex.artistSongs(db, artistId, lib)) {
+                    if (!row.getId().equals(first.getId())) rest.add(LocalMapping.song(row));
+                }
+                if (shuffle) Collections.shuffle(rest, random);
+                return rest.size() < MAX_SONGS ? rest : new ArrayList<>(rest.subList(0, MAX_SONGS - 1));
+            }, rest -> {
+                if (!rest.isEmpty()) MediaManager.addToMix(lateBrowser, first.getId(), rest);
+            }, () -> {
+            });
+        }, () -> {
+        });
+    }
+}

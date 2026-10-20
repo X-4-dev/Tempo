@@ -19,9 +19,9 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAlbumsAdapter;
+import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -30,9 +30,6 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistAlbumsViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * An artist's albums (UI refresh §3d), opened from the artist browser: a compact header with Play,
@@ -148,13 +145,8 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
     }
 
     private void play(boolean shuffle) {
-        viewModel.getSongs(artist.getId(), songs -> {
-            if (!isAdded() || bind == null || songs.isEmpty()) return;
-
-            List<Child> queue = new ArrayList<>(songs);
-            if (shuffle) Collections.shuffle(queue);
-            MediaManager.startQueue(mediaBrowserListenableFuture, queue, 0);
-            activity.setBottomSheetInPeek(true);
+        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), shuffle, () -> {
+            if (isAdded()) activity.setBottomSheetInPeek(true);
         });
     }
 

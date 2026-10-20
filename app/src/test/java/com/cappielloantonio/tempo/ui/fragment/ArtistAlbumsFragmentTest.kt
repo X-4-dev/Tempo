@@ -21,6 +21,7 @@ import com.cappielloantonio.tempo.viewmodel.ArtistAlbumsViewModel
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -78,10 +79,18 @@ class ArtistAlbumsFragmentTest {
         layout(0, 0, 1080, 8000)
     }
 
-    private fun queued(): List<String> {
+    /** The song started at once (as Instant Mix starts its seed). */
+    private fun started(): String {
+        val first = ArgumentCaptor.forClass(Child::class.java)
+        screen.media.verify { MediaManager.startMix(any(), first.capture()) }
+        return first.value.id
+    }
+
+    /** The songs added after it once the rest are read. */
+    private fun added(firstId: String): List<String> {
         @Suppress("UNCHECKED_CAST")
         val songs = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
-        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), org.mockito.ArgumentMatchers.anyInt()) }
+        screen.media.verify { MediaManager.addToMix(any(), org.mockito.ArgumentMatchers.eq(firstId), songs.capture()) }
         return songs.value.map { it.id }
     }
 
@@ -135,8 +144,24 @@ class ArtistAlbumsFragmentTest {
         assertEquals("1965", firstYear)
     }
 
+    // Reading every song of a big artist first left a silent pause: the first song starts at
+    // once, as Instant Mix starts its seed, and the rest follow
     @Test
-    fun playQueuesEverySong() {
+    fun playStartsTheFirstSongAtOnce() {
+        dorham()
+        open()
+        library.holdReads()
+
+        view(R.id.artist_albums_play_button).performClick()
+        library.runHeldRead()
+        screen.idle()
+
+        assertEquals("s0-1", started())
+        screen.media.verify({ MediaManager.addToMix(any(), any(), org.mockito.ArgumentMatchers.anyList()) }, org.mockito.Mockito.never())
+    }
+
+    @Test
+    fun playAddsTheRestInOrder() {
         dorham()
         open()
 
@@ -144,11 +169,12 @@ class ArtistAlbumsFragmentTest {
         library.idle()
         screen.idle()
 
-        assertEquals(everySong, queued())
+        assertEquals("s0-1", started())
+        assertEquals(everySong.drop(1), added("s0-1"))
     }
 
     @Test
-    fun shuffleQueuesThemShuffled() {
+    fun shuffleStartsAnySongThenTheRestShuffled() {
         dorham()
         open()
 
@@ -156,9 +182,11 @@ class ArtistAlbumsFragmentTest {
         library.idle()
         screen.idle()
 
-        val shuffled = queued()
-        assertEquals(everySong.sorted(), shuffled.sorted())
-        assertNotEquals(everySong, shuffled)
+        val first = started()
+        val rest = added(first)
+        assertTrue(first in everySong)
+        assertEquals((everySong - first).sorted(), rest.sorted())
+        assertNotEquals(everySong - first, rest)
     }
 
     @Test
