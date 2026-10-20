@@ -124,6 +124,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
         init(view);
         initAppBar();
+        initArtistPhoto();
         initArtistInfo();
         initPlayButtons();
         initTopSongsView();
@@ -183,6 +184,23 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         bind.collapsingToolbar.setExpandedTitleColor(getResources().getColor(R.color.white, null));
     }
 
+    // The artist's cover art id, as every list shows it (the page asked for the artist id, which some
+    // servers don't serve as cover art); the id when that fails (Tempus fe60fea9). Asked for at once:
+    // it used to wait for getArtistInfo2, which Navidrome answers late (or never) for an artist it
+    // hasn't looked up on Last.fm yet, leaving the header grey.
+    private void initArtistPhoto() {
+        ArtistID3 currentArtist = artistPageViewModel.getArtist();
+        String coverArtId = currentArtist.getCoverArtId();
+        boolean hasCoverArtId = coverArtId != null && !coverArtId.trim().isEmpty();
+        RequestBuilder<Drawable> byId = CustomGlideRequest.Builder
+                .from(requireContext(), currentArtist.getId(), CustomGlideRequest.ResourceType.Artist)
+                .build();
+        RequestBuilder<Drawable> request = hasCoverArtId
+                ? CustomGlideRequest.Builder.from(requireContext(), coverArtId, CustomGlideRequest.ResourceType.Artist).build().error(byId)
+                : byId;
+        request.into(bind.artistBackdropImageView);
+    }
+
     private void initArtistInfo() {
         artistPageViewModel.getArtistInfo(artistPageViewModel.getArtist().getId()).observe(getViewLifecycleOwner(), artistInfo -> {
             if (artistInfo == null) {
@@ -194,21 +212,6 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                     bind.artistPageBioSector.setVisibility(!normalizedBio.trim().isEmpty() ? View.VISIBLE : View.GONE);
                 if (bind != null)
                     bind.bioMoreTextViewClickable.setVisibility(artistInfo.getLastFmUrl() != null ? View.VISIBLE : View.GONE);
-
-                // The artist's cover art id, as every list shows it (the page asked for the artist
-                // id, which some servers don't serve as cover art); the id when that fails (Tempus fe60fea9)
-                if (getContext() != null && bind != null) {
-                    ArtistID3 currentArtist = artistPageViewModel.getArtist();
-                    String coverArtId = currentArtist.getCoverArtId();
-                    boolean hasCoverArtId = coverArtId != null && !coverArtId.trim().isEmpty();
-                    RequestBuilder<Drawable> byId = CustomGlideRequest.Builder
-                            .from(requireContext(), currentArtist.getId(), CustomGlideRequest.ResourceType.Artist)
-                            .build();
-                    RequestBuilder<Drawable> request = hasCoverArtId
-                            ? CustomGlideRequest.Builder.from(requireContext(), coverArtId, CustomGlideRequest.ResourceType.Artist).build().error(byId)
-                            : byId;
-                    request.into(bind.artistBackdropImageView);
-                }
 
                 if (bind != null) initBioText(normalizedBio);
 
