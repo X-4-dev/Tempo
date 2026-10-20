@@ -163,7 +163,11 @@ public class MainActivity extends BaseActivity {
     private void initBottomSheet() {
         bottomSheetBehavior = BottomSheetBehavior.from(findViewById(R.id.player_bottom_sheet));
         bottomSheetBehavior.addBottomSheetCallback(bottomSheetCallback);
-        fragmentManager.beginTransaction().replace(R.id.player_bottom_sheet, new PlayerBottomSheetFragment(), "PlayerBottomSheet").commit();
+        // After a rotation the player comes back with the activity, on the page it was on: a new
+        // one in its place opened on the cover again
+        if (fragmentManager.findFragmentByTag("PlayerBottomSheet") == null) {
+            fragmentManager.beginTransaction().replace(R.id.player_bottom_sheet, new PlayerBottomSheetFragment(), "PlayerBottomSheet").commit();
+        }
 
         checkBottomSheetAfterStateChanged();
     }

@@ -132,6 +132,44 @@ class MainActivityTest {
         assertEquals(STATE_COLLAPSED, sheet().state)
     }
 
+    private fun playerSheet() = screen.activity.supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment
+    private fun coverOrLyrics() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_media_cover_view_pager)
+    private fun controllerOrQueue() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_body_layout)
+
+    // The player was rebuilt from scratch on every rotation, back on the cover (emulator, 2026-10-20)
+    @Test
+    fun theLyricsStayWhenThePhoneTurns() {
+        playerOpen()
+        playerSheet().goToLyricsPage()
+        screen.idleFor(1_000)
+        assertEquals(1, coverOrLyrics().currentItem)
+
+        screen.recreate()
+        screen.idleFor(1_000)
+
+        assertEquals("still on the lyrics", 1, coverOrLyrics().currentItem)
+        assertEquals("the lyrics scroll, so the sheet doesn't drag", false, sheet().isDraggable)
+        // The Lyrics button still turns back to the cover in the rebuilt player
+        playerSheet().goToControllerPage()
+        screen.idleFor(1_000)
+        assertEquals(0, coverOrLyrics().currentItem)
+        assertEquals(true, sheet().isDraggable)
+    }
+
+    @Test
+    fun theQueueStaysWhenThePhoneTurns() {
+        playerOpen()
+        screen.idleFor(1_000)
+        playerSheet().goToQueuePage()
+        screen.idleFor(1_000)
+        assertEquals(1, controllerOrQueue().currentItem)
+
+        screen.recreate()
+        screen.idleFor(1_000)
+
+        assertEquals("still on the queue", 1, controllerOrQueue().currentItem)
+    }
+
     // In landscape the camera cutout shows the window background beside the player; the player
     // tints it while open (PlayerTintApplier.systemBars) and closing gives the app's back
     @Test

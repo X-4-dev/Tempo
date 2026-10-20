@@ -9,35 +9,21 @@ import androidx.viewpager2.adapter.FragmentStateAdapter;
 import com.cappielloantonio.tempo.ui.fragment.PlayerControllerFragment;
 import com.cappielloantonio.tempo.ui.fragment.PlayerQueueFragment;
 
-import java.util.HashMap;
-
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerControllerVerticalPager extends FragmentStateAdapter {
-    private final HashMap<Integer, Fragment> maps;
+    private final Fragment host;
 
     public PlayerControllerVerticalPager(@NonNull Fragment fragment) {
         super(fragment);
 
-        this.maps = new HashMap<>();
+        this.host = fragment;
     }
 
     @NonNull
     @Override
     public Fragment createFragment(int position) {
-        switch (position) {
-            case 0:
-                Fragment playerControllerFragment = new PlayerControllerFragment();
-                maps.put(position, playerControllerFragment);
-                return playerControllerFragment;
-            case 1:
-                Fragment playerQueueFragment = new PlayerQueueFragment();
-                maps.put(position, playerQueueFragment);
-                return playerQueueFragment;
-        }
-
-        Fragment playerControllerFragment = new PlayerControllerFragment();
-        maps.put(position, playerControllerFragment);
-        return playerControllerFragment;
+        if (position == 1) return new PlayerQueueFragment();
+        return new PlayerControllerFragment();
     }
 
     @Override
@@ -45,7 +31,11 @@ public class PlayerControllerVerticalPager extends FragmentStateAdapter {
         return 2;
     }
 
+    /**
+     * The page's fragment, found where FragmentStateAdapter keeps it ("f" + item id), so a page
+     * brought back after a rotation is found too, not only one this adapter created.
+     */
     public Fragment getRegisteredFragment(int position) {
-        return maps.get(position);
+        return host.getChildFragmentManager().findFragmentByTag("f" + getItemId(position));
     }
 }
