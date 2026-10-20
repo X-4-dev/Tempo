@@ -583,4 +583,10 @@
     <string name="library_setup_sync_on">Synchronisation : %1$s</string>
     <string name="library_setup_change">Modifier</string>
     <string name="download_browse_albums">Parcourir les albums</string>
+    <plurals name="album_count">
+        <item quantity="one">%d album</item>
+        <item quantity="many">%d albums</item>
+        <item quantity="other">%d albums</item>
+    </plurals>
+    <string name="artist_albums_artist_page">Page de l\'artiste</string>
 </resources>

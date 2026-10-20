@@ -574,4 +574,8 @@
     <string name="library_setup_sync_on">동기화 조건: %1$s</string>
     <string name="library_setup_change">변경</string>
     <string name="download_browse_albums">앨범 둘러보기</string>
+    <plurals name="album_count">
+        <item quantity="other">앨범 %d개</item>
+    </plurals>
+    <string name="artist_albums_artist_page">아티스트 페이지</string>
 </resources>

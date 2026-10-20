@@ -589,4 +589,11 @@
     <string name="library_setup_sync_on">Синхронизация: %1$s</string>
     <string name="library_setup_change">Изменить</string>
     <string name="download_browse_albums">Обзор альбомов</string>
+    <plurals name="album_count">
+        <item quantity="one">%d альбом</item>
+        <item quantity="few">%d альбома</item>
+        <item quantity="many">%d альбомов</item>
+        <item quantity="other">%d альбома</item>
+    </plurals>
+    <string name="artist_albums_artist_page">Страница исполнителя</string>
 </resources>
