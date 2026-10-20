@@ -59,9 +59,12 @@ class PlayerTintApplierTest {
         assertEquals(colors.ink, root.findViewById<ImageButton>(R.id.exo_ffwd).imageTintList!!.defaultColor)
         assertEquals(colors.ink, root.findViewById<ImageButton>(R.id.player_open_queue_button).imageTintList!!.defaultColor)
         assertEquals(colors.ink, root.findViewById<View>(R.id.player_skip_silence_toggle_button).backgroundTintList!!.defaultColor)
+        // Media3's play/pause icon is a filled disc with the symbol cut out: the disc takes the
+        // button colour and the wash shows through the symbol. A disc of our own under it drew a
+        // ring around a white disc (emulator, 2026-10-20).
         val play = root.findViewById<ImageButton>(R.id.exo_play_pause)
-        assertEquals(colors.button, (play.background as GradientDrawable).color!!.defaultColor)
-        assertEquals(colors.onButton, play.imageTintList!!.defaultColor)
+        assertEquals(colors.button, play.imageTintList!!.defaultColor)
+        assertFalse(play.background is GradientDrawable)
     }
 
     @Test

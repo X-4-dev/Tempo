@@ -72,11 +72,9 @@ public final class PlayerTintApplier {
 
         View play = root.findViewById(R.id.exo_play_pause);
         if (play instanceof ImageView) {
-            GradientDrawable circle = new GradientDrawable();
-            circle.setShape(GradientDrawable.OVAL);
-            circle.setColor(c.getButton());
-            play.setBackground(circle);
-            ImageViewCompat.setImageTintList((ImageView) play, ColorStateList.valueOf(c.getOnButton()));
+            // Media3's icon is a filled disc with the symbol cut out: the disc takes the button
+            // colour and the wash shows through the symbol, so no background of its own
+            ImageViewCompat.setImageTintList((ImageView) play, ColorStateList.valueOf(c.getButton()));
         }
 
         View progress = root.findViewById(R.id.exo_progress);
