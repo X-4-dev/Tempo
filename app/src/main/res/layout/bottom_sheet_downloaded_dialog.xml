@@ -74,11 +74,14 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
-            android:text="@string/downloaded_bottom_sheet_shuffle" />
+            android:drawablePadding="@dimen/spacing_lg"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingHorizontal="@dimen/spacing_xl"
+            android:paddingVertical="@dimen/spacing_md"
+            android:text="@string/downloaded_bottom_sheet_shuffle"
+            app:drawableStartCompat="@drawable/ic_shuffle" />
 
         <TextView
             android:id="@+id/play_next_text_view"
@@ -87,11 +90,14 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
-            android:text="@string/downloaded_bottom_sheet_play_next" />
+            android:drawablePadding="@dimen/spacing_lg"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingHorizontal="@dimen/spacing_xl"
+            android:paddingVertical="@dimen/spacing_md"
+            android:text="@string/downloaded_bottom_sheet_play_next"
+            app:drawableStartCompat="@drawable/ic_skip_next" />
 
         <TextView
             android:id="@+id/add_to_queue_text_view"
@@ -100,11 +106,18 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
-            android:text="@string/downloaded_bottom_sheet_add_to_queue" />
+            android:drawablePadding="@dimen/spacing_lg"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingHorizontal="@dimen/spacing_xl"
+            android:paddingVertical="@dimen/spacing_md"
+            android:text="@string/downloaded_bottom_sheet_add_to_queue"
+            app:drawableStartCompat="@drawable/ic_queue_24" />
+
+        <View
+            style="@style/Divider"
+            android:layout_marginVertical="@dimen/spacing_sm" />
 
         <TextView
             android:id="@+id/remove_all_text_view"
@@ -113,11 +126,14 @@
             android:layout_height="wrap_content"
             android:background="?attr/selectableItemBackground"
             android:clickable="true"
-            android:paddingStart="20dp"
-            android:paddingTop="12dp"
-            android:paddingEnd="20dp"
-            android:paddingBottom="12dp"
-            android:text="@string/downloaded_bottom_sheet_remove_all" />
+            android:drawablePadding="@dimen/spacing_lg"
+            app:drawableTint="?attr/colorOnSurfaceVariant"
+            android:gravity="center_vertical"
+            android:minHeight="48dp"
+            android:paddingHorizontal="@dimen/spacing_xl"
+            android:paddingVertical="@dimen/spacing_md"
+            android:text="@string/downloaded_bottom_sheet_remove_all"
+            app:drawableStartCompat="@drawable/ic_close" />
     </LinearLayout>
 
 </LinearLayout>
