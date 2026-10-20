@@ -113,7 +113,7 @@ public abstract class BrowseDao {
     @Query(DECADES_WITH_MUSIC)
     public abstract List<Integer> decadesWithMusic(Integer lib, int maxYear);
 
-    // ---- The folder view (LocalFolders, plan deviation 26) ----
+    // ---- The artist browser (ArtistIndex, UI refresh §3) ----
 
     /** The album artists of the library, in Navidrome's index order (orderArtistName, byte order). */
     public List<ArtistRow> albumArtistsOf(Integer lib) {

@@ -66,10 +66,6 @@
 	<string name="description_empty_title">Descrizione non disponibile</string>
 	<string name="disc_titlefull">Disco %1$s - %2$s</string>
 	<string name="disc_titleless">Disco %1$s</string>
-	<string name="download_directory_dialog_negative_button">Annulla</string>
-	<string name="download_directory_dialog_positive_button">Scarica</string>
-	<string name="download_directory_dialog_summary">Tutti i brani in questa cartella verranno scaricati. I brani nelle sottocartelle non verranno scaricati.</string>
-	<string name="download_directory_dialog_title">Scarica i brani</string>
 	<string name="download_info_empty_subtitle">Una volta scaricato un brano, lo troverai qui</string>
 	<string name="download_info_empty_title">Nessun download ancora!</string>
 	<string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s elementi</string>
@@ -147,7 +143,6 @@
 	<string name="library_title_artist_see_all_button">Vedi tutto</string>
 	<string name="library_title_genre">Generi</string>
 	<string name="library_title_genre_see_all_button">Vedi tutto</string>
-	<string name="library_title_music_folder">Cartelle musicali</string>
 	<string name="library_title_playlist">Playlist</string>
 	<string name="library_title_playlist_see_all_button">Vedi tutto</string>
 	<string name="login_empty">Nessun server aggiunto</string>
@@ -531,9 +526,6 @@
     <string name="settings_ping_timeout_summary">Secondi di attesa della risposta del server al controllo della connessione (predefinito 2). L\'indirizzo pubblico ha il doppio del tempo, fino a 10 secondi.</string>
     <string name="settings_download_wifi_only_title">Scarica solo con Wi-Fi</string>
     <string name="settings_download_wifi_only_summary">I download si mettono in pausa con i dati mobili e riprendono automaticamente con il Wi-Fi.</string>
-    <string name="folder_play_collecting">Raccolta dei brani dalla cartella…</string>
-    <string name="folder_play_playing">Riproduzione di %d brani</string>
-    <string name="folder_play_no_songs">Nessun brano trovato nella cartella</string>
     <string name="home_title_new_releases_see_all_button">Vedi tutto</string>
     <string name="settings_music_library">Libreria musicale</string>
     <string name="settings_music_library_all">Tutte le librerie</string>

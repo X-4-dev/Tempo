@@ -66,10 +66,6 @@
     <string name="description_empty_title">No description available</string>
     <string name="disc_titlefull">Disc %1$s - %2$s</string>
     <string name="disc_titleless">Disc %1$s</string>
-    <string name="download_directory_dialog_negative_button">Cancel</string>
-    <string name="download_directory_dialog_positive_button">Download</string>
-    <string name="download_directory_dialog_summary">All tracks in this folder will be downloaded. Tracks present in subfolders will not be downloaded.</string>
-    <string name="download_directory_dialog_title">Download the tracks</string>
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet!</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s items</string>
@@ -96,9 +92,6 @@
     <string name="filter_title_expanded">Filter Genres</string>
     <string name="generic_list_page_count" translatable="false">(%1$d)</string>
     <string name="generic_list_page_count_unknown" translatable="false">(+%1$d)</string>
-    <string name="folder_play_collecting">Collecting songs from folder…</string>
-    <string name="folder_play_playing">Playing %d songs</string>
-    <string name="folder_play_no_songs">No songs found in folder</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_mix_empty">Couldn\'t make a mix for this genre</string>
     <string name="genre_catalogue_title_expanded">Browse Genres</string>
@@ -161,7 +154,6 @@
     <string name="library_title_artist_see_all_button">See all</string>
     <string name="library_title_genre">Genres</string>
     <string name="library_title_genre_see_all_button">See all</string>
-    <string name="library_title_music_folder">Music folders</string>
     <string name="library_title_playlist">Playlists</string>
     <string name="library_title_playlist_see_all_button">See all</string>
     <string name="login_empty">No server added</string>

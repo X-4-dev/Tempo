@@ -66,10 +66,6 @@
     <string name="description_empty_title">Нет описания</string>
     <string name="disc_titlefull">Диск %1$s - %2$s</string>
     <string name="disc_titleless">Диск %1$s</string>
-    <string name="download_directory_dialog_negative_button">Отмена</string>
-    <string name="download_directory_dialog_positive_button">Загрузить</string>
-    <string name="download_directory_dialog_summary">Все треки из этой папки будут загружены. Треки, находящиеся в подпапках, не будут загружены.</string>
-    <string name="download_directory_dialog_title">Скачать треки</string>
     <string name="download_info_empty_subtitle">Скачав песню, вы найдете ее здесь.</string>
     <string name="download_info_empty_title">Загрузок пока нет!</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s • %2$s товаров</string>
@@ -144,7 +140,6 @@
     <string name="library_title_artist_see_all_button">Увидеть все</string>
     <string name="library_title_genre">Жанры</string>
     <string name="library_title_genre_see_all_button">Увидеть все</string>
-    <string name="library_title_music_folder">Музыкальные папки</string>
     <string name="library_title_playlist">Плейлисты</string>
     <string name="library_title_playlist_see_all_button">Увидеть все</string>
     <string name="login_empty">Сервер не добавлен</string>
@@ -534,9 +529,6 @@
     <string name="settings_download_wifi_only_summary">Приостанавливать загрузки в моб. сети и продолжать по Wi-Fi.</string>
     <string name="settings_download_wifi_only_title">Скачивать только по Wi-Fi</string>
     <string name="settings_ping_timeout_summary">Сколько секунд ждать ответа сервера при проверке соединения (по умолчанию 2). Для публичного адреса вдвое дольше, до 10 секунд.</string>
-    <string name="folder_play_collecting">Сбор треков из папки…</string>
-    <string name="folder_play_playing">Играет %d треков</string>
-    <string name="folder_play_no_songs">В папке нет треков</string>
     <string name="home_title_new_releases_see_all_button">Увидеть все</string>
     <string name="settings_music_library">Музыкальная библиотека</string>
     <string name="settings_music_library_all">Все библиотеки</string>

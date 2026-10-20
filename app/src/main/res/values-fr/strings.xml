@@ -60,10 +60,6 @@
     <string name="delete_download_storage_dialog_summary">Sachez que la poursuite de cette action entraînera la suppression permanente de tous les éléments sauvegardés et téléchargés à partir de tous les serveurs</string>
     <string name="delete_download_storage_dialog_title">Supprimer les éléments téléchargés</string>
     <string name="description_empty_title">Aucune description disponible</string>
-    <string name="download_directory_dialog_negative_button">Annuler</string>
-    <string name="download_directory_dialog_positive_button">Télécharger</string>
-    <string name="download_directory_dialog_summary">Toutes les pistes dans ce dossier seront téléchargées. Les pistes dans les sous-dossiers ne seront pas téléchargées.</string>
-    <string name="download_directory_dialog_title">Télécharger toutes les pistes.</string>
     <string name="download_info_empty_subtitle">Dès que vous téléchargerez une musique, vous la trouverez ici</string>
     <string name="download_info_empty_title">Aucun téléchargement pour l\'instant</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s éléments</string>
@@ -129,7 +125,6 @@
     <string name="library_title_artist_see_all_button">Voir tout</string>
     <string name="library_title_genre">Genres</string>
     <string name="library_title_genre_see_all_button">Voir tout</string>
-    <string name="library_title_music_folder">Dossiers de musiques</string>
     <string name="library_title_playlist">Playlists</string>
     <string name="library_title_playlist_see_all_button">Voir tout</string>
     <string name="login_empty">Aucun serveur ajouté</string>
@@ -528,9 +523,6 @@
     <string name="settings_download_wifi_only_summary">Les téléchargements seront mis en pause sur données mobiles et reprendront automatiquement sur Wi-Fi.</string>
     <string name="settings_download_wifi_only_title">Télécharger seulement sur Wi-Fi</string>
     <string name="settings_ping_timeout_summary">Secondes d\'attente de la réponse du serveur lors de la vérification de connexion (2 par défaut). L\'adresse publique dispose du double, jusqu\'à 10 secondes.</string>
-    <string name="folder_play_collecting">Collecte des titres du répertoire…</string>
-    <string name="folder_play_playing">Lecture de %d titres</string>
-    <string name="folder_play_no_songs">Aucun titre trouvé dans le répertoire</string>
     <string name="home_title_new_releases_see_all_button">Voir tout</string>
     <string name="settings_music_library">Bibliothèque musicale</string>
     <string name="settings_music_library_all">Toutes les bibliothèques</string>

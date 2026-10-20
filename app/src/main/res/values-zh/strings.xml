@@ -61,10 +61,6 @@
     <string name="delete_download_storage_dialog_summary">请注意，继续执行此操作将永久删除从所有服务器下载的所有已保存的项目。</string>
     <string name="delete_download_storage_dialog_title">删除已保存的项目</string>
     <string name="description_empty_title">没有可用的描述</string>
-    <string name="download_directory_dialog_negative_button">取消</string>
-    <string name="download_directory_dialog_positive_button">下载</string>
-    <string name="download_directory_dialog_summary">该文件夹中的所有曲目将被下载。 子文件夹中的曲目将不会被下载。</string>
-    <string name="download_directory_dialog_title">下载曲目</string>
     <string name="download_info_empty_subtitle">下载歌曲后，您可以在这里找到它。</string>
     <string name="download_info_empty_title">还没有下载！</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s • %2$s 个项目</string>
@@ -133,7 +129,6 @@
     <string name="library_title_artist_see_all_button">查看全部</string>
     <string name="library_title_genre">流派</string>
     <string name="library_title_genre_see_all_button">查看全部</string>
-    <string name="library_title_music_folder">音乐文件夹</string>
     <string name="library_title_playlist">播放列表</string>
     <string name="library_title_playlist_see_all_button">查看全部</string>
     <string name="login_empty">尚未添加服务器</string>
@@ -519,9 +514,6 @@
     <string name="settings_ping_timeout_summary">连接检查时等待服务器响应的秒数（默认 2）。公网地址等待两倍时间，最多 10 秒。</string>
     <string name="settings_download_wifi_only_title">仅通过 Wi-Fi 下载</string>
     <string name="settings_download_wifi_only_summary">使用移动数据时暂停下载，连接 Wi-Fi 后自动继续。</string>
-    <string name="folder_play_collecting">正在读取文件夹中的歌曲...</string>
-    <string name="folder_play_playing">正在播放 %d 首歌曲</string>
-    <string name="folder_play_no_songs">文件夹内未发现歌曲</string>
     <string name="home_title_new_releases_see_all_button">查看全部</string>
     <string name="settings_music_library">音乐库</string>
     <string name="settings_music_library_all">所有音乐库</string>

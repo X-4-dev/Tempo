@@ -60,10 +60,6 @@
     <string name="delete_download_storage_dialog_summary">Esteja ciente de que esta ação resultará na exclusão permanente de todos os itens baixados de todos os servidores.</string>
     <string name="delete_download_storage_dialog_title">Excluir itens salvos</string>
     <string name="description_empty_title">Nenhuma descrição disponível</string>
-    <string name="download_directory_dialog_negative_button">Cancelar</string>
-    <string name="download_directory_dialog_positive_button">Download</string>
-    <string name="download_directory_dialog_summary">Todas as músicas desta pasta serão baixadas. As músicas presentes nas subpastas não serão baixadas.</string>
-    <string name="download_directory_dialog_title">Baixar as músicas</string>
     <string name="download_info_empty_subtitle">Ao baixar uma música, você a encontrará aqui</string>
     <string name="download_info_empty_title">Ainda não há downloads!</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s itens</string>
@@ -130,7 +126,6 @@
     <string name="library_title_artist_see_all_button">Ver todos</string>
     <string name="library_title_genre">Genêros</string>
     <string name="library_title_genre_see_all_button">Ver todos</string>
-    <string name="library_title_music_folder">Pastas de música</string>
     <string name="library_title_playlist">Playlists</string>
     <string name="library_title_playlist_see_all_button">Ver todos</string>
     <string name="login_empty">Nenhum servidor adicionado</string>
@@ -528,9 +523,6 @@
     <string name="settings_ping_timeout_summary">Segundos de espera pela resposta do servidor na verificação de conexão (padrão 2). O endereço público tem o dobro, até 10 segundos.</string>
     <string name="settings_download_wifi_only_title">Baixar somente no Wi-Fi</string>
     <string name="settings_download_wifi_only_summary">Os downloads pausam nos dados móveis e continuam automaticamente no Wi-Fi.</string>
-    <string name="folder_play_collecting">Reunindo as músicas da pasta…</string>
-    <string name="folder_play_playing">Tocando %d músicas</string>
-    <string name="folder_play_no_songs">Nenhuma música encontrada na pasta</string>
     <string name="home_title_new_releases_see_all_button">Ver todos</string>
     <string name="settings_music_library">Biblioteca de músicas</string>
     <string name="settings_music_library_all">Todas as bibliotecas</string>

@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.library.read
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SongRow
+import java.util.Locale
 
 /** An album artist as the artist browser lists it, with its letter group. */
 data class IndexArtist(
@@ -21,14 +22,30 @@ data class IndexArtist(
 object ArtistIndex {
     private val WORD = Regex("[\\p{L}\\p{N}]+")
 
-    /** The letter groups, as LocalFolders.letter names them ("[Unknown]" aside). */
+    /** The letter groups: Navidrome's index groups, its "[Unknown]" joining "#". */
     @JvmField
     val LETTERS: List<String> = listOf("#") + ('A'..'W').map { it.toString() } + listOf("X-Z")
+
+    /**
+     * The group of an artist, from Navidrome's orderArtistName (lower case, articles stripped,
+     * accents folded): its first character upper-cased when A to W; X, Y and Z share "X-Z";
+     * anything else (digits, punctuation, other scripts, Navidrome's "[" for unknown) "#".
+     */
+    @JvmStatic
+    fun letter(sortName: String?, name: String?): String {
+        val first = (sortName?.takeIf { it.isNotEmpty() } ?: FtsQuery.fold(name).orEmpty()).firstOrNull() ?: return "#"
+        val upper = first.toString().uppercase(Locale.ROOT)
+        return when {
+            upper in listOf("X", "Y", "Z") -> "X-Z"
+            upper.length == 1 && upper[0] in 'A'..'W' -> upper
+            else -> "#"
+        }
+    }
 
     @JvmStatic
     fun load(db: LibraryDatabase, lib: Int?): List<IndexArtist> =
         db.browseDao().albumArtistsOf(lib).map {
-            IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, LocalFolders.letter(it.sortName, it.name))
+            IndexArtist(it.id, it.name.orEmpty(), it.sortName, it.albumCount, it.coverArt, letter(it.sortName, it.name))
         }
 
     private fun words(text: String?): List<String> = WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()

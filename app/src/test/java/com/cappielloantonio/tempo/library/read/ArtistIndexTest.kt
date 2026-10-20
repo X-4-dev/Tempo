@@ -74,6 +74,25 @@ class ArtistIndexTest {
         assertEquals("#", letters["“Weird Al” Yankovic"])
     }
 
+    // Navidrome's index groups (orderArtistName: lower case, article stripped, accents folded), as
+    // the folder view had them; "[Unknown]" has no letter shortcut, so it joins "#"
+    @Test
+    fun lettersFollowNavidromesGroups() {
+        listOf(
+            Triple("beatles", "The Beatles", "beatles"), Triple("abba", "ABBA", "abba"), Triple("10cc", "10cc", "10cc"),
+            Triple("zappa", "Frank Zappa", "zappa frank"), Triple("x", "X", "x"), Triple("edith", "Édith Piaf", "edith piaf"),
+            Triple("disney", "[Disney]", "[disney]"), Triple("korean", "이문세", "이문세"),
+        ).forEach { (id, name, sort) -> artist(id, name, sort); album("al-$id", "Album of $name", id) }
+
+        val letters = all().associate { it.name to it.letter }
+
+        assertEquals(
+            mapOf("10cc" to "#", "[Disney]" to "#", "ABBA" to "A", "The Beatles" to "B", "Édith Piaf" to "E", "X" to "X-Z", "Frank Zappa" to "X-Z", "이문세" to "#"),
+            letters,
+        )
+        assertTrue(letters.values.all { it in ArtistIndex.LETTERS })
+    }
+
     @Test
     fun filterIsCaseAndAccentBlind() {
         jazz()

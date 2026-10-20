@@ -66,10 +66,6 @@
     <string name="description_empty_title">Keine Beschreibung verfügbar</string>
     <string name="disc_titlefull">Disk %1$s - %2$s</string>
     <string name="disc_titleless">Disk %1$s</string>
-    <string name="download_directory_dialog_negative_button">Abbrechen</string>
-    <string name="download_directory_dialog_positive_button">Herunterladen</string>
-    <string name="download_directory_dialog_summary">Alle Tracks in diesem Verzeichnis werden heruntergeladen. Tracks in Unterverzeichnisses werden nicht heruntergeladen.</string>
-    <string name="download_directory_dialog_title">Tracks herunterladen</string>
     <string name="download_info_empty_subtitle">Wenn Du einen Track heruntergeladen hast findest Du ihn hier</string>
     <string name="download_info_empty_title">Bisher keine Downloads!</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s items</string>
@@ -145,7 +141,6 @@
     <string name="library_title_artist_see_all_button">Alle zeigen</string>
     <string name="library_title_genre">Genres</string>
     <string name="library_title_genre_see_all_button">Alle zeigen</string>
-    <string name="library_title_music_folder">Sammlung</string>
     <string name="library_title_playlist">Playlisten</string>
     <string name="library_title_playlist_see_all_button">Alle zeigen</string>
     <string name="login_empty">Kein Server hinzugefügt</string>
@@ -522,9 +517,6 @@
     <string name="settings_ping_timeout_summary">Sekunden, die auf die Antwort des Servers bei der Verbindungsprüfung gewartet wird (Vorgabe 2). Die öffentliche Adresse erhält doppelt so lange, höchstens 10 Sekunden.</string>
     <string name="settings_download_wifi_only_title">Nur über WLAN herunterladen</string>
     <string name="settings_download_wifi_only_summary">Downloads pausieren bei mobilen Daten und werden im WLAN automatisch fortgesetzt.</string>
-    <string name="folder_play_collecting">Sammle Titel aus Ordner…</string>
-    <string name="folder_play_playing">Spiele %d Titel</string>
-    <string name="folder_play_no_songs">Keine Titel in Ordner gefunden</string>
     <string name="home_title_new_releases_see_all_button">Alle zeigen</string>
     <string name="settings_music_library">Musikbibliothek</string>
     <string name="settings_music_library_all">Alle Bibliotheken</string>
