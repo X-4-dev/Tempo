@@ -284,4 +284,17 @@
         <item>wifi</item>
         <item>any</item>
     </string-array>
+    <!-- Settings › Appearance › Cover corners: "off", or the rounded_corner_size it sets -->
+    <string-array name="cover_corners_titles">
+        <item>@string/prefs_corners_square</item>
+        <item>@string/prefs_corners_small</item>
+        <item>@string/prefs_corners_medium</item>
+        <item>@string/prefs_corners_large</item>
+    </string-array>
+    <string-array name="cover_corners_values" translatable="false">
+        <item>off</item>
+        <item>6</item>
+        <item>12</item>
+        <item>18</item>
+    </string-array>
 </resources>

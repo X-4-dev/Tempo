@@ -583,6 +583,14 @@ object Preferences {
         return intPreference(ROUNDED_CORNER_SIZE, 12)
     }
 
+    // Settings › Appearance › Cover corners: square (null), or rounded at this size
+    @JvmStatic
+    fun setCoverCorners(size: Int?) {
+        val editor = App.getInstance().preferences.edit().putBoolean(ROUNDED_CORNER, size != null)
+        if (size != null) editor.putString(ROUNDED_CORNER_SIZE, size.toString())
+        editor.apply()
+    }
+
     @JvmStatic
     fun isPodcastSectionVisible(): Boolean {
         return App.getInstance().preferences.getBoolean(PODCAST_SECTION_VISIBILITY, true)

@@ -251,6 +251,7 @@ class LibrarySetupFragmentTest {
         tap(R.id.library_setup_change_text_view)
 
         assertEquals(R.id.settingsFragment, screen.destination)
+        assertEquals("the Sync on setting is on Library", "settings_library", screen.page<PreferenceFragmentCompat>().preferenceScreen.key)
     }
 
     @Test
@@ -261,7 +262,7 @@ class LibrarySetupFragmentTest {
         LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
         screen.launch()
         assertEquals(R.id.homeFragment, screen.destination)
-        screen.open(R.id.settingsFragment)
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY))
         val settings = screen.page<PreferenceFragmentCompat>()
         val delete = settings.findPreference<Preference>("local_library_delete")!!
 

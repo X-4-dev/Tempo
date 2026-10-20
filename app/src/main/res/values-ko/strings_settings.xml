@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prefs_screen_server">서버 및 계정</string>
+    <string name="prefs_screen_server_summary">%2$s의 %1$s</string>
+    <string name="prefs_screen_library">라이브러리</string>
+    <string name="prefs_screen_library_summary">음악 라이브러리, 서버 스캔, 로컬 사본</string>
+    <string name="prefs_screen_appearance">화면</string>
+    <string name="prefs_screen_appearance_summary">테마, 언어, 커버, 탭</string>
+    <string name="prefs_screen_playback">재생</string>
+    <string name="prefs_screen_playback_summary">이퀄라이저, 음량 평준화, 버퍼링</string>
+    <string name="prefs_screen_streaming">스트리밍 및 데이터</string>
+    <string name="prefs_screen_streaming_summary">Wi-Fi 및 모바일 데이터 음질, 데이터 절약</string>
+    <string name="prefs_screen_downloads">다운로드</string>
+    <string name="prefs_screen_downloads_summary">자동 다운로드, 음질, 저장 위치</string>
+    <string name="prefs_screen_storage">저장공간 및 캐시</string>
+    <string name="prefs_screen_storage_summary">스트리밍 및 커버 캐시</string>
+    <string name="prefs_screen_about_summary">버전 %1$s</string>
+
+    <string name="prefs_cat_connection">연결</string>
+    <string name="prefs_timeout_title">연결 시간 제한</string>
+    <string name="prefs_timeout_summary">서버 응답을 %1$s초 기다립니다. 공개 주소는 두 배(최대 10초)까지 기다립니다.</string>
+    <string name="prefs_timeout_dialog">서버를 기다릴 시간(초, 기본값 2)</string>
+    <string name="prefs_cat_server_features">서버 기능</string>
+    <string name="prefs_scrobble_title">재생 기록 스크로블</string>
+    <string name="prefs_scrobble_summary">재생 횟수, 기록, 추천을 위해 듣는 곡을 서버에 알립니다</string>
+    <string name="prefs_share_title">공유 링크</string>
+    <string name="prefs_share_summary">곡, 앨범, 재생목록에 공유를 추가합니다. Navidrome에서 공유가 켜져 있어야 합니다.</string>
+    <string name="prefs_queue_sync_title">재생 대기열을 서버에 저장</string>
+    <string name="prefs_queue_sync_summary">이 휴대전화나 다른 기기에서 듣던 곳부터 이어 듣습니다</string>
+    <string name="prefs_queue_sync_interval_title">저장 간격</string>
+    <string name="prefs_cat_account">계정</string>
+
+    <string name="prefs_cat_server_library">서버</string>
+    <string name="prefs_scan_title">변경 사항 스캔</string>
+    <string name="prefs_scan_summary">지금 새 파일과 변경된 파일을 찾도록 서버에 요청합니다</string>
+    <string name="prefs_duplicates_title">재생목록에 중복 허용</string>
+    <string name="prefs_duplicates_summary">재생목록에 이미 있는 곡도 건너뛰지 않고 다시 추가합니다</string>
+
+    <string name="prefs_corners_title">커버 모서리</string>
+    <string name="prefs_corners_summary">%1$s. 다시 시작하면 적용됩니다.</string>
+    <string name="prefs_corners_square">직각</string>
+    <string name="prefs_corners_small">작게</string>
+    <string name="prefs_corners_medium">중간</string>
+    <string name="prefs_corners_large">크게</string>
+    <string name="prefs_cat_details">곡 정보</string>
+    <string name="prefs_audio_quality_title">음질 표시</string>
+    <string name="prefs_audio_quality_summary">각 곡의 형식과 비트레이트를 표시합니다</string>
+    <string name="prefs_rating_title">평점과 즐겨찾기 표시</string>
+    <string name="prefs_rating_summary">각 항목의 평점과 즐겨찾기 여부를 표시합니다</string>
+    <string name="prefs_cat_tabs">탭 및 섹션</string>
+    <string name="prefs_podcast_title">팟캐스트 탭</string>
+    <string name="prefs_podcast_summary">홈에 팟캐스트를 표시합니다. 다시 시작하면 적용됩니다.</string>
+    <string name="prefs_radio_title">라디오 탭</string>
+    <string name="prefs_radio_summary">홈에 인터넷 라디오를 표시합니다. 다시 시작하면 적용됩니다.</string>
+    <string name="prefs_artists_az_title">아티스트 A–Z</string>
+    <string name="prefs_artists_az_summary">라이브러리에 아티스트 찾기와 아티스트 A–Z 카드를 표시합니다</string>
+
+    <string name="prefs_equalizer_summary">시스템 이퀄라이저 열기</string>
+    <string name="prefs_replay_gain_title">음량 평준화</string>
+    <string name="prefs_replay_gain_summary">%1$s. 곡의 ReplayGain 태그로 음량을 고르게 맞춥니다.</string>
+    <string name="prefs_continuous_title">대기열이 끝나도 계속 재생</string>
+    <string name="prefs_continuous_summary">마지막 곡 다음에 비슷한 곡을 재생합니다</string>
+    <string name="prefs_min_rating_title">평점이 낮은 곡 건너뛰기</string>
+    <string name="prefs_min_rating_off">끔. 믹스, 라디오, 셔플이 평점과 관계없이 재생합니다.</string>
+    <string name="prefs_min_rating_on">믹스, 라디오, 셔플에서 %1$d★ 미만의 곡을 건너뜁니다. 평점이 없는 곡은 재생됩니다.</string>
+    <string name="prefs_keep_screen_on_title">화면 켜짐 유지</string>
+    <string name="prefs_keep_screen_on_summary">Tempo가 열려 있는 동안</string>
+    <string name="prefs_cat_buffering">버퍼링</string>
+    <string name="prefs_precache_title">다음 곡 미리 캐시</string>
+    <string name="prefs_precache_summary">%1$s. 다음 곡을 백그라운드에서 불러와 건너뛰기가 바로 시작되고 짧은 신호 끊김에도 재생이 멈추지 않습니다. 실험 기능.</string>
+    <string name="prefs_precache_wifi_title">Wi-Fi에서만 미리 캐시</string>
+    <string name="prefs_precache_wifi_summary">데이터 요금제 연결에서는 미리 캐시를 일시 중지합니다</string>
+    <string name="prefs_buffering_title">버퍼 크기</string>
+    <string name="prefs_buffering_summary">%1$s. 다시 시작하면 적용됩니다.</string>
+
+    <string name="prefs_cat_wifi">Wi-Fi</string>
+    <string name="prefs_cat_mobile">모바일 데이터</string>
+    <string name="prefs_format_title">형식</string>
+    <string name="prefs_bitrate_title">최대 비트레이트</string>
+    <string name="prefs_format_wifi_dialog">Wi-Fi 형식</string>
+    <string name="prefs_bitrate_wifi_dialog">Wi-Fi 최대 비트레이트</string>
+    <string name="prefs_format_mobile_dialog">모바일 데이터 형식</string>
+    <string name="prefs_bitrate_mobile_dialog">모바일 데이터 최대 비트레이트</string>
+    <string name="prefs_mobile_alert_title">모바일 데이터로 스트리밍 전에 묻기</string>
+    <string name="prefs_mobile_alert_summary">Wi-Fi가 아닐 때 재생 전에 확인합니다</string>
+    <string name="prefs_cat_data_saving">데이터 절약</string>
+    <string name="prefs_no_covers_title">커버 불러오지 않기</string>
+    <string name="prefs_no_covers_summary">모든 네트워크에서 데이터를 절약합니다. 커버 대신 기본 이미지가 표시됩니다</string>
+    <string name="prefs_cat_advanced">고급</string>
+    <string name="prefs_server_quality_title">서버가 음질 선택</string>
+    <string name="prefs_server_quality_summary">위의 형식과 비트레이트를 무시하고 서버의 트랜스코딩 설정을 사용합니다</string>
+    <string name="prefs_estimate_title">변환된 곡의 길이 표시</string>
+    <string name="prefs_estimate_summary">스트리밍 중 변환하는 곡의 길이를 추정하도록 서버에 요청합니다. 곡 시작이 느려질 수 있습니다.</string>
+
+    <string name="prefs_lyrics_title">오프라인용 가사 저장</string>
+    <string name="prefs_cat_auto_download">별표 항목 자동 다운로드</string>
+    <string name="prefs_auto_songs_title">별표한 곡</string>
+    <string name="prefs_auto_songs_summary">별표한 곡을 모두 다운로드해 둡니다</string>
+    <string name="prefs_auto_albums_title">별표한 앨범</string>
+    <string name="prefs_auto_albums_summary">별표한 앨범을 모두 다운로드해 둡니다</string>
+    <string name="prefs_auto_artists_title">별표한 아티스트</string>
+    <string name="prefs_auto_artists_summary">별표한 아티스트의 모든 곡을 다운로드해 둡니다</string>
+    <string name="prefs_cat_download_quality">다운로드 음질</string>
+    <string name="prefs_convert_title">다운로드 변환</string>
+    <string name="prefs_convert_summary">원본 파일 대신 변환된 사본을 다운로드합니다</string>
+    <string name="prefs_download_server_summary">아래의 형식과 비트레이트를 무시하고 서버의 트랜스코딩 설정을 사용합니다</string>
+    <string name="prefs_format_download_dialog">다운로드 형식</string>
+    <string name="prefs_bitrate_download_dialog">다운로드 최대 비트레이트</string>
+    <string name="prefs_cat_storage">저장 위치</string>
+    <string name="prefs_delete_downloads_title">모든 다운로드 삭제</string>
+    <string name="prefs_delete_downloads_summary">이 휴대전화에서 다운로드한 곡을 모두 삭제합니다. 되돌릴 수 없습니다.</string>
+
+    <string name="prefs_stream_cache_title">스트리밍 캐시</string>
+    <string name="prefs_artwork_cache_title">커버 캐시</string>
+    <string name="prefs_artwork_resolution_title">커버 해상도</string>
+
+    <string name="prefs_about_text">Tempo는 Android용으로 네이티브 개발된 가벼운 오픈 소스 Navidrome 음악 클라이언트입니다.</string>
+</resources>

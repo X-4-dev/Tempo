@@ -1,77 +1,125 @@
+<!-- Settings: a list of topics, each opening its own screen (SettingsFragment, rootKey = the
+     screen's key). Preference keys are unchanged from the old accordion, so saved values carry over. -->
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto">
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_general">
-        <Preference
-            android:key="equalizer"
-            android:title="@string/settings_equalizer_title"
-            android:summary="@string/settings_equalizer_summary" />
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:key="settings_root"
+    android:title="@string/menu_settings_button">
 
-        <Preference
-            android:key="scan_library"
-            android:title="@string/settings_scan_title" />
+    <!-- Server & account -->
+    <PreferenceScreen
+        android:key="settings_server"
+        android:icon="@drawable/ic_person"
+        android:title="@string/prefs_screen_server">
 
-        <ListPreference
-            android:layout_height="wrap_content"
-            app:defaultValue="default"
-            app:dialogTitle="@string/settings_music_library"
-            app:key="active_music_folder_id"
-            app:title="@string/settings_music_library" />
+        <PreferenceCategory app:title="@string/prefs_cat_connection">
+            <EditTextPreference
+                android:key="network_ping_timeout_base"
+                android:title="@string/prefs_timeout_title"
+                android:dialogTitle="@string/prefs_timeout_dialog"
+                android:inputType="number"
+                android:singleLine="true"
+                android:defaultValue="2" />
+        </PreferenceCategory>
 
-        <EditTextPreference
-            android:key="network_ping_timeout_base"
-            android:title="@string/settings_ping_timeout_title"
-            android:summary="@string/settings_ping_timeout_summary"
-            android:dialogTitle="@string/settings_ping_timeout_dialog"
-            android:inputType="number"
-            android:singleLine="true"
-            android:defaultValue="2" />
+        <PreferenceCategory app:title="@string/prefs_cat_server_features">
+            <SwitchPreference
+                android:title="@string/prefs_scrobble_title"
+                android:summary="@string/prefs_scrobble_summary"
+                android:defaultValue="true"
+                android:key="scrobbling" />
 
-        <SwitchPreference
-            android:title="@string/settings_allow_playlist_duplicates"
-            android:defaultValue="false"
-            android:summary="@string/settings_allow_playlist_duplicates_summary"
-            android:key="allow_playlist_duplicates" />
+            <SwitchPreference
+                android:title="@string/prefs_share_title"
+                android:summary="@string/prefs_share_summary"
+                android:defaultValue="false"
+                android:key="share" />
 
-        <Preference
-            android:key="logout"
-            android:title="@string/settings_logout_title"/>
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+            <SwitchPreference
+                android:title="@string/prefs_queue_sync_title"
+                android:summary="@string/prefs_queue_sync_summary"
+                android:defaultValue="false"
+                android:key="queue_syncing" />
 
-    <!-- The local copy of the library (LocalLibrarySettings) -->
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/library_settings_title">
-        <Preference
-            android:key="local_library_status"
-            app:selectable="false"
-            app:summary="@string/library_never_synced" />
+            <ListPreference
+                app:defaultValue="5"
+                app:dependency="queue_syncing"
+                app:dialogTitle="@string/prefs_queue_sync_interval_title"
+                app:entries="@array/queue_syncing_countdown_titles"
+                app:entryValues="@array/queue_syncing_countdown_values"
+                app:key="queue_syncing_countdown"
+                app:title="@string/prefs_queue_sync_interval_title"
+                app:useSimpleSummaryProvider="true" />
+        </PreferenceCategory>
 
-        <Preference
-            android:key="local_library_sync_now"
-            android:title="@string/library_sync_now" />
+        <PreferenceCategory app:title="@string/prefs_cat_account">
+            <Preference
+                android:key="logout"
+                android:title="@string/settings_logout_title" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-        <ListPreference
-            android:defaultValue="wifi_charging"
-            android:entries="@array/library_sync_network_titles"
-            android:entryValues="@array/library_sync_network_values"
-            android:key="library_sync_network"
-            android:title="@string/library_sync_on"
-            app:useSimpleSummaryProvider="true" />
+    <!-- Library -->
+    <PreferenceScreen
+        android:key="settings_library"
+        android:icon="@drawable/ic_album"
+        android:title="@string/prefs_screen_library"
+        android:summary="@string/prefs_screen_library_summary">
 
-        <Preference
-            android:key="local_library_size"
-            android:title="@string/library_size"
-            app:selectable="false" />
+        <PreferenceCategory app:title="@string/prefs_cat_server_library">
+            <ListPreference
+                app:defaultValue="default"
+                app:dialogTitle="@string/settings_music_library"
+                app:key="active_music_folder_id"
+                app:title="@string/settings_music_library" />
 
-        <Preference
-            android:key="local_library_delete"
-            android:title="@string/library_delete" />
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+            <Preference
+                android:key="scan_library"
+                android:title="@string/prefs_scan_title"
+                android:summary="@string/prefs_scan_summary" />
 
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_ui">
-        <ListPreference
-            app:defaultValue="default"
-            app:dialogTitle="@string/settings_language"
-            app:key="language"
-            app:title="@string/settings_language"/>
+            <SwitchPreference
+                android:title="@string/prefs_duplicates_title"
+                android:summary="@string/prefs_duplicates_summary"
+                android:defaultValue="false"
+                android:key="allow_playlist_duplicates" />
+        </PreferenceCategory>
+
+        <!-- The local copy of the library (LocalLibrarySettings) -->
+        <PreferenceCategory app:title="@string/library_settings_title">
+            <Preference
+                android:key="local_library_status"
+                app:selectable="false"
+                app:summary="@string/library_never_synced" />
+
+            <Preference
+                android:key="local_library_sync_now"
+                android:title="@string/library_sync_now" />
+
+            <ListPreference
+                android:defaultValue="wifi_charging"
+                android:entries="@array/library_sync_network_titles"
+                android:entryValues="@array/library_sync_network_values"
+                android:key="library_sync_network"
+                android:title="@string/library_sync_on"
+                app:useSimpleSummaryProvider="true" />
+
+            <Preference
+                android:key="local_library_size"
+                android:title="@string/library_size"
+                app:selectable="false" />
+
+            <Preference
+                android:key="local_library_delete"
+                android:title="@string/library_delete" />
+        </PreferenceCategory>
+    </PreferenceScreen>
+
+    <!-- Appearance -->
+    <PreferenceScreen
+        android:key="settings_appearance"
+        android:icon="@drawable/ic_palette"
+        android:title="@string/prefs_screen_appearance"
+        android:summary="@string/prefs_screen_appearance_summary">
 
         <ListPreference
             app:defaultValue="default"
@@ -82,283 +130,82 @@
             app:title="@string/settings_theme"
             app:useSimpleSummaryProvider="true" />
 
-        <SwitchPreference
-            android:title="@string/settings_always_on_display"
-            android:defaultValue="false"
-            android:key="always_on_display" />
-
-        <SwitchPreference
-            android:title="@string/settings_rounded_corner"
-            android:defaultValue="true"
-            android:summary="@string/settings_rounded_corner_summary"
-            android:key="rounded_corner" />
-
         <ListPreference
-            app:defaultValue="6"
-            app:dialogTitle="@string/settings_rounded_corner_size"
-            app:entries="@array/rounded_corner_size_titles"
-            app:entryValues="@array/rounded_corner_size_values"
-            app:key="rounded_corner_size"
-            app:title="@string/settings_rounded_corner_size"
-            app:useSimpleSummaryProvider="true" />
+            app:defaultValue="default"
+            app:dialogTitle="@string/settings_language"
+            app:key="language"
+            app:title="@string/settings_language" />
 
-        <SwitchPreference
-            android:title="@string/settings_audio_quality"
-            android:defaultValue="false"
-            android:summary="@string/settings_audio_quality_summary"
-            android:key="audio_quality_per_item" />
-
-        <SwitchPreference
-            android:title="@string/settings_item_rating"
-            android:defaultValue="false"
-            android:summary="@string/settings_item_rating_summary"
-            android:key="rating_per_item" />
-
-        <SwitchPreference
-            android:title="@string/settings_podcast"
-            android:defaultValue="true"
-            android:summary="@string/settings_podcast_summary"
-            android:key="podcast_section_visibility" />
-
-        <SwitchPreference
-            android:title="@string/settings_radio"
-            android:defaultValue="true"
-            android:summary="@string/settings_radio_summary"
-            android:key="radio_section_visibility" />
-
-        <SwitchPreference
-            android:title="@string/settings_music_directory"
-            android:defaultValue="true"
-            android:summary="@string/settings_music_directory_summary"
-            android:key="music_directory_section_visibility" />
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_data">
+        <!-- Writes rounded_corner and rounded_corner_size (SettingsFragment.setCoverCorners) -->
         <ListPreference
-            app:defaultValue="256"
-            app:dialogTitle="@string/settings_streaming_cache_size"
-            app:entries="@array/streaming_cache_size_titles"
-            app:entryValues="@array/streaming_cache_size_values"
-            app:key="streaming_cache_size"
-            app:title="@string/settings_streaming_cache_size" />
+            app:dialogTitle="@string/prefs_corners_title"
+            app:entries="@array/cover_corners_titles"
+            app:entryValues="@array/cover_corners_values"
+            app:key="cover_corners"
+            app:persistent="false"
+            app:title="@string/prefs_corners_title" />
 
-        <!-- Pre-cache: next tracks into the streaming cache above (Tempus #866) -->
-        <ListPreference
-            app:defaultValue="0"
-            app:dialogTitle="@string/settings_precache_tracks"
-            app:entries="@array/precache_tracks_titles"
-            app:entryValues="@array/precache_tracks_values"
-            app:key="precache_tracks_count"
-            app:title="@string/settings_precache_tracks"
-            app:summary="@string/settings_precache_tracks_summary" />
+        <PreferenceCategory app:title="@string/prefs_cat_details">
+            <SwitchPreference
+                android:title="@string/prefs_audio_quality_title"
+                android:summary="@string/prefs_audio_quality_summary"
+                android:defaultValue="false"
+                android:key="audio_quality_per_item" />
 
-        <SwitchPreference
-            android:title="@string/settings_precache_wifi_only"
-            android:defaultValue="true"
-            android:summary="@string/settings_precache_wifi_only_summary"
-            android:key="precache_wifi_only" />
+            <SwitchPreference
+                android:title="@string/prefs_rating_title"
+                android:summary="@string/prefs_rating_summary"
+                android:defaultValue="false"
+                android:key="rating_per_item" />
+        </PreferenceCategory>
 
-        <ListPreference
-            app:defaultValue="500"
-            app:dialogTitle="@string/settings_covers_cache"
-            app:entries="@array/pref_cache_size_titles"
-            app:entryValues="@array/pref_cache_size_values"
-            app:key="image_cache_size"
-            app:title="@string/settings_covers_cache"
-            app:useSimpleSummaryProvider="true" />
+        <PreferenceCategory app:title="@string/prefs_cat_tabs">
+            <SwitchPreference
+                android:title="@string/prefs_podcast_title"
+                android:summary="@string/prefs_podcast_summary"
+                android:defaultValue="true"
+                android:key="podcast_section_visibility" />
 
-        <ListPreference
-            app:defaultValue="-1"
-            app:dialogTitle="@string/settings_image_size"
-            app:entries="@array/pref_image_size_titles"
-            app:entryValues="@array/pref_image_size_values"
-            app:key="image_size"
-            app:title="@string/settings_image_size"
-            app:useSimpleSummaryProvider="true" />
+            <SwitchPreference
+                android:title="@string/prefs_radio_title"
+                android:summary="@string/prefs_radio_summary"
+                android:defaultValue="true"
+                android:key="radio_section_visibility" />
 
-        <SwitchPreference
-            android:title="@string/settings_continuous_play_title"
-            android:defaultValue="true"
-            android:summary="@string/settings_continuous_play_summary"
-            android:key="continuous_play" />
+            <SwitchPreference
+                android:title="@string/prefs_artists_az_title"
+                android:summary="@string/prefs_artists_az_summary"
+                android:defaultValue="true"
+                android:key="music_directory_section_visibility" />
+        </PreferenceCategory>
+    </PreferenceScreen>
 
-        <SwitchPreference
-            android:title="@string/settings_wifi_only_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_wifi_only_summary"
-            android:key="wifi_only" />
-
-        <SwitchPreference
-            android:title="@string/settings_download_wifi_only_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_download_wifi_only_summary"
-            android:key="download_wifi_only" />
-
-        <SwitchPreference
-            android:title="@string/settings_data_saving_mode_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_data_saving_mode_summary"
-            android:key="data_saving_mode" />
-
-        <SwitchPreference
-            android:title="@string/settings_sync_starred_tracks_for_offline_use_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_sync_starred_tracks_for_offline_use_summary"
-            android:key="sync_starred_tracks_for_offline_use" />
-
-        <SwitchPreference
-            android:title="@string/settings_sync_starred_albums_for_offline_use_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_sync_starred_albums_for_offline_use_summary"
-            android:key="sync_starred_albums_for_offline_use" />
-
-        <SwitchPreference
-            android:title="@string/settings_sync_starred_artists_for_offline_use_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_sync_starred_artists_for_offline_use_summary"
-            android:key="sync_starred_artists_for_offline_use" />
-
-        <SwitchPreference
-            android:title="@string/settings_auto_download_lyrics"
-            android:defaultValue="false"
-            android:summary="@string/settings_auto_download_lyrics_summary"
-            android:key="auto_download_lyrics" />
-
-        <ListPreference
-            app:defaultValue="1"
-            app:dialogTitle="@string/settings_buffering_strategy"
-            app:entries="@array/buffering_strategy_titles"
-            app:entryValues="@array/buffering_strategy_values"
-            app:key="buffering_strategy"
-            app:title="@string/settings_buffering_strategy"
-            app:summary="@string/settings_buffering_strategy_summary"
-            app:useSimpleSummaryProvider="false" />
+    <!-- Playback -->
+    <PreferenceScreen
+        android:key="settings_playback"
+        android:icon="@drawable/ic_play"
+        android:title="@string/prefs_screen_playback"
+        android:summary="@string/prefs_screen_playback_summary">
 
         <Preference
-            android:key="streaming_cache_storage"
-            app:title="@string/settings_streaming_cache_storage_title" />
-
-        <Preference
-            android:key="download_storage"
-            app:title="@string/settings_download_storage_title" />
-
-        <Preference
-            android:key="delete_download_storage"
-            app:title="@string/settings_delete_download_storage_title"
-            app:summary="@string/settings_delete_download_storage_summary"/>
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_transcoding">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_transcoding" />
-
-        <SwitchPreference
-            android:title="@string/settings_audio_transcode_priority_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_audio_transcode_priority_summary"
-            android:key="audio_transcode_priority" />
-
-        <ListPreference
-            app:defaultValue="raw"
-            app:dialogTitle="@string/settings_audio_transcode_format_wifi"
-            app:entries="@array/audio_transcode_format_wifi_list_titles"
-            app:entryValues="@array/audio_transcode_format_wifi_list_values"
-            app:key="audio_transcode_format_wifi"
-            app:title="@string/settings_audio_transcode_format_wifi"
-            app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-            app:defaultValue="0"
-            app:dialogTitle="@string/settings_max_bitrate_wifi"
-            app:entries="@array/max_bitrate_wifi_list_titles"
-            app:entryValues="@array/max_bitrate_wifi_list_values"
-            app:key="max_bitrate_wifi"
-            app:title="@string/settings_max_bitrate_wifi"
-            app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-            app:defaultValue="raw"
-            app:dialogTitle="@string/settings_audio_transcode_format_mobile"
-            app:entries="@array/audio_transcode_format_mobile_list_titles"
-            app:entryValues="@array/audio_transcode_format_mobile_list_values"
-            app:key="audio_transcode_format_mobile"
-            app:title="@string/settings_audio_transcode_format_mobile"
-            app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-            app:defaultValue="0"
-            app:dialogTitle="@string/settings_max_bitrate_mobile"
-            app:entries="@array/max_bitrate_mobile_list_titles"
-            app:entryValues="@array/max_bitrate_mobile_list_values"
-            app:key="max_bitrate_mobile"
-            app:title="@string/settings_max_bitrate_mobile"
-            app:useSimpleSummaryProvider="true" />
-
-        <SwitchPreference
-            android:title="@string/settings_audio_transcode_estimate_content_length_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_audio_transcode_estimate_content_length_summary"
-            android:key="estimate_content_length" />
-
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_transcoding_estimate_content_length" />
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_transcoding_download">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_transcoding_download" />
-
-        <SwitchPreference
-            android:title="@string/settings_audio_transcode_download_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_audio_transcode_download_summary"
-            android:key="audio_transcode_download" />
-
-        <SwitchPreference
-            android:title="@string/settings_audio_transcode_download_priority_title"
-            android:defaultValue="false"
-            android:summary="@string/settings_audio_transcode_download_priority_summary"
-            android:key="audio_transcode_download_priority" />
-
-        <ListPreference
-            app:defaultValue="raw"
-            app:dialogTitle="@string/settings_audio_transcode_format_download"
-            app:entries="@array/audio_transcode_format_download_list_titles"
-            app:entryValues="@array/audio_transcode_format_download_list_values"
-            app:key="audio_transcode_format_download"
-            app:title="@string/settings_audio_transcode_format_download"
-            app:useSimpleSummaryProvider="true" />
-
-        <ListPreference
-            app:defaultValue="0"
-            app:dialogTitle="@string/settings_max_bitrate_download"
-            app:entries="@array/max_bitrate_download_list_titles"
-            app:entryValues="@array/max_bitrate_download_list_values"
-            app:key="max_bitrate_download"
-            app:title="@string/settings_max_bitrate_download"
-            app:useSimpleSummaryProvider="true" />
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_replay_gain">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_replay_gain" />
+            android:key="equalizer"
+            android:title="@string/settings_equalizer_title"
+            android:summary="@string/prefs_equalizer_summary" />
 
         <ListPreference
             app:defaultValue="disabled"
-            app:dialogTitle="@string/settings_replay_gain"
+            app:dialogTitle="@string/prefs_replay_gain_title"
             app:entries="@array/replay_gain_titles"
             app:entryValues="@array/replay_gain_values"
             app:key="replay_gain_mode"
-            app:title="@string/settings_replay_gain"
-            app:useSimpleSummaryProvider="true" />
+            app:title="@string/prefs_replay_gain_title" />
 
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+        <SwitchPreference
+            android:title="@string/prefs_continuous_title"
+            android:summary="@string/prefs_continuous_summary"
+            android:defaultValue="true"
+            android:key="continuous_play" />
 
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_rating">
         <SeekBarPreference
             android:key="min_star_rating"
             app:defaultValue="0"
@@ -366,64 +213,255 @@
             android:max="4"
             app:seekBarIncrement="1"
             app:showSeekBarValue="true"
-            app:summary="@string/settings_summary_skip_min_star_rating"
-            app:title="@string/settings_title_skip_min_star_rating" />
-
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_scrobble">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_scrobble" />
-
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_sub_summary_scrobble" />
+            app:title="@string/prefs_min_rating_title" />
 
         <SwitchPreference
-            android:title="@string/settings_scrobble_title"
-            android:defaultValue="true"
-            android:key="scrobbling" />
-
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
-
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_share">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_share" />
-
-        <SwitchPreference
-            android:title="@string/settings_share_title"
+            android:title="@string/prefs_keep_screen_on_title"
+            android:summary="@string/prefs_keep_screen_on_summary"
             android:defaultValue="false"
-            android:key="share" />
+            android:key="always_on_display" />
 
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+        <PreferenceCategory app:title="@string/prefs_cat_buffering">
+            <!-- Pre-cache: next tracks into the streaming cache (Tempus #866) -->
+            <ListPreference
+                app:defaultValue="0"
+                app:dialogTitle="@string/prefs_precache_title"
+                app:entries="@array/precache_tracks_titles"
+                app:entryValues="@array/precache_tracks_values"
+                app:key="precache_tracks_count"
+                app:title="@string/prefs_precache_title" />
 
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_title_syncing">
-        <Preference
-            app:selectable="false"
-            app:summary="@string/settings_summary_syncing" />
+            <SwitchPreference
+                android:title="@string/prefs_precache_wifi_title"
+                android:summary="@string/prefs_precache_wifi_summary"
+                android:defaultValue="true"
+                android:key="precache_wifi_only" />
+
+            <ListPreference
+                app:defaultValue="1"
+                app:dialogTitle="@string/prefs_buffering_title"
+                app:entries="@array/buffering_strategy_titles"
+                app:entryValues="@array/buffering_strategy_values"
+                app:key="buffering_strategy"
+                app:title="@string/prefs_buffering_title" />
+        </PreferenceCategory>
+    </PreferenceScreen>
+
+    <!-- Streaming & data -->
+    <PreferenceScreen
+        android:key="settings_streaming"
+        android:icon="@drawable/ic_transcode"
+        android:title="@string/prefs_screen_streaming"
+        android:summary="@string/prefs_screen_streaming_summary">
+
+        <PreferenceCategory app:title="@string/prefs_cat_wifi">
+            <ListPreference
+                app:defaultValue="raw"
+                app:dependency="audio_transcode_priority"
+                app:dialogTitle="@string/prefs_format_wifi_dialog"
+                app:entries="@array/audio_transcode_format_wifi_list_titles"
+                app:entryValues="@array/audio_transcode_format_wifi_list_values"
+                app:key="audio_transcode_format_wifi"
+                app:title="@string/prefs_format_title"
+                app:useSimpleSummaryProvider="true" />
+
+            <ListPreference
+                app:defaultValue="0"
+                app:dependency="audio_transcode_priority"
+                app:dialogTitle="@string/prefs_bitrate_wifi_dialog"
+                app:entries="@array/max_bitrate_wifi_list_titles"
+                app:entryValues="@array/max_bitrate_wifi_list_values"
+                app:key="max_bitrate_wifi"
+                app:title="@string/prefs_bitrate_title"
+                app:useSimpleSummaryProvider="true" />
+        </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/prefs_cat_mobile">
+            <ListPreference
+                app:defaultValue="raw"
+                app:dependency="audio_transcode_priority"
+                app:dialogTitle="@string/prefs_format_mobile_dialog"
+                app:entries="@array/audio_transcode_format_mobile_list_titles"
+                app:entryValues="@array/audio_transcode_format_mobile_list_values"
+                app:key="audio_transcode_format_mobile"
+                app:title="@string/prefs_format_title"
+                app:useSimpleSummaryProvider="true" />
+
+            <ListPreference
+                app:defaultValue="0"
+                app:dependency="audio_transcode_priority"
+                app:dialogTitle="@string/prefs_bitrate_mobile_dialog"
+                app:entries="@array/max_bitrate_mobile_list_titles"
+                app:entryValues="@array/max_bitrate_mobile_list_values"
+                app:key="max_bitrate_mobile"
+                app:title="@string/prefs_bitrate_title"
+                app:useSimpleSummaryProvider="true" />
+
+            <SwitchPreference
+                android:title="@string/prefs_mobile_alert_title"
+                android:summary="@string/prefs_mobile_alert_summary"
+                android:defaultValue="false"
+                android:key="wifi_only" />
+        </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/prefs_cat_data_saving">
+            <SwitchPreference
+                android:title="@string/prefs_no_covers_title"
+                android:summary="@string/prefs_no_covers_summary"
+                android:defaultValue="false"
+                android:key="data_saving_mode" />
+        </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/prefs_cat_advanced">
+            <SwitchPreference
+                android:title="@string/prefs_server_quality_title"
+                android:summary="@string/prefs_server_quality_summary"
+                android:defaultValue="false"
+                android:disableDependentsState="true"
+                android:key="audio_transcode_priority" />
+
+            <SwitchPreference
+                android:title="@string/prefs_estimate_title"
+                android:summary="@string/prefs_estimate_summary"
+                android:defaultValue="false"
+                android:key="estimate_content_length" />
+        </PreferenceCategory>
+    </PreferenceScreen>
+
+    <!-- Downloads -->
+    <PreferenceScreen
+        android:key="settings_downloads"
+        android:icon="@drawable/ic_download"
+        android:title="@string/prefs_screen_downloads"
+        android:summary="@string/prefs_screen_downloads_summary">
 
         <SwitchPreference
-            android:title="@string/settings_queue_syncing_title"
+            android:title="@string/settings_download_wifi_only_title"
+            android:summary="@string/settings_download_wifi_only_summary"
             android:defaultValue="false"
-            android:summary="@string/settings_queue_syncing_summary"
-            android:key="queue_syncing" />
+            android:key="download_wifi_only" />
+
+        <SwitchPreference
+            android:title="@string/prefs_lyrics_title"
+            android:summary="@string/settings_auto_download_lyrics_summary"
+            android:defaultValue="false"
+            android:key="auto_download_lyrics" />
+
+        <PreferenceCategory app:title="@string/prefs_cat_auto_download">
+            <SwitchPreference
+                android:title="@string/prefs_auto_songs_title"
+                android:summary="@string/prefs_auto_songs_summary"
+                android:defaultValue="false"
+                android:key="sync_starred_tracks_for_offline_use" />
+
+            <SwitchPreference
+                android:title="@string/prefs_auto_albums_title"
+                android:summary="@string/prefs_auto_albums_summary"
+                android:defaultValue="false"
+                android:key="sync_starred_albums_for_offline_use" />
+
+            <SwitchPreference
+                android:title="@string/prefs_auto_artists_title"
+                android:summary="@string/prefs_auto_artists_summary"
+                android:defaultValue="false"
+                android:key="sync_starred_artists_for_offline_use" />
+        </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/prefs_cat_download_quality">
+            <SwitchPreference
+                android:title="@string/prefs_convert_title"
+                android:summary="@string/prefs_convert_summary"
+                android:defaultValue="false"
+                android:key="audio_transcode_download" />
+
+            <SwitchPreference
+                android:title="@string/prefs_server_quality_title"
+                android:summary="@string/prefs_download_server_summary"
+                android:defaultValue="false"
+                android:dependency="audio_transcode_download"
+                android:disableDependentsState="true"
+                android:key="audio_transcode_download_priority" />
+
+            <ListPreference
+                app:defaultValue="raw"
+                app:dependency="audio_transcode_download_priority"
+                app:dialogTitle="@string/prefs_format_download_dialog"
+                app:entries="@array/audio_transcode_format_download_list_titles"
+                app:entryValues="@array/audio_transcode_format_download_list_values"
+                app:key="audio_transcode_format_download"
+                app:title="@string/prefs_format_title"
+                app:useSimpleSummaryProvider="true" />
+
+            <ListPreference
+                app:defaultValue="0"
+                app:dependency="audio_transcode_download_priority"
+                app:dialogTitle="@string/prefs_bitrate_download_dialog"
+                app:entries="@array/max_bitrate_download_list_titles"
+                app:entryValues="@array/max_bitrate_download_list_values"
+                app:key="max_bitrate_download"
+                app:title="@string/prefs_bitrate_title"
+                app:useSimpleSummaryProvider="true" />
+        </PreferenceCategory>
+
+        <PreferenceCategory app:title="@string/prefs_cat_storage">
+            <Preference
+                android:key="download_storage"
+                app:title="@string/settings_download_storage_title" />
+
+            <Preference
+                android:key="delete_download_storage"
+                app:title="@string/prefs_delete_downloads_title"
+                app:summary="@string/prefs_delete_downloads_summary" />
+        </PreferenceCategory>
+    </PreferenceScreen>
+
+    <!-- Storage & cache -->
+    <PreferenceScreen
+        android:key="settings_storage"
+        android:icon="@drawable/ic_storage"
+        android:title="@string/prefs_screen_storage"
+        android:summary="@string/prefs_screen_storage_summary">
 
         <ListPreference
-            app:defaultValue="5"
-            app:dialogTitle="@string/settings_queue_syncing_countdown"
-            app:entries="@array/queue_syncing_countdown_titles"
-            app:entryValues="@array/queue_syncing_countdown_values"
-            app:key="queue_syncing_countdown"
-            app:title="@string/settings_queue_syncing_countdown"
-            app:useSimpleSummaryProvider="true" />
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+            app:defaultValue="256"
+            app:dialogTitle="@string/prefs_stream_cache_title"
+            app:entries="@array/streaming_cache_size_titles"
+            app:entryValues="@array/streaming_cache_size_values"
+            app:key="streaming_cache_size"
+            app:title="@string/prefs_stream_cache_title" />
 
-    <com.cappielloantonio.tempo.util.ClickablePreferenceCategory app:title="@string/settings_about_title">
+        <Preference
+            android:key="streaming_cache_storage"
+            app:title="@string/settings_streaming_cache_storage_title" />
+
+        <ListPreference
+            app:defaultValue="500"
+            app:dialogTitle="@string/prefs_artwork_cache_title"
+            app:entries="@array/pref_cache_size_titles"
+            app:entryValues="@array/pref_cache_size_values"
+            app:key="image_cache_size"
+            app:title="@string/prefs_artwork_cache_title"
+            app:useSimpleSummaryProvider="true" />
+
+        <ListPreference
+            app:defaultValue="-1"
+            app:dialogTitle="@string/prefs_artwork_resolution_title"
+            app:entries="@array/pref_image_size_titles"
+            app:entryValues="@array/pref_image_size_values"
+            app:key="image_size"
+            app:title="@string/prefs_artwork_resolution_title"
+            app:useSimpleSummaryProvider="true" />
+    </PreferenceScreen>
+
+    <!-- About -->
+    <PreferenceScreen
+        android:key="settings_about"
+        android:icon="@drawable/ic_info"
+        android:title="@string/settings_about_title">
+
         <Preference
             app:selectable="false"
-            app:summary="@string/settings_about_summary" />
+            app:summary="@string/prefs_about_text" />
 
         <Preference
             android:key="version"
@@ -452,5 +490,5 @@
                 android:action="android.intent.action.VIEW"
                 android:data="@string/undraw_url" />
         </Preference>
-    </com.cappielloantonio.tempo.util.ClickablePreferenceCategory>
+    </PreferenceScreen>
 </PreferenceScreen>

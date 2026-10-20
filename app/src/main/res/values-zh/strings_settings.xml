@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prefs_screen_server">服务器和账户</string>
+    <string name="prefs_screen_server_summary">%2$s 上的 %1$s</string>
+    <string name="prefs_screen_library">音乐库</string>
+    <string name="prefs_screen_library_summary">音乐库、服务器扫描、本地副本</string>
+    <string name="prefs_screen_appearance">外观</string>
+    <string name="prefs_screen_appearance_summary">主题、语言、封面、标签页</string>
+    <string name="prefs_screen_playback">播放</string>
+    <string name="prefs_screen_playback_summary">均衡器、音量均衡、缓冲</string>
+    <string name="prefs_screen_streaming">流媒体和数据</string>
+    <string name="prefs_screen_streaming_summary">Wi-Fi 和移动数据下的音质、节省流量</string>
+    <string name="prefs_screen_downloads">下载</string>
+    <string name="prefs_screen_downloads_summary">自动下载、音质、存储位置</string>
+    <string name="prefs_screen_storage">存储和缓存</string>
+    <string name="prefs_screen_storage_summary">流媒体缓存和封面缓存</string>
+    <string name="prefs_screen_about_summary">版本 %1$s</string>
+
+    <string name="prefs_cat_connection">连接</string>
+    <string name="prefs_timeout_title">连接超时</string>
+    <string name="prefs_timeout_summary">等待服务器响应 %1$s 秒。公网地址等待时间加倍，最多 10 秒。</string>
+    <string name="prefs_timeout_dialog">等待服务器的秒数（默认 2）</string>
+    <string name="prefs_cat_server_features">服务器功能</string>
+    <string name="prefs_scrobble_title">记录播放（Scrobble）</string>
+    <string name="prefs_scrobble_summary">告诉服务器你在听什么，用于播放次数、历史记录和推荐</string>
+    <string name="prefs_share_title">分享链接</string>
+    <string name="prefs_share_summary">为歌曲、专辑和播放列表添加“分享”。需要在 Navidrome 中开启分享。</string>
+    <string name="prefs_queue_sync_title">在服务器上保存播放队列</string>
+    <string name="prefs_queue_sync_summary">在这台手机或其他设备上从上次停下的地方继续</string>
+    <string name="prefs_queue_sync_interval_title">保存间隔</string>
+    <string name="prefs_cat_account">账户</string>
+
+    <string name="prefs_cat_server_library">服务器上</string>
+    <string name="prefs_scan_title">扫描更改</string>
+    <string name="prefs_scan_summary">立即让服务器查找新增和更改的文件</string>
+    <string name="prefs_duplicates_title">允许播放列表中有重复歌曲</string>
+    <string name="prefs_duplicates_summary">已在播放列表中的歌曲会再次添加，而不是跳过</string>
+
+    <string name="prefs_corners_title">封面圆角</string>
+    <string name="prefs_corners_summary">%1$s。重启后生效。</string>
+    <string name="prefs_corners_square">直角</string>
+    <string name="prefs_corners_small">小</string>
+    <string name="prefs_corners_medium">中</string>
+    <string name="prefs_corners_large">大</string>
+    <string name="prefs_cat_details">歌曲详情</string>
+    <string name="prefs_audio_quality_title">显示音质</string>
+    <string name="prefs_audio_quality_summary">显示每首歌曲的格式和比特率</string>
+    <string name="prefs_rating_title">显示评分和收藏</string>
+    <string name="prefs_rating_summary">显示每个项目的评分以及是否已收藏</string>
+    <string name="prefs_cat_tabs">标签页和版块</string>
+    <string name="prefs_podcast_title">播客标签页</string>
+    <string name="prefs_podcast_summary">在主页显示播客。重启后生效。</string>
+    <string name="prefs_radio_title">电台标签页</string>
+    <string name="prefs_radio_summary">在主页显示网络电台。重启后生效。</string>
+    <string name="prefs_artists_az_title">艺术家 A–Z</string>
+    <string name="prefs_artists_az_summary">在音乐库中显示艺术家查找和“艺术家 A–Z”卡片</string>
+
+    <string name="prefs_equalizer_summary">打开系统均衡器</string>
+    <string name="prefs_replay_gain_title">音量均衡</string>
+    <string name="prefs_replay_gain_summary">%1$s。根据歌曲的 ReplayGain 标签统一响度。</string>
+    <string name="prefs_continuous_title">队列结束后继续播放</string>
+    <string name="prefs_continuous_summary">在最后一首之后播放相似的歌曲</string>
+    <string name="prefs_min_rating_title">跳过低分歌曲</string>
+    <string name="prefs_min_rating_off">关闭。混音、电台和随机播放会播放任何评分的歌曲。</string>
+    <string name="prefs_min_rating_on">混音、电台和随机播放会跳过低于 %1$d★ 的歌曲。未评分的歌曲仍会播放。</string>
+    <string name="prefs_keep_screen_on_title">保持屏幕常亮</string>
+    <string name="prefs_keep_screen_on_summary">在 Tempo 打开时</string>
+    <string name="prefs_cat_buffering">缓冲</string>
+    <string name="prefs_precache_title">预缓存接下来的歌曲</string>
+    <string name="prefs_precache_summary">%1$s。在后台加载接下来的歌曲，切歌立即开始，短暂断网也不会中断播放。实验功能。</string>
+    <string name="prefs_precache_wifi_title">仅在 Wi-Fi 下预缓存</string>
+    <string name="prefs_precache_wifi_summary">在按流量计费的网络上暂停预缓存</string>
+    <string name="prefs_buffering_title">缓冲大小</string>
+    <string name="prefs_buffering_summary">%1$s。重启后生效。</string>
+
+    <string name="prefs_cat_wifi">Wi-Fi 下</string>
+    <string name="prefs_cat_mobile">移动数据下</string>
+    <string name="prefs_format_title">格式</string>
+    <string name="prefs_bitrate_title">最大比特率</string>
+    <string name="prefs_format_wifi_dialog">Wi-Fi 下的格式</string>
+    <string name="prefs_bitrate_wifi_dialog">Wi-Fi 下的最大比特率</string>
+    <string name="prefs_format_mobile_dialog">移动数据下的格式</string>
+    <string name="prefs_bitrate_mobile_dialog">移动数据下的最大比特率</string>
+    <string name="prefs_mobile_alert_title">使用移动数据播放前询问</string>
+    <string name="prefs_mobile_alert_summary">未连接 Wi-Fi 时，播放前先确认</string>
+    <string name="prefs_cat_data_saving">节省流量</string>
+    <string name="prefs_no_covers_title">不加载封面</string>
+    <string name="prefs_no_covers_summary">在任何网络下都节省流量；封面显示占位图</string>
+    <string name="prefs_cat_advanced">高级</string>
+    <string name="prefs_server_quality_title">由服务器选择音质</string>
+    <string name="prefs_server_quality_summary">忽略上面的格式和比特率，使用服务器的转码设置</string>
+    <string name="prefs_estimate_title">显示转码歌曲的时长</string>
+    <string name="prefs_estimate_summary">让服务器估算播放时转码歌曲的时长。歌曲开始播放可能变慢。</string>
+
+    <string name="prefs_lyrics_title">保存歌词以供离线使用</string>
+    <string name="prefs_cat_auto_download">自动下载已加星标的内容</string>
+    <string name="prefs_auto_songs_title">已加星标的歌曲</string>
+    <string name="prefs_auto_songs_summary">保持下载每首已加星标的歌曲</string>
+    <string name="prefs_auto_albums_title">已加星标的专辑</string>
+    <string name="prefs_auto_albums_summary">保持下载每张已加星标的专辑</string>
+    <string name="prefs_auto_artists_title">已加星标的艺术家</string>
+    <string name="prefs_auto_artists_summary">保持下载每位已加星标艺术家的所有歌曲</string>
+    <string name="prefs_cat_download_quality">下载音质</string>
+    <string name="prefs_convert_title">转码下载</string>
+    <string name="prefs_convert_summary">下载转码后的副本而不是原始文件</string>
+    <string name="prefs_download_server_summary">忽略下面的格式和比特率，使用服务器的转码设置</string>
+    <string name="prefs_format_download_dialog">下载格式</string>
+    <string name="prefs_bitrate_download_dialog">下载的最大比特率</string>
+    <string name="prefs_cat_storage">存储</string>
+    <string name="prefs_delete_downloads_title">删除所有下载</string>
+    <string name="prefs_delete_downloads_summary">从这台手机上删除所有已下载的歌曲。此操作无法撤销。</string>
+
+    <string name="prefs_stream_cache_title">流媒体缓存</string>
+    <string name="prefs_artwork_cache_title">封面缓存</string>
+    <string name="prefs_artwork_resolution_title">封面分辨率</string>
+
+    <string name="prefs_about_text">Tempo 是一款为 Navidrome 打造的轻量级开源音乐客户端，原生开发于 Android。</string>
+</resources>

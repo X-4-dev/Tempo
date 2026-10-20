@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="prefs_screen_server">Server &amp; Konto</string>
+    <string name="prefs_screen_server_summary">%1$s auf %2$s</string>
+    <string name="prefs_screen_library">Bibliothek</string>
+    <string name="prefs_screen_library_summary">Musikbibliothek, Server-Scan, lokale Kopie</string>
+    <string name="prefs_screen_appearance">Darstellung</string>
+    <string name="prefs_screen_appearance_summary">Design, Sprache, Cover, Tabs</string>
+    <string name="prefs_screen_playback">Wiedergabe</string>
+    <string name="prefs_screen_playback_summary">Equalizer, Lautstärkeangleichung, Pufferung</string>
+    <string name="prefs_screen_streaming">Streaming &amp; Daten</string>
+    <string name="prefs_screen_streaming_summary">Qualität bei WLAN und mobilen Daten, Datensparen</string>
+    <string name="prefs_screen_downloads">Downloads</string>
+    <string name="prefs_screen_downloads_summary">Automatische Downloads, Qualität, Speicher</string>
+    <string name="prefs_screen_storage">Speicher &amp; Cache</string>
+    <string name="prefs_screen_storage_summary">Streaming- und Cover-Cache</string>
+    <string name="prefs_screen_about_summary">Version %1$s</string>
+
+    <string name="prefs_cat_connection">Verbindung</string>
+    <string name="prefs_timeout_title">Verbindungs-Timeout</string>
+    <string name="prefs_timeout_summary">%1$s s Wartezeit auf die Antwort des Servers. Die öffentliche Adresse bekommt doppelt so lange, höchstens 10 s.</string>
+    <string name="prefs_timeout_dialog">Sekunden Wartezeit auf den Server (Standard 2)</string>
+    <string name="prefs_cat_server_features">Serverfunktionen</string>
+    <string name="prefs_scrobble_title">Wiedergaben scrobbeln</string>
+    <string name="prefs_scrobble_summary">Dem Server mitteilen, was du hörst, für Wiedergabezähler, Verlauf und Empfehlungen</string>
+    <string name="prefs_share_title">Freigabelinks</string>
+    <string name="prefs_share_summary">Fügt Songs, Alben und Playlists „Teilen“ hinzu. Teilen muss in Navidrome aktiviert sein.</string>
+    <string name="prefs_queue_sync_title">Wiedergabeliste auf dem Server speichern</string>
+    <string name="prefs_queue_sync_summary">Dort weitermachen, wo du aufgehört hast, auf diesem oder einem anderen Gerät</string>
+    <string name="prefs_queue_sync_interval_title">Speicherintervall</string>
+    <string name="prefs_cat_account">Konto</string>
+
+    <string name="prefs_cat_server_library">Auf dem Server</string>
+    <string name="prefs_scan_title">Nach Änderungen suchen</string>
+    <string name="prefs_scan_summary">Den Server jetzt nach neuen und geänderten Dateien suchen lassen</string>
+    <string name="prefs_duplicates_title">Duplikate in Playlists erlauben</string>
+    <string name="prefs_duplicates_summary">Songs, die schon in einer Playlist sind, werden erneut hinzugefügt statt übersprungen</string>
+
+    <string name="prefs_corners_title">Cover-Ecken</string>
+    <string name="prefs_corners_summary">%1$s. Wirkt nach einem Neustart.</string>
+    <string name="prefs_corners_square">Eckig</string>
+    <string name="prefs_corners_small">Klein</string>
+    <string name="prefs_corners_medium">Mittel</string>
+    <string name="prefs_corners_large">Groß</string>
+    <string name="prefs_cat_details">Songdetails</string>
+    <string name="prefs_audio_quality_title">Audioqualität anzeigen</string>
+    <string name="prefs_audio_quality_summary">Format und Bitrate jedes Songs anzeigen</string>
+    <string name="prefs_rating_title">Bewertungen und Favoriten anzeigen</string>
+    <string name="prefs_rating_summary">Bei jedem Eintrag die Bewertung anzeigen und ob er ein Favorit ist</string>
+    <string name="prefs_cat_tabs">Tabs und Bereiche</string>
+    <string name="prefs_podcast_title">Podcast-Tab</string>
+    <string name="prefs_podcast_summary">Podcasts auf der Startseite zeigen. Wirkt nach einem Neustart.</string>
+    <string name="prefs_radio_title">Radio-Tab</string>
+    <string name="prefs_radio_summary">Internetradio auf der Startseite zeigen. Wirkt nach einem Neustart.</string>
+    <string name="prefs_artists_az_title">Künstler A–Z</string>
+    <string name="prefs_artists_az_summary">Die Künstlersuche und die Karte „Künstler A–Z“ in der Bibliothek zeigen</string>
+
+    <string name="prefs_equalizer_summary">Den System-Equalizer öffnen</string>
+    <string name="prefs_replay_gain_title">Lautstärkeangleichung</string>
+    <string name="prefs_replay_gain_summary">%1$s. Gleicht die Lautstärke über die ReplayGain-Tags der Songs an.</string>
+    <string name="prefs_continuous_title">Weiterspielen, wenn die Warteschlange endet</string>
+    <string name="prefs_continuous_summary">Spielt nach dem letzten Song ähnliche Songs</string>
+    <string name="prefs_min_rating_title">Schlecht bewertete Songs überspringen</string>
+    <string name="prefs_min_rating_off">Aus. Mixe, Radio und Zufallswiedergabe spielen Songs jeder Bewertung.</string>
+    <string name="prefs_min_rating_on">Mixe, Radio und Zufallswiedergabe überspringen Songs unter %1$d★. Unbewertete Songs werden gespielt.</string>
+    <string name="prefs_keep_screen_on_title">Bildschirm anlassen</string>
+    <string name="prefs_keep_screen_on_summary">Solange Tempo geöffnet ist</string>
+    <string name="prefs_cat_buffering">Pufferung</string>
+    <string name="prefs_precache_title">Nächste Songs vorladen</string>
+    <string name="prefs_precache_summary">%1$s. Lädt die nächsten Songs im Hintergrund, damit Sprünge sofort starten und kurze Funklöcher die Wiedergabe nicht stoppen. Experimentell.</string>
+    <string name="prefs_precache_wifi_title">Nur im WLAN vorladen</string>
+    <string name="prefs_precache_wifi_summary">Vorladen bei getakteten Verbindungen pausieren</string>
+    <string name="prefs_buffering_title">Puffergröße</string>
+    <string name="prefs_buffering_summary">%1$s. Wirkt nach einem Neustart.</string>
+
+    <string name="prefs_cat_wifi">Im WLAN</string>
+    <string name="prefs_cat_mobile">Bei mobilen Daten</string>
+    <string name="prefs_format_title">Format</string>
+    <string name="prefs_bitrate_title">Maximale Bitrate</string>
+    <string name="prefs_format_wifi_dialog">Format im WLAN</string>
+    <string name="prefs_bitrate_wifi_dialog">Maximale Bitrate im WLAN</string>
+    <string name="prefs_format_mobile_dialog">Format bei mobilen Daten</string>
+    <string name="prefs_bitrate_mobile_dialog">Maximale Bitrate bei mobilen Daten</string>
+    <string name="prefs_mobile_alert_title">Vor Streaming über mobile Daten fragen</string>
+    <string name="prefs_mobile_alert_summary">Vor dem Abspielen bestätigen, wenn du nicht im WLAN bist</string>
+    <string name="prefs_cat_data_saving">Datensparen</string>
+    <string name="prefs_no_covers_title">Keine Cover laden</string>
+    <string name="prefs_no_covers_summary">Spart Daten in jedem Netz; Cover zeigen einen Platzhalter</string>
+    <string name="prefs_cat_advanced">Erweitert</string>
+    <string name="prefs_server_quality_title">Qualität vom Server wählen lassen</string>
+    <string name="prefs_server_quality_summary">Format und Bitrate oben ignorieren und die Transcoding-Einstellungen des Servers verwenden</string>
+    <string name="prefs_estimate_title">Länge umgewandelter Songs anzeigen</string>
+    <string name="prefs_estimate_summary">Den Server bitten, die Länge von Songs zu schätzen, die er beim Streamen umwandelt. Songs starten eventuell langsamer.</string>
+
+    <string name="prefs_lyrics_title">Songtexte offline speichern</string>
+    <string name="prefs_cat_auto_download">Markiertes automatisch herunterladen</string>
+    <string name="prefs_auto_songs_title">Markierte Songs</string>
+    <string name="prefs_auto_songs_summary">Jeden markierten Song heruntergeladen halten</string>
+    <string name="prefs_auto_albums_title">Markierte Alben</string>
+    <string name="prefs_auto_albums_summary">Jedes markierte Album heruntergeladen halten</string>
+    <string name="prefs_auto_artists_title">Markierte Künstler</string>
+    <string name="prefs_auto_artists_summary">Alle Songs jedes markierten Künstlers heruntergeladen halten</string>
+    <string name="prefs_cat_download_quality">Download-Qualität</string>
+    <string name="prefs_convert_title">Downloads umwandeln</string>
+    <string name="prefs_convert_summary">Eine umgewandelte Kopie statt der Originaldatei herunterladen</string>
+    <string name="prefs_download_server_summary">Format und Bitrate unten ignorieren und die Transcoding-Einstellungen des Servers verwenden</string>
+    <string name="prefs_format_download_dialog">Download-Format</string>
+    <string name="prefs_bitrate_download_dialog">Maximale Bitrate für Downloads</string>
+    <string name="prefs_cat_storage">Speicher</string>
+    <string name="prefs_delete_downloads_title">Alle Downloads löschen</string>
+    <string name="prefs_delete_downloads_summary">Entfernt jeden heruntergeladenen Song von diesem Telefon. Das lässt sich nicht rückgängig machen.</string>
+
+    <string name="prefs_stream_cache_title">Streaming-Cache</string>
+    <string name="prefs_artwork_cache_title">Cover-Cache</string>
+    <string name="prefs_artwork_resolution_title">Cover-Auflösung</string>
+
+    <string name="prefs_about_text">Tempo ist ein quelloffener, schlanker Musik-Client für Navidrome, nativ für Android entwickelt.</string>
+</resources>

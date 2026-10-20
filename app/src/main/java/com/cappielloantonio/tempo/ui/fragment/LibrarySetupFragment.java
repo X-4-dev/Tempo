@@ -54,7 +54,7 @@ public class LibrarySetupFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
         bind = FragmentLibrarySetupBinding.inflate(inflater, container, false);
-        bind.librarySetupChangeTextView.setOnClickListener(v -> activity.navController.navigate(R.id.settingsFragment));
+        bind.librarySetupChangeTextView.setOnClickListener(v -> activity.navController.navigate(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY)));
         return bind.getRoot();
     }
 

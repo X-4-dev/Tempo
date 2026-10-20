@@ -31,6 +31,8 @@ import org.robolectric.shadows.ShadowToast
 import org.robolectric.shadows.ShadowDialog
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.ListPreference
+import androidx.preference.PreferenceScreen
+import com.google.android.material.appbar.MaterialToolbar
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
@@ -173,12 +175,92 @@ class SearchAndSettingsFragmentTest {
         assertEquals(R.id.settingsFragment, screen.destination)
     }
 
+    // ---- Settings: topics ----------------------------------------------------------------------
+
+    private fun toolbarTitle(page: PreferenceFragmentCompat) =
+        page.requireView().findViewById<MaterialToolbar>(R.id.settings_toolbar).title.toString()
+
+    @Test
+    fun settingsOpensOnAListOfTopics() {
+        screen.launch()
+        screen.open(R.id.settingsFragment)
+        val settings = screen.page<PreferenceFragmentCompat>()
+
+        val root = settings.preferenceScreen
+        val topics = (0 until root.preferenceCount).map { root.getPreference(it) }
+        assertEquals(
+            listOf("settings_server", "settings_library", "settings_appearance", "settings_playback",
+                "settings_streaming", "settings_downloads", "settings_storage", "settings_about"),
+            topics.map { it.key }
+        )
+        assertTrue("every topic opens a screen", topics.all { it is PreferenceScreen })
+        assertEquals("Settings", toolbarTitle(settings))
+        assertEquals("test on music.example", topics[0].summary.toString())
+    }
+
+    @Test
+    fun aTopicOpensOnItsOwnPageAndBackReturnsToTheList() {
+        screen.launch()
+        screen.open(R.id.settingsFragment)
+        val list = screen.page<PreferenceFragmentCompat>()
+
+        list.findPreference<PreferenceScreen>("settings_playback")!!.performClick()
+        screen.idle()
+
+        val playback = screen.page<PreferenceFragmentCompat>()
+        assertTrue(playback !== list)
+        assertEquals(R.id.settingsFragment, screen.destination)
+        assertEquals("settings_playback", playback.preferenceScreen.key)
+        assertEquals("Playback", toolbarTitle(playback))
+        assertTrue(playback.findPreference<Preference>("equalizer") != null)
+        assertNull("rows of other topics aren't on it", playback.findPreference<Preference>("logout"))
+
+        screen.activity.navController.navigateUp()
+        screen.idle()
+        assertEquals("settings_root", screen.page<PreferenceFragmentCompat>().preferenceScreen.key)
+    }
+
+    @Test
+    fun coverCornersSetsRoundingAndSizeTogether() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_appearance"))
+        val corners = screen.page<PreferenceFragmentCompat>().findPreference<ListPreference>("cover_corners")!!
+
+        assertTrue(corners.callChangeListener("18"))
+        corners.value = "18"
+        assertTrue(Preferences.isCornerRoundingEnabled())
+        assertEquals(18, Preferences.getRoundedCornerSize())
+        assertEquals("Large. Applies after a restart.", corners.summary.toString())
+
+        assertTrue(corners.callChangeListener("off"))
+        corners.value = "off"
+        assertTrue(!Preferences.isCornerRoundingEnabled())
+        assertEquals("Square. Applies after a restart.", corners.summary.toString())
+    }
+
+    @Test
+    fun rowsShowTheirCurrentValue() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_playback"))
+        val playback = screen.page<PreferenceFragmentCompat>()
+
+        assertTrue(playback.findPreference<ListPreference>("precache_tracks_count")!!.summary.toString().startsWith("Disabled. "))
+        assertTrue(playback.findPreference<ListPreference>("buffering_strategy")!!.summary.toString().startsWith("Moderate. "))
+        assertTrue(playback.findPreference<ListPreference>("replay_gain_mode")!!.summary.toString().startsWith("Disabled. "))
+        assertTrue(playback.findPreference<Preference>("min_star_rating")!!.summary.toString().startsWith("Off. "))
+
+        screen.activity.navController.navigateUp()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_SERVER))
+        val timeout = screen.page<PreferenceFragmentCompat>().findPreference<Preference>("network_ping_timeout_base")!!
+        assertTrue(timeout.summary.toString().startsWith("2 s "))
+    }
+
     // ---- Settings: Log out ---------------------------------------------------------------------
 
     @Test
     fun loggingOutReturnsToLoginAndForgetsTheSession() {
         screen.launch()
-        screen.open(R.id.settingsFragment)
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_SERVER))
 
         val settings = screen.page<PreferenceFragmentCompat>()
         val logout = settings.findPreference<Preference>("logout")!!
@@ -197,7 +279,7 @@ class SearchAndSettingsFragmentTest {
 
     private fun openSettingsWith(library: InMemoryLibrary): PreferenceFragmentCompat {
         screen.launch()
-        screen.open(R.id.settingsFragment)
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY))
         library.idle()
         screen.idle()
         return screen.page()
@@ -234,7 +316,7 @@ class SearchAndSettingsFragmentTest {
             screen.launch()
             // Home's Library prefetch still asks (a later task reads it locally); Settings must not
             val before = screen.server.count("getMusicFolders")
-            screen.open(R.id.settingsFragment)
+            screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY))
             library.idle()
             screen.idle()
             val settings = screen.page<PreferenceFragmentCompat>()

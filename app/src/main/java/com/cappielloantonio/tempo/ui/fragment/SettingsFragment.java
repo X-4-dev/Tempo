@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.content.Intent;
 import android.media.audiofx.AudioEffect;
+import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.InputFilter;
@@ -17,10 +18,12 @@ import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.StringRes;
 import androidx.appcompat.app.AppCompatDelegate;
 import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.Observer;
+import androidx.navigation.NavDestination;
 import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.scheduler.Requirements;
@@ -29,7 +32,7 @@ import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.preference.ListPreference;
 import androidx.preference.EditTextPreference;
 import androidx.preference.Preference;
-import androidx.preference.PreferenceCategory;
+import androidx.preference.SeekBarPreference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.preference.PreferenceScreen;
 import androidx.preference.TwoStatePreference;
@@ -39,6 +42,7 @@ import com.cappielloantonio.tempo.library.sync.DebugSync;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import kotlin.Unit;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
@@ -50,7 +54,7 @@ import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.DownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
 import com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog;
-import com.cappielloantonio.tempo.util.ClickablePreferenceCategory;
+import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
@@ -58,17 +62,33 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.viewmodel.SettingViewModel;
 
-import java.util.HashSet;
 import java.util.Locale;
-import java.util.Set;
 import java.util.Map;
 import java.util.ArrayList;
 import java.util.List;
 
+/**
+ * Settings: a list of topics (Server &amp; account, Library, Appearance…), each opening its own
+ * screen. Every screen is this fragment on res/xml/global_preferences.xml, with the topic's key as
+ * the preference root ({@link #argsFor}); the list itself has no root key.
+ */
 @OptIn(markerClass = UnstableApi.class)
 public class SettingsFragment extends PreferenceFragmentCompat {
     private static final String TAG = "SettingsFragment";
-    private static final String STATE_EXPANDED_CATEGORIES = "expanded_categories";
+
+    // The topics' keys in global_preferences.xml
+    public static final String SCREEN_SERVER = "settings_server";
+    public static final String SCREEN_LIBRARY = "settings_library";
+    public static final String SCREEN_ABOUT = "settings_about";
+
+    private static final String COVER_CORNERS_OFF = "off";
+
+    /** Opens Settings on one topic's screen, e.g. {@link #SCREEN_LIBRARY}. */
+    public static Bundle argsFor(String screenKey) {
+        Bundle args = new Bundle();
+        args.putString(ARG_PREFERENCE_ROOT, screenKey);
+        return args;
+    }
 
     private MainActivity activity;
     private SettingViewModel settingViewModel;
@@ -84,18 +104,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     // Null until the server answers with its folder list
     private Integer musicFolderCount = null;
 
-    // The categories open in the accordion; all start closed
-    private final Set<String> expandedCategories = new HashSet<>();
-
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        // A theme change or a rotation recreates the screen; the categories open before stay open
-        if (savedInstanceState != null) {
-            ArrayList<String> expanded = savedInstanceState.getStringArrayList(STATE_EXPANDED_CATEGORIES);
-            if (expanded != null) expandedCategories.addAll(expanded);
-        }
 
         someActivityResultLauncher = registerForActivityResult(
                 new ActivityResultContracts.StartActivityForResult(),
@@ -109,15 +120,19 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
 
-        View view = super.onCreateView(inflater, container, savedInstanceState);
+        FragmentSettingsBinding bind = FragmentSettingsBinding.inflate(inflater, container, false);
+        View list = super.onCreateView(inflater, bind.settingsListContainer, savedInstanceState);
+        bind.settingsListContainer.addView(list);
         settingViewModel = new ViewModelProvider(requireActivity()).get(SettingViewModel.class);
         mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        if (view != null) {
-            getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
-        }
+        getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
+        getListView().setClipToPadding(false);
 
-        return view;
+        bind.settingsToolbar.setTitle(getPreferenceScreen().getTitle());
+        bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+
+        return bind.getRoot();
     }
 
     @Override
@@ -131,19 +146,28 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onResume() {
         super.onResume();
 
+        // The topic list holds every screen's rows too, so the list itself only fills in its summaries
+        if (isTopicList()) {
+            setTopicSummaries();
+            return;
+        }
+
+        // Each of these does nothing on a screen without its rows
         setStreamingCacheSize();
         setAppLanguage();
         setMusicLibrary();
         setVersion();
+        setCoverCorners();
+        setValueSummaries();
 
         actionLogout();
         actionScan();
         actionDebugFullScan();
-        if (localLibrarySettings == null) {
+        if (localLibrarySettings == null && findPreference("local_library_status") != null) {
             localLibrarySettings = new LocalLibrarySettings(this);
             localLibrarySettings.bind();
         }
-        localLibrarySettings.onResume();
+        if (localLibrarySettings != null) localLibrarySettings.onResume();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
         actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
@@ -154,19 +178,17 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         actionDeleteDownloadStorage();
         actionKeepScreenOn();
 
-        applyAccordionState();
-    }
-
-    @Override
-    public void onSaveInstanceState(@NonNull Bundle outState) {
-        super.onSaveInstanceState(outState);
-        outState.putStringArrayList(STATE_EXPANDED_CATEGORIES, new ArrayList<>(expandedCategories));
+        checkVisibility();
     }
 
     @Override
     public void onStop() {
         super.onStop();
-        activity.setBottomSheetVisibility(true);
+        // Going from one Settings screen to another, the next one keeps the mini player hidden
+        NavDestination shown = activity.navController.getCurrentDestination();
+        if (shown == null || shown.getId() != R.id.settingsFragment) {
+            activity.setBottomSheetVisibility(true);
+        }
     }
 
     @Override
@@ -182,24 +204,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.global_preferences, rootKey);
 
-        PreferenceScreen screen = getPreferenceScreen();
-        for (int i = 0; i < screen.getPreferenceCount(); i++) {
-            Preference pref = screen.getPreference(i);
-            if (pref instanceof ClickablePreferenceCategory) {
-                ClickablePreferenceCategory category = (ClickablePreferenceCategory) pref;
-                if (category.getKey() == null) {
-                    category.setKey("category_key_" + i);
-                }
-                category.setOnClickListener(cat -> {
-                    String key = cat.getKey();
-                    if (!expandedCategories.remove(key)) {
-                        expandedCategories.add(key);
-                    }
-                    applyAccordionState();
-                });
-            }
-        }
-
         ListPreference themePreference = findPreference(Preferences.THEME);
         if (themePreference != null) {
             themePreference.setOnPreferenceChangeListener(
@@ -211,42 +215,90 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
-    // Settings is an accordion (Tempus c34a25de): each category opens and closes from its title.
-    // The checks below hide rows this device or server has no use for, and opening a category must
-    // not bring those back, so every row is shown, the checks run, and only then are the rows of
-    // closed categories hidden. Anything that changes what a check decides calls this, not the check.
-    private void applyAccordionState() {
-        PreferenceScreen screen = getPreferenceScreen();
-        if (screen == null) return;
+    // A topic row opens that topic as its own Settings page, so Back returns to the list
+    @Override
+    public void onNavigateToScreen(@NonNull PreferenceScreen preferenceScreen) {
+        NavigationUtil.navigate(this, R.id.settingsFragment, argsFor(preferenceScreen.getKey()));
+    }
 
-        for (int i = 0; i < screen.getPreferenceCount(); i++) {
-            Preference pref = screen.getPreference(i);
-            if (pref instanceof PreferenceCategory) {
-                PreferenceCategory category = (PreferenceCategory) pref;
-                for (int j = 0; j < category.getPreferenceCount(); j++) {
-                    category.getPreference(j).setVisible(true);
-                }
-            }
+    private boolean isTopicList() {
+        return getArguments() == null || getArguments().getString(ARG_PREFERENCE_ROOT) == null;
+    }
+
+    // The topics whose summary says what is set rather than what is inside
+    private void setTopicSummaries() {
+        Preference server = findPreference(SCREEN_SERVER);
+        String user = Preferences.getUser();
+        String address = Preferences.getServer();
+        if (server != null && user != null && address != null) {
+            String host = Uri.parse(address).getHost();
+            server.setSummary(getString(R.string.prefs_screen_server_summary, user, host != null ? host : address));
         }
 
+        Preference about = findPreference(SCREEN_ABOUT);
+        if (about != null) about.setSummary(getString(R.string.prefs_screen_about_summary, BuildConfig.VERSION_NAME));
+    }
+
+    // Rows this device or server has no use for are hidden. Anything that changes what a check
+    // decides calls this, not the check.
+    private void checkVisibility() {
         checkEqualizer();
         checkCacheStorage();
         checkStorage();
         checkMusicLibrary();
+    }
 
-        for (int i = 0; i < screen.getPreferenceCount(); i++) {
-            Preference pref = screen.getPreference(i);
-            if (pref instanceof PreferenceCategory) {
-                PreferenceCategory category = (PreferenceCategory) pref;
-                boolean expanded = expandedCategories.contains(category.getKey());
-                category.setIcon(expanded ? R.drawable.ic_arrow_down : R.drawable.ic_navigate_next);
-                if (!expanded) {
-                    for (int j = 0; j < category.getPreferenceCount(); j++) {
-                        category.getPreference(j).setVisible(false);
-                    }
-                }
-            }
+    // Rows whose summary is their current value, with what it means after it
+    private void setValueSummaries() {
+        ListPreference precache = findPreference("precache_tracks_count");
+        if (precache != null) precache.setSummaryProvider(entryThen(R.string.prefs_precache_summary));
+
+        ListPreference buffering = findPreference("buffering_strategy");
+        if (buffering != null) buffering.setSummaryProvider(entryThen(R.string.prefs_buffering_summary));
+
+        ListPreference replayGain = findPreference("replay_gain_mode");
+        if (replayGain != null) replayGain.setSummaryProvider(entryThen(R.string.prefs_replay_gain_summary));
+
+        EditTextPreference timeout = findPreference("network_ping_timeout_base");
+        if (timeout != null) {
+            timeout.setSummaryProvider(preference -> getString(R.string.prefs_timeout_summary, ((EditTextPreference) preference).getText()));
         }
+
+        // A seek bar saves without refreshing its summary, so the listener writes it
+        SeekBarPreference minRating = findPreference("min_star_rating");
+        if (minRating != null) {
+            minRating.setSummary(minRatingSummary(minRating.getValue()));
+            minRating.setOnPreferenceChangeListener((preference, newValue) -> {
+                preference.setSummary(minRatingSummary((Integer) newValue));
+                return true;
+            });
+        }
+    }
+
+    private Preference.SummaryProvider<ListPreference> entryThen(@StringRes int format) {
+        return preference -> {
+            CharSequence entry = preference.getEntry();
+            return entry != null ? getString(format, entry) : null;
+        };
+    }
+
+    private String minRatingSummary(int stars) {
+        return stars == 0 ? getString(R.string.prefs_min_rating_off) : getString(R.string.prefs_min_rating_on, stars);
+    }
+
+    // One choice for the two saved values: rounded_corner, and rounded_corner_size when it is on
+    private void setCoverCorners() {
+        ListPreference corners = findPreference("cover_corners");
+        if (corners == null) return;
+
+        corners.setValue(Preferences.isCornerRoundingEnabled()
+                ? String.valueOf(Preferences.getRoundedCornerSize())
+                : COVER_CORNERS_OFF);
+        corners.setSummaryProvider(entryThen(R.string.prefs_corners_summary));
+        corners.setOnPreferenceChangeListener((preference, newValue) -> {
+            Preferences.setCoverCorners(COVER_CORNERS_OFF.equals(newValue) ? null : Integer.valueOf((String) newValue));
+            return true;
+        });
     }
 
     private void checkEqualizer() {
@@ -327,6 +379,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private void setAppLanguage() {
         ListPreference localePref = (ListPreference) findPreference("language");
+        if (localePref == null) return;
 
         Map<String, String> locales = UIUtil.getLangPreferenceDropdownEntries(requireContext());
 
@@ -373,7 +426,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         String activeMusicFolderId = Preferences.getActiveMusicFolderId();
         libraryPref.setValue(activeMusicFolderId != null ? activeMusicFolderId : Preferences.MUSIC_FOLDER_ALL);
 
-        // Shown or hidden by applyAccordionState, which onResume runs after this
+        // Shown or hidden by checkVisibility, which onResume runs after this
         setMusicLibrarySummary(libraryPref);
 
         libraryPref.setOnPreferenceChangeListener((preference, newValue) -> {
@@ -423,7 +476,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             }
 
             musicFolderCount = ids.size();
-            applyAccordionState();
+            checkVisibility();
             setMusicLibrarySummary(libraryPref);
         }
     };
@@ -454,10 +507,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void setVersion() {
+        if (findPreference("version") == null) return;
         findPreference("version").setSummary(BuildConfig.VERSION_NAME);
     }
 
     private void actionLogout() {
+        if (findPreference("logout") == null) return;
         findPreference("logout").setOnPreferenceClickListener(preference -> {
             activity.quit();
             return true;
@@ -485,6 +540,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void actionScan() {
+        if (findPreference("scan_library") == null) return;
         findPreference("scan_library").setOnPreferenceClickListener(preference -> {
             settingViewModel.launchScan(new ScanCallback() {
                 @Override
@@ -542,6 +598,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     // B20: the sync of starred tracks, albums and artists asks first; Cancel in its dialog turns
     // the switch back off (Tempus e24063e4)
     private void actionSyncStarred(String key, StarredSync.Kind kind) {
+        if (findPreference(key) == null) return;
         findPreference(key).setOnPreferenceChangeListener((preference, newValue) -> {
             if (Boolean.TRUE.equals(newValue)) {
                 StarredSyncDialog.newInstance(kind).show(getChildFragmentManager(), null);
@@ -570,6 +627,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void actionChangeStreamingCacheStorage() {
+        if (findPreference("streaming_cache_storage") == null) return;
         findPreference("streaming_cache_storage").setOnPreferenceClickListener(preference -> {
             StreamingCacheStorageDialog dialog = new StreamingCacheStorageDialog(new DialogClickCallback() {
                 @Override
@@ -588,6 +646,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void actionChangeDownloadStorage() {
+        if (findPreference("download_storage") == null) return;
         findPreference("download_storage").setOnPreferenceClickListener(preference -> {
             DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
                 @Override
@@ -606,6 +665,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void actionDeleteDownloadStorage() {
+        if (findPreference("delete_download_storage") == null) return;
         findPreference("delete_download_storage").setOnPreferenceClickListener(preference -> {
             DeleteDownloadStorageDialog dialog = new DeleteDownloadStorageDialog();
             dialog.show(activity.getSupportFragmentManager(), null);
@@ -651,6 +711,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     private void actionKeepScreenOn() {
+        if (findPreference("always_on_display") == null) return;
         findPreference("always_on_display").setOnPreferenceChangeListener((preference, newValue) -> {
             if (newValue instanceof Boolean) {
                 if ((Boolean) newValue) {
