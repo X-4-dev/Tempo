@@ -591,4 +591,14 @@
         <item quantity="other">%d albums</item>
     </plurals>
     <string name="artist_albums_artist_page">Artist page</string>
+    <string name="artist_index_title">Artists</string>
+    <string name="artist_index_filter_hint">Filter artists and albums</string>
+    <string name="artist_index_albums">Albums</string>
+    <string name="artist_index_no_match">No artists or albums match “%1$s”</string>
+    <string name="artist_index_empty_library">No artists synced yet</string>
+    <string name="artist_index_play">Play %1$s</string>
+    <plurals name="artist_count">
+        <item quantity="one">%d artist</item>
+        <item quantity="other">%d artists</item>
+    </plurals>
 </resources>

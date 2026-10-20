@@ -578,4 +578,13 @@
         <item quantity="other">앨범 %d개</item>
     </plurals>
     <string name="artist_albums_artist_page">아티스트 페이지</string>
+    <string name="artist_index_title">아티스트</string>
+    <string name="artist_index_filter_hint">아티스트 및 앨범 필터</string>
+    <string name="artist_index_albums">앨범</string>
+    <string name="artist_index_no_match">“%1$s”와(과) 일치하는 아티스트나 앨범이 없습니다</string>
+    <string name="artist_index_empty_library">아직 동기화된 아티스트가 없습니다</string>
+    <string name="artist_index_play">%1$s 재생</string>
+    <plurals name="artist_count">
+        <item quantity="other">아티스트 %d명</item>
+    </plurals>
 </resources>

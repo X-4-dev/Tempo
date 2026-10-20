@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- "Albums", before the albums the filter found -->
+<TextView xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@+id/artist_index_header"
+    style="@style/TextTitle"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingHorizontal="@dimen/spacing_lg"
+    android:paddingTop="@dimen/spacing_xl"
+    android:paddingBottom="@dimen/spacing_sm"
+    android:text="@string/artist_index_albums" />

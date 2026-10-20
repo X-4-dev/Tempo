@@ -1,0 +1,197 @@
+package com.cappielloantonio.tempo.ui.fragment;
+
+import android.content.Context;
+import android.os.Bundle;
+import android.text.Editable;
+import android.text.TextWatcher;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.view.inputmethod.InputMethodManager;
+
+import androidx.annotation.NonNull;
+import androidx.fragment.app.Fragment;
+import androidx.lifecycle.ViewModelProvider;
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
+import androidx.recyclerview.widget.LinearLayoutManager;
+
+import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
+import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
+import com.cappielloantonio.tempo.library.db.AlbumRow;
+import com.cappielloantonio.tempo.library.read.ArtistIndex;
+import com.cappielloantonio.tempo.library.read.IndexArtist;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
+import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
+import com.google.common.util.concurrent.ListenableFuture;
+
+import java.util.List;
+
+/**
+ * The artist browser (UI refresh §3b, §3c), replacing the folder view: every album artist A–Z with
+ * the fast scroll and sticky letters, and a filter that also finds albums by title.
+ */
+@UnstableApi
+public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.Listener {
+    private FragmentArtistIndexBinding bind;
+    private MainActivity activity;
+    private ArtistIndexViewModel viewModel;
+    private ArtistIndexAdapter adapter;
+    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+
+    /** The letter to open at, used once, when the list first arrives. */
+    private String startLetter;
+
+    @Override
+    public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
+        activity = (MainActivity) getActivity();
+
+        bind = FragmentArtistIndexBinding.inflate(inflater, container, false);
+        viewModel = new ViewModelProvider(this).get(ArtistIndexViewModel.class);
+
+        Bundle args = getArguments();
+        startLetter = savedInstanceState == null && args != null ? args.getString(Constants.ARTIST_INDEX_LETTER) : null;
+
+        initAppBar();
+        initList();
+        initFilter(savedInstanceState == null && args != null && args.getBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER));
+
+        return bind.getRoot();
+    }
+
+    @Override
+    public void onStart() {
+        super.onStart();
+        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
+    }
+
+    @Override
+    public void onStop() {
+        MediaManager.release(mediaBrowserListenableFuture);
+        super.onStop();
+    }
+
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        bind = null;
+    }
+
+    private void initAppBar() {
+        activity.setSupportActionBar(bind.toolbar);
+        if (activity.getSupportActionBar() != null) {
+            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
+            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
+        }
+        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+    }
+
+    private void initList() {
+        LinearLayoutManager layoutManager = new LinearLayoutManager(requireContext());
+        bind.artistIndexRecyclerView.setLayoutManager(layoutManager);
+        adapter = new ArtistIndexAdapter(this);
+        bind.artistIndexRecyclerView.setAdapter(adapter);
+        bind.artistIndexRecyclerView.addItemDecoration(new StickyLetterDecoration(requireContext(), adapter));
+
+        bind.fastScrollbar.setRecyclerView(bind.artistIndexRecyclerView);
+        bind.fastScrollbar.setViewsToUse(R.layout.layout_fast_scrollbar, R.id.fastscroller_bubble, R.id.fastscroller_handle);
+
+        viewModel.getArtists().observe(getViewLifecycleOwner(), artists -> {
+            if (bind == null || activity.getSupportActionBar() == null) return;
+            activity.getSupportActionBar().setSubtitle(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));
+        });
+
+        viewModel.getResults().observe(getViewLifecycleOwner(), results -> {
+            if (bind == null) return;
+            adapter.setItems(results.getArtists(), results.getAlbums());
+            showEmpty(results);
+
+            if (startLetter != null && !results.getArtists().isEmpty()) {
+                layoutManager.scrollToPositionWithOffset(ArtistIndex.positionOf(results.getArtists(), startLetter), 0);
+                startLetter = null;
+            }
+        });
+    }
+
+    private void showEmpty(ArtistIndexViewModel.Results results) {
+        boolean empty = results.getArtists().isEmpty() && results.getAlbums().isEmpty();
+        bind.artistIndexEmpty.setVisibility(empty ? View.VISIBLE : View.GONE);
+        bind.fastScrollbar.setVisibility(empty ? View.GONE : View.VISIBLE);
+        if (!empty) return;
+
+        String text = results.getText().trim();
+        bind.artistIndexEmpty.setText(text.isEmpty()
+                ? getString(R.string.artist_index_empty_library)
+                : getString(R.string.artist_index_no_match, text));
+    }
+
+    private void initFilter(boolean focus) {
+        bind.artistIndexFilter.addTextChangedListener(new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                viewModel.setFilter(s.toString());
+            }
+        });
+
+        if (focus) {
+            bind.artistIndexFilter.requestFocus();
+            InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+            bind.artistIndexFilter.post(() -> {
+                if (bind != null) keyboard.showSoftInput(bind.artistIndexFilter, InputMethodManager.SHOW_IMPLICIT);
+            });
+        }
+    }
+
+    @Override
+    public void onArtist(IndexArtist artist) {
+        ArtistID3 id3 = new ArtistID3();
+        id3.setId(artist.getId());
+        id3.setName(artist.getName());
+        id3.setCoverArtId(artist.getCoverArt());
+        id3.setAlbumCount(artist.getAlbumCount());
+
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.ARTIST_OBJECT, id3);
+        NavigationUtil.navigate(this, R.id.artistAlbumsFragment, bundle);
+    }
+
+    @Override
+    public void onArtistPlay(IndexArtist artist) {
+        viewModel.artistSongs(artist.getId(), this::play);
+    }
+
+    @Override
+    public void onAlbum(AlbumRow album) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.ALBUM_OBJECT, LocalMapping.album(album));
+        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
+    }
+
+    @Override
+    public void onAlbumPlay(AlbumRow album) {
+        viewModel.albumSongs(album.getId(), this::play);
+    }
+
+    private void play(List<Child> songs) {
+        if (!isAdded() || bind == null || songs.isEmpty()) return;
+        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+        activity.setBottomSheetInPeek(true);
+    }
+}

@@ -235,6 +235,18 @@
             app:destination="@id/songListPageFragment" />
     </fragment>
     <fragment
+        android:id="@+id/artistIndexFragment"
+        android:name="com.cappielloantonio.tempo.ui.fragment.ArtistIndexFragment"
+        android:label="ArtistIndexFragment"
+        tools:layout="@layout/fragment_artist_index">
+        <action
+            android:id="@+id/action_artistIndexFragment_to_artistAlbumsFragment"
+            app:destination="@id/artistAlbumsFragment" />
+        <action
+            android:id="@+id/action_artistIndexFragment_to_albumPageFragment"
+            app:destination="@id/albumPageFragment" />
+    </fragment>
+    <fragment
         android:id="@+id/artistAlbumsFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.ArtistAlbumsFragment"
         android:label="ArtistAlbumsFragment"

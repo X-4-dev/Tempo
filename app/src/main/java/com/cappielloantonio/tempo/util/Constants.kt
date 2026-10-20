@@ -9,6 +9,9 @@ object Constants {
     const val TRACKS_OBJECT = "TRACKS_OBJECT"
     const val ALBUM_OBJECT = "ALBUM_OBJECT"
     const val ARTIST_OBJECT = "ARTIST_OBJECT"
+    // The artist browser: the letter to open at, and whether to open with the filter focused
+    const val ARTIST_INDEX_LETTER = "ARTIST_INDEX_LETTER"
+    const val ARTIST_INDEX_FOCUS_FILTER = "ARTIST_INDEX_FOCUS_FILTER"
     const val GENRE_OBJECT = "GENRE_OBJECT"
     const val PLAYLIST_OBJECT = "PLAYLIST_OBJECT"
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)

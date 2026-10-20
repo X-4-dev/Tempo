@@ -596,4 +596,16 @@
         <item quantity="other">%d альбома</item>
     </plurals>
     <string name="artist_albums_artist_page">Страница исполнителя</string>
+    <string name="artist_index_title">Исполнители</string>
+    <string name="artist_index_filter_hint">Фильтр исполнителей и альбомов</string>
+    <string name="artist_index_albums">Альбомы</string>
+    <string name="artist_index_no_match">Нет исполнителей или альбомов по запросу «%1$s»</string>
+    <string name="artist_index_empty_library">Исполнители ещё не синхронизированы</string>
+    <string name="artist_index_play">Воспроизвести %1$s</string>
+    <plurals name="artist_count">
+        <item quantity="one">%d исполнитель</item>
+        <item quantity="few">%d исполнителя</item>
+        <item quantity="many">%d исполнителей</item>
+        <item quantity="other">%d исполнителя</item>
+    </plurals>
 </resources>

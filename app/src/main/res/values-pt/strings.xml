@@ -589,4 +589,15 @@
         <item quantity="other">%d álbuns</item>
     </plurals>
     <string name="artist_albums_artist_page">Página do artista</string>
+    <string name="artist_index_title">Artistas</string>
+    <string name="artist_index_filter_hint">Filtrar artistas e álbuns</string>
+    <string name="artist_index_albums">Álbuns</string>
+    <string name="artist_index_no_match">Nenhum artista ou álbum corresponde a “%1$s”</string>
+    <string name="artist_index_empty_library">Nenhum artista sincronizado ainda</string>
+    <string name="artist_index_play">Tocar %1$s</string>
+    <plurals name="artist_count">
+        <item quantity="one">%d artista</item>
+        <item quantity="many">%d artistas</item>
+        <item quantity="other">%d artistas</item>
+    </plurals>
 </resources>

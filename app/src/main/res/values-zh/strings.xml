@@ -578,4 +578,13 @@
         <item quantity="other">%d 张专辑</item>
     </plurals>
     <string name="artist_albums_artist_page">艺人页面</string>
+    <string name="artist_index_title">艺人</string>
+    <string name="artist_index_filter_hint">筛选艺人和专辑</string>
+    <string name="artist_index_albums">专辑</string>
+    <string name="artist_index_no_match">没有与“%1$s”匹配的艺人或专辑</string>
+    <string name="artist_index_empty_library">尚未同步任何艺人</string>
+    <string name="artist_index_play">播放 %1$s</string>
+    <plurals name="artist_count">
+        <item quantity="other">%d 位艺人</item>
+    </plurals>
 </resources>
