@@ -2,8 +2,6 @@ package com.cappielloantonio.tempo.navidrome
 
 import com.cappielloantonio.tempo.smartplaylist.PlaylistChanges
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
-import com.cappielloantonio.tempo.subsonic.BackgroundLane
-import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
@@ -19,14 +17,7 @@ import org.junit.Test
 class NativePlaylistsTest {
     private val fake = FakeNavidrome()
     private val api by lazy {
-        NativeApi(
-            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
-            baseUrl = { fake.baseUrl },
-            credentials = { Credentials("test", "test") },
-            tokens = NativeApiTest.MemoryTokens(),
-            subsonicParams = { emptyMap() },
-            serverVersion = { "dev" },
-        )
+        fake.nativeApi()
     }
 
     private val tango: JsonObject = JsonParser.parseString("""{"all":[{"is":{"genre":"Tango"}}],"sort":"random","limit":200}""").asJsonObject

@@ -11,12 +11,7 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.navidrome.Credentials
-import com.cappielloantonio.tempo.navidrome.NativeApi
-import com.cappielloantonio.tempo.navidrome.NativeApiTest
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
-import com.cappielloantonio.tempo.subsonic.BackgroundLane
-import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.model.HomeSector
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.MainScreen
@@ -59,14 +54,7 @@ class SmartPlaylistsSectionTest {
     @Before
     fun setUp() {
         screen = MainScreen().signedIn()
-        val api = NativeApi(
-            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
-            baseUrl = { fake.baseUrl },
-            credentials = { Credentials("test", "test") },
-            tokens = NativeApiTest.MemoryTokens(),
-            subsonicParams = { emptyMap() },
-            serverVersion = { "dev" },
-        )
+        val api = fake.nativeApi()
         val direct = Executor { it.run() }
         SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }, { }))
     }

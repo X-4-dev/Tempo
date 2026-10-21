@@ -1,11 +1,6 @@
 package com.cappielloantonio.tempo.smartplaylist
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.cappielloantonio.tempo.navidrome.Credentials
-import com.cappielloantonio.tempo.navidrome.NativeApi
-import com.cappielloantonio.tempo.navidrome.NativeApiTest
-import com.cappielloantonio.tempo.subsonic.BackgroundLane
-import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonParser
@@ -33,14 +28,7 @@ class SmartPlaylistRepositoryTest {
     private var signedIn = true
 
     private val api by lazy {
-        NativeApi(
-            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
-            baseUrl = { fake.baseUrl },
-            credentials = { Credentials("test", "test") },
-            tokens = NativeApiTest.MemoryTokens(),
-            subsonicParams = { emptyMap() },
-            serverVersion = { "dev" },
-        )
+        fake.nativeApi()
     }
     private val repository by lazy { SmartPlaylistRepository({ if (signedIn) api else null }, direct, direct, { now }, { changed += it }) }
 

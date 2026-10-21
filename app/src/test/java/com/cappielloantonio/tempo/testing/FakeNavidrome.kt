@@ -97,6 +97,39 @@ class FakeNavidrome : AutoCloseable {
 
     override fun close() {
         server.close()
+        // Idle connections and their threads would otherwise outlive the test, holding what it built
+        // (a Robolectric screen with them: the suite ran out of 2 GB, 2026-10-21)
+        synchronized(clients) {
+            clients.forEach {
+                it.dispatcher.executorService.shutdown()
+                it.connectionPool.evictAll()
+            }
+            clients.clear()
+        }
+    }
+
+    private val clients = mutableListOf<okhttp3.OkHttpClient>()
+
+    /** A native API client for this server, signed in as [user]; shut down when the server closes. */
+    fun nativeApi(user: String = "test", password: String = "test"): com.cappielloantonio.tempo.navidrome.NativeApi {
+        val client = com.cappielloantonio.tempo.subsonic.SubsonicHttpClient.nativeClient(
+            com.cappielloantonio.tempo.subsonic.SubsonicHttpClient.connections(), com.cappielloantonio.tempo.subsonic.BackgroundLane()
+        )
+        synchronized(clients) { clients += client }
+        return com.cappielloantonio.tempo.navidrome.NativeApi(
+            client = client,
+            baseUrl = { baseUrl },
+            credentials = { com.cappielloantonio.tempo.navidrome.Credentials(user, password) },
+            tokens = object : com.cappielloantonio.tempo.navidrome.TokenStore {
+                @Volatile private var token: String? = null
+                override fun get(): String? = token
+                override fun set(token: String?) {
+                    this.token = token
+                }
+            },
+            subsonicParams = { emptyMap() },
+            serverVersion = { "dev" },
+        )
     }
 
     // ---- Rows ----------------------------------------------------------------------------------

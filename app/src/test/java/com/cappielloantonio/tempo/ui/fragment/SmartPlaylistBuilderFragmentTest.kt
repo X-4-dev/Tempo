@@ -11,16 +11,11 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.library.db.GenreRow
-import com.cappielloantonio.tempo.navidrome.Credentials
-import com.cappielloantonio.tempo.navidrome.NativeApi
-import com.cappielloantonio.tempo.navidrome.NativeApiTest
 import com.cappielloantonio.tempo.smartplaylist.Card
 import com.cappielloantonio.tempo.smartplaylist.CardValue
 import com.cappielloantonio.tempo.smartplaylist.Match
 import com.cappielloantonio.tempo.smartplaylist.SmartFields
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
-import com.cappielloantonio.tempo.subsonic.BackgroundLane
-import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
@@ -66,14 +61,7 @@ class SmartPlaylistBuilderFragmentTest {
         screen = MainScreen().signedIn()
         library = InMemoryLibrary()
         library.answerInPlace()
-        val api = NativeApi(
-            client = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane()),
-            baseUrl = { fake.baseUrl },
-            credentials = { Credentials("test", "test") },
-            tokens = NativeApiTest.MemoryTokens(),
-            subsonicParams = { emptyMap() },
-            serverVersion = { "dev" },
-        )
+        val api = fake.nativeApi()
         val direct = Executor { it.run() }
         SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }, { }))
     }

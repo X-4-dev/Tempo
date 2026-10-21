@@ -31,8 +31,10 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true
-        // Gradle's default 512 MB ran out near the end of the suite, in the Robolectric screen tests
-        unitTests.all { maxHeapSize = "2g" }
+        // Gradle's default 512 MB ran out near the end of the suite, in the Robolectric screen tests;
+        // 2 GB did too once the smart playlist screen tests came (2026-10-21: the CPU went to garbage
+        // collection). The build box has RAM to spare but few cores, so the heap is generous.
+        unitTests.all { maxHeapSize = "6g" }
     }
 
     flavorDimensions += "default"
