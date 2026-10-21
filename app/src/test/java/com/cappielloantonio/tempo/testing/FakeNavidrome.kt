@@ -329,7 +329,13 @@ class FakeNavidrome : AutoCloseable {
         val sent = request.body.clone().readUtf8().takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it).asJsonObject }
         if (path == "/api/playlist") {
             return when (request.method) {
-                "POST" -> {
+                // As the real server: a create whose type isn't exactly application/json is an M3U import, which
+                // makes an empty playlist named by the time (emulator pass 2026-10-21)
+                "POST" -> if (request.headers["Content-Type"] != "application/json") {
+                    playlists += playlist("pl${playlistIds.incrementAndGet()}", "21/10/2026 13:24:43", rules = null)
+                    MockResponse.Builder().addHeader("Content-Type", "audio/x-mpegurl").addHeader("X-Nd-Authorization", token)
+                        .body("#EXTM3U\n#PLAYLIST:2026-10-21T13:24:43Z\n").build()
+                } else {
                     val id = "pl${playlistIds.incrementAndGet()}"
                     val rules = sent?.get("rules")?.takeIf { it.isJsonObject }?.asJsonObject
                     playlists += playlist(id, sent?.get("name")?.asString ?: "", rules, public = sent?.get("public")?.asBoolean ?: false)

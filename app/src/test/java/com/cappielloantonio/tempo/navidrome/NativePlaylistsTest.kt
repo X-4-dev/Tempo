@@ -70,6 +70,8 @@ class NativePlaylistsTest {
 
         val request = fake.requests("/api/playlist").single()
         assertEquals("POST", request.method)
+        // Exactly: with "; charset=utf-8" Navidrome imports the body as an M3U file (emulator pass 2026-10-21)
+        assertEquals("application/json", request.headers["Content-Type"])
         assertEquals(JsonParser.parseString("""{"name":"Tango","public":false,"rules":$tango}"""), body("/api/playlist"))
         assertEquals(id, fake.playlists.single()["id"].asString)
     }

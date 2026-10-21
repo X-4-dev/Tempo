@@ -18,6 +18,7 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.FilterReader
@@ -95,7 +96,7 @@ class NativeApi(
             add("rules", rules)
         }
         val url = url("api/playlist").build()
-        val answer = json(api(Request.Builder().url(url).post(body.toString().toRequestBody(JSON)), write = true), url.encodedPath)
+        val answer = json(api(Request.Builder().url(url).post(jsonBody(body)), write = true), url.encodedPath)
         return (answer as? JsonObject)?.get("id")?.takeUnless { it.isJsonNull }?.asString ?: throw changed("api/playlist answered a create without an id")
     }
 
@@ -106,7 +107,7 @@ class NativeApi(
             changes.public?.let { addProperty("public", it) }
             changes.rules?.let { add("rules", it) }
         }
-        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).put(body.toString().toRequestBody(JSON)), write = true).close()
+        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).put(jsonBody(body)), write = true).close()
     }
 
     fun deletePlaylist(id: String) {
@@ -126,6 +127,12 @@ class NativeApi(
             rules = row["rules"] as? JsonObject,
         )
     }
+
+    /**
+     * [body] typed exactly `application/json`: from a String OkHttp adds "; charset=utf-8", and
+     * Navidrome then takes a create for an M3U import (emulator pass 2026-10-21).
+     */
+    private fun jsonBody(body: JsonObject): RequestBody = body.toString().toByteArray(Charsets.UTF_8).toRequestBody(JSON)
 
     /** A whole JSON body, read and closed. */
     private fun json(response: Response, path: String): JsonElement = response.use {
