@@ -171,4 +171,17 @@ class FavoriteRepositoryStarTest {
         repository.delete(row)
         verify(database.dao(FavoriteDao::class.java)).delete(row)
     }
+
+    @Test
+    fun starsAndUnstarsReachTheLocalCopyAtOnce() {
+        mockStatic(com.cappielloantonio.tempo.library.LocalListening::class.java).use { local ->
+            repository.star("s", null, "ar", callback)
+            repository.unstar("s2", null, "ar2", callback)
+
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "songLoved", org.mockito.ArgumentMatchers.eq("s"), org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anyLong()) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", "ar", true) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "songLoved", org.mockito.ArgumentMatchers.eq("s2"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", "ar2", false) }
+        }
+    }
 }

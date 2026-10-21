@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.repository;
 
 import androidx.annotation.NonNull;
 
+import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
@@ -110,6 +111,7 @@ public class FavoriteRepository {
 
     public void star(String id, String albumId, String artistId, StarCallback starCallback) {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, true);
+        toLocalCopy(id, artistId, true);
 
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
@@ -119,11 +121,18 @@ public class FavoriteRepository {
 
     public void unstar(String id, String albumId, String artistId, StarCallback starCallback) {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, false);
+        toLocalCopy(id, artistId, false);
 
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .unstar(id, albumId, artistId)
                 .enqueue(starAnswer(record, starCallback));
+    }
+
+    // Smart playlist rules read loves from the local copy; no rule uses an album's love
+    private static void toLocalCopy(String id, String artistId, boolean loved) {
+        if (id != null) LocalListening.songLoved(id, loved, System.currentTimeMillis());
+        if (artistId != null) LocalListening.artistLoved(artistId, loved);
     }
 
     // A star and an unstar are answered alike

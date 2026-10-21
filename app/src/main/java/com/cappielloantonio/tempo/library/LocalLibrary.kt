@@ -271,6 +271,18 @@ object LocalLibrary {
         return listOf("", "-wal", "-shm").sumOf { File(file.path + it).length() }
     }
 
+    /** Runs [block] on the open library's database thread; nothing without a library. A failure is logged. */
+    fun write(block: (LibraryDatabase) -> Unit) {
+        val opened = database() ?: return
+        executor.execute {
+            try {
+                block(opened)
+            } catch (e: Exception) {
+                Log.w(TAG, "A local library write failed", e)
+            }
+        }
+    }
+
     /**
      * Runs [query] on the database thread and answers [onResult] on the main thread; a failure is
      * logged and answers [onFailure] there instead.

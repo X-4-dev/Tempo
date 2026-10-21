@@ -259,6 +259,25 @@ public abstract class SyncDao {
     @Insert(onConflict = OnConflictStrategy.IGNORE)
     public abstract void insertLovedArtists(List<LovedArtistRow> rows);
 
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    public abstract void insertIgnoreFacts(List<SongFactsRow> rows);
+
+    @Query("UPDATE song_facts SET play_count = play_count + 1, play_date = :atMs WHERE song_rowid = :rowid")
+    public abstract void bumpPlay(long rowid, long atMs);
+
+    @Query("UPDATE song_facts SET rating = :rating WHERE song_rowid = :rowid")
+    public abstract void setSongRating(long rowid, int rating);
+
+    /** A love dates the song; an unlove keeps the date it was loved on. */
+    @Query("UPDATE song_facts SET starred = :loved, starred_at = CASE WHEN :loved THEN :atMs ELSE starred_at END WHERE song_rowid = :rowid")
+    public abstract void setSongLoved(long rowid, boolean loved, long atMs);
+
+    @Query("UPDATE album SET rating = :rating WHERE id = :albumId")
+    public abstract void setAlbumRating(String albumId, int rating);
+
+    @Query("DELETE FROM loved_artist WHERE artist_id = :artistId")
+    public abstract void removeLovedArtist(String artistId);
+
     @Query("SELECT rowid AS song_rowid, id FROM song WHERE id IN (:ids)")
     protected abstract List<SongRowid> rowidsOfChunk(List<String> ids);
 

@@ -5,6 +5,7 @@ import android.util.Log;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
@@ -217,6 +218,8 @@ public class SongRepository {
     }
 
     public void scrobble(String id, boolean submission) {
+        // The server counts a play only for a submission; so does the local copy
+        if (submission && id != null) LocalListening.played(id, System.currentTimeMillis());
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .scrobble(id, submission)
@@ -224,6 +227,7 @@ public class SongRepository {
     }
 
     public void setRating(String id, int rating) {
+        LocalListening.songRated(id, rating);
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .setRating(id, rating)
