@@ -95,8 +95,9 @@ class SmartPlaylistBuilderFragmentTest {
 
     private fun f(key: String) = SmartFields.byKey(key)!!
 
-    /** Waits for the database thread's work, then for what it posted to the main thread. */
+    /** Runs the main thread's queue (a dialog's click lands there), waits for the database thread, then for what it posted. */
     private fun settle() {
+        screen.idle()
         DatabaseWorker.read({ null }, null)
         screen.idle()
     }
