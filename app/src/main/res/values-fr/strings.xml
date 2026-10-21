@@ -534,7 +534,7 @@
     <string name="player_queue_delete_this">Supprimer cette file</string>
     <string name="queue_delete_others">Tout supprimer sauf la file en cours</string>
     <string name="queue_delete_confirm">Supprimer %1$s et ses %2$d titres ?</string>
-    <string name="queue_delete_others_confirm">Toutes les autres files sont supprimées, même épinglées.</string>
+    <string name="queue_delete_others_confirm">Toutes les autres files sont supprimées, même épinglées et celles des playlists intelligentes. Les playlists intelligentes elles-mêmes restent.</string>
     <string name="queue_chip">%1$s · %2$d</string>
     <string name="queue_song_x_of_y">Titre %1$d sur %2$d</string>
     <plurals name="queue_song_count">

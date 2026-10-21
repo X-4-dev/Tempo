@@ -525,7 +525,7 @@
     <string name="player_queue_delete_this">Diese Warteschlange löschen</string>
     <string name="queue_delete_others">Alle außer der aktuellen löschen</string>
     <string name="queue_delete_confirm">%1$s und die %2$d Titel darin löschen?</string>
-    <string name="queue_delete_others_confirm">Alle anderen Warteschlangen werden gelöscht, auch angeheftete.</string>
+    <string name="queue_delete_others_confirm">Alle anderen Warteschlangen werden gelöscht, auch angeheftete und die der intelligenten Playlists. Die intelligenten Playlists selbst bleiben.</string>
     <string name="queue_chip">%1$s · %2$d</string>
     <string name="queue_song_x_of_y">Titel %1$d von %2$d</string>
     <plurals name="queue_song_count">

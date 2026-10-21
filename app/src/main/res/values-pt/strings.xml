@@ -534,7 +534,7 @@
     <string name="player_queue_delete_this">Excluir esta fila</string>
     <string name="queue_delete_others">Excluir todas menos a atual</string>
     <string name="queue_delete_confirm">Excluir %1$s e suas %2$d músicas?</string>
-    <string name="queue_delete_others_confirm">Todas as outras filas serão excluídas, inclusive as fixadas.</string>
+    <string name="queue_delete_others_confirm">Todas as outras filas serão excluídas, inclusive as fixadas e as das playlists inteligentes. As playlists inteligentes continuam.</string>
     <string name="queue_chip">%1$s · %2$d</string>
     <string name="queue_song_x_of_y">Música %1$d de %2$d</string>
     <plurals name="queue_song_count">

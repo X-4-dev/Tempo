@@ -534,7 +534,7 @@
     <string name="player_queue_delete_this">Delete this queue</string>
     <string name="queue_delete_others">Delete all except current</string>
     <string name="queue_delete_confirm">Delete %1$s and its %2$d songs?</string>
-    <string name="queue_delete_others_confirm">Every other queue goes, pinned ones too.</string>
+    <string name="queue_delete_others_confirm">Every other queue goes, pinned ones and smart playlists\' queues too. The smart playlists themselves stay.</string>
     <string name="queue_chip">%1$s · %2$d</string>
     <string name="queue_song_x_of_y">Song %1$d of %2$d</string>
     <plurals name="queue_song_count">

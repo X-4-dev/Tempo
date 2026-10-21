@@ -519,7 +519,7 @@
     <string name="player_queue_delete_this">이 대기열 삭제</string>
     <string name="queue_delete_others">현재 대기열 외 모두 삭제</string>
     <string name="queue_delete_confirm">%1$s과(와) 곡 %2$d개를 삭제할까요?</string>
-    <string name="queue_delete_others_confirm">고정된 대기열을 포함해 다른 대기열이 모두 삭제됩니다.</string>
+    <string name="queue_delete_others_confirm">고정된 대기열과 스마트 재생목록의 대기열을 포함해 다른 대기열이 모두 삭제됩니다. 스마트 재생목록 자체는 남습니다.</string>
     <string name="queue_chip">%1$s · %2$d</string>
     <string name="queue_song_x_of_y">%2$d곡 중 %1$d번째</string>
     <plurals name="queue_song_count">

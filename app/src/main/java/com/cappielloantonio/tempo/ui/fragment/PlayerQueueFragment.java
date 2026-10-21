@@ -102,8 +102,9 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             chip.setId(View.generateViewId());
             chip.setText(queue.getLabel());
             chip.setChecked(queue.getChecked());
-            if (queue.getPinned()) {
-                chip.setChipIconResource(R.drawable.ic_pin);
+            // ✦ for a smart playlist's queue, else the pin when pinned
+            if (queue.getGenerator() || queue.getPinned()) {
+                chip.setChipIconResource(queue.getGenerator() ? R.drawable.ic_smart_playlist : R.drawable.ic_pin);
                 chip.setChipIconVisible(true);
             }
             chip.setOnClickListener(v -> {

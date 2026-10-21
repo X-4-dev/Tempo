@@ -37,4 +37,13 @@ class QueueChipsTest {
         assertFalse(QueueChips.showRow(emptyList()))
         assertTrue(QueueChips.showRow(listOf(summary("A", 1))))
     }
+
+    @Test
+    fun generatorChipsAreMarked() {
+        val generator = summary("G", 5).apply { info.sourceType = "GENERATOR"; info.sourceId = "7" }
+
+        val chips = QueueChips.chips(listOf(generator, summary("A", 2)), null, label)
+
+        assertEquals(listOf(true, false), chips.map { it.generator })
+    }
 }

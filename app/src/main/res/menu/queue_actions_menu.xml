@@ -11,6 +11,12 @@
         android:id="@+id/queue_action_unpin"
         android:title="@string/queue_unpin" />
     <item
+        android:id="@+id/queue_action_regenerate"
+        android:title="@string/smart_menu_regenerate" />
+    <item
+        android:id="@+id/queue_action_edit_rules"
+        android:title="@string/smart_menu_edit_rules" />
+    <item
         android:id="@+id/queue_action_save"
         android:title="@string/save_queue_title_menu" />
     <item
