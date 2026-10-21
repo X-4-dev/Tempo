@@ -14,6 +14,7 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.model.LyricsCache;
 import com.cappielloantonio.tempo.model.Queue;
+import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
@@ -94,6 +95,16 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
     public LiveData<List<Queue>> getQueueSong() {
         return queueRepository.getLiveQueue();
+    }
+
+    /** Every queue, pinned first, then the most recently used: the chip row and the Manage sheet. */
+    public LiveData<List<QueueSummary>> getQueues() {
+        return queueRepository.getQueuesLive();
+    }
+
+    /** The current queue's id, following switches. */
+    public LiveData<String> getCurrentQueueId() {
+        return QueueRepository.currentQueueIdLive();
     }
 
     public void setFavorite(Context context, Child media) {

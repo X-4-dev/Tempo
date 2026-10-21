@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A queue's actions: a chip's long-press and the Manage sheet's overflow (QueueActions) -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/queue_action_rename"
+        android:title="@string/queue_rename" />
+    <item
+        android:id="@+id/queue_action_pin"
+        android:title="@string/queue_pin" />
+    <item
+        android:id="@+id/queue_action_unpin"
+        android:title="@string/queue_unpin" />
+    <item
+        android:id="@+id/queue_action_save"
+        android:title="@string/save_queue_title_menu" />
+    <item
+        android:id="@+id/queue_action_delete"
+        android:title="@string/queue_delete" />
+</menu>

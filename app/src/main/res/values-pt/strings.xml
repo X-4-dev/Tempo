@@ -153,11 +153,6 @@
     <string name="menu_sort_random">Aleatório</string>
     <string name="menu_sort_year">Ano</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Limpar fila</string>
-    <string name="clear_queue_dialog_title">Limpar a fila?</string>
-    <string name="clear_queue_dialog_summary">A reprodução para e todas as músicas saem da fila.</string>
-    <string name="clear_queue_dialog_positive_button">Limpar</string>
-    <string name="clear_queue_dialog_negative_button">Cancelar</string>
     <string name="player_server_priority">Prioridade do Servidor</string>
     <string name="playlist_catalogue_title">Catálogo de Playlists</string>
     <string name="playlist_catalogue_title_expanded">Navegar pelas Playlists</string>
@@ -530,4 +525,24 @@
         <item quantity="many">Substituir as músicas de %1$s por %2$d músicas?</item>
         <item quantity="other">Substituir as músicas de %1$s por %2$d músicas?</item>
     </plurals>
+    <string name="queue_manage">Gerenciar</string>
+    <string name="queue_manage_title">Filas</string>
+    <string name="queue_rename">Renomear</string>
+    <string name="queue_pin">Fixar</string>
+    <string name="queue_unpin">Desafixar</string>
+    <string name="queue_delete">Excluir fila</string>
+    <string name="player_queue_delete_this">Excluir esta fila</string>
+    <string name="queue_delete_others">Excluir todas menos a atual</string>
+    <string name="queue_delete_confirm">Excluir %1$s e suas %2$d músicas?</string>
+    <string name="queue_delete_others_confirm">Todas as outras filas serão excluídas, inclusive as fixadas.</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">Música %1$d de %2$d</string>
+    <plurals name="queue_song_count">
+        <item quantity="one">%d música</item>
+        <item quantity="many">%d músicas</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+    <string name="queue_pinned">Fixada</string>
+    <string name="queue_actions">Ações da fila</string>
+    <string name="save_queue_title_menu">Salvar como playlist…</string>
 </resources>

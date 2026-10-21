@@ -4,17 +4,38 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- An action, not a heading: it asks first (ClearQueueDialog) -->
+    <!-- Every queue as a chip, pinned first, then the most recently used; the last chip is Manage -->
+    <HorizontalScrollView
+        android:id="@+id/player_queue_chips_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginTop="8dp"
+        android:clipToPadding="false"
+        android:paddingHorizontal="16dp"
+        android:scrollbars="none"
+        android:visibility="gone">
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/player_queue_chips"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center_vertical"
+            app:selectionRequired="true"
+            app:singleLine="true"
+            app:singleSelection="true" />
+    </HorizontalScrollView>
+
+    <!-- An action, not a heading: a long queue asks first (QueueActions) -->
     <Button
         android:id="@+id/player_clean_queue_button"
         style="@style/Widget.Material3.Button.TextButton"
         android:layout_width="wrap_content"
         android:layout_height="48dp"
         android:layout_gravity="end"
-        android:layout_marginTop="8dp"
+        android:layout_marginTop="56dp"
         android:layout_marginEnd="8dp"
         android:textAllCaps="false"
-        android:text="@string/player_queue_clean_all_button" />
+        android:text="@string/player_queue_delete_this" />
 
     <com.cappielloantonio.tempo.helper.recyclerview.NestedScrollableHost
         android:layout_width="match_parent"
@@ -24,7 +45,7 @@
             android:id="@+id/player_queue_recycler_view"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginTop="56dp"
+            android:layout_marginTop="104dp"
             android:clipToPadding="false"
             android:paddingTop="8dp"
             android:paddingBottom="88dp"

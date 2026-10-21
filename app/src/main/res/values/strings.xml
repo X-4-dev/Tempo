@@ -208,11 +208,6 @@
     <string name="player_lyrics_button_content_description">Show lyrics</string>
     <string name="player_lyrics_download_success">Lyrics saved for offline playback.</string>
     <string name="player_lyrics_download_failure">Lyrics are not available to download.</string>
-    <string name="player_queue_clean_all_button">Clear queue</string>
-    <string name="clear_queue_dialog_title">Clear the queue?</string>
-    <string name="clear_queue_dialog_summary">Playback stops and every song leaves the queue.</string>
-    <string name="clear_queue_dialog_positive_button">Clear</string>
-    <string name="clear_queue_dialog_negative_button">Cancel</string>
     <string name="player_queue_save_queue_success">Saved play queue</string>
     <string name="player_server_priority">Server Priority</string>
     <string name="playlist_catalogue_title">Playlist Catalogue</string>
@@ -530,4 +525,23 @@
         <item quantity="one">Replace the songs in %1$s with %2$d song?</item>
         <item quantity="other">Replace the songs in %1$s with %2$d songs?</item>
     </plurals>
+    <string name="queue_manage">Manage</string>
+    <string name="queue_manage_title">Queues</string>
+    <string name="queue_rename">Rename</string>
+    <string name="queue_pin">Pin</string>
+    <string name="queue_unpin">Unpin</string>
+    <string name="queue_delete">Delete queue</string>
+    <string name="player_queue_delete_this">Delete this queue</string>
+    <string name="queue_delete_others">Delete all except current</string>
+    <string name="queue_delete_confirm">Delete %1$s and its %2$d songs?</string>
+    <string name="queue_delete_others_confirm">Every other queue goes, pinned ones too.</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">Song %1$d of %2$d</string>
+    <plurals name="queue_song_count">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="queue_pinned">Pinned</string>
+    <string name="queue_actions">Queue actions</string>
+    <string name="save_queue_title_menu">Save as playlist…</string>
 </resources>

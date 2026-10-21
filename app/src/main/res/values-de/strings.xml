@@ -175,11 +175,6 @@
     <string name="menu_unpin_button">Von Startseite entfernen</string>
     <string name="menu_sort_year">Jahr</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Warteschlange leeren</string>
-    <string name="clear_queue_dialog_title">Warteschlange leeren?</string>
-    <string name="clear_queue_dialog_summary">Die Wiedergabe stoppt und alle Titel werden aus der Warteschlange entfernt.</string>
-    <string name="clear_queue_dialog_positive_button">Leeren</string>
-    <string name="clear_queue_dialog_negative_button">Abbrechen</string>
     <string name="player_server_priority">Server Priorität</string>
     <string name="playlist_catalogue_title">Playlisten</string>
     <string name="playlist_catalogue_title_expanded">Playlisten durchsuchen</string>
@@ -521,4 +516,23 @@
         <item quantity="one">Die Titel in %1$s durch %2$d Titel ersetzen?</item>
         <item quantity="other">Die Titel in %1$s durch %2$d Titel ersetzen?</item>
     </plurals>
+    <string name="queue_manage">Verwalten</string>
+    <string name="queue_manage_title">Warteschlangen</string>
+    <string name="queue_rename">Umbenennen</string>
+    <string name="queue_pin">Anheften</string>
+    <string name="queue_unpin">Loslösen</string>
+    <string name="queue_delete">Warteschlange löschen</string>
+    <string name="player_queue_delete_this">Diese Warteschlange löschen</string>
+    <string name="queue_delete_others">Alle außer der aktuellen löschen</string>
+    <string name="queue_delete_confirm">%1$s und die %2$d Titel darin löschen?</string>
+    <string name="queue_delete_others_confirm">Alle anderen Warteschlangen werden gelöscht, auch angeheftete.</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">Titel %1$d von %2$d</string>
+    <plurals name="queue_song_count">
+        <item quantity="one">%d Titel</item>
+        <item quantity="other">%d Titel</item>
+    </plurals>
+    <string name="queue_pinned">Angeheftet</string>
+    <string name="queue_actions">Aktionen für die Warteschlange</string>
+    <string name="save_queue_title_menu">Als Wiedergabeliste speichern…</string>
 </resources>

@@ -177,11 +177,6 @@
 	<string name="menu_unpin_button">Rimuovi dalla schermata home</string>
 	<string name="menu_sort_year">Anno</string>
 	<string name="player_playback_speed">%1$.2fx</string>
-	<string name="player_queue_clean_all_button">Svuota coda</string>
-	<string name="clear_queue_dialog_title">Svuotare la coda?</string>
-	<string name="clear_queue_dialog_summary">La riproduzione si interrompe e tutti i brani vengono rimossi dalla coda.</string>
-	<string name="clear_queue_dialog_positive_button">Svuota</string>
-	<string name="clear_queue_dialog_negative_button">Annulla</string>
     <string name="player_queue_save_queue_success">Salvato</string>
 	<string name="player_server_priority">Priorità server</string>
 	<string name="playlist_catalogue_title">Catalogo playlist</string>
@@ -533,4 +528,24 @@
         <item quantity="many">Sostituire i brani di %1$s con %2$d brani?</item>
         <item quantity="other">Sostituire i brani di %1$s con %2$d brani?</item>
     </plurals>
+    <string name="queue_manage">Gestisci</string>
+    <string name="queue_manage_title">Code</string>
+    <string name="queue_rename">Rinomina</string>
+    <string name="queue_pin">Fissa</string>
+    <string name="queue_unpin">Sblocca</string>
+    <string name="queue_delete">Elimina coda</string>
+    <string name="player_queue_delete_this">Elimina questa coda</string>
+    <string name="queue_delete_others">Elimina tutte tranne l\'attuale</string>
+    <string name="queue_delete_confirm">Eliminare %1$s e i suoi %2$d brani?</string>
+    <string name="queue_delete_others_confirm">Tutte le altre code vengono eliminate, anche quelle fissate.</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">Brano %1$d di %2$d</string>
+    <plurals name="queue_song_count">
+        <item quantity="one">%d brano</item>
+        <item quantity="many">%d brani</item>
+        <item quantity="other">%d brani</item>
+    </plurals>
+    <string name="queue_pinned">Fissata</string>
+    <string name="queue_actions">Azioni della coda</string>
+    <string name="save_queue_title_menu">Salva come playlist…</string>
 </resources>

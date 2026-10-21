@@ -158,11 +158,6 @@
     <string name="menu_sort_recently_added">最近添加</string>
     <string name="menu_sort_year">年份</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">清空队列</string>
-    <string name="clear_queue_dialog_title">清空播放队列？</string>
-    <string name="clear_queue_dialog_summary">播放将停止，队列中的所有歌曲都会被移除。</string>
-    <string name="clear_queue_dialog_positive_button">清空</string>
-    <string name="clear_queue_dialog_negative_button">取消</string>
     <string name="player_server_priority">服务器优先级</string>
     <string name="playlist_catalogue_title">播放列表目录</string>
     <string name="playlist_catalogue_title_expanded">浏览播放列表</string>
@@ -515,4 +510,22 @@
     <plurals name="save_queue_replace_confirm">
         <item quantity="other">将 %1$s 中的歌曲替换为 %2$d 首歌曲？</item>
     </plurals>
+    <string name="queue_manage">管理</string>
+    <string name="queue_manage_title">播放队列</string>
+    <string name="queue_rename">重命名</string>
+    <string name="queue_pin">置顶</string>
+    <string name="queue_unpin">取消置顶</string>
+    <string name="queue_delete">删除队列</string>
+    <string name="player_queue_delete_this">删除此队列</string>
+    <string name="queue_delete_others">删除当前队列以外的全部</string>
+    <string name="queue_delete_confirm">删除 %1$s 及其 %2$d 首歌曲？</string>
+    <string name="queue_delete_others_confirm">其他所有队列都会被删除，包括已置顶的。</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">第 %1$d 首，共 %2$d 首</string>
+    <plurals name="queue_song_count">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <string name="queue_pinned">已置顶</string>
+    <string name="queue_actions">队列操作</string>
+    <string name="save_queue_title_menu">保存为播放列表…</string>
 </resources>

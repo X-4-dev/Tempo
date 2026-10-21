@@ -152,11 +152,6 @@
     <string name="menu_sort_random">Aléatoire</string>
     <string name="menu_sort_year">Année</string>
     <string name="player_playback_speed">%1$.2fx</string>
-    <string name="player_queue_clean_all_button">Vider la file de lecture</string>
-    <string name="clear_queue_dialog_title">Vider la file de lecture ?</string>
-    <string name="clear_queue_dialog_summary">La lecture s’arrête et tous les titres sont retirés de la file.</string>
-    <string name="clear_queue_dialog_positive_button">Vider</string>
-    <string name="clear_queue_dialog_negative_button">Annuler</string>
     <string name="player_server_priority">Priorité serveur</string>
     <string name="playlist_catalogue_title">Catalogue des Playlists</string>
     <string name="playlist_catalogue_title_expanded">Parcourir les playlists</string>
@@ -530,4 +525,24 @@
         <item quantity="many">Remplacer les titres de %1$s par %2$d titres ?</item>
         <item quantity="other">Remplacer les titres de %1$s par %2$d titres ?</item>
     </plurals>
+    <string name="queue_manage">Gérer</string>
+    <string name="queue_manage_title">Files d\'attente</string>
+    <string name="queue_rename">Renommer</string>
+    <string name="queue_pin">Épingler</string>
+    <string name="queue_unpin">Désépingler</string>
+    <string name="queue_delete">Supprimer la file</string>
+    <string name="player_queue_delete_this">Supprimer cette file</string>
+    <string name="queue_delete_others">Tout supprimer sauf la file en cours</string>
+    <string name="queue_delete_confirm">Supprimer %1$s et ses %2$d titres ?</string>
+    <string name="queue_delete_others_confirm">Toutes les autres files sont supprimées, même épinglées.</string>
+    <string name="queue_chip">%1$s · %2$d</string>
+    <string name="queue_song_x_of_y">Titre %1$d sur %2$d</string>
+    <plurals name="queue_song_count">
+        <item quantity="one">%d titre</item>
+        <item quantity="many">%d titres</item>
+        <item quantity="other">%d titres</item>
+    </plurals>
+    <string name="queue_pinned">Épinglée</string>
+    <string name="queue_actions">Actions de la file</string>
+    <string name="save_queue_title_menu">Enregistrer comme playlist…</string>
 </resources>

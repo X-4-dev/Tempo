@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.core.content.ContextCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -25,7 +26,13 @@ import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
-import com.cappielloantonio.tempo.ui.dialog.ClearQueueDialog;
+import com.cappielloantonio.tempo.ui.dialog.QueueActions;
+import com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog.ManageQueuesBottomSheet;
+import com.cappielloantonio.tempo.ui.player.QueueChips;
+import com.cappielloantonio.tempo.model.QueueSummary;
+import com.cappielloantonio.tempo.R;
+import com.google.android.material.chip.Chip;
+import com.google.android.material.chip.ChipGroup;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -33,6 +40,8 @@ import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 @UnstableApi
@@ -55,9 +64,89 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         playerBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(PlayerBottomSheetViewModel.class);
 
         initQueueRecyclerView();
+        initQueueChips();
         initTint();
 
         return view;
+    }
+
+    // ---- Queues: the chip row ------------------------------------------------------------------
+
+    private List<QueueSummary> shownQueues = Collections.emptyList();
+    @Nullable
+    private String shownCurrentId;
+
+    private void initQueueChips() {
+        playerBottomSheetViewModel.getQueues().observe(getViewLifecycleOwner(), queues -> {
+            shownQueues = queues != null ? queues : Collections.emptyList();
+            renderChips();
+        });
+        playerBottomSheetViewModel.getCurrentQueueId().observe(getViewLifecycleOwner(), id -> {
+            boolean changed = !Objects.equals(id, shownCurrentId);
+            shownCurrentId = id;
+            renderChips();
+            if (changed) scrollToPlayingSong();
+        });
+    }
+
+    private void renderChips() {
+        if (bind == null) return;
+        bind.playerQueueChipsScroll.setVisibility(QueueChips.showRow(shownQueues) ? View.VISIBLE : View.GONE);
+        bind.playerCleanQueueButton.setVisibility(currentSummary() != null ? View.VISIBLE : View.GONE);
+
+        ChipGroup group = bind.playerQueueChips;
+        group.removeAllViews();
+        LayoutInflater inflater = getLayoutInflater();
+        for (QueueChips.Chip queue : QueueChips.chips(shownQueues, shownCurrentId, (name, count) -> getString(R.string.queue_chip, name, count))) {
+            Chip chip = (Chip) inflater.inflate(R.layout.item_queue_chip, group, false);
+            chip.setId(View.generateViewId());
+            chip.setText(queue.getLabel());
+            chip.setChecked(queue.getChecked());
+            if (queue.getPinned()) {
+                chip.setChipIconResource(R.drawable.ic_pin);
+                chip.setChipIconVisible(true);
+            }
+            chip.setOnClickListener(v -> {
+                if (!queue.getId().equals(shownCurrentId)) MediaManager.switchQueue(activityBrowser(), queue.getId());
+            });
+            chip.setOnLongClickListener(v -> {
+                QueueSummary summary = summaryOf(queue.getId());
+                if (summary != null) {
+                    QueueActions.show(v, requireActivity(), activityBrowser(), summary, queue.getChecked(), this::closePlayer);
+                }
+                return true;
+            });
+            group.addView(chip);
+        }
+
+        Chip manage = (Chip) inflater.inflate(R.layout.item_queue_chip, group, false);
+        manage.setId(View.generateViewId());
+        manage.setText(R.string.queue_manage);
+        manage.setCheckable(false);
+        manage.setOnClickListener(v -> new ManageQueuesBottomSheet().show(getChildFragmentManager(), ManageQueuesBottomSheet.TAG));
+        group.addView(manage);
+    }
+
+    @Nullable
+    private QueueSummary summaryOf(String id) {
+        for (QueueSummary queue : shownQueues) {
+            if (queue.info.getId().equals(id)) return queue;
+        }
+        return null;
+    }
+
+    @Nullable
+    private QueueSummary currentSummary() {
+        return shownCurrentId != null ? summaryOf(shownCurrentId) : null;
+    }
+
+    // Commands that outlive this page (switch, delete, save) go through the activity's browser
+    private ListenableFuture<MediaBrowser> activityBrowser() {
+        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
+    }
+
+    private void closePlayer() {
+        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).setBottomSheetInPeek(false);
     }
 
     /** The queue page takes the cover's wash, as the rest of the player (UI refresh §4). */
@@ -240,16 +329,17 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     }
 
     /**
-     * Empties the whole queue, the playing song included, and closes the player. It used to remove
-     * only the songs after the playing one, so the queue kept that song and the player stayed open.
-     * Hiding the player sheet is what resets the session (stop, clear, and the stored queue
-     * deleted: MainActivity.resetMusicSession), as swiping the mini player away does.
+     * Deletes the current queue (asking first when it's long). The player moves on, paused, to the
+     * most recently used other queue; with none left it stops and the player closes.
      */
     private void initCleanButton() {
         bind.playerCleanQueueButton.setOnClickListener(view -> {
+            QueueSummary current = currentSummary();
+            if (current == null) return;
             // Taken now: the dialog can outlive this page's attachment (requireActivity then threw)
             MainActivity mainActivity = (MainActivity) requireActivity();
-            ClearQueueDialog.show(mainActivity, () -> mainActivity.setBottomSheetInPeek(false));
+            QueueActions.confirmDelete(mainActivity, mainActivity.getMediaBrowserListenableFuture(), current,
+                    () -> mainActivity.setBottomSheetInPeek(false));
         });
     }
 
