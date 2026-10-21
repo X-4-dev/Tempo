@@ -137,4 +137,7 @@
     <string name="smart_op_not_in_playlist">not in playlist</string>
     <string name="smart_outline_all">All of:</string>
     <string name="smart_outline_any">Any of:</string>
+    <string name="generator_no_songs">No songs match these rules</string>
+    <string name="generator_waiting">Waiting for the library to finish syncing</string>
+    <string name="generator_queue_busy">Didn\'t replace the playing queue. Regenerate again to replace it.</string>
 </resources>

@@ -131,4 +131,7 @@
     <string name="smart_op_not_in_playlist">不在播放列表中</string>
     <string name="smart_outline_all">全部：</string>
     <string name="smart_outline_any">任一：</string>
+    <string name="generator_no_songs">没有符合这些规则的歌曲</string>
+    <string name="generator_waiting">正在等待媒体库同步完成</string>
+    <string name="generator_queue_busy">未替换正在播放的队列。再次重新生成即可替换。</string>
 </resources>

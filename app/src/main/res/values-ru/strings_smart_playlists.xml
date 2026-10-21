@@ -140,4 +140,7 @@
     <string name="smart_op_not_in_playlist">не в плейлисте</string>
     <string name="smart_outline_all">Все условия:</string>
     <string name="smart_outline_any">Любое из:</string>
+    <string name="generator_no_songs">Нет треков, подходящих под эти правила</string>
+    <string name="generator_waiting">Ожидание окончания синхронизации библиотеки</string>
+    <string name="generator_queue_busy">Текущая очередь не заменена. Создайте заново, чтобы заменить её.</string>
 </resources>

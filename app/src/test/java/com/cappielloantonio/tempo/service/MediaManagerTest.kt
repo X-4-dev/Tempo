@@ -920,4 +920,30 @@ class MediaManagerTest {
         assertEquals(true, MediaManager.meetsScrobbleThreshold(240_000, 3_600_000))
         assertEquals(false, MediaManager.meetsScrobbleThreshold(239_999, 3_600_000))
     }
+
+    @Test
+    fun startingAGeneratorQueueWithShuffleTurnsShuffleOn() {
+        isPlaying = false
+        `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
+        stored("G", "a", "b")
+
+        MediaManager.startGeneratorQueue(future, "G", true)
+        runThreads()
+
+        // It plays even from a paused player: the user asked to play it
+        assertEquals(listOf("set a,b @0 0", "play", "shuffle true"), events.filter { it != "repeat 0" && it != "shuffle false" })
+        assertTrue(events.indexOf("shuffle true") > events.indexOf("set a,b @0 0"))
+    }
+
+    @Test
+    fun startingAGeneratorQueueWithoutShuffleKeepsItsModes() {
+        `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
+        stored("G", "a")
+
+        MediaManager.startGeneratorQueue(future, "G", false)
+        runThreads()
+
+        assertFalse(events.contains("shuffle true"))
+        assertTrue(events.contains("play"))
+    }
 }

@@ -134,4 +134,7 @@
     <string name="smart_op_not_in_playlist">nicht in Playlist</string>
     <string name="smart_outline_all">Alle von:</string>
     <string name="smart_outline_any">Eines von:</string>
+    <string name="generator_no_songs">Keine Titel passen zu diesen Regeln</string>
+    <string name="generator_waiting">Warte, bis die Bibliothek fertig synchronisiert ist</string>
+    <string name="generator_queue_busy">Die laufende Warteschlange wurde nicht ersetzt. Neu erzeugen, um sie zu ersetzen.</string>
 </resources>

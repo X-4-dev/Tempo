@@ -137,4 +137,7 @@
     <string name="smart_op_not_in_playlist">pas dans la playlist</string>
     <string name="smart_outline_all">Tous :</string>
     <string name="smart_outline_any">L\'un de :</string>
+    <string name="generator_no_songs">Aucun titre ne correspond à ces règles</string>
+    <string name="generator_waiting">En attente de la fin de la synchronisation de la bibliothèque</string>
+    <string name="generator_queue_busy">La file en cours n\'a pas été remplacée. Régénérez à nouveau pour la remplacer.</string>
 </resources>

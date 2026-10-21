@@ -44,6 +44,8 @@ import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
+import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -63,6 +65,8 @@ import java.util.concurrent.ExecutionException;
 @UnstableApi
 public class MainActivity extends BaseActivity {
     private static final String TAG = "MainActivityLogs";
+    // "After start-up settles" for the generators' start-up regeneration (spec §11.2)
+    private static final long GENERATORS_AFTER_START_MS = 5_000;
 
     public ActivityMainBinding bind;
     private MainViewModel mainViewModel;
@@ -111,6 +115,15 @@ public class MainActivity extends BaseActivity {
         checkConnectionType();
         // After start-up settles; the check itself runs only for generators that use listening data
         SyncScheduler.enqueueListeningCheck(this);
+        // Once start-up has settled, generators whose refresh is due regenerate, one at a time; none
+        // while the Smart playlists section is hidden. Not again when the activity is re-created.
+        if (savedInstanceState == null) {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
+                if (LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) {
+                    GeneratorRunner.get().later(GeneratorRunner::startUp);
+                }
+            }, GENERATORS_AFTER_START_MS);
+        }
     }
 
     @Override

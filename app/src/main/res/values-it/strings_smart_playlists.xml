@@ -137,4 +137,7 @@
     <string name="smart_op_not_in_playlist">non nella playlist</string>
     <string name="smart_outline_all">Tutti:</string>
     <string name="smart_outline_any">Uno tra:</string>
+    <string name="generator_no_songs">Nessun brano corrisponde a queste regole</string>
+    <string name="generator_waiting">In attesa che la libreria finisca la sincronizzazione</string>
+    <string name="generator_queue_busy">La coda in riproduzione non è stata sostituita. Rigenera di nuovo per sostituirla.</string>
 </resources>

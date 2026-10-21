@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.repository.StarredLoader;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
 import com.cappielloantonio.tempo.util.FreshStart;
@@ -42,6 +43,9 @@ public class App extends Application {
 
         // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
         LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
+
+        // Generations that waited for the library run when its songs are ready, without starting playback
+        LocalLibrary.get().setOnSongsReady(() -> GeneratorRunner.get().later(GeneratorRunner::libraryReady));
     }
 
     public static App getInstance() {

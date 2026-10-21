@@ -137,4 +137,7 @@
     <string name="smart_op_not_in_playlist">fora da playlist</string>
     <string name="smart_outline_all">Todos:</string>
     <string name="smart_outline_any">Um de:</string>
+    <string name="generator_no_songs">Nenhuma música corresponde a estas regras</string>
+    <string name="generator_waiting">Aguardando a biblioteca terminar de sincronizar</string>
+    <string name="generator_queue_busy">A fila em reprodução não foi substituída. Gere novamente para substituí-la.</string>
 </resources>

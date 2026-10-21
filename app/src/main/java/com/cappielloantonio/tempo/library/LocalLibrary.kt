@@ -185,8 +185,17 @@ object LocalLibrary {
     }
 
     fun markReady(stage: Stage) {
-        synchronized(lock) { if (db != null) ready = ready + stage }
+        val songsNow = synchronized(lock) {
+            val before = stage in ready
+            if (db != null) ready = ready + stage
+            stage == Stage.SONGS && !before && stage in ready
+        }
+        if (songsNow) onSongsReady?.run()
     }
+
+    /** Runs when the songs become ready (generations waiting for the library); set at start-up. */
+    @Volatile
+    var onSongsReady: Runnable? = null
 
     /** Reads again which libraries have synced albums. */
     fun reloadLibraries() {

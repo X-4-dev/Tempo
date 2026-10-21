@@ -56,12 +56,14 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
+import java.util.function.Supplier;
 
 public class MediaManager {
     private static final String TAG = "MediaManager";
@@ -160,6 +162,28 @@ public class MediaManager {
                     System::currentTimeMillis, () -> UUID.randomUUID().toString());
         }
         return queueManager;
+    }
+
+    /** The queue rules. Call them on the queue thread ({@link #onQueueThread}). */
+    public static QueueManager getQueueManager() {
+        return queues();
+    }
+
+    /**
+     * Runs {@code task} on the queue thread and waits for its answer, for work on another thread
+     * (generators). Never call it from the queue thread itself.
+     */
+    public static <T> T onQueueThread(Supplier<T> task) {
+        try {
+            return CompletableFuture.supplyAsync(task, backgroundExecutor).get();
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException(e);
+        } catch (ExecutionException e) {
+            Throwable cause = e.getCause();
+            if (cause instanceof RuntimeException) throw (RuntimeException) cause;
+            throw new IllegalStateException(cause);
+        }
     }
 
     /** Runs {@code task} on the queue thread, in order with the queue commands asked for before it. */
@@ -263,6 +287,18 @@ public class MediaManager {
      * the target resumes its song, position, modes and shuffle order, playing only if the player was.
      */
     public static void switchQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId) {
+        switchQueue(mediaBrowserListenableFuture, queueId, false, false);
+    }
+
+    /**
+     * Plays a generator's queue: a switch that always plays, and with {@code shuffle} turns the
+     * queue's shuffle on (ExoPlayer makes a new order; the flag then stays on for it).
+     */
+    public static void startGeneratorQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId, boolean shuffle) {
+        switchQueue(mediaBrowserListenableFuture, queueId, true, shuffle);
+    }
+
+    private static void switchQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId, boolean play, boolean shuffle) {
         markStarted();
         withBrowser(mediaBrowserListenableFuture, browser -> {
             String shownId = shownQueueId;
@@ -274,8 +310,11 @@ public class MediaManager {
                 QueueInfo queue = queues().makeCurrent(queueId);
                 if (queue == null) return;
                 Loaded loaded = load(queue, true);
-                mainThread.execute(() -> applyQueue(browser, queueId, queue.getContentsVersion(), loaded.items,
-                        loaded.index, loaded.positionMs, queue, loaded.order, wasPlaying));
+                mainThread.execute(() -> {
+                    applyQueue(browser, queueId, queue.getContentsVersion(), loaded.items,
+                            loaded.index, loaded.positionMs, queue, loaded.order, play || wasPlaying);
+                    if (shuffle && !queue.getShuffle() && browser.isConnected()) browser.setShuffleModeEnabled(true);
+                });
             });
         });
     }
