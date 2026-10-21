@@ -134,4 +134,14 @@
     <string name="generator_no_songs">没有符合这些规则的歌曲</string>
     <string name="generator_waiting">正在等待媒体库同步完成</string>
     <string name="generator_queue_busy">未替换正在播放的队列。再次重新生成即可替换。</string>
+    <string name="smart_menu_regenerate">重新生成</string>
+    <string name="smart_menu_save">保存为播放列表…</string>
+    <string name="generator_row_not_generated">尚未生成</string>
+    <string name="generator_row_waiting">正在等待媒体库</string>
+    <plurals name="generator_row_songs">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <string name="generator_delete_title">删除“%s”？由它保存的播放列表会保留。</string>
+    <string name="generator_replace_playing">替换正在播放的队列？将从第一首新歌曲开始播放。</string>
+    <string name="generator_replace">替换</string>
 </resources>

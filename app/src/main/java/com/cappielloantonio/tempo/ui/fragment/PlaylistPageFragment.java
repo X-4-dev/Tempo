@@ -32,7 +32,6 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.smartplaylist.Access;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
@@ -185,17 +184,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             menu.findItem(R.id.action_pin_playlist).setVisible(!isPinned);
         });
 
-        // A smart playlist's rules: Edit for its owner, View for anyone else (smart playlists spec §2)
+        // A Navidrome smart playlist's rules, view-only: Tempo doesn't edit them (spec §10.6)
         Playlist playlist = playlistPageViewModel.getPlaylist();
         MenuItem rules = menu.findItem(R.id.action_smart_rules);
         SmartPlaylistRepository smart = SmartPlaylistRepository.get();
         smart.whenIdsKnown(() -> {
             if (playlist == null || bind == null || !smart.isSmart(playlist)) return;
-            smart.row(playlist.getId(), row -> {
-                if (row == null || bind == null) return;
-                rules.setTitle(SmartPlaylistActions.access(row) == Access.EDITABLE ? R.string.smart_menu_edit_rules : R.string.smart_menu_view_rules);
-                rules.setVisible(true);
-            });
+            rules.setTitle(R.string.smart_menu_view_rules);
+            rules.setVisible(true);
         });
     }
 

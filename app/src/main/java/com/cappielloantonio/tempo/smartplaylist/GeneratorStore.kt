@@ -52,11 +52,13 @@ class GeneratorStore(private val dao: GeneratorDao, private val login: () -> Pai
     }
 
     companion object {
+        /** The store of the login signed in now; it keeps to that login, whichever thread it is used on. */
         @JvmStatic
-        fun get(): GeneratorStore = GeneratorStore(AppDatabase.getInstance().generatorDao()) {
+        fun get(): GeneratorStore {
             val server = Preferences.getServerId()
             val user = Preferences.getUser()
-            if (server != null && user != null) server to user else null
+            val login = if (server != null && user != null) server to user else null
+            return GeneratorStore(AppDatabase.getInstance().generatorDao()) { login }
         }
     }
 }

@@ -140,4 +140,16 @@
     <string name="generator_no_songs">Nenhuma música corresponde a estas regras</string>
     <string name="generator_waiting">Aguardando a biblioteca terminar de sincronizar</string>
     <string name="generator_queue_busy">A fila em reprodução não foi substituída. Gere novamente para substituí-la.</string>
+    <string name="smart_menu_regenerate">Gerar novamente</string>
+    <string name="smart_menu_save">Salvar como playlist…</string>
+    <string name="generator_row_not_generated">ainda não gerada</string>
+    <string name="generator_row_waiting">aguardando a biblioteca</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d música</item>
+        <item quantity="many">%d músicas</item>
+        <item quantity="other">%d músicas</item>
+    </plurals>
+    <string name="generator_delete_title">Excluir “%s”? As playlists salvas a partir dela permanecem.</string>
+    <string name="generator_replace_playing">Substituir a fila em reprodução? A reprodução recomeça na primeira música nova.</string>
+    <string name="generator_replace">Substituir</string>
 </resources>

@@ -134,4 +134,14 @@
     <string name="generator_no_songs">이 규칙에 맞는 곡이 없습니다</string>
     <string name="generator_waiting">라이브러리 동기화가 끝나기를 기다리는 중</string>
     <string name="generator_queue_busy">재생 중인 대기열을 바꾸지 않았습니다. 바꾸려면 다시 생성하세요.</string>
+    <string name="smart_menu_regenerate">다시 생성</string>
+    <string name="smart_menu_save">플레이리스트로 저장…</string>
+    <string name="generator_row_not_generated">아직 생성되지 않음</string>
+    <string name="generator_row_waiting">라이브러리를 기다리는 중</string>
+    <plurals name="generator_row_songs">
+        <item quantity="other">%d곡</item>
+    </plurals>
+    <string name="generator_delete_title">“%s”을(를) 삭제할까요? 여기서 저장한 플레이리스트는 남습니다.</string>
+    <string name="generator_replace_playing">재생 중인 대기열을 바꿀까요? 첫 번째 새 곡부터 다시 재생됩니다.</string>
+    <string name="generator_replace">바꾸기</string>
 </resources>

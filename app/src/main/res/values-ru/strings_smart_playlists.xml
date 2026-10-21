@@ -143,4 +143,17 @@
     <string name="generator_no_songs">Нет треков, подходящих под эти правила</string>
     <string name="generator_waiting">Ожидание окончания синхронизации библиотеки</string>
     <string name="generator_queue_busy">Текущая очередь не заменена. Создайте заново, чтобы заменить её.</string>
+    <string name="smart_menu_regenerate">Создать заново</string>
+    <string name="smart_menu_save">Сохранить как плейлист…</string>
+    <string name="generator_row_not_generated">ещё не создан</string>
+    <string name="generator_row_waiting">ожидает библиотеку</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d трека</item>
+    </plurals>
+    <string name="generator_delete_title">Удалить «%s»? Сохранённые из него плейлисты останутся.</string>
+    <string name="generator_replace_playing">Заменить текущую очередь? Воспроизведение начнётся с первого нового трека.</string>
+    <string name="generator_replace">Заменить</string>
 </resources>

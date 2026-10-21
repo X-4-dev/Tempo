@@ -13,13 +13,16 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSmartPlaylistsBinding;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
-import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
+import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
+import com.cappielloantonio.tempo.smartplaylist.SmartLists;
+import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 
-/** Every smart playlist the user can see, with a button to make a new one (smart playlists spec §2). */
+/** Every generator, then every Navidrome smart playlist the user can see, with a button to make a new generator (spec §10.2). */
 @UnstableApi
 public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAdapter.Listener {
     private FragmentSmartPlaylistsBinding bind;
@@ -36,10 +39,10 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
         SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);
         bind.smartPlaylistsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.smartPlaylistsRecyclerView.setAdapter(adapter);
-        SmartPlaylistRepository.get().list().observe(getViewLifecycleOwner(), rows -> {
+        SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list()).observe(getViewLifecycleOwner(), shown -> {
             if (bind == null) return;
-            adapter.setItems(rows != null ? rows : java.util.Collections.emptyList());
-            Integer message = rows == null ? Integer.valueOf(R.string.smart_section_failed) : rows.isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
+            adapter.setItems(shown.getItems());
+            Integer message = shown.getServerFailed() ? Integer.valueOf(R.string.smart_section_failed) : shown.getItems().isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
             bind.smartPlaylistsMessage.setVisibility(message != null ? View.VISIBLE : View.GONE);
             if (message != null) bind.smartPlaylistsMessage.setText(message);
         });
@@ -60,17 +63,17 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
     }
 
     @Override
-    public void onSmartPlaylistClick(SmartPlaylistRow row) {
-        SmartPlaylistActions.open(this, row);
+    public void onSmartItemClick(SmartListItem item) {
+        SmartPlaylistActions.tap(this, item);
     }
 
     @Override
-    public void onSmartPlaylistLongClick(SmartPlaylistRow row) {
-        SmartPlaylistActions.openRules(this, row.getId());
+    public void onSmartItemLongClick(SmartListItem item) {
+        SmartPlaylistActions.longPress(this, item);
     }
 
     @Override
-    public void onSmartPlaylistMore(SmartPlaylistRow row, View anchor) {
-        SmartPlaylistActions.showMenu(this, anchor, row);
+    public void onSmartItemMore(SmartListItem item, View anchor) {
+        SmartPlaylistActions.showMenu(this, anchor, item);
     }
 }

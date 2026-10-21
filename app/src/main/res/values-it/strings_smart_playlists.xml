@@ -140,4 +140,16 @@
     <string name="generator_no_songs">Nessun brano corrisponde a queste regole</string>
     <string name="generator_waiting">In attesa che la libreria finisca la sincronizzazione</string>
     <string name="generator_queue_busy">La coda in riproduzione non è stata sostituita. Rigenera di nuovo per sostituirla.</string>
+    <string name="smart_menu_regenerate">Rigenera</string>
+    <string name="smart_menu_save">Salva come playlist…</string>
+    <string name="generator_row_not_generated">non ancora generata</string>
+    <string name="generator_row_waiting">in attesa della libreria</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d brano</item>
+        <item quantity="many">%d brani</item>
+        <item quantity="other">%d brani</item>
+    </plurals>
+    <string name="generator_delete_title">Eliminare “%s”? Le playlist salvate da qui restano.</string>
+    <string name="generator_replace_playing">Sostituire la coda in riproduzione? La riproduzione riparte dal primo brano nuovo.</string>
+    <string name="generator_replace">Sostituisci</string>
 </resources>

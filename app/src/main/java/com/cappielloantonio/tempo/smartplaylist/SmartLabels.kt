@@ -121,6 +121,12 @@ object SmartLabels {
         }
     }
 
+    /** A generator's queue saved as a playlist: "<name> <today, short locale date>" (spec §8). */
+    @JvmStatic
+    @JvmOverloads
+    fun savedPlaylistName(name: String, nowMs: Long, locale: java.util.Locale = java.util.Locale.getDefault()): String =
+        name + " " + java.text.DateFormat.getDateInstance(java.text.DateFormat.SHORT, locale).format(java.util.Date(nowMs))
+
     /** "Genre · Year · 2 exclusions": a smart playlist's line under its name. */
     @JvmStatic
     fun summary(context: Context, summary: Summary): String {

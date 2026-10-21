@@ -43,7 +43,10 @@ import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
-import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
+import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
+import com.cappielloantonio.tempo.smartplaylist.SmartLists;
+import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
@@ -377,28 +380,31 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         bind.smartPlaylistAdd.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
         bind.smartPlaylistSeeAll.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistsFragment, null));
 
-        SmartPlaylistRepository.get().list().observe(getViewLifecycleOwner(), rows -> {
-            if (bind == null) return;
-            adapter.setItems(rows != null ? rows.subList(0, Math.min(rows.size(), SMART_PLAYLIST_ROWS)) : java.util.Collections.emptyList());
-            Integer message = rows == null ? Integer.valueOf(R.string.smart_section_failed) : rows.isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
-            bind.smartPlaylistMessage.setVisibility(message != null ? View.VISIBLE : View.GONE);
-            if (message != null) bind.smartPlaylistMessage.setText(message);
-        });
+        SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list())
+                .observe(getViewLifecycleOwner(), shown -> {
+                    if (bind == null) return;
+                    List<SmartListItem> items = shown.getItems();
+                    adapter.setItems(items.subList(0, Math.min(items.size(), SMART_PLAYLIST_ROWS)));
+                    Integer message = shown.getServerFailed() ? Integer.valueOf(R.string.smart_section_failed)
+                            : items.isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
+                    bind.smartPlaylistMessage.setVisibility(message != null ? View.VISIBLE : View.GONE);
+                    if (message != null) bind.smartPlaylistMessage.setText(message);
+                });
     }
 
     @Override
-    public void onSmartPlaylistClick(SmartPlaylistRow row) {
-        SmartPlaylistActions.open(this, row);
+    public void onSmartItemClick(SmartListItem item) {
+        SmartPlaylistActions.tap(this, item);
     }
 
     @Override
-    public void onSmartPlaylistLongClick(SmartPlaylistRow row) {
-        SmartPlaylistActions.openRules(this, row.getId());
+    public void onSmartItemLongClick(SmartListItem item) {
+        SmartPlaylistActions.longPress(this, item);
     }
 
     @Override
-    public void onSmartPlaylistMore(SmartPlaylistRow row, View anchor) {
-        SmartPlaylistActions.showMenu(this, anchor, row);
+    public void onSmartItemMore(SmartListItem item, View anchor) {
+        SmartPlaylistActions.showMenu(this, anchor, item);
     }
 
     // Unlike Home's, the new arrangement shows as soon as it is saved

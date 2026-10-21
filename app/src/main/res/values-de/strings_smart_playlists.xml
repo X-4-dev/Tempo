@@ -137,4 +137,15 @@
     <string name="generator_no_songs">Keine Titel passen zu diesen Regeln</string>
     <string name="generator_waiting">Warte, bis die Bibliothek fertig synchronisiert ist</string>
     <string name="generator_queue_busy">Die laufende Warteschlange wurde nicht ersetzt. Neu erzeugen, um sie zu ersetzen.</string>
+    <string name="smart_menu_regenerate">Neu erzeugen</string>
+    <string name="smart_menu_save">Als Wiedergabeliste speichern…</string>
+    <string name="generator_row_not_generated">noch nicht erzeugt</string>
+    <string name="generator_row_waiting">wartet auf die Bibliothek</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d Titel</item>
+        <item quantity="other">%d Titel</item>
+    </plurals>
+    <string name="generator_delete_title">„%s“ löschen? Daraus gespeicherte Wiedergabelisten bleiben.</string>
+    <string name="generator_replace_playing">Die laufende Warteschlange ersetzen? Die Wiedergabe beginnt beim ersten neuen Titel.</string>
+    <string name="generator_replace">Ersetzen</string>
 </resources>

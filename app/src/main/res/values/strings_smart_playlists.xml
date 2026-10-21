@@ -140,4 +140,15 @@
     <string name="generator_no_songs">No songs match these rules</string>
     <string name="generator_waiting">Waiting for the library to finish syncing</string>
     <string name="generator_queue_busy">Didn\'t replace the playing queue. Regenerate again to replace it.</string>
+    <string name="smart_menu_regenerate">Regenerate</string>
+    <string name="smart_menu_save">Save as playlist…</string>
+    <string name="generator_row_not_generated">not generated yet</string>
+    <string name="generator_row_waiting">waiting for the library</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="generator_delete_title">Delete “%s”? Playlists you saved from it stay.</string>
+    <string name="generator_replace_playing">Replace the playing queue? Playback restarts at the first new song.</string>
+    <string name="generator_replace">Replace</string>
 </resources>

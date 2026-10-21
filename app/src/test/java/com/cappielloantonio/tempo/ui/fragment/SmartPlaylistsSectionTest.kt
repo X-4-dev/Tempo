@@ -106,7 +106,7 @@ class SmartPlaylistsSectionTest {
 
         val first = row(0)
         assertEquals("Tango 1941–1973", text(first, R.id.smart_playlist_name))
-        assertEquals("Genre · Year · 2 exclusions", text(first, R.id.smart_playlist_summary))
+        assertEquals("Genre · Year · 2 exclusions · view only", text(first, R.id.smart_playlist_summary))
     }
 
     @Test
@@ -144,43 +144,208 @@ class SmartPlaylistsSectionTest {
         assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
     }
 
-    @Test
-    fun theMenuOffersWhatTheAccessAllows() {
-        fake.playlists += fake.playlist("p1", "A mine", rules = tango)
-        fake.playlists += fake.playlist("p2", "B mine, odd rules", rules = rules("""{"any":[{"is":{"genre":"Tango"}}]}"""))
-        fake.playlists += fake.playlist("p3", "C theirs", rules = tango, owner = "admin", public = true)
-        openLibrary()
 
-        assertEquals(listOf("Play", "Shuffle", "Edit rules", "Rename", "Delete"), shownItems(menuOf(0)))
-        assertEquals(listOf("Play", "Shuffle", "View rules", "Rename", "Delete"), shownItems(menuOf(1)))
-        assertEquals(listOf("Play", "Shuffle", "View rules"), shownItems(menuOf(2)))
+
+    // ---- Generators (spec §10.2–10.3) -----------------------------------------------------------
+
+    private val tangoRules = """{"all":[{"is":{"genre":"Tango"}},{"isNot":{"artist":"Gotan Project"}}],"sort":"random","limit":200}"""
+
+    private fun generator(name: String, waiting: Boolean = false): Long =
+        screen.database.db.generatorDao().insert(com.cappielloantonio.tempo.model.GeneratorRow(serverId = "srv-1", user = "test", name = name, rules = tangoRules, waiting = waiting))
+
+    /** The generator's queue, with [songs] songs. */
+    private fun queueOf(generatorId: Long, songs: Int, id: String = "gq$generatorId") {
+        screen.database.db.queueListDao().insert(com.cappielloantonio.tempo.model.QueueInfo(id).apply { sourceType = "GENERATOR"; sourceId = generatorId.toString(); name = "Gen" })
+        screen.database.db.queueDao().replaceAll(id, (1..songs).map { com.cappielloantonio.tempo.model.Queue("s$it").apply { trackOrder = it - 1 } })
+    }
+
+    private lateinit var runners: org.mockito.MockedStatic<com.cappielloantonio.tempo.smartplaylist.GeneratorRunner>
+
+    private fun withRunner(test: () -> Unit) {
+        runners = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        try {
+            test()
+        } finally {
+            runners.close()
+        }
+    }
+
+    private fun runner(): com.cappielloantonio.tempo.smartplaylist.GeneratorRunner {
+        val runner = org.mockito.Mockito.mock(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        runners.`when`<com.cappielloantonio.tempo.smartplaylist.GeneratorRunner> { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java, "get") }.thenReturn(runner)
+        return runner
+    }
+
+    // Kotlin checks a captor's null for a parameter that may not be null: the calls are read instead
+    private fun later(runner: com.cappielloantonio.tempo.smartplaylist.GeneratorRunner) =
+        org.mockito.Mockito.mockingDetails(runner).invocations.filter { it.method.name == "later" }
+
+    /** What the screen asked the runner to do, run against [into]. */
+    @Suppress("UNCHECKED_CAST")
+    private fun asked(runner: com.cappielloantonio.tempo.smartplaylist.GeneratorRunner, into: com.cappielloantonio.tempo.smartplaylist.GeneratorRunner) {
+        val call = later(runner).single()
+        (call.arguments[0] as java.util.function.Consumer<com.cappielloantonio.tempo.smartplaylist.GeneratorRunner>).accept(into)
     }
 
     @Test
-    fun deleteAsksFirstThenDeletes() {
-        fake.playlists += fake.playlist("p1", "Tango", rules = tango)
+    fun generatorsComeFirstThenServerPlaylists() {
+        generator("b")
+        generator("A")
+        fake.playlists += fake.playlist("p1", "Alpha", rules = tango)
+        openLibrary()
+
+        assertEquals(listOf("A", "b", "Alpha"), (0..2).map { text(row(it), R.id.smart_playlist_name) })
+    }
+
+    @Test
+    fun aGeneratorRowSaysHowManySongs() {
+        queueOf(generator("Tango"), songs = 2)
+        openLibrary()
+
+        assertEquals("Genre · 1 exclusion · 2 songs", text(row(0), R.id.smart_playlist_summary))
+    }
+
+    @Test
+    fun aGeneratorRowSaysWhenItIsNotGeneratedYet() {
+        generator("Tango")
+        openLibrary()
+
+        assertEquals("Genre · 1 exclusion · not generated yet", text(row(0), R.id.smart_playlist_summary))
+    }
+
+    @Test
+    fun aGeneratorRowSaysWhenItWaitsForTheLibrary() {
+        generator("Tango", waiting = true)
+        openLibrary()
+
+        assertEquals("Genre · 1 exclusion · waiting for the library", text(row(0), R.id.smart_playlist_summary))
+    }
+
+    @Test
+    fun aGeneratorsMenuOffersItsActions() {
+        generator("Tango")
+        openLibrary()
+
+        val menu = menuOf(0)
+        assertEquals(listOf("Play", "Shuffle", "Regenerate", "Save as playlist…", "Edit rules", "Rename", "Delete"), shownItems(menu))
+        assertEquals("nothing to save before it has a queue", false, menu.menu.findItem(R.id.smart_save).isEnabled)
+    }
+
+    @Test
+    fun aGeneratorWithAQueueCanBeSaved() {
+        queueOf(generator("Tango"), songs = 2)
+        openLibrary()
+
+        assertEquals(true, menuOf(0).menu.findItem(R.id.smart_save).isEnabled)
+    }
+
+    @Test
+    fun aServerPlaylistsMenuIsViewOnly() {
+        fake.playlists += fake.playlist("p1", "Mine", rules = tango)
+        fake.playlists += fake.playlist("p2", "Theirs", rules = tango, owner = "admin", public = true)
+        openLibrary()
+
+        assertEquals(listOf("Play", "Shuffle", "View rules"), shownItems(menuOf(0)))
+        assertEquals(listOf("Play", "Shuffle", "View rules"), shownItems(menuOf(1)))
+        assertEquals("Genre · Year · 2 exclusions · view only", text(row(0), R.id.smart_playlist_summary))
+    }
+
+    @Test
+    fun tappingAGeneratorPlaysIt() = withRunner {
+        val runner = runner()
+        val id = generator("Tango")
+        openLibrary()
+
+        row(0).performClick()
+        screen.idle()
+
+        val into = org.mockito.Mockito.mock(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        asked(runner, into)
+        org.mockito.Mockito.verify(into).playOrGenerate(id, false)
+    }
+
+    @Test
+    fun longPressingAGeneratorOpensItsBuilder() {
+        val id = generator("Tango")
+        openLibrary()
+
+        row(0).performLongClick()
+        screen.idle()
+
+        assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+        assertEquals(id, screen.activity.navController.currentBackStackEntry!!.arguments!!.getLong(Constants.GENERATOR_ID))
+    }
+
+    @Test
+    fun regenerateOnThePlayingQueueAsksFirst() = withRunner {
+        val runner = runner()
+        val id = generator("Tango")
+        queueOf(id, songs = 2)
+        screen.store.edit().putString("current_queue_id", "gq$id").apply()
+        openLibrary()
+
+        pick(menuOf(0), R.id.smart_regenerate)
+        assertTrue("nothing runs before the answer", later(runner).isEmpty())
+        assertEquals(screen.activity.getString(R.string.generator_replace_playing), dialog().findViewById<TextView>(android.R.id.message)!!.text.toString())
+
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        val into = org.mockito.Mockito.mock(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        asked(runner, into)
+        org.mockito.Mockito.verify(into).run(id, com.cappielloantonio.tempo.smartplaylist.GeneratorRunner.Trigger.REGENERATE, true)
+    }
+
+    @Test
+    fun regenerateElsewhereRunsAtOnce() = withRunner {
+        val runner = runner()
+        val id = generator("Tango")
+        queueOf(id, songs = 2)
+        openLibrary()
+
+        pick(menuOf(0), R.id.smart_regenerate)
+
+        val into = org.mockito.Mockito.mock(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        asked(runner, into)
+        org.mockito.Mockito.verify(into).run(id, com.cappielloantonio.tempo.smartplaylist.GeneratorRunner.Trigger.REGENERATE, false)
+    }
+
+    @Test
+    fun deletingAGeneratorDeletesItsQueue() {
+        val id = generator("Tango")
+        queueOf(id, songs = 2)
         openLibrary()
 
         pick(menuOf(0), R.id.smart_delete)
-        assertEquals(0, fake.requests("/api/playlist/p1").size)
-
+        assertEquals(screen.activity.getString(R.string.generator_delete_title, "Tango"), dialog().findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!.text.toString())
         dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
-        assertEquals("DELETE", fake.requests("/api/playlist/p1").single().method)
+        com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
+
+        assertNull(screen.database.db.generatorDao().get(id))
+        screen.media.verify { com.cappielloantonio.tempo.service.MediaManager.deleteQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("gq$id"), org.mockito.ArgumentMatchers.any()) }
     }
 
     @Test
-    fun renameSendsOnlyTheName() {
-        fake.playlists += fake.playlist("p1", "Tango", rules = tango)
+    fun renamingAGeneratorStoresTheName() {
+        val id = generator("Tango")
         openLibrary()
 
         pick(menuOf(0), R.id.smart_rename)
-        dialog().findViewById<EditText>(R.id.chip_input)!!.setText("New")
+        dialog().findViewById<EditText>(R.id.chip_input)!!.setText(" Milonga ")
         dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
+        com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
 
-        val put = fake.requests("/api/playlist/p1").single { it.method == "PUT" }
-        assertEquals(rules("""{"name":"New"}"""), JsonParser.parseString(put.body.clone().readUtf8()))
+        assertEquals("Milonga", screen.database.db.generatorDao().get(id).name)
+    }
+
+    @Test
+    fun anotherLoginsGeneratorsAreNotShown() {
+        screen.database.db.generatorDao().insert(com.cappielloantonio.tempo.model.GeneratorRow(serverId = "srv-1", user = "someone", name = "Theirs", rules = tangoRules))
+        openLibrary()
+
+        assertEquals("No smart playlists yet", view<TextView>(R.id.smart_playlist_message).text.toString())
     }
 
     @Test

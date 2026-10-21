@@ -109,12 +109,12 @@ class SmartPlaylistEntryPointsTest {
     }
 
     @Test
-    fun thePlaylistPageOfASmartPlaylistOffersEditRules() {
+    fun thePlaylistPageOfAnOwnSmartPlaylistOffersOnlyItsRulesViewOnly() {
         openPage("s1")
 
         val item = rulesItem()!!
         assertTrue(item.isVisible)
-        assertEquals("Edit rules", item.title.toString())
+        assertEquals("View rules", item.title.toString())
     }
 
     @Test

@@ -19,6 +19,8 @@ object Constants {
     const val PLAYLIST_REPLACE_MODE = "PLAYLIST_REPLACE_MODE"
     /** The smart playlist the builder edits; none for a new one. */
     const val SMART_PLAYLIST_ID = "smart_playlist_id"
+    // The generator a builder edits (absent: a new one)
+    const val GENERATOR_ID = "GENERATOR_ID"
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_INDEX = "PLAYLIST_INDEX"
