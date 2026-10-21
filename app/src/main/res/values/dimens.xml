@@ -13,6 +13,8 @@
     <dimen name="bottom_sheet_peek_height">56dp</dimen>
     <dimen name="now_playing_bottom_peek_height">64dp</dimen>
     <dimen name="global_padding_bottom">164dp</dimen>
+    <!-- A floating button clear of the bottom navigation and the mini-player (the sheet's peek, 136dp) -->
+    <dimen name="fab_margin_bottom">152dp</dimen>
     <dimen name="radius">2dp</dimen>
     <dimen name="dots_height">2dp</dimen>
     <dimen name="downloaded_item_padding">12dp</dimen>
