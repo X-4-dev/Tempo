@@ -1,0 +1,62 @@
+package com.cappielloantonio.tempo.smartplaylist
+
+import androidx.lifecycle.LiveData
+import androidx.lifecycle.MutableLiveData
+import com.cappielloantonio.tempo.database.AppDatabase
+import com.cappielloantonio.tempo.database.dao.GeneratorDao
+import com.cappielloantonio.tempo.model.GeneratorRow
+import com.cappielloantonio.tempo.util.Preferences
+
+/**
+ * The signed-in login's generators, kept on this device (spec §10.1): others' are never shown or
+ * read, and they stay through a logout. Blocking methods run off the main thread (DatabaseWorker).
+ */
+class GeneratorStore(private val dao: GeneratorDao, private val login: () -> Pair<String, String>?) {
+    /** By name; empty when signed out. */
+    fun live(): LiveData<List<GeneratorRow>> {
+        val (server, user) = login() ?: return MutableLiveData(emptyList())
+        return dao.live(server, user)
+    }
+
+    fun all(): List<GeneratorRow> {
+        val (server, user) = login() ?: return emptyList()
+        return dao.all(server, user)
+    }
+
+    /** Null when it is gone or belongs to another login. */
+    fun get(id: Long): GeneratorRow? {
+        val (server, user) = login() ?: return null
+        return dao.get(id)?.takeIf { it.serverId == server && it.user == user }
+    }
+
+    /** The new generator's id; 0 when signed out (nothing is stored). */
+    fun create(name: String, rules: String, refresh: GeneratorRefresh): Long {
+        val (server, user) = login() ?: return 0
+        return dao.insert(GeneratorRow(serverId = server, user = user, name = name, rules = rules, refresh = refresh.name))
+    }
+
+    fun update(row: GeneratorRow) {
+        if (get(row.id) != null) dao.update(row)
+    }
+
+    fun delete(id: Long) {
+        if (get(id) != null) dao.delete(id)
+    }
+
+    fun markGenerated(id: Long, atMs: Long) {
+        get(id)?.let { dao.update(it.copy(generatedAt = atMs)) }
+    }
+
+    fun setWaiting(id: Long, waiting: Boolean) {
+        get(id)?.let { dao.update(it.copy(waiting = waiting)) }
+    }
+
+    companion object {
+        @JvmStatic
+        fun get(): GeneratorStore = GeneratorStore(AppDatabase.getInstance().generatorDao()) {
+            val server = Preferences.getServerId()
+            val user = Preferences.getUser()
+            if (server != null && user != null) server to user else null
+        }
+    }
+}
