@@ -115,4 +115,6 @@
     <string name="prefs_artwork_resolution_title">커버 해상도</string>
 
     <string name="prefs_about_text">Tempo는 Android용으로 네이티브 개발된 가벼운 오픈 소스 Navidrome 음악 클라이언트입니다.</string>
+    <string name="prefs_queue_cap_title">보관할 대기열 수</string>
+    <string name="prefs_queue_cap_summary">이보다 많아지면 가장 오래 사용하지 않은 대기열이 삭제됩니다. 고정된 대기열은 유지됩니다.</string>
 </resources>

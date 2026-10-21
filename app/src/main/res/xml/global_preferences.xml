@@ -200,6 +200,16 @@
             app:key="replay_gain_mode"
             app:title="@string/prefs_replay_gain_title" />
 
+        <ListPreference
+            android:summary="@string/prefs_queue_cap_summary"
+            app:defaultValue="10"
+            app:dialogTitle="@string/prefs_queue_cap_title"
+            app:entries="@array/queue_cap_titles"
+            app:entryValues="@array/queue_cap_values"
+            app:key="queue_cap"
+            app:title="@string/prefs_queue_cap_title"
+            app:useSimpleSummaryProvider="false" />
+
         <SwitchPreference
             android:title="@string/prefs_continuous_title"
             android:summary="@string/prefs_continuous_summary"

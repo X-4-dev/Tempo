@@ -297,4 +297,23 @@
         <item>12</item>
         <item>18</item>
     </string-array>
+    <!-- Number of queues kept (Playback) -->
+    <string-array name="queue_cap_values" translatable="false">
+        <item>2</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+    </string-array>
+    <string-array name="queue_cap_titles" translatable="false">
+        <item>2</item>
+        <item>3</item>
+        <item>5</item>
+        <item>10</item>
+        <item>15</item>
+        <item>20</item>
+        <item>30</item>
+    </string-array>
 </resources>

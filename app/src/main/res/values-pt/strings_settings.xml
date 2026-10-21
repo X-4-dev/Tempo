@@ -115,4 +115,6 @@
     <string name="prefs_artwork_resolution_title">Resolução das capas</string>
 
     <string name="prefs_about_text">Tempo é um cliente de música leve e de código aberto para Navidrome, criado de forma nativa para Android.</string>
+    <string name="prefs_queue_cap_title">Número de filas mantidas</string>
+    <string name="prefs_queue_cap_summary">Acima disso, a fila usada há mais tempo é excluída. Filas fixadas são mantidas.</string>
 </resources>

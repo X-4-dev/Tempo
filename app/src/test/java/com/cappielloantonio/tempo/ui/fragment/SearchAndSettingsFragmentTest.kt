@@ -221,6 +221,18 @@ class SearchAndSettingsFragmentTest {
     }
 
     @Test
+    fun theQueueCapIsOnThePlaybackPage() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_playback"))
+        val cap = screen.page<PreferenceFragmentCompat>().findPreference<ListPreference>("queue_cap")
+
+        assertTrue(cap != null)
+        assertEquals("10", cap!!.value)
+        assertEquals(listOf("2", "3", "5", "10", "15", "20", "30"), cap.entryValues.map { it.toString() })
+        assertEquals(listOf("2", "3", "5", "10", "15", "20", "30"), cap.entries.map { it.toString() })
+    }
+
+    @Test
     fun coverCornersSetsRoundingAndSizeTogether() {
         screen.launch()
         screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_appearance"))

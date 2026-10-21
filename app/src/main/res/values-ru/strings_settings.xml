@@ -115,4 +115,6 @@
     <string name="prefs_artwork_resolution_title">Разрешение обложек</string>
 
     <string name="prefs_about_text">Tempo — лёгкий музыкальный клиент с открытым исходным кодом для Navidrome, созданный нативно для Android.</string>
+    <string name="prefs_queue_cap_title">Сколько очередей хранить</string>
+    <string name="prefs_queue_cap_summary">Если их больше, удаляется очередь, которой давно не пользовались. Закреплённые сохраняются.</string>
 </resources>

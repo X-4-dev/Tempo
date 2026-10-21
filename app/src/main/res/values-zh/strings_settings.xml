@@ -115,4 +115,6 @@
     <string name="prefs_artwork_resolution_title">封面分辨率</string>
 
     <string name="prefs_about_text">Tempo 是一款为 Navidrome 打造的轻量级开源音乐客户端，原生开发于 Android。</string>
+    <string name="prefs_queue_cap_title">保留的队列数量</string>
+    <string name="prefs_queue_cap_summary">超出时，最久未使用的队列会被删除。已置顶的队列会保留。</string>
 </resources>

@@ -125,4 +125,6 @@
 
     <!-- About -->
     <string name="prefs_about_text">Tempo is an open source, lightweight music client for Navidrome, built natively for Android.</string>
+    <string name="prefs_queue_cap_title">Number of queues kept</string>
+    <string name="prefs_queue_cap_summary">When there are more, the least recently used queue goes. Pinned queues are kept.</string>
 </resources>
