@@ -169,4 +169,18 @@ class SubsonicHttpClientTest {
         assertEquals(20_000, native.connectTimeoutMillis)
         assertEquals(0, native.callTimeoutMillis)
     }
+
+    @Test
+    fun smartPlaylistRequestsDontWaitInTheBackgroundLane() {
+        // Someone is waiting on them (a Save, the Library section): not up to 3 s behind browsing
+        val connections = SubsonicHttpClient.connections()
+
+        val ui = SubsonicHttpClient.nativeUiClient(connections)
+
+        assertEquals(connections.interceptors, ui.interceptors)
+        assertSame(connections.connectionPool, ui.connectionPool)
+        assertFalse(ui.followRedirects)
+        assertFalse(ui.followSslRedirects)
+        assertEquals(30_000, ui.readTimeoutMillis)
+    }
 }

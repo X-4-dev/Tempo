@@ -184,7 +184,7 @@ public class ConditionCardAdapter extends RecyclerView.Adapter<ConditionCardAdap
 
                 @Override
                 public void afterTextChanged(Editable s) {
-                    if (!binding) typed(getBindingAdapterPosition(), new Card(card.getField(), card.getMatch(), typedValue()));
+                    if (!binding) typedHere(new Card(card.getField(), card.getMatch(), typedValue()));
                 }
             };
             item.conditionText.addTextChangedListener(typing);
@@ -196,8 +196,14 @@ public class ConditionCardAdapter extends RecyclerView.Adapter<ConditionCardAdap
             item.conditionBool.addOnButtonCheckedListener((group, checkedId, isChecked) -> {
                 if (binding) return;
                 CardValue value = group.getCheckedButtonId() == View.NO_ID ? null : new CardValue.Bool(group.getCheckedButtonId() == R.id.condition_yes);
-                typed(getBindingAdapterPosition(), new Card(card.getField(), card.getMatch(), value));
+                typedHere(new Card(card.getField(), card.getMatch(), value));
             });
+        }
+
+        /** A typed change: this card too, so a match picked next starts from it (final review, finding 2). */
+        private void typedHere(Card typed) {
+            card = typed;
+            typed(getBindingAdapterPosition(), typed);
         }
 
         private ValueKind kind() {

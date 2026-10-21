@@ -40,6 +40,7 @@ import com.cappielloantonio.tempo.smartplaylist.WriteResult;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ConditionCardAdapter;
+import com.cappielloantonio.tempo.ui.adapter.PickOnlyAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -86,6 +87,7 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             activity.navController.navigateUp();
         });
         viewModel.getState().observe(getViewLifecycleOwner(), this::render);
+        viewModel.getSaveResult().observe(getViewLifecycleOwner(), this::onSaved);
         viewModel.load(getArguments() != null ? getArguments().getString(Constants.SMART_PLAYLIST_ID) : null);
 
         return bind.getRoot();
@@ -169,8 +171,9 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
         bind.builderRefresh.setOnItemClickListener((parent, view, position, id) -> viewModel.setRefresh(refreshes().get(position)));
     }
 
+    /** Menus pick by position, so they never filter: the text a rotation restores would cut them to one entry. */
     private void menu(AutoCompleteTextView view, List<String> items) {
-        view.setAdapter(new ArrayAdapter<>(requireContext(), R.layout.item_smart_menu, items));
+        view.setAdapter(new PickOnlyAdapter<>(requireContext(), R.layout.item_smart_menu, items));
     }
 
     /** Whenever opened, daily, weekly, and the playlist's own value when it is another one. */
@@ -338,29 +341,30 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     // ---- Leaving -------------------------------------------------------------------------------
 
     private void save() {
+        viewModel.save();
+    }
+
+    /** A save's answer, taken by whichever page is showing when it comes (one after a rotation too). */
+    private void onSaved(@Nullable WriteResult result) {
         BuilderState state = viewModel.getState().getValue();
-        if (state == null) return;
-        boolean created = state.getRow() == null;
-        String name = state.getName().trim();
-        viewModel.save(result -> {
-            if (bind == null) return;
-            if (result instanceof WriteResult.Failed) {
-                Snackbar.make(bind.getRoot(), getString(R.string.smart_save_failed, ((WriteResult.Failed) result).getReason()), Snackbar.LENGTH_LONG).show();
-                return;
-            }
-            String id = ((WriteResult.Ok) result).getId();
-            if (created && id != null) {
-                // Its songs are shown in place of the builder (spec §4)
-                Playlist playlist = new Playlist(id);
-                playlist.setName(name);
-                Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
-                NavOptions instead = new NavOptions.Builder().setPopUpTo(R.id.smartPlaylistBuilderFragment, true).build();
-                activity.navController.navigate(R.id.playlistPageFragment, bundle, instead);
-            } else {
-                activity.navController.navigateUp();
-            }
-        });
+        if (result == null || bind == null || state == null) return;
+        viewModel.saveHandled();
+        if (result instanceof WriteResult.Failed) {
+            Snackbar.make(bind.getRoot(), getString(R.string.smart_save_failed, ((WriteResult.Failed) result).getReason()), Snackbar.LENGTH_LONG).show();
+            return;
+        }
+        String id = ((WriteResult.Ok) result).getId();
+        if (state.getRow() == null && id != null) {
+            // Its songs are shown in place of the builder (spec §4)
+            Playlist playlist = new Playlist(id);
+            playlist.setName(state.getName().trim());
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
+            NavOptions instead = new NavOptions.Builder().setPopUpTo(R.id.smartPlaylistBuilderFragment, true).build();
+            activity.navController.navigate(R.id.playlistPageFragment, bundle, instead);
+        } else {
+            activity.navController.navigateUp();
+        }
     }
 
     /** Leaving with changes asks first; leaving without any doesn't. */

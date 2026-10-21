@@ -101,6 +101,22 @@ internal object SubsonicHttpClient {
     @JvmStatic
     val nativeClient: OkHttpClient by lazy { nativeClient(connections, lane) }
 
+    /**
+     * Navidrome's native API for smart playlists: someone is waiting on these (a Save, the Library
+     * section), so not in the background lane, and pages are small; otherwise as [nativeClient].
+     */
+    @JvmStatic
+    val nativeUiClient: OkHttpClient by lazy { nativeUiClient(connections) }
+
+    internal fun nativeUiClient(connections: OkHttpClient): OkHttpClient =
+        connections.newBuilder().dispatcher(Dispatcher())
+            .connectTimeout(20, TimeUnit.SECONDS)
+            .readTimeout(30, TimeUnit.SECONDS)
+            .callTimeout(0, TimeUnit.SECONDS)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .build()
+
     internal fun nativeClient(connections: OkHttpClient, lane: BackgroundLane): OkHttpClient {
         val builder = connections.newBuilder().dispatcher(Dispatcher())
         builder.interceptors().add(0, lane.backgroundInterceptor)

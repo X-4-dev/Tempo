@@ -328,13 +328,16 @@ class NativeApi(
         private val JSON = "application/json".toMediaType()
         private val gson = Gson()
 
-        /** A client for the signed-in server and user, as the library sync builds one; null without a login. */
+        /**
+         * A client for the signed-in server and user, for smart playlists: as the library sync's, but
+         * not in the background lane, since someone is waiting on it. Null without a login.
+         */
         @JvmStatic
         fun forCurrentLogin(): NativeApi? {
             val serverId = Preferences.getServerId() ?: return null
             val user = Preferences.getUser() ?: return null
             return NativeApi(
-                client = SubsonicHttpClient.nativeClient,
+                client = SubsonicHttpClient.nativeUiClient,
                 baseUrl = { Preferences.getInUseServerAddress() },
                 credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
                 tokens = PreferencesTokenStore(serverId, user),

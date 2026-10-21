@@ -264,6 +264,82 @@ class SmartPlaylistBuilderFragmentTest {
     }
 
     @Test
+    fun aValueTypedBeforeTheMatchChangesIsKept() {
+        // Review finding 2: the card's own copy wasn't updated by typing, so a new match wrote the old (empty) value
+        open()
+        viewModel().addCard(Card(f("year"), Match.IS, null))
+        screen.idle()
+        val card = view<RecyclerView>(R.id.builder_conditions).findViewHolderForAdapterPosition(0)!!.itemView
+
+        card.findViewById<TextView>(R.id.condition_text).text = "1950"
+        val match = card.findViewById<AutoCompleteTextView>(R.id.condition_match)
+        match.onItemClickListener.onItemClick(null, null, f("year").matches.indexOf(Match.AFTER), 0)
+        screen.idle()
+
+        assertEquals(Card(f("year"), Match.AFTER, CardValue.Number(1950)), viewModel().state.value!!.form.cards.single())
+    }
+
+    @Test
+    fun aSaveAnsweredAfterRotationStillOpensThePlaylist() {
+        // Review finding 3: the answer went to the page that was gone, so the new one stayed, ready to create it again
+        val held = ArrayDeque<Runnable>()
+        val api = fake.nativeApi()
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, Executor { held.addLast(it) }, Executor { it.run() }, { 0L }, { }))
+        open()
+        fillTango()
+        save()
+
+        screen.recreate()
+        screen.idle()
+        while (held.isNotEmpty()) held.removeFirst().run()
+        screen.idle()
+
+        assertEquals(R.id.playlistPageFragment, screen.destination)
+        assertEquals(1, fake.requests("/api/playlist").count { it.method == "POST" })
+    }
+
+    @Test
+    fun theOrderAndLimitMenusAlwaysOfferEveryChoice() {
+        // Review finding 4: a menu filtered by its own text (restored after rotation) mapped a tap on the
+        // one entry left to the first choice
+        open()
+        val limit = view<AutoCompleteTextView>(R.id.builder_limit)
+        val order = view<AutoCompleteTextView>(R.id.builder_order)
+
+        (limit.adapter as android.widget.Filterable).filter.filter("200 songs")
+        (order.adapter as android.widget.Filterable).filter.filter("Random")
+        screen.idle()
+
+        assertEquals(7, limit.adapter.count)
+        assertEquals(9, order.adapter.count)
+    }
+
+    @Test
+    fun anExistingPlaylistWithNoConditionsCanStillBeRenamed() {
+        // Review finding 5: one made elsewhere with an empty "all" could never be saved
+        mine(rules = JsonParser.parseString("""{"all":[],"sort":"-dateadded","limit":100}""").asJsonObject)
+        open("p1")
+        viewModel().setName("Recently added")
+        screen.idle()
+
+        assertTrue(view<View>(R.id.builder_save).isEnabled)
+        save()
+        assertEquals(JsonParser.parseString("""{"name":"Recently added"}"""), JsonParser.parseString(fake.requests("/api/playlist/p1").single { it.method == "PUT" }.body.clone().readUtf8()))
+    }
+
+    @Test
+    fun theBuilderShowsTheRulesAsTheyAreNowOnTheServer() {
+        // Review finding 9: a kept list could be days behind another app's edit, and a save would undo it
+        mine()
+        SmartPlaylistRepository.get().whenIdsKnown { }
+        fake.playlists.single().add("rules", JsonParser.parseString("""{"all":[{"is":{"loved":true}}]}"""))
+
+        open("p1")
+
+        assertEquals(1, cards())
+    }
+
+    @Test
     fun thePrivacyNoteShowsForAPublicPlaylistUsingRatings() {
         mine(rules = JsonParser.parseString("""{"all":[{"gt":{"rating":3}}]}""").asJsonObject, public = true)
         open("p1")

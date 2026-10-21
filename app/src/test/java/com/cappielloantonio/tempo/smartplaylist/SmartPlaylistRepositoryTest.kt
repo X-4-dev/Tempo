@@ -121,6 +121,63 @@ class SmartPlaylistRepositoryTest {
     }
 
     @Test
+    fun theAppsRepositoryCallsTheServerOffTheCallingThread() {
+        // Review finding 1: SubsonicHttpClient.runInBackground only marks a lane, it doesn't change
+        // threads, and a native API call on the main thread throws NetworkOnMainThreadException
+        val ran = java.util.concurrent.CompletableFuture<Thread>()
+
+        SmartPlaylistRepository.BACKGROUND.execute { ran.complete(Thread.currentThread()) }
+
+        val thread = ran.get(5, java.util.concurrent.TimeUnit.SECONDS)
+        assertTrue(thread !== Thread.currentThread())
+        assertEquals("smart-playlists", thread.name)
+    }
+
+    @Test
+    fun aMalformedAnswerFailsTheLoadAndTheNextOneStillRuns() {
+        var calls = 0
+        val flaky = SmartPlaylistRepository({ if (++calls == 1) throw IllegalStateException("malformed row") else api }, direct, direct, { now }, { })
+        fake.playlists += fake.playlist("p2", "Tango", rules = tango)
+
+        var first: List<SmartPlaylistRow>? = listOf()
+        flaky.list().observeForever { first = it }
+        assertNull(first)
+
+        flaky.refresh()
+        assertEquals(listOf("p2"), flaky.list().value!!.map { it.id })
+    }
+
+    @Test
+    fun anotherLoginDoesntSeeThePreviousOnesPlaylists() {
+        var login = "admin@srv"
+        val repository = SmartPlaylistRepository({ api }, direct, direct, { now }, { }, { login })
+        fake.playlists += fake.playlist("p2", "Admin's", rules = tango)
+        repository.whenIdsKnown { }
+        assertTrue(repository.isSmart(Playlist("p2")))
+
+        fake.playlists.clear()
+        login = "plain@srv"
+
+        // Within the 30 s the list is kept, but for someone else: asked again, and nothing of admin's stays
+        assertTrue(repository.list().value!!.isEmpty())
+        assertFalse(repository.isSmart(Playlist("p2")))
+        assertEquals(2, listings())
+    }
+
+    @Test
+    fun fetchReadsTheServerNotTheKeptList() {
+        // Review finding 9: rules edited in another app since the list was kept must not be overwritten
+        fake.playlists += fake.playlist("p2", "Tango", rules = tango)
+        repository.whenIdsKnown { }
+        fake.playlists.single()["rules"].asJsonObject.add("sort", com.google.gson.JsonPrimitive("random"))
+        var fetched: SmartPlaylistRow? = null
+
+        repository.fetch("p2") { fetched = it }
+
+        assertEquals("random", fetched!!.rules!!["sort"].asString)
+    }
+
+    @Test
     fun noLoginAnswersFailedWithoutARequest() {
         signedIn = false
         var result: WriteResult? = null

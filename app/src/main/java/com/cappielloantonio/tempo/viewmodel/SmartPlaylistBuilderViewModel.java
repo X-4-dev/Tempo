@@ -35,6 +35,9 @@ import java.util.function.Consumer;
 public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
     private final MutableLiveData<BuilderState> state = new MutableLiveData<>();
     private final MutableLiveData<Boolean> loadFailed = new MutableLiveData<>(false);
+    private final MutableLiveData<WriteResult> saveResult = new MutableLiveData<>(null);
+    @Nullable
+    private String createdId;
     private RulesReadout readout;
     private boolean started;
     private boolean saving;
@@ -51,7 +54,7 @@ public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
             state.setValue(new BuilderState(null, Access.EDITABLE, null));
             return;
         }
-        SmartPlaylistRepository.get().row(id, row -> {
+        SmartPlaylistRepository.get().fetch(id, row -> {
             if (row == null) {
                 loadFailed.setValue(true);
                 return;
@@ -135,16 +138,34 @@ public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
     }
 
     /**
-     * Creates or updates the playlist. An edit that changed nothing sends nothing and answers at once;
-     * a second tap while saving is ignored.
+     * How the last save ended, until the page has acted on it ({@link #saveHandled}). Kept here, not
+     * handed to the page that asked, so an answer that comes after a rotation reaches the new page.
      */
-    public void save(Consumer<WriteResult> onDone) {
+    public LiveData<WriteResult> getSaveResult() {
+        return saveResult;
+    }
+
+    public void saveHandled() {
+        saveResult.setValue(null);
+    }
+
+    /**
+     * Creates or updates the playlist; the answer comes as {@link #getSaveResult}. An edit that
+     * changed nothing sends nothing and answers at once; a tap while saving, or after the playlist
+     * was created, sends nothing more.
+     */
+    public void save() {
         BuilderState current = state.getValue();
         if (current == null || saving || !current.canSave()) return;
+        if (createdId != null) {
+            saveResult.setValue(new WriteResult.Ok(createdId));
+            return;
+        }
         saving = true;
         Consumer<WriteResult> done = result -> {
             saving = false;
-            onDone.accept(result);
+            if (current.getRow() == null && result instanceof WriteResult.Ok) createdId = ((WriteResult.Ok) result).getId();
+            saveResult.setValue(result);
         };
 
         SmartPlaylistRepository repository = SmartPlaylistRepository.get();

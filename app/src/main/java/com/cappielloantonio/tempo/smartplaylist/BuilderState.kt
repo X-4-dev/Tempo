@@ -16,7 +16,9 @@ class BuilderState(val row: SmartPlaylistRow?, val access: Access, private val r
     fun canSave(): Boolean = when (access) {
         Access.NOT_OWNER, Access.FROM_FILE -> false
         Access.OWN_RULES_LOCKED -> name.isNotBlank()
-        Access.EDITABLE -> name.isNotBlank() && form.cards.isNotEmpty() && form.cards.all(::isComplete)
+        // No conditions: only one made elsewhere that way, unchanged (its rules aren't sent). How
+        // Navidrome plays an empty "all" isn't checked yet, so Tempo doesn't write one (final review, finding 5)
+        Access.EDITABLE -> name.isNotBlank() && form.cards.all(::isComplete) && (form.cards.isNotEmpty() || (row != null && form == original))
     }
 
     fun isDirty(): Boolean = name.trim() != (row?.name ?: "") || public != (row?.public ?: false) || form != original
