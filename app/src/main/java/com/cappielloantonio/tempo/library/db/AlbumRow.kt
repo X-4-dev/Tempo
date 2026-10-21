@@ -42,4 +42,6 @@ data class AlbumRow(
     @ColumnInfo(name = "library_id") var libraryId: Int? = null,
     @ColumnInfo(name = "genre") var genre: String? = null,
     @ColumnInfo(name = "seen_scan") var seenScan: Long = 0,
+    /** The user's rating, 0 = unrated. */
+    @ColumnInfo(name = "rating") var rating: Int = 0,
 )

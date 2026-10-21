@@ -224,6 +224,50 @@ public abstract class SyncDao {
     @Query("UPDATE artist SET seen_scan = :scanId WHERE id IN (:ids)")
     protected abstract void touchArtistsChunk(List<String> ids, long scanId);
 
+    // ---- Rule fields (smart playlist generators), keyed on song.rowid ---------------------------
+
+    /** The rowids of the stored songs among {@code ids}; songs not stored are left out. */
+    @Transaction
+    public List<SongRowid> rowidsOf(List<String> ids) {
+        List<SongRowid> rows = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) rows.addAll(rowidsOfChunk(chunk));
+        return rows;
+    }
+
+    @Upsert
+    public abstract void upsertFacts(List<SongFactsRow> rows);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    public abstract void insertIgnoreValues(List<SongValueRow> rows);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    public abstract void insertIgnoreSongArtists(List<SongArtistRow> rows);
+
+    @Transaction
+    public void deleteValuesOf(List<Long> rowids) {
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) deleteValuesOfChunk(chunk);
+    }
+
+    @Transaction
+    public void deleteSongArtistsOf(List<Long> rowids) {
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) deleteSongArtistsOfChunk(chunk);
+    }
+
+    @Query("DELETE FROM loved_artist")
+    public abstract void clearLovedArtists();
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    public abstract void insertLovedArtists(List<LovedArtistRow> rows);
+
+    @Query("SELECT rowid AS song_rowid, id FROM song WHERE id IN (:ids)")
+    protected abstract List<SongRowid> rowidsOfChunk(List<String> ids);
+
+    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids)")
+    protected abstract void deleteValuesOfChunk(List<Long> rowids);
+
+    @Query("DELETE FROM song_artist WHERE song_rowid IN (:rowids)")
+    protected abstract void deleteSongArtistsOfChunk(List<Long> rowids);
+
     @Query("DELETE FROM library")
     protected abstract void deleteLibraries();
 

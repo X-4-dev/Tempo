@@ -56,12 +56,24 @@ object NativeParser {
         var albumId: String? = null
         var title: String? = null
         var genres: List<GenreRef> = emptyList()
+        val facts = FactsBuilder()
         var missing = false
         json.beginObject()
         while (json.hasNext()) {
             when (json.nextName()) {
                 "id" -> row.id = text(json) ?: ""
                 "title" -> title = text(json)
+                "bpm" -> facts.bpm = intOrNull(json)
+                "originalYear" -> facts.originalYear = int(json)
+                "compilation" -> facts.compilation = bool(json)
+                "playCount" -> facts.playCount = long(json)
+                "playDate" -> facts.playDate = NativeRules.epochMillis(text(json))
+                "rating" -> facts.rating = int(json)
+                "starred" -> facts.starred = bool(json)
+                "starredAt" -> facts.starredAt = NativeRules.epochMillis(text(json))
+                "mbzAlbumType" -> facts.mbzAlbumType = text(json)
+                "tags" -> songTags(json, facts)
+                "participants" -> songParticipants(json, facts)
                 "albumId" -> albumId = text(json)
                 "album" -> row.album = text(json)
                 "artist" -> row.artist = text(json)
@@ -98,7 +110,7 @@ object NativeParser {
             row.albumId = albumId ?: throw changed("song ${row.id} without albumId")
             row.coverArt = NativeRules.songCover(row.albumId!!, row.disc)
             row.contentType = NativeRules.contentType(row.suffix, row.contentType)
-            SongItem(row, genres)
+            SongItem(row, genres, facts.build())
         }
     }
 
@@ -132,6 +144,7 @@ object NativeParser {
                 "genre" -> row.genre = text(json)
                 "genres" -> genres = genreRefs(json)
                 "participants" -> albumArtists = albumArtistsOf(json)
+                "rating" -> row.rating = int(json)
                 "missing" -> missing = bool(json)
                 else -> json.skipValue()
             }
@@ -186,6 +199,66 @@ object NativeParser {
             row.name = name ?: throw changed("genre ${row.id} without name")
             GenreItem(row)
         }
+    }
+
+    /** A song's rule fields as they're read; the album type is `tags.releasetype`, else `mbzAlbumType`. */
+    private class FactsBuilder {
+        var bpm: Int? = null
+        var originalYear = 0
+        var compilation = false
+        var playCount = 0L
+        var playDate = 0L
+        var rating = 0
+        var starred = false
+        var starredAt = 0L
+        var moods: List<String> = emptyList()
+        var releaseTypes: List<String> = emptyList()
+        var mbzAlbumType: String? = null
+        var artists: List<ArtistRef> = emptyList()
+        var albumArtists: List<ArtistRef> = emptyList()
+
+        fun build() = SongFacts(
+            bpm, originalYear, compilation, playCount, playDate, rating, starred, starredAt, moods,
+            releaseTypes.ifEmpty { listOfNotNull(mbzAlbumType?.takeIf { it.isNotBlank() }) },
+            artists, albumArtists,
+        )
+    }
+
+    /** `tags`: only `mood` and `releasetype`, each a list of strings. */
+    private fun songTags(json: JsonReader, facts: FactsBuilder) {
+        if (json.peek() == JsonToken.NULL) return json.nextNull()
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "mood" -> facts.moods = strings(json)
+                "releasetype" -> facts.releaseTypes = strings(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+    }
+
+    /** `participants`: every credited `artist` and `albumartist`. */
+    private fun songParticipants(json: JsonReader, facts: FactsBuilder) {
+        if (json.peek() == JsonToken.NULL) return json.nextNull()
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "artist" -> facts.artists = refs(json).map { (id, name) -> ArtistRef(id, name) }
+                "albumartist" -> facts.albumArtists = refs(json).map { (id, name) -> ArtistRef(id, name) }
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+    }
+
+    private fun strings(json: JsonReader): List<String> {
+        if (json.peek() == JsonToken.NULL) return emptyList<String>().also { json.nextNull() }
+        val values = ArrayList<String>()
+        json.beginArray()
+        while (json.hasNext()) text(json)?.takeIf { it.isNotBlank() }?.let(values::add)
+        json.endArray()
+        return values
     }
 
     /** `[{id, name}]`; refs without an id are dropped. */

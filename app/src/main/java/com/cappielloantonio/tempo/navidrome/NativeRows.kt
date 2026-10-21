@@ -15,7 +15,23 @@ data class GenreRef(val id: String, val name: String)
 
 data class ArtistRef(val id: String, val name: String)
 
-class SongItem(val row: SongRow, val genres: List<GenreRef>)
+/** A song's smart playlist rule fields, as `/api/song` sends them (spec §12.1–12.2). Times in epoch ms; 0 = never. */
+class SongFacts(
+    val bpm: Int? = null,
+    val originalYear: Int = 0,
+    val compilation: Boolean = false,
+    val playCount: Long = 0,
+    val playDate: Long = 0,
+    val rating: Int = 0,
+    val starred: Boolean = false,
+    val starredAt: Long = 0,
+    val moods: List<String> = emptyList(),
+    val releaseTypes: List<String> = emptyList(),
+    val artists: List<ArtistRef> = emptyList(),
+    val albumArtists: List<ArtistRef> = emptyList(),
+)
+
+class SongItem(val row: SongRow, val genres: List<GenreRef>, val facts: SongFacts = SongFacts())
 
 class AlbumItem(val row: AlbumRow, val genres: List<GenreRef>, val albumArtists: List<ArtistRef>)
 

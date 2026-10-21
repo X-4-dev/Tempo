@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.navidrome
 
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -216,5 +217,73 @@ class NativeParserTest {
         assertNull(row.path)
         assertNull(row.rgTrackGain)
         assertEquals(0.98, row.rgTrackPeak!!, 0.0)
+    }
+
+    // ---- Rule fields (smart playlist generators) ------------------------------------------------
+
+    private fun one(json: String) = NativeParser.songs(StringReader("[$json]"), 1).items.single()
+
+    @Test
+    fun aSongCarriesItsRuleFields() {
+        val song = one("""{"id":"s1","title":"T","albumId":"a","bpm":120,"originalYear":1965,"compilation":true,"playCount":3,
+            "playDate":"2026-10-01T10:00:00Z","rating":4,"starred":true,"starredAt":"2026-09-01T00:00:00Z",
+            "tags":{"mood":["Calm","Sad"],"releasetype":["album","live"],"genre":["x"]},
+            "participants":{"artist":[{"id":"a1","name":"Gotan Project"},{"id":"a2","name":"Cristina Vilallonga"}],"albumartist":[{"id":"a1","name":"Gotan Project"}],"composer":[{"id":"c","name":"C"}]}}""")
+
+        val facts = song.facts
+        assertEquals(120, facts.bpm)
+        assertEquals(1965, facts.originalYear)
+        assertTrue(facts.compilation)
+        assertEquals(3L, facts.playCount)
+        assertEquals(NativeRules.epochMillis("2026-10-01T10:00:00Z"), facts.playDate)
+        assertEquals(4, facts.rating)
+        assertTrue(facts.starred)
+        assertEquals(NativeRules.epochMillis("2026-09-01T00:00:00Z"), facts.starredAt)
+        assertEquals(listOf("Calm", "Sad"), facts.moods)
+        assertEquals(listOf("album", "live"), facts.releaseTypes)
+        assertEquals(listOf(ArtistRef("a1", "Gotan Project"), ArtistRef("a2", "Cristina Vilallonga")), facts.artists)
+        assertEquals(listOf(ArtistRef("a1", "Gotan Project")), facts.albumArtists)
+    }
+
+    @Test
+    fun aSongWithoutThemHasDefaults() {
+        val facts = one("""{"id":"s1","title":"T","albumId":"a"}""").facts
+
+        assertNull(facts.bpm)
+        assertEquals(0, facts.originalYear)
+        assertFalse(facts.compilation)
+        assertEquals(0L, facts.playCount)
+        assertEquals(0L, facts.playDate)
+        assertEquals(0, facts.rating)
+        assertFalse(facts.starred)
+        assertEquals(0L, facts.starredAt)
+        assertTrue(facts.moods.isEmpty())
+        assertTrue(facts.releaseTypes.isEmpty())
+        assertTrue(facts.artists.isEmpty())
+        assertTrue(facts.albumArtists.isEmpty())
+    }
+
+    @Test
+    fun albumTypeFallsBackToMbzAlbumType() {
+        assertEquals(listOf("EP"), one("""{"id":"s1","title":"T","albumId":"a","mbzAlbumType":"EP"}""").facts.releaseTypes)
+        // The tag wins when both are there, whichever comes first
+        assertEquals(listOf("live"), one("""{"id":"s1","title":"T","albumId":"a","tags":{"releasetype":["live"]},"mbzAlbumType":"EP"}""").facts.releaseTypes)
+    }
+
+    @Test
+    fun aRecordedSongReadsItsParticipants() {
+        val first = NativeParser.songs(StringReader(songs), 5).items[0]
+
+        assertEquals(listOf(ArtistRef("4dMclz76o0PBF3719MKSdE", "!!!")), first.facts.artists)
+        assertEquals(2017, first.facts.originalYear)
+        assertEquals(listOf("album"), first.facts.releaseTypes)
+    }
+
+    @Test
+    fun anAlbumCarriesItsRating() {
+        val album = NativeParser.albums(StringReader("""[{"id":"al","name":"N","rating":5}]"""), 1).items.single()
+
+        assertEquals(5, album.row.rating)
+        assertEquals(0, NativeParser.albums(StringReader("""[{"id":"al","name":"N"}]"""), 1).items.single().row.rating)
     }
 }

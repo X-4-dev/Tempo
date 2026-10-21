@@ -31,6 +31,7 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
 
     val db: LibraryDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
         .allowMainThreadQueries()
+        .addCallback(LibraryDatabase.TRIGGERS)
         .build()
 
     private val mainThread = Executor { Handler(Looper.getMainLooper()).post(it) }
@@ -101,13 +102,29 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
             dao.upsertSongs(listOf(row))
             dao.insertIgnoreSongGenres(genres.map { SongGenreRow(row.id, it) })
         }
+
+        private fun rowid(songId: String): Long = dao.rowidsOf(listOf(songId)).single().songRowid
+
+        /** Song [songId]'s rule fields (the song must be seeded first). */
+        fun facts(songId: String, fill: com.cappielloantonio.tempo.library.db.SongFactsRow.() -> Unit) =
+            dao.upsertFacts(listOf(com.cappielloantonio.tempo.library.db.SongFactsRow(songRowid = rowid(songId)).apply(fill)))
+
+        /** An artist (role 0) or album artist (role 1) credited on song [songId]; the name is stored lower-cased, as the sync does. */
+        fun songArtist(songId: String, artistId: String, name: String, role: Int = 0) =
+            dao.insertIgnoreSongArtists(listOf(com.cappielloantonio.tempo.library.db.SongArtistRow(role, artistId, name.lowercase(java.util.Locale.ROOT), rowid(songId))))
+
+        /** A mood (kind 0) or album type (kind 1) of song [songId], lower-cased as the sync stores it. */
+        fun value(songId: String, kind: Int, value: String) =
+            dao.insertIgnoreValues(listOf(com.cappielloantonio.tempo.library.db.SongValueRow(kind, value.lowercase(java.util.Locale.ROOT), rowid(songId))))
+
+        fun lovedArtist(artistId: String) = dao.insertLovedArtists(listOf(com.cappielloantonio.tempo.library.db.LovedArtistRow(artistId)))
     }
 
     companion object {
         /** Opens library files that allow queries on the main thread, for tests whose executors run in place. */
         @JvmStatic
         val fileOpener: (Context, String) -> LibraryDatabase = { context, name ->
-            Room.databaseBuilder(context, LibraryDatabase::class.java, name).allowMainThreadQueries().fallbackToDestructiveMigration().build()
+            Room.databaseBuilder(context, LibraryDatabase::class.java, name).allowMainThreadQueries().fallbackToDestructiveMigration().addCallback(LibraryDatabase.TRIGGERS).build()
         }
     }
 }

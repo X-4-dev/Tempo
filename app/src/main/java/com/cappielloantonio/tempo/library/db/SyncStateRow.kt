@@ -44,4 +44,6 @@ data class SyncStateRow(
     @ColumnInfo(name = "last_success_kind") var lastSuccessKind: String? = null,
     @ColumnInfo(name = "last_success_at") var lastSuccessAt: Long = 0,
     @ColumnInfo(name = "last_success_last_scan") var lastSuccessLastScan: String? = null,
+    /** Listening data is fresh up to this time (ms): the start of the last sync that wrote it, or of the last complete listening check. */
+    @ColumnInfo(name = "listening_mark") var listeningMark: Long = 0,
 )
