@@ -37,6 +37,11 @@ class FakeNavidrome : AutoCloseable {
     val albums: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val artists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val genres: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** Playlists as `/api/playlist` lists them, ordinary (`rules` null) and smart. */
+    val playlists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** The `ownerName` a created playlist gets. */
+    @Volatile var signedInAs: String = "test"
+    private val playlistIds = AtomicInteger()
 
     /** The token logins hand out and every answer renews to. */
     @Volatile var token: String = "test-token"
@@ -134,7 +139,36 @@ class FakeNavidrome : AutoCloseable {
         addProperty("name", name)
     }
 
+    /** A playlist row with the fields the server sends (handoff/SMART_PLAYLISTS.md); [rules] null for an ordinary one. */
+    fun playlist(
+        id: String,
+        name: String,
+        rules: JsonObject?,
+        owner: String = signedInAs,
+        path: String = "",
+        public: Boolean = false,
+        songCount: Int = 0,
+        comment: String = "",
+    ): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        addProperty("name", name)
+        addProperty("comment", comment)
+        addProperty("songCount", songCount)
+        addProperty("ownerName", owner)
+        addProperty("ownerId", "u-$owner")
+        addProperty("public", public)
+        addProperty("path", path)
+        addProperty("sync", false)
+        add("rules", rules?.deepCopy() ?: com.google.gson.JsonNull.INSTANCE)
+        add("evaluatedAt", com.google.gson.JsonNull.INSTANCE)
+    }
+
     // ---- Failures ------------------------------------------------------------------------------
+
+    /** The next request to [path] answers [code] with [body], as a refused write does (`{"error": "…"}`). */
+    fun refuseNext(path: String, code: Int, body: String) {
+        oneShots += path to { _ -> MockResponse.Builder().code(code).addHeader("Content-Type", "application/json").addHeader("X-Nd-Authorization", token).body(body).build() }
+    }
 
     /** The next /api request is refused with 401, as an expired token is. */
     fun expireTokenOnce() {
@@ -224,6 +258,7 @@ class FakeNavidrome : AutoCloseable {
             return MockResponse.Builder().code(401).body("""{"error":"Unauthorized"}""").build()
         }
         issuedTokens += token
+        if (path == "/api/playlist" || path.startsWith("/api/playlist/")) return playlistApi(request, path)
 
         val url = request.requestUrl!!
         var rows: List<JsonObject> = when (path) {
@@ -254,6 +289,42 @@ class FakeNavidrome : AutoCloseable {
         }
 
         return json(JsonArray().apply { page.forEach(::add) }.toString(), total)
+    }
+
+    /** `/api/playlist` as Navidrome answers it: list, create, and read, update or delete by id. */
+    private fun playlistApi(request: RecordedRequest, path: String): MockResponse {
+        val sent = request.body.clone().readUtf8().takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it).asJsonObject }
+        if (path == "/api/playlist") {
+            return when (request.method) {
+                "POST" -> {
+                    val id = "pl${playlistIds.incrementAndGet()}"
+                    val rules = sent?.get("rules")?.takeIf { it.isJsonObject }?.asJsonObject
+                    playlists += playlist(id, sent?.get("name")?.asString ?: "", rules, public = sent?.get("public")?.asBoolean ?: false)
+                    json("""{"id":"$id"}""")
+                }
+                else -> {
+                    var rows = synchronized(playlists) { playlists.map { it.deepCopy() } }
+                    // As the real server: any `smart` value selects the ordinary playlists (handoff/SMART_PLAYLISTS.md)
+                    if (request.requestUrl!!.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
+                    json(JsonArray().apply { rows.forEach(::add) }.toString(), rows.size)
+                }
+            }
+        }
+
+        val id = path.removePrefix("/api/playlist/")
+        val row = synchronized(playlists) { playlists.firstOrNull { it["id"].asString == id } }
+            ?: return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).body("""{"error":"playlist not found"}""").build()
+        return when (request.method) {
+            "PUT" -> {
+                sent?.entrySet()?.forEach { (key, value) -> row.add(key, value) }
+                json(row.toString())
+            }
+            "DELETE" -> {
+                playlists.remove(row)
+                json("{}")
+            }
+            else -> json(row.toString())
+        }
     }
 
     private fun json(body: String, total: Int? = null): MockResponse =

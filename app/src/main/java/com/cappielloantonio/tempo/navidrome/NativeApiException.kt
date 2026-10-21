@@ -10,6 +10,9 @@ sealed class NativeApiException(message: String) : Exception(message) {
     /** The server refused the stored user name and password; [message] is the server's reason when it gave one. */
     class SignInAgain(detail: String = "401 after re-login") : NativeApiException(detail)
 
+    /** The server refused a write (4xx); [reason] is its `error` text when it sent one. */
+    class Refused(val code: Int, val reason: String?) : NativeApiException("HTTP $code${reason?.let { ": $it" } ?: ""}")
+
     /** A network failure or a server error: try again later. */
     open class Retryable(cause: Throwable?) : NativeApiException(cause?.toString() ?: "retry") {
         init {

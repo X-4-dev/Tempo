@@ -1,8 +1,15 @@
 package com.cappielloantonio.tempo.navidrome
 
+import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.library.db.LibraryRow
+import com.cappielloantonio.tempo.smartplaylist.PlaylistChanges
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.Util
 import com.google.gson.Gson
+import com.google.gson.JsonArray
+import com.google.gson.JsonElement
 import com.google.gson.JsonObject
 import com.google.gson.JsonParseException
 import com.google.gson.JsonParser
@@ -58,6 +65,79 @@ class NativeApi(
     fun songs(start: Int, end: Int, albumIds: List<String> = emptyList()): NativePage<SongItem> =
         listing(paged("api/song", start, end).ids("album_id", albumIds).build(), NativeParser::songs)
 
+    // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
+
+    /**
+     * The smart playlists the user can see, by name: every playlist, keeping those whose rules hold a
+     * condition group. Never sends `smart`: Navidrome's filter of that name selects the ordinary ones,
+     * whatever its value (handoff/SMART_PLAYLISTS.md).
+     */
+    fun smartPlaylists(): List<SmartPlaylistRow> {
+        val url = url("api/playlist").addQueryParameter("_sort", "name").addQueryParameter("_order", "ASC").build()
+        val rows = json(api(Request.Builder().url(url)), url.encodedPath) as? JsonArray ?: throw changed("api/playlist didn't answer a list")
+        return rows.mapNotNull { row ->
+            val rules = (row as? JsonObject)?.get("rules") as? JsonObject
+            if (rules != null && (rules.has("all") || rules.has("any"))) playlistRow(row.asJsonObject) else null
+        }
+    }
+
+    fun playlist(id: String): SmartPlaylistRow {
+        val url = url("api/playlist").addPathSegment(id).build()
+        val row = json(api(Request.Builder().url(url)), url.encodedPath) as? JsonObject ?: throw changed("api/playlist/{id} didn't answer a playlist")
+        return playlistRow(row)
+    }
+
+    /** Creates a smart playlist owned by the signed-in user; answers its id. */
+    fun createPlaylist(name: String, public: Boolean, rules: JsonObject): String {
+        val body = JsonObject().apply {
+            addProperty("name", name)
+            addProperty("public", public)
+            add("rules", rules)
+        }
+        val url = url("api/playlist").build()
+        val answer = json(api(Request.Builder().url(url).post(body.toString().toRequestBody(JSON)), write = true), url.encodedPath)
+        return (answer as? JsonObject)?.get("id")?.takeUnless { it.isJsonNull }?.asString ?: throw changed("api/playlist answered a create without an id")
+    }
+
+    /** Sends only the fields [changes] sets: the server leaves the others as they are. */
+    fun updatePlaylist(id: String, changes: PlaylistChanges) {
+        val body = JsonObject().apply {
+            changes.name?.let { addProperty("name", it) }
+            changes.public?.let { addProperty("public", it) }
+            changes.rules?.let { add("rules", it) }
+        }
+        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).put(body.toString().toRequestBody(JSON)), write = true).close()
+    }
+
+    fun deletePlaylist(id: String) {
+        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).delete(), write = true).close()
+    }
+
+    private fun playlistRow(row: JsonObject): SmartPlaylistRow {
+        fun text(name: String) = row[name]?.takeUnless { it.isJsonNull }?.asString
+        return SmartPlaylistRow(
+            id = text("id") ?: throw changed("a playlist without an id"),
+            name = text("name") ?: "",
+            comment = text("comment"),
+            public = row["public"]?.takeUnless { it.isJsonNull }?.asBoolean ?: false,
+            ownerName = text("ownerName"),
+            path = text("path"),
+            songCount = row["songCount"]?.takeUnless { it.isJsonNull }?.asInt ?: 0,
+            rules = row["rules"] as? JsonObject,
+        )
+    }
+
+    /** A whole JSON body, read and closed. */
+    private fun json(response: Response, path: String): JsonElement = response.use {
+        try {
+            JsonParser.parseString(it.body.string())
+        } catch (e: IOException) {
+            throw transport(e)
+        } catch (e: JsonParseException) {
+            throw changed("$path answered something that isn't JSON")
+        }
+    }
+
     fun scanStatus(): ScanState {
         val status = subsonic("getScanStatus").getAsJsonObject("scanStatus") ?: throw changed("getScanStatus without scanStatus")
         val lastScan = status["lastScan"]?.takeUnless { it.isJsonNull }?.asString
@@ -87,7 +167,7 @@ class NativeApi(
     }
 
     private fun <T> listing(url: HttpUrl, parse: (Reader, Int) -> NativePage<T>): NativePage<T> {
-        api(url).use { response ->
+        api(Request.Builder().url(url)).use { response ->
             val total = response.header("X-Total-Count")?.toIntOrNull() ?: throw changed("${url.encodedPath} without X-Total-Count")
             try {
                 return parse(StreamReader(response.body.charStream()), total)
@@ -99,24 +179,33 @@ class NativeApi(
         }
     }
 
-    /** An `/api` request with the token, re-logging in once on a 401; answers a 2xx response. */
-    private fun api(url: HttpUrl): Response {
+    /**
+     * An `/api` request with the token, re-logging in once on a 401 (re-sent with the same method and
+     * body); answers a 2xx response. A refused [write] (4xx) is [NativeApiException.Refused].
+     */
+    private fun api(request: Request.Builder, write: Boolean = false): Response {
         val sent = tokens.get() ?: login()
-        var response = send(withToken(url, sent))
+        var response = send(withToken(request, sent))
         if (response.code == 401) {
             response.close()
-            response = send(withToken(url, logInAgain(sent)))
+            response = send(withToken(request, logInAgain(sent)))
             if (response.code == 401) {
                 response.close()
                 throw NativeApiException.SignInAgain()
             }
         }
         response.header("X-Nd-Authorization")?.takeIf { it.isNotBlank() }?.let(tokens::set)
-        return checked(response, url.encodedPath)
+        val path = response.request.url.encodedPath
+        if (write && response.code in 400..499) {
+            val reason = errorText(response)
+            response.close()
+            throw NativeApiException.Refused(response.code, reason)
+        }
+        return checked(response, path)
     }
 
-    private fun withToken(url: HttpUrl, token: String): Request =
-        Request.Builder().url(url).header("x-nd-authorization", "Bearer $token").build()
+    private fun withToken(request: Request.Builder, token: String): Request =
+        request.header("x-nd-authorization", "Bearer $token").build()
 
     /** Logs in unless another request already did since [sent] was refused. */
     private fun logInAgain(sent: String): String = synchronized(loginLock) {
@@ -145,13 +234,16 @@ class NativeApi(
     }
 
     /** The `error` of a refused login's body (`{"error": "Invalid username or password"}`), else its HTTP code. */
-    private fun refusal(response: Response): String {
+    private fun refusal(response: Response): String = errorText(response) ?: "HTTP ${response.code}"
+
+    /** The `error` of a refusal's body (`{"error": "playlist not found"}`), if it has one. */
+    private fun errorText(response: Response): String? {
         val error = try {
             JsonParser.parseString(response.body.string()).asJsonObject["error"]?.takeUnless { it.isJsonNull }?.asString
         } catch (e: Exception) {
             null
         }
-        return if (error.isNullOrBlank()) "HTTP ${response.code}" else error
+        return error?.takeIf { it.isNotBlank() }
     }
 
     /** A Subsonic call with the client's credentials; answers its `subsonic-response`. */
@@ -231,9 +323,24 @@ class NativeApi(
         }
     }
 
-    private companion object {
-        const val MAX_REDIRECTS = 3
-        val JSON = "application/json".toMediaType()
-        val gson = Gson()
+    companion object {
+        private const val MAX_REDIRECTS = 3
+        private val JSON = "application/json".toMediaType()
+        private val gson = Gson()
+
+        /** A client for the signed-in server and user, as the library sync builds one; null without a login. */
+        @JvmStatic
+        fun forCurrentLogin(): NativeApi? {
+            val serverId = Preferences.getServerId() ?: return null
+            val user = Preferences.getUser() ?: return null
+            return NativeApi(
+                client = SubsonicHttpClient.nativeClient,
+                baseUrl = { Preferences.getInUseServerAddress() },
+                credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
+                tokens = PreferencesTokenStore(serverId, user),
+                subsonicParams = { App.getSubsonicClientInstance(false).params },
+                serverVersion = { Preferences.getServerVersion() },
+            )
+        }
     }
 }
