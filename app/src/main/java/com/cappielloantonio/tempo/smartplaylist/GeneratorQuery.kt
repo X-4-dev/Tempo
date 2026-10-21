@@ -1,0 +1,219 @@
+package com.cappielloantonio.tempo.smartplaylist
+
+import androidx.sqlite.db.SimpleSQLiteQuery
+import com.cappielloantonio.tempo.library.db.SongArtistRow
+import com.cappielloantonio.tempo.library.db.SongValueRow
+import java.time.LocalDate
+import java.time.ZoneOffset
+import java.util.Locale
+
+/**
+ * A generator's rules as one query over the local copy (spec §11.1), with Navidrome's meaning for
+ * every field of §10.4: the selected columns are the songs' rowids and ids, in the rules' order.
+ * Every value is a bound argument. Text matches are case-insensitive; a song without a rule-fields
+ * row counts as unplayed, unrated and unloved, and its credits fall back to the song's artist.
+ */
+object GeneratorQuery {
+    private const val DAY_MS = 86_400_000L
+
+    fun build(form: RulesForm, libraryId: Int?, nowMs: Long): SimpleSQLiteQuery {
+        val args = ArrayList<Any?>()
+        val where = form.cards.mapNotNull { condition(it, nowMs, args) }.toMutableList()
+        if (libraryId != null) {
+            where += "s.library_id = ?"
+            args += libraryId
+        }
+        args += minOf(form.limit ?: MAX_LIMIT, MAX_LIMIT)
+        val sql = buildString {
+            append("SELECT s.rowid, s.id FROM song s LEFT JOIN song_facts f ON f.song_rowid = s.rowid LEFT JOIN album a ON a.id = s.album_id")
+            if (where.isNotEmpty()) append(" WHERE ").append(where.joinToString(" AND ") { "($it)" })
+            append(" ORDER BY ").append(orderBy(form.order))
+            append(" LIMIT ?")
+        }
+        return SimpleSQLiteQuery(sql, args.toTypedArray())
+    }
+
+    private fun orderBy(order: Order): String {
+        val ties = "s.title COLLATE NOCASE, s.id"
+        return when (order) {
+            Order.RANDOM -> "random()"
+            Order.RECENTLY_ADDED -> "s.created_at DESC, $ties"
+            Order.YEAR_OLDEST -> "s.year ASC, $ties"
+            Order.YEAR_NEWEST -> "s.year DESC, $ties"
+            Order.MOST_PLAYED -> "COALESCE(f.play_count, 0) DESC, $ties"
+            Order.HIGHEST_RATED -> "COALESCE(f.rating, 0) DESC, $ties"
+            Order.RECENTLY_PLAYED -> "COALESCE(f.play_date, 0) DESC, $ties"
+            Order.TITLE, Order.SERVER -> "COALESCE(s.sort_title, s.title) COLLATE NOCASE ASC, $ties"
+        }
+    }
+
+    // ---- Conditions --------------------------------------------------------------------------
+
+    private fun condition(card: Card, nowMs: Long, args: MutableList<Any?>): String? {
+        val value = card.value ?: return null
+        val match = card.match
+        return when (card.field.key) {
+            "title" -> text("COALESCE(s.title, '')", match, value, args)
+            "album" -> text("COALESCE(s.album, '')", match, value, args)
+            "genre" -> anyNone(match, value, args) { values, like ->
+                "EXISTS (SELECT 1 FROM song_genre sg JOIN genre g ON g.id = sg.genre_id WHERE sg.song_id = s.id AND " +
+                    (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + ")"
+            }
+            "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
+            "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
+            "artist" -> credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
+            "albumartist" -> credited(SongArtistRow.ROLE_ALBUM_ARTIST, "a.album_artist", match, value, args)
+            "compilation" -> bool("COALESCE(f.compilation, a.compilation, 0)", value, args)
+            "year" -> number("s.year", match, value, args)
+            "originalyear" -> number("COALESCE(f.original_year, 0)", match, value, args)
+            "dateadded" -> date("s.created_at", match, value, nowMs, args)
+            "rating" -> number("COALESCE(f.rating, 0)", match, value, args)
+            "loved" -> bool("COALESCE(f.starred, 0)", value, args)
+            "playcount" -> number("COALESCE(f.play_count, 0)", match, value, args)
+            "lastplayed" -> lastPlayed(match, value, nowMs, args)
+            "dateloved" -> {
+                args += cutoff(value, nowMs)
+                "COALESCE(f.starred, 0) = 1 AND COALESCE(f.starred_at, 0) >= ?"
+            }
+            "albumrating" -> number("COALESCE(a.rating, 0)", match, value, args)
+            "artistloved" -> {
+                val loved = "EXISTS (SELECT 1 FROM song_artist sa JOIN loved_artist la ON la.artist_id = sa.artist_id " +
+                    "WHERE sa.song_rowid = s.rowid AND sa.role = ${SongArtistRow.ROLE_ARTIST}) " +
+                    "OR EXISTS (SELECT 1 FROM loved_artist la WHERE la.artist_id = s.artist_id)"
+                if ((value as? CardValue.Bool)?.value != false) loved else "NOT ($loved)"
+            }
+            "duration" -> number("s.duration", match, value, args)
+            "bpm" -> "f.bpm IS NOT NULL AND " + number("f.bpm", match, value, args)
+            else -> null
+        }
+    }
+
+    private fun lower(text: String) = text.lowercase(Locale.ROOT)
+
+    /** `%`, `_` and `\` matched literally, with `\` as the escape. */
+    private fun escape(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+
+    /**
+     * Case-insensitive: SQLite's LIKE and NOCASE fold ASCII only, so each test also compares the
+     * column's lower() with the value lower-cased (letters like "Ó" in the value).
+     */
+    private fun like(column: String, pattern: (String) -> String, value: String, args: MutableList<Any?>): String {
+        args += pattern(escape(value))
+        args += pattern(escape(lower(value)))
+        return "$column LIKE ? ESCAPE '\\' OR lower($column) LIKE ? ESCAPE '\\'"
+    }
+
+    private fun equalsText(column: String, value: String, args: MutableList<Any?>): String {
+        args += value
+        args += lower(value)
+        return "$column = ? COLLATE NOCASE OR lower($column) = ?"
+    }
+
+    private fun equalsAny(column: String, values: List<String>, args: MutableList<Any?>): String =
+        "(" + values.joinToString(" OR ") { equalsText(column, it, args) } + ")"
+
+    private fun likeAny(column: String, values: List<String>, args: MutableList<Any?>): String =
+        "(" + values.joinToString(" OR ") { like(column, { p -> "%$p%" }, it, args) } + ")"
+
+    private fun texts(value: CardValue): List<String> = when (value) {
+        is CardValue.Texts -> RulesWriter.clean(value.values)
+        is CardValue.Text -> listOfNotNull(value.value.trim().takeIf { it.isNotEmpty() })
+        else -> emptyList()
+    }
+
+    private fun text(column: String, match: Match, value: CardValue, args: MutableList<Any?>): String? {
+        val values = texts(value)
+        if (values.isEmpty()) return null
+        return when (match) {
+            Match.CONTAINS -> likeAny(column, values, args)
+            Match.NOT_CONTAINS -> "NOT " + likeAny(column, values, args)
+            Match.STARTS_WITH -> "(" + values.joinToString(" OR ") { like(column, { p -> "$p%" }, it, args) } + ")"
+            Match.IS, Match.IS_ANY_OF -> equalsAny(column, values, args)
+            else -> null
+        }
+    }
+
+    /** Any of / none of / contains over a multi-valued field, [exists] building one EXISTS test. */
+    private fun anyNone(match: Match, value: CardValue, args: MutableList<Any?>, exists: (List<String>, Boolean) -> String): String? {
+        val values = texts(value)
+        if (values.isEmpty()) return null
+        return when (match) {
+            Match.IS_ANY_OF -> exists(values, false)
+            Match.IS_NONE_OF -> "NOT " + exists(values, false)
+            Match.CONTAINS -> exists(values, true)
+            else -> null
+        }
+    }
+
+    // Moods and album types are stored lower-cased (Kotlin's folding), so lower-cased values match exactly
+    private fun songValue(kind: Int, match: Match, value: CardValue, args: MutableList<Any?>): String? =
+        anyNone(match, value, args) { values, like ->
+            val test = if (like) {
+                "(" + values.joinToString(" OR ") { args += "%" + escape(lower(it)) + "%"; "v.value LIKE ? ESCAPE '\\'" } + ")"
+            } else {
+                args.addAll(values.map(::lower))
+                "v.value IN (" + values.joinToString(",") { "?" } + ")"
+            }
+            "EXISTS (SELECT 1 FROM song_value v WHERE v.song_rowid = s.rowid AND v.kind = $kind AND $test)"
+        }
+
+    /**
+     * Every credited artist (or album artist), so a featured artist counts; a song without credit rows
+     * (stored before its rule fields) is matched on its display [fallback] instead.
+     */
+    private fun credited(role: Int, fallback: String, match: Match, value: CardValue, args: MutableList<Any?>): String? =
+        anyNone(match, value, args) { values, like ->
+            val credits = if (like) {
+                "(" + values.joinToString(" OR ") { args += "%" + escape(lower(it)) + "%"; "sa.name LIKE ? ESCAPE '\\'" } + ")"
+            } else {
+                args.addAll(values.map(::lower))
+                "sa.name IN (" + values.joinToString(",") { "?" } + ")"
+            }
+            val display = if (like) likeAny("COALESCE($fallback, '')", values, args) else equalsAny("COALESCE($fallback, '')", values, args)
+            "(EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND sa.role = $role AND $credits) " +
+                "OR (NOT EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND sa.role = $role) AND $display))"
+        }
+
+    private fun bool(column: String, value: CardValue, args: MutableList<Any?>): String? {
+        val wanted = (value as? CardValue.Bool)?.value ?: return null
+        args += if (wanted) 1 else 0
+        return "$column = ?"
+    }
+
+    private fun number(column: String, match: Match, value: CardValue, args: MutableList<Any?>): String? {
+        if (value is CardValue.Range) {
+            args += minOf(value.from, value.to)
+            args += maxOf(value.from, value.to)
+            return "$column BETWEEN ? AND ?"
+        }
+        val number = (value as? CardValue.Number)?.value ?: return null
+        args += number
+        return when (match) {
+            Match.IS -> "$column = ?"
+            Match.AFTER, Match.MORE_THAN, Match.LONGER_THAN -> "$column > ?"
+            Match.BEFORE, Match.FEWER_THAN, Match.SHORTER_THAN -> "$column < ?"
+            Match.AT_LEAST -> "$column >= ?"
+            Match.AT_MOST -> "$column <= ?"
+            else -> null.also { args.removeAt(args.lastIndex) }
+        }
+    }
+
+    private fun cutoff(value: CardValue, nowMs: Long): Long = nowMs - ((value as? CardValue.Number)?.value ?: 0) * DAY_MS
+
+    private fun startOfDay(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    private fun date(column: String, match: Match, value: CardValue, nowMs: Long, args: MutableList<Any?>): String? = when (match) {
+        Match.IN_THE_LAST -> "$column >= ?".also { args += cutoff(value, nowMs) }
+        Match.NOT_IN_THE_LAST -> "$column < ?".also { args += cutoff(value, nowMs) }
+        Match.AFTER_DATE -> (value as? CardValue.Date)?.let { "$column >= ?".also { _ -> args += startOfDay(it.value.plusDays(1)) } }
+        Match.BEFORE_DATE -> (value as? CardValue.Date)?.let { "$column < ?".also { _ -> args += startOfDay(it.value) } }
+        else -> null
+    }
+
+    // Not in the last N days includes songs never played
+    private fun lastPlayed(match: Match, value: CardValue, nowMs: Long, args: MutableList<Any?>): String? = when (match) {
+        Match.IN_THE_LAST -> "COALESCE(f.play_date, 0) > 0 AND f.play_date >= ?".also { args += cutoff(value, nowMs) }
+        Match.NOT_IN_THE_LAST -> "COALESCE(f.play_date, 0) < ?".also { args += cutoff(value, nowMs) }
+        else -> null
+    }
+}

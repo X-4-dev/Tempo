@@ -1,0 +1,335 @@
+package com.cappielloantonio.tempo.smartplaylist
+
+import androidx.sqlite.db.SupportSQLiteProgram
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+import java.time.LocalDate
+import java.time.ZoneOffset
+
+/** A generator's rules as one query over the local copy, with Navidrome's meaning for each field (spec §11.1). */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class GeneratorQueryTest {
+    private val library = InMemoryLibrary()
+    private val db get() = library.db
+    private val day = 86_400_000L
+    private val now = LocalDate.of(2026, 10, 21).atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
+
+    @After
+    fun tearDown() = library.close()
+
+    private fun card(key: String, match: Match, value: CardValue?) = Card(SmartFields.byKey(key)!!, match, value)
+    private fun texts(vararg values: String) = CardValue.Texts(values.toList())
+
+    private fun songs(vararg cards: Card, order: Order = Order.TITLE, limit: Int? = 200, lib: Int? = null): List<String> =
+        Generator.songs(db, RulesForm(cards.toList(), order, limit, Refresh.DEFAULT), lib, now).map { it.id }
+
+    /**
+     * The owner's example and its traps: tango by year, an Electrotango track, Gotan Project (also
+     * featured on another), a late tango, and a song stored without its rule fields.
+     */
+    @Before
+    fun seedTheLibrary() = library.seed {
+        genre("latin", "Latin")
+        genre("tango", "Tango")
+        genre("milonga", "Milonga")
+        genre("electro", "Electrotango")
+        album(AlbumRow(id = "al", name = "Al"))
+
+        fun s(id: String, title: String, year: Int, artist: String, vararg genres: String, credits: List<Pair<String, String>> = listOf(artist.lowercase() to artist)) {
+            song(SongRow(id = id, albumId = "al", title = title, sortTitle = title.lowercase(), year = year, artist = artist, album = "Al", artistId = credits.first().first, createdAt = now - 10 * day), genres.toList())
+            facts(id) {}
+            credits.forEach { (cid, name) -> songArtist(id, cid, name) }
+        }
+        s("nonino", "Adiós Nonino", 1960, "Astor Piazzolla", "tango")
+        s("cumparsita", "La Cumparsita", 1950, "Juan D'Arienzo", "tango", "milonga")
+        s("electro", "Electro 1970", 1970, "Bajofondo", "tango", "electro")
+        s("gotan", "Gotan Song", 1965, "Gotan Project", "latin", credits = listOf("gotan" to "Gotan Project"))
+        s("late", "Late Tango", 1990, "Someone", "tango")
+        s("feat", "Featuring", 1966, "Cristina Vilallonga", "latin", credits = listOf("cristina" to "Cristina Vilallonga", "gotan" to "Gotan Project"))
+        // Stored before a Quick Scan wrote its rule fields: no facts, no credits
+        song(SongRow(id = "bossa", albumId = "al", title = "Bossa", sortTitle = "bossa", year = 1962, artist = "Joao", createdAt = now - 400 * day), listOf("latin"))
+    }
+
+    @Test
+    fun theOwnersExampleReturnsExactlyTheExpectedSongs() {
+        val result = songs(
+            card("genre", Match.IS_ANY_OF, texts("Latin", "Tango", "Milonga")),
+            card("year", Match.BETWEEN, CardValue.Range(1941, 1973)),
+            card("genre", Match.IS_NONE_OF, texts("Electrotango")),
+            card("artist", Match.IS_NONE_OF, texts("Gotan Project")),
+        )
+
+        assertEquals(listOf("nonino", "bossa", "cumparsita"), result)
+    }
+
+    @Test
+    fun genreMatchingIsCaseInsensitive() {
+        assertEquals(listOf("cumparsita"), songs(card("genre", Match.IS_ANY_OF, texts("MILONGA"))))
+        assertEquals(listOf("electro"), songs(card("genre", Match.CONTAINS, CardValue.Text("ELECTRO"))))
+    }
+
+    @Test
+    fun anyOfMatchesAnyOfASongsGenres() {
+        assertEquals(listOf("electro", "cumparsita"), songs(card("genre", Match.IS_ANY_OF, texts("Milonga", "Electrotango"))))
+    }
+
+    @Test
+    fun noneOfExcludesASongWithAnyListedGenre() {
+        val result = songs(card("genre", Match.IS_NONE_OF, texts("Milonga", "Latin")))
+
+        assertEquals(listOf("nonino", "electro", "late"), result)
+    }
+
+    @Test
+    fun aFeaturedArtistIsExcludedByArtistNoneOf() {
+        val result = songs(card("artist", Match.IS_NONE_OF, texts("gotan project")))
+
+        assertTrue("feat credits Gotan Project", "feat" !in result)
+        assertTrue("gotan" !in result)
+        assertTrue("bossa has no credits but isn't by them", "bossa" in result)
+    }
+
+    @Test
+    fun artistAnyOfFindsAFeaturedArtist() {
+        assertEquals(listOf("feat", "gotan"), songs(card("artist", Match.IS_ANY_OF, texts("Gotan Project"))))
+    }
+
+    @Test
+    fun albumArtistMatchesEveryAlbumArtist() {
+        library.seed {
+            songArtist("nonino", "a1", "First", role = 1)
+            songArtist("nonino", "a2", "Second", role = 1)
+        }
+
+        assertEquals(listOf("nonino"), songs(card("albumartist", Match.IS_ANY_OF, texts("second"))))
+        assertTrue("nonino" !in songs(card("albumartist", Match.IS_NONE_OF, texts("First"))))
+    }
+
+    @Test
+    fun likeWildcardsInAValueAreMatchedLiterally() {
+        library.seed {
+            song(SongRow(id = "pure", albumId = "al", title = "100% Pure", sortTitle = "100% pure"))
+            song(SongRow(id = "plain", albumId = "al", title = "100 Pure", sortTitle = "100 pure"))
+            song(SongRow(id = "guns", albumId = "al", title = "Guns N' Roses Live", sortTitle = "guns n' roses live"))
+            song(SongRow(id = "under", albumId = "al", title = "a_b", sortTitle = "a_b"))
+            song(SongRow(id = "axb", albumId = "al", title = "axb", sortTitle = "axb"))
+        }
+
+        assertEquals(listOf("pure"), songs(card("title", Match.CONTAINS, CardValue.Text("100%"))))
+        assertEquals(listOf("guns"), songs(card("title", Match.CONTAINS, CardValue.Text("N' Ro"))))
+        assertEquals(listOf("under"), songs(card("title", Match.CONTAINS, CardValue.Text("_"))))
+        assertEquals(listOf("guns"), songs(card("title", Match.STARTS_WITH, CardValue.Text("guns"))))
+        assertEquals(listOf("plain"), songs(card("title", Match.IS, CardValue.Text("100 PURE"))))
+    }
+
+    @Test
+    fun titleMatchesNonAsciiLetters() {
+        assertEquals(listOf("nonino"), songs(card("title", Match.CONTAINS, CardValue.Text("adiós"))))
+    }
+
+    @Test
+    fun doesntContainKeepsSongsWithoutTheText() {
+        val result = songs(card("title", Match.NOT_CONTAINS, CardValue.Text("tango")))
+
+        assertTrue("late" !in result)
+        assertTrue("nonino" in result)
+    }
+
+    @Test
+    fun aSongWithoutFactsStillMatchesAndCountsAsUnplayed() {
+        assertTrue("bossa" in songs(card("genre", Match.IS_ANY_OF, texts("Latin"))))
+        assertTrue("bossa" in songs(card("playcount", Match.FEWER_THAN, CardValue.Number(1))))
+        assertTrue("bossa" !in songs(card("loved", Match.IS, CardValue.Bool(true))))
+        assertTrue("bossa" in songs(card("loved", Match.IS, CardValue.Bool(false))))
+        assertTrue("bossa" in songs(card("rating", Match.IS, CardValue.Number(0))))
+    }
+
+    @Test
+    fun notInTheLastIncludesNeverPlayed() {
+        library.seed {
+            facts("nonino") { playDate = now - 2 * day; playCount = 1 }
+            facts("late") { playDate = now - 40 * day; playCount = 1 }
+        }
+
+        val result = songs(card("lastplayed", Match.NOT_IN_THE_LAST, CardValue.Number(30)))
+
+        assertTrue("nonino" !in result)
+        assertTrue("late" in result)
+        assertTrue("never played", "bossa" in result)
+        assertEquals(listOf("nonino"), songs(card("lastplayed", Match.IN_THE_LAST, CardValue.Number(30))))
+    }
+
+    @Test
+    fun ratingAtLeastAndAtMost() {
+        library.seed {
+            facts("nonino") { rating = 4 }
+            facts("late") { rating = 3 }
+            facts("gotan") { rating = 5 }
+        }
+
+        assertEquals(setOf("nonino", "gotan"), songs(card("rating", Match.AT_LEAST, CardValue.Number(4))).toSet())
+        assertEquals(setOf("late"), songs(card("rating", Match.AT_MOST, CardValue.Number(3)), card("rating", Match.AT_LEAST, CardValue.Number(1))).toSet())
+        assertEquals(setOf("late"), songs(card("rating", Match.IS, CardValue.Number(3))).toSet())
+    }
+
+    @Test
+    fun dateAddedInTheLastNDays() {
+        assertTrue("bossa" !in songs(card("dateadded", Match.IN_THE_LAST, CardValue.Number(30))))
+        assertTrue("nonino" in songs(card("dateadded", Match.IN_THE_LAST, CardValue.Number(30))))
+        assertEquals(listOf("bossa"), songs(card("dateadded", Match.NOT_IN_THE_LAST, CardValue.Number(30))))
+        assertEquals(listOf("bossa"), songs(card("dateadded", Match.BEFORE_DATE, CardValue.Date(LocalDate.of(2026, 1, 1)))))
+        assertTrue("bossa" !in songs(card("dateadded", Match.AFTER_DATE, CardValue.Date(LocalDate.of(2026, 1, 1)))))
+    }
+
+    @Test
+    fun lengthBetween() {
+        library.seed {
+            song(SongRow(id = "short", albumId = "al", title = "Short", sortTitle = "short", duration = 90))
+            song(SongRow(id = "long", albumId = "al", title = "Long", sortTitle = "long", duration = 400))
+        }
+
+        assertEquals(listOf("long"), songs(card("duration", Match.BETWEEN, CardValue.Range(300, 500))))
+        assertEquals(listOf("long"), songs(card("duration", Match.LONGER_THAN, CardValue.Number(120))))
+        assertTrue("short" in songs(card("duration", Match.SHORTER_THAN, CardValue.Number(120))))
+    }
+
+    @Test
+    fun aRangeTypedBackwardsStillMatches() {
+        assertEquals(setOf("nonino", "cumparsita"), songs(card("year", Match.BETWEEN, CardValue.Range(1960, 1941)), card("genre", Match.IS_ANY_OF, texts("Tango"))).toSet())
+    }
+
+    @Test
+    fun bpmUnknownNeverMatches() {
+        library.seed { facts("nonino") { bpm = 120 } }
+
+        assertEquals(listOf("nonino"), songs(card("bpm", Match.MORE_THAN, CardValue.Number(0))))
+        assertEquals(emptyList<String>(), songs(card("bpm", Match.FEWER_THAN, CardValue.Number(100))))
+        assertEquals(listOf("nonino"), songs(card("bpm", Match.BETWEEN, CardValue.Range(100, 130))))
+    }
+
+    @Test
+    fun compilationAndOriginalYear() {
+        library.seed {
+            facts("nonino") { compilation = true; originalYear = 1959 }
+        }
+
+        assertEquals(listOf("nonino"), songs(card("compilation", Match.IS, CardValue.Bool(true))))
+        assertTrue("nonino" !in songs(card("compilation", Match.IS, CardValue.Bool(false))))
+        assertEquals(listOf("nonino"), songs(card("originalyear", Match.IS, CardValue.Number(1959))))
+        assertEquals(listOf("nonino"), songs(card("originalyear", Match.BEFORE, CardValue.Number(1960)), card("originalyear", Match.AFTER, CardValue.Number(0))))
+    }
+
+    @Test
+    fun moodAndAlbumTypeAnyAndNoneOf() {
+        library.seed {
+            value("nonino", 0, "Sad")
+            value("late", 0, "Calm")
+            value("late", 1, "Live")
+        }
+
+        assertEquals(listOf("nonino"), songs(card("mood", Match.IS_ANY_OF, texts("sad"))))
+        assertTrue("late" !in songs(card("mood", Match.IS_NONE_OF, texts("CALM"))))
+        assertEquals(listOf("late"), songs(card("releasetype", Match.IS_ANY_OF, texts("live"))))
+        assertTrue("late" !in songs(card("releasetype", Match.IS_NONE_OF, texts("live"))))
+        assertEquals(listOf("late"), songs(card("mood", Match.CONTAINS, CardValue.Text("al"))))
+    }
+
+    @Test
+    fun albumRatingAndArtistLoved() {
+        library.seed {
+            album(AlbumRow(id = "rated", name = "Rated", rating = 5))
+            song(SongRow(id = "onrated", albumId = "rated", title = "On rated", sortTitle = "on rated"))
+            lovedArtist("gotan")
+        }
+
+        assertEquals(listOf("onrated"), songs(card("albumrating", Match.AT_LEAST, CardValue.Number(4))))
+        assertEquals(listOf("feat", "gotan"), songs(card("artistloved", Match.IS, CardValue.Bool(true))))
+        assertTrue("feat" !in songs(card("artistloved", Match.IS, CardValue.Bool(false))))
+    }
+
+    @Test
+    fun dateLovedInTheLast() {
+        library.seed {
+            facts("nonino") { starred = true; starredAt = now - 3 * day }
+            facts("late") { starred = true; starredAt = now - 60 * day }
+            facts("gotan") { starred = false; starredAt = now - 1 * day }
+        }
+
+        assertEquals(listOf("nonino"), songs(card("dateloved", Match.IN_THE_LAST, CardValue.Number(30))))
+    }
+
+    @Test
+    fun ordersAndTieBreaks() {
+        library.seed {
+            facts("nonino") { playCount = 5; rating = 2; playDate = 10 }
+            facts("late") { playCount = 5; rating = 4; playDate = 30 }
+            facts("gotan") { playCount = 7; rating = 4; playDate = 20 }
+        }
+        val tango = card("genre", Match.IS_ANY_OF, texts("Tango", "Latin"))
+
+        // Equal play counts fall back to the title
+        assertEquals(listOf("gotan", "nonino", "late"), songs(tango, order = Order.MOST_PLAYED).take(3))
+        assertEquals(listOf("gotan", "late", "nonino"), songs(tango, order = Order.HIGHEST_RATED).take(3))
+        assertEquals(listOf("late", "gotan", "nonino"), songs(tango, order = Order.RECENTLY_PLAYED).take(3))
+        assertEquals(listOf("cumparsita", "nonino", "bossa"), songs(tango, order = Order.YEAR_OLDEST).take(3))
+        assertEquals(listOf("late", "electro", "feat"), songs(tango, order = Order.YEAR_NEWEST).take(3))
+        assertEquals("bossa", songs(tango, order = Order.RECENTLY_ADDED).last())
+        assertEquals(songs(tango, order = Order.TITLE), songs(tango, order = Order.SERVER))
+    }
+
+    @Test
+    fun equalTitlesFallBackToTheId() {
+        library.seed {
+            song(SongRow(id = "z-twin", albumId = "al", title = "Twin", sortTitle = "twin"))
+            song(SongRow(id = "a-twin", albumId = "al", title = "Twin", sortTitle = "twin"))
+        }
+
+        assertEquals(listOf("a-twin", "z-twin"), songs(card("title", Match.IS, CardValue.Text("twin"))))
+    }
+
+    @Test
+    fun randomRespectsTheLimit() {
+        val result = songs(card("genre", Match.IS_ANY_OF, texts("Tango", "Latin")), order = Order.RANDOM, limit = 3)
+
+        assertEquals(3, result.size)
+        assertEquals(3, result.toSet().size)
+    }
+
+    @Test
+    fun theLimitIsCappedAt5000() {
+        val query = GeneratorQuery.build(RulesForm(listOf(card("year", Match.IS, CardValue.Number(1960))), Order.TITLE, 9_000, Refresh.DEFAULT), null, now)
+        val longs = mutableListOf<Long>()
+        query.bindTo(object : SupportSQLiteProgram {
+            override fun bindNull(index: Int) {}
+            override fun bindLong(index: Int, value: Long) { longs += value }
+            override fun bindDouble(index: Int, value: Double) {}
+            override fun bindString(index: Int, value: String) {}
+            override fun bindBlob(index: Int, value: ByteArray) {}
+            override fun clearBindings() {}
+            override fun close() {}
+        })
+
+        assertEquals(5000L, longs.last())
+        assertTrue(query.sql.trimEnd().endsWith("LIMIT ?"))
+    }
+
+    @Test
+    fun onlyTheShownLibraryIsUsed() {
+        library.seed {
+            song(SongRow(id = "elsewhere", albumId = "al", title = "Elsewhere", sortTitle = "elsewhere", year = 1960, libraryId = 2))
+            song(SongRow(id = "here", albumId = "al", title = "Here", sortTitle = "here", year = 1960, libraryId = 1))
+        }
+
+        assertEquals(listOf("here"), songs(card("year", Match.IS, CardValue.Number(1960)), lib = 1))
+    }
+}
