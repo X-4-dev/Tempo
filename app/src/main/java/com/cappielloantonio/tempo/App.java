@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
+import com.cappielloantonio.tempo.util.FreshStart;
 import com.cappielloantonio.tempo.util.Preferences;
 
 public class App extends Application {
@@ -24,6 +25,9 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // First: an update that resets the app must do so before anything reads a preference or opens a database
+        FreshStart.runIfDue(getApplicationContext());
 
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
         String themePref = sharedPreferences.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE);
