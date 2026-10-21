@@ -11,10 +11,12 @@ import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.database.dao.QueueListDao;
 import com.cappielloantonio.tempo.model.Queue;
+import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
+import com.cappielloantonio.tempo.service.QueueManager;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
@@ -31,7 +33,7 @@ import java.util.Map;
  * when the call is made: a write lands on the queue that was current when it was asked for. With no
  * current queue, writes do nothing and reads are empty.
  */
-public class QueueRepository {
+public class QueueRepository implements QueueManager.Store {
     private static final String TAG = "QueueRepository";
 
     private static MutableLiveData<String> currentQueueId;
@@ -230,5 +232,55 @@ public class QueueRepository {
 
     public Queue getLastPlayedMedia(String queueId) {
         return DatabaseWorker.read(() -> queueDao.getLastPlayed(queueId), null);
+    }
+
+    // ---- QueueManager.Store: blocking, on the caller's thread (MediaManager's background) ------
+
+    @Override
+    public List<QueueInfo> all() {
+        return DatabaseWorker.read(queueListDao::getAll, Collections.emptyList());
+    }
+
+    @Override
+    @Nullable
+    public QueueInfo get(String id) {
+        return DatabaseWorker.read(() -> queueListDao.get(id), null);
+    }
+
+    @Override
+    @Nullable
+    public QueueInfo findBySource(String type, String id) {
+        return DatabaseWorker.read(() -> queueListDao.findBySource(type, id), null);
+    }
+
+    @Override
+    public void insert(QueueInfo queue) {
+        DatabaseWorker.write(() -> queueListDao.insert(queue));
+    }
+
+    @Override
+    public void update(QueueInfo queue) {
+        DatabaseWorker.write(() -> queueListDao.update(queue));
+    }
+
+    @Override
+    public void delete(String id) {
+        deleteQueue(id);
+    }
+
+    @Override
+    public boolean hasSong(String id, String songId) {
+        return DatabaseWorker.read(() -> queueDao.hasSong(id, songId), false);
+    }
+
+    @Override
+    @Nullable
+    public QueueInfo evictable(String currentId) {
+        return DatabaseWorker.read(() -> queueListDao.leastRecentlyUsedEvictable(currentId), null);
+    }
+
+    @Override
+    public int countCapped() {
+        return DatabaseWorker.read(queueListDao::countCapped, 0);
     }
 }
