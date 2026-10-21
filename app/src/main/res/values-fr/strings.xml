@@ -514,4 +514,6 @@
     <string name="player_menu_track_info">Infos du morceau</string>
     <string name="player_menu_playback_speed">Vitesse de lecture</string>
     <string name="artist_index_load_failed">Impossible de lire la bibliothèque. Revenez en arrière et réessayez.</string>
+    <string name="queue_name_manual">File d\'attente</string>
+    <string name="queue_name_mix">Mix %s</string>
 </resources>

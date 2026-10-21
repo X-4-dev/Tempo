@@ -22,9 +22,13 @@ import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
 import androidx.media3.session.SessionToken;
 
+import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Queue;
+import com.cappielloantonio.tempo.model.QueueInfo;
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
@@ -51,11 +55,13 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 public class MediaManager {
     private static final String TAG = "MediaManager";
@@ -127,6 +133,197 @@ public class MediaManager {
         }, MoreExecutors.directExecutor());
     }
 
+    // ---- Play queues ---------------------------------------------------------------------------
+
+    // The queue rules. Every call runs on backgroundExecutor, the only place the current queue changes
+    @VisibleForTesting
+    static QueueManager queueManager;
+
+    // The queue whose songs MediaManager last put on the player, and their contents version. Main
+    // thread only. State read from the player is saved to this queue, never to whatever is current
+    // by the time the save runs.
+    @VisibleForTesting
+    static String shownQueueId;
+    @VisibleForTesting
+    static long shownVersion;
+
+    // When the user last started or switched to a queue (a generation that finishes later only
+    // starts playback if nothing else was started since it was asked for)
+    @VisibleForTesting
+    static volatile long lastStartedAt;
+    @VisibleForTesting
+    static LongSupplier clock = SystemClock::elapsedRealtime;
+
+    private static synchronized QueueManager queues() {
+        if (queueManager == null) {
+            queueManager = new QueueManager(getQueueRepository(), QueueManager.PreferencesPrefs.INSTANCE,
+                    System::currentTimeMillis, () -> UUID.randomUUID().toString());
+        }
+        return queueManager;
+    }
+
+    /** When the user last started or switched to a queue, on the elapsed-realtime clock. */
+    public static long lastStartedAt() {
+        return lastStartedAt;
+    }
+
+    private static void markStarted() {
+        lastStartedAt = clock.getAsLong();
+    }
+
+    /** Puts a queue's songs on the player: its stored song and position, its modes and shuffle order. */
+    private static void applyQueue(MediaBrowser browser, String queueId, long version, List<MediaItem> items, int index,
+                                   long positionMs, @Nullable QueueInfo modes, @Nullable int[] order, boolean play) {
+        if (!browser.isConnected()) return;
+        shownQueueId = queueId;
+        shownVersion = version;
+        // A start index past the songs that mapped would throw
+        int at = items.isEmpty() ? 0 : Math.max(0, Math.min(index, items.size() - 1));
+        browser.setMediaItems(items, at, positionMs);
+        if (modes != null) {
+            browser.setShuffleModeEnabled(modes.getShuffle());
+            browser.setRepeatMode(modes.getRepeatMode());
+        }
+        if (order != null) sendShuffleOrder(browser, items, order);
+        browser.prepare();
+        if (play) browser.play();
+    }
+
+    private static void sendShuffleOrder(MediaBrowser browser, List<MediaItem> items, int[] order) {
+        ArrayList<String> ids = new ArrayList<>();
+        for (MediaItem item : items) ids.add(item.mediaId);
+        Bundle args = new Bundle();
+        args.putIntArray(Constants.SHUFFLE_ORDER, order);
+        args.putStringArrayList(Constants.SHUFFLE_ORDER_IDS, ids);
+        ListenableFuture<SessionResult> sent = browser.sendCustomCommand(
+                new SessionCommand(Constants.CUSTOM_COMMAND_SET_SHUFFLE_ORDER, Bundle.EMPTY), args);
+        Futures.addCallback(sent, new FutureCallback<SessionResult>() {
+            @Override
+            public void onSuccess(SessionResult result) {
+                if (result.resultCode != SessionResult.RESULT_SUCCESS) {
+                    Log.e(TAG, "sendShuffleOrder: rejected with code " + result.resultCode);
+                }
+            }
+
+            @Override
+            public void onFailure(@NonNull Throwable t) {
+                Log.e(TAG, "sendShuffleOrder: command failed", t);
+            }
+        }, MoreExecutors.directExecutor());
+    }
+
+    // Saves the state read from the player (on the main thread, with the queue it belongs to) on the background
+    private static void saveShown(@Nullable String queueId, @Nullable QueueState state) {
+        if (queueId == null || state == null) return;
+        backgroundExecutor.execute(() -> queues().saveState(queueId, state));
+    }
+
+    /** A stored queue mapped for the player: the songs that map, where to resume, the order if it still fits. */
+    private static final class Loaded {
+        final List<MediaItem> items;
+        final int index;
+        final long positionMs;
+        @Nullable
+        final int[] order;
+
+        Loaded(List<MediaItem> items, int index, long positionMs, @Nullable int[] order) {
+            this.items = items;
+            this.index = index;
+            this.positionMs = positionMs;
+            this.order = order;
+        }
+    }
+
+    // Runs on backgroundExecutor. Songs that won't map (offline, not downloaded) are dropped, so the
+    // song to resume is found by id, and a stored order for the old count is thrown away.
+    private static Loaded load(QueueInfo queue, boolean lastPlayedFallback) {
+        List<Child> media = getQueueRepository().getMedia(queue.getId());
+        List<MediaItem> items = MappingUtil.mapMediaItems(media);
+        String songId = queue.getCurrentSongId();
+        long position = queue.getPositionMs();
+        if (songId == null && lastPlayedFallback) {
+            Queue lastPlayed = getQueueRepository().getLastPlayedMedia(queue.getId());
+            if (lastPlayed != null) {
+                songId = lastPlayed.getId();
+                position = lastPlayed.getPlayingChanged();
+            }
+        }
+        int found = songId != null ? MappingUtil.indexOfMediaId(items, songId) : -1;
+        int[] order = items.size() == media.size() ? ShuffleOrders.decode(queue.getShuffleOrder(), items.size()) : null;
+        return new Loaded(items, Math.max(found, 0), found >= 0 ? Math.max(0, position) : 0, order);
+    }
+
+    /**
+     * Switches the player to queue {@code queueId}: the outgoing queue's state is saved first, then
+     * the target resumes its song, position, modes and shuffle order, playing only if the player was.
+     */
+    public static void switchQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId) {
+        markStarted();
+        withBrowser(mediaBrowserListenableFuture, browser -> {
+            String shownId = shownQueueId;
+            QueueState state = QueueState.of(browser, shownVersion);
+            boolean wasPlaying = browser.isPlaying();
+            saveShown(shownId, state);
+
+            backgroundExecutor.execute(() -> {
+                QueueInfo queue = queues().makeCurrent(queueId);
+                if (queue == null) return;
+                Loaded loaded = load(queue, true);
+                mainThread.execute(() -> applyQueue(browser, queueId, queue.getContentsVersion(), loaded.items,
+                        loaded.index, loaded.positionMs, queue, loaded.order, wasPlaying));
+            });
+        });
+    }
+
+    /**
+     * Deletes a queue. The current one gives way to the most recently used other queue, paused, or
+     * with none left the player stops and {@code onNoneLeft} runs on the main thread.
+     */
+    public static void deleteQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId, Runnable onNoneLeft) {
+        withBrowser(mediaBrowserListenableFuture, browser -> backgroundExecutor.execute(() -> {
+            QueueManager.Deleted deleted = queues().delete(queueId);
+            if (!deleted.getWasCurrent()) return;
+            QueueInfo next = deleted.getNext();
+            if (next != null) {
+                Loaded loaded = load(next, true);
+                mainThread.execute(() -> applyQueue(browser, next.getId(), next.getContentsVersion(), loaded.items,
+                        loaded.index, loaded.positionMs, next, loaded.order, false));
+            } else {
+                mainThread.execute(() -> {
+                    if (browser.isConnected()) {
+                        browser.stop();
+                        browser.clearMediaItems();
+                    }
+                    shownQueueId = null;
+                    shownVersion = 0;
+                    onNoneLeft.run();
+                });
+            }
+        }));
+    }
+
+    /** Deletes every queue but {@code keepId}, pinned and generator queues too. */
+    public static void deleteOtherQueues(String keepId) {
+        backgroundExecutor.execute(() -> queues().deleteAllExcept(keepId));
+    }
+
+    public static void renameQueue(String queueId, String name) {
+        backgroundExecutor.execute(() -> queues().rename(queueId, name));
+    }
+
+    public static void pinQueue(String queueId, boolean pinned) {
+        backgroundExecutor.execute(() -> queues().setPinned(queueId, pinned));
+    }
+
+    /** Logging out: the queues belong to the server being left. */
+    public static void forgetAllQueues() {
+        backgroundExecutor.execute(() -> {
+            getQueueRepository().deleteEverything();
+            queues().clearCurrent();
+        });
+    }
+
+    /** Stops and clears the player and forgets which queue was current; the queues are kept. */
     public static void reset(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             if (browser.isPlaying()) {
@@ -135,7 +332,9 @@ public class MediaManager {
 
             browser.stop();
             browser.clearMediaItems();
-            clearDatabase();
+            shownQueueId = null;
+            shownVersion = 0;
+            backgroundExecutor.execute(() -> queues().clearCurrent());
         });
     }
 
@@ -147,98 +346,96 @@ public class MediaManager {
         });
     }
 
+    /** At launch: an empty player gets the current queue back, paused, where it was left. */
     public static void check(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
-            if (browser.getMediaItemCount() < 1) {
-                backgroundExecutor.execute(() -> {
-                    List<Child> media = getQueueRepository().getMedia();
-                    if (media != null && !media.isEmpty()) {
-                        restoreQueue(browser, media);
-                    }
+            if (browser.getMediaItemCount() >= 1) return;
+            // Mapping a large saved queue looks up every song and blocked the main thread
+            backgroundExecutor.execute(() -> {
+                QueueInfo queue = queues().current();
+                if (queue == null) return;
+                Loaded loaded = load(queue, true);
+                if (loaded.items.isEmpty()) return;
+
+                mainThread.execute(() -> {
+                    // The user can start something while this maps; don't replace their pick
+                    if (browser.getMediaItemCount() > 0) return;
+                    applyQueue(browser, queue.getId(), queue.getContentsVersion(), loaded.items, loaded.index,
+                            loaded.positionMs, queue, loaded.order, false);
                 });
-            }
+            });
         });
     }
 
-    public static void init(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media) {
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            backgroundExecutor.execute(() -> restoreQueue(browser, media));
-        });
-    }
-
-    // Runs on backgroundExecutor: mapping a large saved queue looks up every song and blocked
-    // the main thread. Only the player calls go back to main.
-    private static void restoreQueue(MediaBrowser browser, List<Child> media) {
-        List<MediaItem> items = MappingUtil.mapMediaItems(media);
-
-        // mapMediaItems drops songs it cannot map, so the stored track order
-        // is not a position in this list; find the song by id instead.
-        Queue lastPlayed = getQueueRepository().getLastPlayedMedia();
-        int found = lastPlayed != null ? MappingUtil.indexOfMediaId(items, lastPlayed.getId()) : -1;
-        int index = found >= 0 ? found : 0;
-        long position = found >= 0 ? Math.max(0, lastPlayed.getPlayingChanged()) : 0;
-
-        mainThread.execute(() -> {
-            // The user can start something while this maps; don't replace their pick.
-            if (!browser.isConnected() || browser.getMediaItemCount() > 0) return;
-            browser.clearMediaItems();
-            browser.setMediaItems(items);
-            browser.seekTo(index, position);
-            browser.prepare();
-        });
-    }
-
-    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex) {
+    /** Starts playback from {@code source}: its queue (reused or new) gets the songs and becomes current. */
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, QueueSource source) {
+        markStarted();
         withBrowser(mediaBrowserListenableFuture, browser -> {
             List<Child> snapshot = new ArrayList<>(media);
+            String shownId = shownQueueId;
+            QueueState state = QueueState.of(browser, shownVersion);
+            saveShown(shownId, state);
 
             // Mapping looks up every song, which froze the UI on large playlists.
             // Map in the background; only the player calls go back to main.
             backgroundExecutor.execute(() -> {
+                QueueManager.Started started = queues().start(source, snapshot);
                 List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+                int seekIndex = startIndexIn(items, snapshot, startIndex);
+                QueueInfo queue = started.getQueue();
 
-                // mapMediaItems drops songs it cannot map, which shifts the positions
-                // after them; then find the chosen song by id (only then: a playlist
-                // can hold the same song twice)
-                int index = startIndex;
-                if (items.size() != snapshot.size() && startIndex >= 0 && startIndex < snapshot.size()) {
-                    int found = MappingUtil.indexOfMediaId(items, snapshot.get(startIndex).getId());
-                    index = found >= 0 ? found : 0;
-                }
-                int seekIndex = index;
-
-                mainThread.execute(() -> {
-                    if (!browser.isConnected()) return;
-                    browser.clearMediaItems();
-                    browser.setMediaItems(items);
-                    browser.prepare();
-                    browser.seekTo(seekIndex, 0);
-                    browser.play();
-                });
-
-                enqueueDatabase(snapshot, true, 0);
+                mainThread.execute(() -> applyQueue(browser, queue.getId(), queue.getContentsVersion(), items, seekIndex, 0,
+                        started.getReused() ? queue : null, null, true));
             });
         });
     }
 
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media, QueueSource source) {
+        startQueue(mediaBrowserListenableFuture, Collections.singletonList(media), 0, source);
+    }
+
+    /** @deprecated name the source: {@link #startQueue(ListenableFuture, List, int, QueueSource)}. */
+    @Deprecated
+    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex) {
+        startQueue(mediaBrowserListenableFuture, media, startIndex, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
+    }
+
+    /** @deprecated name the source: {@link #startQueue(ListenableFuture, Child, QueueSource)}. */
+    @Deprecated
     public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media) {
+        startQueue(mediaBrowserListenableFuture, media, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
+    }
+
+    /**
+     * A tap on a song inside the queue page: plays the current queue from it. It makes no new queue;
+     * the songs are written back to the current one.
+     */
+    public static void playFromQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex) {
+        markStarted();
         withBrowser(mediaBrowserListenableFuture, browser -> {
-            // Through backgroundExecutor like the list version, so it stays in
-            // order with queue changes asked for before or after it.
+            List<Child> snapshot = new ArrayList<>(media);
+
             backgroundExecutor.execute(() -> {
-                MediaItem item = MappingUtil.mapMediaItem(media);
+                QueueInfo queue = queues().current();
+                if (queue == null) queue = queues().ensureCurrent(App.getContext().getString(R.string.queue_name_manual));
+                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+                int seekIndex = startIndexIn(items, snapshot, startIndex);
+                String queueId = queue.getId();
+                long version = queue.getContentsVersion();
 
-                mainThread.execute(() -> {
-                    if (!browser.isConnected()) return;
-                    browser.clearMediaItems();
-                    browser.setMediaItem(item);
-                    browser.prepare();
-                    browser.play();
-                });
+                mainThread.execute(() -> applyQueue(browser, queueId, version, items, seekIndex, 0, null, null, true));
 
-                enqueueDatabase(media, true, 0);
+                getQueueRepository().insertAll(snapshot, true, 0);
             });
         });
+    }
+
+    // mapMediaItems drops songs it cannot map, which shifts the positions after them; then the
+    // chosen song is found by id (only then: a playlist can hold the same song twice)
+    private static int startIndexIn(List<MediaItem> items, List<Child> songs, int startIndex) {
+        if (items.size() == songs.size() || startIndex < 0 || startIndex >= songs.size()) return startIndex;
+        int found = MappingUtil.indexOfMediaId(items, songs.get(startIndex).getId());
+        return found >= 0 ? found : 0;
     }
 
     /**
@@ -247,7 +444,7 @@ public class MediaManager {
      * large library. {@code onEmpty} runs on the main thread when nothing came back.
      */
     public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
-        startMix(mediaBrowserListenableFuture, seed);
+        startMix(mediaBrowserListenableFuture, seed, new QueueSource(QueueSource.Type.MIX_SONG, seed.getId(), mixName(seed.getTitle())));
         getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(mediaBrowserListenableFuture, seed, songs, onEmpty));
     }
 
@@ -266,7 +463,7 @@ public class MediaManager {
             }
 
             Child first = mix.remove(0);
-            startMix(mediaBrowserListenableFuture, first);
+            startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MIX_GENRE, genre, mixName(genre)));
             onStarted.run();
             if (!mix.isEmpty()) addToMix(mediaBrowserListenableFuture, first.getId(), mix);
         });
@@ -282,7 +479,7 @@ public class MediaManager {
         getArtistRepository().getArtistMix(artist, cachedTopSongs, cachedInfo, new ArtistRepository.ArtistMixCallbacks() {
             @Override
             public void onFirst(Child first) {
-                startMix(mediaBrowserListenableFuture, first);
+                startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MIX_ARTIST, artist.getId(), mixName(artist.getName())));
                 onStarted.run();
             }
 
@@ -302,11 +499,21 @@ public class MediaManager {
      * Plays {@code first} at once as the start of a mix whose other songs come later, through
      * {@link #addToMix}: Instant Mix, and Shuffle on a genre or decade page still loading its songs.
      */
-    public static void startMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first) {
+    public static void startMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first, QueueSource source) {
         // A one-song queue would set off Continuous Play, whose artist-similar songs could
         // land ahead of the mix; marking the mix as just started holds it off.
         Preferences.setLastInstantMix();
-        startQueue(mediaBrowserListenableFuture, first);
+        startQueue(mediaBrowserListenableFuture, first, source);
+    }
+
+    /** @deprecated name the source: {@link #startMix(ListenableFuture, Child, QueueSource)}. */
+    @Deprecated
+    public static void startMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first) {
+        startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
+    }
+
+    private static String mixName(@Nullable String of) {
+        return App.getContext().getString(R.string.queue_name_mix, of != null ? of : "");
     }
 
     /** Adds a mix's other songs after its first, unless the user has started something else since. */
@@ -400,10 +607,12 @@ public class MediaManager {
             List<Child> snapshot = new ArrayList<>(media);
 
             backgroundExecutor.execute(() -> {
+                QueueInfo made = ensureQueueToAddTo();
                 List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
 
                 mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
+                    showIfNew(made);
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
                     if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
@@ -421,10 +630,12 @@ public class MediaManager {
     public static void enqueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media, boolean playImmediatelyAfter) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             backgroundExecutor.execute(() -> {
+                QueueInfo made = ensureQueueToAddTo();
                 MediaItem item = MappingUtil.mapMediaItem(media);
 
                 mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
+                    showIfNew(made);
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
                     if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
@@ -437,6 +648,21 @@ public class MediaManager {
                 });
             });
         });
+    }
+
+    // Runs on backgroundExecutor. With no current queue, Add and Play next first make a MANUAL "Queue";
+    // that new queue, or null when there was one already
+    @Nullable
+    private static QueueInfo ensureQueueToAddTo() {
+        if (queues().current() != null) return null;
+        return queues().ensureCurrent(App.getContext().getString(R.string.queue_name_manual));
+    }
+
+    // Main thread: songs added to an empty player belong to the queue just made for them
+    private static void showIfNew(@Nullable QueueInfo made) {
+        if (made == null) return;
+        shownQueueId = made.getId();
+        shownVersion = made.getContentsVersion();
     }
 
     /**
@@ -516,15 +742,18 @@ public class MediaManager {
 
     /** Stores where the queue on the player was left (song, position, modes, shuffle order). */
     public static void saveQueueState(Player player) {
+        saveShown(shownQueueId, QueueState.of(player, shownVersion));
     }
 
+    // The per-song writes go to the queue on the player, not to whatever is current
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
-        if (mediaItem != null) getQueueRepository().setLastPlayedTimestamp(mediaItem.mediaId);
+        String queueId = shownQueueId;
+        if (mediaItem != null && queueId != null) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
     }
 
     public static void setResumePoint(MediaItem mediaItem, long ms) {
-        if (mediaItem != null)
-            getQueueRepository().setResumePoint(mediaItem.mediaId, ms);
+        String queueId = shownQueueId;
+        if (mediaItem != null && queueId != null) getQueueRepository().setResumePoint(queueId, mediaItem.mediaId, ms);
     }
 
     // Several player events fire when a track starts (tracks changed, playback started), each
@@ -664,9 +893,5 @@ public class MediaManager {
             media.remove(toRemove);
             reorderDatabase(media);
         }
-    }
-
-    public static void clearDatabase() {
-        backgroundExecutor.execute(() -> getQueueRepository().deleteEverything());
     }
 }

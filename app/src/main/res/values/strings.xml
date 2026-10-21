@@ -515,4 +515,6 @@
     <string name="player_menu_track_info">Track info</string>
     <string name="player_menu_playback_speed">Playback speed</string>
     <string name="artist_index_load_failed">Couldn\'t read the library. Go back and try again.</string>
+    <string name="queue_name_manual">Queue</string>
+    <string name="queue_name_mix">%s mix</string>
 </resources>

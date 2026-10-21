@@ -21,6 +21,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import org.mockito.ArgumentMatchers
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.any
@@ -38,11 +39,30 @@ import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import java.util.concurrent.Executor
+import android.content.Context
+import androidx.core.os.bundleOf
+import androidx.media3.common.MediaMetadata
+import androidx.media3.common.Timeline
+import androidx.media3.session.SessionCommand
+import androidx.media3.session.SessionResult
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.model.Queue
+import com.cappielloantonio.tempo.model.QueueInfo
+import com.cappielloantonio.tempo.model.QueueSource
+import com.cappielloantonio.tempo.testing.TestTimeline
+import com.cappielloantonio.tempo.util.Constants
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.argThat
+import org.mockito.Mockito.inOrder
 
 /**
  * MediaManager's queue commands map their songs on a background thread and reach the player on the
- * main thread afterwards. Both threads are queues here that the test runs by hand.
+ * main thread afterwards. Both threads are queues here that the test runs by hand. Robolectric for
+ * real Bundles: the song-or-radio check and the shuffle order command read them.
  */
+@RunWith(AndroidJUnit4::class)
 class MediaManagerTest {
     private val background = ArrayDeque<Runnable>()
     private val main = ArrayDeque<Runnable>()
@@ -76,6 +96,15 @@ class MediaManagerTest {
 
     private lateinit var browser: MediaBrowser
     private lateinit var future: ListenableFuture<MediaBrowser>
+    private lateinit var queues: QueueManager
+
+    // The player's state, as the browser reports it
+    private var nowPlaying: MediaItem? = null
+    private var position = 0L
+    private var shuffleOn = false
+    private var repeat = 0
+    private var timeline: Timeline = Timeline.EMPTY
+    private var isPlaying = false
 
     @Before
     fun setUp() {
@@ -89,6 +118,7 @@ class MediaManagerTest {
         mapping.`when`<List<MediaItem>> { MappingUtil.mapMediaItems(anyList()) }.thenAnswer { invocation ->
             invocation.getArgument<List<Child>>(0).map { item(it.id) }
         }
+        mapping.`when`<Int> { MappingUtil.indexOfMediaId(anyList(), anyString()) }.thenCallRealMethod()
         mapping.`when`<MediaItem> { MappingUtil.mapMediaItem(any(Child::class.java)) }.thenAnswer { invocation ->
             item(invocation.getArgument<Child>(0).id)
         }
@@ -114,9 +144,46 @@ class MediaManagerTest {
         }.`when`(browser).setMediaItems(anyList())
         future = Futures.immediateFuture(browser)
 
+        // What the player shows, read by QueueState.of when a queue's state is saved
+        `when`(browser.currentMediaItem).thenAnswer { nowPlaying }
+        `when`(browser.mediaMetadata).thenAnswer { nowPlaying?.mediaMetadata ?: MediaMetadata.EMPTY }
+        `when`(browser.currentPosition).thenAnswer { position }
+        `when`(browser.shuffleModeEnabled).thenAnswer { shuffleOn }
+        `when`(browser.repeatMode).thenAnswer { repeat }
+        `when`(browser.currentTimeline).thenAnswer { timeline }
+        `when`(browser.isPlaying).thenAnswer { isPlaying }
+        doAnswer {
+            val items = it.getArgument<List<MediaItem>>(0)
+            playing.clear()
+            playing.addAll(items.map { item -> item.mediaId })
+            events.add("set " + ids(items) + " @" + it.getArgument<Int>(1) + " " + it.getArgument<Long>(2))
+            null
+        }.`when`(browser).setMediaItems(anyList(), anyInt(), anyLong())
+        doAnswer { events.add("shuffle " + it.getArgument<Boolean>(0)); null }.`when`(browser).setShuffleModeEnabled(ArgumentMatchers.anyBoolean())
+        doAnswer { events.add("repeat " + it.getArgument<Int>(0)); null }.`when`(browser).repeatMode = anyInt()
+        doAnswer { events.add("play"); null }.`when`(browser).play()
+        doAnswer { events.add("stop"); null }.`when`(browser).stop()
+        doAnswer { events.add("clear"); null }.`when`(browser).clearMediaItems()
+        `when`(browser.sendCustomCommand(any(SessionCommand::class.java), any(android.os.Bundle::class.java))).thenAnswer {
+            val command = it.getArgument<SessionCommand>(0)
+            if (command.customAction == Constants.CUSTOM_COMMAND_SET_SHUFFLE_ORDER) {
+                val args = it.getArgument<android.os.Bundle>(1)
+                events.add("order " + args.getIntArray(Constants.SHUFFLE_ORDER)!!.joinToString(","))
+                assertEquals(playing, args.getStringArrayList(Constants.SHUFFLE_ORDER_IDS))
+            }
+            Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
+        }
+
+        queues = mock(QueueManager::class.java)
+        `when`(queues.start(anything(), anyList())).thenAnswer { QueueManager.Started(QueueInfo("m"), false) }
+        MediaManager.queueManager = queues
+        MediaManager.shownQueueId = null
+        MediaManager.shownVersion = 0
+
         // startMix marks the mix in the preferences; the rating filter reads them
         app = mockStatic(App::class.java)
         prefs = FakePreferences.installOn(app)
+        app.`when`<Context> { App.getContext() }.thenReturn(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         songRepositories = mockConstruction(SongRepository::class.java) { repository, _ ->
             doAnswer {
                 similarAnswers.add(it.getArgument(2))
@@ -153,6 +220,9 @@ class MediaManagerTest {
 
     @After
     fun tearDown() {
+        MediaManager.queueManager = null
+        MediaManager.shownQueueId = null
+        MediaManager.shownVersion = 0
         songRepositories.close()
         artistRepositories.close()
         app.close()
@@ -163,7 +233,45 @@ class MediaManagerTest {
         database.close()
     }
 
-    private fun item(id: String) = MediaItem.Builder().setMediaId(id).build()
+    private fun item(id: String) = MediaItem.Builder().setMediaId(id)
+        .setMediaMetadata(MediaMetadata.Builder().setExtras(bundleOf("type" to Constants.MEDIA_TYPE_MUSIC)).build())
+        .build()
+
+    private fun radioItem(id: String) = MediaItem.Builder().setMediaId(id)
+        .setMediaMetadata(MediaMetadata.Builder().setExtras(bundleOf("type" to Constants.MEDIA_TYPE_RADIO)).build())
+        .build()
+
+    private fun queueInfo(id: String, song: String? = null, positionMs: Long = 0, shuffle: Boolean = false, repeatMode: Int = 0, order: String? = null, version: Long = 0) =
+        QueueInfo(id).apply {
+            currentSongId = song
+            this.positionMs = positionMs
+            this.shuffle = shuffle
+            this.repeatMode = repeatMode
+            shuffleOrder = order
+            contentsVersion = version
+        }
+
+    /** Queue [id]'s stored rows, as the queue table answers them. */
+    private fun stored(id: String, vararg songIds: String) {
+        `when`(database.dao(QueueDao::class.java).getAllSimple(id)).thenReturn(songIds.mapIndexed { i, s -> Queue(s).apply { trackOrder = i } })
+    }
+
+    /** The player shows song [id] of a music queue at [at] ms. */
+    private fun showing(id: String, at: Long = 0) {
+        nowPlaying = item(id)
+        position = at
+    }
+
+    // Matchers for Kotlin parameters that may not be null: Mockito's answer null, which Kotlin checks at the call
+    private fun <T> equal(value: T): T { ArgumentMatchers.eq(value); return value }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> anything(): T { ArgumentMatchers.any<T>(); return null as T }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun <T> matching(test: (T) -> Boolean): T { argThat<T> { test(it) }; return null as T }
+
+    private val album = QueueSource(QueueSource.Type.ALBUM, "A", "Album A")
 
     private fun ids(items: List<MediaItem>) = items.joinToString(",") { it.mediaId }
 
@@ -191,12 +299,12 @@ class MediaManagerTest {
 
         MediaManager.startMix(future, first)
         runThreads()
-        assertEquals(listOf("set first"), events)
+        assertEquals(listOf("set first @0 0", "play"), events)
 
         MediaManager.backfillMix(future, first, songs("b", "c")) { throw AssertionError("not empty") }
         runThreads()
 
-        assertEquals(listOf("set first", "insert 1 b,c"), events)
+        assertEquals(listOf("set first @0 0", "play", "insert 1 b,c"), events)
         verify(browser).play()
     }
 
@@ -211,7 +319,7 @@ class MediaManagerTest {
         MediaManager.backfillMix(future, first, songs("b")) {}
         runThreads()
 
-        assertEquals(listOf("set first", "set other"), events)
+        assertEquals(listOf("set first @0 0", "play", "set other @0 0", "play"), events)
     }
 
     @Test
@@ -236,7 +344,7 @@ class MediaManagerTest {
         MediaManager.backfillMix(future, first, listOf(rated("low", 1), rated("ok", 4), Child(id = "unrated"))) {}
         runThreads()
 
-        assertEquals(listOf("set first", "insert 1 ok,unrated"), events)
+        assertEquals(listOf("set first @0 0", "play", "insert 1 ok,unrated"), events)
     }
 
     @Test
@@ -249,7 +357,7 @@ class MediaManagerTest {
         similarAnswers.single().onSongsAvailable(songs("b", "c"))
         runThreads()
 
-        assertEquals(listOf("set seed", "insert 1 b,c"), events)
+        assertEquals(listOf("set seed @0 0", "play", "insert 1 b,c"), events)
         assertEquals(0, empty)
     }
 
@@ -263,7 +371,7 @@ class MediaManagerTest {
         similarAnswers.single().onSongsAvailable(emptyList())
         runThreads()
 
-        assertEquals(listOf("set seed"), events)
+        assertEquals(listOf("set seed @0 0", "play"), events)
         assertEquals(1, empty)
     }
 
@@ -281,7 +389,7 @@ class MediaManagerTest {
         answer.onSongsAvailable(songs("a", "b", "c"))
         runThreads()
 
-        assertEquals(listOf("set a", "insert 1 b,c"), events)
+        assertEquals(listOf("set a @0 0", "play", "insert 1 b,c"), events)
         assertEquals(1, started)
     }
 
@@ -294,7 +402,7 @@ class MediaManagerTest {
         genreAnswers.single().second.onSongsAvailable(listOf(rated("low", 1), Child(id = "b"), Child(id = "c")))
         runThreads()
 
-        assertEquals(listOf("set b", "insert 1 c"), events)
+        assertEquals(listOf("set b @0 0", "play", "insert 1 c"), events)
     }
 
     @Test
@@ -328,12 +436,12 @@ class MediaManagerTest {
         val mix = artistMixes.single()
         mix.onFirst(top[0])
         runThreads()
-        assertEquals(listOf("set a1"), events)
+        assertEquals(listOf("set a1 @0 0", "play"), events)
         assertEquals(1, started)
 
         mix.onBackfill(top[0], listOf(top[1]))
         runThreads()
-        assertEquals(listOf("set a1", "insert 1 a2"), events)
+        assertEquals(listOf("set a1 @0 0", "play", "insert 1 a2"), events)
     }
 
     @Test
@@ -384,8 +492,7 @@ class MediaManagerTest {
 
         runThreads()
 
-        assertEquals(listOf("set a,b,c", "release"), events)
-        verify(browser).seekTo(1, 0)
+        assertEquals(listOf("set a,b,c @1 0", "play", "release"), events)
         verify(browser).play()
     }
 
@@ -432,24 +539,349 @@ class MediaManagerTest {
 
     @Test
     fun aRestoredQueueDoesNotReplaceOneTheUserStartedMeanwhile() {
-        queueSize = 2
+        queueSize = 0
+        `when`(queues.current()).thenReturn(queueInfo("Q"))
+        stored("Q", "saved")
 
-        MediaManager.init(future, songs("saved"))
+        MediaManager.check(future)
+        queueSize = 2
         runThreads()
 
-        verify(browser, never()).setMediaItems(anyList())
-        verify(browser, never()).seekTo(anyInt(), anyLong())
+        assertTrue(events.isEmpty())
     }
 
     @Test
-    fun anEmptyPlayerGetsTheRestoredQueue() {
+    fun restoreAtLaunchPutsBackTheQueueWithoutPlaying() {
         queueSize = 0
+        `when`(queues.current()).thenReturn(queueInfo("Q", song = "b", positionMs = 7, shuffle = true, order = "1,0", version = 4))
+        stored("Q", "a", "b")
 
-        MediaManager.init(future, songs("a", "b"))
+        MediaManager.check(future)
         runThreads()
 
-        assertEquals(listOf("set a,b"), events)
+        assertEquals(listOf("set a,b @1 7", "shuffle true", "repeat 0", "order 1,0"), events)
         verify(browser).prepare()
+        assertEquals("Q", MediaManager.shownQueueId)
+        assertEquals(4L, MediaManager.shownVersion)
+    }
+
+    @Test
+    fun aRestoredQueueWithoutAStoredSongResumesItsLastPlayedOne() {
+        queueSize = 0
+        `when`(queues.current()).thenReturn(queueInfo("Q"))
+        stored("Q", "a", "b", "c")
+        `when`(database.dao(QueueDao::class.java).getLastPlayed("Q")).thenReturn(Queue("c").apply { playingChanged = 900 })
+
+        MediaManager.check(future)
+        runThreads()
+
+        assertEquals("set a,b,c @2 900", events.first())
+    }
+
+    @Test
+    fun withNoCurrentQueueNothingIsRestored() {
+        queueSize = 0
+
+        MediaManager.check(future)
+        runThreads()
+
+        assertTrue(events.isEmpty())
+    }
+
+    // ---- Multiple queues -----------------------------------------------------------------------
+
+    @Test
+    fun startingSavesTheShownQueueBeforeTheNewOneIsMade() {
+        MediaManager.shownQueueId = "old"
+        showing("a", 30)
+        val songs = songs("x", "y")
+
+        MediaManager.startQueue(future, songs, 0, album)
+        runThreads()
+
+        val order = inOrder(queues)
+        order.verify(queues).saveState(equal("old"), matching { it.currentSongId == "a" && it.positionMs == 30L })
+        order.verify(queues).start(equal(album), anyList())
+        assertEquals("m", MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun aStartPlaysTheChosenSong() {
+        MediaManager.startQueue(future, songs("a", "b", "c"), 1, album)
+        runThreads()
+
+        assertEquals(listOf("set a,b,c @1 0", "play"), events)
+    }
+
+    @Test
+    fun aReusedQueueBringsBackItsModes() {
+        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("m", shuffle = true, repeatMode = 2), true))
+        MediaManager.startQueue(future, songs("a"), 0, album)
+        runThreads()
+        assertTrue(events.containsAll(listOf("shuffle true", "repeat 2")))
+
+        events.clear()
+        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("n", shuffle = true, repeatMode = 2), false))
+        MediaManager.startQueue(future, songs("a"), 0, album)
+        runThreads()
+        assertFalse(events.any { it.startsWith("shuffle") || it.startsWith("repeat") })
+    }
+
+    @Test
+    fun switchQueueAppliesTheStoredSongPositionAndModes() {
+        isPlaying = true
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T", song = "b", positionMs = 42_000, shuffle = true, order = "2,0,1", version = 3))
+        stored("T", "a", "b", "c")
+
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        assertEquals(listOf("set a,b,c @1 42000", "shuffle true", "repeat 0", "order 2,0,1", "play"), events)
+        assertEquals("T", MediaManager.shownQueueId)
+        assertEquals(3L, MediaManager.shownVersion)
+    }
+
+    @Test
+    fun aPausedPlayerStaysPausedAfterASwitch() {
+        isPlaying = false
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T", song = "a"))
+        stored("T", "a")
+
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        assertFalse(events.contains("play"))
+    }
+
+    @Test
+    fun switchQueueSavesTheOutgoingStateFirst() {
+        MediaManager.shownQueueId = "old"
+        showing("a")
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T"))
+        stored("T", "x")
+
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        val order = inOrder(queues)
+        order.verify(queues).saveState(equal("old"), anything())
+        order.verify(queues).makeCurrent("T")
+    }
+
+    @Test
+    fun aSwitchToAQueueThatIsGoneDoesNothing() {
+        MediaManager.switchQueue(future, "gone")
+        runThreads()
+
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun aSwitchDropsTheStoredOrderWhenSongsFailToMap() {
+        mapping.`when`<List<MediaItem>> { MappingUtil.mapMediaItems(anyList()) }.thenAnswer { invocation ->
+            invocation.getArgument<List<Child>>(0).filter { it.id != "a" }.map { item(it.id) }
+        }
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T", song = "c", positionMs = 5, shuffle = true, order = "2,0,1"))
+        stored("T", "a", "b", "c")
+
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        assertEquals("set b,c @1 5", events.first())
+        assertFalse(events.any { it.startsWith("order") })
+    }
+
+    @Test
+    fun aSwitchRightAfterAStartEndsOnTheTargetAndSavesTheOldStateToTheOldQueue() {
+        MediaManager.shownQueueId = "old"
+        showing("o")
+        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("A"), false))
+        `when`(queues.makeCurrent("B")).thenReturn(queueInfo("B", song = "b1"))
+        stored("B", "b1")
+
+        MediaManager.startQueue(future, songs("a1", "a2"), 0, album)
+        MediaManager.switchQueue(future, "B")
+        runThreads()
+
+        assertEquals("set b1 @0 0", events.last { it.startsWith("set") })
+        val order = inOrder(queues)
+        order.verify(queues).start(equal(album), anyList())
+        order.verify(queues).makeCurrent("B")
+        verify(queues, never()).saveState(equal("A"), anything())
+        verify(queues, org.mockito.Mockito.atLeastOnce()).saveState(equal("old"), anything())
+    }
+
+    @Test
+    fun radioInThePlayerSavesNoQueueState() {
+        MediaManager.shownQueueId = "Q"
+        nowPlaying = radioItem("station")
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T"))
+        stored("T", "x")
+
+        MediaManager.saveQueueState(browser)
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        verify(queues, never()).saveState(anyString(), anything())
+    }
+
+    @Test
+    fun aSaveFromTheOldSongsAfterARegenerateIsDropped() {
+        // The player still shows version 1 of queue G; QueueManager drops it once G is at version 2
+        MediaManager.shownQueueId = "G"
+        MediaManager.shownVersion = 1
+        showing("a")
+
+        MediaManager.saveQueueState(browser)
+        runThreads()
+
+        verify(queues).saveState(equal("G"), matching { it.contentsVersion == 1L && it.currentSongId == "a" })
+    }
+
+    @Test
+    fun theShuffleOrderIsSavedFromTheTimeline() {
+        MediaManager.shownQueueId = "Q"
+        showing("b")
+        shuffleOn = true
+        timeline = TestTimeline(3, intArrayOf(2, 0, 1))
+
+        MediaManager.saveQueueState(browser)
+        runThreads()
+
+        verify(queues).saveState(equal("Q"), matching { it.shuffle && it.shuffleOrder == "2,0,1" })
+    }
+
+    @Test
+    fun deletingTheCurrentQueueSwitchesPausedToTheNextOne() {
+        isPlaying = true
+        `when`(queues.delete("C")).thenReturn(QueueManager.Deleted(true, queueInfo("N", song = "n2")))
+        stored("N", "n1", "n2")
+
+        MediaManager.deleteQueue(future, "C") { throw AssertionError("one is left") }
+        runThreads()
+
+        assertEquals("set n1,n2 @1 0", events.first())
+        assertFalse(events.contains("play"))
+        verify(queues, never()).saveState(anyString(), anything())
+        assertEquals("N", MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun deletingTheLastQueueStopsThePlayerAndSaysSo() {
+        MediaManager.shownQueueId = "C"
+        `when`(queues.delete("C")).thenReturn(QueueManager.Deleted(true, null))
+        var noneLeft = 0
+
+        MediaManager.deleteQueue(future, "C") { noneLeft++ }
+        runThreads()
+
+        assertEquals(listOf("stop", "clear"), events)
+        assertEquals(1, noneLeft)
+        assertNull(MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun deletingAnotherQueueLeavesThePlayerAlone() {
+        `when`(queues.delete("X")).thenReturn(QueueManager.Deleted(false, null))
+
+        MediaManager.deleteQueue(future, "X") { throw AssertionError() }
+        runThreads()
+
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun addingWithNoQueueMakesAManualOne() {
+        `when`(queues.current()).thenReturn(null)
+        `when`(queues.ensureCurrent(anyString())).thenAnswer {
+            prefs.edit().putString("current_queue_id", "M").apply()
+            queueInfo("M")
+        }
+
+        MediaManager.enqueue(future, songs("x"), false)
+        runThreads()
+
+        val order = inOrder(queues, database.dao(QueueDao::class.java))
+        order.verify(queues).ensureCurrent("Queue")
+        order.verify(database.dao(QueueDao::class.java)).replaceAll(eq("M"), anyList())
+    }
+
+    @Test
+    fun resetKeepsTheQueuesAndForgetsWhichWasCurrent() {
+        MediaManager.shownQueueId = "Q"
+
+        MediaManager.reset(future)
+        runThreads()
+
+        verify(queues).clearCurrent()
+        verify(queues, never()).delete(anyString())
+        verify(database.dao(QueueDao::class.java), never()).deleteEverything()
+        assertNull(MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun forgettingAllQueuesEmptiesTheTable() {
+        MediaManager.forgetAllQueues()
+        runThreads()
+
+        verify(database.dao(QueueDao::class.java)).deleteEverything()
+        verify(queues).clearCurrent()
+    }
+
+    @Test
+    fun aResumePointGoesToTheShownQueue() {
+        MediaManager.shownQueueId = "S"
+        prefs.edit().putString("current_queue_id", "T").apply()
+
+        MediaManager.setResumePoint(item("x"), 500)
+
+        verify(database.dao(QueueDao::class.java)).setResumePoint(eq("S"), eq("x"), anyLong(), eq(500L))
+    }
+
+    @Test
+    fun withNoShownQueueNoResumePointIsWritten() {
+        prefs.edit().putString("current_queue_id", "T").apply()
+
+        MediaManager.setResumePoint(item("x"), 500)
+        MediaManager.setLastPlayedTimestamp(item("x"))
+
+        verify(database.dao(QueueDao::class.java), never()).setResumePoint(anyString(), anyString(), anyLong(), anyLong())
+        verify(database.dao(QueueDao::class.java), never()).setLastPlay(anyString(), anyString(), anyLong())
+    }
+
+    @Test
+    fun aTapInsideTheQueuePageMakesNoNewQueue() {
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        `when`(queues.current()).thenReturn(queueInfo("Q", version = 2))
+
+        MediaManager.playFromQueue(future, songs("a", "b"), 1)
+        runThreads()
+
+        verify(queues, never()).start(anything(), anyList())
+        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), anyList())
+        assertEquals(listOf("set a,b @1 0", "play"), events)
+        assertEquals("Q", MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun startsAndSwitchesFromTheUiAreTimed() {
+        val clock = MediaManager.clock
+        try {
+            MediaManager.clock = java.util.function.LongSupplier { 77 }
+            MediaManager.lastStartedAt = 0
+            MediaManager.startQueue(future, songs("a"), 0, album)
+            assertEquals(77L, MediaManager.lastStartedAt)
+
+            MediaManager.clock = java.util.function.LongSupplier { 88 }
+            MediaManager.switchQueue(future, "T")
+            assertEquals(88L, MediaManager.lastStartedAt)
+
+            MediaManager.clock = java.util.function.LongSupplier { 99 }
+            MediaManager.playFromQueue(future, songs("a"), 0)
+            assertEquals(99L, MediaManager.lastStartedAt)
+        } finally {
+            MediaManager.clock = clock
+        }
     }
 
     @Test

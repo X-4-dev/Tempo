@@ -501,4 +501,6 @@
     <string name="player_menu_track_info">트랙 정보</string>
     <string name="player_menu_playback_speed">재생 속도</string>
     <string name="artist_index_load_failed">보관함을 읽을 수 없습니다. 뒤로 갔다가 다시 시도하세요.</string>
+    <string name="queue_name_manual">대기열</string>
+    <string name="queue_name_mix">%s 믹스</string>
 </resources>
