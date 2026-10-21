@@ -523,4 +523,14 @@
     <string name="queue_name_downloads">Download</string>
     <string name="queue_name_artist_top">%s: brani migliori</string>
     <string name="queue_name_artist_shuffle">%s: casuale</string>
+    <string name="save_queue_title">Salva come playlist</string>
+    <string name="save_queue_from_current">Solo dal brano attuale</string>
+    <string name="save_queue_new">Nuova playlist</string>
+    <string name="save_queue_add">Aggiungi a una esistente</string>
+    <string name="save_queue_replace">Sostituisci una esistente</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Sostituire i brani di %1$s con %2$d brano?</item>
+        <item quantity="many">Sostituire i brani di %1$s con %2$d brani?</item>
+        <item quantity="other">Sostituire i brani di %1$s con %2$d brani?</item>
+    </plurals>
 </resources>

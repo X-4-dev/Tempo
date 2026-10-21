@@ -512,4 +512,13 @@
     <string name="queue_name_downloads">Downloads</string>
     <string name="queue_name_artist_top">%s: Top-Titel</string>
     <string name="queue_name_artist_shuffle">%s: Zufallswiedergabe</string>
+    <string name="save_queue_title">Als Wiedergabeliste speichern</string>
+    <string name="save_queue_from_current">Nur ab dem aktuellen Titel</string>
+    <string name="save_queue_new">Neue Wiedergabeliste</string>
+    <string name="save_queue_add">Zu vorhandener hinzufügen</string>
+    <string name="save_queue_replace">Vorhandene ersetzen</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Die Titel in %1$s durch %2$d Titel ersetzen?</item>
+        <item quantity="other">Die Titel in %1$s durch %2$d Titel ersetzen?</item>
+    </plurals>
 </resources>

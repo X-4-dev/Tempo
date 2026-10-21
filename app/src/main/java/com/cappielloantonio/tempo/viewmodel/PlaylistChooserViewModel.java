@@ -70,6 +70,19 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         });
     }
 
+    /**
+     * Makes the songs the playlist's whole contents, in order and duplicates included (a queue
+     * saved as it is), keeping its name and visibility.
+     */
+    public void replaceSongsOfPlaylist(Playlist playlist) {
+        if (NetworkUtil.isOffline()) {
+            Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ArrayList<String> songIds = toAdd.stream().map(Child::getId).collect(Collectors.toCollection(ArrayList::new));
+        playlistRepository.renameAndReplaceSongs(playlist.getId(), null, PlaylistRepository.keepVisibility(playlist.isUniversal()), songIds, null);
+    }
+
     public void setSongsToAdd(ArrayList<Child> songs) {
         toAdd = songs != null ? songs : new ArrayList<>();
     }

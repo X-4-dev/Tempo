@@ -521,4 +521,13 @@
     <string name="queue_name_downloads">Downloads</string>
     <string name="queue_name_artist_top">%s: top songs</string>
     <string name="queue_name_artist_shuffle">%s: shuffle</string>
+    <string name="save_queue_title">Save as playlist</string>
+    <string name="save_queue_from_current">From current song only</string>
+    <string name="save_queue_new">New playlist</string>
+    <string name="save_queue_add">Add to existing</string>
+    <string name="save_queue_replace">Replace existing</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Replace the songs in %1$s with %2$d song?</item>
+        <item quantity="other">Replace the songs in %1$s with %2$d songs?</item>
+    </plurals>
 </resources>

@@ -507,4 +507,12 @@
     <string name="queue_name_downloads">下载</string>
     <string name="queue_name_artist_top">%s：热门歌曲</string>
     <string name="queue_name_artist_shuffle">%s：随机播放</string>
+    <string name="save_queue_title">保存为播放列表</string>
+    <string name="save_queue_from_current">仅从当前歌曲开始</string>
+    <string name="save_queue_new">新建播放列表</string>
+    <string name="save_queue_add">添加到现有播放列表</string>
+    <string name="save_queue_replace">替换现有播放列表</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="other">将 %1$s 中的歌曲替换为 %2$d 首歌曲？</item>
+    </plurals>
 </resources>

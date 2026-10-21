@@ -86,6 +86,11 @@ public class PlaylistEditorDialog extends DialogFragment {
             playlistEditorViewModel.setPlaylistToEdit(null);
             bind.playlistPublicSwitch.setChecked(false);
             bind.playlistShareButton.setVisibility(View.GONE);
+            // A queue saved as a playlist suggests its name; what the user typed is kept
+            String suggestion = requireArguments().getString(Constants.PLAYLIST_NAME_SUGGESTION);
+            if (suggestion != null && bind.playlistNameTextView.getText().length() == 0) {
+                bind.playlistNameTextView.setText(suggestion);
+            }
         } else if (requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null) {
             playlistEditorViewModel.setSongsToAdd(null);
             playlistEditorViewModel.setPlaylistToEdit(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT));

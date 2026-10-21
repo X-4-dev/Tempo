@@ -507,4 +507,12 @@
     <string name="queue_name_downloads">다운로드</string>
     <string name="queue_name_artist_top">%s: 인기 곡</string>
     <string name="queue_name_artist_shuffle">%s: 셔플</string>
+    <string name="save_queue_title">플레이리스트로 저장</string>
+    <string name="save_queue_from_current">현재 곡부터만</string>
+    <string name="save_queue_new">새 플레이리스트</string>
+    <string name="save_queue_add">기존 플레이리스트에 추가</string>
+    <string name="save_queue_replace">기존 플레이리스트 바꾸기</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="other">%1$s의 곡을 %2$d곡으로 바꿀까요?</item>
+    </plurals>
 </resources>

@@ -137,4 +137,24 @@ class PlaylistChooserViewModelTest {
 
         assertTrue(viewModel.songsToAdd.isEmpty())
     }
+
+    @Test
+    fun replacingSendsTheQueueInOrderAndKeepsTheName() {
+        viewModel.setSongsToAdd(arrayListOf(Child(id = "s1"), Child(id = "s2"), Child(id = "s1")))
+
+        viewModel.replaceSongsOfPlaylist(Playlist("p1").apply { isUniversal = false })
+
+        // The duplicates stay: a replace copies the queue as it is; a null name keeps the name
+        verify(repository()).renameAndReplaceSongs("p1", null, PlaylistRepository.keepVisibility(false), arrayListOf("s1", "s2", "s1"), null)
+    }
+
+    @Test
+    fun offlineAReplaceSendsNothing() {
+        offline = true
+
+        viewModel.replaceSongsOfPlaylist(playlist())
+
+        verify(repository(), never()).renameAndReplaceSongs(anyString(), any(), any(), any(), any())
+        assertEquals(listOf(R.string.playlist_chooser_dialog_toast_add_failure), shown)
+    }
 }

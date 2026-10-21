@@ -520,4 +520,14 @@
     <string name="queue_name_downloads">Downloads</string>
     <string name="queue_name_artist_top">%s: músicas principais</string>
     <string name="queue_name_artist_shuffle">%s: aleatório</string>
+    <string name="save_queue_title">Salvar como playlist</string>
+    <string name="save_queue_from_current">Só a partir da música atual</string>
+    <string name="save_queue_new">Nova playlist</string>
+    <string name="save_queue_add">Adicionar a uma existente</string>
+    <string name="save_queue_replace">Substituir uma existente</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Substituir as músicas de %1$s por %2$d música?</item>
+        <item quantity="many">Substituir as músicas de %1$s por %2$d músicas?</item>
+        <item quantity="other">Substituir as músicas de %1$s por %2$d músicas?</item>
+    </plurals>
 </resources>

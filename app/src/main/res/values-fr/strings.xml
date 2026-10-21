@@ -520,4 +520,14 @@
     <string name="queue_name_downloads">Téléchargements</string>
     <string name="queue_name_artist_top">%s : meilleurs titres</string>
     <string name="queue_name_artist_shuffle">%s : aléatoire</string>
+    <string name="save_queue_title">Enregistrer comme playlist</string>
+    <string name="save_queue_from_current">À partir du titre en cours</string>
+    <string name="save_queue_new">Nouvelle playlist</string>
+    <string name="save_queue_add">Ajouter à une playlist</string>
+    <string name="save_queue_replace">Remplacer une playlist</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Remplacer les titres de %1$s par %2$d titre ?</item>
+        <item quantity="many">Remplacer les titres de %1$s par %2$d titres ?</item>
+        <item quantity="other">Remplacer les titres de %1$s par %2$d titres ?</item>
+    </plurals>
 </resources>

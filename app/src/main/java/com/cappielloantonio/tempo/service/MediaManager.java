@@ -162,6 +162,11 @@ public class MediaManager {
         return queueManager;
     }
 
+    /** Runs {@code task} on the queue thread, in order with the queue commands asked for before it. */
+    public static void runInBackground(Runnable task) {
+        backgroundExecutor.execute(task);
+    }
+
     /** When the user last started or switched to a queue, on the elapsed-realtime clock. */
     public static long lastStartedAt() {
         return lastStartedAt;

@@ -528,4 +528,15 @@
     <string name="queue_name_downloads">Загрузки</string>
     <string name="queue_name_artist_top">%s: лучшие треки</string>
     <string name="queue_name_artist_shuffle">%s: вперемешку</string>
+    <string name="save_queue_title">Сохранить как плейлист</string>
+    <string name="save_queue_from_current">Только с текущего трека</string>
+    <string name="save_queue_new">Новый плейлист</string>
+    <string name="save_queue_add">Добавить в существующий</string>
+    <string name="save_queue_replace">Заменить существующий</string>
+    <plurals name="save_queue_replace_confirm">
+        <item quantity="one">Заменить треки в %1$s на %2$d трек?</item>
+        <item quantity="few">Заменить треки в %1$s на %2$d трека?</item>
+        <item quantity="many">Заменить треки в %1$s на %2$d треков?</item>
+        <item quantity="other">Заменить треки в %1$s на %2$d трека?</item>
+    </plurals>
 </resources>

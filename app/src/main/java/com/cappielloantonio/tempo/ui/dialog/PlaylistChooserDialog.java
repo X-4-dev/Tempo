@@ -7,6 +7,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
+import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.recyclerview.widget.LinearLayoutManager;
@@ -38,6 +39,17 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
     public static void open(FragmentManager fragmentManager, List<Child> songs) {
         Bundle bundle = new Bundle();
         bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
+
+        PlaylistChooserDialog dialog = new PlaylistChooserDialog();
+        dialog.setArguments(bundle);
+        dialog.show(fragmentManager, null);
+    }
+
+    /** Opens the chooser to replace a playlist's songs with these (a queue saved as a playlist). */
+    public static void openReplace(FragmentManager fragmentManager, List<Child> songs) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
+        bundle.putBoolean(Constants.PLAYLIST_REPLACE_MODE, true);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
@@ -115,6 +127,16 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
         Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
         if (playlist == null || playlistChooserViewModel.getSongsToAdd().isEmpty()) {
             Toast.makeText(requireContext(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
+        } else if (requireArguments().getBoolean(Constants.PLAYLIST_REPLACE_MODE)) {
+            // Asked on the activity: this dialog is gone by the time the answer comes
+            FragmentActivity activity = requireActivity();
+            PlaylistChooserViewModel viewModel = playlistChooserViewModel;
+            int count = viewModel.getSongsToAdd().size();
+            new MaterialAlertDialogBuilder(activity)
+                    .setMessage(activity.getResources().getQuantityString(R.plurals.save_queue_replace_confirm, count, playlist.getName(), count))
+                    .setPositiveButton(R.string.save_queue_replace, (d, which) -> viewModel.replaceSongsOfPlaylist(playlist))
+                    .setNegativeButton(android.R.string.cancel, null)
+                    .show();
         } else {
             playlistChooserViewModel.addSongsToPlaylist(playlist);
         }
