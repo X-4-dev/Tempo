@@ -90,6 +90,8 @@ class FullScan(private val engine: SyncEngine) {
             lastSuccessKind = KIND
             lastSuccessAt = now
             fullScanDone = true
+            // Every song's listening data was just written: the listening check starts from here
+            listeningMark = startedAt
             finishedAt = now
             result = if (skipped.isEmpty()) "DONE" else "DONE_PARTIAL"
         }

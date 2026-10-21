@@ -26,6 +26,7 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
+import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
@@ -108,6 +109,8 @@ public class MainActivity extends BaseActivity {
         // asking here as well sent the request twice on every start
         init();
         checkConnectionType();
+        // After start-up settles; the check itself runs only for generators that use listening data
+        SyncScheduler.enqueueListeningCheck(this);
     }
 
     @Override

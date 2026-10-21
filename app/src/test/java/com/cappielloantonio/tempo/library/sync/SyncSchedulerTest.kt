@@ -177,4 +177,18 @@ class SyncSchedulerTest {
 
         assertEquals(listOf("library-sync-srv-1-anna"), work.cancelled)
     }
+
+    @Test
+    fun theListeningCheckIsQueuedOncePerLogin() {
+        SyncScheduler.enqueueListeningCheck(context)
+        SyncScheduler.enqueueListeningCheck(context)
+
+        assertEquals(listOf("listening-check-srv-1-anna", "listening-check-srv-1-anna"), work.enqueued.map { it.name })
+        assertEquals(listOf(ExistingWorkPolicy.KEEP, ExistingWorkPolicy.KEEP), work.enqueued.map { it.policy })
+        val request = work.enqueued[0].request
+        assertEquals(30_000L, request.workSpec.initialDelay)
+        assertEquals("srv-1", request.workSpec.input.getString("server_id"))
+        assertEquals("anna", request.workSpec.input.getString("user"))
+        assertEquals(NetworkType.CONNECTED, request.workSpec.constraints.requiredNetworkType)
+    }
 }

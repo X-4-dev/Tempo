@@ -66,6 +66,14 @@ class NativeApi(
     fun songs(start: Int, end: Int, albumIds: List<String> = emptyList()): NativePage<SongItem> =
         listing(paged("api/song", start, end).ids("album_id", albumIds).build(), NativeParser::songs)
 
+    /** The songs the user rated, by id (9–37 s a page on a large library, sometimes past 60 s: background only). */
+    fun ratedSongs(start: Int, end: Int): NativePage<SongItem> =
+        listing(
+            paged("api/song", start, end).addQueryParameter("has_rating", "true")
+                .addQueryParameter("_sort", "id").addQueryParameter("_order", "ASC").build(),
+            NativeParser::songs,
+        )
+
     // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
 
     /**

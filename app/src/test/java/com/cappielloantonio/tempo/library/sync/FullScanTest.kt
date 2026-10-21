@@ -116,6 +116,15 @@ class FullScanTest {
         fake.requests.drop(from).filter { it.requestUrl!!.encodedPath == "/api/song" }.map { it.requestUrl!!.queryParameter("_start")!!.toInt() }
 
     @Test
+    fun theFirstCheckAfterARebuildStartsFromTheSync() {
+        // A Full Scan writes every song's listening data: the listening check starts from its start
+        now = 4_242
+        scan(afterPage = { _, _ -> now += 1 })
+
+        assertEquals(4_242L, state().listeningMark)
+    }
+
+    @Test
     fun aFullScanWritesEveryStageWithItsJoins() {
         val outcome = scan()
 

@@ -30,6 +30,12 @@ public class AlbumSongListClient {
         return albumSongListService.getAlbumList2(subsonic.getParams(), type, size, offset, fromYear, toYear, Preferences.getActiveMusicFolderId());
     }
 
+    /** As above, in {@code musicFolderId} only, or in every library with null (the shown one isn't asked). */
+    public Call<ApiResponse> getAlbumList2(String type, int size, int offset, Integer fromYear, Integer toYear, String musicFolderId) {
+        Log.d(TAG, "getAlbumList2()");
+        return albumSongListService.getAlbumList2(subsonic.getParams(), type, size, offset, fromYear, toYear, musicFolderId);
+    }
+
     public Call<ApiResponse> getRandomSongs(int size, Integer fromYear, Integer toYear) {
         Log.d(TAG, "getRandomSongs()");
         return albumSongListService.getRandomSongs(subsonic.getParams(), size, fromYear, toYear, Preferences.getActiveMusicFolderId());

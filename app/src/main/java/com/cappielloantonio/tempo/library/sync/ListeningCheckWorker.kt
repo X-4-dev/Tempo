@@ -1,0 +1,83 @@
+package com.cappielloantonio.tempo.library.sync
+
+import android.content.Context
+import android.util.Log
+import androidx.annotation.VisibleForTesting
+import androidx.work.Worker
+import androidx.work.WorkerParameters
+import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.navidrome.Credentials
+import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.util.Preferences
+
+/**
+ * The listening check as a WorkManager job, queued after start-up settles. It runs [ListeningCheck]
+ * only when [gate] passes (a generator uses listening data); a failure is logged and left for the
+ * next start.
+ */
+class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
+    override fun doWork(): Result {
+        if (!gate()) return Result.success()
+        val serverId = inputData.getString(SyncScheduler.KEY_SERVER_ID) ?: return Result.failure()
+        val user = inputData.getString(SyncScheduler.KEY_USER) ?: return Result.failure()
+        // Only for the login it was queued for
+        if (serverId != Preferences.getServerId() || user != Preferences.getUser()) return Result.success()
+        val db = LocalLibrary.get().databaseFor(serverId, user) ?: return Result.success()
+
+        val api = NativeApi(
+            client = SubsonicHttpClient.nativeClient,
+            baseUrl = { Preferences.getInUseServerAddress() },
+            credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
+            tokens = PreferencesTokenStore(serverId, user),
+            subsonicParams = { App.getSubsonicClientInstance(false).params },
+            serverVersion = { Preferences.getServerVersion() },
+        )
+        try {
+            val outcome = ListeningCheck(
+                db, api, SubsonicListening,
+                clock = { System.currentTimeMillis() },
+                ratingsDue = { System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
+                ratingsDone = { Preferences.setListeningRatingsAt(serverId, user, it) },
+            ).run()
+            Log.i(TAG, "Listening check: $outcome")
+        } catch (e: Exception) {
+            Log.w(TAG, "The listening check failed; it runs again at the next start", e)
+        }
+        return Result.success()
+    }
+
+    /** getAlbumList2 (type recent, every library) and getStarred2 through the Subsonic client, on the worker's thread. */
+    private object SubsonicListening : ListeningSubsonic {
+        override fun recentAlbums(offset: Int, size: Int): List<RecentAlbum> {
+            val response = App.getSubsonicClientInstance(false).albumSongListClient
+                .getAlbumList2("recent", size, offset, null, null, null).execute()
+            val albums: List<AlbumID3> = response.body()?.subsonicResponse?.albumList2?.albums ?: emptyList()
+            return albums.mapNotNull { album -> album.id?.let { RecentAlbum(it, album.played?.time ?: 0) } }
+        }
+
+        override fun starred(): StarredIds {
+            val response = App.getSubsonicClientInstance(false).albumSongListClient.getStarred2().execute()
+            val starred = response.body()?.subsonicResponse?.starred2
+                ?: throw IllegalStateException("getStarred2 answered HTTP ${response.code()} without loves")
+            return StarredIds(
+                songs = starred.songs.orEmpty().associate { it.id to (it.starred?.time ?: 0) },
+                albums = starred.albums.orEmpty().mapNotNull { it.id }.toSet(),
+                artists = starred.artists.orEmpty().mapNotNull { it.id }.toSet(),
+            )
+        }
+    }
+
+    companion object {
+        private const val TAG = "ListeningCheckWorker"
+        private const val DAY_MS = 24 * 60 * 60 * 1000L
+
+        /** Whether the check is worth its requests; set at start-up (no generator uses listening data: no check). */
+        @VisibleForTesting
+        @JvmStatic
+        var gate: () -> Boolean = { false }
+    }
+}

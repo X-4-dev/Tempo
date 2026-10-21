@@ -278,6 +278,24 @@ public abstract class SyncDao {
     @Query("DELETE FROM loved_artist WHERE artist_id = :artistId")
     public abstract void removeLovedArtist(String artistId);
 
+    /** Every song unloved; the dates they were loved on stay. */
+    @Query("UPDATE song_facts SET starred = 0 WHERE starred != 0")
+    public abstract void clearLoved();
+
+    @Query("SELECT song_rowid FROM song_facts WHERE rating != 0")
+    public abstract List<Long> ratedRowids();
+
+    @Transaction
+    public void zeroRatings(List<Long> rowids) {
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) zeroRatingsChunk(chunk);
+    }
+
+    @Query("UPDATE song_facts SET rating = 0 WHERE song_rowid IN (:rowids)")
+    protected abstract void zeroRatingsChunk(List<Long> rowids);
+
+    @Query("UPDATE sync_state SET listening_mark = :atMs WHERE id = 1")
+    public abstract void setListeningMark(long atMs);
+
     @Query("SELECT rowid AS song_rowid, id FROM song WHERE id IN (:ids)")
     protected abstract List<SongRowid> rowidsOfChunk(List<String> ids);
 

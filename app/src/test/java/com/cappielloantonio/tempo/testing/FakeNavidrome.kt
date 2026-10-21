@@ -213,6 +213,14 @@ class FakeNavidrome : AutoCloseable {
         oneShots += path to { _ -> MockResponse.Builder().code(code).addHeader("X-Nd-Authorization", token).build() }
     }
 
+    /** Requests to [path] are answered as usual [answered] times, then the next one answers [code] with no body. */
+    fun failLater(path: String, answered: Int, code: Int) {
+        if (answered == 0) return failNext(path, code)
+        oneShots += path to { request ->
+            answer(request).also { failLater(path, answered - 1, code) }
+        }
+    }
+
     /** The next request to [path] answers 200 with its body cut off mid-array. */
     fun cutOffNext(path: String) {
         oneShots += path to { request ->
@@ -309,6 +317,8 @@ class FakeNavidrome : AutoCloseable {
         if (url.queryParameter("_sort") == "importedAt" && url.queryParameter("_order") == "DESC") {
             rows = rows.sortedByDescending { it["importedAt"].asString }
         }
+        if (url.queryParameter("has_rating") == "true") rows = rows.filter { (it["rating"]?.takeUnless { r -> r.isJsonNull }?.asInt ?: 0) > 0 }
+        if (url.queryParameter("_sort") == "id") rows = rows.sortedBy { it["id"].asString }
 
         val total = rows.size + (extraTotal[path] ?: 0)
         val start = url.queryParameter("_start")?.toInt() ?: 0

@@ -92,6 +92,23 @@ object SyncScheduler {
     fun enqueueAnyway(context: Context) =
         enqueue(context, Preferences.getLibrarySyncWaitingKind(), Preferences.getLibrarySyncWaitingResume(), true)
 
+    /**
+     * Queues the listening check for the signed-in login once start-up has settled ([delayMs]); one
+     * already queued is kept. It needs a connection and runs only when its gate passes.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun enqueueListeningCheck(context: Context?, delayMs: Long = 30_000) {
+        val serverId = Preferences.getServerId() ?: return
+        val user = Preferences.getUser() ?: return
+        val request = OneTimeWorkRequest.Builder(ListeningCheckWorker::class.java)
+            .setConstraints(SyncConstraints.anyway())
+            .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+            .setInputData(workDataOf(KEY_SERVER_ID to serverId, KEY_USER to user))
+            .build()
+        work.enqueueUnique("listening-check-$serverId-$user", ExistingWorkPolicy.KEEP, request)
+    }
+
     @JvmStatic
     fun cancel(context: Context?, serverId: String, user: String) = work.cancelUnique(uniqueName(serverId, user))
 
