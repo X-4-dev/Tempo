@@ -13,8 +13,9 @@ import org.robolectric.annotation.SQLiteMode
 import java.util.concurrent.Executors
 
 /**
- * A synced library opened by a newer version keeps its rows: the indexes added after the 2026-10-17
- * emulator pass come by migration, not by wiping 1.9 GB that takes an hour to sync again.
+ * An older library opened by this version. Version 2 to 3 (indexes) has a migration; version 4 adds the
+ * smart playlist rule fields, which only a sync can fill, so a version 2 or 3 library is rebuilt and
+ * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -48,15 +49,16 @@ class LibraryMigrationTest {
         }
 
     @Test
-    fun aVersionTwoLibraryKeepsItsRowsAndGainsTheIndexes() {
+    fun aVersionTwoLibraryIsRebuiltWithTheRuleFieldTables() {
         versionTwo()
 
         db = LibraryDatabase.open(context, name)
 
         // Room reads off the main thread
         Executors.newSingleThreadExecutor().submit {
-            assertEquals("Kept", db!!.browseDao().album("a1")!!.name)
-            assertEquals(listOf("s1"), db!!.browseDao().songsOfAlbum("a1").map { it.id })
+            assertEquals(null, db!!.browseDao().album("a1"))
+            assertTrue(indexes("song_value").isNotEmpty())
+            assertEquals(4, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()

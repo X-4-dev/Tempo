@@ -4,9 +4,11 @@ import android.os.Bundle;
 import android.view.View;
 import android.widget.PopupMenu;
 
+import androidx.annotation.OptIn;
 import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.FragmentActivity;
+import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
@@ -27,6 +29,7 @@ import java.util.function.LongSupplier;
  * unpin, save as playlist, delete; a generator's queue adds regenerate and edit rules. Commands go through {@code browser}, the activity's, which
  * outlives the page they came from.
  */
+@OptIn(markerClass = UnstableApi.class)
 public final class QueueActions {
     // Deleting a queue longer than this asks first
     static final int CONFIRM_OVER_SONGS = 20;

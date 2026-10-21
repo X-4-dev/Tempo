@@ -21,12 +21,12 @@ import com.cappielloantonio.tempo.util.Preferences
  */
 class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
-        if (!gate()) return Result.success()
-        val serverId = inputData.getString(SyncScheduler.KEY_SERVER_ID) ?: return Result.failure()
-        val user = inputData.getString(SyncScheduler.KEY_USER) ?: return Result.failure()
-        // Only for the login it was queued for
-        if (serverId != Preferences.getServerId() || user != Preferences.getUser()) return Result.success()
-        val db = LocalLibrary.get().databaseFor(serverId, user) ?: return Result.success()
+        runIfWanted(inputData.getString(SyncScheduler.KEY_SERVER_ID), inputData.getString(SyncScheduler.KEY_USER), ::check)
+        return Result.success()
+    }
+
+    private fun check(serverId: String, user: String) {
+        val db = LocalLibrary.get().databaseFor(serverId, user) ?: return
 
         val api = NativeApi(
             client = SubsonicHttpClient.nativeClient,
@@ -47,7 +47,6 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
         } catch (e: Exception) {
             Log.w(TAG, "The listening check failed; it runs again at the next start", e)
         }
-        return Result.success()
     }
 
     /** getAlbumList2 (type recent, every library) and getStarred2 through the Subsonic client, on the worker's thread. */
@@ -79,5 +78,13 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
         @VisibleForTesting
         @JvmStatic
         var gate: () -> Boolean = { false }
+
+        /** Runs [check] for the login, when [gate] passes and the login it was queued for is still signed in. */
+        @VisibleForTesting
+        fun runIfWanted(serverId: String?, user: String?, check: (String, String) -> Unit) {
+            if (serverId == null || user == null || !gate()) return
+            if (serverId != Preferences.getServerId() || user != Preferences.getUser()) return
+            check(serverId, user)
+        }
     }
 }

@@ -16,3 +16,11 @@ object GeneratorRules {
 /** Whether the rules need the user's listening data: a "Your listening" condition, or an order by plays, ratings or last played (spec §12.2). */
 fun RulesForm.usesListening(): Boolean =
     cards.any { it.field.personal } || order in setOf(Order.MOST_PLAYED, Order.HIGHEST_RATED, Order.RECENTLY_PLAYED)
+
+/** Whether the start-up listening check is worth its requests (spec §12.2): the Smart playlists section shows and a generator uses listening data. Off the main thread. */
+object ListeningGate {
+    @JvmStatic
+    fun open(): Boolean =
+        com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel.isShown(com.cappielloantonio.tempo.util.Constants.LIBRARY_SECTOR_SMART_PLAYLISTS) &&
+            GeneratorStore.get().all().any { RulesReader.readGenerator(it.rules).usesListening() }
+}

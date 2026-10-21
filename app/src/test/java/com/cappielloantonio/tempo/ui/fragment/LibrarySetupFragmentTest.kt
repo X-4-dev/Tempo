@@ -92,7 +92,7 @@ class LibrarySetupFragmentTest {
 
         tap(R.id.library_setup_button)
 
-        val sent = library.work.enqueued.single()
+        val sent = library.work.enqueued.single { it.name == syncName }
         assertEquals(syncName, sent.name)
         assertEquals(ExistingWorkPolicy.KEEP, sent.policy)
         assertEquals("full", sent.request.workSpec.input.getString("kind"))
@@ -134,7 +134,7 @@ class LibrarySetupFragmentTest {
         assertEquals("Stopped at songs 2 of 5", text(R.id.library_setup_status_text_view))
         assertEquals("Resume", text(R.id.library_setup_button))
         tap(R.id.library_setup_button)
-        assertTrue(library.work.enqueued.single().request.workSpec.input.getBoolean("resume", false))
+        assertTrue(library.work.enqueued.single { it.name == syncName }.request.workSpec.input.getBoolean("resume", false))
     }
 
     @Test
@@ -146,7 +146,7 @@ class LibrarySetupFragmentTest {
 
         assertEquals("Sync now", text(R.id.library_setup_button))
         tap(R.id.library_setup_button)
-        assertFalse(library.work.enqueued.single().request.workSpec.input.getBoolean("resume", true))
+        assertFalse(library.work.enqueued.single { it.name == syncName }.request.workSpec.input.getBoolean("resume", true))
     }
 
     @Test
