@@ -14,6 +14,8 @@ object Constants {
     const val ARTIST_INDEX_FOCUS_FILTER = "ARTIST_INDEX_FOCUS_FILTER"
     const val GENRE_OBJECT = "GENRE_OBJECT"
     const val PLAYLIST_OBJECT = "PLAYLIST_OBJECT"
+    /** The smart playlist the builder edits; none for a new one. */
+    const val SMART_PLAYLIST_ID = "smart_playlist_id"
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_INDEX = "PLAYLIST_INDEX"

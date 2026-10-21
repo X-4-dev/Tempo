@@ -10,6 +10,7 @@ object FreshProcess {
         resetStarred()
         com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
         com.cappielloantonio.tempo.util.MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
+        com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(null)
     }
 
     /**

@@ -1,0 +1,143 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_section_title">Умные плейлисты</string>
+    <string name="smart_section_add">Новый умный плейлист</string>
+    <string name="smart_section_empty">Умных плейлистов пока нет</string>
+    <string name="smart_section_failed">Не удалось загрузить умные плейлисты</string>
+    <string name="smart_row_view_only">только просмотр</string>
+    <string name="smart_row_by">автор: %1$s</string>
+    <plurals name="smart_exclusions">
+        <item quantity="one">%d исключение</item>
+        <item quantity="few">%d исключения</item>
+        <item quantity="many">%d исключений</item>
+        <item quantity="other">%d исключения</item>
+    </plurals>
+    <string name="smart_menu_play">Воспроизвести</string>
+    <string name="smart_menu_shuffle">Перемешать</string>
+    <string name="smart_menu_edit_rules">Изменить правила</string>
+    <string name="smart_menu_view_rules">Показать правила</string>
+    <string name="smart_menu_rename">Переименовать</string>
+    <string name="smart_menu_delete">Удалить</string>
+    <string name="smart_delete_title">Удалить «%1$s»?</string>
+    <string name="smart_rename_title">Переименовать умный плейлист</string>
+    <string name="smart_more">Другие действия</string>
+
+    <string name="smart_builder_title_new">Новый умный плейлист</string>
+    <string name="smart_builder_title_edit">Изменить умный плейлист</string>
+    <string name="smart_builder_title_view">Умный плейлист</string>
+    <string name="smart_builder_save">Сохранить</string>
+    <string name="smart_builder_close">Закрыть</string>
+    <string name="smart_builder_name">Название</string>
+    <string name="smart_builder_all_of">Треки, для которых верно всё это</string>
+    <string name="smart_builder_add_condition">＋ Добавить условие</string>
+    <string name="smart_builder_order_and_size">Порядок и размер</string>
+    <string name="smart_builder_order">Порядок</string>
+    <string name="smart_builder_limit">Ограничение</string>
+    <string name="smart_builder_public">Видим другим пользователям</string>
+    <string name="smart_builder_privacy_note">Оценки, избранное и прослушивания — ваши: другие видят ваш выбор.</string>
+    <string name="smart_builder_refresh">Обновление</string>
+    <string name="smart_locked_owner">Владелец: %1$s</string>
+    <string name="smart_locked_file">Создан из файла на сервере; изменяйте его там</string>
+    <string name="smart_locked_rules">Использует правила, которые Tempo не может изменить</string>
+    <string name="smart_discard_title">Отменить изменения?</string>
+    <string name="smart_discard">Отменить</string>
+    <string name="smart_keep_editing">Продолжить</string>
+    <string name="smart_save_failed">Не удалось сохранить: %1$s</string>
+    <string name="smart_load_failed">Не удалось загрузить этот умный плейлист</string>
+    <string name="smart_add_value">+ добавить</string>
+    <string name="smart_add_value_title">Добавить значение</string>
+    <string name="smart_add">Добавить</string>
+    <string name="smart_yes">Да</string>
+    <string name="smart_no">Нет</string>
+    <string name="smart_from">С</string>
+    <string name="smart_to">По</string>
+    <string name="smart_days">дней</string>
+    <string name="smart_duration_hint">м:сс</string>
+    <string name="smart_pick_date">Выбрать дату</string>
+    <string name="smart_remove_condition">Удалить условие</string>
+    <string name="smart_field">Поле</string>
+    <string name="smart_match">Сравнение</string>
+    <plurals name="smart_stars">
+        <item quantity="one">%d звезда</item>
+        <item quantity="few">%d звезды</item>
+        <item quantity="many">%d звёзд</item>
+        <item quantity="other">%d звезды</item>
+    </plurals>
+
+    <string name="smart_refresh_default">При каждом открытии</string>
+    <string name="smart_refresh_daily">Раз в день</string>
+    <string name="smart_refresh_weekly">Раз в неделю</string>
+    <string name="smart_refresh_custom">Каждые %1$s</string>
+
+    <string name="smart_order_random">Случайный</string>
+    <string name="smart_order_recently_added">Недавно добавленные</string>
+    <string name="smart_order_year_oldest">Год (сначала старые)</string>
+    <string name="smart_order_year_newest">Год (сначала новые)</string>
+    <string name="smart_order_most_played">Самые прослушиваемые</string>
+    <string name="smart_order_highest_rated">С высшей оценкой</string>
+    <string name="smart_order_recently_played">Недавно прослушанные</string>
+    <string name="smart_order_title">Название А–Я</string>
+    <string name="smart_order_server">Порядок сервера</string>
+
+    <string name="smart_limit_none">Без ограничения</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="one">%d трек</item>
+        <item quantity="few">%d трека</item>
+        <item quantity="many">%d треков</item>
+        <item quantity="other">%d трека</item>
+    </plurals>
+    <string name="smart_limit_other">Другое…</string>
+
+    <string name="smart_group_what">Что это</string>
+    <string name="smart_group_when">Когда</string>
+    <string name="smart_group_listening">Ваши прослушивания</string>
+    <string name="smart_group_sound">Звук</string>
+
+    <string name="smart_field_title">Название</string>
+    <string name="smart_field_artist">Исполнитель</string>
+    <string name="smart_field_albumartist">Исполнитель альбома</string>
+    <string name="smart_field_album">Альбом</string>
+    <string name="smart_field_genre">Жанр</string>
+    <string name="smart_field_mood">Настроение</string>
+    <string name="smart_field_releasetype">Тип альбома</string>
+    <string name="smart_field_compilation">Сборник</string>
+    <string name="smart_field_year">Год</string>
+    <string name="smart_field_originalyear">Год оригинала</string>
+    <string name="smart_field_dateadded">Дата добавления</string>
+    <string name="smart_field_rating">Оценка</string>
+    <string name="smart_field_loved">В избранном</string>
+    <string name="smart_field_playcount">Прослушивания</string>
+    <string name="smart_field_lastplayed">Последнее прослушивание</string>
+    <string name="smart_field_dateloved">В избранном с</string>
+    <string name="smart_field_albumrating">Оценка альбома</string>
+    <string name="smart_field_artistloved">Исполнитель в избранном</string>
+    <string name="smart_field_duration">Длительность</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">один из</string>
+    <string name="smart_match_is_none_of">ни один из</string>
+    <string name="smart_match_contains">содержит</string>
+    <string name="smart_match_not_contains">не содержит</string>
+    <string name="smart_match_starts_with">начинается с</string>
+    <string name="smart_match_is">равно</string>
+    <string name="smart_match_between">между</string>
+    <string name="smart_match_after">после</string>
+    <string name="smart_match_before">до</string>
+    <string name="smart_match_more_than">больше</string>
+    <string name="smart_match_fewer_than">меньше</string>
+    <string name="smart_match_less_than">меньше</string>
+    <string name="smart_match_at_least">не меньше</string>
+    <string name="smart_match_at_most">не больше</string>
+    <string name="smart_match_longer_than">длиннее</string>
+    <string name="smart_match_shorter_than">короче</string>
+    <string name="smart_match_in_the_last">за последние</string>
+    <string name="smart_match_not_in_the_last">не за последние</string>
+    <string name="smart_match_not_in_the_last_or_never">не за последние (или никогда)</string>
+    <string name="smart_op_is_not">не равно</string>
+    <string name="smart_op_ends_with">заканчивается на</string>
+    <string name="smart_op_greater_than">больше</string>
+    <string name="smart_op_in_playlist">в плейлисте</string>
+    <string name="smart_op_not_in_playlist">не в плейлисте</string>
+    <string name="smart_outline_all">Все условия:</string>
+    <string name="smart_outline_any">Любое из:</string>
+</resources>

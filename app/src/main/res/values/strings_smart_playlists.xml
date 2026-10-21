@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart playlists (docs/superpowers/specs/2026-10-21-smart-playlists-design.md) -->
+<resources>
+    <!-- Library section and the full list -->
+    <string name="smart_section_title">Smart playlists</string>
+    <string name="smart_section_add">New smart playlist</string>
+    <string name="smart_section_empty">No smart playlists yet</string>
+    <string name="smart_section_failed">Couldn\'t load smart playlists</string>
+    <string name="smart_row_view_only">view only</string>
+    <string name="smart_row_by">by %1$s</string>
+    <plurals name="smart_exclusions">
+        <item quantity="one">%d exclusion</item>
+        <item quantity="other">%d exclusions</item>
+    </plurals>
+    <string name="smart_menu_play">Play</string>
+    <string name="smart_menu_shuffle">Shuffle</string>
+    <string name="smart_menu_edit_rules">Edit rules</string>
+    <string name="smart_menu_view_rules">View rules</string>
+    <string name="smart_menu_rename">Rename</string>
+    <string name="smart_menu_delete">Delete</string>
+    <string name="smart_delete_title">Delete “%1$s”?</string>
+    <string name="smart_rename_title">Rename smart playlist</string>
+    <string name="smart_more">More options</string>
+
+    <!-- The builder -->
+    <string name="smart_builder_title_new">New smart playlist</string>
+    <string name="smart_builder_title_edit">Edit smart playlist</string>
+    <string name="smart_builder_title_view">Smart playlist</string>
+    <string name="smart_builder_save">Save</string>
+    <string name="smart_builder_close">Close</string>
+    <string name="smart_builder_name">Name</string>
+    <string name="smart_builder_all_of">Songs where all of these are true</string>
+    <string name="smart_builder_add_condition">＋ Add condition</string>
+    <string name="smart_builder_order_and_size">Order and size</string>
+    <string name="smart_builder_order">Order</string>
+    <string name="smart_builder_limit">Limit</string>
+    <string name="smart_builder_public">Visible to other users</string>
+    <string name="smart_builder_privacy_note">Ratings, loves and plays are yours: other users see your picks.</string>
+    <string name="smart_builder_refresh">Refresh</string>
+    <string name="smart_locked_owner">Owned by %1$s</string>
+    <string name="smart_locked_file">Made from a file on the server; edit it there</string>
+    <string name="smart_locked_rules">Uses rules Tempo can\'t edit</string>
+    <string name="smart_discard_title">Discard changes?</string>
+    <string name="smart_discard">Discard</string>
+    <string name="smart_keep_editing">Keep editing</string>
+    <string name="smart_save_failed">Couldn\'t save: %1$s</string>
+    <string name="smart_load_failed">Couldn\'t load this smart playlist</string>
+    <string name="smart_add_value">+ add</string>
+    <string name="smart_add_value_title">Add a value</string>
+    <string name="smart_add">Add</string>
+    <string name="smart_yes">Yes</string>
+    <string name="smart_no">No</string>
+    <string name="smart_from">From</string>
+    <string name="smart_to">To</string>
+    <string name="smart_days">days</string>
+    <string name="smart_duration_hint">m:ss</string>
+    <string name="smart_pick_date">Pick a date</string>
+    <string name="smart_remove_condition">Remove condition</string>
+    <string name="smart_field">Field</string>
+    <string name="smart_match">Match</string>
+    <plurals name="smart_stars">
+        <item quantity="one">%d star</item>
+        <item quantity="other">%d stars</item>
+    </plurals>
+
+    <string name="smart_refresh_default">Whenever opened</string>
+    <string name="smart_refresh_daily">Once a day</string>
+    <string name="smart_refresh_weekly">Once a week</string>
+    <string name="smart_refresh_custom">Every %1$s</string>
+
+    <string name="smart_order_random">Random</string>
+    <string name="smart_order_recently_added">Recently added</string>
+    <string name="smart_order_year_oldest">Year (oldest first)</string>
+    <string name="smart_order_year_newest">Year (newest first)</string>
+    <string name="smart_order_most_played">Most played</string>
+    <string name="smart_order_highest_rated">Highest rated</string>
+    <string name="smart_order_recently_played">Recently played</string>
+    <string name="smart_order_title">Title A–Z</string>
+    <string name="smart_order_server">Server\'s order</string>
+
+    <string name="smart_limit_none">No limit</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <string name="smart_limit_other">Other…</string>
+
+    <string name="smart_group_what">What it is</string>
+    <string name="smart_group_when">When</string>
+    <string name="smart_group_listening">Your listening</string>
+    <string name="smart_group_sound">Sound</string>
+
+    <string name="smart_field_title">Title</string>
+    <string name="smart_field_artist">Artist</string>
+    <string name="smart_field_albumartist">Album artist</string>
+    <string name="smart_field_album">Album</string>
+    <string name="smart_field_genre">Genre</string>
+    <string name="smart_field_mood">Mood</string>
+    <string name="smart_field_releasetype">Album type</string>
+    <string name="smart_field_compilation">Compilation</string>
+    <string name="smart_field_year">Year</string>
+    <string name="smart_field_originalyear">Original year</string>
+    <string name="smart_field_dateadded">Date added</string>
+    <string name="smart_field_rating">Rating</string>
+    <string name="smart_field_loved">Loved</string>
+    <string name="smart_field_playcount">Play count</string>
+    <string name="smart_field_lastplayed">Last played</string>
+    <string name="smart_field_dateloved">Date loved</string>
+    <string name="smart_field_albumrating">Album rating</string>
+    <string name="smart_field_artistloved">Artist loved</string>
+    <string name="smart_field_duration">Length</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">is any of</string>
+    <string name="smart_match_is_none_of">is none of</string>
+    <string name="smart_match_contains">contains</string>
+    <string name="smart_match_not_contains">doesn\'t contain</string>
+    <string name="smart_match_starts_with">starts with</string>
+    <string name="smart_match_is">is</string>
+    <string name="smart_match_between">between</string>
+    <string name="smart_match_after">after</string>
+    <string name="smart_match_before">before</string>
+    <string name="smart_match_more_than">more than</string>
+    <string name="smart_match_fewer_than">fewer than</string>
+    <string name="smart_match_less_than">less than</string>
+    <string name="smart_match_at_least">at least</string>
+    <string name="smart_match_at_most">at most</string>
+    <string name="smart_match_longer_than">longer than</string>
+    <string name="smart_match_shorter_than">shorter than</string>
+    <string name="smart_match_in_the_last">in the last</string>
+    <string name="smart_match_not_in_the_last">not in the last</string>
+    <string name="smart_match_not_in_the_last_or_never">not in the last (or never)</string>
+    <string name="smart_op_is_not">is not</string>
+    <string name="smart_op_ends_with">ends with</string>
+    <string name="smart_op_greater_than">greater than</string>
+    <string name="smart_op_in_playlist">in playlist</string>
+    <string name="smart_op_not_in_playlist">not in playlist</string>
+    <string name="smart_outline_all">All of:</string>
+    <string name="smart_outline_any">Any of:</string>
+</resources>

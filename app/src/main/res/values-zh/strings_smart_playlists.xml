@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_section_title">智能播放列表</string>
+    <string name="smart_section_add">新建智能播放列表</string>
+    <string name="smart_section_empty">还没有智能播放列表</string>
+    <string name="smart_section_failed">无法加载智能播放列表</string>
+    <string name="smart_row_view_only">仅查看</string>
+    <string name="smart_row_by">来自 %1$s</string>
+    <plurals name="smart_exclusions">
+        <item quantity="other">%d 项排除</item>
+    </plurals>
+    <string name="smart_menu_play">播放</string>
+    <string name="smart_menu_shuffle">随机播放</string>
+    <string name="smart_menu_edit_rules">编辑规则</string>
+    <string name="smart_menu_view_rules">查看规则</string>
+    <string name="smart_menu_rename">重命名</string>
+    <string name="smart_menu_delete">删除</string>
+    <string name="smart_delete_title">删除“%1$s”？</string>
+    <string name="smart_rename_title">重命名智能播放列表</string>
+    <string name="smart_more">更多选项</string>
+
+    <string name="smart_builder_title_new">新建智能播放列表</string>
+    <string name="smart_builder_title_edit">编辑智能播放列表</string>
+    <string name="smart_builder_title_view">智能播放列表</string>
+    <string name="smart_builder_save">保存</string>
+    <string name="smart_builder_close">关闭</string>
+    <string name="smart_builder_name">名称</string>
+    <string name="smart_builder_all_of">满足以下全部条件的歌曲</string>
+    <string name="smart_builder_add_condition">＋ 添加条件</string>
+    <string name="smart_builder_order_and_size">顺序和数量</string>
+    <string name="smart_builder_order">顺序</string>
+    <string name="smart_builder_limit">数量上限</string>
+    <string name="smart_builder_public">对其他用户可见</string>
+    <string name="smart_builder_privacy_note">评分、收藏和播放记录都属于你：其他用户会看到你的选择。</string>
+    <string name="smart_builder_refresh">刷新</string>
+    <string name="smart_locked_owner">所有者：%1$s</string>
+    <string name="smart_locked_file">由服务器上的文件创建；请在服务器上编辑</string>
+    <string name="smart_locked_rules">使用了 Tempo 无法编辑的规则</string>
+    <string name="smart_discard_title">放弃更改？</string>
+    <string name="smart_discard">放弃</string>
+    <string name="smart_keep_editing">继续编辑</string>
+    <string name="smart_save_failed">无法保存：%1$s</string>
+    <string name="smart_load_failed">无法加载此智能播放列表</string>
+    <string name="smart_add_value">+ 添加</string>
+    <string name="smart_add_value_title">添加一个值</string>
+    <string name="smart_add">添加</string>
+    <string name="smart_yes">是</string>
+    <string name="smart_no">否</string>
+    <string name="smart_from">从</string>
+    <string name="smart_to">到</string>
+    <string name="smart_days">天</string>
+    <string name="smart_duration_hint">分:秒</string>
+    <string name="smart_pick_date">选择日期</string>
+    <string name="smart_remove_condition">移除条件</string>
+    <string name="smart_field">字段</string>
+    <string name="smart_match">比较</string>
+    <plurals name="smart_stars">
+        <item quantity="other">%d 星</item>
+    </plurals>
+
+    <string name="smart_refresh_default">每次打开时</string>
+    <string name="smart_refresh_daily">每天一次</string>
+    <string name="smart_refresh_weekly">每周一次</string>
+    <string name="smart_refresh_custom">每 %1$s</string>
+
+    <string name="smart_order_random">随机</string>
+    <string name="smart_order_recently_added">最近添加</string>
+    <string name="smart_order_year_oldest">年份（最早优先）</string>
+    <string name="smart_order_year_newest">年份（最新优先）</string>
+    <string name="smart_order_most_played">播放最多</string>
+    <string name="smart_order_highest_rated">评分最高</string>
+    <string name="smart_order_recently_played">最近播放</string>
+    <string name="smart_order_title">标题 A–Z</string>
+    <string name="smart_order_server">服务器顺序</string>
+
+    <string name="smart_limit_none">无上限</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="other">%d 首歌曲</item>
+    </plurals>
+    <string name="smart_limit_other">其他…</string>
+
+    <string name="smart_group_what">歌曲信息</string>
+    <string name="smart_group_when">时间</string>
+    <string name="smart_group_listening">你的收听</string>
+    <string name="smart_group_sound">声音</string>
+
+    <string name="smart_field_title">标题</string>
+    <string name="smart_field_artist">艺术家</string>
+    <string name="smart_field_albumartist">专辑艺术家</string>
+    <string name="smart_field_album">专辑</string>
+    <string name="smart_field_genre">流派</string>
+    <string name="smart_field_mood">情绪</string>
+    <string name="smart_field_releasetype">专辑类型</string>
+    <string name="smart_field_compilation">合辑</string>
+    <string name="smart_field_year">年份</string>
+    <string name="smart_field_originalyear">原始年份</string>
+    <string name="smart_field_dateadded">添加日期</string>
+    <string name="smart_field_rating">评分</string>
+    <string name="smart_field_loved">已收藏</string>
+    <string name="smart_field_playcount">播放次数</string>
+    <string name="smart_field_lastplayed">上次播放</string>
+    <string name="smart_field_dateloved">收藏日期</string>
+    <string name="smart_field_albumrating">专辑评分</string>
+    <string name="smart_field_artistloved">已收藏艺术家</string>
+    <string name="smart_field_duration">时长</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">是以下任一</string>
+    <string name="smart_match_is_none_of">不是以下任何</string>
+    <string name="smart_match_contains">包含</string>
+    <string name="smart_match_not_contains">不包含</string>
+    <string name="smart_match_starts_with">开头是</string>
+    <string name="smart_match_is">是</string>
+    <string name="smart_match_between">介于</string>
+    <string name="smart_match_after">晚于</string>
+    <string name="smart_match_before">早于</string>
+    <string name="smart_match_more_than">多于</string>
+    <string name="smart_match_fewer_than">少于</string>
+    <string name="smart_match_less_than">小于</string>
+    <string name="smart_match_at_least">至少</string>
+    <string name="smart_match_at_most">至多</string>
+    <string name="smart_match_longer_than">长于</string>
+    <string name="smart_match_shorter_than">短于</string>
+    <string name="smart_match_in_the_last">最近</string>
+    <string name="smart_match_not_in_the_last">不在最近</string>
+    <string name="smart_match_not_in_the_last_or_never">不在最近（或从未）</string>
+    <string name="smart_op_is_not">不是</string>
+    <string name="smart_op_ends_with">结尾是</string>
+    <string name="smart_op_greater_than">大于</string>
+    <string name="smart_op_in_playlist">在播放列表中</string>
+    <string name="smart_op_not_in_playlist">不在播放列表中</string>
+    <string name="smart_outline_all">全部：</string>
+    <string name="smart_outline_any">任一：</string>
+</resources>

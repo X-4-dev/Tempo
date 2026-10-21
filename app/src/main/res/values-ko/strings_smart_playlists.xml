@@ -1,0 +1,134 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_section_title">스마트 재생목록</string>
+    <string name="smart_section_add">새 스마트 재생목록</string>
+    <string name="smart_section_empty">아직 스마트 재생목록이 없습니다</string>
+    <string name="smart_section_failed">스마트 재생목록을 불러올 수 없습니다</string>
+    <string name="smart_row_view_only">보기 전용</string>
+    <string name="smart_row_by">%1$s 님</string>
+    <plurals name="smart_exclusions">
+        <item quantity="other">제외 %d개</item>
+    </plurals>
+    <string name="smart_menu_play">재생</string>
+    <string name="smart_menu_shuffle">셔플</string>
+    <string name="smart_menu_edit_rules">규칙 편집</string>
+    <string name="smart_menu_view_rules">규칙 보기</string>
+    <string name="smart_menu_rename">이름 변경</string>
+    <string name="smart_menu_delete">삭제</string>
+    <string name="smart_delete_title">“%1$s”을(를) 삭제할까요?</string>
+    <string name="smart_rename_title">스마트 재생목록 이름 변경</string>
+    <string name="smart_more">추가 옵션</string>
+
+    <string name="smart_builder_title_new">새 스마트 재생목록</string>
+    <string name="smart_builder_title_edit">스마트 재생목록 편집</string>
+    <string name="smart_builder_title_view">스마트 재생목록</string>
+    <string name="smart_builder_save">저장</string>
+    <string name="smart_builder_close">닫기</string>
+    <string name="smart_builder_name">이름</string>
+    <string name="smart_builder_all_of">다음 조건을 모두 만족하는 곡</string>
+    <string name="smart_builder_add_condition">＋ 조건 추가</string>
+    <string name="smart_builder_order_and_size">순서 및 크기</string>
+    <string name="smart_builder_order">순서</string>
+    <string name="smart_builder_limit">제한</string>
+    <string name="smart_builder_public">다른 사용자에게 공개</string>
+    <string name="smart_builder_privacy_note">평점, 좋아요, 재생 기록은 내 것입니다: 다른 사용자도 내 선택을 보게 됩니다.</string>
+    <string name="smart_builder_refresh">새로 고침</string>
+    <string name="smart_locked_owner">소유자: %1$s</string>
+    <string name="smart_locked_file">서버의 파일로 만들어졌습니다. 서버에서 편집하세요</string>
+    <string name="smart_locked_rules">Tempo에서 편집할 수 없는 규칙을 사용합니다</string>
+    <string name="smart_discard_title">변경 사항을 버릴까요?</string>
+    <string name="smart_discard">버리기</string>
+    <string name="smart_keep_editing">계속 편집</string>
+    <string name="smart_save_failed">저장하지 못했습니다: %1$s</string>
+    <string name="smart_load_failed">이 스마트 재생목록을 불러올 수 없습니다</string>
+    <string name="smart_add_value">+ 추가</string>
+    <string name="smart_add_value_title">값 추가</string>
+    <string name="smart_add">추가</string>
+    <string name="smart_yes">예</string>
+    <string name="smart_no">아니요</string>
+    <string name="smart_from">부터</string>
+    <string name="smart_to">까지</string>
+    <string name="smart_days">일</string>
+    <string name="smart_duration_hint">m:ss</string>
+    <string name="smart_pick_date">날짜 선택</string>
+    <string name="smart_remove_condition">조건 삭제</string>
+    <string name="smart_field">항목</string>
+    <string name="smart_match">비교</string>
+    <plurals name="smart_stars">
+        <item quantity="other">별 %d개</item>
+    </plurals>
+
+    <string name="smart_refresh_default">열 때마다</string>
+    <string name="smart_refresh_daily">하루에 한 번</string>
+    <string name="smart_refresh_weekly">일주일에 한 번</string>
+    <string name="smart_refresh_custom">%1$s마다</string>
+
+    <string name="smart_order_random">무작위</string>
+    <string name="smart_order_recently_added">최근 추가순</string>
+    <string name="smart_order_year_oldest">연도 (오래된 순)</string>
+    <string name="smart_order_year_newest">연도 (최신 순)</string>
+    <string name="smart_order_most_played">많이 재생한 순</string>
+    <string name="smart_order_highest_rated">평점 높은 순</string>
+    <string name="smart_order_recently_played">최근 재생순</string>
+    <string name="smart_order_title">제목 A–Z</string>
+    <string name="smart_order_server">서버 순서</string>
+
+    <string name="smart_limit_none">제한 없음</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="other">%d곡</item>
+    </plurals>
+    <string name="smart_limit_other">기타…</string>
+
+    <string name="smart_group_what">곡 정보</string>
+    <string name="smart_group_when">시기</string>
+    <string name="smart_group_listening">내 감상 기록</string>
+    <string name="smart_group_sound">사운드</string>
+
+    <string name="smart_field_title">제목</string>
+    <string name="smart_field_artist">아티스트</string>
+    <string name="smart_field_albumartist">앨범 아티스트</string>
+    <string name="smart_field_album">앨범</string>
+    <string name="smart_field_genre">장르</string>
+    <string name="smart_field_mood">분위기</string>
+    <string name="smart_field_releasetype">앨범 유형</string>
+    <string name="smart_field_compilation">컴필레이션</string>
+    <string name="smart_field_year">연도</string>
+    <string name="smart_field_originalyear">원래 연도</string>
+    <string name="smart_field_dateadded">추가한 날짜</string>
+    <string name="smart_field_rating">평점</string>
+    <string name="smart_field_loved">좋아요</string>
+    <string name="smart_field_playcount">재생 횟수</string>
+    <string name="smart_field_lastplayed">마지막 재생</string>
+    <string name="smart_field_dateloved">좋아요한 날짜</string>
+    <string name="smart_field_albumrating">앨범 평점</string>
+    <string name="smart_field_artistloved">좋아하는 아티스트</string>
+    <string name="smart_field_duration">길이</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">다음 중 하나</string>
+    <string name="smart_match_is_none_of">다음 중 어느 것도 아님</string>
+    <string name="smart_match_contains">포함</string>
+    <string name="smart_match_not_contains">포함하지 않음</string>
+    <string name="smart_match_starts_with">다음으로 시작</string>
+    <string name="smart_match_is">같음</string>
+    <string name="smart_match_between">사이</string>
+    <string name="smart_match_after">이후</string>
+    <string name="smart_match_before">이전</string>
+    <string name="smart_match_more_than">초과</string>
+    <string name="smart_match_fewer_than">미만</string>
+    <string name="smart_match_less_than">미만</string>
+    <string name="smart_match_at_least">이상</string>
+    <string name="smart_match_at_most">이하</string>
+    <string name="smart_match_longer_than">보다 김</string>
+    <string name="smart_match_shorter_than">보다 짧음</string>
+    <string name="smart_match_in_the_last">최근</string>
+    <string name="smart_match_not_in_the_last">최근 아님</string>
+    <string name="smart_match_not_in_the_last_or_never">최근 아님 (또는 없음)</string>
+    <string name="smart_op_is_not">같지 않음</string>
+    <string name="smart_op_ends_with">다음으로 끝남</string>
+    <string name="smart_op_greater_than">초과</string>
+    <string name="smart_op_in_playlist">재생목록에 있음</string>
+    <string name="smart_op_not_in_playlist">재생목록에 없음</string>
+    <string name="smart_outline_all">모두:</string>
+    <string name="smart_outline_any">하나 이상:</string>
+</resources>

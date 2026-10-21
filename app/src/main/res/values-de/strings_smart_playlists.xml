@@ -1,0 +1,137 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="smart_section_title">Intelligente Playlists</string>
+    <string name="smart_section_add">Neue intelligente Playlist</string>
+    <string name="smart_section_empty">Noch keine intelligenten Playlists</string>
+    <string name="smart_section_failed">Intelligente Playlists konnten nicht geladen werden</string>
+    <string name="smart_row_view_only">nur ansehen</string>
+    <string name="smart_row_by">von %1$s</string>
+    <plurals name="smart_exclusions">
+        <item quantity="one">%d Ausschluss</item>
+        <item quantity="other">%d Ausschlüsse</item>
+    </plurals>
+    <string name="smart_menu_play">Abspielen</string>
+    <string name="smart_menu_shuffle">Zufällig abspielen</string>
+    <string name="smart_menu_edit_rules">Regeln bearbeiten</string>
+    <string name="smart_menu_view_rules">Regeln ansehen</string>
+    <string name="smart_menu_rename">Umbenennen</string>
+    <string name="smart_menu_delete">Löschen</string>
+    <string name="smart_delete_title">„%1$s“ löschen?</string>
+    <string name="smart_rename_title">Intelligente Playlist umbenennen</string>
+    <string name="smart_more">Weitere Optionen</string>
+
+    <string name="smart_builder_title_new">Neue intelligente Playlist</string>
+    <string name="smart_builder_title_edit">Intelligente Playlist bearbeiten</string>
+    <string name="smart_builder_title_view">Intelligente Playlist</string>
+    <string name="smart_builder_save">Speichern</string>
+    <string name="smart_builder_close">Schließen</string>
+    <string name="smart_builder_name">Name</string>
+    <string name="smart_builder_all_of">Titel, für die alles Folgende gilt</string>
+    <string name="smart_builder_add_condition">＋ Bedingung hinzufügen</string>
+    <string name="smart_builder_order_and_size">Reihenfolge und Umfang</string>
+    <string name="smart_builder_order">Reihenfolge</string>
+    <string name="smart_builder_limit">Begrenzung</string>
+    <string name="smart_builder_public">Für andere Benutzer sichtbar</string>
+    <string name="smart_builder_privacy_note">Bewertungen, Favoriten und Wiedergaben sind deine: Andere sehen deine Auswahl.</string>
+    <string name="smart_builder_refresh">Aktualisieren</string>
+    <string name="smart_locked_owner">Gehört %1$s</string>
+    <string name="smart_locked_file">Aus einer Datei auf dem Server; dort bearbeiten</string>
+    <string name="smart_locked_rules">Nutzt Regeln, die Tempo nicht bearbeiten kann</string>
+    <string name="smart_discard_title">Änderungen verwerfen?</string>
+    <string name="smart_discard">Verwerfen</string>
+    <string name="smart_keep_editing">Weiter bearbeiten</string>
+    <string name="smart_save_failed">Speichern fehlgeschlagen: %1$s</string>
+    <string name="smart_load_failed">Diese intelligente Playlist konnte nicht geladen werden</string>
+    <string name="smart_add_value">+ hinzufügen</string>
+    <string name="smart_add_value_title">Wert hinzufügen</string>
+    <string name="smart_add">Hinzufügen</string>
+    <string name="smart_yes">Ja</string>
+    <string name="smart_no">Nein</string>
+    <string name="smart_from">Von</string>
+    <string name="smart_to">Bis</string>
+    <string name="smart_days">Tagen</string>
+    <string name="smart_duration_hint">m:ss</string>
+    <string name="smart_pick_date">Datum wählen</string>
+    <string name="smart_remove_condition">Bedingung entfernen</string>
+    <string name="smart_field">Feld</string>
+    <string name="smart_match">Vergleich</string>
+    <plurals name="smart_stars">
+        <item quantity="one">%d Stern</item>
+        <item quantity="other">%d Sterne</item>
+    </plurals>
+
+    <string name="smart_refresh_default">Bei jedem Öffnen</string>
+    <string name="smart_refresh_daily">Einmal täglich</string>
+    <string name="smart_refresh_weekly">Einmal wöchentlich</string>
+    <string name="smart_refresh_custom">Alle %1$s</string>
+
+    <string name="smart_order_random">Zufällig</string>
+    <string name="smart_order_recently_added">Zuletzt hinzugefügt</string>
+    <string name="smart_order_year_oldest">Jahr (älteste zuerst)</string>
+    <string name="smart_order_year_newest">Jahr (neueste zuerst)</string>
+    <string name="smart_order_most_played">Am häufigsten gespielt</string>
+    <string name="smart_order_highest_rated">Am besten bewertet</string>
+    <string name="smart_order_recently_played">Zuletzt gespielt</string>
+    <string name="smart_order_title">Titel A–Z</string>
+    <string name="smart_order_server">Reihenfolge des Servers</string>
+
+    <string name="smart_limit_none">Keine Begrenzung</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="one">%d Titel</item>
+        <item quantity="other">%d Titel</item>
+    </plurals>
+    <string name="smart_limit_other">Andere…</string>
+
+    <string name="smart_group_what">Was es ist</string>
+    <string name="smart_group_when">Wann</string>
+    <string name="smart_group_listening">Dein Hören</string>
+    <string name="smart_group_sound">Klang</string>
+
+    <string name="smart_field_title">Titel</string>
+    <string name="smart_field_artist">Interpret</string>
+    <string name="smart_field_albumartist">Album-Interpret</string>
+    <string name="smart_field_album">Album</string>
+    <string name="smart_field_genre">Genre</string>
+    <string name="smart_field_mood">Stimmung</string>
+    <string name="smart_field_releasetype">Albumtyp</string>
+    <string name="smart_field_compilation">Kompilation</string>
+    <string name="smart_field_year">Jahr</string>
+    <string name="smart_field_originalyear">Originaljahr</string>
+    <string name="smart_field_dateadded">Hinzugefügt am</string>
+    <string name="smart_field_rating">Bewertung</string>
+    <string name="smart_field_loved">Favorit</string>
+    <string name="smart_field_playcount">Wiedergaben</string>
+    <string name="smart_field_lastplayed">Zuletzt gespielt</string>
+    <string name="smart_field_dateloved">Favorit seit</string>
+    <string name="smart_field_albumrating">Albumbewertung</string>
+    <string name="smart_field_artistloved">Interpret ist Favorit</string>
+    <string name="smart_field_duration">Länge</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">ist eines von</string>
+    <string name="smart_match_is_none_of">ist keines von</string>
+    <string name="smart_match_contains">enthält</string>
+    <string name="smart_match_not_contains">enthält nicht</string>
+    <string name="smart_match_starts_with">beginnt mit</string>
+    <string name="smart_match_is">ist</string>
+    <string name="smart_match_between">zwischen</string>
+    <string name="smart_match_after">nach</string>
+    <string name="smart_match_before">vor</string>
+    <string name="smart_match_more_than">mehr als</string>
+    <string name="smart_match_fewer_than">weniger als</string>
+    <string name="smart_match_less_than">weniger als</string>
+    <string name="smart_match_at_least">mindestens</string>
+    <string name="smart_match_at_most">höchstens</string>
+    <string name="smart_match_longer_than">länger als</string>
+    <string name="smart_match_shorter_than">kürzer als</string>
+    <string name="smart_match_in_the_last">in den letzten</string>
+    <string name="smart_match_not_in_the_last">nicht in den letzten</string>
+    <string name="smart_match_not_in_the_last_or_never">nicht in den letzten (oder nie)</string>
+    <string name="smart_op_is_not">ist nicht</string>
+    <string name="smart_op_ends_with">endet mit</string>
+    <string name="smart_op_greater_than">größer als</string>
+    <string name="smart_op_in_playlist">in Playlist</string>
+    <string name="smart_op_not_in_playlist">nicht in Playlist</string>
+    <string name="smart_outline_all">Alle von:</string>
+    <string name="smart_outline_any">Eines von:</string>
+</resources>
