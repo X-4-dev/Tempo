@@ -37,6 +37,21 @@ object RulesReader {
         return RulesReadout(formOf(rules), outline, kept)
     }
 
+    /**
+     * A generator's stored rules as the form: no refresh (the generator's own setting), the limit
+     * capped at [MAX_LIMIT]. Tempo writes them, so only a corrupted row doesn't fit: it reads as [RulesForm.NEW].
+     */
+    @JvmStatic
+    fun readGenerator(json: String): RulesForm {
+        val rules = try {
+            com.google.gson.JsonParser.parseString(json) as? JsonObject
+        } catch (e: com.google.gson.JsonParseException) {
+            null
+        } ?: return RulesForm.NEW
+        val form = read(rules).form ?: return RulesForm.NEW
+        return form.copy(refresh = Refresh.DEFAULT, limit = form.limit?.coerceAtMost(MAX_LIMIT))
+    }
+
     // ---- The form -----------------------------------------------------------------------------
 
     private fun formOf(rules: JsonObject): RulesForm? {
