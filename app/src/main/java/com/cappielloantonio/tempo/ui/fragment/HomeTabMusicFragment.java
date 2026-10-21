@@ -55,6 +55,7 @@ import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.YearAdapter;
 import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
+import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.IntentUtil;
@@ -932,15 +933,18 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-            @Override
-            public void onDismiss() {
-                refreshPlaylistView();
-            }
-        });
+        // A smart playlist opens its rules instead (smart playlists spec §2)
+        SmartPlaylistActions.onLongPress(this, bundle, () -> {
+            PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
+                @Override
+                public void onDismiss() {
+                    refreshPlaylistView();
+                }
+            });
 
-        dialog.setArguments(bundle);
-        dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.setArguments(bundle);
+            dialog.show(activity.getSupportFragmentManager(), null);
+        });
     }
 
     @Override

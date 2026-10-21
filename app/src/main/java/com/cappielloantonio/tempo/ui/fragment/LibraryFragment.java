@@ -500,15 +500,17 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-            @Override
-            public void onDismiss() {
-                refreshPlaylistView();
-            }
-        });
+        SmartPlaylistActions.onLongPress(this, bundle, () -> {
+            PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
+                @Override
+                public void onDismiss() {
+                    refreshPlaylistView();
+                }
+            });
 
-        dialog.setArguments(bundle);
-        dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.setArguments(bundle);
+            dialog.show(activity.getSupportFragmentManager(), null);
+        });
     }
 
 }

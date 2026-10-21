@@ -7,6 +7,7 @@ import android.widget.EditText;
 import android.widget.PopupMenu;
 import android.widget.Toast;
 
+import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.media3.common.util.UnstableApi;
 
@@ -36,9 +37,24 @@ import java.util.List;
  * What a smart playlist row offers, on Library and on the full list (smart playlists spec §2): open
  * it, open its rules, and the ⋮ menu, which shows what the user's access allows.
  */
-@UnstableApi
+@OptIn(markerClass = UnstableApi.class)
 public final class SmartPlaylistActions {
     private SmartPlaylistActions() {
+    }
+
+    /**
+     * A playlist held down anywhere: a smart one opens its rules (spec §2), any other runs
+     * {@code ordinary} (today's editor). Waits for the smart ids: Home's pinned playlists come from the
+     * database without the read-only flag, so before they are known nothing would tell.
+     */
+    public static void onLongPress(Fragment host, Bundle bundle, Runnable ordinary) {
+        Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
+        SmartPlaylistRepository smart = SmartPlaylistRepository.get();
+        smart.whenIdsKnown(() -> {
+            if (!host.isAdded()) return;
+            if (playlist != null && smart.isSmart(playlist)) openRules(host, playlist.getId());
+            else ordinary.run();
+        });
     }
 
     /** Its songs, on the playlist page. */

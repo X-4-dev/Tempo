@@ -28,6 +28,7 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
+import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -188,9 +189,12 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
 
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
-        PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
-        dialog.setArguments(bundle);
-        dialog.show(activity.getSupportFragmentManager(), null);
         hideKeyboard(requireView());
+        // A smart playlist opens its rules instead (smart playlists spec §2)
+        SmartPlaylistActions.onLongPress(this, bundle, () -> {
+            PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
+            dialog.setArguments(bundle);
+            dialog.show(activity.getSupportFragmentManager(), null);
+        });
     }
 }

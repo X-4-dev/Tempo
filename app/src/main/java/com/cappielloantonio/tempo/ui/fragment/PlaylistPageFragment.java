@@ -31,7 +31,9 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.smartplaylist.Access;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
@@ -156,6 +158,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 }
             });
             return true;
+        } else if (item.getItemId() == R.id.action_smart_rules) {
+            SmartPlaylistActions.openRules(this, playlistPageViewModel.getPlaylist().getId());
+            return true;
         } else if (item.getItemId() == R.id.action_pin_playlist) {
             playlistPageViewModel.setPinned(true);
             return true;
@@ -177,6 +182,19 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         playlistPageViewModel.isPinned(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), isPinned -> {
             menu.findItem(R.id.action_unpin_playlist).setVisible(isPinned);
             menu.findItem(R.id.action_pin_playlist).setVisible(!isPinned);
+        });
+
+        // A smart playlist's rules: Edit for its owner, View for anyone else (smart playlists spec §2)
+        Playlist playlist = playlistPageViewModel.getPlaylist();
+        MenuItem rules = menu.findItem(R.id.action_smart_rules);
+        SmartPlaylistRepository smart = SmartPlaylistRepository.get();
+        smart.whenIdsKnown(() -> {
+            if (playlist == null || bind == null || !smart.isSmart(playlist)) return;
+            smart.row(playlist.getId(), row -> {
+                if (row == null || bind == null) return;
+                rules.setTitle(SmartPlaylistActions.access(row) == Access.EDITABLE ? R.string.smart_menu_edit_rules : R.string.smart_menu_view_rules);
+                rules.setVisible(true);
+            });
         });
     }
 
