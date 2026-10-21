@@ -22,6 +22,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -236,7 +237,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
 
             bind.playlistPagePlayButton.setOnClickListener(v -> {
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, playlistSource());
                 activity.setBottomSheetInPeek(true);
             });
 
@@ -244,7 +245,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 // Shuffle a copy so the displayed list keeps its order
                 List<Child> shuffled = new ArrayList<>(songs);
                 Collections.shuffle(shuffled);
-                MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0);
+                MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, playlistSource());
                 activity.setBottomSheetInPeek(true);
             });
         });
@@ -341,9 +342,17 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         MediaManager.release(mediaBrowserListenableFuture);
     }
 
+    // The playlist's queue: a second play of it reuses the queue
+    private QueueSource playlistSource() {
+        Playlist playlist = playlistPageViewModel.getPlaylist();
+        return playlist != null
+                ? new QueueSource(QueueSource.Type.PLAYLIST, playlist.getId(), playlist.getName() != null ? playlist.getName() : "")
+                : new QueueSource(QueueSource.Type.MANUAL, null, getString(R.string.queue_name_manual));
+    }
+
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), playlistSource());
         activity.setBottomSheetInPeek(true);
     }
 

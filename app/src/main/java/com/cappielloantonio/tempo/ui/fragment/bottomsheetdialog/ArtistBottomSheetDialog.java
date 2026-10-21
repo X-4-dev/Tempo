@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
@@ -113,7 +114,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
                 MusicUtil.ratingFilter(songs);
 
                 if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artist.getId(), getString(R.string.queue_name_artist_shuffle, artist.getName())));
                     ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
                     dismissBottomSheet();

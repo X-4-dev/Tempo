@@ -516,4 +516,8 @@
     <string name="artist_index_load_failed">Não foi possível ler a biblioteca. Volte e tente de novo.</string>
     <string name="queue_name_manual">Fila</string>
     <string name="queue_name_mix">Mix de %s</string>
+    <string name="queue_name_server">Do servidor</string>
+    <string name="queue_name_downloads">Downloads</string>
+    <string name="queue_name_artist_top">%s: músicas principais</string>
+    <string name="queue_name_artist_shuffle">%s: aleatório</string>
 </resources>

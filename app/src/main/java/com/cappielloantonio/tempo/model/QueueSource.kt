@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.model
 
+import com.cappielloantonio.tempo.subsonic.models.Child
+
 /**
  * What a play queue was started from. Starting the same source again (same type and id) reuses its
  * queue; a null id never matches another source.
@@ -11,5 +13,11 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** A smart playlist generator: id = the generator's id, name = its name. */
         GENERATOR,
+    }
+
+    companion object {
+        /** A tap on one song of a list that doesn't name itself (Home's song rows, search results). */
+        @JvmStatic
+        fun tappedSong(song: Child): QueueSource = QueueSource(Type.SEARCH_SONG, song.id, song.title.orEmpty())
     }
 }

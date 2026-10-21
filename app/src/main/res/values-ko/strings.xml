@@ -503,4 +503,8 @@
     <string name="artist_index_load_failed">보관함을 읽을 수 없습니다. 뒤로 갔다가 다시 시도하세요.</string>
     <string name="queue_name_manual">대기열</string>
     <string name="queue_name_mix">%s 믹스</string>
+    <string name="queue_name_server">서버에서</string>
+    <string name="queue_name_downloads">다운로드</string>
+    <string name="queue_name_artist_top">%s: 인기 곡</string>
+    <string name="queue_name_artist_shuffle">%s: 셔플</string>
 </resources>

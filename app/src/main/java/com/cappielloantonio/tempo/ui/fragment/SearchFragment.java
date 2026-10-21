@@ -23,6 +23,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
@@ -320,7 +321,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+        List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        int position = bundle.getInt(Constants.ITEM_POSITION);
+        MediaManager.startQueue(mediaBrowserListenableFuture, tracks, position, QueueSource.tappedSong(tracks.get(position)));
         activity.setBottomSheetInPeek(true);
     }
 

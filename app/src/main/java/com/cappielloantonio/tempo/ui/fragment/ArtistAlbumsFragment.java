@@ -145,7 +145,7 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
     }
 
     private void play(boolean shuffle) {
-        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), shuffle, () -> {
+        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
             if (isAdded()) activity.setBottomSheetInPeek(true);
         });
     }

@@ -82,9 +82,13 @@ class ArtistAlbumsFragmentTest {
     /** The song started at once (as Instant Mix starts its seed). */
     private fun started(): String {
         val first = ArgumentCaptor.forClass(Child::class.java)
-        screen.media.verify { MediaManager.startMix(any(), first.capture()) }
+        val source = ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.QueueSource::class.java)
+        screen.media.verify { MediaManager.startMix(any(), first.capture(), source.capture()) }
+        startedSource = source.value
         return first.value.id
     }
+
+    private var startedSource: com.cappielloantonio.tempo.model.QueueSource? = null
 
     /** The songs added after it once the rest are read. */
     private fun added(firstId: String): List<String> {
@@ -171,6 +175,7 @@ class ArtistAlbumsFragmentTest {
 
         assertEquals("s0-1", started())
         assertEquals(everySong.drop(1), added("s0-1"))
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.ARTIST, "kd", "Kenny Dorham"), startedSource)
     }
 
     @Test
@@ -187,6 +192,7 @@ class ArtistAlbumsFragmentTest {
         assertTrue(first in everySong)
         assertEquals((everySong - first).sorted(), rest.sorted())
         assertNotEquals(everySong - first, rest)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.ARTIST_SHUFFLE, "kd", "Kenny Dorham: shuffle"), startedSource)
     }
 
     @Test

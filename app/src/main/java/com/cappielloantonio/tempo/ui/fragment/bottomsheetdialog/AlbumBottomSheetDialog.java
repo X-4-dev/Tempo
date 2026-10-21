@@ -18,6 +18,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
@@ -130,7 +131,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
                     MusicUtil.ratingFilter((ArrayList<Child>) media);
 
                     if (!media.isEmpty()) {
-                        MediaManager.startQueue(mediaBrowserListenableFuture, (ArrayList<Child>) media, 0);
+                        MediaManager.startQueue(mediaBrowserListenableFuture, (ArrayList<Child>) media, 0, new QueueSource(QueueSource.Type.MIX_ALBUM, album().getId(), getString(R.string.queue_name_mix, album().getName())));
                         ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
                     }
 
@@ -146,7 +147,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
                 List<Child> songs = new ArrayList<>(tracks);
                 Collections.shuffle(songs);
 
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album().getId(), album().getName()));
                 ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
                 dismissBottomSheet();
@@ -240,6 +241,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
     @Override
     public void onClick(View v) {
         dismissBottomSheet();
+    }
+
+    private AlbumID3 album() {
+        return albumBottomSheetViewModel.getAlbum();
     }
 
     private void dismissBottomSheet() {

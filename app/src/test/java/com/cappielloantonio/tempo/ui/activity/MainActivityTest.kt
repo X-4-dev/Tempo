@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.activity
 
 import android.view.View
+import com.cappielloantonio.tempo.service.MediaManager
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
@@ -165,7 +166,36 @@ class MainActivityTest {
         assertEquals(STATE_COLLAPSED, sheet().state)
     }
 
-    private fun playerSheet() = screen.activity.supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment
+    @Test
+    fun theServersQueueLoadsIntoFromServer() {
+        screen.store.edit().putBoolean("queue_syncing", true).apply()
+        playerOpen()
+        screen.server.calls("getPlayQueue").last().reply {
+            it.playQueue = com.cappielloantonio.tempo.subsonic.models.PlayQueue().apply {
+                entries = listOf(com.cappielloantonio.tempo.subsonic.models.Child("x"), com.cappielloantonio.tempo.subsonic.models.Child("y"))
+                current = "y"
+            }
+        }
+        screen.idle()
+
+        screen.activity.findViewById<View>(R.id.player_header_bookmark_media_button).performClick()
+        screen.idle()
+
+        val source = com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.SERVER, "server", screen.activity.getString(R.string.queue_name_server))
+        screen.media.verify { MediaManager.startQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.eq(source)) }
+    }
+
+    @Test
+    fun loggingOutForgetsEveryQueue() {
+        screen.signedIn().launch()
+
+        screen.activity.quit()
+        screen.idle()
+
+        screen.media.verify { MediaManager.forgetAllQueues() }
+    }
+
+    private fun playerSheet() =screen.activity.supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment
     private fun coverOrLyrics() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_media_cover_view_pager)
     private fun controllerOrQueue() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_body_layout)
 

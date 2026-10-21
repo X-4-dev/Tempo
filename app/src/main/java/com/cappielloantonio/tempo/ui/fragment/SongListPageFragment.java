@@ -23,6 +23,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.PaginationScrollListener;
@@ -193,7 +194,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         if (shown == null || shown.isEmpty()) return;
 
         Child first = shown.get(new Random().nextInt(shown.size()));
-        MediaManager.startMix(mediaBrowserListenableFuture, first);
+        MediaManager.startMix(mediaBrowserListenableFuture, first, queueSource());
 
         // The rest can arrive after the user has left the page, whose browser is released by then:
         // it goes through the activity's, as Home's Instant Mix does
@@ -220,7 +221,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
                         shuffleAsAMix(songs);
                     } else {
                         Collections.shuffle(songs);
-                        MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0);
+                        MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0, queueSource());
                     }
                     activity.setBottomSheetInPeek(true);
                 });
@@ -397,10 +398,30 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         MediaManager.release(mediaBrowserListenableFuture);
     }
 
+    // What the page plays from: a genre, an artist's top songs (the artist page's queue), a decade, a list
+    private QueueSource queueSource() {
+        String title = songListPageViewModel.title;
+        String name = songListPageViewModel.toolbarTitle != null ? songListPageViewModel.toolbarTitle : "";
+        if (Constants.MEDIA_BY_GENRE.equals(title) && songListPageViewModel.genre != null) {
+            String genre = songListPageViewModel.genre.getGenre();
+            return new QueueSource(QueueSource.Type.GENRE, genre, genre != null ? genre : name);
+        }
+        if (Constants.MEDIA_BY_ARTIST.equals(title) && songListPageViewModel.artist != null) {
+            return new QueueSource(QueueSource.Type.ARTIST_TOP, songListPageViewModel.artist.getId(), name);
+        }
+        if (Constants.MEDIA_BY_YEAR.equals(title)) {
+            return new QueueSource(QueueSource.Type.SONG_LIST, "decade:" + songListPageViewModel.year, name);
+        }
+        if (Constants.MEDIA_BY_GENRES.equals(title)) {
+            return new QueueSource(QueueSource.Type.SONG_LIST, "genres:" + String.join(",", songListPageViewModel.filters), name);
+        }
+        return new QueueSource(QueueSource.Type.SONG_LIST, title, name);
+    }
+
     @Override
     public void onMediaClick(Bundle bundle) {
         hideKeyboard(requireView());
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), queueSource());
         activity.setBottomSheetInPeek(true);
     }
 

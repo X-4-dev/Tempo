@@ -463,6 +463,8 @@ public class MainActivity extends BaseActivity {
     public void quit() {
         resetUserSession();
         resetMusicSession();
+        // The queues belong to the server being left
+        MediaManager.forgetAllQueues();
         resetViewModel();
         goToLogin();
     }

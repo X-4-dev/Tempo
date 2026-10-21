@@ -4,6 +4,9 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.model.QueueSource;
+import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
@@ -37,7 +40,7 @@ public final class ArtistPlay {
      * screen the tap came from. {@code onStarted} runs once the first song is queued.
      */
     public static void play(ListenableFuture<MediaBrowser> browser, ListenableFuture<MediaBrowser> lateBrowser,
-                            String artistId, boolean shuffle, Runnable onStarted) {
+                            String artistId, String artistName, boolean shuffle, Runnable onStarted) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         if (db == null) return;
@@ -47,7 +50,10 @@ public final class ArtistPlay {
         library.read(() -> ArtistIndex.firstSong(db, artistId, lib, random), firstRow -> {
             if (firstRow == null) return;
             Child first = LocalMapping.song(firstRow);
-            MediaManager.startMix(browser, first);
+            QueueSource source = shuffle
+                    ? new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artistId, App.getContext().getString(R.string.queue_name_artist_shuffle, artistName))
+                    : new QueueSource(QueueSource.Type.ARTIST, artistId, artistName);
+            MediaManager.startMix(browser, first, source);
             onStarted.run();
 
             library.read(() -> {

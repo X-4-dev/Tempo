@@ -11,6 +11,7 @@ import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.media3.common.util.UnstableApi;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
@@ -105,7 +106,7 @@ public final class SmartPlaylistActions {
             if (songs == null || songs.isEmpty()) return;
             List<Child> queue = new ArrayList<>(songs);
             if (shuffle) Collections.shuffle(queue);
-            MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), queue, 0);
+            MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), queue, 0, new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName()));
             activity.setBottomSheetInPeek(true);
         });
     }

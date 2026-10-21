@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
@@ -98,7 +99,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         playRandom.setOnClickListener(v -> {
             Collections.shuffle(songs);
 
-            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.DOWNLOADS, groupTitle, groupTitle != null ? groupTitle : getString(R.string.queue_name_downloads)));
             ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
             dismissBottomSheet();

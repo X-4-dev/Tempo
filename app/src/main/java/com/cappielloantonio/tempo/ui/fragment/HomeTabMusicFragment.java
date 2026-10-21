@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SnapHelper;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentHomeTabMusicBinding;
 import com.cappielloantonio.tempo.databinding.LayoutHomeSyncStarredBinding;
@@ -168,7 +169,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.discoveryTextViewClickable.setOnClickListener(v -> {
-            LiveDataUtils.observeAnswer(homeViewModel.getRandomShuffleSample(), getViewLifecycleOwner(), this::playFromStart);
+            LiveDataUtils.observeAnswer(homeViewModel.getRandomShuffleSample(), getViewLifecycleOwner(), songs -> playFromStart(songs,
+                    new QueueSource(QueueSource.Type.SONG_LIST, "random", getString(R.string.home_title_discovery_shuffle_all_button))));
         });
 
         bind.similarTracksTextViewRefreshable.setOnLongClickListener(v -> {
@@ -403,7 +405,20 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         bind.topSongsRecyclerView.setHasFixedSize(true);
 
-        topSongAdapter = new SongHorizontalAdapter(this, true, false, null);
+        // Its taps say where they came from, so they play the "Your top songs" queue
+        ClickCallback home = this;
+        topSongAdapter = new SongHorizontalAdapter(new ClickCallback() {
+            @Override
+            public void onMediaClick(Bundle bundle) {
+                bundle.putBoolean(Constants.MEDIA_CHRONOLOGY, true);
+                home.onMediaClick(bundle);
+            }
+
+            @Override
+            public void onMediaLongClick(Bundle bundle) {
+                home.onMediaLongClick(bundle);
+            }
+        }, true, false, null);
         bind.topSongsRecyclerView.setAdapter(topSongAdapter);
         OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0, bind.afterGridDivider);
         homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
@@ -855,10 +870,13 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             }
         } else if (bundle.containsKey(Constants.MEDIA_CHRONOLOGY)) {
             List<Child> media = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
-            MediaManager.startQueue(mediaBrowserListenableFuture, media, bundle.getInt(Constants.ITEM_POSITION));
+            MediaManager.startQueue(mediaBrowserListenableFuture, media, bundle.getInt(Constants.ITEM_POSITION),
+                    new QueueSource(QueueSource.Type.SONG_LIST, "top_songs", getString(R.string.home_title_top_songs)));
             activity.setBottomSheetInPeek(true);
         } else {
-            MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+            List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+            int position = bundle.getInt(Constants.ITEM_POSITION);
+            MediaManager.startQueue(mediaBrowserListenableFuture, tracks, position, QueueSource.tappedSong(tracks.get(position)));
             activity.setBottomSheetInPeek(true);
         }
     }
@@ -897,15 +915,16 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void playArtistTopSongs(ArtistID3 artist) {
         if (artist == null || mediaBrowserListenableFuture == null) return;
 
-        LiveDataUtils.observeAnswer(homeViewModel.getArtistTopSongs(artist), getViewLifecycleOwner(), this::playFromStart);
+        LiveDataUtils.observeAnswer(homeViewModel.getArtistTopSongs(artist), getViewLifecycleOwner(), songs -> playFromStart(songs,
+                new QueueSource(QueueSource.Type.ARTIST_TOP, artist.getId(), getString(R.string.queue_name_artist_top, artist.getName()))));
     }
 
-    private void playFromStart(List<Child> songs) {
+    private void playFromStart(List<Child> songs, QueueSource source) {
         if (songs == null) return;
 
         MusicUtil.ratingFilter(songs);
         if (!songs.isEmpty()) {
-            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+            MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, source);
             activity.setBottomSheetInPeek(true);
         }
     }

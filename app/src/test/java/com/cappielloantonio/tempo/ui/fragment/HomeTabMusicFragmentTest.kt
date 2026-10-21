@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.model.QueueSource
 import android.view.View
 import android.widget.TextView
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
@@ -77,11 +78,16 @@ class HomeTabMusicFragmentTest {
 
     private fun song(id: String) = Child(id).apply { title = "Song $id"; artist = "Someone"; duration = 200 }
 
+    /** What the last startQueue said it was playing. */
+    private var queuedSource: QueueSource? = null
+
     private fun queued(): Pair<List<String>, Int> {
         @Suppress("UNCHECKED_CAST")
         val songs = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
         val start = ArgumentCaptor.forClass(Int::class.java)
-        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture()) }
+        val source = ArgumentCaptor.forClass(QueueSource::class.java)
+        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture(), source.capture()) }
+        queuedSource = source.value
         return songs.value.map { it.id } to start.value
     }
 
@@ -193,6 +199,7 @@ class HomeTabMusicFragmentTest {
         screen.idle()
 
         assertEquals(listOf("a", "b") to 1, queued())
+        assertEquals(QueueSource(QueueSource.Type.SONG_LIST, "top_songs", screen.activity.getString(R.string.home_title_top_songs)), queuedSource)
     }
 
     @Test

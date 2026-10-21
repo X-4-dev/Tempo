@@ -519,4 +519,8 @@
     <string name="artist_index_load_failed">Impossibile leggere la libreria. Torna indietro e riprova.</string>
     <string name="queue_name_manual">Coda</string>
     <string name="queue_name_mix">Mix di %s</string>
+    <string name="queue_name_server">Dal server</string>
+    <string name="queue_name_downloads">Download</string>
+    <string name="queue_name_artist_top">%s: brani migliori</string>
+    <string name="queue_name_artist_shuffle">%s: casuale</string>
 </resources>

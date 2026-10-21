@@ -297,7 +297,7 @@ class MediaManagerTest {
         usePlayingQueue()
         val first = Child(id = "first")
 
-        MediaManager.startMix(future, first)
+        MediaManager.startMix(future, first, album)
         runThreads()
         assertEquals(listOf("set first @0 0", "play"), events)
 
@@ -313,8 +313,8 @@ class MediaManagerTest {
         usePlayingQueue()
         val first = Child(id = "first")
 
-        MediaManager.startMix(future, first)
-        MediaManager.startQueue(future, Child(id = "other"))
+        MediaManager.startMix(future, first, album)
+        MediaManager.startQueue(future, Child(id = "other"), album)
         runThreads()
         MediaManager.backfillMix(future, first, songs("b")) {}
         runThreads()
@@ -339,7 +339,7 @@ class MediaManagerTest {
         prefs.edit().putInt("min_star_rating", 3).apply()
         val first = Child(id = "first")
 
-        MediaManager.startMix(future, first)
+        MediaManager.startMix(future, first, album)
         runThreads()
         MediaManager.backfillMix(future, first, listOf(rated("low", 1), rated("ok", 4), Child(id = "unrated"))) {}
         runThreads()
@@ -487,7 +487,7 @@ class MediaManagerTest {
 
     @Test
     fun aStartedQueueReachesThePlayerBeforeTheRelease() {
-        MediaManager.startQueue(future, songs("a", "b", "c"), 1)
+        MediaManager.startQueue(future, songs("a", "b", "c"), 1, album)
         MediaManager.release(future)
 
         runThreads()

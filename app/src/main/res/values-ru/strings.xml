@@ -524,4 +524,8 @@
     <string name="artist_index_load_failed">Не удалось прочитать библиотеку. Вернитесь назад и попробуйте снова.</string>
     <string name="queue_name_manual">Очередь</string>
     <string name="queue_name_mix">Микс: %s</string>
+    <string name="queue_name_server">С сервера</string>
+    <string name="queue_name_downloads">Загрузки</string>
+    <string name="queue_name_artist_top">%s: лучшие треки</string>
+    <string name="queue_name_artist_shuffle">%s: вперемешку</string>
 </resources>

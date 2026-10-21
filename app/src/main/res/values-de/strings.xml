@@ -508,4 +508,8 @@
     <string name="artist_index_load_failed">Die Bibliothek konnte nicht gelesen werden. Geh zurück und versuch es noch einmal.</string>
     <string name="queue_name_manual">Warteschlange</string>
     <string name="queue_name_mix">%s-Mix</string>
+    <string name="queue_name_server">Vom Server</string>
+    <string name="queue_name_downloads">Downloads</string>
+    <string name="queue_name_artist_top">%s: Top-Titel</string>
+    <string name="queue_name_artist_shuffle">%s: Zufallswiedergabe</string>
 </resources>

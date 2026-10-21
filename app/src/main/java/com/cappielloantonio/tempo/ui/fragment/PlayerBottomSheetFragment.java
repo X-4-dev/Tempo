@@ -20,6 +20,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.MediaController;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentPlayerBottomSheetBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -310,7 +311,7 @@ public class PlayerBottomSheetFragment extends Fragment {
                     if (index != -1) {
                         bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.VISIBLE);
                         bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setOnClickListener(v -> {
-                            MediaManager.startQueue(mediaBrowserListenableFuture, playQueue.getEntries(), index);
+                            MediaManager.startQueue(mediaBrowserListenableFuture, playQueue.getEntries(), index, new QueueSource(QueueSource.Type.SERVER, "server", getString(R.string.queue_name_server)));
                             bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
                         });
                     }

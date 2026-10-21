@@ -110,7 +110,7 @@ class ArtistIndexFragmentTest {
     private fun queued(): List<String> {
         @Suppress("UNCHECKED_CAST")
         val songs = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
-        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), org.mockito.ArgumentMatchers.anyInt()) }
+        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), org.mockito.ArgumentMatchers.anyInt(), any()) }
         return songs.value.map { it.id }
     }
 
@@ -161,7 +161,7 @@ class ArtistIndexFragmentTest {
         // The first song at once, as Instant Mix starts its seed; the rest after it
         val songs = ArtistIndex.artistSongs(library.db, "kenny-dorham", null).map { it.id }
         val first = ArgumentCaptor.forClass(Child::class.java)
-        screen.media.verify { MediaManager.startMix(any(), first.capture()) }
+        screen.media.verify { MediaManager.startMix(any(), first.capture(), any()) }
         assertEquals(songs.first(), first.value.id)
         @Suppress("UNCHECKED_CAST")
         val rest = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>

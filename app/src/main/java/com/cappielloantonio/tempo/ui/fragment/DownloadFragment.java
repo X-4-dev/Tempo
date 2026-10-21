@@ -15,6 +15,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentDownloadBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -167,7 +168,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
             if (songs != null && !songs.isEmpty()) {
                 Collections.shuffle(songs);
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, downloadsSource());
                 activity.setBottomSheetInPeek(true);
             }
         });
@@ -249,9 +250,13 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         downloadViewModel.pushViewStack(new DownloadStack(Constants.DOWNLOAD_TYPE_ALBUM, bundle.getString(Constants.DOWNLOAD_TYPE_ALBUM)));
     }
 
+    private QueueSource downloadsSource() {
+        return new QueueSource(QueueSource.Type.DOWNLOADS, null, getString(R.string.queue_name_downloads));
+    }
+
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), downloadsSource());
         activity.setBottomSheetInPeek(true);
     }
 

@@ -96,8 +96,42 @@ class SongListPageFragmentTest {
 
     private fun startedWith(): Child {
         val seed = ArgumentCaptor.forClass(Child::class.java)
-        screen.media.verify { MediaManager.startMix(any(), seed.capture()) }
+        val source = ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.QueueSource::class.java)
+        screen.media.verify { MediaManager.startMix(any(), seed.capture(), source.capture()) }
+        startedSource = source.value
         return seed.value
+    }
+
+    private var startedSource: com.cappielloantonio.tempo.model.QueueSource? = null
+
+    @Test
+    fun aDecadesShuffleNamesItsDecade() {
+        while (library.heldReads > 0) runPageRead()
+        library.seed {
+            album(AlbumRow(id = "y1994", name = "Y1994", maxYear = 1994))
+            song(SongRow(id = "y1994-1", albumId = "y1994", title = "From 1994"))
+        }
+        screen.open(R.id.songListPageFragment, Bundle().apply {
+            putString(Constants.MEDIA_BY_YEAR, Constants.MEDIA_BY_YEAR)
+            putInt("year_object", 1990)
+        })
+        while (library.heldReads > 0) runPageRead()
+
+        tapShuffle()
+        startedWith()
+
+        assertEquals("decade:1990", startedSource!!.id)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource.Type.SONG_LIST, startedSource!!.type)
+    }
+
+    @Test
+    fun aGenresShuffleNamesItsGenre() {
+        runPageRead()
+
+        tapShuffle()
+        startedWith()
+
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource.Type.GENRE, startedSource!!.type)
     }
 
     private fun addedAfter(seedId: String): List<String> {
@@ -119,7 +153,7 @@ class SongListPageFragmentTest {
         val rest = addedAfter(seed.id)
         assertEquals(29, rest.size)
         assertEquals(allSongs() - seed.id, rest.toSet())
-        screen.media.verify({ MediaManager.startQueue(any(), anyList(), org.mockito.ArgumentMatchers.anyInt()) }, never())
+        screen.media.verify({ MediaManager.startQueue(any(), anyList(), org.mockito.ArgumentMatchers.anyInt(), any()) }, never())
         // No genre request: the songs came from the local copy (Home's own Discover asks without one)
         assertTrue(screen.server.calls("getRandomSongs").none { runCatching { it.arg<String?>(3) }.getOrNull() == "Jazz" })
     }

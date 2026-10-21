@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.bumptech.glide.RequestBuilder;
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -249,7 +250,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         bind.artistPageShuffleButton.setOnClickListener(v -> {
             artistPageViewModel.getArtistShuffleList().observe(getViewLifecycleOwner(), songs -> {
                 if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle));
                     activity.setBottomSheetInPeek(true);
                 } else {
                     Toast.makeText(requireContext(), getString(R.string.artist_error_retrieving_tracks), Toast.LENGTH_SHORT).show();
@@ -329,9 +330,17 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         MediaManager.release(mediaBrowserListenableFuture);
     }
 
+    // The artist's top songs or shuffle, each its own queue, named "<artist>: top songs" / "<artist>: shuffle"
+    private QueueSource artistSource(QueueSource.Type type, int nameRes) {
+        ArtistID3 artist = artistPageViewModel.getArtist();
+        String name = artist != null && artist.getName() != null ? artist.getName() : "";
+        return new QueueSource(type, artist != null ? artist.getId() : null, getString(nameRes, name));
+    }
+
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION),
+                artistSource(QueueSource.Type.ARTIST_TOP, R.string.queue_name_artist_top));
         activity.setBottomSheetInPeek(true);
     }
 

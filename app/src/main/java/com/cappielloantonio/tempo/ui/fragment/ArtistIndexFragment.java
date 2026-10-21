@@ -17,6 +17,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
@@ -187,7 +188,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onArtistPlay(IndexArtist artist) {
-        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), false, () -> {
+        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
             if (isAdded()) activity.setBottomSheetInPeek(true);
         });
     }
@@ -201,12 +202,12 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onAlbumPlay(AlbumRow album) {
-        viewModel.albumSongs(album.getId(), this::play);
+        viewModel.albumSongs(album.getId(), songs -> play(songs, album));
     }
 
-    private void play(List<Child> songs) {
+    private void play(List<Child> songs, AlbumRow album) {
         if (!isAdded() || bind == null || songs.isEmpty()) return;
-        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0);
+        MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), album.getName() != null ? album.getName() : ""));
         activity.setBottomSheetInPeek(true);
     }
 }

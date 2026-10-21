@@ -517,4 +517,8 @@
     <string name="artist_index_load_failed">Couldn\'t read the library. Go back and try again.</string>
     <string name="queue_name_manual">Queue</string>
     <string name="queue_name_mix">%s mix</string>
+    <string name="queue_name_server">From server</string>
+    <string name="queue_name_downloads">Downloads</string>
+    <string name="queue_name_artist_top">%s: top songs</string>
+    <string name="queue_name_artist_shuffle">%s: shuffle</string>
 </resources>

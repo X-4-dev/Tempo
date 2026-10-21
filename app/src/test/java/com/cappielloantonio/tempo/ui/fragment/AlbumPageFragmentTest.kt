@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.model.QueueSource
 import android.os.Bundle
 import android.view.View
 import android.widget.TextView
@@ -82,11 +83,16 @@ class AlbumPageFragmentTest {
     private fun songList(): RecyclerView = screen.activity.findViewById(R.id.song_recycler_view)
 
     /** The songs and start position of the one startQueue the page sent. */
+    /** What the last startQueue said it was playing. */
+    private var queuedSource: QueueSource? = null
+
     private fun queued(): Pair<List<String>, Int> {
         @Suppress("UNCHECKED_CAST")
         val songs = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Child>>
         val start = ArgumentCaptor.forClass(Int::class.java)
-        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture()) }
+        val source = ArgumentCaptor.forClass(QueueSource::class.java)
+        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture(), source.capture()) }
+        queuedSource = source.value
         return songs.value.map { it.id } to start.value
     }
 
@@ -177,6 +183,8 @@ class AlbumPageFragmentTest {
         screen.idle()
 
         assertEquals(listOf("s1", "s2", "s3") to 0, queued())
+        // A second tap on the same album reuses its queue
+        assertEquals(QueueSource(QueueSource.Type.ALBUM, "al-1", "Kind of Blue"), queuedSource)
     }
 
     @Test
@@ -248,7 +256,7 @@ class AlbumPageFragmentTest {
         screen.page<AlbumPageFragment>().onOptionsItemSelected(RoboMenuItem(R.id.action_play_next))
 
         screen.media.verify({ MediaManager.enqueue(any(), any<List<Child>>(), anyBoolean()) }, org.mockito.Mockito.never())
-        screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt()) }, org.mockito.Mockito.never())
+        screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt(), any()) }, org.mockito.Mockito.never())
     }
 
     private fun toolbarTitle() = screen.activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.anim_toolbar).title?.toString().orEmpty()

@@ -394,18 +394,6 @@ public class MediaManager {
         startQueue(mediaBrowserListenableFuture, Collections.singletonList(media), 0, source);
     }
 
-    /** @deprecated name the source: {@link #startQueue(ListenableFuture, List, int, QueueSource)}. */
-    @Deprecated
-    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex) {
-        startQueue(mediaBrowserListenableFuture, media, startIndex, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
-    }
-
-    /** @deprecated name the source: {@link #startQueue(ListenableFuture, Child, QueueSource)}. */
-    @Deprecated
-    public static void startQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child media) {
-        startQueue(mediaBrowserListenableFuture, media, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
-    }
-
     /**
      * A tap on a song inside the queue page: plays the current queue from it. It makes no new queue;
      * the songs are written back to the current one.
@@ -504,12 +492,6 @@ public class MediaManager {
         // land ahead of the mix; marking the mix as just started holds it off.
         Preferences.setLastInstantMix();
         startQueue(mediaBrowserListenableFuture, first, source);
-    }
-
-    /** @deprecated name the source: {@link #startMix(ListenableFuture, Child, QueueSource)}. */
-    @Deprecated
-    public static void startMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first) {
-        startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MANUAL, null, "Queue"));
     }
 
     private static String mixName(@Nullable String of) {
