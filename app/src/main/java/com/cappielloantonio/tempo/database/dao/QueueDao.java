@@ -11,42 +11,67 @@ import com.cappielloantonio.tempo.model.Queue;
 
 import java.util.List;
 
+/** The songs of each queue, by queue id. */
 @Dao
 public interface QueueDao {
-    @Query("SELECT * FROM queue")
-    LiveData<List<Queue>> getAll();
+    @Query("SELECT * FROM queue WHERE queue_id = :queueId ORDER BY track_order")
+    LiveData<List<Queue>> getAll(String queueId);
 
-    @Query("SELECT * FROM queue")
-    List<Queue> getAllSimple();
-
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insert(Queue songQueueObject);
+    @Query("SELECT * FROM queue WHERE queue_id = :queueId ORDER BY track_order")
+    List<Queue> getAllSimple(String queueId);
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insertAll(List<Queue> songQueueObjects);
 
-    @Query("DELETE FROM queue")
-    void deleteAll();
+    @Query("DELETE FROM queue WHERE queue_id = :queueId")
+    void deleteSongs(String queueId);
 
     /**
-     * The whole queue, in one transaction: an observer of {@link #getAll()} never sees it empty
+     * The whole queue, in one transaction: an observer of {@link #getAll(String)} never sees it empty
      * between the delete and the insert, and an interrupted rewrite leaves the old queue.
      */
     @Transaction
-    default void replaceAll(List<Queue> queue) {
-        deleteAll();
-        insertAll(queue);
+    default void replaceAll(String queueId, List<Queue> rows) {
+        for (Queue row : rows) row.setQueueId(queueId);
+        deleteSongs(queueId);
+        insertAll(rows);
     }
 
-    @Query("SELECT COUNT(*) FROM queue")
-    int count();
+    @Query("SELECT COUNT(*) FROM queue WHERE queue_id = :queueId")
+    int count(String queueId);
 
-    @Query("UPDATE queue SET last_play=:timestamp WHERE id=:id")
-    void setLastPlay(String id, long timestamp);
+    @Query("SELECT EXISTS (SELECT 1 FROM queue WHERE queue_id = :queueId AND id = :songId)")
+    boolean hasSong(String queueId, String songId);
 
-    @Query("UPDATE queue SET last_play=:timestamp, playing_changed=:positionMs WHERE id=:id")
-    void setResumePoint(String id, long timestamp, long positionMs);
+    @Query("UPDATE queue SET last_play=:timestamp WHERE queue_id = :queueId AND id=:id")
+    void setLastPlay(String queueId, String id, long timestamp);
 
-    @Query("SELECT * FROM queue ORDER BY last_play DESC LIMIT 1")
-    Queue getLastPlayed();
+    @Query("UPDATE queue SET last_play=:timestamp, playing_changed=:positionMs WHERE queue_id = :queueId AND id=:id")
+    void setResumePoint(String queueId, String id, long timestamp, long positionMs);
+
+    @Query("SELECT * FROM queue WHERE queue_id = :queueId ORDER BY last_play DESC LIMIT 1")
+    Queue getLastPlayed(String queueId);
+
+    @Query("DELETE FROM queue_list WHERE id = :queueId")
+    void deleteListRow(String queueId);
+
+    /** A queue and its songs, together. */
+    @Transaction
+    default void deleteQueueAndSongs(String queueId) {
+        deleteSongs(queueId);
+        deleteListRow(queueId);
+    }
+
+    @Query("DELETE FROM queue")
+    void deleteAllSongs();
+
+    @Query("DELETE FROM queue_list")
+    void deleteAllListRows();
+
+    /** Every queue and every song in them (logging out). */
+    @Transaction
+    default void deleteEverything() {
+        deleteAllSongs();
+        deleteAllListRows();
+    }
 }

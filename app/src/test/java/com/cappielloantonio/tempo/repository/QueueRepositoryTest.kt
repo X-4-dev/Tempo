@@ -45,7 +45,7 @@ class QueueRepositoryTest {
     @Suppress("UNCHECKED_CAST")
     private fun written(): List<Queue> {
         val rows = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Queue>>
-        verify(dao).replaceAll(rows.capture())
+        verify(dao).replaceAll(eq(""), rows.capture())
         return rows.value
     }
 
@@ -53,7 +53,7 @@ class QueueRepositoryTest {
 
     @Test
     fun songsAreInsertedAfterTheGivenPositionAndRenumbered() {
-        `when`(dao.getAllSimple()).thenReturn(stored("a", "b", "c"))
+        `when`(dao.getAllSimple("")).thenReturn(stored("a", "b", "c"))
 
         repository.insertAll(songs("x", "y"), false, 1)
 
@@ -62,7 +62,7 @@ class QueueRepositoryTest {
 
     @Test
     fun aStalePositionIsClampedToTheEnd() {
-        `when`(dao.getAllSimple()).thenReturn(stored("a"))
+        `when`(dao.getAllSimple("")).thenReturn(stored("a"))
 
         repository.insert(Child(id = "x"), false, 7)
 
@@ -71,7 +71,7 @@ class QueueRepositoryTest {
 
     @Test
     fun aResetReplacesTheWholeQueue() {
-        `when`(dao.getAllSimple()).thenReturn(stored("a", "b"))
+        `when`(dao.getAllSimple("")).thenReturn(stored("a", "b"))
 
         repository.insertAll(songs("x", "y"), true, 0)
 
@@ -106,7 +106,7 @@ class QueueRepositoryTest {
         val before = stored("a", "b", "c")
         before[1].lastPlay = 500
         before[1].playingChanged = 42_000
-        `when`(dao.getAllSimple()).thenReturn(before)
+        `when`(dao.getAllSimple("")).thenReturn(before)
 
         // Dragged: c, b, a, with a removed by a swipe
         repository.reorder(songs("c", "b"))
@@ -120,9 +120,9 @@ class QueueRepositoryTest {
 
     @Test
     fun readsAnswerWhatTheTableHolds() {
-        `when`(dao.getAllSimple()).thenReturn(stored("a", "b"))
-        `when`(dao.count()).thenReturn(2)
-        `when`(dao.getLastPlayed()).thenReturn(null)
+        `when`(dao.getAllSimple("")).thenReturn(stored("a", "b"))
+        `when`(dao.count("")).thenReturn(2)
+        `when`(dao.getLastPlayed("")).thenReturn(null)
 
         assertEquals(listOf("a", "b"), repository.getMedia().map { it.id })
         assertEquals(2, repository.count())
@@ -135,8 +135,8 @@ class QueueRepositoryTest {
         repository.setLastPlayedTimestamp("a")
         repository.setResumePoint("b", 1_500)
 
-        verify(dao).deleteAll()
-        verify(dao).setLastPlay(eq("a"), anyLong())
-        verify(dao).setResumePoint(eq("b"), anyLong(), eq(1_500L))
+        verify(dao).deleteSongs("")
+        verify(dao).setLastPlay(eq(""), eq("a"), anyLong())
+        verify(dao).setResumePoint(eq(""), eq("b"), anyLong(), eq(1_500L))
     }
 }

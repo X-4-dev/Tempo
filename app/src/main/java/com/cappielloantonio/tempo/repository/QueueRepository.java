@@ -27,13 +27,18 @@ public class QueueRepository {
 
     private final QueueDao queueDao = AppDatabase.getInstance().queueDao();
 
+    // Until the current-queue pointer exists, every call works on one unnamed queue
+    private String currentQueueId() {
+        return "";
+    }
+
     public LiveData<List<Queue>> getLiveQueue() {
-        return queueDao.getAll();
+        return queueDao.getAll(currentQueueId());
     }
 
     /** The stored queue in track order. Blocks until the writes asked for before have landed. */
     public List<Child> getMedia() {
-        List<Queue> rows = DatabaseWorker.read(queueDao::getAllSimple, Collections.emptyList());
+        List<Queue> rows = DatabaseWorker.read(() -> queueDao.getAllSimple(currentQueueId()), Collections.emptyList());
         return new ArrayList<>(rows);
     }
 
@@ -69,7 +74,7 @@ public class QueueRepository {
         List<Child> songs = new ArrayList<>(toAdd);
 
         DatabaseWorker.write(() -> {
-            List<Queue> queue = reset ? new ArrayList<>() : new ArrayList<>(queueDao.getAllSimple());
+            List<Queue> queue = reset ? new ArrayList<>() : new ArrayList<>(queueDao.getAllSimple(currentQueueId()));
 
             // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
             int insertionIndex = Math.max(0, Math.min(afterIndex, queue.size()));
@@ -91,7 +96,7 @@ public class QueueRepository {
 
         DatabaseWorker.write(() -> {
             Map<String, Queue> stored = new HashMap<>();
-            for (Queue row : queueDao.getAllSimple()) stored.putIfAbsent(row.getId(), row);
+            for (Queue row : queueDao.getAllSimple(currentQueueId())) stored.putIfAbsent(row.getId(), row);
 
             List<Queue> rows = new ArrayList<>();
             for (Child song : songs) {
@@ -113,20 +118,20 @@ public class QueueRepository {
         for (int i = 0; i < queue.size(); i++) {
             queue.get(i).setTrackOrder(i);
         }
-        queueDao.replaceAll(queue);
+        queueDao.replaceAll(currentQueueId(), queue);
     }
 
     public void deleteAll() {
-        DatabaseWorker.write(queueDao::deleteAll);
+        DatabaseWorker.write(() -> queueDao.deleteSongs(currentQueueId()));
     }
 
     public int count() {
-        return DatabaseWorker.read(queueDao::count, 0);
+        return DatabaseWorker.read(() -> queueDao.count(currentQueueId()), 0);
     }
 
     public void setLastPlayedTimestamp(String id) {
         long now = System.currentTimeMillis();
-        DatabaseWorker.write(() -> queueDao.setLastPlay(id, now));
+        DatabaseWorker.write(() -> queueDao.setLastPlay(currentQueueId(), id, now));
     }
 
     /**
@@ -137,11 +142,11 @@ public class QueueRepository {
      */
     public void setResumePoint(String id, long positionMs) {
         long now = System.currentTimeMillis();
-        DatabaseWorker.write(() -> queueDao.setResumePoint(id, now, positionMs));
+        DatabaseWorker.write(() -> queueDao.setResumePoint(currentQueueId(), id, now, positionMs));
     }
 
     /** The queue row to resume, or null when there is none. */
     public Queue getLastPlayedMedia() {
-        return DatabaseWorker.read(queueDao::getLastPlayed, null);
+        return DatabaseWorker.read(() -> queueDao.getLastPlayed(currentQueueId()), null);
     }
 }

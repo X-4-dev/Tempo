@@ -77,7 +77,7 @@ class MainViewModelTest {
         val queue = database.dao(QueueDao::class.java)
 
         assertFalse(viewModel.isQueueLoaded)
-        `when`(queue.count()).thenReturn(4)
+        `when`(queue.count("")).thenReturn(4)
         assertTrue(viewModel.isQueueLoaded)
     }
 

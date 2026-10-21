@@ -22,6 +22,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.anyList
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
@@ -425,7 +426,7 @@ class MediaManagerTest {
 
         assertEquals(listOf("add x"), events)
         // The queue table is rewritten with the songs after the five already queued
-        verify(database.dao(QueueDao::class.java)).replaceAll(anyList())
+        verify(database.dao(QueueDao::class.java)).replaceAll(eq(""), anyList())
     }
 
     @Test

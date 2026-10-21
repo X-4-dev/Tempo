@@ -3,15 +3,17 @@ package com.cappielloantonio.tempo.model
 import androidx.annotation.Keep
 import androidx.room.ColumnInfo
 import androidx.room.Entity
-import androidx.room.PrimaryKey
 import com.cappielloantonio.tempo.subsonic.models.Child
 import kotlinx.parcelize.Parcelize
 
 @Keep
 @Parcelize
-@Entity(tableName = "queue")
+@Entity(tableName = "queue", primaryKeys = ["queue_id", "track_order"])
 class Queue(override val id: String) : Child(id) {
-    @PrimaryKey
+    /** The queue_list row this song belongs to. */
+    @ColumnInfo(name = "queue_id")
+    var queueId: String = ""
+
     @ColumnInfo(name = "track_order")
     var trackOrder: Int = 0
 

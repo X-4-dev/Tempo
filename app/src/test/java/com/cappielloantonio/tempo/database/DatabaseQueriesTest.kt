@@ -46,41 +46,41 @@ class DatabaseQueriesTest {
 
     // ---- Queue ---------------------------------------------------------------------------------
 
-    private fun queued(position: Int, id: String) = Queue(id).apply { trackOrder = position; title = "Song $id" }
+    private fun queued(position: Int, id: String) = Queue(id).apply { queueId = "Q"; trackOrder = position; title = "Song $id" }
 
     @Test
     fun theQueueReadsBackInPlayOrderWhateverTheOrderItWasWritten() {
         db.queueDao().insertAll(listOf(queued(2, "c"), queued(0, "a"), queued(1, "b")))
 
-        assertEquals(listOf("a", "b", "c"), db.queueDao().allSimple.map { it.id })
-        assertEquals(listOf("a", "b", "c"), db.queueDao().all.answer()!!.map { it.id })
+        assertEquals(listOf("a", "b", "c"), db.queueDao().getAllSimple("Q").map { it.id })
+        assertEquals(listOf("a", "b", "c"), db.queueDao().getAll("Q").answer()!!.map { it.id })
     }
 
     @Test
     fun aSongQueuedTwiceKeepsBothPlaces() {
         db.queueDao().insertAll(listOf(queued(0, "a"), queued(1, "b"), queued(2, "a")))
 
-        assertEquals(listOf("a", "b", "a"), db.queueDao().allSimple.map { it.id })
-        assertEquals(3, db.queueDao().count())
+        assertEquals(listOf("a", "b", "a"), db.queueDao().getAllSimple("Q").map { it.id })
+        assertEquals(3, db.queueDao().count("Q"))
     }
 
     @Test
     fun replacingTheQueueLeavesOnlyTheNewOne() {
         db.queueDao().insertAll(listOf(queued(0, "a"), queued(1, "b"), queued(2, "c")))
 
-        db.queueDao().replaceAll(listOf(queued(0, "x"), queued(1, "y")))
+        db.queueDao().replaceAll("Q", listOf(queued(0, "x"), queued(1, "y")))
 
-        assertEquals(listOf("x", "y"), db.queueDao().allSimple.map { it.id })
+        assertEquals(listOf("x", "y"), db.queueDao().getAllSimple("Q").map { it.id })
     }
 
     @Test
     fun theResumePointIsTheMostRecentlyPlayedSongAndItsPosition() {
         db.queueDao().insertAll(listOf(queued(0, "a"), queued(1, "b"), queued(2, "c")))
-        db.queueDao().setLastPlay("a", 1_000)
-        db.queueDao().setResumePoint("b", 3_000, 17_682)
-        db.queueDao().setLastPlay("c", 2_000)
+        db.queueDao().setLastPlay("Q", "a", 1_000)
+        db.queueDao().setResumePoint("Q", "b", 3_000, 17_682)
+        db.queueDao().setLastPlay("Q", "c", 2_000)
 
-        val last = db.queueDao().lastPlayed
+        val last = db.queueDao().getLastPlayed("Q")
         assertEquals("b", last.id)
         assertEquals(1, last.trackOrder)
         assertEquals(17_682L, last.playingChanged)
@@ -88,8 +88,8 @@ class DatabaseQueriesTest {
 
     @Test
     fun anEmptyQueueHasNoResumePoint() {
-        assertNull(db.queueDao().lastPlayed)
-        assertEquals(0, db.queueDao().count())
+        assertNull(db.queueDao().getLastPlayed("Q"))
+        assertEquals(0, db.queueDao().count("Q"))
     }
 
     // ---- Downloads -----------------------------------------------------------------------------
