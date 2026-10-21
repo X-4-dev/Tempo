@@ -199,7 +199,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
-        requestIfNeeded(playlistSample, owner, () -> playlistRepository.getPlaylists(true, 10), playlistSample::postValue);
+        requestIfNeeded(playlistSample, owner, () -> playlistRepository.getOrdinaryPlaylists(true, 10, false), playlistSample::postValue);
         return playlistSample;
     }
 
@@ -226,7 +226,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshPlaylistSample(LifecycleOwner owner) {
-        playlistRepository.getPlaylists(true, 10).observe(owner, playlistSample::postValue);
+        playlistRepository.getOrdinaryPlaylists(true, 10, false).observe(owner, playlistSample::postValue);
     }
 
     private Integer seenPlaylistsVersion;

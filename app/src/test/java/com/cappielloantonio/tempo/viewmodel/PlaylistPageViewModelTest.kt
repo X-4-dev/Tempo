@@ -8,6 +8,7 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.PlaylistRepository
 import com.cappielloantonio.tempo.repository.ShownPlaylist
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import org.junit.After
@@ -190,5 +191,32 @@ class PlaylistPageViewModelTest {
         songs.value = shown(listOf(Child(id = "a")))
 
         assertEquals(-1, viewModel.indexInPlaylist(Child(id = "a")))
+    }
+
+    private fun songsEditable(playlist: Playlist): Boolean {
+        val direct = java.util.concurrent.Executor { it.run() }
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }, { }))
+        try {
+            viewModel.setPlaylist(playlist)
+            return viewModel.songsEditable()
+        } finally {
+            SmartPlaylistRepository.install(null)
+        }
+    }
+
+    @Test
+    fun aSmartPlaylistsSongsCantBeRemoved() {
+        assertFalse(songsEditable(Playlist("s").apply { readonly = true; validUntil = java.util.Date() }))
+    }
+
+    @Test
+    fun anotherUsersReadonlyPlaylistsSongsCantBeRemoved() {
+        assertFalse(songsEditable(Playlist("theirs").apply { readonly = true }))
+    }
+
+    @Test
+    fun anOwnPlaylistsSongsStillCanBeRemoved() {
+        assertTrue(songsEditable(Playlist("mine").apply { readonly = false }))
+        assertTrue(songsEditable(Playlist("pinned"))) // from the database: no readonly kept
     }
 }

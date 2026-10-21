@@ -12,6 +12,7 @@ import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.PlaylistDao;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
@@ -26,6 +27,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
+import java.util.function.Predicate;
 
 import retrofit2.Callback;
 
@@ -38,7 +40,8 @@ public class PlaylistRepository {
         return playlistsChanged;
     }
 
-    private static void notifyPlaylistsChanged() {
+    /** Also called after a smart playlist is created, edited or deleted (SmartPlaylistRepository). */
+    public static void notifyPlaylistsChanged() {
         // The next read must see the change
         allPlaylists.forget();
         Integer version = playlistsChanged.getValue();
@@ -81,6 +84,34 @@ public class PlaylistRepository {
         });
 
         return listLivePlaylists;
+    }
+
+    /**
+     * As {@link #getPlaylists}, without smart playlists, which have their own section (smart playlists
+     * spec §1); with {@code editableOnly}, also without the ones the server won't let this user change.
+     * Waits until the smart playlists are known, so none slips into a list shown before.
+     */
+    public MutableLiveData<List<Playlist>> getOrdinaryPlaylists(boolean random, int size, boolean editableOnly) {
+        MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
+        SmartPlaylistRepository smart = SmartPlaylistRepository.get();
+
+        smart.whenIdsKnown(() -> allPlaylists.get(App.getSubsonicClientInstance(false), PlaylistRepository::fetchPlaylists, all ->
+                listLivePlaylists.setValue(ordinary(all != null ? all : new ArrayList<>(), smart::isSmart, editableOnly, random, size))));
+
+        return listLivePlaylists;
+    }
+
+    /** The playlists that aren't smart (and, if asked, aren't read-only), then sampled: left out first, so a sample stays full. */
+    public static List<Playlist> ordinary(List<Playlist> all, Predicate<Playlist> isSmart, boolean editableOnly, boolean random, int size) {
+        List<Playlist> playlists = new ArrayList<>();
+        for (Playlist playlist : all) {
+            if (isSmart.test(playlist)) continue;
+            if (editableOnly && Boolean.TRUE.equals(playlist.getReadonly())) continue;
+            playlists.add(playlist);
+        }
+        if (!random) return playlists;
+        Collections.shuffle(playlists);
+        return playlists.subList(0, Math.min(playlists.size(), size));
     }
 
     // The playlists, an empty list for a reply without any, or null when the request fails

@@ -75,7 +75,7 @@ class SmallViewModelsTest {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
         constructions += mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<Playlist>>().also(playlistAnswers::add) }
+            `when`(repository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer { MutableLiveData<List<Playlist>>().also(playlistAnswers::add) }
         }
         constructions += mockConstruction(DirectoryRepository::class.java) { repository, _ ->
             `when`(repository.musicFolders).thenAnswer { MutableLiveData<List<MusicFolder>>().also(folderAnswers::add) }

@@ -109,7 +109,7 @@ public class LibraryViewModelTest {
         genreRepositories = mockConstruction(GenreRepository.class, (repository, context) ->
                 when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
         playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
-                when(repository.getPlaylists(anyBoolean(), anyInt())).thenAnswer(i -> {
+                when(repository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer(i -> {
                     playlistRequestsInBackground.add(SubsonicHttpClient.isInBackground());
                     return new MutableLiveData<>();
                 }));
@@ -154,7 +154,7 @@ public class LibraryViewModelTest {
     public void prefetchAsksOnlyForThePlaylists() {
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0)).getPlaylists(true, 10);
+        verify(playlistRepositories.constructed().get(0)).getOrdinaryPlaylists(true, 10, false);
         verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
         verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
         verify(directoryRepositories.constructed().get(0), never()).getMusicFolders();
@@ -219,7 +219,7 @@ public class LibraryViewModelTest {
 
         viewModel.getPlaylistSample(owner);
 
-        verify(playlistRepositories.constructed().get(0), times(1)).getPlaylists(true, 10);
+        verify(playlistRepositories.constructed().get(0), times(1)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test
@@ -229,7 +229,7 @@ public class LibraryViewModelTest {
 
         viewModel.getPlaylistSample(owner);
 
-        verify(playlistRepositories.constructed().get(0), times(2)).getPlaylists(true, 10);
+        verify(playlistRepositories.constructed().get(0), times(2)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test
@@ -276,7 +276,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0), never()).getPlaylists(anyBoolean(), anyInt());
+        verify(playlistRepositories.constructed().get(0), never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -285,7 +285,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0), never()).getPlaylists(anyBoolean(), anyInt());
+        verify(playlistRepositories.constructed().get(0), never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
 
     private static class TestOwner implements LifecycleOwner {

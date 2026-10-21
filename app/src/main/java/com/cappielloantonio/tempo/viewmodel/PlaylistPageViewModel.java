@@ -12,6 +12,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.PlaylistSongsCache;
 import com.cappielloantonio.tempo.repository.ShownPlaylist;
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
@@ -48,6 +49,15 @@ public class PlaylistPageViewModel extends AndroidViewModel {
 
     public Playlist getPlaylist() {
         return playlist;
+    }
+
+    /**
+     * Whether the song sheet may offer to remove songs: not from a smart playlist, whose rules pick its
+     * songs, nor from one the server marks read-only (another user's, a synced file), which refuses it.
+     * A pinned playlist from the database has no read-only flag kept, so only the smart check applies.
+     */
+    public boolean songsEditable() {
+        return playlist != null && !Boolean.TRUE.equals(playlist.getReadonly()) && !SmartPlaylistRepository.get().isSmart(playlist);
     }
 
     /**

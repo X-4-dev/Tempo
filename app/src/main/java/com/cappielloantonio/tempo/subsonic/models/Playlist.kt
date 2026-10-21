@@ -40,4 +40,10 @@ open class Playlist(
     var coverArtId: String? = null
     @Ignore
     var allowedUsers: List<String>? = null
+    /** OpenSubsonic: the user can't change its songs (a smart playlist, another user's, a synced file). */
+    @Ignore
+    var readonly: Boolean? = null
+    /** OpenSubsonic: when a smart playlist is next rebuilt; only smart playlists have one. */
+    @Ignore
+    var validUntil: Date? = null
 }

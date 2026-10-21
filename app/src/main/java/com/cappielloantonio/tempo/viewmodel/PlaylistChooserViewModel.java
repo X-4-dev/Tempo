@@ -35,7 +35,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {
-        playlistRepository.getPlaylists(false, -1).observe(owner, playlists::postValue);
+        playlistRepository.getOrdinaryPlaylists(false, -1, true).observe(owner, playlists::postValue);
         return playlists;
     }
 

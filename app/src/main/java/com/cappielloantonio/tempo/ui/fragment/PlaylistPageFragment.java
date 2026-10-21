@@ -28,6 +28,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -168,6 +169,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void init(Playlist playlist) {
         playlistPageViewModel.setPlaylist(playlist);
+        // So songsEditable() knows a pinned smart playlist (no read-only flag kept) by the time a song is held
+        SmartPlaylistRepository.get().whenIdsKnown(() -> { });
     }
 
     private void initMenuOption(Menu menu) {
@@ -328,8 +331,9 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaLongClick(Bundle bundle) {
-        // Lets the song sheet offer "Remove from playlist" (B8); not for offline (downloaded) playlists
-        if (!requireArguments().getBoolean("is_offline", false) && playlistPageViewModel.getPlaylist() != null) {
+        // Lets the song sheet offer "Remove from playlist" (B8); not for offline (downloaded) playlists,
+        // nor for smart or read-only ones, whose songs the user can't change
+        if (!requireArguments().getBoolean("is_offline", false) && playlistPageViewModel.getPlaylist() != null && playlistPageViewModel.songsEditable()) {
             int index = playlistPageViewModel.indexInPlaylist(bundle.getParcelable(Constants.TRACK_OBJECT));
             if (index >= 0) {
                 bundle.putString(Constants.PLAYLIST_ID, playlistPageViewModel.getPlaylist().getId());
