@@ -152,7 +152,7 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_album_sector, R.id.library_artist_sector,
-            R.id.library_genres_sector, R.id.library_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
+            R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
     }
 
     @Test
@@ -164,9 +164,9 @@ class LibraryFragmentTest {
         ))
         open()
 
-        // The two left out of the saved list (saved before they existed) follow, shown
+        // The three left out of the saved list (saved before they existed) follow, shown
         assertEquals(listOf(R.id.library_playlist_sector, R.id.library_album_sector, R.id.library_music_folder_sector,
-            R.id.library_artist_sector, R.id.library_sector_rearrangement_button), shownSections())
+            R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
     }
 
     @Test
@@ -268,7 +268,7 @@ class LibraryFragmentTest {
         (dialog.dialog as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
         screen.idle()
 
-        assertEquals(6, shownSections().size)
+        assertEquals(7, shownSections().size)
         assertEquals(R.id.library_album_sector, shownSections()[1])
     }
 }

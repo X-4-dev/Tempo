@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A smart playlist's ⋮ menu (smart playlists spec §2); what shows depends on the user's access -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/smart_play"
+        android:title="@string/smart_menu_play" />
+    <item
+        android:id="@+id/smart_shuffle"
+        android:title="@string/smart_menu_shuffle" />
+    <item
+        android:id="@+id/smart_edit_rules"
+        android:title="@string/smart_menu_edit_rules" />
+    <item
+        android:id="@+id/smart_view_rules"
+        android:title="@string/smart_menu_view_rules" />
+    <item
+        android:id="@+id/smart_rename"
+        android:title="@string/smart_menu_rename" />
+    <item
+        android:id="@+id/smart_delete"
+        android:title="@string/smart_menu_delete" />
+</menu>

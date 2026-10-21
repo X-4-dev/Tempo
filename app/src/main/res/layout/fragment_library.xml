@@ -281,6 +281,65 @@
                     android:paddingEnd="8dp" />
             </LinearLayout>
 
+            <!--  Smart playlists (smart playlists spec §1; builder.html panel 1)  -->
+            <LinearLayout
+                android:id="@+id/library_smart_playlist_sector"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingStart="@dimen/spacing_lg"
+                    android:paddingTop="@dimen/spacing_sm"
+                    android:paddingEnd="@dimen/spacing_sm">
+
+                    <TextView
+                        style="@style/TextTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/smart_section_title" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/smart_playlist_add"
+                        style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:contentDescription="@string/smart_section_add"
+                        app:icon="@drawable/ic_add" />
+
+                    <TextView
+                        android:id="@+id/smart_playlist_see_all"
+                        style="@style/TextLink"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:paddingStart="@dimen/spacing_sm"
+                        android:paddingEnd="@dimen/spacing_sm"
+                        android:text="@string/library_title_playlist_see_all_button" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/smart_playlist_message"
+                    style="@style/TextBodySecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="@dimen/spacing_lg"
+                    android:paddingVertical="@dimen/spacing_sm"
+                    android:visibility="gone" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/smart_playlist_recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:nestedScrollingEnabled="false"
+                    android:paddingTop="@dimen/spacing_sm"
+                    android:paddingBottom="@dimen/spacing_sm" />
+            </LinearLayout>
+
             <LinearLayout
                 android:id="@+id/library_playlist_sector"
                 android:layout_width="match_parent"

@@ -247,6 +247,11 @@
             app:destination="@id/albumPageFragment" />
     </fragment>
     <fragment
+        android:id="@+id/smartPlaylistsFragment"
+        android:name="com.cappielloantonio.tempo.ui.fragment.SmartPlaylistsFragment"
+        android:label="SmartPlaylistsFragment"
+        tools:layout="@layout/fragment_smart_playlists" />
+    <fragment
         android:id="@+id/smartPlaylistBuilderFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.SmartPlaylistBuilderFragment"
         android:label="SmartPlaylistBuilderFragment"

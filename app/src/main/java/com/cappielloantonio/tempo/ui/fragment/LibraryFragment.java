@@ -40,6 +40,10 @@ import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
+import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
 import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
@@ -63,7 +67,10 @@ import java.util.Objects;
 import java.util.Set;
 
 @UnstableApi
-public class LibraryFragment extends Fragment implements ClickCallback {
+public class LibraryFragment extends Fragment implements ClickCallback, SmartPlaylistAdapter.Listener {
+    /** Rows the Smart playlists section shows; the rest are behind "See all", as Playlists' sample. */
+    private static final int SMART_PLAYLIST_ROWS = 10;
+
     private static final String TAG = "LibraryFragment";
 
     // Keys for the rows each section showed last time (OutlineFrames)
@@ -133,6 +140,8 @@ public class LibraryFragment extends Fragment implements ClickCallback {
     public void onResume() {
         super.onResume();
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
+        // Asks again when the list is older than 30 s: a change made in another app shows on return
+        if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
     }
 
     @Override
@@ -165,6 +174,7 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         sections.put(Constants.LIBRARY_SECTOR_ALBUMS, this::initAlbumView);
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS, this::initArtistView);
         sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
+        sections.put(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, this::initSmartPlaylistView);
         sections.put(Constants.LIBRARY_SECTOR_PLAYLISTS, this::initPlaylistView);
 
         for (HomeSector sector : arrangement) {
@@ -359,6 +369,38 @@ public class LibraryFragment extends Fragment implements ClickCallback {
         });
     }
 
+    /** Smart playlists (smart playlists spec §1): the first rows by name, "+" for a new one, "See all". */
+    private void initSmartPlaylistView() {
+        SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);
+        bind.smartPlaylistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        bind.smartPlaylistRecyclerView.setAdapter(adapter);
+        bind.smartPlaylistAdd.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
+        bind.smartPlaylistSeeAll.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistsFragment, null));
+
+        SmartPlaylistRepository.get().list().observe(getViewLifecycleOwner(), rows -> {
+            if (bind == null) return;
+            adapter.setItems(rows != null ? rows.subList(0, Math.min(rows.size(), SMART_PLAYLIST_ROWS)) : java.util.Collections.emptyList());
+            Integer message = rows == null ? Integer.valueOf(R.string.smart_section_failed) : rows.isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
+            bind.smartPlaylistMessage.setVisibility(message != null ? View.VISIBLE : View.GONE);
+            if (message != null) bind.smartPlaylistMessage.setText(message);
+        });
+    }
+
+    @Override
+    public void onSmartPlaylistClick(SmartPlaylistRow row) {
+        SmartPlaylistActions.open(this, row);
+    }
+
+    @Override
+    public void onSmartPlaylistLongClick(SmartPlaylistRow row) {
+        SmartPlaylistActions.openRules(this, row.getId());
+    }
+
+    @Override
+    public void onSmartPlaylistMore(SmartPlaylistRow row, View anchor) {
+        SmartPlaylistActions.showMenu(this, anchor, row);
+    }
+
     // Unlike Home's, the new arrangement shows as soon as it is saved
     private void initLibraryReorganizer() {
         bind.librarySectorRearrangementButton.setOnClickListener(v ->
@@ -390,6 +432,9 @@ public class LibraryFragment extends Fragment implements ClickCallback {
                     break;
                 case Constants.LIBRARY_SECTOR_GENRES:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryGenresSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_SMART_PLAYLISTS:
+                    bind.libraryLinearLayoutContainer.addView(bind.librarySmartPlaylistSector);
                     break;
                 case Constants.LIBRARY_SECTOR_PLAYLISTS:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryPlaylistSector);
