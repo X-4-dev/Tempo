@@ -75,9 +75,10 @@ class MainViewModelTest {
     @Test
     fun theQueueIsLoadedWhenTheTableHasRows() {
         val queue = database.dao(QueueDao::class.java)
+        store.edit().putString("current_queue_id", "Q").apply()
 
         assertFalse(viewModel.isQueueLoaded)
-        `when`(queue.count("")).thenReturn(4)
+        `when`(queue.count("Q")).thenReturn(4)
         assertTrue(viewModel.isQueueLoaded)
     }
 

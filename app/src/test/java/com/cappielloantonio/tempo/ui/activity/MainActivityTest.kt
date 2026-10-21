@@ -132,7 +132,7 @@ class MainActivityTest {
 
     /** Signed in with a song queued, so the mini-player shows, then the player opened full size. */
     private fun playerOpen() {
-        screen.database.db.queueDao().insertAll(listOf(com.cappielloantonio.tempo.model.Queue("s1").apply { trackOrder = 0; title = "Afrodisia" }))
+        screen.queued("Afrodisia")
         screen.signedIn().launch()
         screen.idleFor(200)
         screen.activity.expandBottomSheet()
@@ -155,7 +155,7 @@ class MainActivityTest {
 
     @Test
     fun theMiniPlayerStaysCollapsedWhenThePhoneTurns() {
-        screen.database.db.queueDao().insertAll(listOf(com.cappielloantonio.tempo.model.Queue("s1").apply { trackOrder = 0; title = "Afrodisia" }))
+        screen.queued("Afrodisia")
         screen.signedIn().launch()
         screen.idleFor(200)
 

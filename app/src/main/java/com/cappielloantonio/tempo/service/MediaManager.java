@@ -663,6 +663,6 @@ public class MediaManager {
     }
 
     public static void clearDatabase() {
-        backgroundExecutor.execute(() -> getQueueRepository().deleteAll());
+        backgroundExecutor.execute(() -> getQueueRepository().deleteEverything());
     }
 }

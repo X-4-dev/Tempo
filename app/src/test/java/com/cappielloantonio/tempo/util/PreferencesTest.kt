@@ -220,4 +220,27 @@ class PreferencesTest {
         assertEquals(0, Preferences.getMinStarRatingAccepted())
         assertEquals("raw", Preferences.getAudioTranscodeFormatTranscodedDownload())
     }
+
+    @Test
+    fun queueCapIsKeptBetween2And30() {
+        fun cap(stored: String?): Int {
+            if (stored == null) store.edit().remove("queue_cap").apply() else store.edit().putString("queue_cap", stored).apply()
+            return Preferences.getQueueCap()
+        }
+
+        assertEquals(2, cap("1"))
+        assertEquals(30, cap("99"))
+        assertEquals(10, cap(null))
+        assertEquals(10, cap("x"))
+        assertEquals(5, cap("5"))
+    }
+
+    @Test
+    fun theCurrentQueueIdIsStoredAndCleared() {
+        Preferences.setCurrentQueueId("q1")
+        assertEquals("q1", Preferences.getCurrentQueueId())
+
+        Preferences.setCurrentQueueId(null)
+        assertNull(Preferences.getCurrentQueueId())
+    }
 }

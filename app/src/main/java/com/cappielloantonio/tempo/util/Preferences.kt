@@ -31,6 +31,8 @@ object Preferences {
     private const val SKIP_SILENCE = "skip_silence"
     private const val SHUFFLE_MODE = "shuffle_mode"
     private const val REPEAT_MODE = "repeat_mode"
+    private const val CURRENT_QUEUE_ID = "current_queue_id"
+    private const val QUEUE_CAP = "queue_cap"
     private const val IMAGE_CACHE_SIZE = "image_cache_size"
     private const val STREAMING_CACHE_SIZE = "streaming_cache_size"
     private const val ALLOW_PLAYLIST_DUPLICATES = "allow_playlist_duplicates"
@@ -413,6 +415,23 @@ object Preferences {
     fun setRepeatMode(repeatMode: Int) {
         App.getInstance().preferences.edit().putInt(REPEAT_MODE, repeatMode).apply()
     }
+
+    /** The queue playback works on, or null when there is none (nothing is restored at launch). */
+    @JvmStatic
+    fun getCurrentQueueId(): String? {
+        return App.getInstance().preferences.getString(CURRENT_QUEUE_ID, null)
+    }
+
+    @JvmStatic
+    fun setCurrentQueueId(id: String?) {
+        val editor = App.getInstance().preferences.edit()
+        if (id == null) editor.remove(CURRENT_QUEUE_ID) else editor.putString(CURRENT_QUEUE_ID, id)
+        editor.apply()
+    }
+
+    /** How many queues are kept (pinned and generator queues don't count). */
+    @JvmStatic
+    fun getQueueCap(): Int = intPreference(QUEUE_CAP, 10).coerceIn(2, 30)
 
     // A stored number that doesn't parse (an older version's value, or one edited by hand) reads
     // as its default: a bare toInt() threw on every read of it,

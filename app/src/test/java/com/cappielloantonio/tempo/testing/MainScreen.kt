@@ -90,6 +90,15 @@ class MainScreen : AutoCloseable {
             .apply()
     }
 
+    /** A current play queue "Q" holding [titles] (ids s1, s2, …), as playing something leaves it. */
+    fun queued(vararg titles: String): MainScreen = apply {
+        database.db.queueListDao().insert(com.cappielloantonio.tempo.model.QueueInfo("Q").apply { name = "Queue"; sourceType = "MANUAL" })
+        database.db.queueDao().replaceAll("Q", titles.mapIndexed { i, title ->
+            com.cappielloantonio.tempo.model.Queue("s${i + 1}").apply { trackOrder = i; this.title = title }
+        })
+        store.edit().putString("current_queue_id", "Q").apply()
+    }
+
     /** Starts MainActivity (created, started, resumed, visible) and runs what it queued. */
     fun launch(): MainScreen = apply {
         controller = Robolectric.buildActivity(MainActivity::class.java).setup()

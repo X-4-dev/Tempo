@@ -420,13 +420,14 @@ class MediaManagerTest {
     @Test
     fun songsAreAddedAtTheEndOfTheQueueAndInTheQueueTable() {
         queueSize = 5
+        prefs.edit().putString("current_queue_id", "Q").apply()
 
         MediaManager.enqueue(future, songs("x"), false)
         runThreads()
 
         assertEquals(listOf("add x"), events)
         // The queue table is rewritten with the songs after the five already queued
-        verify(database.dao(QueueDao::class.java)).replaceAll(eq(""), anyList())
+        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), anyList())
     }
 
     @Test
