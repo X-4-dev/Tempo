@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.service
 
+import com.cappielloantonio.tempo.testing.TestTimeline
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
@@ -11,24 +12,7 @@ import org.junit.Test
 class ContinuousPlayTest {
 
     // A queue of plain tracks, one period per window, as the player's timeline holds them
-    private class QueueTimeline(private val count: Int) : Timeline() {
-        override fun getWindowCount() = count
-
-        override fun getWindow(windowIndex: Int, window: Window, defaultPositionProjectionUs: Long): Window =
-            window.set(windowIndex, null, null, C.TIME_UNSET, C.TIME_UNSET, C.TIME_UNSET,
-                true, false, null, 0, C.TIME_UNSET, windowIndex, windowIndex, 0)
-
-        override fun getPeriodCount() = count
-
-        override fun getPeriod(periodIndex: Int, period: Period, setIds: Boolean): Period =
-            period.set(periodIndex, periodIndex, periodIndex, C.TIME_UNSET, 0)
-
-        override fun getIndexOfPeriod(uid: Any) = (uid as? Int)?.takeIf { it in 0 until count } ?: C.INDEX_UNSET
-
-        override fun getUidOfPeriod(periodIndex: Int): Any = periodIndex
-    }
-
-    private val queue = QueueTimeline(3)
+    private val queue = TestTimeline(3)
 
     @Test
     fun theLastTrackWithRepeatOffTopsTheQueueUp() {

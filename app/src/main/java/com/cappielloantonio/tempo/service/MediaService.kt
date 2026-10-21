@@ -111,7 +111,10 @@ class MediaService : MediaLibraryService() {
         if (controller.packageName != packageName || session.isMediaNotificationController(controller)) {
             return emptyList()
         }
-        return listOf(SessionCommand(Constants.CUSTOM_COMMAND_PLAY_NEXT, Bundle.EMPTY))
+        return listOf(
+            SessionCommand(Constants.CUSTOM_COMMAND_PLAY_NEXT, Bundle.EMPTY),
+            SessionCommand(Constants.CUSTOM_COMMAND_SET_SHUFFLE_ORDER, Bundle.EMPTY),
+        )
     }
 
     /** Runs an app command from onCustomCommand; null when the command isn't one. */
@@ -122,6 +125,14 @@ class MediaService : MediaLibraryService() {
                 args.getInt(Constants.PLAY_NEXT_COUNT, 0),
                 args.getInt(Constants.PLAY_NEXT_TARGET_COUNT, -1)
             )
+            Constants.CUSTOM_COMMAND_SET_SHUFFLE_ORDER -> {
+                val order = args.getIntArray(Constants.SHUFFLE_ORDER)
+                val ids = args.getStringArrayList(Constants.SHUFFLE_ORDER_IDS)
+                if (order != null && ids != null) {
+                    pendingShuffleOrder.offer(ids, order, SystemClock.elapsedRealtime())
+                    tryApplyShuffleOrder()
+                }
+            }
             else -> return null
         }
         return Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
@@ -169,6 +180,17 @@ class MediaService : MediaLibraryService() {
             player.setShuffleOrder(DefaultShuffleOrder(newOrder, Random.nextLong()))
             Log.d(TAG, "playNextFixup: ${req.count} item(s) moved next in the shuffle order")
         }
+    }
+
+    // A queue's stored shuffle order (switch, restore), applied once its songs are on the player
+    private val pendingShuffleOrder = PendingShuffleOrder()
+
+    private fun tryApplyShuffleOrder() {
+        if (!pendingShuffleOrder.hasPending()) return
+        val ids = (0 until player.mediaItemCount).map { player.getMediaItemAt(it).mediaId }
+        val order = pendingShuffleOrder.take(ids, SystemClock.elapsedRealtime()) ?: return
+        player.setShuffleOrder(DefaultShuffleOrder(order, Random.nextLong()))
+        MediaManager.saveQueueState(player)
     }
 
     // Swiping the app away with nothing playing stops the service, so its notification goes too
@@ -266,11 +288,13 @@ class MediaService : MediaLibraryService() {
     private val playerModesListener = object : Player.Listener {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
             Preferences.setShuffleModeEnabled(shuffleModeEnabled)
+            MediaManager.saveQueueState(player)
             refreshModeButtons()
         }
 
         override fun onRepeatModeChanged(repeatMode: Int) {
             Preferences.setRepeatMode(repeatMode)
+            MediaManager.saveQueueState(player)
             refreshModeButtons()
         }
     }
@@ -286,6 +310,7 @@ class MediaService : MediaLibraryService() {
         player.addListener(object : Player.Listener {
             override fun onTimelineChanged(timeline: Timeline, reason: Int) {
                 tryApplyPlayNextFixup()
+                tryApplyShuffleOrder()
                 preloadQueue()
             }
 
@@ -295,6 +320,7 @@ class MediaService : MediaLibraryService() {
                 if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                     MediaManager.setLastPlayedTimestamp(mediaItem)
                 }
+                MediaManager.saveQueueState(player)
                 preloadQueue()
                 applyPlaybackParameters(mediaItem)
 
@@ -341,6 +367,7 @@ class MediaService : MediaLibraryService() {
                         player.currentMediaItem,
                         player.currentPosition
                     )
+                    MediaManager.saveQueueState(player)
                 } else {
                     MediaManager.scrobble(player.currentMediaItem, false)
                 }

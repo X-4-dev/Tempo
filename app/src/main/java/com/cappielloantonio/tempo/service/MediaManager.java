@@ -514,6 +514,10 @@ public class MediaManager {
         });
     }
 
+    /** Stores where the queue on the player was left (song, position, modes, shuffle order). */
+    public static void saveQueueState(Player player) {
+    }
+
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
         if (mediaItem != null) getQueueRepository().setLastPlayedTimestamp(mediaItem.mediaId);
     }

@@ -131,4 +131,10 @@ object Constants {
     const val PLAY_NEXT_INSERT_POS = "play_next_insert_pos"
     const val PLAY_NEXT_COUNT = "play_next_count"
     const val PLAY_NEXT_TARGET_COUNT = "play_next_target_count"
+
+    // A switched-to or restored queue's stored shuffle order (int[]), for the songs it names
+    // (ArrayList<String> of media ids in timeline order); the service applies it once they're on the player.
+    const val CUSTOM_COMMAND_SET_SHUFFLE_ORDER = "com.cappielloantonio.tempo.SET_SHUFFLE_ORDER"
+    const val SHUFFLE_ORDER = "shuffle_order"
+    const val SHUFFLE_ORDER_IDS = "shuffle_order_ids"
 }
