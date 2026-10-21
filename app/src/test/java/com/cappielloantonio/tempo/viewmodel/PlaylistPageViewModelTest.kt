@@ -195,7 +195,7 @@ class PlaylistPageViewModelTest {
 
     private fun songsEditable(playlist: Playlist): Boolean {
         val direct = java.util.concurrent.Executor { it.run() }
-        SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }, { }))
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }))
         try {
             viewModel.setPlaylist(playlist)
             return viewModel.songsEditable()

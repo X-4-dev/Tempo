@@ -23,14 +23,13 @@ class SmartPlaylistRepositoryTest {
 
     private val fake = FakeNavidrome()
     private var now = 1_000_000L
-    private val changed = mutableListOf<String?>()
     private val direct = Executor { it.run() }
     private var signedIn = true
 
     private val api by lazy {
         fake.nativeApi()
     }
-    private val repository by lazy { SmartPlaylistRepository({ if (signedIn) api else null }, direct, direct, { now }, { changed += it }) }
+    private val repository by lazy { SmartPlaylistRepository({ if (signedIn) api else null }, direct, direct, { now }) }
 
     private val tango = JsonParser.parseString("""{"all":[{"is":{"genre":"Tango"}}]}""").asJsonObject
 
@@ -68,19 +67,6 @@ class SmartPlaylistRepositoryTest {
     }
 
     @Test
-    fun aWriteRefreshesTheListAndSaysWhichPlaylistChanged() {
-        repository.list()
-        var result: WriteResult? = null
-
-        repository.create("Tango", false, tango) { result = it }
-
-        val id = (result as WriteResult.Ok).id!!
-        assertEquals(listOf<String?>(id), changed)
-        assertEquals(2, listings())
-        assertEquals(listOf(id), repository.list().value!!.map { it.id })
-    }
-
-    @Test
     fun aFailedLoadAnswersNullAndStillRunsWhenIdsKnown() {
         fake.rejectTokens = true
         var ran = false
@@ -110,17 +96,6 @@ class SmartPlaylistRepositoryTest {
     }
 
     @Test
-    fun aRefusedSaveAnswersTheServersReason() {
-        fake.refuseNext("/api/playlist/x", 404, """{"error":"playlist not found"}""")
-        var result: WriteResult? = null
-
-        repository.update("x", PlaylistChanges(name = "hijack")) { result = it }
-
-        assertEquals(WriteResult.Failed("playlist not found"), result)
-        assertTrue(changed.isEmpty())
-    }
-
-    @Test
     fun theAppsRepositoryCallsTheServerOffTheCallingThread() {
         // Review finding 1: SubsonicHttpClient.runInBackground only marks a lane, it doesn't change
         // threads, and a native API call on the main thread throws NetworkOnMainThreadException
@@ -136,7 +111,7 @@ class SmartPlaylistRepositoryTest {
     @Test
     fun aMalformedAnswerFailsTheLoadAndTheNextOneStillRuns() {
         var calls = 0
-        val flaky = SmartPlaylistRepository({ if (++calls == 1) throw IllegalStateException("malformed row") else api }, direct, direct, { now }, { })
+        val flaky = SmartPlaylistRepository({ if (++calls == 1) throw IllegalStateException("malformed row") else api }, direct, direct, { now })
         fake.playlists += fake.playlist("p2", "Tango", rules = tango)
 
         var first: List<SmartPlaylistRow>? = listOf()
@@ -150,7 +125,7 @@ class SmartPlaylistRepositoryTest {
     @Test
     fun anotherLoginDoesntSeeThePreviousOnesPlaylists() {
         var login = "admin@srv"
-        val repository = SmartPlaylistRepository({ api }, direct, direct, { now }, { }, { login })
+        val repository = SmartPlaylistRepository({ api }, direct, direct, { now }, { login })
         fake.playlists += fake.playlist("p2", "Admin's", rules = tango)
         repository.whenIdsKnown { }
         assertTrue(repository.isSmart(Playlist("p2")))
@@ -177,14 +152,4 @@ class SmartPlaylistRepositoryTest {
         assertEquals("random", fetched!!.rules!!["sort"].asString)
     }
 
-    @Test
-    fun noLoginAnswersFailedWithoutARequest() {
-        signedIn = false
-        var result: WriteResult? = null
-
-        repository.delete("p1") { result = it }
-
-        assertTrue(result is WriteResult.Failed)
-        assertEquals(0, fake.requests.size)
-    }
 }

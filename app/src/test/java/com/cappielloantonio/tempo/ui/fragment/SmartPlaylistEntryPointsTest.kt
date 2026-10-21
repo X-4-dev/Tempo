@@ -39,7 +39,7 @@ class SmartPlaylistEntryPointsTest {
         screen = MainScreen().signedIn()
         val api = fake.nativeApi()
         val direct = Executor { it.run() }
-        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }, { }))
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }))
         fake.playlists += fake.playlist("s1", "Tango", rules = tango)
         fake.playlists += fake.playlist("s2", "Jazz", rules = tango, owner = "admin", public = true)
         fake.playlists += fake.playlist("o1", "Road trip", rules = null)

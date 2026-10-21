@@ -14,11 +14,3 @@ data class SmartPlaylistRow(
     val rules: JsonObject?,
 )
 
-/** What a save changes: only the fields set are sent, as the server updates only those it is sent. */
-data class PlaylistChanges @JvmOverloads constructor(
-    val name: String? = null,
-    val public: Boolean? = null,
-    val rules: JsonObject? = null,
-) {
-    fun isEmpty(): Boolean = name == null && public == null && rules == null
-}

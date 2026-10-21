@@ -56,7 +56,7 @@ class SmartPlaylistsSectionTest {
         screen = MainScreen().signedIn()
         val api = fake.nativeApi()
         val direct = Executor { it.run() }
-        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }, { }))
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }))
     }
 
     @After

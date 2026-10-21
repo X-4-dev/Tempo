@@ -30,8 +30,6 @@
     <string name="smart_builder_order_and_size">顺序和数量</string>
     <string name="smart_builder_order">顺序</string>
     <string name="smart_builder_limit">数量上限</string>
-    <string name="smart_builder_public">对其他用户可见</string>
-    <string name="smart_builder_privacy_note">评分、收藏和播放记录都属于你：其他用户会看到你的选择。</string>
     <string name="smart_builder_refresh">刷新</string>
     <string name="smart_locked_owner">所有者：%1$s</string>
     <string name="smart_locked_file">由服务器上的文件创建；请在服务器上编辑</string>
@@ -144,4 +142,9 @@
     <string name="generator_delete_title">删除“%s”？由它保存的播放列表会保留。</string>
     <string name="generator_replace_playing">替换正在播放的队列？将从第一首新歌曲开始播放。</string>
     <string name="generator_replace">替换</string>
+    <string name="generator_refresh_ask">手动</string>
+    <string name="generator_refresh_start">每次启动 Tempo 时</string>
+    <string name="generator_refresh_daily">每天一次</string>
+    <string name="generator_refresh_weekly">每周一次</string>
+    <string name="smart_locked_other_app">在其他应用中创建；Tempo 仅以只读方式显示</string>
 </resources>

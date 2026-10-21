@@ -19,7 +19,6 @@ import androidx.fragment.app.Fragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavDestination;
-import androidx.navigation.NavOptions;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
@@ -29,15 +28,15 @@ import com.cappielloantonio.tempo.smartplaylist.BuilderState;
 import com.cappielloantonio.tempo.smartplaylist.Card;
 import com.cappielloantonio.tempo.smartplaylist.CardValue;
 import com.cappielloantonio.tempo.smartplaylist.Order;
-import com.cappielloantonio.tempo.smartplaylist.Refresh;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorBuilderState;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRefresh;
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRulesKt;
 import com.cappielloantonio.tempo.smartplaylist.RulesForm;
 import com.cappielloantonio.tempo.smartplaylist.RulesReadout;
 import com.cappielloantonio.tempo.smartplaylist.RulesWriter;
 import com.cappielloantonio.tempo.smartplaylist.SmartFields;
 import com.cappielloantonio.tempo.smartplaylist.SmartLabels;
 import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
-import com.cappielloantonio.tempo.smartplaylist.WriteResult;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ConditionCardAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PickOnlyAdapter;
@@ -45,7 +44,6 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel;
 import com.google.android.material.datepicker.MaterialDatePicker;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import com.google.android.material.snackbar.Snackbar;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -55,14 +53,18 @@ import java.util.Arrays;
 import java.util.List;
 
 /**
- * Builds or edits a smart playlist on the server (smart playlists spec §4, §6; mockup builder.html
- * panel 3). Playlists the user can't change open with every control off and a line saying why;
- * rules the form can't show are listed instead of the cards.
+ * Builds or edits a generator, kept on the device (spec §10.4; mockup builder.html panel 3). A
+ * Navidrome smart playlist opens read-only, every control off and a line saying why; its rules the
+ * form can't show are listed instead of the cards (§10.6).
  */
 @UnstableApi
 public class SmartPlaylistBuilderFragment extends Fragment implements ConditionCardAdapter.Listener {
     /** The limit menu: none, the sizes offered, then "Other…" (spec §4). */
     private static final List<Integer> LIMITS = Arrays.asList(null, 50, 100, 200, 500, 1000);
+
+    /** The orders a generator offers (spec §10.4); Navidrome's "as the server sorts" isn't one. */
+    private static final List<Order> ORDERS = Arrays.asList(Order.RANDOM, Order.RECENTLY_ADDED, Order.YEAR_OLDEST, Order.YEAR_NEWEST,
+            Order.MOST_PLAYED, Order.HIGHEST_RATED, Order.RECENTLY_PLAYED, Order.TITLE);
 
     private FragmentSmartPlaylistBuilderBinding bind;
     private MainActivity activity;
@@ -86,9 +88,13 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             Toast.makeText(requireContext().getApplicationContext(), R.string.smart_load_failed, Toast.LENGTH_SHORT).show();
             activity.navController.navigateUp();
         });
-        viewModel.getState().observe(getViewLifecycleOwner(), this::render);
-        viewModel.getSaveResult().observe(getViewLifecycleOwner(), this::onSaved);
-        viewModel.load(getArguments() != null ? getArguments().getString(Constants.SMART_PLAYLIST_ID) : null);
+        viewModel.getChanges().observe(getViewLifecycleOwner(), changes -> render());
+        viewModel.getDone().observe(getViewLifecycleOwner(), done -> {
+            if (Boolean.TRUE.equals(done)) activity.navController.navigateUp();
+        });
+        Bundle args = getArguments();
+        Long generatorId = args != null && args.containsKey(Constants.GENERATOR_ID) ? Long.valueOf(args.getLong(Constants.GENERATOR_ID)) : null;
+        viewModel.load(generatorId, args != null ? args.getString(Constants.SMART_PLAYLIST_ID) : null);
 
         return bind.getRoot();
     }
@@ -141,9 +147,6 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
                 if (!rendering) viewModel.setName(s.toString());
             }
         });
-        bind.builderPublic.setOnCheckedChangeListener((button, checked) -> {
-            if (!rendering) viewModel.setPublic(checked);
-        });
     }
 
     private void initConditions() {
@@ -155,9 +158,9 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
 
     private void initMenus() {
         List<String> orders = new ArrayList<>();
-        for (Order order : Order.values()) orders.add(getString(SmartLabels.order(order)));
+        for (Order order : ORDERS) orders.add(getString(SmartLabels.order(order)));
         menu(bind.builderOrder, orders);
-        bind.builderOrder.setOnItemClickListener((parent, view, position, id) -> viewModel.setOrder(Order.values()[position]));
+        bind.builderOrder.setOnItemClickListener((parent, view, position, id) -> viewModel.setOrder(ORDERS.get(position)));
 
         List<String> limits = new ArrayList<>();
         for (Integer limit : LIMITS) limits.add(SmartLabels.limit(requireContext(), limit));
@@ -168,7 +171,10 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             else askLimit();
         });
 
-        bind.builderRefresh.setOnItemClickListener((parent, view, position, id) -> viewModel.setRefresh(refreshes().get(position)));
+        List<String> refreshes = new ArrayList<>();
+        for (GeneratorRefresh refresh : GeneratorRefresh.values()) refreshes.add(getString(refreshLabel(refresh)));
+        menu(bind.builderRefresh, refreshes);
+        bind.builderRefresh.setOnItemClickListener((parent, view, position, id) -> viewModel.setGeneratorRefresh(GeneratorRefresh.values()[position]));
     }
 
     /** Menus pick by position, so they never filter: the text a rotation restores would cut them to one entry. */
@@ -176,38 +182,85 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
         view.setAdapter(new PickOnlyAdapter<>(requireContext(), R.layout.item_smart_menu, items));
     }
 
-    /** Whenever opened, daily, weekly, and the playlist's own value when it is another one. */
-    private List<Refresh> refreshes() {
-        List<Refresh> refreshes = new ArrayList<>(Arrays.asList(Refresh.DEFAULT, Refresh.DAILY, Refresh.WEEKLY));
-        BuilderState state = viewModel.getState().getValue();
-        if (state != null && !refreshes.contains(state.getForm().getRefresh())) refreshes.add(state.getForm().getRefresh());
-        return refreshes;
+    private static int refreshLabel(GeneratorRefresh refresh) {
+        switch (refresh) {
+            case ASK:
+                return R.string.generator_refresh_ask;
+            case DAILY:
+                return R.string.generator_refresh_daily;
+            case WEEKLY:
+                return R.string.generator_refresh_weekly;
+            default:
+                return R.string.generator_refresh_start;
+        }
+    }
+
+    /** "No limit" for the cap too: a generator never makes more than 5,000 songs. */
+    private String limitLabel(@Nullable Integer limit) {
+        return SmartLabels.limit(requireContext(), limit == null || limit >= GeneratorRulesKt.MAX_LIMIT ? null : limit);
     }
 
     // ---- Showing the state ---------------------------------------------------------------------
 
-    private void render(BuilderState state) {
-        if (bind == null || state == null) return;
+    private void render() {
+        if (bind == null) return;
+        GeneratorBuilderState generator = viewModel.getGeneratorState();
+        BuilderState server = viewModel.getServerState();
+        if (generator == null && server == null) return;
         rendering = true;
+        if (server != null) renderReadOnly(server);
+        else renderGenerator(generator);
+        rendering = false;
+    }
+
+    private void renderGenerator(GeneratorBuilderState state) {
+        bind.builderTitle.setText(state.getGenerator() == null ? R.string.smart_builder_title_new : R.string.smart_builder_title_edit);
+        bind.builderLockedReason.setVisibility(View.GONE);
+        if (!bind.builderNameInput.getText().toString().equals(state.getName())) bind.builderNameInput.setText(state.getName());
+        bind.builderNameInput.setEnabled(true);
+        showForm(true);
+
+        RulesForm form = state.getForm();
+        adapter.submit(form.getCards(), true);
+        bind.builderAddCondition.setEnabled(true);
+        bind.builderOrder.setText(getString(SmartLabels.order(form.getOrder())), false);
+        bind.builderLimit.setText(limitLabel(form.getLimit()), false);
+        bind.builderRefresh.setText(getString(refreshLabel(state.getRefresh())), false);
+        setMenusEnabled(true);
+        bind.builderSave.setVisibility(View.VISIBLE);
+        bind.builderSave.setEnabled(state.canSave());
+    }
+
+    /** A Navidrome smart playlist: every control off, Save hidden, and why (spec §10.6). */
+    private void renderReadOnly(BuilderState state) {
+        bind.builderTitle.setText(R.string.smart_builder_title_view);
         Access access = state.getAccess();
-        boolean rulesEditable = access == Access.EDITABLE;
-        boolean ownPlaylist = rulesEditable || access == Access.OWN_RULES_LOCKED;
-        RulesReadout readout = viewModel.getReadout();
-        boolean formShown = state.getRow() == null || (readout != null && readout.getForm() != null);
-
-        bind.builderTitle.setText(state.getRow() == null ? R.string.smart_builder_title_new
-                : ownPlaylist ? R.string.smart_builder_title_edit : R.string.smart_builder_title_view);
-
-        String locked = null;
+        String locked;
         if (access == Access.NOT_OWNER) locked = getString(R.string.smart_locked_owner, state.getRow().getOwnerName());
         else if (access == Access.FROM_FILE) locked = getString(R.string.smart_locked_file);
-        else if (access == Access.OWN_RULES_LOCKED) locked = getString(R.string.smart_locked_rules);
+        else locked = getString(R.string.smart_locked_other_app);
         bind.builderLockedReason.setText(locked);
-        bind.builderLockedReason.setVisibility(locked != null ? View.VISIBLE : View.GONE);
+        bind.builderLockedReason.setVisibility(View.VISIBLE);
 
         if (!bind.builderNameInput.getText().toString().equals(state.getName())) bind.builderNameInput.setText(state.getName());
-        bind.builderNameInput.setEnabled(ownPlaylist);
+        bind.builderNameInput.setEnabled(false);
 
+        RulesReadout readout = viewModel.getReadout();
+        boolean formShown = readout != null && readout.getForm() != null;
+        showForm(formShown);
+        if (!formShown && readout != null) bind.builderOutline.setText(SmartLabels.outline(requireContext(), readout.getOutline()));
+
+        RulesForm form = state.getForm();
+        adapter.submit(form.getCards(), false);
+        bind.builderAddCondition.setEnabled(false);
+        bind.builderOrder.setText(getString(SmartLabels.order(form.getOrder())), false);
+        bind.builderLimit.setText(SmartLabels.limit(requireContext(), form.getLimit()), false);
+        bind.builderRefresh.setText(SmartLabels.refresh(requireContext(), form.getRefresh()), false);
+        setMenusEnabled(false);
+        bind.builderSave.setVisibility(View.GONE);
+    }
+
+    private void showForm(boolean formShown) {
         int formVisibility = formShown ? View.VISIBLE : View.GONE;
         bind.builderConditions.setVisibility(formVisibility);
         bind.builderAddCondition.setVisibility(formVisibility);
@@ -215,26 +268,12 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
         bind.builderRefreshLayout.setVisibility(formVisibility);
         bind.builderAllOfLabel.setVisibility(formVisibility);
         bind.builderOutline.setVisibility(formShown ? View.GONE : View.VISIBLE);
-        if (!formShown && readout != null) bind.builderOutline.setText(SmartLabels.outline(requireContext(), readout.getOutline()));
+    }
 
-        RulesForm form = state.getForm();
-        adapter.submit(form.getCards(), rulesEditable);
-        bind.builderAddCondition.setEnabled(rulesEditable);
-        bind.builderOrder.setText(getString(SmartLabels.order(form.getOrder())), false);
-        bind.builderLimit.setText(SmartLabels.limit(requireContext(), form.getLimit()), false);
-        List<String> refreshLabels = new ArrayList<>();
-        for (Refresh refresh : refreshes()) refreshLabels.add(SmartLabels.refresh(requireContext(), refresh));
-        menu(bind.builderRefresh, refreshLabels);
-        bind.builderRefresh.setText(SmartLabels.refresh(requireContext(), form.getRefresh()), false);
+    private void setMenusEnabled(boolean enabled) {
         for (View view : new View[]{bind.builderOrder, bind.builderOrderLayout, bind.builderLimit, bind.builderLimitLayout, bind.builderRefresh, bind.builderRefreshLayout}) {
-            view.setEnabled(rulesEditable);
+            view.setEnabled(enabled);
         }
-
-        bind.builderPublic.setChecked(state.getPublic());
-        bind.builderPublic.setEnabled(ownPlaylist);
-        bind.builderPrivacyNote.setVisibility(state.showsPrivacyNote() ? View.VISIBLE : View.GONE);
-        bind.builderSave.setEnabled(state.canSave());
-        rendering = false;
     }
 
     // ---- Cards ---------------------------------------------------------------------------------
@@ -334,42 +373,31 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
                         // Nothing typed, or not a number: the limit stays
                     }
                 })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> render(viewModel.getState().getValue()))
+                .setNegativeButton(android.R.string.cancel, (dialog, which) -> render())
                 .show();
     }
 
     // ---- Leaving -------------------------------------------------------------------------------
 
+    /**
+     * Stores the generator; the builder closes once it is stored. Changed rules of the playing queue
+     * ask first (§11.4): Cancel keeps the builder open with the edits.
+     */
     private void save() {
-        viewModel.save();
-    }
-
-    /** A save's answer, taken by whichever page is showing when it comes (one after a rotation too). */
-    private void onSaved(@Nullable WriteResult result) {
-        BuilderState state = viewModel.getState().getValue();
-        if (result == null || bind == null || state == null) return;
-        viewModel.saveHandled();
-        if (result instanceof WriteResult.Failed) {
-            Snackbar.make(bind.getRoot(), getString(R.string.smart_save_failed, ((WriteResult.Failed) result).getReason()), Snackbar.LENGTH_LONG).show();
+        if (!viewModel.saveReplacesThePlayingQueue()) {
+            viewModel.save(false);
             return;
         }
-        String id = ((WriteResult.Ok) result).getId();
-        if (state.getRow() == null && id != null) {
-            // Its songs are shown in place of the builder (spec §4)
-            Playlist playlist = new Playlist(id);
-            playlist.setName(state.getName().trim());
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
-            NavOptions instead = new NavOptions.Builder().setPopUpTo(R.id.smartPlaylistBuilderFragment, true).build();
-            activity.navController.navigate(R.id.playlistPageFragment, bundle, instead);
-        } else {
-            activity.navController.navigateUp();
-        }
+        new MaterialAlertDialogBuilder(requireContext())
+                .setMessage(R.string.generator_replace_playing)
+                .setPositiveButton(R.string.generator_replace, (dialog, which) -> viewModel.save(true))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
     }
 
-    /** Leaving with changes asks first; leaving without any doesn't. */
+    /** Leaving with changes asks first; leaving without any (or a read-only playlist) doesn't. */
     private void confirmLeave() {
-        BuilderState state = viewModel.getState().getValue();
+        GeneratorBuilderState state = viewModel.getGeneratorState();
         if (state == null || !state.isDirty()) {
             activity.navController.navigateUp();
             return;

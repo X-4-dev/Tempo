@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.navidrome
 
-import com.cappielloantonio.tempo.smartplaylist.PlaylistChanges
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonObject
@@ -64,67 +63,4 @@ class NativePlaylistsTest {
         assertEquals(SmartPlaylistRow("p2", "Tango", "", false, "plain", "", 0, tango), api.playlist("p2"))
     }
 
-    @Test
-    fun aCreateSendsNamePublicAndRulesAndAnswersTheId() {
-        val id = api.createPlaylist("Tango", false, tango)
-
-        val request = fake.requests("/api/playlist").single()
-        assertEquals("POST", request.method)
-        // Exactly: with "; charset=utf-8" Navidrome imports the body as an M3U file (emulator pass 2026-10-21)
-        assertEquals("application/json", request.headers["Content-Type"])
-        assertEquals(JsonParser.parseString("""{"name":"Tango","public":false,"rules":$tango}"""), body("/api/playlist"))
-        assertEquals(id, fake.playlists.single()["id"].asString)
-    }
-
-    @Test
-    fun anUpdateSendsOnlyTheChangedFields() {
-        fake.playlists += fake.playlist("p1", "Tango", rules = tango)
-
-        api.updatePlaylist("p1", PlaylistChanges(name = "X"))
-
-        assertEquals("PUT", fake.requests("/api/playlist/p1").single().method)
-        assertEquals(JsonParser.parseString("""{"name":"X"}"""), body("/api/playlist/p1"))
-        assertEquals("X", fake.playlists.single()["name"].asString)
-    }
-
-    @Test
-    fun aDeleteSendsDelete() {
-        fake.playlists += fake.playlist("p1", "Tango", rules = tango)
-
-        api.deletePlaylist("p1")
-
-        assertEquals("DELETE", fake.requests("/api/playlist/p1").single().method)
-        assertEquals(0, fake.playlists.size)
-    }
-
-    @Test
-    fun aRefusedWriteSaysWhy() {
-        fake.refuseNext("/api/playlist/x", 404, """{"error":"playlist not found"}""")
-
-        val refused = failure<NativeApiException.Refused> { api.updatePlaylist("x", PlaylistChanges(name = "hijack")) }
-
-        assertEquals(404, refused.code)
-        assertEquals("playlist not found", refused.reason)
-    }
-
-    @Test
-    fun aWriteLogsInAgainOnceAfterA401() {
-        api.login()
-        fake.expireTokenOnce()
-
-        api.createPlaylist("Tango", false, tango)
-
-        assertEquals(2, fake.requests("/auth/login").size) // the first login, then one after the 401
-        val posts = fake.requests("/api/playlist")
-        assertEquals(2, posts.size)
-        assertEquals(body("/api/playlist", 0), body("/api/playlist", 1))
-        assertEquals(1, fake.playlists.size)
-    }
-
-    @Test
-    fun aServerErrorOnAWriteIsRetryable() {
-        fake.failNext("/api/playlist", 503)
-
-        failure<NativeApiException.Retryable> { api.createPlaylist("Tango", false, tango) }
-    }
 }

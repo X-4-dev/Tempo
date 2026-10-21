@@ -32,8 +32,6 @@
     <string name="smart_builder_order_and_size">Ordre et taille</string>
     <string name="smart_builder_order">Ordre</string>
     <string name="smart_builder_limit">Limite</string>
-    <string name="smart_builder_public">Visible par les autres utilisateurs</string>
-    <string name="smart_builder_privacy_note">Les notes, favoris et écoutes sont les vôtres : les autres voient vos choix.</string>
     <string name="smart_builder_refresh">Actualisation</string>
     <string name="smart_locked_owner">Appartient à %1$s</string>
     <string name="smart_locked_file">Créée depuis un fichier sur le serveur ; modifiez-la là-bas</string>
@@ -152,4 +150,9 @@
     <string name="generator_delete_title">Supprimer « %s » ? Les playlists enregistrées à partir d\'elle restent.</string>
     <string name="generator_replace_playing">Remplacer la file en cours ? La lecture reprend au premier nouveau titre.</string>
     <string name="generator_replace">Remplacer</string>
+    <string name="generator_refresh_ask">Quand je le demande</string>
+    <string name="generator_refresh_start">À chaque démarrage de Tempo</string>
+    <string name="generator_refresh_daily">Une fois par jour</string>
+    <string name="generator_refresh_weekly">Une fois par semaine</string>
+    <string name="smart_locked_other_app">Créée dans une autre app ; Tempo l\'affiche en lecture seule</string>
 </resources>

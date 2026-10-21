@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.navidrome
 
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.library.db.LibraryRow
-import com.cappielloantonio.tempo.smartplaylist.PlaylistChanges
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.util.Preferences
@@ -18,7 +17,6 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
-import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
 import java.io.FilterReader
@@ -96,32 +94,6 @@ class NativeApi(
         return playlistRow(row)
     }
 
-    /** Creates a smart playlist owned by the signed-in user; answers its id. */
-    fun createPlaylist(name: String, public: Boolean, rules: JsonObject): String {
-        val body = JsonObject().apply {
-            addProperty("name", name)
-            addProperty("public", public)
-            add("rules", rules)
-        }
-        val url = url("api/playlist").build()
-        val answer = json(api(Request.Builder().url(url).post(jsonBody(body)), write = true), url.encodedPath)
-        return (answer as? JsonObject)?.get("id")?.takeUnless { it.isJsonNull }?.asString ?: throw changed("api/playlist answered a create without an id")
-    }
-
-    /** Sends only the fields [changes] sets: the server leaves the others as they are. */
-    fun updatePlaylist(id: String, changes: PlaylistChanges) {
-        val body = JsonObject().apply {
-            changes.name?.let { addProperty("name", it) }
-            changes.public?.let { addProperty("public", it) }
-            changes.rules?.let { add("rules", it) }
-        }
-        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).put(jsonBody(body)), write = true).close()
-    }
-
-    fun deletePlaylist(id: String) {
-        api(Request.Builder().url(url("api/playlist").addPathSegment(id).build()).delete(), write = true).close()
-    }
-
     private fun playlistRow(row: JsonObject): SmartPlaylistRow {
         fun text(name: String) = row[name]?.takeUnless { it.isJsonNull }?.asString
         return SmartPlaylistRow(
@@ -135,12 +107,6 @@ class NativeApi(
             rules = row["rules"] as? JsonObject,
         )
     }
-
-    /**
-     * [body] typed exactly `application/json`: from a String OkHttp adds "; charset=utf-8", and
-     * Navidrome then takes a create for an M3U import (emulator pass 2026-10-21).
-     */
-    private fun jsonBody(body: JsonObject): RequestBody = body.toString().toByteArray(Charsets.UTF_8).toRequestBody(JSON)
 
     /** A whole JSON body, read and closed. */
     private fun json(response: Response, path: String): JsonElement = response.use {
@@ -196,9 +162,9 @@ class NativeApi(
 
     /**
      * An `/api` request with the token, re-logging in once on a 401 (re-sent with the same method and
-     * body); answers a 2xx response. A refused [write] (4xx) is [NativeApiException.Refused].
+     * body); answers a 2xx response.
      */
-    private fun api(request: Request.Builder, write: Boolean = false): Response {
+    private fun api(request: Request.Builder): Response {
         val sent = tokens.get() ?: login()
         var response = send(withToken(request, sent))
         if (response.code == 401) {
@@ -211,11 +177,6 @@ class NativeApi(
         }
         response.header("X-Nd-Authorization")?.takeIf { it.isNotBlank() }?.let(tokens::set)
         val path = response.request.url.encodedPath
-        if (write && response.code in 400..499) {
-            val reason = errorText(response)
-            response.close()
-            throw NativeApiException.Refused(response.code, reason)
-        }
         return checked(response, path)
     }
 

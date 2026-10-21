@@ -31,8 +31,6 @@
     <string name="smart_builder_order_and_size">Reihenfolge und Umfang</string>
     <string name="smart_builder_order">Reihenfolge</string>
     <string name="smart_builder_limit">Begrenzung</string>
-    <string name="smart_builder_public">Für andere Benutzer sichtbar</string>
-    <string name="smart_builder_privacy_note">Bewertungen, Favoriten und Wiedergaben sind deine: Andere sehen deine Auswahl.</string>
     <string name="smart_builder_refresh">Aktualisieren</string>
     <string name="smart_locked_owner">Gehört %1$s</string>
     <string name="smart_locked_file">Aus einer Datei auf dem Server; dort bearbeiten</string>
@@ -148,4 +146,9 @@
     <string name="generator_delete_title">„%s“ löschen? Daraus gespeicherte Wiedergabelisten bleiben.</string>
     <string name="generator_replace_playing">Die laufende Warteschlange ersetzen? Die Wiedergabe beginnt beim ersten neuen Titel.</string>
     <string name="generator_replace">Ersetzen</string>
+    <string name="generator_refresh_ask">Wenn ich es will</string>
+    <string name="generator_refresh_start">Bei jedem Start von Tempo</string>
+    <string name="generator_refresh_daily">Einmal am Tag</string>
+    <string name="generator_refresh_weekly">Einmal in der Woche</string>
+    <string name="smart_locked_other_app">In einer anderen App erstellt; Tempo zeigt sie nur an</string>
 </resources>

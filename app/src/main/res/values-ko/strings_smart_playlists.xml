@@ -30,8 +30,6 @@
     <string name="smart_builder_order_and_size">순서 및 크기</string>
     <string name="smart_builder_order">순서</string>
     <string name="smart_builder_limit">제한</string>
-    <string name="smart_builder_public">다른 사용자에게 공개</string>
-    <string name="smart_builder_privacy_note">평점, 좋아요, 재생 기록은 내 것입니다: 다른 사용자도 내 선택을 보게 됩니다.</string>
     <string name="smart_builder_refresh">새로 고침</string>
     <string name="smart_locked_owner">소유자: %1$s</string>
     <string name="smart_locked_file">서버의 파일로 만들어졌습니다. 서버에서 편집하세요</string>
@@ -144,4 +142,9 @@
     <string name="generator_delete_title">“%s”을(를) 삭제할까요? 여기서 저장한 플레이리스트는 남습니다.</string>
     <string name="generator_replace_playing">재생 중인 대기열을 바꿀까요? 첫 번째 새 곡부터 다시 재생됩니다.</string>
     <string name="generator_replace">바꾸기</string>
+    <string name="generator_refresh_ask">요청할 때</string>
+    <string name="generator_refresh_start">Tempo를 시작할 때마다</string>
+    <string name="generator_refresh_daily">하루에 한 번</string>
+    <string name="generator_refresh_weekly">일주일에 한 번</string>
+    <string name="smart_locked_other_app">다른 앱에서 만들었습니다. Tempo에서는 읽기 전용으로 표시합니다</string>
 </resources>

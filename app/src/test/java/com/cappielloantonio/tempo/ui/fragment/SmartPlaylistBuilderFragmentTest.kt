@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.fragment
 import android.os.Bundle
 import android.view.View
 import android.widget.AutoCompleteTextView
+import android.widget.EditText
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
@@ -10,15 +11,25 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.library.db.GenreRow
+import com.cappielloantonio.tempo.database.DatabaseWorker
+import com.cappielloantonio.tempo.model.GeneratorRow
+import com.cappielloantonio.tempo.model.QueueInfo
+import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.smartplaylist.Card
 import com.cappielloantonio.tempo.smartplaylist.CardValue
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRules
+import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner
 import com.cappielloantonio.tempo.smartplaylist.Match
+import com.cappielloantonio.tempo.smartplaylist.Order
+import com.cappielloantonio.tempo.smartplaylist.Refresh
+import com.cappielloantonio.tempo.smartplaylist.RulesForm
+import com.cappielloantonio.tempo.smartplaylist.RulesReader
 import com.cappielloantonio.tempo.smartplaylist.SmartFields
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.testing.callStatic
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel
 import com.google.android.material.chip.ChipGroup
@@ -35,11 +46,15 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.mockingDetails
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowDialog
 import java.util.concurrent.Executor
 
-/** The smart playlist builder (spec §4, §6; mockup builder.html panel 3). */
+/** The builder: generators made and edited on the device; Navidrome smart playlists view-only (spec §10.4–10.6). */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 @OptIn(ExperimentalOkHttpApi::class)
@@ -49,6 +64,8 @@ class SmartPlaylistBuilderFragmentTest {
 
     private lateinit var screen: MainScreen
     private lateinit var library: InMemoryLibrary
+    private lateinit var runners: MockedStatic<GeneratorRunner>
+    private val runner: GeneratorRunner = mock(GeneratorRunner::class.java)
     private val fake = FakeNavidrome()
 
     private val tango: JsonObject = JsonParser.parseString(
@@ -63,11 +80,14 @@ class SmartPlaylistBuilderFragmentTest {
         library.answerInPlace()
         val api = fake.nativeApi()
         val direct = Executor { it.run() }
-        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }, { }))
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, direct, direct, { 0L }))
+        runners = mockStatic(GeneratorRunner::class.java)
+        runners.`when`<GeneratorRunner> { callStatic(GeneratorRunner::class.java, "get") }.thenReturn(runner)
     }
 
     @After
     fun tearDown() {
+        runners.close()
         fake.close()
         library.close()
         screen.close()
@@ -75,11 +95,21 @@ class SmartPlaylistBuilderFragmentTest {
 
     private fun f(key: String) = SmartFields.byKey(key)!!
 
-    private fun open(id: String? = null) {
-        screen.launch()
-        screen.open(R.id.smartPlaylistBuilderFragment, id?.let { Bundle().apply { putString(Constants.SMART_PLAYLIST_ID, it) } })
+    /** Waits for the database thread's work, then for what it posted to the main thread. */
+    private fun settle() {
+        DatabaseWorker.read({ null }, null)
         screen.idle()
     }
+
+    private fun open(args: Bundle? = null) {
+        screen.launch()
+        screen.open(R.id.smartPlaylistBuilderFragment, args)
+        settle()
+    }
+
+    private fun openGenerator(id: Long) = open(Bundle().apply { putLong(Constants.GENERATOR_ID, id) })
+
+    private fun openServer(id: String) = open(Bundle().apply { putString(Constants.SMART_PLAYLIST_ID, id) })
 
     private fun <V : View> view(id: Int): V = screen.page.requireView().findViewById(id)
 
@@ -89,7 +119,7 @@ class SmartPlaylistBuilderFragmentTest {
 
     private fun save() {
         view<View>(R.id.builder_save).performClick()
-        screen.idle()
+        settle()
     }
 
     private fun close() {
@@ -97,11 +127,26 @@ class SmartPlaylistBuilderFragmentTest {
         screen.idle()
     }
 
-    private fun snackbar(): String? =
-        screen.activity.window.decorView.findViewById<TextView>(com.google.android.material.R.id.snackbar_text)?.text?.toString()
+    private fun dialog() = ShadowDialog.getLatestDialog() as AlertDialog
 
     private fun mine(rules: JsonObject = tango, public: Boolean = false, owner: String = "test", path: String = "") {
         fake.playlists += fake.playlist("p1", "Tango", rules = rules, owner = owner, path = path, public = public)
+    }
+
+    private val tangoForm = RulesForm(listOf(Card(SmartFields.byKey("genre")!!, Match.IS_ANY_OF, CardValue.Texts(listOf("Tango")))), Order.RANDOM, 200, Refresh.DEFAULT)
+
+    private fun generator(name: String = "Tango", refresh: String = "START"): Long =
+        screen.database.db.generatorDao().insert(GeneratorRow(serverId = "srv-1", user = "test", name = name, rules = GeneratorRules.write(tangoForm), refresh = refresh))
+
+    private fun stored(id: Long) = screen.database.db.generatorDao().get(id)
+
+    /** What the builder asked the runner, run against a fresh mock. */
+    @Suppress("UNCHECKED_CAST")
+    private fun asked(): GeneratorRunner {
+        val into = mock(GeneratorRunner::class.java)
+        mockingDetails(runner).invocations.filter { it.method.name == "later" }
+            .forEach { (it.arguments[0] as java.util.function.Consumer<GeneratorRunner>).accept(into) }
+        return into
     }
 
     private fun fillTango() {
@@ -114,6 +159,8 @@ class SmartPlaylistBuilderFragmentTest {
         screen.idle()
     }
 
+    // ---- A new generator -------------------------------------------------------------------------
+
     @Test
     fun aNewPlaylistStartsEmptyWithRandomAndTwoHundred() {
         open()
@@ -123,6 +170,24 @@ class SmartPlaylistBuilderFragmentTest {
         assertEquals("Random", view<AutoCompleteTextView>(R.id.builder_order).text.toString())
         assertEquals("200 songs", view<AutoCompleteTextView>(R.id.builder_limit).text.toString())
         assertFalse(view<View>(R.id.builder_save).isEnabled)
+    }
+
+    @Test
+    fun noVisibilitySwitch() {
+        open()
+
+        fun switches(view: View): Int = (view as? android.widget.CompoundButton)?.takeIf { it is androidx.appcompat.widget.SwitchCompat }?.let { 1 }
+            ?: (view as? android.view.ViewGroup)?.let { group -> (0 until group.childCount).sumOf { switches(group.getChildAt(it)) } } ?: 0
+        assertEquals("no Visible to other users switch", 0, switches(screen.page.requireView()))
+    }
+
+    @Test
+    fun refreshDefaultsToEachStart() {
+        open()
+
+        assertEquals("Each time Tempo starts", view<AutoCompleteTextView>(R.id.builder_refresh).text.toString())
+        val refresh = view<AutoCompleteTextView>(R.id.builder_refresh)
+        assertEquals(listOf("When I ask", "Each time Tempo starts", "Once a day", "Once a week"), (0 until refresh.adapter.count).map { refresh.adapter.getItem(it).toString() })
     }
 
     @Test
@@ -145,16 +210,34 @@ class SmartPlaylistBuilderFragmentTest {
     }
 
     @Test
-    fun savingTheTangoExamplePostsTheSpecsRulesAndOpensThePlaylist() {
+    fun savingANewGeneratorStoresAndGeneratesIt() {
         open()
         fillTango()
 
         save()
 
-        val sent = JsonParser.parseString(fake.requests("/api/playlist").single { it.method == "POST" }.body.clone().readUtf8()).asJsonObject
-        assertEquals(tango, sent["rules"])
-        assertEquals("Tango 1941–1973", sent["name"].asString)
-        assertEquals(R.id.playlistPageFragment, screen.destination)
+        val row = screen.database.db.generatorDao().all("srv-1", "test").single()
+        assertEquals("Tango 1941–1973", row.name)
+        assertEquals("START", row.refresh)
+        val sent = JsonParser.parseString(row.rules).asJsonObject
+        assertEquals(tango, sent)
+        assertTrue("nothing goes to the server", fake.requests("/api/playlist").none { it.method == "POST" })
+        org.mockito.Mockito.verify(asked()).run(row.id, GeneratorRunner.Trigger.SAVED_NEW, false)
+        assertNotEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+    }
+
+    @Test
+    fun limitOtherIsCappedAt5000() {
+        open()
+        val limit = view<AutoCompleteTextView>(R.id.builder_limit)
+
+        limit.onItemClickListener.onItemClick(null, null, limit.adapter.count - 1, 0)
+        screen.idle()
+        dialog().findViewById<EditText>(R.id.chip_input)!!.setText("9000")
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        assertEquals(5000, viewModel().generatorState!!.form.limit)
     }
 
     @Test
@@ -172,95 +255,9 @@ class SmartPlaylistBuilderFragmentTest {
         library.idle()
         screen.idle()
 
-        val input = (ShadowDialog.getLatestDialog() as AlertDialog).findViewById<AutoCompleteTextView>(R.id.chip_input)!!
+        val input = dialog().findViewById<AutoCompleteTextView>(R.id.chip_input)!!
         val offered = (0 until input.adapter.count).map { input.adapter.getItem(it).toString() }
         assertEquals(listOf("Milonga", "Tango"), offered)
-    }
-
-    @Test
-    fun editingOpensTheCardsFromTheServersRules() {
-        mine()
-        open("p1")
-
-        assertEquals("Edit smart playlist", view<TextView>(R.id.builder_title).text.toString())
-        assertEquals("Tango", view<TextView>(R.id.builder_name_input).text.toString())
-        assertEquals(4, cards())
-        assertEquals(View.GONE, view<View>(R.id.builder_locked_reason).visibility)
-    }
-
-    @Test
-    fun closingAnUntouchedPlaylistAsksNothing() {
-        mine()
-        open("p1")
-
-        close()
-
-        assertNotEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
-        assertNull(ShadowDialog.getLatestDialog())
-    }
-
-    @Test
-    fun closingAfterAChangeAsksToDiscard() {
-        mine()
-        open("p1")
-        viewModel().setName("Changed")
-        screen.idle()
-
-        close()
-
-        assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
-        assertTrue(ShadowDialog.getLatestDialog().isShowing)
-    }
-
-    @Test
-    fun aRefusedSaveKeepsEverythingAndSaysWhy() {
-        mine()
-        open("p1")
-        viewModel().setName("Changed")
-        screen.idle()
-        fake.refuseNext("/api/playlist/p1", 404, """{"error":"playlist not found"}""")
-
-        save()
-
-        assertTrue(snackbar()!!.contains("playlist not found"))
-        assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
-        assertEquals("Changed", view<TextView>(R.id.builder_name_input).text.toString())
-        assertEquals(4, cards())
-    }
-
-    @Test
-    fun anotherUsersPlaylistIsReadOnlyAndSaysWhose() {
-        mine(owner = "admin")
-        open("p1")
-
-        assertEquals("Owned by admin", view<TextView>(R.id.builder_locked_reason).text.toString())
-        assertFalse(view<View>(R.id.builder_name_input).isEnabled)
-        assertFalse(view<View>(R.id.builder_add_condition).isEnabled)
-        assertFalse(view<View>(R.id.builder_order).isEnabled)
-        assertFalse(view<View>(R.id.builder_save).isEnabled)
-        assertEquals(4, cards())
-    }
-
-    @Test
-    fun aFileMadePlaylistSaysToEditItOnTheServer() {
-        mine(path = "/music/playlists/tango.nsp")
-        open("p1")
-
-        assertEquals("Made from a file on the server; edit it there", view<TextView>(R.id.builder_locked_reason).text.toString())
-        assertFalse(view<View>(R.id.builder_name_input).isEnabled)
-    }
-
-    @Test
-    fun rulesThatDontFitShowTheOutlineButStillAllowRename() {
-        mine(rules = JsonParser.parseString("""{"any":[{"is":{"genre":"Tango"}},{"is":{"artist":"Pugliese"}}]}""").asJsonObject)
-        open("p1")
-
-        assertEquals("Uses rules Tempo can't edit", view<TextView>(R.id.builder_locked_reason).text.toString())
-        assertTrue(view<View>(R.id.builder_name_input).isEnabled)
-        assertEquals(View.GONE, view<View>(R.id.builder_conditions).visibility)
-        val outline = view<TextView>(R.id.builder_outline)
-        assertEquals(View.VISIBLE, outline.visibility)
-        assertTrue(outline.text.toString(), outline.text.contains("Any of") && outline.text.contains("Genre is Tango"))
     }
 
     @Test
@@ -276,26 +273,7 @@ class SmartPlaylistBuilderFragmentTest {
         match.onItemClickListener.onItemClick(null, null, f("year").matches.indexOf(Match.AFTER), 0)
         screen.idle()
 
-        assertEquals(Card(f("year"), Match.AFTER, CardValue.Number(1950)), viewModel().state.value!!.form.cards.single())
-    }
-
-    @Test
-    fun aSaveAnsweredAfterRotationStillOpensThePlaylist() {
-        // Review finding 3: the answer went to the page that was gone, so the new one stayed, ready to create it again
-        val held = ArrayDeque<Runnable>()
-        val api = fake.nativeApi()
-        SmartPlaylistRepository.install(SmartPlaylistRepository({ api }, Executor { held.addLast(it) }, Executor { it.run() }, { 0L }, { }))
-        open()
-        fillTango()
-        save()
-
-        screen.recreate()
-        screen.idle()
-        while (held.isNotEmpty()) held.removeFirst().run()
-        screen.idle()
-
-        assertEquals(R.id.playlistPageFragment, screen.destination)
-        assertEquals(1, fake.requests("/api/playlist").count { it.method == "POST" })
+        assertEquals(Card(f("year"), Match.AFTER, CardValue.Number(1950)), viewModel().generatorState!!.form.cards.single())
     }
 
     @Test
@@ -311,43 +289,193 @@ class SmartPlaylistBuilderFragmentTest {
         screen.idle()
 
         assertEquals(7, limit.adapter.count)
-        assertEquals(9, order.adapter.count)
+        // The 8 orders of spec §10.4 (not Navidrome's "as the server sorts")
+        assertEquals(8, order.adapter.count)
     }
 
     @Test
-    fun anExistingPlaylistWithNoConditionsCanStillBeRenamed() {
-        // Review finding 5: one made elsewhere with an empty "all" could never be saved
-        mine(rules = JsonParser.parseString("""{"all":[],"sort":"-dateadded","limit":100}""").asJsonObject)
-        open("p1")
-        viewModel().setName("Recently added")
+    fun editsSurviveRotation() {
+        open()
+        fillTango()
+
+        screen.recreate()
+        settle()
+
+        assertEquals("Tango 1941–1973", view<TextView>(R.id.builder_name_input).text.toString())
+        assertEquals(4, cards())
+    }
+
+    // ---- Editing a generator ---------------------------------------------------------------------
+
+    @Test
+    fun editingOpensTheGeneratorsRules() {
+        val id = generator(refresh = "WEEKLY")
+        openGenerator(id)
+
+        assertEquals("Edit smart playlist", view<TextView>(R.id.builder_title).text.toString())
+        assertEquals("Tango", view<TextView>(R.id.builder_name_input).text.toString())
+        assertEquals(1, cards())
+        assertEquals("Once a week", view<AutoCompleteTextView>(R.id.builder_refresh).text.toString())
+        assertEquals(View.GONE, view<View>(R.id.builder_locked_reason).visibility)
+    }
+
+    @Test
+    fun closingAnUntouchedGeneratorAsksNothing() {
+        openGenerator(generator())
+
+        close()
+
+        assertNotEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+        assertNull(ShadowDialog.getLatestDialog())
+    }
+
+    @Test
+    fun closingAfterAChangeAsksToDiscard() {
+        openGenerator(generator())
+        viewModel().setName("Changed")
         screen.idle()
 
-        assertTrue(view<View>(R.id.builder_save).isEnabled)
+        close()
+
+        assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+        assertTrue(ShadowDialog.getLatestDialog().isShowing)
+    }
+
+    @Test
+    fun renamingOnlyDoesntRegenerate() {
+        val id = generator()
+        openGenerator(id)
+        viewModel().setName("Milonga")
+        viewModel().setGeneratorRefresh(com.cappielloantonio.tempo.smartplaylist.GeneratorRefresh.DAILY)
+        screen.idle()
+
         save()
-        assertEquals(JsonParser.parseString("""{"name":"Recently added"}"""), JsonParser.parseString(fake.requests("/api/playlist/p1").single { it.method == "PUT" }.body.clone().readUtf8()))
+
+        assertEquals("Milonga", stored(id).name)
+        assertEquals("DAILY", stored(id).refresh)
+        assertTrue(mockingDetails(runner).invocations.none { it.method.name == "later" })
+        screen.media.verify { MediaManager.runInBackground(org.mockito.ArgumentMatchers.any()) }
+    }
+
+    @Test
+    fun savingChangedRulesElsewhereRegeneratesAtOnce() {
+        val id = generator()
+        openGenerator(id)
+        viewModel().addCard(Card(f("year"), Match.AFTER, CardValue.Number(1950)))
+        screen.idle()
+
+        save()
+
+        assertEquals(2, RulesReader.readGenerator(stored(id).rules).cards.size)
+        org.mockito.Mockito.verify(asked()).run(id, GeneratorRunner.Trigger.SAVED_EDIT, false)
+    }
+
+    @Test
+    fun savingChangedRulesOfThePlayingQueueAsksFirst() {
+        val id = generator()
+        screen.database.db.queueListDao().insert(QueueInfo("gq").apply { sourceType = "GENERATOR"; sourceId = id.toString() })
+        screen.store.edit().putString("current_queue_id", "gq").apply()
+        openGenerator(id)
+        viewModel().addCard(Card(f("year"), Match.AFTER, CardValue.Number(1950)))
+        screen.idle()
+
+        save()
+
+        assertTrue(dialog().isShowing)
+        assertEquals(1, RulesReader.readGenerator(stored(id).rules).cards.size)
+        assertTrue(mockingDetails(runner).invocations.none { it.method.name == "later" })
+
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        settle()
+
+        assertEquals(2, RulesReader.readGenerator(stored(id).rules).cards.size)
+        org.mockito.Mockito.verify(asked()).run(id, GeneratorRunner.Trigger.SAVED_EDIT, true)
+    }
+
+    @Test
+    fun cancellingTheReplaceKeepsTheBuilderOpenWithTheEdits() {
+        val id = generator()
+        screen.database.db.queueListDao().insert(QueueInfo("gq").apply { sourceType = "GENERATOR"; sourceId = id.toString() })
+        screen.store.edit().putString("current_queue_id", "gq").apply()
+        openGenerator(id)
+        viewModel().addCard(Card(f("year"), Match.AFTER, CardValue.Number(1950)))
+        screen.idle()
+        save()
+
+        dialog().getButton(AlertDialog.BUTTON_NEGATIVE).performClick()
+        settle()
+
+        assertEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+        assertEquals(2, cards())
+        assertEquals(1, RulesReader.readGenerator(stored(id).rules).cards.size)
+    }
+
+    // ---- Navidrome smart playlists: view-only ----------------------------------------------------
+
+    @Test
+    fun aServerPlaylistOpensViewOnly() {
+        mine()
+        openServer("p1")
+
+        assertEquals("Smart playlist", view<TextView>(R.id.builder_title).text.toString())
+        assertEquals("Made in another app; Tempo shows it read-only", view<TextView>(R.id.builder_locked_reason).text.toString())
+        assertEquals("Tango", view<TextView>(R.id.builder_name_input).text.toString())
+        assertFalse(view<View>(R.id.builder_name_input).isEnabled)
+        assertFalse(view<View>(R.id.builder_add_condition).isEnabled)
+        assertFalse(view<View>(R.id.builder_order).isEnabled)
+        assertEquals(View.GONE, view<View>(R.id.builder_save).visibility)
+        assertEquals(4, cards())
+    }
+
+    @Test
+    fun anotherUsersPlaylistSaysWhose() {
+        mine(owner = "admin")
+        openServer("p1")
+
+        assertEquals("Owned by admin", view<TextView>(R.id.builder_locked_reason).text.toString())
+        assertFalse(view<View>(R.id.builder_name_input).isEnabled)
+    }
+
+    @Test
+    fun aFileMadePlaylistSaysToEditItOnTheServer() {
+        mine(path = "/music/playlists/tango.nsp")
+        openServer("p1")
+
+        assertEquals("Made from a file on the server; edit it there", view<TextView>(R.id.builder_locked_reason).text.toString())
+        assertFalse(view<View>(R.id.builder_name_input).isEnabled)
+    }
+
+    @Test
+    fun rulesThatDontFitShowTheOutline() {
+        mine(rules = JsonParser.parseString("""{"any":[{"is":{"genre":"Tango"}},{"is":{"artist":"Pugliese"}}]}""").asJsonObject)
+        openServer("p1")
+
+        assertEquals(View.GONE, view<View>(R.id.builder_conditions).visibility)
+        val outline = view<TextView>(R.id.builder_outline)
+        assertEquals(View.VISIBLE, outline.visibility)
+        assertTrue(outline.text.toString(), outline.text.contains("Any of") && outline.text.contains("Genre is Tango"))
+    }
+
+    @Test
+    fun closingAServerPlaylistAsksNothing() {
+        mine()
+        openServer("p1")
+
+        close()
+
+        assertNotEquals(R.id.smartPlaylistBuilderFragment, screen.destination)
+        assertNull(ShadowDialog.getLatestDialog())
     }
 
     @Test
     fun theBuilderShowsTheRulesAsTheyAreNowOnTheServer() {
-        // Review finding 9: a kept list could be days behind another app's edit, and a save would undo it
+        // Review finding 9: a kept list could be days behind another app's edit
         mine()
         SmartPlaylistRepository.get().whenIdsKnown { }
         fake.playlists.single().add("rules", JsonParser.parseString("""{"all":[{"is":{"loved":true}}]}"""))
 
-        open("p1")
+        openServer("p1")
 
         assertEquals(1, cards())
-    }
-
-    @Test
-    fun thePrivacyNoteShowsForAPublicPlaylistUsingRatings() {
-        mine(rules = JsonParser.parseString("""{"all":[{"gt":{"rating":3}}]}""").asJsonObject, public = true)
-        open("p1")
-
-        assertEquals(View.VISIBLE, view<View>(R.id.builder_privacy_note).visibility)
-
-        viewModel().setPublic(false)
-        screen.idle()
-        assertEquals(View.GONE, view<View>(R.id.builder_privacy_note).visibility)
     }
 }

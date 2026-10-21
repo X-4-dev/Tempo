@@ -41,7 +41,6 @@ class FakeNavidrome : AutoCloseable {
     val playlists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     /** The `ownerName` a created playlist gets. */
     @Volatile var signedInAs: String = "test"
-    private val playlistIds = AtomicInteger()
 
     /** The token logins hand out and every answer renews to. */
     @Volatile var token: String = "test-token"
@@ -334,46 +333,19 @@ class FakeNavidrome : AutoCloseable {
         return json(JsonArray().apply { page.forEach(::add) }.toString(), total)
     }
 
-    /** `/api/playlist` as Navidrome answers it: list, create, and read, update or delete by id. */
+    /** `/api/playlist` as Navidrome answers it: the list, and one playlist by id (Tempo never writes them). */
     private fun playlistApi(request: RecordedRequest, path: String): MockResponse {
-        val sent = request.body.clone().readUtf8().takeIf { it.isNotBlank() }?.let { JsonParser.parseString(it).asJsonObject }
         if (path == "/api/playlist") {
-            return when (request.method) {
-                // As the real server: a create whose type isn't exactly application/json is an M3U import, which
-                // makes an empty playlist named by the time (emulator pass 2026-10-21)
-                "POST" -> if (request.headers["Content-Type"] != "application/json") {
-                    playlists += playlist("pl${playlistIds.incrementAndGet()}", "21/10/2026 13:24:43", rules = null)
-                    MockResponse.Builder().addHeader("Content-Type", "audio/x-mpegurl").addHeader("X-Nd-Authorization", token)
-                        .body("#EXTM3U\n#PLAYLIST:2026-10-21T13:24:43Z\n").build()
-                } else {
-                    val id = "pl${playlistIds.incrementAndGet()}"
-                    val rules = sent?.get("rules")?.takeIf { it.isJsonObject }?.asJsonObject
-                    playlists += playlist(id, sent?.get("name")?.asString ?: "", rules, public = sent?.get("public")?.asBoolean ?: false)
-                    json("""{"id":"$id"}""")
-                }
-                else -> {
-                    var rows = synchronized(playlists) { playlists.map { it.deepCopy() } }
-                    // As the real server: any `smart` value selects the ordinary playlists (handoff/SMART_PLAYLISTS.md)
-                    if (request.requestUrl!!.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
-                    json(JsonArray().apply { rows.forEach(::add) }.toString(), rows.size)
-                }
-            }
+            var rows = synchronized(playlists) { playlists.map { it.deepCopy() } }
+            // As the real server: any `smart` value selects the ordinary playlists (handoff/SMART_PLAYLISTS.md)
+            if (request.requestUrl!!.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
+            return json(JsonArray().apply { rows.forEach(::add) }.toString(), rows.size)
         }
 
         val id = path.removePrefix("/api/playlist/")
         val row = synchronized(playlists) { playlists.firstOrNull { it["id"].asString == id } }
             ?: return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).body("""{"error":"playlist not found"}""").build()
-        return when (request.method) {
-            "PUT" -> {
-                sent?.entrySet()?.forEach { (key, value) -> row.add(key, value) }
-                json(row.toString())
-            }
-            "DELETE" -> {
-                playlists.remove(row)
-                json("{}")
-            }
-            else -> json(row.toString())
-        }
+        return json(row.toString())
     }
 
     private fun json(body: String, total: Int? = null): MockResponse =

@@ -55,7 +55,7 @@ class MainScreen : AutoCloseable {
         // Smart playlists: none, and no request to the made-up server; a test installs a FakeNavidrome-backed one
         val direct = java.util.concurrent.Executor { it.run() }
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(
-            com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository({ null }, direct, direct, { 0L }, { })
+            com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository({ null }, direct, direct, { 0L })
         )
         val context: Context = ApplicationProvider.getApplicationContext()
         app.`when`<Context> { App.getContext() }.thenReturn(context)

@@ -7,34 +7,22 @@ import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.NativeApiException
-import com.cappielloantonio.tempo.repository.PlaylistRepository
-import com.cappielloantonio.tempo.repository.PlaylistSongsCache
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.util.Preferences
-import com.google.gson.JsonObject
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.function.Consumer
 
-/** How a write ended: the playlist's id (a create's new one), or the reason to show. */
-sealed class WriteResult {
-    data class Ok(val id: String?) : WriteResult()
-    data class Failed(val reason: String) : WriteResult()
-}
-
 /**
- * The smart playlists on the server (spec §3, §7). The native API is called on [background] and
- * answers come back on [main]. A list younger than 30 s is reused, as Subsonic's playlist list is,
- * and only for the login it was read for ([identity]). After a write the list is refetched and
- * [onChanged] is told the playlist's id, so the other playlist lists refetch and its kept songs are
- * dropped.
+ * The Navidrome smart playlists the user can see, read-only (spec §10.6). The native API is called on
+ * [background] and answers come back on [main]. A list younger than 30 s is reused, as Subsonic's
+ * playlist list is, and only for the login it was read for ([identity]). Tempo never writes them.
  */
 class SmartPlaylistRepository @JvmOverloads constructor(
     private val api: () -> NativeApi?,
     private val background: Executor,
     private val main: Executor,
     private val clock: () -> Long,
-    private val onChanged: Consumer<String?>,
     private val identity: () -> String? = { null },
 ) {
     private val rows = MutableLiveData<List<SmartPlaylistRow>?>()
@@ -91,38 +79,6 @@ class SmartPlaylistRepository @JvmOverloads constructor(
      */
     fun isSmart(playlist: Playlist): Boolean =
         (loadedFor == identity() && playlist.id in ids) || (playlist.readonly == true && playlist.validUntil != null)
-
-    fun create(name: String, public: Boolean, rules: JsonObject, onDone: Consumer<WriteResult>) =
-        write(onDone) { api -> api.createPlaylist(name, public, rules) }
-
-    fun update(id: String, changes: PlaylistChanges, onDone: Consumer<WriteResult>) =
-        write(onDone) { api -> api.updatePlaylist(id, changes); id }
-
-    fun delete(id: String, onDone: Consumer<WriteResult>) =
-        write(onDone) { api -> api.deletePlaylist(id); id }
-
-    private fun write(onDone: Consumer<WriteResult>, call: (NativeApi) -> String) {
-        background.execute {
-            val result = try {
-                val api = api() ?: throw NativeApiException.SignInAgain("not signed in")
-                WriteResult.Ok(call(api))
-            } catch (e: NativeApiException.Refused) {
-                WriteResult.Failed(e.reason ?: "HTTP ${e.code}")
-            } catch (e: NativeApiException) {
-                WriteResult.Failed(e.message ?: e.toString())
-            } catch (e: RuntimeException) {
-                WriteResult.Failed(e.message ?: e.toString())
-            }
-            main.execute {
-                if (result is WriteResult.Ok) {
-                    loadedAt = null
-                    onChanged.accept(result.id)
-                    load()
-                }
-                onDone.accept(result)
-            }
-        }
-    }
 
     private fun isFresh(): Boolean = loadedFor == identity() && (loadedAt?.let { clock() - it < KEPT_MS } ?: false)
 
@@ -182,10 +138,6 @@ class SmartPlaylistRepository @JvmOverloads constructor(
                 background = BACKGROUND,
                 main = Handler(Looper.getMainLooper()).let { handler -> Executor { handler.post(it) } },
                 clock = { SystemClock.elapsedRealtime() },
-                onChanged = { id ->
-                    PlaylistRepository.notifyPlaylistsChanged()
-                    if (id != null) PlaylistSongsCache.forget(id)
-                },
                 identity = { "${Preferences.getServerId()}/${Preferences.getUser()}" },
             ).also { instance = it }
         }

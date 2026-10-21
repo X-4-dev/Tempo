@@ -34,8 +34,6 @@
     <string name="smart_builder_order_and_size">Order and size</string>
     <string name="smart_builder_order">Order</string>
     <string name="smart_builder_limit">Limit</string>
-    <string name="smart_builder_public">Visible to other users</string>
-    <string name="smart_builder_privacy_note">Ratings, loves and plays are yours: other users see your picks.</string>
     <string name="smart_builder_refresh">Refresh</string>
     <string name="smart_locked_owner">Owned by %1$s</string>
     <string name="smart_locked_file">Made from a file on the server; edit it there</string>
@@ -151,4 +149,9 @@
     <string name="generator_delete_title">Delete “%s”? Playlists you saved from it stay.</string>
     <string name="generator_replace_playing">Replace the playing queue? Playback restarts at the first new song.</string>
     <string name="generator_replace">Replace</string>
+    <string name="generator_refresh_ask">When I ask</string>
+    <string name="generator_refresh_start">Each time Tempo starts</string>
+    <string name="generator_refresh_daily">Once a day</string>
+    <string name="generator_refresh_weekly">Once a week</string>
+    <string name="smart_locked_other_app">Made in another app; Tempo shows it read-only</string>
 </resources>

@@ -32,8 +32,6 @@
     <string name="smart_builder_order_and_size">Ordine e dimensione</string>
     <string name="smart_builder_order">Ordine</string>
     <string name="smart_builder_limit">Limite</string>
-    <string name="smart_builder_public">Visibile ad altri utenti</string>
-    <string name="smart_builder_privacy_note">Valutazioni, preferiti e ascolti sono tuoi: gli altri vedono le tue scelte.</string>
     <string name="smart_builder_refresh">Aggiornamento</string>
     <string name="smart_locked_owner">Di %1$s</string>
     <string name="smart_locked_file">Creata da un file sul server; modificala lì</string>
@@ -152,4 +150,9 @@
     <string name="generator_delete_title">Eliminare “%s”? Le playlist salvate da qui restano.</string>
     <string name="generator_replace_playing">Sostituire la coda in riproduzione? La riproduzione riparte dal primo brano nuovo.</string>
     <string name="generator_replace">Sostituisci</string>
+    <string name="generator_refresh_ask">Quando lo chiedo</string>
+    <string name="generator_refresh_start">A ogni avvio di Tempo</string>
+    <string name="generator_refresh_daily">Una volta al giorno</string>
+    <string name="generator_refresh_weekly">Una volta alla settimana</string>
+    <string name="smart_locked_other_app">Creata in un\'altra app; Tempo la mostra in sola lettura</string>
 </resources>
