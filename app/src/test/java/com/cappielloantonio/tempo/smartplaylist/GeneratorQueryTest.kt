@@ -114,6 +114,17 @@ class GeneratorQueryTest {
     }
 
     @Test
+    fun aGenreRuleLooksUpTheGenresFirst() {
+        // The case-insensitive OR on the genre's name made SQLite scan every song_genre row and look up
+        // its genre: 6.7 s warm on the device for one genre (12-36 s in the app) instead of 0.07 s
+        listOf(Match.IS_ANY_OF, Match.IS_NONE_OF, Match.CONTAINS).forEach { match ->
+            val steps = plan(card("genre", match, texts("Latin Jazz")))
+
+            assertTrue("$match:\n" + steps.joinToString("\n"), steps.none { it.contains("SCAN sg") })
+        }
+    }
+
+    @Test
     fun genreMatchingIsCaseInsensitive() {
         assertEquals(listOf("cumparsita"), songs(card("genre", Match.IS_ANY_OF, texts("MILONGA"))))
         assertEquals(listOf("electro"), songs(card("genre", Match.CONTAINS, CardValue.Text("ELECTRO"))))

@@ -55,10 +55,11 @@ object GeneratorQuery {
         return when (card.field.key) {
             "title" -> text("COALESCE(s.title, '')", match, value, args)
             "album" -> text("COALESCE(s.album, '')", match, value, args)
-            // From the genre's rows, not a test per song: 0.1 s instead of 23 s on 1.6 M songs
+            // From the genre's rows, not a test per song: 0.1 s instead of 23 s on 1.6 M songs. The genres
+            // are looked up first: as a join, the name test's OR made SQLite scan every song_genre row
             "genre" -> anyNone(match, value, args) { values, like ->
-                "s.id IN (SELECT sg.song_id FROM song_genre sg JOIN genre g ON g.id = sg.genre_id WHERE " +
-                    (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + ")"
+                "s.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (SELECT g.id FROM genre g WHERE " +
+                    (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + "))"
             }
             "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
             "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
