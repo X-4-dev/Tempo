@@ -206,7 +206,7 @@ class GeneratorRunner(
             override fun delete(id: Long) = GeneratorStore.get().delete(id)
         }
 
-        /** The real queues: QueueManager on MediaManager's queue thread, playback through a browser of its own. */
+        /** The real queues: QueueManager on MediaManager's queue thread, playback through the open activity's browser or one of its own. */
         private object PlayerQueues : Queues {
             override fun current(): QueueInfo? = MediaManager.onQueueThread { MediaManager.getQueueManager().current() }
 
@@ -219,12 +219,7 @@ class GeneratorRunner(
             // MediaManager times starts on the elapsed-realtime clock; the runner's clock is the wall clock
             override fun lastStartedAt(): Long = System.currentTimeMillis() - (SystemClock.elapsedRealtime() - MediaManager.lastStartedAt())
 
-            override fun start(queueId: String, shuffle: Boolean) {
-                val browser = MediaManager.connectBrowser(App.getContext())
-                MediaManager.startGeneratorQueue(browser, queueId, shuffle)
-                // Once connected, behind the commands just sent (a browser released while connecting sends nothing)
-                browser.addListener({ MediaManager.release(browser) }, com.google.common.util.concurrent.MoreExecutors.directExecutor())
-            }
+            override fun start(queueId: String, shuffle: Boolean) = MediaManager.startGeneratorQueue(App.getContext(), queueId, shuffle)
         }
     }
 }

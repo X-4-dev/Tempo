@@ -84,9 +84,11 @@ public class BaseActivity extends AppCompatActivity {
 
     private void initializeBrowser() {
         mediaBrowserListenableFuture = MediaManager.connectBrowser(this);
+        MediaManager.browserOpened(mediaBrowserListenableFuture);
     }
 
     private void releaseBrowser() {
+        MediaManager.browserClosed(mediaBrowserListenableFuture);
         MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
     }
 

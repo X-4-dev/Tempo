@@ -68,6 +68,7 @@ class MediaManagerTest {
     private val main = ArrayDeque<Runnable>()
     private lateinit var originalBackground: Executor
     private lateinit var originalMain: Executor
+    private val originalConnector = MediaManager.browserConnector
 
     private lateinit var mapping: MockedStatic<MappingUtil>
     private lateinit var controllers: MockedStatic<MediaController>
@@ -226,6 +227,8 @@ class MediaManagerTest {
 
     @After
     fun tearDown() {
+        MediaManager.browserConnector = originalConnector
+        MediaManager.browserClosed(future)
         MediaManager.queueManager = null
         MediaManager.shownQueueId = null
         MediaManager.shownVersion = 0
@@ -704,6 +707,62 @@ class MediaManagerTest {
         val order = inOrder(queues)
         order.verify(queues).saveState(equal("old"), anything())
         order.verify(queues).makeCurrent("T")
+    }
+
+    // ---- A generator's start: the open activity's browser when there is one (FOLLOWUPS 1.13, 7) ----
+
+    private fun connectingCounted(): MutableList<Context> {
+        val connects = mutableListOf<Context>()
+        MediaManager.browserConnector = java.util.function.Function { context -> connects += context; future }
+        return connects
+    }
+
+    @Test
+    fun aGeneratorStartGoesThroughTheOpenActivitysBrowser() {
+        val connects = connectingCounted()
+        `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
+        stored("G", "a", "b")
+        MediaManager.browserOpened(future)
+
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "G", false)
+        runThreads()
+
+        assertTrue(connects.isEmpty())
+        assertEquals(listOf("set a,b @0 0", "repeat 0", "play"), events.filter { !it.startsWith("shuffle") })
+        assertFalse(released)
+    }
+
+    @Test
+    fun withoutAnOpenActivityAGeneratorStartConnectsItsOwnBrowserAndReleasesIt() {
+        val connects = connectingCounted()
+        `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
+        stored("G", "a", "b")
+
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "G", false)
+        runThreads()
+
+        assertEquals(1, connects.size)
+        assertTrue(events.toString(), events.contains("play"))
+        assertEquals("release", events.last())
+    }
+
+    @Test
+    fun anActivityClosingForgetsOnlyItsOwnBrowser() {
+        val connects = connectingCounted()
+        val other = Futures.immediateFuture(browser)
+        MediaManager.browserOpened(other)
+        MediaManager.browserOpened(future)
+        // The previous activity stops after the next one started
+        MediaManager.browserClosed(other)
+
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "gone", false)
+        runThreads()
+        assertTrue(connects.isEmpty())
+
+        MediaManager.browserClosed(future)
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "gone", false)
+        runThreads()
+        assertEquals(1, connects.size)
     }
 
     @Test

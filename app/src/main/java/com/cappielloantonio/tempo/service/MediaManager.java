@@ -63,6 +63,7 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
+import java.util.function.Function;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -299,6 +300,38 @@ public class MediaManager {
      */
     public static void startGeneratorQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId, boolean shuffle) {
         switchQueue(mediaBrowserListenableFuture, queueId, true, shuffle);
+    }
+
+    /**
+     * A generator's start from off any screen (the generators' thread): through the open activity's
+     * browser, or else a browser of its own, released behind the commands once connected.
+     */
+    public static void startGeneratorQueue(Context context, String queueId, boolean shuffle) {
+        ListenableFuture<MediaBrowser> open = openBrowser;
+        if (open != null) {
+            startGeneratorQueue(open, queueId, shuffle);
+            return;
+        }
+        ListenableFuture<MediaBrowser> own = browserConnector.apply(context);
+        startGeneratorQueue(own, queueId, shuffle);
+        // Once connected, behind the commands just sent (a browser released while connecting sends nothing)
+        own.addListener(() -> release(own), MoreExecutors.directExecutor());
+    }
+
+    // The started activity's browser (BaseActivity, onStart to onStop), so a generator's start
+    // doesn't connect one of its own each time
+    private static volatile ListenableFuture<MediaBrowser> openBrowser;
+
+    @VisibleForTesting
+    static Function<Context, ListenableFuture<MediaBrowser>> browserConnector = MediaManager::connectBrowser;
+
+    public static synchronized void browserOpened(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        openBrowser = mediaBrowserListenableFuture;
+    }
+
+    /** Forgets the browser, unless another activity's has replaced it (that one started before this one stopped). */
+    public static synchronized void browserClosed(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        if (openBrowser == mediaBrowserListenableFuture) openBrowser = null;
     }
 
     private static void switchQueue(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String queueId, boolean play, boolean shuffle) {
