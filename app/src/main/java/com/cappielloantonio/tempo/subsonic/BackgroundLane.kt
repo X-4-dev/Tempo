@@ -54,6 +54,9 @@ internal class BackgroundLane(
         chain.proceed(chain.request())
     }
 
+    /** Whether a foreground call is in flight, or a background one waits or runs: start-up work waits it out. */
+    fun busy(): Boolean = synchronized(lock) { foreground > 0 || inLane() > 0 }
+
     /** Sends the lane's calls without waiting, all at once, until the lane is next idle. */
     fun promote() {
         // Checked and set under the lock, as endPromotion is: the lane going idle between the two

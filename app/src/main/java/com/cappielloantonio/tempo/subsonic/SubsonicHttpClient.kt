@@ -57,6 +57,10 @@ internal object SubsonicHttpClient {
     @JvmStatic
     fun isInBackground(): Boolean = inBackground.get() == true
 
+    /** Whether an API request or a cover is loading, or a prefetch waits: start-up work waits it out. */
+    @JvmStatic
+    fun busy(): Boolean = lane.busy()
+
     /** Someone is now waiting on what the background lane is loading: it goes at once. */
     @JvmStatic
     fun promoteBackground() = lane.promote()

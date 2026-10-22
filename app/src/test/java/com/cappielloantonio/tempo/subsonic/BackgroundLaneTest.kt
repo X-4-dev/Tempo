@@ -225,4 +225,24 @@ class BackgroundLaneTest {
 
         assertEquals(listOf("/rest/fg", "/rest/bg", "/rest/fg"), received.toList())
     }
+
+    // Start-up work waits until nothing is loading (FOLLOWUPS 1.13: the listening check after start-up settles)
+    @Test
+    fun busyWhileAForegroundOrBackgroundCallIsInFlight() {
+        val lane = BackgroundLane(quietMillis = 50, maxWaitMillis = 10_000)
+        assertFalse(lane.busy())
+
+        val done = CountDownLatch(2)
+        send(foregroundClient(lane), "/fg/hold", done)
+        assertTrue(awaitReceived(1))
+        assertTrue("a foreground call", lane.busy())
+
+        send(backgroundClient(lane), "/bg", done)
+        release.countDown()
+        assertTrue(done.await(5, TimeUnit.SECONDS))
+        val until = System.currentTimeMillis() + 2000
+        while (lane.busy() && System.currentTimeMillis() < until) Thread.sleep(10)
+
+        assertFalse("everything answered", lane.busy())
+    }
 }

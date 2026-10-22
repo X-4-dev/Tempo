@@ -252,9 +252,12 @@ class MainActivityTest {
     // The listening check keeps Home's listening sections fresh: queued at every start, but only once
     // there is a synced library to check (FOLLOWUPS 1.13, 2 and 8)
     @Test
-    fun aSetUpLibraryQueuesTheListeningCheckAtStart() {
+    fun aSetUpLibraryQueuesTheListeningCheckOnceStartUpHasSettled() {
         screen.signedIn().launch()
         screen.idle()
+        assertEquals("not while start-up loads", 0, screen.work.enqueued.count { it.name.startsWith("listening-check-") })
+
+        screen.idleFor(35_000)
 
         assertEquals(1, screen.work.enqueued.count { it.name.startsWith("listening-check-") })
     }
@@ -262,7 +265,7 @@ class MainActivityTest {
     @Test
     fun beforeTheFirstSyncNoListeningCheckIsQueued() {
         screen.signedIn(setUp = false).launch()
-        screen.idle()
+        screen.idleFor(35_000)
 
         assertEquals(0, screen.work.enqueued.count { it.name.startsWith("listening-check-") })
     }

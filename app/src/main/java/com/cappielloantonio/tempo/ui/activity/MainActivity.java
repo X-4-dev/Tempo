@@ -26,7 +26,6 @@ import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
-import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
@@ -43,9 +42,7 @@ import com.cappielloantonio.tempo.ui.fragment.LibraryFragment;
 import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
-import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
-import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel;
+import com.cappielloantonio.tempo.library.StartUpWork;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -65,8 +62,6 @@ import java.util.concurrent.ExecutionException;
 @UnstableApi
 public class MainActivity extends BaseActivity {
     private static final String TAG = "MainActivityLogs";
-    // "After start-up settles" for the generators' start-up regeneration (spec §11.2)
-    private static final long GENERATORS_AFTER_START_MS = 5_000;
 
     public ActivityMainBinding bind;
     private MainViewModel mainViewModel;
@@ -113,32 +108,9 @@ public class MainActivity extends BaseActivity {
         // asking here as well sent the request twice on every start
         init();
         checkConnectionType();
-        // Once start-up has settled, generators whose refresh is due regenerate, one at a time; none
-        // while the Smart playlists section is hidden. Neither runs again when the activity is re-created.
-        if (savedInstanceState == null) {
-            enqueueListeningCheckOnceSetUp();
-            new Handler(Looper.getMainLooper()).postDelayed(() -> {
-                if (LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) {
-                    GeneratorRunner.get().later(GeneratorRunner::startUp);
-                }
-            }, GENERATORS_AFTER_START_MS);
-        }
-    }
-
-    /**
-     * The listening check, once the library's state is read and its first sync has finished (one that
-     * finishes while the app is open counts): before that there is nothing to check (FOLLOWUPS 1.13, 8).
-     * It keeps Home's listening sections and the generators' listening data fresh.
-     */
-    private void enqueueListeningCheckOnceSetUp() {
-        LocalLibrary.get().setUp().observe(this, new androidx.lifecycle.Observer<Boolean>() {
-            @Override
-            public void onChanged(Boolean setUp) {
-                if (!Boolean.TRUE.equals(setUp)) return;
-                LocalLibrary.get().setUp().removeObserver(this);
-                SyncScheduler.enqueueListeningCheck(MainActivity.this);
-            }
-        });
+        // After the first frame, once nothing loads: the listening check, then the generators whose refresh
+        // is due (StartUpWork). Not again when the activity is re-created.
+        if (savedInstanceState == null) getWindow().getDecorView().post(() -> StartUpWork.get().afterStartUp());
     }
 
     @Override

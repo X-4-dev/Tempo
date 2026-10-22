@@ -115,10 +115,13 @@ class GeneratorRunner(
     /**
      * At start-up: every generator whose refresh is due and that already has a queue, one at a time
      * (§11.2), each once the app has settled and as its own job, so a tap doesn't wait for them all.
+     * Only those whose rules [which] accepts (StartUpWork runs the ones that read listening data after
+     * the listening check).
      */
-    fun startUp() {
+    @JvmOverloads
+    fun startUp(which: (RulesForm) -> Boolean = { true }) {
         val now = clock()
-        startUpNext(store.all().filter { isDue(it, now) && queues.forGenerator(it.id) != null }.map { it.id })
+        startUpNext(store.all().filter { isDue(it, now) && queues.forGenerator(it.id) != null && which(RulesReader.readGenerator(it.rules)) }.map { it.id })
     }
 
     private fun startUpNext(due: List<Long>) {

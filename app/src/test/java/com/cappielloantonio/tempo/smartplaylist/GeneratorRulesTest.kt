@@ -59,6 +59,14 @@ class GeneratorRulesTest {
         assertEquals(RulesForm.NEW, RulesReader.readGenerator("not json"))
     }
 
+    @Test
+    fun listeningDataIsAListeningConditionOrAnOrderByPlaysRatingsOrLastPlayed() {
+        assertTrue(RulesForm(listOf(tango, card("loved", Match.IS, CardValue.Bool(true))), Order.RANDOM, 200, Refresh.DEFAULT).usesListening())
+        assertTrue(RulesForm(listOf(tango), Order.RECENTLY_PLAYED, 200, Refresh.DEFAULT).usesListening())
+        assertFalse(RulesForm(listOf(tango, card("bpm", Match.MORE_THAN, CardValue.Number(100))), Order.RANDOM, 200, Refresh.DEFAULT).usesListening())
+        assertFalse(RulesForm(listOf(tango), Order.RECENTLY_ADDED, 200, Refresh.DEFAULT).usesListening())
+    }
+
     // Only these need the listening check's daily ratings pass (FOLLOWUPS 1.13, 2 review)
     @Test
     fun sortingByRatingUsesRatings() {

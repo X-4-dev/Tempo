@@ -93,21 +93,33 @@ object SyncScheduler {
         enqueue(context, Preferences.getLibrarySyncWaitingKind(), Preferences.getLibrarySyncWaitingResume(), true)
 
     /**
-     * Queues the listening check for the signed-in login once start-up has settled ([delayMs]); one
-     * already queued is kept. It needs a connection and runs only when its gate passes.
+     * Queues the listening check for the signed-in login (StartUpWork calls it once start-up has
+     * settled); one already queued is kept. It needs a connection. Answers the request's id, null
+     * without a login.
      */
     @JvmStatic
     @JvmOverloads
-    fun enqueueListeningCheck(context: Context?, delayMs: Long = 30_000) {
-        val serverId = Preferences.getServerId() ?: return
-        val user = Preferences.getUser() ?: return
+    fun enqueueListeningCheck(context: Context?, delayMs: Long = 0): UUID? {
+        val serverId = Preferences.getServerId() ?: return null
+        val user = Preferences.getUser() ?: return null
         val request = OneTimeWorkRequest.Builder(ListeningCheckWorker::class.java)
             .setConstraints(SyncConstraints.anyway())
             .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
             .setInputData(workDataOf(KEY_SERVER_ID to serverId, KEY_USER to user))
             .build()
-        work.enqueueUnique("listening-check-$serverId-$user", ExistingWorkPolicy.KEEP, request)
+        work.enqueueUnique(listeningCheckName(serverId, user), ExistingWorkPolicy.KEEP, request)
+        return request.id
     }
+
+    /** The signed-in login's listening check jobs; null without a login. */
+    @JvmStatic
+    fun observeListeningCheck(): LiveData<List<WorkInfo>>? {
+        val serverId = Preferences.getServerId() ?: return null
+        val user = Preferences.getUser() ?: return null
+        return work.observe(listeningCheckName(serverId, user))
+    }
+
+    private fun listeningCheckName(serverId: String, user: String) = "listening-check-$serverId-$user"
 
     @JvmStatic
     fun cancel(context: Context?, serverId: String, user: String) = work.cancelUnique(uniqueName(serverId, user))

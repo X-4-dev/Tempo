@@ -128,6 +128,21 @@ class GeneratorRunnerTest {
     }
 
     @Test
+    fun startUpRunsOnlyTheGeneratorsAsked() {
+        // StartUpWork regenerates the ones that read listening data after the listening check
+        generator(1)
+        withQueue(1)
+
+        runner.startUp { it.usesListening() }
+        assertTrue(idleWaits.isEmpty())
+
+        runner.startUp { !it.usesListening() }
+        idleWaits.removeFirst().run()
+        jobs.removeFirst().run()
+        assertEquals(listOf("q1"), written.map { it.first })
+    }
+
+    @Test
     fun startUpWithNothingDueWaitsForNothing() {
         generator(1, GeneratorRefresh.ASK)
         withQueue(1)
