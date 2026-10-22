@@ -33,6 +33,48 @@ object GeneratorQuery {
         return SimpleSQLiteQuery(sql, args.toTypedArray())
     }
 
+    /** A random order's songs picked without [build]'s sort over every match. */
+    sealed class Sample {
+        /** Up to [limit] random songs of the whole library (or the shown one). */
+        class AllSongs(val limit: Int) : Sample()
+
+        /** The picked songs' keys in random order: rowids when [byRowid], song ids otherwise. */
+        class Keys(val query: SimpleSQLiteQuery, val byRowid: Boolean) : Sample()
+    }
+
+    /**
+     * The shortcut for a random order when no rule needs the songs' own columns: no rule, or one
+     * genre, mood or album type rule that matches by "is any of" or "contains", over every library.
+     * The keys are picked from the rule's own rows, so only the picked songs are read: `ORDER BY
+     * random()` over [build] reads every matching song first ("Genre contains jazz": 9.9 s cold on
+     * 1.6 M songs). Null when [build] is needed.
+     */
+    fun sample(form: RulesForm, libraryId: Int?, nowMs: Long): Sample? {
+        if (form.order != Order.RANDOM) return null
+        val limit = minOf(form.limit ?: MAX_LIMIT, MAX_LIMIT)
+        val rules = form.cards.filter { condition(it, nowMs, ArrayList()) != null }
+        if (rules.isEmpty()) return Sample.AllSongs(limit)
+        val rule = rules.singleOrNull() ?: return null
+        if (libraryId != null) return null
+        val like = when (rule.match) {
+            Match.IS_ANY_OF -> false
+            Match.CONTAINS -> true
+            else -> return null
+        }
+        val values = texts(rule.value ?: return null)
+        val args = ArrayList<Any?>()
+        val keys = when (rule.field.key) {
+            "genre" -> genreSongIds(values, like, args)
+            "mood" -> valueRowids(SongValueRow.KIND_MOOD, values, like, args)
+            "releasetype" -> valueRowids(SongValueRow.KIND_ALBUM_TYPE, values, like, args)
+            else -> return null
+        }
+        args += limit
+        // DISTINCT: a song can be in two of the matching genres
+        val sql = "SELECT * FROM (SELECT DISTINCT * FROM ($keys)) ORDER BY random() LIMIT ?"
+        return Sample.Keys(SimpleSQLiteQuery(sql, args.toTypedArray()), byRowid = rule.field.key != "genre")
+    }
+
     private fun orderBy(order: Order): String {
         val ties = "s.title COLLATE NOCASE, s.id"
         return when (order) {
@@ -57,10 +99,7 @@ object GeneratorQuery {
             "album" -> text("COALESCE(s.album, '')", match, value, args)
             // From the genre's rows, not a test per song: 0.1 s instead of 23 s on 1.6 M songs. The genres
             // are looked up first: as a join, the name test's OR made SQLite scan every song_genre row
-            "genre" -> anyNone(match, value, args) { values, like ->
-                "s.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (SELECT g.id FROM genre g WHERE " +
-                    (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + "))"
-            }
+            "genre" -> anyNone(match, value, args) { values, like -> "s.id IN (${genreSongIds(values, like, args)})" }
             "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
             "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
             "artist" -> credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
@@ -147,17 +186,28 @@ object GeneratorQuery {
         }
     }
 
-    // Moods and album types are stored lower-cased (Kotlin's folding), so lower-cased values match exactly
+    /**
+     * The ids of the songs in the genres matching [values]: from the genre's rows, not a test per song
+     * (0.1 s instead of 23 s on 1.6 M songs). The genres are looked up first: as a join, the name test's
+     * OR made SQLite scan every song_genre row.
+     */
+    private fun genreSongIds(values: List<String>, like: Boolean, args: MutableList<Any?>): String =
+        "SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (SELECT g.id FROM genre g WHERE " +
+            (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + ")"
+
     private fun songValue(kind: Int, match: Match, value: CardValue, args: MutableList<Any?>): String? =
-        anyNone(match, value, args) { values, like ->
-            val test = if (like) {
-                "(" + values.joinToString(" OR ") { args += "%" + escape(lower(it)) + "%"; "v.value LIKE ? ESCAPE '\\'" } + ")"
-            } else {
-                args.addAll(values.map(::lower))
-                "v.value IN (" + values.joinToString(",") { "?" } + ")"
-            }
-            "s.rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = $kind AND $test)"
+        anyNone(match, value, args) { values, like -> "s.rowid IN (${valueRowids(kind, values, like, args)})" }
+
+    // Moods and album types are stored lower-cased (Kotlin's folding), so lower-cased values match exactly
+    private fun valueRowids(kind: Int, values: List<String>, like: Boolean, args: MutableList<Any?>): String {
+        val test = if (like) {
+            "(" + values.joinToString(" OR ") { args += "%" + escape(lower(it)) + "%"; "v.value LIKE ? ESCAPE '\\'" } + ")"
+        } else {
+            args.addAll(values.map(::lower))
+            "v.value IN (" + values.joinToString(",") { "?" } + ")"
         }
+        return "SELECT v.song_rowid FROM song_value v WHERE v.kind = $kind AND $test"
+    }
 
     /**
      * Every credited artist (or album artist), so a featured artist counts; a song without credit rows

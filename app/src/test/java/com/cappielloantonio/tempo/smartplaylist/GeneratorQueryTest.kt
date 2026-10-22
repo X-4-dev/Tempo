@@ -384,4 +384,95 @@ class GeneratorQueryTest {
 
         assertEquals(listOf("here"), songs(card("year", Match.IS, CardValue.Number(1960)), lib = 1))
     }
+
+    // ---- Random order: the songs picked before any song row is read (FOLLOWUPS 1.13, 1) ------------
+
+    private fun sampleOf(vararg cards: Card, order: Order = Order.RANDOM, lib: Int? = null) =
+        GeneratorQuery.sample(RulesForm(cards.toList(), order, 200, Refresh.DEFAULT), lib, now)
+
+    private fun explain(query: androidx.sqlite.db.SupportSQLiteQuery): List<String> {
+        val explain = object : androidx.sqlite.db.SupportSQLiteQuery {
+            override val sql = "EXPLAIN QUERY PLAN " + query.sql
+            override val argCount = query.argCount
+            override fun bindTo(statement: SupportSQLiteProgram) = query.bindTo(statement)
+        }
+        return db.query(explain).use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getString(3) else null }.toList() }
+    }
+
+    @Test
+    fun aRandomGenreOrValueRuleNeverReadsTheSongTable() {
+        // "Genre contains jazz" read and sorted every matching song before keeping 200: 9.9 s cold on 1.6 M songs
+        listOf(
+            card("genre", Match.CONTAINS, CardValue.Text("tan")),
+            card("genre", Match.IS_ANY_OF, texts("Tango", "Milonga")),
+            card("mood", Match.IS_ANY_OF, texts("sad")),
+            card("releasetype", Match.CONTAINS, CardValue.Text("li")),
+        ).forEach { rule ->
+            val sample = sampleOf(rule) as GeneratorQuery.Sample.Keys
+            val steps = explain(sample.query)
+            assertTrue(steps.joinToString("\n"), steps.none { Regex("""\b(SCAN|SEARCH) (s|song)\b""").containsMatchIn(it) })
+        }
+    }
+
+    @Test
+    fun aRandomGenreRuleKeepsEachMatchingSongOnce() {
+        // La Cumparsita is both tango and milonga
+        val result = songs(card("genre", Match.IS_ANY_OF, texts("Tango", "Milonga")), order = Order.RANDOM)
+
+        assertEquals(setOf("nonino", "cumparsita", "electro", "late"), result.toSet())
+        assertEquals(4, result.size)
+        // A repeated key would take a place of the limit
+        val sample = sampleOf(card("genre", Match.IS_ANY_OF, texts("Tango", "Milonga"))) as GeneratorQuery.Sample.Keys
+        val keys = db.query(sample.query).use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getString(0) else null }.toList() }
+        assertEquals(keys.toSet().size, keys.size)
+        assertEquals(setOf("nonino", "cumparsita", "electro", "late"), songs(card("genre", Match.CONTAINS, CardValue.Text("TAN")), order = Order.RANDOM).toSet())
+    }
+
+    @Test
+    fun aRandomValueRuleKeepsToItsValues() {
+        library.seed {
+            value("nonino", 0, "Sad")
+            value("late", 0, "Sad and calm")
+            value("late", 1, "Live")
+        }
+
+        assertEquals(listOf("nonino"), songs(card("mood", Match.IS_ANY_OF, texts("SAD")), order = Order.RANDOM))
+        assertEquals(setOf("nonino", "late"), songs(card("mood", Match.CONTAINS, CardValue.Text("sad")), order = Order.RANDOM).toSet())
+        assertEquals(listOf("late"), songs(card("releasetype", Match.IS_ANY_OF, texts("live")), order = Order.RANDOM))
+    }
+
+    @Test
+    fun randomWithoutRulesPicksFromEverySongUpToTheLimit() {
+        val all = setOf("nonino", "cumparsita", "electro", "gotan", "late", "feat", "bossa")
+
+        assertEquals(all, songs(order = Order.RANDOM).toSet())
+        val three = songs(order = Order.RANDOM, limit = 3)
+        assertEquals(3, three.toSet().size)
+        assertTrue(all.containsAll(three))
+    }
+
+    @Test
+    fun randomWithoutRulesKeepsToTheShownLibrary() {
+        library.seed {
+            song(SongRow(id = "elsewhere", albumId = "al", title = "Elsewhere", libraryId = 2))
+            song(SongRow(id = "here", albumId = "al", title = "Here", libraryId = 1))
+        }
+
+        assertEquals(listOf("here"), songs(order = Order.RANDOM, lib = 1))
+    }
+
+    @Test
+    fun theShortcutIsOnlyTakenWhenNothingElseFiltersTheSongs() {
+        val tango = card("genre", Match.IS_ANY_OF, texts("Tango"))
+
+        assertTrue(sampleOf(tango) is GeneratorQuery.Sample.Keys)
+        assertTrue(sampleOf() is GeneratorQuery.Sample.AllSongs)
+        // An empty card adds no condition
+        assertTrue(sampleOf(tango, card("year", Match.IS, null)) is GeneratorQuery.Sample.Keys)
+        assertEquals(null, sampleOf(tango, order = Order.TITLE))
+        assertEquals(null, sampleOf(tango, lib = 1))
+        assertEquals(null, sampleOf(tango, card("year", Match.IS, CardValue.Number(1960))))
+        assertEquals(null, sampleOf(card("genre", Match.IS_NONE_OF, texts("Tango"))))
+        assertEquals(null, sampleOf(card("year", Match.IS, CardValue.Number(1960))))
+    }
 }
