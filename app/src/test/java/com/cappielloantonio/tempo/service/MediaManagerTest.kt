@@ -794,6 +794,10 @@ class MediaManagerTest {
 
         assertEquals("set n1,n2 @1 0", events.first())
         assertFalse(events.contains("play"))
+        // The deleted queue was playing: the next one must not carry on playing
+        val order = inOrder(browser)
+        order.verify(browser).pause()
+        order.verify(browser).setMediaItems(anyList(), anyInt(), anyLong())
         verify(queues, never()).saveState(anyString(), anything())
         assertEquals("N", MediaManager.shownQueueId)
     }

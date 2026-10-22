@@ -209,6 +209,8 @@ public class MediaManager {
         shownVersion = version;
         // A start index past the songs that mapped would throw
         int at = items.isEmpty() ? 0 : Math.max(0, Math.min(index, items.size() - 1));
+        // setMediaItems keeps play-when-ready: a queue that shouldn't play would carry on the old one's playing
+        if (!play) browser.pause();
         browser.setMediaItems(items, at, positionMs);
         if (modes != null) {
             browser.setShuffleModeEnabled(modes.getShuffle());
