@@ -36,6 +36,12 @@ public abstract class BrowseDao {
     static final String SYNCED_LIBRARIES = "SELECT * FROM library WHERE EXISTS (SELECT 1 FROM album WHERE album.library_id = library.id) ORDER BY name COLLATE NOCASE, id";
     static final String ALBUM_IDS_OF_YEARS_ALL = "SELECT id FROM album WHERE max_year BETWEEN :fromYear AND :toYear";
     static final String SONG_IDS_ALL = "SELECT id FROM song";
+    // Home's listening sections, from the partial indexes LibraryDatabase makes on open (a few rows
+    // among one per song): newest love first, last played first
+    static final String LOVED_SONGS = "SELECT s.id AS id, f.starred_at AS starred_at FROM song_facts f JOIN song s ON s.rowid = f.song_rowid "
+            + "WHERE f.starred = 1 ORDER BY f.starred_at DESC";
+    static final String PLAYED_ALBUM_IDS = "SELECT s.album_id FROM song_facts f JOIN song s ON s.rowid = f.song_rowid "
+            + "WHERE f.play_date > 0 AND (:lib IS NULL OR s.library_id = :lib) ORDER BY f.play_date DESC";
     // Their counts, without the sort: Room's paging source counts COUNT(*) FROM (the ordered query),
     // which SQLite runs in the sort's order, row by row
     static final String ALBUM_COUNT = "SELECT COUNT(*) FROM album WHERE :lib IS NULL OR library_id = :lib";
@@ -240,6 +246,21 @@ public abstract class BrowseDao {
 
     @Query("SELECT id FROM song WHERE id IN (:ids)")
     protected abstract List<String> storedSongIdsChunk(List<String> ids);
+
+    // ---- Loves and plays (LocalListeningLists) ----
+
+    @Query(LOVED_SONGS)
+    public abstract List<LovedRow> lovedSongs();
+
+    @Query("SELECT album_id AS id, starred_at FROM loved_album ORDER BY starred_at DESC, album_id")
+    public abstract List<LovedRow> lovedAlbums();
+
+    @Query("SELECT a.*, l.starred_at AS starred_at FROM loved_artist l JOIN artist a ON a.id = l.artist_id ORDER BY l.starred_at DESC, a.sort_name, a.id")
+    public abstract List<LovedArtist> lovedArtists();
+
+    /** Each played song's album, last played first; the caller stops once it has enough albums. */
+    @Query(PLAYED_ALBUM_IDS)
+    public abstract Cursor playedAlbumIds(Integer lib);
 
     // ---- Random samples (RandomSample) ----
 

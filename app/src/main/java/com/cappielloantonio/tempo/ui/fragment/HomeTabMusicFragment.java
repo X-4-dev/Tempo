@@ -27,6 +27,7 @@ import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.databinding.FragmentHomeTabMusicBinding;
 import com.cappielloantonio.tempo.databinding.LayoutHomeSyncStarredBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
@@ -132,6 +133,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         initSectionsInArrangedOrder();
         initHomeReorganizer();
         initMusicFolderChangeListener();
+        initListeningChangeListener();
 
         reorder();
     }
@@ -625,6 +627,17 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void initMusicFolderChangeListener() {
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
                 homeViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
+    }
+
+    // A listening check that found new loves or plays: the sections built from them read the local copy
+    // again, each kind apart (new plays mustn't reshuffle the starred rows)
+    private void initListeningChangeListener() {
+        LocalListening.lovesChanges().observe(getViewLifecycleOwner(), version -> {
+            if (homeViewModel.lovesChanged(version)) homeViewModel.reloadLoves(getViewLifecycleOwner());
+        });
+        LocalListening.playsChanges().observe(getViewLifecycleOwner(), version -> {
+            if (homeViewModel.playsChanged(version)) homeViewModel.reloadPlays(getViewLifecycleOwner());
+        });
     }
 
     private void initHomeReorganizer() {

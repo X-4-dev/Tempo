@@ -114,6 +114,8 @@ class RankedListsFilteredTest {
         val artists = ArtistRepository().getStarredArtists(false, -1)
         val songs = SongRepository().getStarredSongs(false, -1)
         val sample = SongRepository().getStarredSongs(true, 2)
+        // Before any listening check: the local copy is asked first, then the server
+        library.idle()
         server.only("getStarred2").reply {
             it.starred2 = Starred2().apply {
                 this.albums = listOf(album("alX"), album("al1"))
@@ -245,6 +247,7 @@ class RankedListsFilteredTest {
     @Test
     fun homesMadeForYouShowsOnlySyncedSongs() {
         val madeForYou = HomeViewModel(app).getStarredTracksSample(owner)
+        library.idle()
         server.only("getStarred2").reply { it.starred2 = Starred2().apply { songs = listOf(song("sX"), song("s3"), song("sY")) } }
 
         assertEquals(listOf("s3"), last(madeForYou)!!.map { it.id })

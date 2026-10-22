@@ -49,7 +49,7 @@ class ListeningCheckTest {
 
     private val subsonic = object : ListeningSubsonic {
         var recent: List<RecentAlbum> = emptyList()
-        var starred = StarredIds(emptyMap(), emptySet(), emptySet())
+        var starred = StarredIds(emptyMap(), emptyMap(), emptyMap())
         val recentAsked = mutableListOf<Int>()
 
         override fun recentAlbums(offset: Int, size: Int): List<RecentAlbum> {
@@ -139,15 +139,84 @@ class ListeningCheckTest {
             facts("x-s") { starred = true; starredAt = 7 }
             lovedArtist("old-artist")
         }
-        subsonic.starred = StarredIds(mapOf("y-s" to 4_000L), emptySet(), setOf("new-artist"))
+        subsonic.starred = StarredIds(mapOf("y-s" to 4_000L), mapOf("y" to 3_000L), mapOf("new-artist" to 2_000L))
 
         check().run()
 
         assertEquals("0", fact("x-s", "starred"))
         assertEquals("1", fact("y-s", "starred"))
         assertEquals("4000", fact("y-s", "starred_at"))
-        val loved = db.query("SELECT artist_id FROM loved_artist", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
-        assertEquals(listOf("new-artist"), loved)
+        val loved = db.query("SELECT artist_id, starred_at FROM loved_artist", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
+        assertEquals(listOf("new-artist" to 2_000L), loved)
+        val albums = db.query("SELECT album_id, starred_at FROM loved_album", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
+        assertEquals(listOf("y" to 3_000L), albums)
+    }
+
+    // ---- Home reads its listening sections from the local copy once a check has run (FOLLOWUPS 1.13, 2)
+
+    @Test
+    fun aCheckMarksTheListeningDataChecked() {
+        synced("x")
+        assertEquals(false, db.syncDao().state()!!.listeningChecked)
+
+        check().run()
+
+        assertEquals(true, db.syncDao().state()!!.listeningChecked)
+    }
+
+    @Test
+    fun aCheckThatFoundNothingNewSaysSo() {
+        synced("x", "y")
+        library.seed {
+            facts("x-s") { starred = true; starredAt = 7 }
+            lovedAlbum("y", 8)
+            lovedArtist("ar", 9)
+        }
+        subsonic.starred = StarredIds(mapOf("x-s" to 7L), mapOf("y" to 8L), mapOf("ar" to 9L))
+
+        val check = check()
+        check.run()
+
+        assertEquals(false, check.lovesChanged)
+        assertEquals(false, check.playsChanged)
+    }
+
+    @Test
+    fun aCheckSaysWhetherLovesOrPlaysChanged() {
+        // Apart: new plays mustn't reshuffle Home's starred rows, new loves its Recently played
+        synced("x", "y")
+        serverSong("x-s", "x") { addProperty("playCount", 1); addProperty("playDate", "2026-10-01T10:00:00Z") }
+
+        subsonic.recent = listOf(RecentAlbum("x", mark + 1))
+        check().apply { run() }.let {
+            assertEquals(true, it.playsChanged)
+            assertEquals(false, it.lovesChanged)
+        }
+
+        subsonic.recent = emptyList()
+        subsonic.starred = StarredIds(emptyMap(), mapOf("y" to 1L), emptyMap())
+        check().apply { run() }.let {
+            assertEquals(false, it.playsChanged)
+            assertEquals(true, it.lovesChanged)
+        }
+
+        subsonic.starred = StarredIds(emptyMap(), emptyMap(), mapOf("ar" to 1L))
+        assertEquals(true, check().apply { run() }.lovesChanged)
+
+        subsonic.starred = StarredIds(mapOf("y-s" to 1L), emptyMap(), mapOf("ar" to 1L))
+        assertEquals(true, check().apply { run() }.lovesChanged)
+    }
+
+    @Test
+    fun aPlayTempoAlreadyStoredChangesNothing() {
+        // LocalListening wrote it when it was played: the check finds the same Recently played
+        synced("x")
+        val playedAt = NativeRules.epochMillis("2026-10-01T10:00:00Z")
+        library.seed { facts("x-s") { playCount = 1; playDate = playedAt } }
+        serverSong("x-s", "x") { addProperty("playCount", 1); addProperty("playDate", "2026-10-01T10:00:00Z") }
+        subsonic.recent = listOf(RecentAlbum("x", mark + 1))
+
+        assertEquals(false, check().apply { run() }.playsChanged)
     }
 
     @Test

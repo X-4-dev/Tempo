@@ -95,6 +95,19 @@ class FavoriteRepositoryStarTest {
         assertFalse(shownStarred("s", false))
     }
 
+    // Home's starred sections read the local copy: a refusal takes the local love back (code review of FOLLOWUPS 1.13, 2)
+    @Test
+    fun aRefusedStarIsTakenBackFromTheLocalCopy() {
+        mockStatic(com.cappielloantonio.tempo.library.LocalListening::class.java).use { local ->
+            repository.star("s", "al", null, callback)
+
+            server.only("star").refuse(50, "not allowed")
+
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "songLoved", org.mockito.ArgumentMatchers.eq("s"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "albumLoved", org.mockito.ArgumentMatchers.eq("al"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
+        }
+    }
+
     @Test
     fun aFailedUnstarAsksForARetry() {
         repository.unstar("s", null, null, callback)
@@ -175,13 +188,15 @@ class FavoriteRepositoryStarTest {
     @Test
     fun starsAndUnstarsReachTheLocalCopyAtOnce() {
         mockStatic(com.cappielloantonio.tempo.library.LocalListening::class.java).use { local ->
-            repository.star("s", null, "ar", callback)
-            repository.unstar("s2", null, "ar2", callback)
+            repository.star("s", "al", "ar", callback)
+            repository.unstar("s2", "al2", "ar2", callback)
 
             local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "songLoved", org.mockito.ArgumentMatchers.eq("s"), org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anyLong()) }
-            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", "ar", true) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", org.mockito.ArgumentMatchers.eq("ar"), org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anyLong()) }
             local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "songLoved", org.mockito.ArgumentMatchers.eq("s2"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
-            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", "ar2", false) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "artistLoved", org.mockito.ArgumentMatchers.eq("ar2"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "albumLoved", org.mockito.ArgumentMatchers.eq("al"), org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anyLong()) }
+            local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "albumLoved", org.mockito.ArgumentMatchers.eq("al2"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
         }
     }
 }

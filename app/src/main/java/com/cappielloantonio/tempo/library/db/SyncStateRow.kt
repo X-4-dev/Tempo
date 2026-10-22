@@ -46,4 +46,6 @@ data class SyncStateRow(
     @ColumnInfo(name = "last_success_last_scan") var lastSuccessLastScan: String? = null,
     /** Listening data is fresh up to this time (ms): the start of the last sync that wrote it, or of the last complete listening check. */
     @ColumnInfo(name = "listening_mark") var listeningMark: Long = 0,
+    /** Whether a listening check has run (album and artist loves come only from it): Home's starred and Recently played sections read the local copy from then on. */
+    @ColumnInfo(name = "listening_checked", defaultValue = "0") var listeningChecked: Boolean = false,
 )

@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
+import com.cappielloantonio.tempo.library.read.LocalListeningLists;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.db.SongRow;
@@ -34,6 +35,7 @@ import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.Map;
 import java.util.List;
+import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
 import java.util.function.Consumer;
@@ -51,6 +53,37 @@ public class AlbumRepository {
         // the answer made a caller that hides a section on an empty list blank it on every refresh.
         MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
 
+        if ("recent".equals(type)) {
+            getRecentlyPlayedAlbums(size, listLiveAlbums);
+        } else {
+            fetchAlbumList(type, size, fromYear, toYear, listLiveAlbums);
+        }
+        return listLiveAlbums;
+    }
+
+    /**
+     * From the local copy once a listening check has run, which also makes it work offline
+     * (FOLLOWUPS 1.13, 2); from the server until then.
+     */
+    private void getRecentlyPlayedAlbums(int size, MutableLiveData<List<AlbumID3>> listLiveAlbums) {
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        if (db == null) {
+            fetchAlbumList("recent", size, null, null, listLiveAlbums);
+            return;
+        }
+        Integer lib = library.libraryFilter();
+
+        library.read(() -> {
+            List<AlbumID3> albums = LocalListeningLists.recentlyPlayedAlbums(db, size, lib);
+            return Optional.ofNullable(albums != null ? LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM) : null);
+        }, albums -> {
+            if (albums.isPresent()) listLiveAlbums.setValue(albums.get());
+            else fetchAlbumList("recent", size, null, null, listLiveAlbums);
+        }, () -> fetchAlbumList("recent", size, null, null, listLiveAlbums));
+    }
+
+    private void fetchAlbumList(String type, int size, Integer fromYear, Integer toYear, MutableLiveData<List<AlbumID3>> listLiveAlbums) {
         App.getSubsonicClientInstance(false)
                 .getAlbumSongListClient()
                 .getAlbumList2(type, size, 0, fromYear, toYear)
@@ -60,8 +93,6 @@ public class AlbumRepository {
                     // Only the synced albums, in the server's order (plan deviation 22)
                     LocalFilter.albumsThen(albums, listLiveAlbums::setValue);
                 }));
-
-        return listLiveAlbums;
     }
 
     private static List<AlbumID3> albumsOf(SubsonicResponse response) {

@@ -9,10 +9,9 @@ import org.junit.Test
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 
-/** The listening check runs only when a generator needs listening data, and only for the login it was queued for (spec §12.2). */
+/** The listening check runs only for the login it was queued for (spec §12.2). */
 class ListeningCheckWorkerTest {
     private lateinit var app: MockedStatic<App>
-    private val gate = ListeningCheckWorker.gate
     private val ran = mutableListOf<String>()
 
     @Before
@@ -23,7 +22,6 @@ class ListeningCheckWorkerTest {
 
     @After
     fun tearDown() {
-        ListeningCheckWorker.gate = gate
         app.close()
     }
 
@@ -31,18 +29,7 @@ class ListeningCheckWorkerTest {
         ListeningCheckWorker.runIfWanted(server, user) { s, u -> ran += "$s/$u" }
 
     @Test
-    fun withTheGateClosedNothingIsAsked() {
-        ListeningCheckWorker.gate = { false }
-
-        run()
-
-        assertEquals(emptyList<String>(), ran)
-    }
-
-    @Test
-    fun withTheGateOpenTheCheckRuns() {
-        ListeningCheckWorker.gate = { true }
-
+    fun theCheckRunsForTheSignedInLogin() {
         run()
 
         assertEquals(listOf("s1/u1"), ran)
@@ -50,15 +37,15 @@ class ListeningCheckWorkerTest {
 
     @Test
     fun aCheckQueuedForAnotherLoginDoesntRun() {
-        ListeningCheckWorker.gate = { true }
-
         run(user = "someone")
 
         assertEquals(emptyList<String>(), ran)
     }
 
     @Test
-    fun theGateIsClosedUntilStartUpOpensIt() {
-        assertEquals(false, gate())
+    fun aCheckWithoutALoginDoesntRun() {
+        run(server = null)
+
+        assertEquals(emptyList<String>(), ran)
     }
 }

@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -73,6 +74,9 @@ public class HomeViewModel extends AndroidViewModel {
     private final MutableLiveData<List<AlbumID3>> recentlyPlayedAlbumSample = new MutableLiveData<>(null);
     private final MutableLiveData<List<Integer>> years = new MutableLiveData<>(null);
     private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>(null);
+    // The listening checks' changes already shown (LocalListening.lovesChanges, playsChanges)
+    private long lovesSeen = versionOf(LocalListening.lovesChanges());
+    private long playsSeen = versionOf(LocalListening.playsChanges());
 
     private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>(null);
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
@@ -402,6 +406,42 @@ public class HomeViewModel extends AndroidViewModel {
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) refreshRecentlyPlayedAlbumList(owner);
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) refreshMostRecentlyAddedAlbums(owner);
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) refreshYearList(owner);
+    }
+
+    private static long versionOf(LiveData<Long> changes) {
+        return changes.getValue() != null ? changes.getValue() : 0;
+    }
+
+    /**
+     * Whether a listening check changed the local copy's loves since this was last asked
+     * ({@link LocalListening#lovesChanges}): Home's starred sections read it, and show what was cached.
+     */
+    public boolean lovesChanged(long version) {
+        if (version <= lovesSeen) return false;
+        lovesSeen = version;
+        return true;
+    }
+
+    /** As {@link #lovesChanged}, for which albums were played last ({@link LocalListening#playsChanges}). */
+    public boolean playsChanged(long version) {
+        if (version <= playsSeen) return false;
+        playsSeen = version;
+        return true;
+    }
+
+    /** The sections built from loves, read again after a listening check changed them (FOLLOWUPS 1.13, 2). */
+    public void reloadLoves(LifecycleOwner owner) {
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) refreshSimilarSongSample(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) refreshBestOfArtist(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RADIO_STATION)) refreshRadioArtistSample(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_TRACKS)) refreshStarredTracks(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ALBUMS)) refreshStarredAlbums(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ARTISTS)) refreshStarredArtists(owner);
+    }
+
+    /** Recently played, read again after a listening check changed it. */
+    public void reloadPlays(LifecycleOwner owner) {
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) refreshRecentlyPlayedAlbumList(owner);
     }
 
     public void refreshDiscoverySongSample(LifecycleOwner owner) {

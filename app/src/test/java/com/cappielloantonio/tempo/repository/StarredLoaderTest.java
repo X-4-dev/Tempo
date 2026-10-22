@@ -167,4 +167,45 @@ public class StarredLoaderTest {
         assertTrue(answers.isEmpty());
         assertEquals(2, requests.size());
     }
+
+    // ---- From the local copy once a listening check has run (FOLLOWUPS 1.13, 2) --------------------
+
+    private final List<java.util.function.Consumer<Starred2>> localReads = new ArrayList<>();
+    private final StarredLoader localFirst = new StarredLoader(localReads::add, requests::add, mainThread);
+
+    @Test
+    public void theLocalCopysLovesAnswerWithoutARequest() {
+        localFirst.load(answers::add);
+        localFirst.load(answers::add);
+        Starred2 local = new Starred2();
+        localReads.get(0).accept(local);
+
+        assertEquals(1, localReads.size());
+        assertTrue(requests.isEmpty());
+        assertEquals(2, answers.size());
+        assertSame(local, answers.get(0));
+    }
+
+    @Test
+    public void withoutALocalAnswerTheServerIsAsked() {
+        localFirst.load(answers::add);
+        localReads.get(0).accept(null);
+        Starred2 starred = new Starred2();
+        answer(0, starred);
+
+        assertEquals(1, requests.size());
+        assertSame(starred, answers.get(0));
+    }
+
+    @Test
+    public void aLocalAnswerReadBeforeAnInvalidateIsDropped() {
+        localFirst.load(answers::add);
+        localFirst.invalidate();
+        localReads.get(0).accept(new Starred2());
+        Starred2 fresh = new Starred2();
+        localReads.get(1).accept(fresh);
+
+        assertEquals(1, answers.size());
+        assertSame(fresh, answers.get(0));
+    }
 }

@@ -25,7 +25,7 @@ class LibraryQueryPlanTest {
 
     @Before
     fun setUp() {
-        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).allowMainThreadQueries().build()
+        db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java).allowMainThreadQueries().addCallback(LibraryDatabase.TRIGGERS).build()
     }
 
     @After
@@ -108,5 +108,24 @@ class LibraryQueryPlanTest {
         assertTrue(years, years.contains("COVERING INDEX"))
         val songs = plan(BrowseDao.SONG_IDS_ALL)
         assertTrue(songs, songs.contains("COVERING INDEX"))
+    }
+
+    // ---- Home's listening sections from the local copy (FOLLOWUPS 1.13, 2) ------------------------
+
+    @Test
+    fun lovedSongsReadOnlyTheLovedRowsNewestFirst() {
+        // One rule-fields row per song: 1.6 M on the owner's library, a handful loved
+        val plan = plan(BrowseDao.LOVED_SONGS)
+        assertTrue(plan, plan.contains("song_facts_loved"))
+        assertNoSort(plan)
+    }
+
+    @Test
+    fun recentlyPlayedReadsThePlayedRowsNewestFirst() {
+        for (lib in listOf(null, 1)) {
+            val plan = plan(BrowseDao.PLAYED_ALBUM_IDS, mapOf("lib" to lib))
+            assertTrue("lib $lib: $plan", plan.contains("song_facts_played"))
+            assertNoSort(plan)
+        }
     }
 }

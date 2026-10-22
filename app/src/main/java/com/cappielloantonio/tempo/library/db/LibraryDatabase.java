@@ -16,14 +16,14 @@ import androidx.annotation.NonNull;
  * the seeded order rely on implicit rowids.
  */
 @Database(
-        version = 4,
+        version = 5,
         exportSchema = false,
-        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class}
+        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3)
+                .addMigrations(MIGRATION_2_3, MIGRATION_4_5)
                 .fallbackToDestructiveMigration()
                 .addCallback(TRIGGERS)
                 .build();
@@ -34,6 +34,11 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * their rows with their song, in the deleting statement's transaction, whichever delete it is (the
      * sweep, Quick Scan's re-keying, an album's songs). Created on every open, not in onCreate: a
      * destructive migration recreates the tables without calling onCreate.
+     *
+     * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
+     * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
+     * checks a migrated table's indexes against the entities', so every migration from version 5 drops them first
+     * ({@link #dropOpenIndexes}); this recreates them after it.
      */
     public static final RoomDatabase.Callback TRIGGERS = new RoomDatabase.Callback() {
         @Override
@@ -43,8 +48,15 @@ public abstract class LibraryDatabase extends RoomDatabase {
                     + "DELETE FROM song_value WHERE song_rowid = old.rowid; "
                     + "DELETE FROM song_artist WHERE song_rowid = old.rowid; "
                     + "END");
+            db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_loved ON song_facts (starred_at) WHERE starred = 1");
+            db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_played ON song_facts (play_date) WHERE play_date > 0");
         }
     };
+
+    static void dropOpenIndexes(SupportSQLiteDatabase db) {
+        db.execSQL("DROP INDEX IF EXISTS song_facts_loved");
+        db.execSQL("DROP INDEX IF EXISTS song_facts_played");
+    }
 
     /** Indexes for the pages' first reads (functional pass 2026-10-17): Recently added and New releases
      * in index order, the synced libraries by album. (Album indexes only: one over
@@ -56,6 +68,17 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_created_at_id` ON `album` (`created_at`, `id`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_max_year_created_at_id` ON `album` (`max_year`, `created_at`, `id`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_album_library_id` ON `album` (`library_id`)");
+        }
+    };
+
+    /** Album loves, love dates for artists, and whether a listening check has run: Home's listening sections from the local copy. */
+    static final Migration MIGRATION_4_5 = new Migration(4, 5) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            db.execSQL("CREATE TABLE IF NOT EXISTS `loved_album` (`album_id` TEXT NOT NULL, `starred_at` INTEGER NOT NULL, PRIMARY KEY(`album_id`))");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `listening_checked` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `loved_artist` ADD COLUMN `starred_at` INTEGER NOT NULL DEFAULT 0");
         }
     };
 

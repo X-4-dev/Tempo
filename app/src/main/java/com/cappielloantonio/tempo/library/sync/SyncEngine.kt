@@ -37,7 +37,11 @@ class SyncEngine(
     /** The stored state, or a fresh one. */
     fun state(): SyncStateRow = db.syncDao().state() ?: SyncStateRow()
 
-    fun save(state: SyncStateRow) = db.syncDao().saveState(state)
+    fun save(state: SyncStateRow) {
+        // The listening check marks the row beside a running scan: the scan's older copy mustn't clear it
+        if (!state.listeningChecked) state.listeningChecked = db.syncDao().state()?.listeningChecked == true
+        db.syncDao().saveState(state)
+    }
 
     /**
      * Whether Navidrome scanned since [state] last looked, or is scanning now; remembers what it saw,

@@ -117,7 +117,12 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         fun value(songId: String, kind: Int, value: String) =
             dao.insertIgnoreValues(listOf(com.cappielloantonio.tempo.library.db.SongValueRow(kind, value.lowercase(java.util.Locale.ROOT), rowid(songId))))
 
-        fun lovedArtist(artistId: String) = dao.insertLovedArtists(listOf(com.cappielloantonio.tempo.library.db.LovedArtistRow(artistId)))
+        fun lovedArtist(artistId: String, atMs: Long = 0) = dao.insertLovedArtists(listOf(com.cappielloantonio.tempo.library.db.LovedArtistRow(artistId, atMs)))
+
+        fun lovedAlbum(albumId: String, atMs: Long = 0) = dao.insertLovedAlbums(listOf(com.cappielloantonio.tempo.library.db.LovedAlbumRow(albumId, atMs)))
+
+        /** A finished first sync, and a listening check after it (Home's listening sections read the local copy). */
+        fun listeningChecked() = dao.saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true, listeningChecked = true))
     }
 
     companion object {

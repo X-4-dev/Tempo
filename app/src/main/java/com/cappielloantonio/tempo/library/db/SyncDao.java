@@ -278,6 +278,21 @@ public abstract class SyncDao {
     @Query("DELETE FROM loved_artist WHERE artist_id = :artistId")
     public abstract void removeLovedArtist(String artistId);
 
+    @Query("DELETE FROM loved_album")
+    public abstract void clearLovedAlbums();
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    public abstract void insertLovedAlbums(List<LovedAlbumRow> rows);
+
+    @Query("DELETE FROM loved_album WHERE album_id = :albumId")
+    public abstract void removeLovedAlbum(String albumId);
+
+    @Query("SELECT artist_id AS id, starred_at FROM loved_artist")
+    public abstract List<LovedRow> lovedArtistRows();
+
+    @Query("UPDATE sync_state SET listening_checked = 1 WHERE id = 1")
+    public abstract void setListeningChecked();
+
     /** Every song unloved; the dates they were loved on stay. */
     @Query("UPDATE song_facts SET starred = 0 WHERE starred != 0")
     public abstract void clearLoved();

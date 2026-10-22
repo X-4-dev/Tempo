@@ -111,32 +111,35 @@ public class FavoriteRepository {
 
     public void star(String id, String albumId, String artistId, StarCallback starCallback) {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, true);
-        toLocalCopy(id, artistId, true);
+        toLocalCopy(id, albumId, artistId, true);
 
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .star(id, albumId, artistId)
-                .enqueue(starAnswer(record, starCallback));
+                .enqueue(starAnswer(record, starCallback, () -> toLocalCopy(id, albumId, artistId, false)));
     }
 
     public void unstar(String id, String albumId, String artistId, StarCallback starCallback) {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, false);
-        toLocalCopy(id, artistId, false);
+        toLocalCopy(id, albumId, artistId, false);
 
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .unstar(id, albumId, artistId)
-                .enqueue(starAnswer(record, starCallback));
+                .enqueue(starAnswer(record, starCallback, () -> toLocalCopy(id, albumId, artistId, true)));
     }
 
-    // Smart playlist rules read loves from the local copy; no rule uses an album's love
-    private static void toLocalCopy(String id, String artistId, boolean loved) {
-        if (id != null) LocalListening.songLoved(id, loved, System.currentTimeMillis());
-        if (artistId != null) LocalListening.artistLoved(artistId, loved);
+    // Smart playlist rules and Home's starred sections read loves from the local copy
+    private static void toLocalCopy(String id, String albumId, String artistId, boolean loved) {
+        long now = System.currentTimeMillis();
+        if (id != null) LocalListening.songLoved(id, loved, now);
+        if (albumId != null) LocalListening.albumLoved(albumId, loved, now);
+        if (artistId != null) LocalListening.artistLoved(artistId, loved, now);
     }
 
-    // A star and an unstar are answered alike
-    private static Callback<ApiResponse> starAnswer(FavoriteRegistry.Record record, StarCallback starCallback) {
+    // A star and an unstar are answered alike; a refusal undoes the local copy's change (Home's
+    // starred sections read it), unless a newer change has replaced this one
+    private static Callback<ApiResponse> starAnswer(FavoriteRegistry.Record record, StarCallback starCallback, Runnable undoLocal) {
         return new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
@@ -146,7 +149,9 @@ public class FavoriteRepository {
                     StarredLoader.getInstance().invalidate();
                     starCallback.onSuccess();
                 } else if (serverRefused(response)) {
+                    boolean current = FavoriteRegistry.isCurrent(record);
                     FavoriteRegistry.strike(record);
+                    if (current) undoLocal.run();
                     starCallback.onRefused();
                 } else {
                     retryOrWithdraw(record, starCallback);

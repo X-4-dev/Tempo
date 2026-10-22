@@ -12,8 +12,6 @@ import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
-import com.cappielloantonio.tempo.smartplaylist.ListeningGate;
-import com.cappielloantonio.tempo.library.sync.ListeningCheckWorker;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
 import com.cappielloantonio.tempo.util.FreshStart;
@@ -49,8 +47,6 @@ public class App extends Application {
 
         // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
         LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
-        // The start-up listening check only runs for generators that use listening data
-        ListeningCheckWorker.setGate(ListeningGate::open);
     }
 
     public static App getInstance() {

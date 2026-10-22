@@ -41,6 +41,8 @@ class AlbumRepositoryRequestsTest {
     fun setUp() {
         com.cappielloantonio.tempo.testing.FreshProcess.reset()
         server = FakeSubsonic()
+        // Recently played reads the library filter
+        com.cappielloantonio.tempo.testing.FakePreferences.installOn(server.app)
         // What the server lists here is synced: the lists the server ranks show only that (plan deviation 22)
         library = InMemoryLibrary().apply {
             stored(songs = listOf("a", "b", "c", "s", "1", "2"), albums = listOf("a", "b"), artists = listOf("a", "b", "c"))
@@ -180,5 +182,43 @@ class AlbumRepositoryRequestsTest {
 
         assertEquals(3, server.only("setRating").arg<Int>(1))
         assertTrue(server.only("setRating").isSent)
+    }
+
+    // ---- Home's listening sections from the local copy once a listening check has run (FOLLOWUPS 1.13, 2)
+
+    @Test
+    fun starredAlbumsComeFromTheLocalCopyOnceAListeningCheckHasRun() {
+        library.seed {
+            lovedAlbum("b", 5)
+            listeningChecked()
+        }
+        StarredLoader.getInstance().invalidate()
+
+        val starred = repository.getStarredAlbums(false, 20)
+
+        assertTrue(server.calls("getStarred2").isEmpty())
+        assertEquals(listOf("b"), starred.value?.map { it.id })
+    }
+
+    @Test
+    fun recentlyPlayedComesFromTheLocalCopyOnceAListeningCheckHasRun() {
+        library.seed {
+            facts("a") { playCount = 1; playDate = 5 }
+            listeningChecked()
+        }
+
+        val recent = repository.getAlbums("recent", 20, null, null)
+
+        assertTrue(server.calls("getAlbumList2").isEmpty())
+        assertEquals(listOf("stored-album"), recent.value?.map { it.id })
+    }
+
+    @Test
+    fun recentlyPlayedAsksTheServerBeforeAnyListeningCheck() {
+        val recent = repository.getAlbums("recent", 20, null, null)
+
+        server.only("getAlbumList2").reply { it.albumList2 = AlbumList2().apply { albums = listOf(album("a")) } }
+
+        assertEquals(listOf("a"), recent.value?.map { it.id })
     }
 }

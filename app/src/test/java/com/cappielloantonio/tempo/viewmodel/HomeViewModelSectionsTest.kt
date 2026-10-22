@@ -105,8 +105,10 @@ class HomeViewModelSectionsTest {
                 (it.getArgument<String>(0) to MutableLiveData<List<AlbumID3>>()).also(albumRequests::add).second
             }
             `when`(repository.decades).thenAnswer { MutableLiveData<List<Int>>().also(decadeRequests::add) }
+            `when`(repository.getStarredAlbums(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<AlbumID3>>() }
         }
         constructions += mockConstruction(SongRepository::class.java) { repository, _ ->
+            `when`(repository.getStarredSongs(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>() }
             `when`(repository.getRandomSample(anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType)))
                 .thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>().also(randomSampleRequests::add) }
         }
@@ -331,6 +333,55 @@ class HomeViewModelSectionsTest {
         viewModel.reloadIfMusicFolderChanged(owner)
 
         assertTrue(albumRequests.isEmpty())
+    }
+
+    // ---- After a listening check that changed loves or plays (FOLLOWUPS 1.13, 2) ------------------
+
+    @Test
+    fun changedLovesReadTheStarredSectionsOnHomeAgainAndNothingElse() {
+        saveSectors(
+            HomeSector(Constants.HOME_SECTOR_STARRED_TRACKS, "Starred tracks", true, 0),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Recently played", true, 1),
+            HomeSector(Constants.HOME_SECTOR_STARRED_ALBUMS, "Starred albums", false, 2),
+            HomeSector(Constants.HOME_SECTOR_DISCOVERY, "Discovery", true, 3),
+        )
+        val viewModel = viewModel()
+        val songs = repository(SongRepository::class.java)
+
+        viewModel.reloadLoves(owner)
+
+        assertTrue("Recently played isn't built from loves", albumRequests.isEmpty())
+        verify(songs).getStarredSongs(true, 20)
+        verify(repository(AlbumRepository::class.java), never()).getStarredAlbums(anyBoolean(), anyInt())
+        assertTrue("Discovery isn't built from listening", randomSampleRequests.isEmpty())
+    }
+
+    @Test
+    fun changedPlaysReadOnlyRecentlyPlayedAgain() {
+        saveSectors(
+            HomeSector(Constants.HOME_SECTOR_STARRED_TRACKS, "Starred tracks", true, 0),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Recently played", true, 1),
+        )
+        val viewModel = viewModel()
+        val songs = repository(SongRepository::class.java)
+
+        viewModel.reloadPlays(owner)
+
+        assertEquals(listOf("recent"), albumRequests.map { it.first })
+        verify(songs, never()).getStarredSongs(anyBoolean(), anyInt())
+    }
+
+    @Test
+    fun eachListeningChangeIsReadOnce() {
+        val loves = com.cappielloantonio.tempo.library.LocalListening.lovesChanges().value!!
+        val plays = com.cappielloantonio.tempo.library.LocalListening.playsChanges().value!!
+        val viewModel = viewModel()
+
+        assertFalse("already there when Home was made", viewModel.lovesChanged(loves))
+        assertTrue(viewModel.lovesChanged(loves + 1))
+        assertFalse(viewModel.lovesChanged(loves + 1))
+        assertFalse(viewModel.playsChanged(plays))
+        assertTrue(viewModel.playsChanged(plays + 1))
     }
 
     // ---- Shares --------------------------------------------------------------------------------

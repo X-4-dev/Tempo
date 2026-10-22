@@ -754,6 +754,8 @@ class LocalReadsTest {
 
         AlbumRepository().getAlbums("frequent", 20, null, null)
         AlbumRepository().getAlbums("recent", 20, null, null)
+        // Before any listening check: the local copy is asked first, then the server
+        library!!.idle()
 
         assertEquals(listOf("frequent", "recent"), server.calls("getAlbumList2").map { it.arg<String>(0) })
     }

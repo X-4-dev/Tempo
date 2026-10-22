@@ -362,4 +362,18 @@ class SyncEngineTest {
         assertEquals(listOf(2, 4), starts())
         assertEquals(5, storedState().stageReceived)
     }
+
+    // The listening check marks the row while a scan holds its own copy (code review of FOLLOWUPS 1.13, 2)
+    @Test
+    fun aScansOlderCopyOfTheStateKeepsTheListeningCheckedMark() {
+        val engine = engine()
+        val state = engine.state().apply { kind = "quick" }
+        engine.save(state)
+
+        db.syncDao().setListeningChecked()
+        engine.save(state.apply { result = "DONE" })
+
+        assertEquals(true, storedState().listeningChecked)
+        assertEquals("DONE", storedState().result)
+    }
 }

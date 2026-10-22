@@ -78,12 +78,12 @@ class LocalListeningTest {
     @Test
     fun aLovedArtistIsAddedAndRemoved() {
         seeded()
-        fun loved() = db.query("SELECT artist_id FROM loved_artist", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } }
+        fun loved() = db.query("SELECT artist_id, starred_at FROM loved_artist", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
 
-        LocalListening.artistLoved("ar", true)
-        assertEquals(listOf("ar"), loved())
+        LocalListening.artistLoved("ar", true, 70)
+        assertEquals(listOf("ar" to 70L), loved())
 
-        LocalListening.artistLoved("ar", false)
+        LocalListening.artistLoved("ar", false, 80)
         assertEquals(emptyList<String>(), loved())
     }
 
@@ -115,6 +115,36 @@ class LocalListeningTest {
         LocalListening.songRated("s", 4)
         LocalListening.albumRated("al", 3)
         LocalListening.songLoved("s", true, 1)
-        LocalListening.artistLoved("ar", true)
+        LocalListening.artistLoved("ar", true, 1)
+        LocalListening.albumLoved("al", true, 1)
+    }
+
+    // Home's Starred albums read them from the local copy (FOLLOWUPS 1.13, 2)
+    @Test
+    fun aLovedAlbumIsAddedWithItsDateAndRemoved() {
+        seeded()
+        fun loved() = db.query("SELECT album_id, starred_at FROM loved_album", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
+
+        LocalListening.albumLoved("al", true, 90)
+        assertEquals(listOf("al" to 90L), loved())
+
+        LocalListening.albumLoved("al", false, 95)
+        assertEquals(emptyList<Pair<String, Long>>(), loved())
+    }
+
+    @Test
+    fun eachKindOfChangeIsAnnouncedApart() {
+        val loves = LocalListening.lovesChanges().value!!
+        val plays = LocalListening.playsChanges().value!!
+
+        LocalListening.checkChanged(loves = false, plays = true)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals(loves, LocalListening.lovesChanges().value)
+        assertEquals(plays + 1, LocalListening.playsChanges().value)
+
+        LocalListening.checkChanged(loves = true, plays = false)
+        org.robolectric.shadows.ShadowLooper.idleMainLooper()
+        assertEquals(loves + 1, LocalListening.lovesChanges().value)
+        assertEquals(plays + 1, LocalListening.playsChanges().value)
     }
 }

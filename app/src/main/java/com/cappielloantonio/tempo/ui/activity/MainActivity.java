@@ -116,14 +116,29 @@ public class MainActivity extends BaseActivity {
         // Once start-up has settled, generators whose refresh is due regenerate, one at a time; none
         // while the Smart playlists section is hidden. Neither runs again when the activity is re-created.
         if (savedInstanceState == null) {
-            // After start-up settles; the check itself runs only for generators that use listening data
-            SyncScheduler.enqueueListeningCheck(this);
+            enqueueListeningCheckOnceSetUp();
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) {
                     GeneratorRunner.get().later(GeneratorRunner::startUp);
                 }
             }, GENERATORS_AFTER_START_MS);
         }
+    }
+
+    /**
+     * The listening check, once the library's state is read and its first sync has finished (one that
+     * finishes while the app is open counts): before that there is nothing to check (FOLLOWUPS 1.13, 8).
+     * It keeps Home's listening sections and the generators' listening data fresh.
+     */
+    private void enqueueListeningCheckOnceSetUp() {
+        LocalLibrary.get().setUp().observe(this, new androidx.lifecycle.Observer<Boolean>() {
+            @Override
+            public void onChanged(Boolean setUp) {
+                if (!Boolean.TRUE.equals(setUp)) return;
+                LocalLibrary.get().setUp().removeObserver(this);
+                SyncScheduler.enqueueListeningCheck(MainActivity.this);
+            }
+        });
     }
 
     @Override

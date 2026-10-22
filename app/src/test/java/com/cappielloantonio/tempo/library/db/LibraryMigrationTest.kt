@@ -15,7 +15,8 @@ import java.util.concurrent.Executors
 /**
  * An older library opened by this version. Version 2 to 3 (indexes) has a migration; version 4 adds the
  * smart playlist rule fields, which only a sync can fill, so a version 2 or 3 library is rebuilt and
- * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0).
+ * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0). Version 4 to 5 (album
+ * loves, the listening check's flag) has a migration.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -58,9 +59,56 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(4, db!!.openHelper.readableDatabase.version)
+            assertEquals(5, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
+        }.get()
+    }
+
+    /** A version 4 file (Room's schema then) with an album, a loved and played song, a loved artist and a finished sync. */
+    private fun versionFour() {
+        val file = context.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            javaClass.getResourceAsStream("/library_v4_schema.sql")!!.bufferedReader().readLines()
+                .filter { it.isNotBlank() }
+                .forEach(old::execSQL)
+            old.execSQL("INSERT INTO album (id, name, song_count, duration, min_year, max_year, compilation, imported_at, created_at, seen_scan, rating) VALUES ('a1', 'Kept', 1, 0, 0, 1999, 0, 0, 5, 1, 0)")
+            old.execSQL("INSERT INTO song (id, album_id, title, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan) VALUES ('s1', 'a1', 'Kept too', 1, 1, 1999, 60, 0, 0, 0, 2, 0, 5, 1)")
+            old.execSQL("INSERT INTO song_facts (song_rowid, original_year, compilation, play_count, play_date, rating, starred, starred_at) VALUES (1, 0, 0, 3, 700, 0, 1, 600)")
+            old.execSQL("INSERT INTO loved_artist (artist_id) VALUES ('ar1')")
+            old.execSQL("INSERT INTO sync_state (id, scan_id, next_offset, stage_first_total, stage_last_total, stage_received, sweep_ok, scan_moved, started_at, finished_at, pending_watermark, watermark, ready_genres, ready_artists, ready_albums, ready_songs, full_scan_done, last_success_at, listening_mark) VALUES (1, 1, 0, -1, -1, 0, '', 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0)")
+            old.version = 4
+        }
+    }
+
+    @Test
+    fun aVersionFourLibraryKeepsItsRowsAndGainsAlbumLoves() {
+        // Album loves (Home's Starred albums from the local copy, FOLLOWUPS 1.13, 2) need a table of their
+        // own; a 48-minute resync for it would be too dear
+        versionFour()
+
+        db = LibraryDatabase.open(context, name)
+
+        Executors.newSingleThreadExecutor().submit {
+            val dao = db!!.browseDao()
+            assertEquals("Kept", dao.album("a1")?.name)
+            assertEquals(listOf("s1"), dao.lovedSongs().map { it.id })
+            assertTrue(dao.lovedAlbums().isEmpty())
+            // Not known until the listening check has read them from the server
+            assertEquals(false, db!!.syncDao().state()?.listeningChecked)
+            assertEquals(true, db!!.syncDao().state()?.fullScanDone)
+            assertEquals(5, db!!.openHelper.readableDatabase.version)
+        }.get()
+    }
+
+    @Test
+    fun theListeningIndexesAreThereOnEveryOpen() {
+        versionFour()
+
+        db = LibraryDatabase.open(context, name)
+
+        Executors.newSingleThreadExecutor().submit {
+            assertTrue(indexes("song_facts").containsAll(listOf("song_facts_loved", "song_facts_played")))
         }.get()
     }
 }

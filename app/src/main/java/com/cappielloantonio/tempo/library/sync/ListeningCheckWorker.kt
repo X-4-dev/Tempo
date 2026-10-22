@@ -7,17 +7,22 @@ import androidx.work.Worker
 import androidx.work.WorkerParameters
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.library.LocalLibrary
+import com.cappielloantonio.tempo.library.LocalListening
+import com.cappielloantonio.tempo.library.read.LocalListeningLists
+import com.cappielloantonio.tempo.library.read.LocalStarred
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
+import com.cappielloantonio.tempo.smartplaylist.RatingsGate
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.util.Preferences
 
 /**
- * The listening check as a WorkManager job, queued after start-up settles. It runs [ListeningCheck]
- * only when [gate] passes (a generator uses listening data); a failure is logged and left for the
- * next start.
+ * The listening check as a WorkManager job, queued after start-up settles once the library has had
+ * its first sync: Home's listening sections and the generators read what it stores. When it changed
+ * loves or plays, the stars and Home's listening sections are read again. A failure is logged and
+ * left for the next start.
  */
 class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(context, params) {
     override fun doWork(): Result {
@@ -37,13 +42,17 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
             serverVersion = { Preferences.getServerVersion() },
         )
         try {
-            val outcome = ListeningCheck(
+            val check = ListeningCheck(
                 db, api, SubsonicListening,
                 clock = { System.currentTimeMillis() },
-                ratingsDue = { System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
+                // Only generators read ratings: the pass pages through every rated song
+                ratingsDue = { RatingsGate.open() && System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
                 ratingsDone = { Preferences.setListeningRatingsAt(serverId, user, it) },
-            ).run()
-            Log.i(TAG, "Listening check: $outcome")
+            )
+            val outcome = check.run()
+            Log.i(TAG, "Listening check: $outcome, loves changed: ${check.lovesChanged}, plays changed: ${check.playsChanged}")
+            if (check.lovesChanged) LocalStarred.remember(LocalListeningLists.starred(db))
+            if (check.lovesChanged || check.playsChanged) LocalListening.checkChanged(check.lovesChanged, check.playsChanged)
         } catch (e: Exception) {
             Log.w(TAG, "The listening check failed; it runs again at the next start", e)
         }
@@ -64,8 +73,8 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
                 ?: throw IllegalStateException("getStarred2 answered HTTP ${response.code()} without loves")
             return StarredIds(
                 songs = starred.songs.orEmpty().associate { it.id to (it.starred?.time ?: 0) },
-                albums = starred.albums.orEmpty().mapNotNull { it.id }.toSet(),
-                artists = starred.artists.orEmpty().mapNotNull { it.id }.toSet(),
+                albums = starred.albums.orEmpty().filter { it.id != null }.associate { it.id!! to (it.starred?.time ?: 0) },
+                artists = starred.artists.orEmpty().filter { it.id != null }.associate { it.id!! to (it.starred?.time ?: 0) },
             )
         }
     }
@@ -74,15 +83,10 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
         private const val TAG = "ListeningCheckWorker"
         private const val DAY_MS = 24 * 60 * 60 * 1000L
 
-        /** Whether the check is worth its requests; set at start-up (no generator uses listening data: no check). */
-        @VisibleForTesting
-        @JvmStatic
-        var gate: () -> Boolean = { false }
-
-        /** Runs [check] for the login, when [gate] passes and the login it was queued for is still signed in. */
+        /** Runs [check] for the login, when the login it was queued for is still signed in. */
         @VisibleForTesting
         fun runIfWanted(serverId: String?, user: String?, check: (String, String) -> Unit) {
-            if (serverId == null || user == null || !gate()) return
+            if (serverId == null || user == null) return
             if (serverId != Preferences.getServerId() || user != Preferences.getUser()) return
             check(serverId, user)
         }

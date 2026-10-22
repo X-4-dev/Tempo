@@ -95,14 +95,16 @@ class HomeTabMusicFragmentTest {
 
     @Test
     fun sectionsAskTheServerInTheOrderTheyAreArranged() {
-        // The sections the server ranks; the library sections read the local copy
+        // The sections the server ranks; the library sections read the local copy, and so does Last
+        // played once a listening check has run (before it, it asks the local copy first, so it comes later)
         Preferences.setHomeSectorList(listOf(
-            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Last played", true, 0),
-            HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 1),
+            HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 0),
+            HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, "Last played", true, 1),
         ))
         screen.launch()
+        screen.idle()
 
-        assertEquals(listOf("recent", "frequent"), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.take(2))
+        assertEquals(listOf("frequent", "recent"), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.take(2))
     }
 
     // Shares refreshes itself each time Home resumes, and used to whether shown or not

@@ -248,4 +248,22 @@ class MainActivityTest {
         assertEquals(STATE_COLLAPSED, sheet().state)
         assertTrue("the window's own background is back", before === window.decorView.background)
     }
+
+    // The listening check keeps Home's listening sections fresh: queued at every start, but only once
+    // there is a synced library to check (FOLLOWUPS 1.13, 2 and 8)
+    @Test
+    fun aSetUpLibraryQueuesTheListeningCheckAtStart() {
+        screen.signedIn().launch()
+        screen.idle()
+
+        assertEquals(1, screen.work.enqueued.count { it.name.startsWith("listening-check-") })
+    }
+
+    @Test
+    fun beforeTheFirstSyncNoListeningCheckIsQueued() {
+        screen.signedIn(setUp = false).launch()
+        screen.idle()
+
+        assertEquals(0, screen.work.enqueued.count { it.name.startsWith("listening-check-") })
+    }
 }
