@@ -51,7 +51,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingHorizontal="@dimen/spacing_lg"
-            android:paddingBottom="@dimen/global_padding_bottom">
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
 
             <TextView
                 android:id="@+id/builder_locked_reason"

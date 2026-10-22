@@ -17,7 +17,8 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:paddingTop="64dp"
-            android:paddingBottom="@dimen/global_padding_bottom">
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
 
             <!-- Search status: searching, no results, or failed -->
             <com.google.android.material.progressindicator.LinearProgressIndicator
@@ -159,7 +160,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:scrollbars="none"
-            android:paddingBottom="@dimen/global_padding_bottom">
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
 
             <LinearLayout
                 android:id="@+id/search_view_suggestion_container"

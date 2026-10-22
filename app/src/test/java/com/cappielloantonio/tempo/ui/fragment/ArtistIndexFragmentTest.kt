@@ -115,6 +115,19 @@ class ArtistIndexFragmentTest {
     }
 
     @Test
+    fun theListAndItsScrollbarEndJustAboveTheBottomBars() {
+        // They kept a fixed 164dp, a gap under the last artist (owner, 2026-10-22)
+        jazz()
+        open()
+        screen.idleFor(200)
+
+        val cover = androidx.lifecycle.ViewModelProvider(screen.activity)[com.cappielloantonio.tempo.viewmodel.MainViewModel::class.java].bottomCover.value!!
+        val expected = cover + screen.activity.resources.getDimensionPixelSize(R.dimen.spacing_lg)
+        assertEquals(expected, view(R.id.artist_index_recycler_view).paddingBottom)
+        assertEquals(expected, (view(R.id.fast_scrollbar).layoutParams as android.view.ViewGroup.MarginLayoutParams).bottomMargin)
+    }
+
+    @Test
     fun listsEveryAlbumArtist() {
         jazz()
         open()

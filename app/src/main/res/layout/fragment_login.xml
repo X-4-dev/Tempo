@@ -67,6 +67,7 @@
             android:paddingTop="16dp"
             android:paddingEnd="16dp"
             android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars"
             android:text="@string/login_empty"
             android:visibility="gone"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
@@ -77,6 +78,7 @@
             android:layout_height="wrap_content"
             android:clipToPadding="false"
             android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars"
             android:visibility="gone"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
     </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -103,6 +103,7 @@
             android:clipToPadding="false"
             android:paddingTop="12dp"
             android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
         <TextView

@@ -380,4 +380,24 @@ class HomeTabMusicFragmentTest {
         assertEquals(R.id.songListPageFragment, screen.destination)
         assertEquals(Constants.MEDIA_STARRED, screen.page.requireArguments().getString(Constants.MEDIA_STARRED))
     }
+
+    private fun dp(value: Int) = Math.round(value * screen.activity.resources.displayMetrics.density)
+
+    @Test
+    fun withNoPlayerHomeEndsJustAboveTheBottomBar() {
+        // It kept room for the mini-player too, a gap under Reorganize (owner, 2026-10-22)
+        screen.launch()
+        screen.idleFor(200)
+
+        assertEquals(dp(80 + 16), view(R.id.home_linear_layout_container).paddingBottom)
+    }
+
+    @Test
+    fun theMiniPlayerPushesTheEndOfHomeUp() {
+        screen.queued("Afrodisia")
+        screen.launch()
+        screen.idleFor(1_000)
+
+        assertEquals(dp(136 + 16), view(R.id.home_linear_layout_container).paddingBottom)
+    }
 }

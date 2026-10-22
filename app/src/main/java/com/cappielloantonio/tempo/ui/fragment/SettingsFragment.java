@@ -54,6 +54,7 @@ import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.DownloadStorageDialog;
 import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
 import com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog;
+import com.cappielloantonio.tempo.util.BottomBars;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -128,6 +129,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
         getListView().setClipToPadding(false);
+        // Ends just above the mini-player instead (BottomBars)
+        getListView().setTag(BottomBars.PADDING);
 
         bind.settingsToolbar.setTitle(getPreferenceScreen().getTitle());
         bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());

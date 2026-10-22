@@ -18,7 +18,8 @@
             android:layout_width="match_parent"
             android:layout_height="match_parent"
             android:orientation="vertical"
-            android:paddingBottom="@dimen/global_padding_bottom">
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
 
             <TextView
                 android:id="@+id/podcast_channels_pre_text_view"
@@ -124,6 +125,7 @@
         android:gravity="center"
         android:orientation="vertical"
         android:paddingBottom="@dimen/global_padding_bottom"
+        android:tag="end_above_bottom_bars"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"

@@ -101,6 +101,42 @@ class LibraryFragmentTest {
         assertEquals("3 artists · 5 albums", (view(R.id.library_artists_caption) as TextView).text.toString())
     }
 
+    private fun dp(value: Int) = Math.round(value * screen.activity.resources.displayMetrics.density)
+
+    private fun footSpace() = view(R.id.library_linear_layout_container).paddingBottom
+
+    private fun sheet() = com.google.android.material.bottomsheet.BottomSheetBehavior.from(screen.activity.findViewById<View>(R.id.player_bottom_sheet))
+
+    @Test
+    fun withNoPlayerThePageEndsJustAboveTheBottomBar() {
+        // It kept room for the mini-player too, a gap under Reorganize (owner, 2026-10-22)
+        open()
+        screen.idleFor(200)
+
+        assertEquals(dp(80 + 16), footSpace())
+    }
+
+    @Test
+    fun theMiniPlayerPushesTheEndOfThePageUp() {
+        screen.queued("Afrodisia")
+        open()
+        screen.idleFor(1_000)
+
+        assertEquals(dp(136 + 16), footSpace())
+    }
+
+    @Test
+    fun closingThePlayerTakesItsSpaceAway() {
+        screen.queued("Afrodisia")
+        open()
+        screen.idleFor(1_000)
+
+        sheet().state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_HIDDEN
+        screen.idleFor(1_000)
+
+        assertEquals(dp(80 + 16), footSpace())
+    }
+
     @Test
     fun theCardOpensTheArtists() {
         synced()

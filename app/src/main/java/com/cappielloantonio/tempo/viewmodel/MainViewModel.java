@@ -25,6 +25,8 @@ public class MainViewModel extends AndroidViewModel {
     private final MutableLiveData<String> activeMusicFolderId =
             new MutableLiveData<>(Preferences.getActiveMusicFolderId());
 
+    private final MutableLiveData<Integer> bottomCover = new MutableLiveData<>();
+
     public MainViewModel(@NonNull Application application) {
         super(application);
 
@@ -49,6 +51,19 @@ public class MainViewModel extends AndroidViewModel {
         // Read back instead of posting the argument, so the sentinel that callers pass for every
         // library arrives here as the null that getActiveMusicFolderId reports for it.
         activeMusicFolderId.setValue(Preferences.getActiveMusicFolderId());
+    }
+
+    /**
+     * How much of the screen's foot the bottom navigation and the mini-player cover now, in pixels,
+     * so a page can end just above them (owner, 2026-10-22: a fixed allowance left a gap).
+     */
+    public LiveData<Integer> getBottomCover() {
+        return bottomCover;
+    }
+
+    public void setBottomCover(int pixels) {
+        Integer current = bottomCover.getValue();
+        if (current == null || current != pixels) bottomCover.setValue(pixels);
     }
 
     public boolean isQueueLoaded() {

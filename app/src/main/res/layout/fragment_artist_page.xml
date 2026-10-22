@@ -54,7 +54,8 @@
             android:clipToPadding="false"
             android:orientation="vertical"
             android:paddingTop="@dimen/spacing_lg"
-            android:paddingBottom="@dimen/global_padding_bottom">
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
 
             <View
                 android:id="@+id/upper_button_divider"

@@ -99,6 +99,7 @@
                 android:paddingTop="8dp"
                 android:paddingEnd="16dp"
                 android:paddingBottom="@dimen/global_padding_bottom"
+                android:tag="end_above_bottom_bars"
                 app:singleSelection="false" />
         </androidx.core.widget.NestedScrollView>
 

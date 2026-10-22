@@ -43,6 +43,7 @@ import com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.library.StartUpWork;
+import com.cappielloantonio.tempo.util.BottomBars;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -72,6 +73,8 @@ public class MainActivity extends BaseActivity {
     private boolean librarySetUpWatched = false;
     public NavController navController;
     private BottomSheetBehavior bottomSheetBehavior;
+    // Whether the mini-player is up (collapsed or open), for publishBottomCover
+    private boolean playerShown;
     private Drawable windowBackground;
     private PlayerTintViewModel playerTintViewModel;
 
@@ -94,6 +97,8 @@ public class MainActivity extends BaseActivity {
         windowBackground = getWindow().getDecorView().getBackground();
 
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        // Every page ends just above the bottom navigation and the mini-player (publishBottomCover)
+        BottomBars.install(this, mainViewModel.getBottomCover());
 
         // A new song's colours reach the bars too while the player is open
         playerTintViewModel = new ViewModelProvider(this).get(PlayerTintViewModel.class);
@@ -181,6 +186,8 @@ public class MainActivity extends BaseActivity {
         } else {
             bottomSheetBehavior.setState(BottomSheetBehavior.STATE_HIDDEN);
         }
+        playerShown = isVisible;
+        publishBottomCover();
     }
 
     public void setBottomSheetVisibility(boolean visibility) {
@@ -189,6 +196,23 @@ public class MainActivity extends BaseActivity {
         } else {
             findViewById(R.id.player_bottom_sheet).setVisibility(View.GONE);
         }
+        publishBottomCover();
+    }
+
+    /**
+     * Tells the pages how much of the screen's foot is covered: the bottom navigation, or the
+     * mini-player's peek (which takes in the navigation) while there is a player, so Home and
+     * Library end just above them.
+     */
+    private void publishBottomCover() {
+        int cover = 0;
+        if (bottomNavigationView != null && bottomNavigationView.getVisibility() == View.VISIBLE) {
+            cover = bottomNavigationView.getLayoutParams().height;
+        }
+        if (playerShown && findViewById(R.id.player_bottom_sheet).getVisibility() == View.VISIBLE) {
+            cover = Math.max(cover, bottomSheetBehavior.getPeekHeight());
+        }
+        mainViewModel.setBottomCover(cover);
     }
 
     private void checkBottomSheetAfterStateChanged() {
@@ -200,6 +224,8 @@ public class MainActivity extends BaseActivity {
             if (queueLoaded && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
                 bottomSheetCallback.onSlide(findViewById(R.id.player_bottom_sheet), 1f);
                 updateSystemBars(true);
+                playerShown = true;
+                publishBottomCover();
             } else {
                 setBottomSheetInPeek(queueLoaded);
             }
@@ -233,11 +259,15 @@ public class MainActivity extends BaseActivity {
                         case BottomSheetBehavior.STATE_HIDDEN:
                             updateSystemBars(false);
                             resetMusicSession();
+                            playerShown = false;
+                            publishBottomCover();
                             break;
                         case BottomSheetBehavior.STATE_COLLAPSED:
                             updateSystemBars(false);
                             if (playerBottomSheetFragment != null)
                                 playerBottomSheetFragment.goBackToFirstPage();
+                            playerShown = true;
+                            publishBottomCover();
                             break;
                         case BottomSheetBehavior.STATE_EXPANDED:
                             updateSystemBars(true);
@@ -339,6 +369,7 @@ public class MainActivity extends BaseActivity {
         } else {
             bottomNavigationView.setVisibility(View.GONE);
         }
+        publishBottomCover();
     }
 
     private void initService() {
@@ -404,6 +435,7 @@ public class MainActivity extends BaseActivity {
 
     private void goToHome() {
         bottomNavigationView.setVisibility(View.VISIBLE);
+        publishBottomCover();
 
         int current = Objects.requireNonNull(navController.getCurrentDestination()).getId();
         if (current == R.id.landingFragment) {
