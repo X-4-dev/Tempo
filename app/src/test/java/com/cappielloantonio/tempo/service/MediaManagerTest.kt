@@ -917,6 +917,22 @@ class MediaManagerTest {
     }
 
     @Test
+    fun aTapInsideTheQueuePageGivesThePlayerOnlyThePlayableSongs() {
+        // Offline, b isn't downloaded: the player gets a and c, the queue table keeps all three
+        mapping.`when`<List<Child>> { MappingUtil.playable(anyList()) }.thenAnswer { invocation ->
+            invocation.getArgument<List<Child>>(0).filter { it.id != "b" }
+        }
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        `when`(queues.current()).thenReturn(queueInfo("Q"))
+
+        MediaManager.playFromQueue(future, songs("a", "b", "c"), 2)
+        runThreads()
+
+        assertEquals(listOf("set a,c @1 0", "play"), events)
+        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), matching<List<Queue>> { it.size == 3 })
+    }
+
+    @Test
     fun startsAndSwitchesFromTheUiAreTimed() {
         val clock = MediaManager.clock
         try {

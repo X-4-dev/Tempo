@@ -453,7 +453,8 @@ public class MediaManager {
             backgroundExecutor.execute(() -> {
                 QueueInfo queue = queues().current();
                 if (queue == null) queue = queues().ensureCurrent(App.getContext().getString(R.string.queue_name_manual));
-                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+                // The page lists the stored rows; offline, the songs that can't play stay off the player
+                List<MediaItem> items = MappingUtil.mapMediaItems(MappingUtil.playable(snapshot));
                 int seekIndex = startIndexIn(items, snapshot, startIndex);
                 String queueId = queue.getId();
                 long version = queue.getContentsVersion();
