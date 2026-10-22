@@ -309,9 +309,19 @@ public class MediaManager {
     public static void startGeneratorQueue(Context context, String queueId, boolean shuffle) {
         ListenableFuture<MediaBrowser> open = openBrowser;
         if (open != null) {
-            startGeneratorQueue(open, queueId, shuffle);
+            // On the main thread: the activity's browser is already connected, so the switch's
+            // listener would run here at once, and a MediaController refuses calls off its thread.
+            // An activity that stopped meanwhile has released it: a browser of its own then
+            mainThread.execute(() -> {
+                if (openBrowser == open) startGeneratorQueue(open, queueId, shuffle);
+                else startWithOwnBrowser(context, queueId, shuffle);
+            });
             return;
         }
+        startWithOwnBrowser(context, queueId, shuffle);
+    }
+
+    private static void startWithOwnBrowser(Context context, String queueId, boolean shuffle) {
         ListenableFuture<MediaBrowser> own = browserConnector.apply(context);
         startGeneratorQueue(own, queueId, shuffle);
         // Once connected, behind the commands just sent (a browser released while connecting sends nothing)

@@ -747,6 +747,34 @@ class MediaManagerTest {
     }
 
     @Test
+    fun aGeneratorStartThroughTheOpenBrowserWaitsForTheMainThread() {
+        // The activity's browser is connected already: on the generators' thread the switch would
+        // call the MediaController off its thread, which refuses
+        connectingCounted()
+        MediaManager.browserOpened(future)
+
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "G", false)
+
+        assertEquals(1, main.size)
+        verify(queues, never()).makeCurrent(anything())
+    }
+
+    @Test
+    fun anActivityThatStoppedBeforeTheStartLeavesItToABrowserOfItsOwn() {
+        val connects = connectingCounted()
+        `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
+        stored("G", "a")
+        MediaManager.browserOpened(future)
+
+        MediaManager.startGeneratorQueue(androidx.test.core.app.ApplicationProvider.getApplicationContext<Context>(), "G", false)
+        MediaManager.browserClosed(future)
+        runThreads()
+
+        assertEquals(1, connects.size)
+        assertTrue(events.toString(), events.contains("play"))
+    }
+
+    @Test
     fun anActivityClosingForgetsOnlyItsOwnBrowser() {
         val connects = connectingCounted()
         val other = Futures.immediateFuture(browser)
