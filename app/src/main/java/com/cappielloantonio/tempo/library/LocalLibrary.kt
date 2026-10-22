@@ -53,6 +53,7 @@ object LocalLibrary {
     @Volatile private var searchExecutor: Executor = defaultSearchExecutor
     @Volatile private var mainThread: Executor = defaultMainThread
     private val latestSearch = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
+    private val inFlight = java.util.concurrent.atomic.AtomicInteger()
     private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name -> LibraryDatabase.open(context, name) }
     @Volatile private var opener = defaultOpener
 
@@ -102,7 +103,7 @@ object LocalLibrary {
             db = opened
             ++generation
         }
-        executor.execute {
+        counted(executor) {
             // The folder index the server used to send was kept here (MusicIndexCache, replaced by
             // the local copy in plan deviation 26): gone once it is deleted
             File(context.cacheDir, "indexes").takeIf { it.exists() }?.deleteRecursively()
@@ -203,12 +204,12 @@ object LocalLibrary {
     fun reloadLibraries() {
         val (current, opened) = synchronized(lock) { generation to db }
         opened ?: return
-        executor.execute {
+        counted(executor) {
             val synced = try {
                 opened.syncDao().syncedLibraryIds().toSet()
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't read the synced libraries", e)
-                return@execute
+                return@counted
             }
             synchronized(lock) { if (current == generation) libraries = synced }
         }
@@ -282,10 +283,30 @@ object LocalLibrary {
         return listOf("", "-wal", "-shm").sumOf { File(file.path + it).length() }
     }
 
+    /** Whether a read, write or search is waiting or running: start-up's regenerations wait it out. */
+    fun busy(): Boolean = inFlight.get() > 0
+
+    private inline fun counted(on: Executor, crossinline task: () -> Unit) {
+        inFlight.incrementAndGet()
+        try {
+            on.execute {
+                try {
+                    task()
+                } finally {
+                    inFlight.decrementAndGet()
+                }
+            }
+        } catch (e: RuntimeException) {
+            // Refused (a shut-down executor): it never runs
+            inFlight.decrementAndGet()
+            throw e
+        }
+    }
+
     /** Runs [block] on the open library's database thread; nothing without a library. A failure is logged. */
     fun write(block: (LibraryDatabase) -> Unit) {
         val opened = database() ?: return
-        executor.execute {
+        counted(executor) {
             try {
                 block(opened)
             } catch (e: Exception) {
@@ -299,13 +320,13 @@ object LocalLibrary {
      * logged and answers [onFailure] there instead.
      */
     fun <T> read(query: Callable<T>, onResult: Consumer<T>, onFailure: Runnable) {
-        executor.execute {
+        counted(executor) {
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library read failed", e)
                 mainThread.execute(onFailure)
-                return@execute
+                return@counted
             }
             mainThread.execute { onResult.accept(result) }
         }
@@ -323,16 +344,16 @@ object LocalLibrary {
         val id = latest.incrementAndGet()
         val cancelled = AtomicBoolean(false)
         fun current() = !cancelled.get() && id == latest.get()
-        searchExecutor.execute {
-            if (!current()) return@execute
+        counted(searchExecutor) {
+            if (!current()) return@counted
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library search failed", e)
                 if (onFailure != null) mainThread.execute { if (current()) onFailure.run() }
-                return@execute
+                return@counted
             }
-            if (!current()) return@execute
+            if (!current()) return@counted
             mainThread.execute { if (current()) onResult.accept(result) }
         }
         return Cancellable { cancelled.set(true) }
@@ -386,6 +407,8 @@ object LocalLibrary {
         searchExecutor = defaultSearchExecutor
         mainThread = defaultMainThread
         latestSearch.clear()
+        // A test's held reads never run
+        inFlight.set(0)
         opener = defaultOpener
     }
 }

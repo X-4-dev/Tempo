@@ -54,6 +54,7 @@ class GeneratorRunnerTest {
     private var result: List<Child>? = listOf(Child(id = "a"), Child(id = "b"))
     private var duringGeneration: () -> Unit = {}
     private val jobs = ArrayDeque<Runnable>()
+    private val idleWaits = ArrayDeque<Runnable>()
 
     private val runner = GeneratorRunner(
         store,
@@ -64,6 +65,7 @@ class GeneratorRunnerTest {
         isLibraryReady = { ready },
         notify = { notices += it },
         executor = { jobs.addLast(it) },
+        whenIdle = { idleWaits.addLast(it) },
     )
 
     private fun generator(id: Long, refresh: GeneratorRefresh = GeneratorRefresh.START, generatedAt: Long = 0, waiting: Boolean = false) {
@@ -72,6 +74,68 @@ class GeneratorRunnerTest {
     }
 
     private fun withQueue(id: Long) = QueueInfo("q$id").also { queueOf[id] = it }
+
+    /** Start-up's regenerations, each once the app is idle, until none is left. */
+    private fun startUpSettled() {
+        runner.startUp()
+        while (idleWaits.isNotEmpty() || jobs.isNotEmpty()) {
+            while (idleWaits.isNotEmpty()) idleWaits.removeFirst().run()
+            while (jobs.isNotEmpty()) jobs.removeFirst().run()
+        }
+    }
+
+    @Test
+    fun startUpRegeneratesOneGeneratorEachTimeTheAppIsIdle() {
+        // Every due generator at once competed for the disk with the app's own start-up (FOLLOWUPS 1.13, 5)
+        generator(1)
+        generator(2)
+        withQueue(1)
+        withQueue(2)
+
+        runner.startUp()
+        assertTrue(written.isEmpty())
+        assertTrue(jobs.isEmpty())
+
+        idleWaits.removeFirst().run()
+        jobs.removeFirst().run()
+        assertEquals(listOf("q1"), written.map { it.first })
+        assertEquals(1, idleWaits.size)
+        assertTrue(jobs.isEmpty())
+
+        idleWaits.removeFirst().run()
+        jobs.removeFirst().run()
+        assertEquals(listOf("q1", "q2"), written.map { it.first })
+        assertTrue(idleWaits.isEmpty())
+    }
+
+    @Test
+    fun aPlayDuringStartUpDoesntWaitForTheRestOfIt() {
+        generator(1)
+        generator(2)
+        generator(3)
+        withQueue(1)
+        withQueue(2)
+        runner.startUp()
+        idleWaits.removeFirst().run()
+        jobs.removeFirst().run()
+
+        runner.later { it.playOrGenerate(3, false) }
+        idleWaits.removeFirst().run()
+        while (jobs.isNotEmpty()) jobs.removeFirst().run()
+
+        assertEquals(listOf("q1", "q3", "q2"), written.map { it.first })
+        assertEquals(listOf("q3"), started)
+    }
+
+    @Test
+    fun startUpWithNothingDueWaitsForNothing() {
+        generator(1, GeneratorRefresh.ASK)
+        withQueue(1)
+
+        runner.startUp()
+
+        assertTrue(idleWaits.isEmpty())
+    }
 
     @Test
     fun playWithAQueueSwitchesWithoutGenerating() {
@@ -133,7 +197,7 @@ class GeneratorRunnerTest {
         val queue = withQueue(1)
         duringGeneration = { currentId = queue.id }
 
-        runner.startUp()
+        startUpSettled()
 
         assertTrue(written.isEmpty())
         assertTrue(notices.isEmpty())
@@ -145,7 +209,7 @@ class GeneratorRunnerTest {
         generator(2)
         withQueue(2)
 
-        runner.startUp()
+        startUpSettled()
 
         assertEquals(listOf("q2"), written.map { it.first })
         assertTrue("start-up never starts playback", started.isEmpty())
@@ -159,7 +223,7 @@ class GeneratorRunnerTest {
         generator(4, GeneratorRefresh.WEEKLY, generatedAt = now - 7 * day)
         (1L..4L).forEach { withQueue(it) }
 
-        runner.startUp()
+        startUpSettled()
 
         assertEquals(listOf("q2", "q4"), written.map { it.first })
     }
@@ -169,7 +233,7 @@ class GeneratorRunnerTest {
         generator(1, GeneratorRefresh.ASK)
         withQueue(1)
 
-        runner.startUp()
+        startUpSettled()
 
         assertEquals(0, songAsks)
     }
@@ -254,7 +318,7 @@ class GeneratorRunnerTest {
         withQueue(1)
         ready = false
 
-        runner.startUp()
+        startUpSettled()
 
         assertTrue(notices.isEmpty())
         assertTrue(rows[1]!!.waiting)

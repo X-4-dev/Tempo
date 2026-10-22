@@ -449,4 +449,33 @@ class LocalLibraryTest {
 
         assertTrue(answered.isEmpty())
     }
+
+    // ---- Busy: what start-up's regenerations wait out (FOLLOWUPS 1.13, 5) -------------------------
+
+    @Test
+    fun busyWhileAReadOrWriteIsWaitingOrRunning() {
+        library.activate("s1", "bob")
+        val held = ArrayDeque<Runnable>()
+        library.executorsForTesting(Executor { held.addLast(it) }, direct)
+        assertFalse(library.busy())
+
+        library.read({ 1 }, {}, {})
+        library.write {}
+        assertTrue(library.busy())
+        held.removeFirst().run()
+        assertTrue(library.busy())
+        held.removeFirst().run()
+
+        assertFalse(library.busy())
+    }
+
+    @Test
+    fun aFailedReadIsNoLongerBusy() {
+        library.activate("s1", "bob")
+
+        library.read({ throw SQLiteException("gone") }, {}, {})
+        library.write { throw SQLiteException("gone") }
+
+        assertFalse(library.busy())
+    }
 }

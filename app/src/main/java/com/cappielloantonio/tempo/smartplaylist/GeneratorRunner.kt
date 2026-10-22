@@ -34,6 +34,8 @@ class GeneratorRunner(
     private val isLibraryReady: () -> Boolean,
     private val notify: (Notice) -> Unit,
     private val executor: Executor = generatorsThread,
+    /** Runs start-up's next regeneration once the app has settled ([IdleWait]). */
+    private val whenIdle: (Runnable) -> Unit = { it.run() },
 ) {
     /** When the job running now was asked for (set by [later]); null for a direct call. */
     private var jobAskedAt: Long? = null
@@ -110,10 +112,26 @@ class GeneratorRunner(
         else run(generatorId, if (shuffle) Trigger.SHUFFLE else Trigger.PLAY)
     }
 
-    /** At start-up: every generator whose refresh is due and that already has a queue, one at a time (§11.2). */
+    /**
+     * At start-up: every generator whose refresh is due and that already has a queue, one at a time
+     * (§11.2), each once the app has settled and as its own job, so a tap doesn't wait for them all.
+     */
     fun startUp() {
         val now = clock()
-        store.all().filter { isDue(it, now) && queues.forGenerator(it.id) != null }.forEach { run(it.id, Trigger.START_UP) }
+        startUpNext(store.all().filter { isDue(it, now) && queues.forGenerator(it.id) != null }.map { it.id })
+    }
+
+    private fun startUpNext(due: List<Long>) {
+        if (due.isEmpty()) return
+        whenIdle(Runnable {
+            later { runner ->
+                try {
+                    runner.run(due[0], Trigger.START_UP)
+                } finally {
+                    runner.startUpNext(due.drop(1))
+                }
+            }
+        })
     }
 
     /** The library finished syncing: generations that waited for it run now, without starting playback (§11.5). */
@@ -196,6 +214,10 @@ class GeneratorRunner(
                 }
                 Handler(Looper.getMainLooper()).post { Toast.makeText(App.getContext(), text, Toast.LENGTH_LONG).show() }
             },
+            whenIdle = IdleWait(
+                post = { delayMs, task -> Handler(Looper.getMainLooper()).postDelayed(task, delayMs) },
+                busy = { LocalLibrary.get().busy() },
+            )::then,
         ).also { instance = it }
 
         private object StoreOfLogin : Store {
