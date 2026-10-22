@@ -40,6 +40,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
+import com.cappielloantonio.tempo.util.MediaSubtitle
 import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
@@ -491,11 +492,15 @@ class MediaService : MediaLibraryService() {
             val updatedMediaItems = mediaItems.map { mediaItem ->
                 val mediaMetadata = mediaItem.mediaMetadata
 
+                val artist = if (mediaMetadata.artist != null) mediaMetadata.artist
+                    else mediaMetadata.extras?.getString("uri") ?: ""
                 val newMetadata = mediaMetadata.buildUpon()
-                    .setArtist(
-                        if (mediaMetadata.artist != null) mediaMetadata.artist
-                        else mediaMetadata.extras?.getString("uri") ?: ""
-                    )
+                    .setArtist(artist)
+                    // The phone's own player shows this under the title; left to itself, some
+                    // phones ran the artist and album together with no space. Android reads the
+                    // subtitle only beside a display title, so that is set too
+                    .setDisplayTitle(mediaMetadata.displayTitle ?: mediaMetadata.title)
+                    .setSubtitle(mediaMetadata.subtitle ?: MediaSubtitle.of(artist, mediaMetadata.albumTitle))
                     .build()
 
                 mediaItem.buildUpon()
