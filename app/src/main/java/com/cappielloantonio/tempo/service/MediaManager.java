@@ -270,7 +270,7 @@ public class MediaManager {
     // song to resume is found by id, and a stored order for the old count is thrown away.
     private static Loaded load(QueueInfo queue, boolean lastPlayedFallback) {
         List<Child> media = getQueueRepository().getMedia(queue.getId());
-        List<MediaItem> items = MappingUtil.mapMediaItems(media);
+        List<MediaItem> items = MappingUtil.mapMediaItems(MappingUtil.playable(media));
         String songId = queue.getCurrentSongId();
         long position = queue.getPositionMs();
         if (songId == null && lastPlayedFallback) {

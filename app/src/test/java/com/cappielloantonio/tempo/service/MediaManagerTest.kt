@@ -119,6 +119,7 @@ class MediaManagerTest {
             invocation.getArgument<List<Child>>(0).map { item(it.id) }
         }
         mapping.`when`<Int> { MappingUtil.indexOfMediaId(anyList(), anyString()) }.thenCallRealMethod()
+        mapping.`when`<List<Child>> { MappingUtil.playable(anyList()) }.thenAnswer { it.getArgument<List<Child>>(0) }
         mapping.`when`<MediaItem> { MappingUtil.mapMediaItem(any(Child::class.java)) }.thenAnswer { invocation ->
             item(invocation.getArgument<Child>(0).id)
         }
@@ -720,6 +721,22 @@ class MediaManagerTest {
         runThreads()
 
         assertEquals("set b,c @1 5", events.first())
+        assertFalse(events.any { it.startsWith("order") })
+    }
+
+    @Test
+    fun aSwitchPutsOnlyThePlayableSongsOnThePlayer() {
+        // Offline, the songs that aren't downloaded can't play: the queue is loaded without them
+        mapping.`when`<List<Child>> { MappingUtil.playable(anyList()) }.thenAnswer { invocation ->
+            invocation.getArgument<List<Child>>(0).filter { it.id != "b" }
+        }
+        `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T", song = "c", positionMs = 5, shuffle = true, order = "2,0,1"))
+        stored("T", "a", "b", "c")
+
+        MediaManager.switchQueue(future, "T")
+        runThreads()
+
+        assertEquals("set a,c @1 5", events.first())
         assertFalse(events.any { it.startsWith("order") })
     }
 

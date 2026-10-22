@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.util
 
 import androidx.media3.common.MediaItem
+import com.cappielloantonio.tempo.subsonic.models.Child
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
@@ -25,5 +26,21 @@ class MappingUtilTest {
     @Test
     fun emptyListIsMinusOne() {
         assertEquals(-1, MappingUtil.indexOfMediaId(items(), "a"))
+    }
+
+    private fun songs(vararg ids: String) = ids.map { Child(id = it) }
+
+    @Test
+    fun offlineAQueueKeepsOnlyItsDownloadedSongs() {
+        val kept = MappingUtil.playable(songs("a", "b", "c"), true) { it != "b" }
+
+        assertEquals(listOf("a", "c"), kept.map { it.id })
+    }
+
+    @Test
+    fun onlineAQueueKeepsEverySong() {
+        val kept = MappingUtil.playable(songs("a", "b"), false) { false }
+
+        assertEquals(listOf("a", "b"), kept.map { it.id })
     }
 }

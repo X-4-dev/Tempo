@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 @OptIn(markerClass = UnstableApi.class)
 public class MappingUtil {
@@ -39,6 +40,20 @@ public class MappingUtil {
         }
 
         return -1;
+    }
+
+    /** The songs of a stored queue the player can play now: offline, only the downloaded ones. */
+    public static List<Child> playable(List<Child> songs) {
+        return playable(songs, NetworkUtil.isOffline(), DownloadUtil.getDownloadTracker(App.getContext())::isDownloaded);
+    }
+
+    static List<Child> playable(List<Child> songs, boolean offline, Predicate<String> downloaded) {
+        if (!offline) return songs;
+        ArrayList<Child> kept = new ArrayList<>();
+        for (Child song : songs) {
+            if (downloaded.test(song.getId())) kept.add(song);
+        }
+        return kept;
     }
 
     public static List<MediaItem> mapMediaItems(List<Child> items) {
