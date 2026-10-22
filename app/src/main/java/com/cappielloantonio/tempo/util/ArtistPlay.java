@@ -52,7 +52,7 @@ public final class ArtistPlay {
             Child first = LocalMapping.song(firstRow);
             QueueSource source = shuffle
                     ? new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artistId, App.getContext().getString(R.string.queue_name_artist_shuffle, artistName))
-                    : new QueueSource(QueueSource.Type.ARTIST, artistId, artistName);
+                    : new QueueSource(QueueSource.Type.ARTIST, artistId, artistName != null ? artistName : "");
             MediaManager.startMix(browser, first, source);
             onStarted.run();
 

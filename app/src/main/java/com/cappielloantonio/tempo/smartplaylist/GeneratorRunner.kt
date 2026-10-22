@@ -33,7 +33,11 @@ class GeneratorRunner(
     private val clock: () -> Long,
     private val isLibraryReady: () -> Boolean,
     private val notify: (Notice) -> Unit,
+    private val executor: Executor = generatorsThread,
 ) {
+    /** When the job running now was asked for (set by [later]); null for a direct call. */
+    private var jobAskedAt: Long? = null
+
     enum class Trigger { PLAY, SHUFFLE, REGENERATE, SAVED_NEW, SAVED_EDIT, START_UP, LIBRARY_READY }
 
     enum class Notice { NO_SONGS, WAITING, QUEUE_BUSY }
@@ -44,6 +48,7 @@ class GeneratorRunner(
         fun all(): List<GeneratorRow>
         fun markGenerated(id: Long, atMs: Long)
         fun setWaiting(id: Long, waiting: Boolean)
+        fun delete(id: Long)
     }
 
     /** The play queues, as the runner needs them. [lastStartedAt] is on [clock]'s time. */
@@ -61,7 +66,8 @@ class GeneratorRunner(
      */
     @JvmOverloads
     fun run(generatorId: Long, trigger: Trigger, confirmed: Boolean = false) {
-        val askedAt = clock()
+        // A job that waited in line behind other generations was asked for when it was queued
+        val askedAt = jobAskedAt ?: clock()
         val who = login()
         store.get(generatorId) ?: return
         val wasCurrent = isCurrent(generatorId)
@@ -115,6 +121,17 @@ class GeneratorRunner(
         store.all().filter { it.waiting }.forEach { run(it.id, Trigger.LIBRARY_READY) }
     }
 
+    /**
+     * Deletes generator [generatorId] and returns its queue, if it has one, for the caller to delete.
+     * Run through [later], it comes after any generation of it already in line, so none can make its
+     * queue afterwards.
+     */
+    fun delete(generatorId: Long): QueueInfo? {
+        store.get(generatorId) ?: return null
+        store.delete(generatorId)
+        return queues.forGenerator(generatorId)
+    }
+
     private fun isCurrent(generatorId: Long): Boolean {
         val queue = queues.forGenerator(generatorId) ?: return false
         return queues.current()?.id == queue.id
@@ -129,11 +146,15 @@ class GeneratorRunner(
 
     /** Runs [work] on the generators' thread; a failure is logged. */
     fun later(work: Consumer<GeneratorRunner>) {
+        val askedAt = clock()
         executor.execute {
+            jobAskedAt = askedAt
             try {
                 work.accept(this)
             } catch (e: Exception) {
                 Log.w(TAG, "A generation failed", e)
+            } finally {
+                jobAskedAt = null
             }
         }
     }
@@ -144,7 +165,7 @@ class GeneratorRunner(
         private val ASKED_BY_THE_USER = setOf(Trigger.PLAY, Trigger.SHUFFLE, Trigger.REGENERATE, Trigger.SAVED_NEW, Trigger.SAVED_EDIT)
         private val STARTS_PLAYBACK = setOf(Trigger.PLAY, Trigger.SHUFFLE, Trigger.SAVED_NEW)
 
-        private val executor: Executor = Executors.newSingleThreadExecutor { Thread(it, "generators").apply { isDaemon = true } }
+        private val generatorsThread: Executor = Executors.newSingleThreadExecutor { Thread(it, "generators").apply { isDaemon = true } }
 
         private var instance: GeneratorRunner? = null
 
@@ -182,6 +203,7 @@ class GeneratorRunner(
             override fun all() = GeneratorStore.get().all()
             override fun markGenerated(id: Long, atMs: Long) = GeneratorStore.get().markGenerated(id, atMs)
             override fun setWaiting(id: Long, waiting: Boolean) = GeneratorStore.get().setWaiting(id, waiting)
+            override fun delete(id: Long) = GeneratorStore.get().delete(id)
         }
 
         /** The real queues: QueueManager on MediaManager's queue thread, playback through a browser of its own. */

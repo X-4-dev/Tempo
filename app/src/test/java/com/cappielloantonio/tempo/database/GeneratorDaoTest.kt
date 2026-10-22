@@ -49,9 +49,20 @@ class GeneratorDaoTest {
     fun aGeneratorIsUpdatedAndDeletedById() {
         val id = generator("s1", "u1", "Tango")
 
-        dao.update(dao.get(id).copy(generatedAt = 42, waiting = true))
-        assertEquals(42L, dao.get(id).generatedAt)
-        assertEquals(true, dao.get(id).waiting)
+        dao.markGenerated(id, 42)
+        dao.setWaiting(id, true)
+        dao.edit(id, "Milonga", "{\"all\":[]}", "DAILY")
+        // Each write sets only its own fields
+        val row = dao.get(id)
+        assertEquals(42L, row.generatedAt)
+        assertEquals(true, row.waiting)
+        assertEquals("Milonga", row.name)
+        assertEquals("{\"all\":[]}", row.rules)
+        assertEquals("DAILY", row.refresh)
+
+        dao.rename(id, "Vals")
+        assertEquals("Vals", dao.get(id).name)
+        assertEquals("DAILY", dao.get(id).refresh)
 
         dao.delete(id)
         assertNull(dao.get(id))

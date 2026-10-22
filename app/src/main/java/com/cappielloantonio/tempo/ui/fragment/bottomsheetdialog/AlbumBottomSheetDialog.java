@@ -147,7 +147,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
                 List<Child> songs = new ArrayList<>(tracks);
                 Collections.shuffle(songs);
 
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album().getId(), album().getName()));
+                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album().getId(), album().getName() != null ? album().getName() : ""));
                 ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
 
                 dismissBottomSheet();

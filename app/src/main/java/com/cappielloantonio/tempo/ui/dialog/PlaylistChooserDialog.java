@@ -19,10 +19,10 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.viewmodel.PlaylistChooserViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.ArrayList;
 import java.util.List;
 
 /**
@@ -38,7 +38,7 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
     /** Opens the chooser for these songs. */
     public static void open(FragmentManager fragmentManager, List<Child> songs) {
         Bundle bundle = new Bundle();
-        bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
+        PlaylistSongIds.put(bundle, songs);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
@@ -48,7 +48,7 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
     /** Opens the chooser to replace a playlist's songs with these (a queue saved as a playlist). */
     public static void openReplace(FragmentManager fragmentManager, List<Child> songs) {
         Bundle bundle = new Bundle();
-        bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
+        PlaylistSongIds.put(bundle, songs);
         bundle.putBoolean(Constants.PLAYLIST_REPLACE_MODE, true);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
@@ -87,12 +87,12 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
     }
 
     private void setSongInfo() {
-        playlistChooserViewModel.setSongsToAdd(requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT));
+        playlistChooserViewModel.setSongsToAdd(PlaylistSongIds.songs(requireArguments()));
     }
 
     private void launchPlaylistEditor() {
         Bundle bundle = new Bundle();
-        bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, playlistChooserViewModel.getSongsToAdd());
+        PlaylistSongIds.put(bundle, playlistChooserViewModel.getSongsToAdd());
 
         PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
         dialog.setArguments(bundle);

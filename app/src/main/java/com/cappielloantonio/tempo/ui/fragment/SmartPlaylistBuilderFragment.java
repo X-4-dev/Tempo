@@ -40,6 +40,7 @@ import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ConditionCardAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PickOnlyAdapter;
+import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -388,11 +389,7 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             viewModel.save(false);
             return;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setMessage(R.string.generator_replace_playing)
-                .setPositiveButton(R.string.generator_replace, (dialog, which) -> viewModel.save(true))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        SmartPlaylistActions.confirmReplace(requireContext(), () -> viewModel.save(true));
     }
 
     /** Leaving with changes asks first; leaving without any (or a read-only playlist) doesn't. */

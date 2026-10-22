@@ -127,6 +127,33 @@ class LocalLibraryTest {
     }
 
     @Test
+    fun songsAlreadyReadyWhenOpenedRunWhatWaitsForThem() {
+        library.activate("s1", "bob")
+        library.database()!!.syncDao().saveState(SyncStateRow(readySongs = true))
+        library.close()
+        var runs = 0
+        library.onSongsReady = Runnable { runs++ }
+
+        // A generation set to wait before the state was read, or in a process that died, runs now
+        library.activate("s1", "bob")
+        assertEquals(1, runs)
+
+        // Becoming ready again in this process doesn't run it twice
+        library.markReady(Stage.SONGS)
+        assertEquals(1, runs)
+    }
+
+    @Test
+    fun songsNotReadyWhenOpenedRunNothing() {
+        var runs = 0
+        library.onSongsReady = Runnable { runs++ }
+
+        library.activate("s1", "bob")
+
+        assertEquals(0, runs)
+    }
+
+    @Test
     fun theSetUpStateIsUnknownUntilLoaded() {
         library.activate("s1", "bob")
         library.database()!!.syncDao().saveState(SyncStateRow(fullScanDone = true))

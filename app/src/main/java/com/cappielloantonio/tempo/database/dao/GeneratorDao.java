@@ -4,7 +4,6 @@ import androidx.lifecycle.LiveData;
 import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.Query;
-import androidx.room.Update;
 
 import com.cappielloantonio.tempo.model.GeneratorRow;
 
@@ -24,8 +23,17 @@ public interface GeneratorDao {
     @Insert
     long insert(GeneratorRow row);
 
-    @Update
-    void update(GeneratorRow row);
+    @Query("UPDATE generator SET name = :name, rules = :rules, refresh = :refresh WHERE id = :id")
+    void edit(long id, String name, String rules, String refresh);
+
+    @Query("UPDATE generator SET name = :name WHERE id = :id")
+    void rename(long id, String name);
+
+    @Query("UPDATE generator SET generated_at = :atMs WHERE id = :id")
+    void markGenerated(long id, long atMs);
+
+    @Query("UPDATE generator SET waiting = :waiting WHERE id = :id")
+    void setWaiting(long id, boolean waiting);
 
     @Query("DELETE FROM generator WHERE id = :id")
     void delete(long id);

@@ -91,11 +91,7 @@ public final class QueueActions {
             runner.later(r -> r.run(generatorId, GeneratorRunner.Trigger.REGENERATE, false));
             return;
         }
-        new MaterialAlertDialogBuilder(activity)
-                .setMessage(R.string.generator_replace_playing)
-                .setPositiveButton(R.string.generator_replace, (dialog, which) -> runner.later(r -> r.run(generatorId, GeneratorRunner.Trigger.REGENERATE, true)))
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
+        SmartPlaylistActions.confirmReplace(activity, () -> runner.later(r -> r.run(generatorId, GeneratorRunner.Trigger.REGENERATE, true)));
     }
 
     private static void editRules(FragmentActivity activity, long generatorId) {

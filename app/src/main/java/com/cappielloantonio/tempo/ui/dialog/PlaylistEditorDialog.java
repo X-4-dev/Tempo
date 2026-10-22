@@ -20,12 +20,15 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogPlaylistEditorBinding;
 import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogSongHorizontalAdapter;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlaylistEditorViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Objects;
 
@@ -80,9 +83,10 @@ public class PlaylistEditorDialog extends DialogFragment {
     }
 
     private void setParameterInfo() {
-        if (requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT) != null) {
+        ArrayList<Child> songs = PlaylistSongIds.songs(requireArguments());
+        if (songs != null) {
             // Creating, with these songs: private unless switched on; no playlist yet to share or delete
-            playlistEditorViewModel.setSongsToAdd(requireArguments().getParcelableArrayList(Constants.TRACKS_OBJECT));
+            playlistEditorViewModel.setSongsToAdd(songs);
             playlistEditorViewModel.setPlaylistToEdit(null);
             bind.playlistPublicSwitch.setChecked(false);
             bind.playlistShareButton.setVisibility(View.GONE);

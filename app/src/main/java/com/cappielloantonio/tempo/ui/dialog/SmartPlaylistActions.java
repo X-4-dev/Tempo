@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.Menu;
 import android.view.View;
@@ -13,6 +14,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.model.GeneratorRow;
+import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -152,12 +154,12 @@ public final class SmartPlaylistActions {
             GeneratorRunner.get().later(runner -> runner.run(id, GeneratorRunner.Trigger.REGENERATE, false));
             return;
         }
-        confirmReplace(host, () -> GeneratorRunner.get().later(runner -> runner.run(id, GeneratorRunner.Trigger.REGENERATE, true)));
+        confirmReplace(host.requireContext(), () -> GeneratorRunner.get().later(runner -> runner.run(id, GeneratorRunner.Trigger.REGENERATE, true)));
     }
 
     /** "Replace the playing queue? Playback restarts at the first new song." */
-    public static void confirmReplace(Fragment host, Runnable onReplace) {
-        new MaterialAlertDialogBuilder(host.requireContext())
+    public static void confirmReplace(Context context, Runnable onReplace) {
+        new MaterialAlertDialogBuilder(context)
                 .setMessage(R.string.generator_replace_playing)
                 .setPositiveButton(R.string.generator_replace, (dialog, which) -> onReplace.run())
                 .setNegativeButton(android.R.string.cancel, null)
@@ -186,8 +188,8 @@ public final class SmartPlaylistActions {
                     String name = input.getText().toString().trim();
                     if (name.isEmpty() || name.equals(row.getName())) return;
                     GeneratorStore store = GeneratorStore.get();
-                    DatabaseWorker.write(() -> store.update(row.copy(row.getId(), row.getServerId(), row.getUser(), name,
-                            row.getRules(), row.getRefresh(), row.getGeneratedAt(), row.getWaiting())));
+                    long id = row.getId();
+                    DatabaseWorker.write(() -> store.rename(id, name));
                     QueueSource source = new QueueSource(QueueSource.Type.GENERATOR, String.valueOf(row.getId()), name);
                     MediaManager.runInBackground(() -> MediaManager.getQueueManager().renameFromSource(source));
                 })
@@ -203,13 +205,14 @@ public final class SmartPlaylistActions {
                 .setTitle(host.getString(R.string.generator_delete_title, row.getName()))
                 .setPositiveButton(R.string.smart_menu_delete, (dialog, which) -> {
                     long id = row.getId();
-                    GeneratorStore store = GeneratorStore.get();
-                    DatabaseWorker.write(() -> store.delete(id));
-                    QueueSummary queue = gen.getQueue();
-                    if (queue != null) {
-                        MediaManager.deleteQueue(activity.getMediaBrowserListenableFuture(), queue.info.getId(),
-                                () -> activity.setBottomSheetInPeek(false));
-                    }
+                    // After any generation of it already in line, so none can make its queue afterwards
+                    GeneratorRunner.get().later(runner -> {
+                        QueueInfo queue = runner.delete(id);
+                        if (queue != null) {
+                            MediaManager.deleteQueue(activity.getMediaBrowserListenableFuture(), queue.getId(),
+                                    () -> activity.setBottomSheetInPeek(false));
+                        }
+                    });
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

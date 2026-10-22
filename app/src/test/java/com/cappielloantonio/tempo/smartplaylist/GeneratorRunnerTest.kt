@@ -23,6 +23,7 @@ class GeneratorRunnerTest {
         override fun all() = rows.values.toList()
         override fun markGenerated(id: Long, atMs: Long) { rows[id]?.let { rows[id] = it.copy(generatedAt = atMs) } }
         override fun setWaiting(id: Long, waiting: Boolean) { rows[id]?.let { rows[id] = it.copy(waiting = waiting) } }
+        override fun delete(id: Long) { rows.remove(id) }
     }
 
     private val queueOf = HashMap<Long, QueueInfo>()
@@ -52,6 +53,7 @@ class GeneratorRunnerTest {
     private var songAsks = 0
     private var result: List<Child>? = listOf(Child(id = "a"), Child(id = "b"))
     private var duringGeneration: () -> Unit = {}
+    private val jobs = ArrayDeque<Runnable>()
 
     private val runner = GeneratorRunner(
         store,
@@ -61,6 +63,7 @@ class GeneratorRunnerTest {
         clock = { now },
         isLibraryReady = { ready },
         notify = { notices += it },
+        executor = { jobs.addLast(it) },
     )
 
     private fun generator(id: Long, refresh: GeneratorRefresh = GeneratorRefresh.START, generatedAt: Long = 0, waiting: Boolean = false) {
@@ -309,5 +312,53 @@ class GeneratorRunnerTest {
         runner.run(42, Trigger.PLAY)
 
         assertEquals(0, songAsks)
+    }
+
+    @Test
+    fun aPlayThatWaitedInLineDoesntStartOverWhatWasStartedMeanwhile() {
+        generator(1)
+        runner.later { it.playOrGenerate(1, false) }
+        // The user starts an album while the tap waits behind other generations
+        lastStarted = now + 1
+        now += 5
+
+        jobs.removeFirst().run()
+
+        assertEquals(1, written.size)
+        assertTrue(started.isEmpty())
+    }
+
+    @Test
+    fun aPlayThatWaitedInLineStillStartsWhenNothingElseStarted() {
+        generator(1)
+        runner.later { it.playOrGenerate(1, false) }
+        now += 5
+
+        jobs.removeFirst().run()
+
+        assertEquals(listOf("q1"), started)
+    }
+
+    @Test
+    fun deletingAGeneratorTakesTheQueueAGenerationMadeMeanwhile() {
+        generator(1)
+        runner.later { it.playOrGenerate(1, false) }
+        var queueToDelete: String? = "none"
+        // Asked while the first generation was still in line: it runs after it
+        runner.later { queueToDelete = it.delete(1)?.id }
+
+        jobs.removeFirst().run()
+        jobs.removeFirst().run()
+
+        assertNull(rows[1])
+        assertEquals("q1", queueToDelete)
+    }
+
+    @Test
+    fun deletingAGeneratorWithoutAQueueTakesNothing() {
+        generator(1)
+
+        assertNull(runner.delete(1))
+        assertNull(rows[1])
     }
 }

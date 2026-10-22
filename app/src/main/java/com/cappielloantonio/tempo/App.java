@@ -43,11 +43,12 @@ public class App extends Application {
         // Before any request: no screen or service may start on an untested local address
         Preferences.startOnPublicAddress();
 
+        // Generations that waited for the library run when its songs are ready, without starting playback.
+        // Set before the library opens: reading its state runs them too when the songs are ready already
+        LocalLibrary.get().setOnSongsReady(() -> GeneratorRunner.get().later(GeneratorRunner::libraryReady));
+
         // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
         LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
-
-        // Generations that waited for the library run when its songs are ready, without starting playback
-        LocalLibrary.get().setOnSongsReady(() -> GeneratorRunner.get().later(GeneratorRunner::libraryReady));
         // The start-up listening check only runs for generators that use listening data
         ListeningCheckWorker.setGate(ListeningGate::open);
     }

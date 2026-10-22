@@ -525,6 +525,38 @@ class MediaManagerTest {
     }
 
     @Test
+    fun aRowRemovedFromTheShownQueueLeavesThePlayer() {
+        MediaManager.shownQueueId = "Q"
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        `when`(browser.currentMediaItemIndex).thenReturn(0)
+        val rows = songs("a", "b", "c").toMutableList()
+
+        MediaManager.remove(future, rows, 2)
+        runThreads()
+
+        verify(browser).removeMediaItem(2)
+        assertEquals(listOf("a", "b"), rows.map { it.id })
+    }
+
+    @Test
+    fun editsDuringASwitchAreIgnored() {
+        // The page shows the new queue while the player still holds the old one
+        MediaManager.shownQueueId = "A"
+        prefs.edit().putString("current_queue_id", "B").apply()
+        `when`(browser.currentMediaItemIndex).thenReturn(0)
+        val rows = songs("a", "b", "c").toMutableList()
+
+        MediaManager.remove(future, rows, 2)
+        MediaManager.swap(future, rows, 0, 1)
+        runThreads()
+
+        verify(browser, org.mockito.Mockito.never()).removeMediaItem(anyInt())
+        verify(browser, org.mockito.Mockito.never()).moveMediaItem(anyInt(), anyInt())
+        assertEquals(listOf("a", "b", "c"), rows.map { it.id })
+        verify(database.dao(QueueDao::class.java), org.mockito.Mockito.never()).replaceAll(anyString(), anyList())
+    }
+
+    @Test
     fun songsAreAddedAtTheEndOfTheQueueAndInTheQueueTable() {
         queueSize = 5
         prefs.edit().putString("current_queue_id", "Q").apply()

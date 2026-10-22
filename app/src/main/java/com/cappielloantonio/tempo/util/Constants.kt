@@ -7,6 +7,8 @@ object Constants {
 
     const val TRACK_OBJECT = "TRACK_OBJECT"
     const val TRACKS_OBJECT = "TRACKS_OBJECT"
+    // Songs as their ids only (PlaylistSongIds.put), for lists too big to pass whole
+    const val TRACK_IDS = "TRACK_IDS"
     const val ALBUM_OBJECT = "ALBUM_OBJECT"
     const val ARTIST_OBJECT = "ARTIST_OBJECT"
     // The artist browser: the letter to open at, and whether to open with the filter focused

@@ -113,11 +113,11 @@ public class MainActivity extends BaseActivity {
         // asking here as well sent the request twice on every start
         init();
         checkConnectionType();
-        // After start-up settles; the check itself runs only for generators that use listening data
-        SyncScheduler.enqueueListeningCheck(this);
         // Once start-up has settled, generators whose refresh is due regenerate, one at a time; none
-        // while the Smart playlists section is hidden. Not again when the activity is re-created.
+        // while the Smart playlists section is hidden. Neither runs again when the activity is re-created.
         if (savedInstanceState == null) {
+            // After start-up settles; the check itself runs only for generators that use listening data
+            SyncScheduler.enqueueListeningCheck(this);
             new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) {
                     GeneratorRunner.get().later(GeneratorRunner::startUp);

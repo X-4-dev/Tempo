@@ -70,11 +70,41 @@ class GeneratorStoreTest {
     fun aGeneratorIsUpdatedAndDeleted() {
         val id = store.create("Tango", "{}", GeneratorRefresh.START)
 
-        store.update(store.get(id)!!.copy(name = "Milonga"))
-        assertEquals("Milonga", store.get(id)!!.name)
+        store.edit(id, "Milonga", """{"all":[]}""", GeneratorRefresh.DAILY)
+        val row = store.get(id)!!
+        assertEquals("Milonga", row.name)
+        assertEquals("""{"all":[]}""", row.rules)
+        assertEquals("DAILY", row.refresh)
 
         store.delete(id)
         assertNull(store.get(id))
+    }
+
+    @Test
+    fun anEditKeepsWhatAGenerationStoredMeanwhile() {
+        val id = store.create("Tango", "{}", GeneratorRefresh.START)
+        store.setWaiting(id, true)
+        // The builder opened here; then the library finished and the generation ran
+        store.markGenerated(id, 1_234)
+        store.setWaiting(id, false)
+
+        store.edit(id, "Milonga", "{}", GeneratorRefresh.START)
+
+        assertEquals(1_234L, store.get(id)!!.generatedAt)
+        assertEquals(false, store.get(id)!!.waiting)
+    }
+
+    @Test
+    fun anotherLoginsGeneratorIsNotEdited() {
+        val id = store.create("Tango", "{}", GeneratorRefresh.START)
+        login = "s1" to "u2"
+
+        store.edit(id, "Milonga", "{}", GeneratorRefresh.START)
+        store.markGenerated(id, 9)
+
+        login = "s1" to "u1"
+        assertEquals("Tango", store.get(id)!!.name)
+        assertEquals(0L, store.get(id)!!.generatedAt)
     }
 
     @Test

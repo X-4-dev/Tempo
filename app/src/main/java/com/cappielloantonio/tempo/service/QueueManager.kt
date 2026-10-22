@@ -135,12 +135,16 @@ class QueueManager(
         if (state.contentsVersion != queue.contentsVersion) return
         val song = state.currentSongId ?: return
         if (!store.hasSong(id, song)) return
+        val now = clock()
+        // Several player events report the same state; each write re-runs every queue summary observer
+        val unchanged = queue.currentSongId == song && queue.positionMs == state.positionMs &&
+            queue.shuffle == state.shuffle && queue.repeatMode == state.repeatMode && queue.shuffleOrder == state.shuffleOrder
+        if (unchanged && now - queue.lastUsed < MINUTE_MS) return
         queue.currentSongId = song
         queue.positionMs = state.positionMs
         queue.shuffle = state.shuffle
         queue.repeatMode = state.repeatMode
         queue.shuffleOrder = state.shuffleOrder
-        val now = clock()
         if (now - queue.lastUsed >= MINUTE_MS) queue.lastUsed = now
         store.update(queue)
     }

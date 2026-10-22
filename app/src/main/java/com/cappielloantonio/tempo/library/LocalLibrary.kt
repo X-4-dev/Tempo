@@ -128,6 +128,8 @@ object LocalLibrary {
             setUpValue
         }
         publishSetUp(current, setUp)
+        // Generations set waiting before this state was read (or in an earlier process) run now
+        if (isReady(Stage.SONGS)) onSongsReady?.run()
     }
 
     private fun readyStages(state: SyncStateRow?): Set<Stage> {
@@ -377,6 +379,7 @@ object LocalLibrary {
     @VisibleForTesting
     fun resetForTesting() {
         close()
+        onSongsReady = null
         // At once, not posted: the next test must not see this one's state
         setUpLive.value = null
         executor = defaultExecutor

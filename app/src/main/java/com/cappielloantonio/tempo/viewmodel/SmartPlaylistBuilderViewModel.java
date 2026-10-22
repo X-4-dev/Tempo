@@ -220,10 +220,8 @@ public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
 
         long id = generator.getId();
         boolean regenerate = state.rulesChanged();
-        GeneratorRow updated = generator.copy(id, generator.getServerId(), generator.getUser(), name, rules, refresh.name(),
-                generator.getGeneratedAt(), generator.getWaiting());
         DatabaseWorker.write(() -> {
-            store.update(updated);
+            store.edit(id, name, rules, refresh);
             if (regenerate) runner.later(r -> r.run(id, GeneratorRunner.Trigger.SAVED_EDIT, confirmed));
             main.execute(() -> done.setValue(true));
         });

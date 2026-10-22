@@ -311,18 +311,20 @@ class SmartPlaylistsSectionTest {
     }
 
     @Test
-    fun deletingAGeneratorDeletesItsQueue() {
+    fun deletingAGeneratorDeletesItsQueue() = withRunner {
+        val runner = runner()
         val id = generator("Tango")
-        queueOf(id, songs = 2)
         openLibrary()
 
         pick(menuOf(0), R.id.smart_delete)
         assertEquals(screen.activity.getString(R.string.generator_delete_title, "Tango"), dialog().findViewById<TextView>(androidx.appcompat.R.id.alertTitle)!!.text.toString())
         dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
-        com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
 
-        assertNull(screen.database.db.generatorDao().get(id))
+        // The runner deletes it behind any generation in line, then hands back the queue it has by then
+        val into = org.mockito.Mockito.mock(com.cappielloantonio.tempo.smartplaylist.GeneratorRunner::class.java)
+        org.mockito.Mockito.`when`(into.delete(id)).thenReturn(com.cappielloantonio.tempo.model.QueueInfo("gq$id"))
+        asked(runner, into)
         screen.media.verify { com.cappielloantonio.tempo.service.MediaManager.deleteQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq("gq$id"), org.mockito.ArgumentMatchers.any()) }
     }
 

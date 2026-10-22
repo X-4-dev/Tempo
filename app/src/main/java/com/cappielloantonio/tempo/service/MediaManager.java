@@ -54,6 +54,7 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -744,6 +745,7 @@ public class MediaManager {
 
     public static void swap(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int from, int to) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (switching()) return;
             browser.moveMediaItem(from, to);
             swapDatabase(media);
         });
@@ -751,6 +753,7 @@ public class MediaManager {
 
     public static void remove(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int toRemove) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
+            if (switching()) return;
             if (browser.getMediaItemCount() > 1 && browser.getCurrentMediaItemIndex() != toRemove) {
                 browser.removeMediaItem(toRemove);
                 removeDatabase(media, toRemove);
@@ -764,6 +767,12 @@ public class MediaManager {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             callback.onRecovery(browser.getCurrentMediaItemIndex());
         });
+    }
+
+    // While a switch maps the new queue, the queue page already lists it but the player still holds
+    // the old one: an edit by position would move or remove the wrong song, so it is dropped
+    private static boolean switching() {
+        return !Objects.equals(shownQueueId, Preferences.getCurrentQueueId());
     }
 
     /** Stores where the queue on the player was left (song, position, modes, shuffle order). */

@@ -19,12 +19,13 @@ class QueueManagerTest {
     private class FakeStore : QueueManager.Store {
         val queues = LinkedHashMap<String, QueueInfo>()
         val songs = HashMap<String, List<Child>>()
+        var updates = 0
 
         override fun all() = queues.values.sortedWith(compareByDescending<QueueInfo> { it.pinned }.thenByDescending { it.lastUsed })
         override fun get(id: String) = queues[id]
         override fun findBySource(type: String, id: String) = queues.values.firstOrNull { it.sourceType == type && it.sourceId == id }
         override fun insert(queue: QueueInfo) { check(queues.put(queue.id, queue) == null) }
-        override fun update(queue: QueueInfo) { queues[queue.id] = queue }
+        override fun update(queue: QueueInfo) { updates++; queues[queue.id] = queue }
         override fun delete(id: String) { queues.remove(id); songs.remove(id) }
         override fun replaceSongs(id: String, songs: List<Child>) { this.songs[id] = songs.toList() }
         override fun hasSong(id: String, songId: String) = songs[id].orEmpty().any { it.id == songId }
@@ -268,6 +269,29 @@ class QueueManagerTest {
         now = 60_000
         manager.saveState(id, state(0, "b", 13))
         assertEquals(60_000L, store.get(id)!!.lastUsed)
+    }
+
+    @Test
+    fun anUnchangedStateIsNotWrittenAgain() {
+        now = 0
+        val id = manager.start(album("1"), songs("a", "b")).queue.id
+        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "1,0"))
+        val writes = store.updates
+
+        // A pause and a track-change event report the same state
+        now = 30_000
+        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "1,0"))
+        assertEquals(writes, store.updates)
+
+        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "0,1"))
+        assertEquals(writes + 1, store.updates)
+        assertEquals("0,1", store.get(id)!!.shuffleOrder)
+
+        // Unchanged but a minute on: written for its last-used time
+        now = 90_000
+        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "0,1"))
+        assertEquals(writes + 2, store.updates)
+        assertEquals(90_000L, store.get(id)!!.lastUsed)
     }
 
     @Test

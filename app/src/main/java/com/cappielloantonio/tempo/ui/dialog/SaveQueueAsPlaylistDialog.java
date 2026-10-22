@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.util.QueuePlaylistSelection;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -90,7 +91,7 @@ public final class SaveQueueAsPlaylistDialog {
 
         bind.saveQueueNew.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, songs.get());
+            PlaylistSongIds.put(bundle, songs.get());
             bundle.putString(Constants.PLAYLIST_NAME_SUGGESTION, name);
             PlaylistEditorDialog editor = new PlaylistEditorDialog(null);
             editor.setArguments(bundle);

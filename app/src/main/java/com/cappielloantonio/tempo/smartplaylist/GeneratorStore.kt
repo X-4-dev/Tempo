@@ -35,8 +35,15 @@ class GeneratorStore(private val dao: GeneratorDao, private val login: () -> Pai
         return dao.insert(GeneratorRow(serverId = server, user = user, name = name, rules = rules, refresh = refresh.name))
     }
 
-    fun update(row: GeneratorRow) {
-        if (get(row.id) != null) dao.update(row)
+    // Each write sets only its own fields: a builder or rename holding an older copy of the row must
+    // not put back what a generation stored since (and the other way round)
+
+    fun edit(id: Long, name: String, rules: String, refresh: GeneratorRefresh) {
+        if (get(id) != null) dao.edit(id, name, rules, refresh.name)
+    }
+
+    fun rename(id: Long, name: String) {
+        if (get(id) != null) dao.rename(id, name)
     }
 
     fun delete(id: Long) {
@@ -44,11 +51,11 @@ class GeneratorStore(private val dao: GeneratorDao, private val login: () -> Pai
     }
 
     fun markGenerated(id: Long, atMs: Long) {
-        get(id)?.let { dao.update(it.copy(generatedAt = atMs)) }
+        if (get(id) != null) dao.markGenerated(id, atMs)
     }
 
     fun setWaiting(id: Long, waiting: Boolean) {
-        get(id)?.let { dao.update(it.copy(waiting = waiting)) }
+        if (get(id) != null) dao.setWaiting(id, waiting)
     }
 
     companion object {
