@@ -99,6 +99,21 @@ class GeneratorQueryTest {
     }
 
     @Test
+    fun genreAndValueRulesStartFromTheMatchingRows() {
+        // A per-song test over every song took 23 s warm on 1.6 M songs (~100 s cold) for one genre;
+        // starting from the genre's rows takes 0.1 s
+        val steps = plan(
+            card("genre", Match.IS_ANY_OF, texts("Tango")),
+            card("genre", Match.IS_NONE_OF, texts("Electrotango")),
+            card("genre", Match.CONTAINS, CardValue.Text("tan")),
+            card("mood", Match.IS_ANY_OF, texts("happy")),
+            card("releasetype", Match.IS_NONE_OF, texts("live")),
+        )
+
+        assertTrue(steps.joinToString("\n"), steps.none { "CORRELATED" in it })
+    }
+
+    @Test
     fun genreMatchingIsCaseInsensitive() {
         assertEquals(listOf("cumparsita"), songs(card("genre", Match.IS_ANY_OF, texts("MILONGA"))))
         assertEquals(listOf("electro"), songs(card("genre", Match.CONTAINS, CardValue.Text("ELECTRO"))))
