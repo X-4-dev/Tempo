@@ -787,6 +787,17 @@ class LocalReadsTest {
         assertEquals(emptyList<String>(), libraryRequests())
     }
 
+    // The player's year and genres line reads this album: every genre, as the album page has them
+    @Test
+    fun goToAlbumCarriesTheAlbumsGenres() {
+        library().seed {
+            genre("g1", "Tango"); genre("g2", "Jazz"); genre("g3", "Latin")
+            album(AlbumRow(id = "a1", name = "A", genre = "Jazz"), genres = listOf("g1", "g2", "g3"))
+        }
+
+        assertEquals(listOf("Jazz", "Latin", "Tango"), answers(AlbumRepository().getAlbum("a1")).last()!!.genres!!.map { it.name })
+    }
+
     @Test
     fun theRefreshGoesThroughTheBackgroundLane() {
         library().albumWithSongs("a1", *songsOfA1())

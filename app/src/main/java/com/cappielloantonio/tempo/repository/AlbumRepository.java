@@ -240,7 +240,7 @@ public class AlbumRepository {
         library.read(() -> {
             AlbumRow row = ready && id != null ? db.browseDao().album(id) : null;
             if (row == null) return null;
-            return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row)), FavoriteRegistry.Kind.ALBUM).get(0);
+            return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row, db.browseDao().genreNamesOfAlbum(id))), FavoriteRegistry.Kind.ALBUM).get(0);
         }, found -> {
             if (found != null) album.setValue(found);
         }, () -> {

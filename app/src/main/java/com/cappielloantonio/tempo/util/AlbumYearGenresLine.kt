@@ -4,11 +4,11 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 
 /**
  * An album's year and genres on one line ("1959 • Jazz, Blues, Funk"), on the album page and the
- * player: up to three genres, the album's own genre first, the rest by name. Either part shows
- * alone when the other is missing; nothing known is empty.
+ * player: up to five genres (the most the owner's tags carry), the album's own genre first, the
+ * rest by name. Either part shows alone when the other is missing; nothing known is empty.
  */
 object AlbumYearGenresLine {
-    private const val GENRES_SHOWN = 3
+    private const val GENRES_SHOWN = 5
 
     @JvmStatic
     fun text(album: AlbumID3): String {

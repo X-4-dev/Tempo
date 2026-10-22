@@ -21,6 +21,10 @@ object LocalMapping {
     @JvmStatic
     fun album(r: AlbumRow): AlbumID3 = fillAlbum(AlbumID3(), r)
 
+    /** One album with its genre names (the year and genres line), as [albumWithSongs] has them. */
+    @JvmStatic
+    fun album(r: AlbumRow, genres: List<String>): AlbumID3 = fillAlbum(AlbumID3(), r).apply { this.genres = genreItems(genres) }
+
     private fun <T : AlbumID3> fillAlbum(album: T, r: AlbumRow): T = album.apply {
         id = r.id
         name = r.name
@@ -87,8 +91,10 @@ object LocalMapping {
     fun albumWithSongs(a: AlbumRow, songs: List<SongRow>, genres: List<String> = emptyList()): AlbumWithSongsID3 =
         fillAlbum(AlbumWithSongsID3(), a).apply {
             this.songs = songs.map(::song)
-            this.genres = genres.map { name -> ItemGenre().apply { this.name = name } }
+            this.genres = genreItems(genres)
         }
+
+    private fun genreItems(names: List<String>): List<ItemGenre> = names.map { name -> ItemGenre().apply { this.name = name } }
 
     @JvmStatic
     fun artistWithAlbums(a: ArtistRow, albums: List<AlbumRow>): ArtistWithAlbumsID3 =

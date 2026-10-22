@@ -160,12 +160,12 @@ class AlbumPageFragmentTest {
         assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
     }
 
-    // Owner's request 2026-10-19: up to three of the album's genres, its own genre first
+    // Owner's request 2026-10-19, raised to five 2026-10-22: the album's genres, its own genre first
     @Test
-    fun upToThreeGenresShowTheAlbumsOwnFirst() {
-        openAlbum(year = 1959, genre = "Jazz", genres = listOf("Soul", "Jazz", "Funk", "Blues"))
+    fun upToFiveGenresShowTheAlbumsOwnFirst() {
+        openAlbum(year = 1959, genre = "Jazz", genres = listOf("Soul", "Jazz", "Rock", "Funk", "Blues", "Pop"))
 
-        assertEquals("1959 • Jazz, Blues, Funk", text(R.id.album_release_year_label))
+        assertEquals("1959 • Jazz, Blues, Funk, Pop, Rock", text(R.id.album_release_year_label))
     }
 
     @Test

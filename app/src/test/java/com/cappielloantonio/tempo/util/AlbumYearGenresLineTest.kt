@@ -23,8 +23,14 @@ class AlbumYearGenresLineTest {
     fun genresAloneWithoutAYear() = assertEquals("Jazz", AlbumYearGenresLine.text(album(0, null, "Jazz")))
 
     @Test
-    fun atMostThreeGenresAndNoRepeatsInAnotherCase() =
-            assertEquals("1970 • Funk, Soul, Jazz", AlbumYearGenresLine.text(album(1970, "Funk", "funk", "Soul", "", "Jazz", "Blues")))
+    fun noRepeatsInAnotherCaseOrEmptyNames() =
+            assertEquals("1970 • Funk, Soul, Jazz", AlbumYearGenresLine.text(album(1970, "Funk", "funk", "Soul", "", "Jazz")))
+
+    // Tags carry up to five genres; the line shows them all and stops there
+    @Test
+    fun atMostFiveGenres() =
+            assertEquals("1959 • Jazz, Latin, Pop, Salsa, Tango",
+                    AlbumYearGenresLine.text(album(1959, "Jazz", "Jazz", "Latin", "Pop", "Salsa", "Tango", "Bolero")))
 
     @Test
     fun nothingKnownIsEmpty() = assertEquals("", AlbumYearGenresLine.text(album()))
