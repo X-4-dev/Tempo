@@ -78,7 +78,7 @@ object GeneratorQuery {
             "albumrating" -> number("COALESCE(a.rating, 0)", match, value, args)
             "artistloved" -> {
                 val loved = "EXISTS (SELECT 1 FROM song_artist sa JOIN loved_artist la ON la.artist_id = sa.artist_id " +
-                    "WHERE sa.song_rowid = s.rowid AND sa.role = ${SongArtistRow.ROLE_ARTIST}) " +
+                    "WHERE sa.song_rowid = s.rowid AND +sa.role = ${SongArtistRow.ROLE_ARTIST}) " +
                     "OR EXISTS (SELECT 1 FROM loved_artist la WHERE la.artist_id = s.artist_id)"
                 if ((value as? CardValue.Bool)?.value != false) loved else "NOT ($loved)"
             }
@@ -159,7 +159,8 @@ object GeneratorQuery {
 
     /**
      * Every credited artist (or album artist), so a featured artist counts; a song without credit rows
-     * (stored before its rule fields) is matched on its display [fallback] instead.
+     * (stored before its rule fields) is matched on its display [fallback] instead. `+sa.role` keeps
+     * SQLite off the primary key's role prefix, which scanned every credit row for each song.
      */
     private fun credited(role: Int, fallback: String, match: Match, value: CardValue, args: MutableList<Any?>): String? =
         anyNone(match, value, args) { values, like ->
@@ -170,8 +171,8 @@ object GeneratorQuery {
                 "sa.name IN (" + values.joinToString(",") { "?" } + ")"
             }
             val display = if (like) likeAny("COALESCE($fallback, '')", values, args) else equalsAny("COALESCE($fallback, '')", values, args)
-            "(EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND sa.role = $role AND $credits) " +
-                "OR (NOT EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND sa.role = $role) AND $display))"
+            "(EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND +sa.role = $role AND $credits) " +
+                "OR (NOT EXISTS (SELECT 1 FROM song_artist sa WHERE sa.song_rowid = s.rowid AND +sa.role = $role) AND $display))"
         }
 
     private fun bool(column: String, value: CardValue, args: MutableList<Any?>): String? {

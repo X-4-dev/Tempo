@@ -72,6 +72,32 @@ class GeneratorQueryTest {
         assertEquals(listOf("nonino", "bossa", "cumparsita"), result)
     }
 
+    /** The query's plan, one line per step. */
+    private fun plan(vararg cards: Card): List<String> {
+        val query = GeneratorQuery.build(RulesForm(cards.toList(), Order.TITLE, 200, Refresh.DEFAULT), null, now)
+        val explain = object : androidx.sqlite.db.SupportSQLiteQuery {
+            override val sql = "EXPLAIN QUERY PLAN " + query.sql
+            override val argCount = query.argCount
+            override fun bindTo(statement: SupportSQLiteProgram) = query.bindTo(statement)
+        }
+        return db.query(explain).use { cursor -> generateSequence { if (cursor.moveToNext()) cursor.getString(3) else null }.toList() }
+    }
+
+    @Test
+    fun creditLookupsGoBySongNotByRole() {
+        // On 1.6 M songs, a credit test searched by role alone scans every credit row for each song:
+        // the owner's example never finished on the emulator
+        val steps = plan(
+            card("artist", Match.IS_NONE_OF, texts("Gotan Project")),
+            card("albumartist", Match.IS_ANY_OF, texts("Someone")),
+            card("artistloved", Match.IS, CardValue.Bool(true)),
+        )
+
+        val credits = steps.filter { " sa " in " $it " }
+        assertTrue(steps.joinToString("\n"), credits.isNotEmpty())
+        credits.forEach { assertTrue(steps.joinToString("\n"), "song_rowid=?" in it) }
+    }
+
     @Test
     fun genreMatchingIsCaseInsensitive() {
         assertEquals(listOf("cumparsita"), songs(card("genre", Match.IS_ANY_OF, texts("MILONGA"))))
