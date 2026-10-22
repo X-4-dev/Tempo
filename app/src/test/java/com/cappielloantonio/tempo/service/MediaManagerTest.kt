@@ -85,6 +85,7 @@ class MediaManagerTest {
     // What the mix code asked the song repositories for; each test answers them itself
     private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
     private val genreAnswers = mutableListOf<Pair<String, SongRepository.SimilarSongsCallback>>()
+    private val mixRequests = mutableListOf<String>()
 
     private lateinit var artistRepositories: MockedConstruction<ArtistRepository>
 
@@ -194,6 +195,10 @@ class MediaManagerTest {
                 genreAnswers.add(it.getArgument<String>(0) to it.getArgument(2))
                 null
             }.`when`(repository).getGenreMix(anyString(), anyInt(), any())
+            doAnswer {
+                mixRequests.add(it.getArgument(0))
+                androidx.lifecycle.MutableLiveData<List<Child>>()
+            }.`when`(repository).getInstantMix(anyString(), anyInt())
         }
         artistRepositories = mockConstruction(ArtistRepository::class.java) { repository, _ ->
             doAnswer {
@@ -979,6 +984,27 @@ class MediaManagerTest {
         runThreads()
 
         verify(browser, never()).addMediaItems(anyInt(), anyList())
+    }
+
+    @Test
+    fun continuousPlayAsksForSimilarSongsAfterAnAlbum() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+
+        MediaManager.continuousPlay(item("last"), mock(androidx.media3.common.Player::class.java))
+        runThreads()
+
+        assertEquals(listOf("last"), mixRequests)
+    }
+
+    @Test
+    fun continuousPlayAddsNothingToASmartPlaylistsQueue() {
+        // A generator's queue holds what its rules match, and nothing else
+        `when`(queues.current()).thenReturn(queueInfo("G").apply { sourceType = QueueSource.Type.GENERATOR.name })
+
+        MediaManager.continuousPlay(item("last"), mock(androidx.media3.common.Player::class.java))
+        runThreads()
+
+        assertTrue(mixRequests.isEmpty())
     }
 
     @Test

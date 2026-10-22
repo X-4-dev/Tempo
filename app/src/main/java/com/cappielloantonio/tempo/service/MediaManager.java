@@ -839,37 +839,45 @@ public class MediaManager {
      * inside the service (as before) left a controller connected that was never released, which
      * kept the service and its notification alive after the app was closed.
      */
-    @OptIn(markerClass = UnstableApi.class)
     public static void continuousPlay(MediaItem mediaItem, Player player) {
-        if (mediaItem != null && player != null && Preferences.isContinuousPlayEnabled() && Preferences.isInstantMixUsable()) {
-            Preferences.setLastInstantMix();
+        if (mediaItem == null || player == null || !Preferences.isContinuousPlayEnabled() || !Preferences.isInstantMixUsable()) return;
+        // A smart playlist's queue holds what its rules match: no similar songs after it (owner)
+        backgroundExecutor.execute(() -> {
+            QueueInfo current = queues().current();
+            if (current != null && QueueSource.Type.GENERATOR.name().equals(current.getSourceType())) return;
+            mainThread.execute(() -> appendInstantMix(mediaItem, player));
+        });
+    }
 
-            LiveDataUtils.observeAnswer(getSongRepository().getInstantMix(mediaItem.mediaId, 10), media -> {
-                if (media == null) return;
+    @OptIn(markerClass = UnstableApi.class)
+    private static void appendInstantMix(MediaItem mediaItem, Player player) {
+        Preferences.setLastInstantMix();
 
-                // Mapping looks up every song, so it runs in the background like startQueue's;
-                // the insert position is read when the items reach the player
-                List<Child> snapshot = new ArrayList<>(media);
-                backgroundExecutor.execute(() -> {
-                    List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+        LiveDataUtils.observeAnswer(getSongRepository().getInstantMix(mediaItem.mediaId, 10), media -> {
+            if (media == null) return;
 
-                    mainThread.execute(() -> {
-                        // The mix can take tens of seconds. If the user has started something else
-                        // meanwhile (another album), it belongs to a queue that is gone: dropped,
-                        // rather than landing after the first song of the new one
-                        MediaItem current = player.getCurrentMediaItem();
-                        if (current == null || !mediaItem.mediaId.equals(current.mediaId)) {
-                            Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
-                            return;
-                        }
-                        int nextIndex = player.getNextMediaItemIndex();
-                        int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
-                        enqueueDatabase(snapshot, false, insertAt);
-                        player.addMediaItems(insertAt, items);
-                    });
+            // Mapping looks up every song, so it runs in the background like startQueue's;
+            // the insert position is read when the items reach the player
+            List<Child> snapshot = new ArrayList<>(media);
+            backgroundExecutor.execute(() -> {
+                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+
+                mainThread.execute(() -> {
+                    // The mix can take tens of seconds. If the user has started something else
+                    // meanwhile (another album), it belongs to a queue that is gone: dropped,
+                    // rather than landing after the first song of the new one
+                    MediaItem current = player.getCurrentMediaItem();
+                    if (current == null || !mediaItem.mediaId.equals(current.mediaId)) {
+                        Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
+                        return;
+                    }
+                    int nextIndex = player.getNextMediaItemIndex();
+                    int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
+                    enqueueDatabase(snapshot, false, insertAt);
+                    player.addMediaItems(insertAt, items);
                 });
             });
-        }
+        });
     }
 
     /** Last.fm-style scrobble rule: tracks over 30s count once half (or 4 minutes) has been played. */
