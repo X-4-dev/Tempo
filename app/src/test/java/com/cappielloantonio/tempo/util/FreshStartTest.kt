@@ -78,20 +78,6 @@ class FreshStartTest {
     }
 
     @Test
-    fun workManagersDatabaseIsKeptOpenAndEmptiedInstead() {
-        // WorkManager opens it before App.onCreate; cancelling and pruning its work empties it
-        val work = listOf("androidx.work.workdb", "androidx.work.workdb-wal", "androidx.work.workdb-shm").map { seed(databases, it) }
-        val tempo = seed(databases, "tempo_db")
-
-        assertTrue(FreshStart.runIfDue(context, 1, cancelWork, inline))
-
-        work.forEach { assertTrue("$it should be kept", it.exists()) }
-        assertFalse(tempo.exists())
-        assertEquals(1, cancels)
-        work.forEach { it.delete() }
-    }
-
-    @Test
     fun aCurrentInstallIsLeftAlone() {
         storeEpoch(1)
         val files = seedEverything()

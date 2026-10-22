@@ -24,7 +24,6 @@ object FreshStart {
     private const val MARKER = "fresh_start"
     private const val KEY = "reset_epoch"
     private const val TRASH = "-fresh-start-trash-"
-    private const val WORK_DATABASE = "androidx.work.workdb"
 
     private val backgroundDeleter: Executor by lazy {
         Executors.newSingleThreadExecutor { Thread(it, "fresh-start-delete") }
@@ -46,10 +45,7 @@ object FreshStart {
 
         Log.i(TAG, "Resetting the app (epoch $epoch)")
         deletePreferences(context)
-        // Not WorkManager's: it is open already (androidx.startup runs before App.onCreate); cancelWork empties it
-        context.getDatabasePath("x").parentFile?.listFiles()
-            ?.filterNot { it.name.startsWith(WORK_DATABASE) }
-            ?.forEach { it.deleteRecursively() }
+        context.getDatabasePath("x").parentFile?.listFiles()?.forEach { it.deleteRecursively() }
         roots.forEach { moveAside(it, deleter) }
         cancelWork(context)
         // Synchronous: a crash after this must not reset twice (a crash before it resets again, which is safe)
