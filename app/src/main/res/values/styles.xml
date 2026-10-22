@@ -49,10 +49,32 @@
         <item name="android:scrollbars">none</item>
     </style>
 
-    <!-- The one card style for tiles (genres, decades): a tonal surface, rounded, no shadow or
-         accent bar (handoff/ui-review, tier 2) -->
+    <!-- The one card style for tiles (genres, decades): a tonal surface, rounded, no shadow
+         (handoff/ui-review, tier 2). Genre and decade tiles add their colour bar inside it. -->
     <style name="Widget.Tempo.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardCornerRadius">12dp</item>
+    </style>
+
+    <!-- A Home or Library section on its own panel, as the Artists A-Z card, so each reads as one
+         block and the pages match (owner, 2026-10-22). Its title row and list keep their own padding. -->
+    <style name="Widget.Tempo.SectionPanel" parent="">
+        <item name="android:background">@drawable/bg_section_panel</item>
+        <item name="android:layout_marginStart">@dimen/spacing_lg</item>
+        <item name="android:layout_marginEnd">@dimen/spacing_lg</item>
+        <item name="android:layout_marginTop">@dimen/spacing_md</item>
+        <item name="android:paddingBottom">@dimen/spacing_sm</item>
+    </style>
+
+    <!-- The Reorganize button at the foot of Home and Library, on a panel like the sections above it -->
+    <style name="Widget.Tempo.SectionPanelButton" parent="Widget.Material3.Button.TextButton">
+        <item name="backgroundTint">?attr/colorSurfaceContainer</item>
+        <item name="cornerRadius">12dp</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:layout_marginStart">@dimen/spacing_lg</item>
+        <item name="android:layout_marginEnd">@dimen/spacing_lg</item>
+        <item name="android:layout_marginTop">@dimen/spacing_md</item>
     </style>
 
     <style name="Divider">

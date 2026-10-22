@@ -7,4 +7,11 @@
     <color name="pastel_5">#46303A</color>
     <color name="pastel_6">#3E3A26</color>
     <color name="pastel_ink">#EDE6E9</color>
+
+    <color name="pastel_accent_1">#B590DE</color>
+    <color name="pastel_accent_2">#7FAEE0</color>
+    <color name="pastel_accent_3">#7DC288</color>
+    <color name="pastel_accent_4">#E8A06A</color>
+    <color name="pastel_accent_5">#E487A6</color>
+    <color name="pastel_accent_6">#D9BD5C</color>
 </resources>

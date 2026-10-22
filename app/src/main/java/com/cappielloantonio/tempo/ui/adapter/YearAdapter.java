@@ -41,8 +41,8 @@ public class YearAdapter extends RecyclerView.Adapter<YearAdapter.ViewHolder> {
         String label = Integer.toString(year);
         Context context = holder.itemView.getContext();
         holder.item.yearLabel.setText(label);
-        holder.item.cardView.setCardBackgroundColor(Pastels.tile(context, label));
-        holder.item.yearLabel.setTextColor(Pastels.ink(context));
+        holder.item.cardView.setCardBackgroundColor(Pastels.tile(context));
+        holder.item.accentBar.setBackgroundColor(Pastels.accent(context, label));
     }
 
     @Override

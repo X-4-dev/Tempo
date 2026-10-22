@@ -43,8 +43,8 @@ public class GenreAdapter extends RecyclerView.Adapter<GenreAdapter.ViewHolder> 
         holder.item.genreLabel.setText(genre.getGenre());
 
         Context context = holder.itemView.getContext();
-        holder.item.cardView.setCardBackgroundColor(Pastels.tile(context, genre.getGenre()));
-        holder.item.genreLabel.setTextColor(Pastels.ink(context));
+        holder.item.cardView.setCardBackgroundColor(Pastels.tile(context));
+        holder.item.accentBar.setBackgroundColor(Pastels.accent(context, genre.getGenre()));
     }
 
     @Override

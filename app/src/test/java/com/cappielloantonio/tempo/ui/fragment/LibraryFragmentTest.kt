@@ -81,6 +81,27 @@ class LibraryFragmentTest {
     }
 
     @Test
+    fun theCardRemembersTheCountsForNextTime() {
+        synced()
+        open()
+
+        assertEquals(3, Preferences.getSectionRows("LIBRARY_ARTIST_COUNT", -1))
+        assertEquals(5, Preferences.getSectionRows("LIBRARY_ALBUM_COUNT", -1))
+    }
+
+    @Test
+    fun theCardShowsTheLastCountsUntilTheLibraryAnswers() {
+        // Counting a large library takes a moment, and the card used to appear only then, pushing the page down
+        Preferences.setSectionRows("LIBRARY_ARTIST_COUNT", 3)
+        Preferences.setSectionRows("LIBRARY_ALBUM_COUNT", 5)
+        library.holdReads()
+        open()
+
+        assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
+        assertEquals("3 artists · 5 albums", (view(R.id.library_artists_caption) as TextView).text.toString())
+    }
+
+    @Test
     fun theCardOpensTheArtists() {
         synced()
         open()

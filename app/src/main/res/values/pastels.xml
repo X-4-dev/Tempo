@@ -8,4 +8,12 @@
     <color name="pastel_5">#F3DAE1</color>
     <color name="pastel_6">#F1EBC9</color>
     <color name="pastel_ink">#2A2427</color>
+
+    <!-- The same six, strong enough for a genre or decade tile's bar (2026-10-22) -->
+    <color name="pastel_accent_1">#9466C2</color>
+    <color name="pastel_accent_2">#4F87C4</color>
+    <color name="pastel_accent_3">#4E9C5A</color>
+    <color name="pastel_accent_4">#D17F3E</color>
+    <color name="pastel_accent_5">#C95C80</color>
+    <color name="pastel_accent_6">#BC9A26</color>
 </resources>

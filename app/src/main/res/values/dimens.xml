@@ -20,4 +20,6 @@
     <dimen name="downloaded_item_padding">12dp</dimen>
     <dimen name="touch_target">48dp</dimen>
     <dimen name="library_artist_avatar">40dp</dimen>
+    <!-- The colour bar on a genre or decade tile -->
+    <dimen name="tile_accent_bar">6dp</dimen>
 </resources>

@@ -46,10 +46,13 @@ public final class OutlineFrames extends RecyclerView.ItemDecoration {
     private final int rows;
     private final boolean vertical;
 
-    // One item's shapes, relative to the item's top left corner
+    // One item's shapes, relative to the item's top left corner, for a list measuredFor wide
     private final List<RectF> shapes = new ArrayList<>();
-    private final int itemWidth;
-    private final int itemHeight;
+    private final Context context;
+    private final @LayoutRes int itemLayout;
+    private int measuredFor;
+    private int itemWidth;
+    private int itemHeight;
 
     /**
      * Shows {@code section} at once with outlines of {@code itemLayout} items in {@code list}, as
@@ -125,16 +128,33 @@ public final class OutlineFrames extends RecyclerView.ItemDecoration {
                 && ((LinearLayoutManager) layoutManager).getOrientation() == RecyclerView.VERTICAL;
         radius = context.getResources().getDisplayMetrics().density * 8;
         paint.setColor(SurfaceColors.SURFACE_5.getColor(context));
+        this.context = context;
+        this.itemLayout = itemLayout;
 
-        // One item laid out without content: its images and text lines are the shapes to draw
+        // Not laid out yet: the screen's width stands in for the list's until it is (onDraw)
+        DisplayMetrics display = context.getResources().getDisplayMetrics();
+        measure(list, display.widthPixels);
+    }
+
+    /** One item laid out without content, in a list {@code listWidth} wide: its images and text lines are the shapes to draw. */
+    private void measure(RecyclerView list, int listWidth) {
+        measuredFor = listWidth;
+        shapes.clear();
+
         FrameLayout parent = new FrameLayout(context);
         View item = LayoutInflater.from(context).inflate(itemLayout, parent, false);
-        DisplayMetrics display = context.getResources().getDisplayMetrics();
-        int available = display.widthPixels - list.getPaddingLeft() - list.getPaddingRight();
+        int available = listWidth - list.getPaddingLeft() - list.getPaddingRight();
         ViewGroup.LayoutParams params = item.getLayoutParams();
-        int widthSpec = params != null && params.width == ViewGroup.LayoutParams.MATCH_PARENT
-                ? View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.EXACTLY)
-                : View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST);
+        int widthSpec;
+        if (list.getLayoutManager() instanceof FittedColumnsLayoutManager) {
+            // A column of a fitted grid (genres, decades), as the grid will size it
+            int column = ((FittedColumnsLayoutManager) list.getLayoutManager()).columnWidth(listWidth, list.getPaddingLeft(), list.getPaddingRight());
+            widthSpec = View.MeasureSpec.makeMeasureSpec(column, View.MeasureSpec.EXACTLY);
+        } else if (params != null && params.width == ViewGroup.LayoutParams.MATCH_PARENT) {
+            widthSpec = View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.EXACTLY);
+        } else {
+            widthSpec = View.MeasureSpec.makeMeasureSpec(available, View.MeasureSpec.AT_MOST);
+        }
         item.measure(widthSpec, View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED));
         item.layout(0, 0, item.getMeasuredWidth(), item.getMeasuredHeight());
         itemWidth = Math.max(1, item.getMeasuredWidth());
@@ -173,6 +193,8 @@ public final class OutlineFrames extends RecyclerView.ItemDecoration {
     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView list, @NonNull RecyclerView.State state) {
         RecyclerView.Adapter<?> adapter = list.getAdapter();
         if (adapter != null && adapter.getItemCount() > 0) return;
+        // On a section panel the list is narrower than the screen the shapes were measured for
+        if (list.getWidth() > 0 && list.getWidth() != measuredFor) measure(list, list.getWidth());
 
         int columns = vertical ? 1 : Math.max(1, (list.getWidth() - list.getPaddingLeft() + itemWidth - 1) / itemWidth);
         for (int column = 0; column < columns; column++) {

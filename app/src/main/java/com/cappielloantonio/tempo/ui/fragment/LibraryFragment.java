@@ -18,12 +18,12 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
+import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -81,6 +81,9 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private static final String SECTION_ARTISTS = "LIBRARY_ARTISTS";
     private static final String SECTION_GENRES = "LIBRARY_GENRES";
     private static final String SECTION_PLAYLISTS = "LIBRARY_PLAYLISTS";
+    // The artist browser card's counts last time, shown until the library answers
+    private static final String LAST_ARTIST_COUNT = "LIBRARY_ARTIST_COUNT";
+    private static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
 
     private FragmentLibraryBinding bind;
     private MainActivity activity;
@@ -248,9 +251,20 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
             bind.libraryLettersRow.addView(view);
         }
 
+        // Counting a large library takes a moment: until it answers, the card shows last time's counts,
+        // rather than appearing late and pushing the page down
+        int lastArtists = Preferences.getSectionRows(LAST_ARTIST_COUNT, 0);
+        if (lastArtists > 0) {
+            libraryCounts = new LibraryCounts(lastArtists, Preferences.getSectionRows(LAST_ALBUM_COUNT, 0), 0);
+            bind.libraryMusicFolderSector.setVisibility(View.VISIBLE);
+            showArtistsCaption();
+        }
+
         libraryViewModel.getLibraryCounts(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), counts -> {
             if (bind == null) return;
             libraryCounts = counts;
+            Preferences.setSectionRows(LAST_ARTIST_COUNT, counts.getArtists());
+            Preferences.setSectionRows(LAST_ALBUM_COUNT, counts.getAlbums());
             bind.libraryMusicFolderSector.setVisibility(counts.getArtists() > 0 ? View.VISIBLE : View.GONE);
             showArtistsCaption();
         });
@@ -344,7 +358,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     }
 
     private void initGenreView() {
-        bind.genreRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3, GridLayoutManager.HORIZONTAL, false));
+        bind.genreRecyclerView.setLayoutManager(new FittedColumnsLayoutManager(requireContext(), 3, 2));
         bind.genreRecyclerView.setHasFixedSize(true);
 
         genreAdapter = new GenreAdapter(this);
@@ -355,7 +369,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
             if (OutlineFrames.show(bind.libraryGenresSector, bind.genreRecyclerView, SECTION_GENRES, genres, genres != null ? Math.min(3, genres.size()) : 0)) genreAdapter.setItems(genres);
         });
 
-        CustomLinearSnapHelper genreSnapHelper = new CustomLinearSnapHelper();
+        FittedColumnsLayoutManager.StartSnapHelper genreSnapHelper = new FittedColumnsLayoutManager.StartSnapHelper();
         genreSnapHelper.attachToRecyclerView(bind.genreRecyclerView);
     }
 

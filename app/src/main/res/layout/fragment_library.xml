@@ -124,6 +124,7 @@
             <!--  Album  -->
             <LinearLayout
                 android:id="@+id/library_album_sector"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -177,6 +178,7 @@
 
             <LinearLayout
                 android:id="@+id/library_artist_sector"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -231,6 +233,7 @@
 
             <LinearLayout
                 android:id="@+id/library_genres_sector"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -274,8 +277,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
                     android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
-                    android:clipToPadding="false"
+                    android:clipToPadding="true"
                     android:paddingStart="16dp"
                     android:paddingTop="8dp"
                     android:paddingEnd="8dp" />
@@ -284,6 +286,7 @@
             <!--  Smart playlists (smart playlists spec §1; builder.html panel 1)  -->
             <LinearLayout
                 android:id="@+id/library_smart_playlist_sector"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
@@ -342,6 +345,7 @@
 
             <LinearLayout
                 android:id="@+id/library_playlist_sector"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
@@ -394,8 +398,8 @@
 
             <Button
                 android:id="@+id/library_sector_rearrangement_button"
-                style="@style/Widget.Material3.Button.TextButton"
-                android:layout_width="wrap_content"
+                style="@style/Widget.Tempo.SectionPanelButton"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
                 android:text="@string/home_option_reorganize" />

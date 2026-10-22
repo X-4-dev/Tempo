@@ -1,10 +1,10 @@
 package com.cappielloantonio.tempo.ui.adapter
 
+import android.graphics.drawable.ColorDrawable
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
 import androidx.core.content.ContextCompat
-import androidx.core.graphics.ColorUtils
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.Pastels
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -152,27 +153,49 @@ class CatalogueAdaptersTest {
 
     private fun RecyclerView.ViewHolder.card() = itemView.findViewById<MaterialCardView>(R.id.card_view)
 
-    // Every tile shares one core colour (the theme's high container); its own pastel is a quarter of the mix
-    private fun tileOf(name: String) = ColorUtils.blendARGB(
-        ContextCompat.getColor(screens.context, R.color.md_theme_light_surfaceContainerHigh),
-        Pastels.background(screens.context, name), 0.25f)
+    private fun RecyclerView.ViewHolder.bar() = (itemView.findViewById<View>(R.id.accent_bar).background as ColorDrawable).color
+
+    // Every tile is the theme's high container colour; only the bar on its left carries the name's colour
+    private val core get() = ContextCompat.getColor(screens.context, R.color.md_theme_light_surfaceContainerHigh)
+
+    private fun accentOf(name: String) = ContextCompat.getColor(screens.context, ACCENTS[Pastels.index(name)])
 
     @Test
-    fun aGenreTileIsTheCoreWithAHintOfItsPastel() {
+    fun genreTilesShareOneColourAndTheirBarIsTheGenres() {
         val catalogue = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
         val tiles = GenreAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
 
-        assertEquals(tileOf("Jazz"), with(screens) { list(catalogue).row<GenreCatalogueAdapter.ViewHolder>(0) }.card().cardBackgroundColor.defaultColor)
-        assertEquals(tileOf("Jazz"), with(screens) { list(tiles).row<GenreAdapter.ViewHolder>(0) }.card().cardBackgroundColor.defaultColor)
+        val catalogueRow = with(screens) { list(catalogue).row<GenreCatalogueAdapter.ViewHolder>(0) }
+        val tileRow = with(screens) { list(tiles).row<GenreAdapter.ViewHolder>(0) }
+
+        assertEquals(core, catalogueRow.card().cardBackgroundColor.defaultColor)
+        assertEquals(core, tileRow.card().cardBackgroundColor.defaultColor)
+        assertEquals(accentOf("Jazz"), catalogueRow.bar())
+        assertEquals(accentOf("Jazz"), tileRow.bar())
     }
 
     @Test
-    fun aDecadeTileIsTheCoreWithAHintOfItsPastel() {
+    fun genresOfDifferentColoursDifferOnlyInTheirBar() {
+        val names = listOf("Indie Rock", "NWOBHM", "Medieval", "Noise Pop", "Electroclash", "Eurodance")
+        val first = names.first()
+        val second = names.first { Pastels.index(it) != Pastels.index(first) }
+        val list = with(screens) { list(GenreAdapter(click).apply { setItems(listOf(genre(first), genre(second))); settle() }) }
+
+        val one = with(screens) { list.row<GenreAdapter.ViewHolder>(0) }
+        val two = with(screens) { list.row<GenreAdapter.ViewHolder>(1) }
+
+        assertEquals(one.card().cardBackgroundColor.defaultColor, two.card().cardBackgroundColor.defaultColor)
+        assertNotEquals(one.bar(), two.bar())
+    }
+
+    @Test
+    fun aDecadeTileIsTheSharedColourWithItsBar() {
         val tiles = YearAdapter(click).apply { setItems(listOf(1960)); settle() }
 
-        val card = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }.card()
+        val row = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }
 
-        assertEquals(tileOf("1960"), card.cardBackgroundColor.defaultColor)
+        assertEquals(core, row.card().cardBackgroundColor.defaultColor)
+        assertEquals(accentOf("1960"), row.bar())
     }
 
     @Test
@@ -185,5 +208,10 @@ class CatalogueAdaptersTest {
         assertEquals("genre", kind)
         assertEquals(Constants.MEDIA_BY_GENRE, bundle.getString(Constants.MEDIA_BY_GENRE))
         assertEquals("Jazz", bundle.getParcelable<Genre>(Constants.GENRE_OBJECT)!!.genre)
+    }
+
+    private companion object {
+        val ACCENTS = intArrayOf(R.color.pastel_accent_1, R.color.pastel_accent_2, R.color.pastel_accent_3,
+            R.color.pastel_accent_4, R.color.pastel_accent_5, R.color.pastel_accent_6)
     }
 }

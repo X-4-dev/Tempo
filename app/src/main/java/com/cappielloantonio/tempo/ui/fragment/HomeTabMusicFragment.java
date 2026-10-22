@@ -31,6 +31,7 @@ import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.databinding.FragmentHomeTabMusicBinding;
 import com.cappielloantonio.tempo.databinding.LayoutHomeSyncStarredBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
+import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager;
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -522,7 +523,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private void initYearSongView() {
         if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) return;
 
-        bind.yearsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        bind.yearsRecyclerView.setLayoutManager(new FittedColumnsLayoutManager(requireContext(), 1, 2));
         bind.yearsRecyclerView.setHasFixedSize(true);
 
         yearAdapter = new YearAdapter(this);
@@ -532,7 +533,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             if (OutlineFrames.show(bind.homeFlashbackSector, bind.yearsRecyclerView, Constants.HOME_SECTOR_FLASHBACK, years, 1)) yearAdapter.setItems(years);
         });
 
-        CustomLinearSnapHelper yearSnapHelper = new CustomLinearSnapHelper();
+        FittedColumnsLayoutManager.StartSnapHelper yearSnapHelper = new FittedColumnsLayoutManager.StartSnapHelper();
         yearSnapHelper.attachToRecyclerView(bind.yearsRecyclerView);
     }
 
