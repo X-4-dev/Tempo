@@ -6,7 +6,7 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
+import android.widget.Button;
 import android.widget.ImageButton;
 import android.widget.TextView;
 import android.widget.ToggleButton;
@@ -69,20 +69,20 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerAlbumYearGenresLabel;
     private ToggleButton skipSilenceToggleButton;
     private TextView playerMediaInfoLine;
+    private Button playbackSpeedButton;
+    private ImageButton playerTrackInfo;
     private ConstraintLayout playerQuickActionView;
     private ImageButton playerOpenQueueButton;
     private ImageButton playerOpenLyricsButton;
     private ImageButton playerSleepTimerButton;
     private TextView playerSleepTimerLabel;
 
-    // What the meta line shows (MediaInfoLine): kept so a speed change can redraw it
+    // What the meta line shows (MediaInfoLine)
     private String infoFormat;
     private String infoTranscodedLabel;
     private int infoBitrateKbps;
     private int infoBitDepth;
     private int infoSampleRateHz;
-    // Radio plays at normal speed and offers no speed choice
-    private boolean speedAvailable = true;
     private MediaMetadata infoMetadata;
     private PlayerColors tint;
     // The year and genres line shows the loaded album only while it is the playing track's album,
@@ -154,6 +154,8 @@ public class PlayerControllerFragment extends Fragment {
         playerAlbumYearGenresLabel = bind.getRoot().findViewById(R.id.player_album_year_genres_label);
         skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
         playerMediaInfoLine = bind.getRoot().findViewById(R.id.player_media_info_line);
+        playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
+        playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
         playerQuickActionView = bind.getRoot().findViewById(R.id.player_quick_action_view);
         playerOpenQueueButton = bind.getRoot().findViewById(R.id.player_open_queue_button);
         playerOpenLyricsButton = bind.getRoot().findViewById(R.id.player_open_lyrics_button);
@@ -341,28 +343,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void renderMediaInfoLine() {
         if (bind == null) return;
-        float speed = speedAvailable ? Preferences.getPlaybackSpeed() : 1f;
-        playerMediaInfoLine.setText(MediaInfoLine.text(infoFormat, infoTranscodedLabel, infoBitrateKbps, infoBitDepth, infoSampleRateHz, speed));
-    }
-
-    /** The meta line's menu: today's ⓘ details, and the speed choice where speed applies. */
-    private void showMediaInfoMenu(View anchor) {
-        PopupMenu menu = new PopupMenu(requireContext(), anchor);
-        menu.getMenu().add(0, R.id.player_menu_track_info, 0, R.string.player_menu_track_info);
-        if (speedAvailable) menu.getMenu().add(0, R.id.player_menu_playback_speed, 1, R.string.player_menu_playback_speed);
-        menu.setOnMenuItemClickListener(item -> {
-            if (item.getItemId() == R.id.player_menu_track_info) {
-                if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(activity.getSupportFragmentManager(), null);
-                return true;
-            }
-            if (item.getItemId() == R.id.player_menu_playback_speed) {
-                // Each change comes back through applySavedPlaybackSpeed (a fragment result)
-                new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null);
-                return true;
-            }
-            return false;
-        });
-        menu.show();
+        playerMediaInfoLine.setText(MediaInfoLine.text(infoFormat, infoTranscodedLabel, infoBitrateKbps, infoBitDepth, infoSampleRateHz));
     }
 
     private MediaBrowser getBrowser() {
@@ -433,7 +414,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(false);
                     bind.getRoot().setShowFastForwardButton(true);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    speedAvailable = true;
+                    playbackSpeedButton.setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     setPlaybackParameters(mediaBrowser);
@@ -445,7 +426,8 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(false);
                     bind.getRoot().setShowFastForwardButton(false);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    speedAvailable = false;
+                    // Radio plays at normal speed: no speed choice, the row keeps its height
+                    playbackSpeedButton.setVisibility(View.INVISIBLE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
                     resetPlaybackParameters(mediaBrowser);
@@ -458,7 +440,7 @@ public class PlayerControllerFragment extends Fragment {
                     bind.getRoot().setShowNextButton(true);
                     bind.getRoot().setShowFastForwardButton(false);
                     bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-                    speedAvailable = true;
+                    playbackSpeedButton.setVisibility(View.VISIBLE);
                     bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
                     bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
                     setPlaybackParameters(mediaBrowser);
@@ -554,8 +536,13 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initPlaybackSpeedButton() {
-        // Speed and the track details moved from the top into the meta line's menu (UI refresh §4)
-        playerMediaInfoLine.setOnClickListener(this::showMediaInfoMenu);
+        // Speed and the track details are buttons at the top again (owner, 2026-10-22), not a
+        // menu behind the meta line. Each speed change comes back through applySavedPlaybackSpeed
+        playbackSpeedButton.setOnClickListener(view ->
+                new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
+        playerTrackInfo.setOnClickListener(view -> {
+            if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(activity.getSupportFragmentManager(), null);
+        });
 
         skipSilenceToggleButton.setOnClickListener(view -> {
             Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
@@ -575,7 +562,7 @@ public class PlayerControllerFragment extends Fragment {
         boolean skipSilence = Preferences.isSkipSilenceMode();
 
         mediaBrowser.setPlaybackParameters(PlaybackSpeed.parameters(currentSpeed));
-        renderMediaInfoLine();
+        playbackSpeedButton.setText(getString(R.string.player_playback_speed, currentSpeed));
 
         // TODO Skippare il silenzio
         skipSilenceToggleButton.setChecked(skipSilence);

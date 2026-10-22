@@ -6,14 +6,14 @@ import java.util.Locale
 
 /**
  * The player's quiet line under the seek bar (UI refresh §4), e.g. "MP3 · 320 kbps · 44.1 kHz":
- * the format (with the transcode label when the server transcoded), what is known of its quality,
- * and the speed when it isn't 1×. Unknown parts (zero) are left out.
+ * the format (with the transcode label when the server transcoded) and what is known of its
+ * quality. Unknown parts (zero) are left out. The speed is the button at the top of the player.
  */
 object MediaInfoLine {
     private fun number(value: Double, pattern: String) = DecimalFormat(pattern, DecimalFormatSymbols.getInstance(Locale.ROOT)).format(value)
 
     @JvmStatic
-    fun text(format: String?, transcodedLabel: String?, bitrateKbps: Int, bitDepth: Int, samplingRateHz: Int, speed: Float): String {
+    fun text(format: String?, transcodedLabel: String?, bitrateKbps: Int, bitDepth: Int, samplingRateHz: Int): String {
         val parts = mutableListOf<String>()
         if (!format.isNullOrBlank()) {
             val name = format.uppercase(Locale.ROOT)
@@ -22,7 +22,6 @@ object MediaInfoLine {
         if (bitrateKbps > 0) parts += "$bitrateKbps kbps"
         if (bitDepth > 0) parts += "$bitDepth-bit"
         if (samplingRateHz > 0) parts += number(samplingRateHz / 1000.0, "0.#") + " kHz"
-        if (speed != 1f) parts += number(speed.toDouble(), "0.##") + "×"
         return parts.joinToString(" · ")
     }
 }

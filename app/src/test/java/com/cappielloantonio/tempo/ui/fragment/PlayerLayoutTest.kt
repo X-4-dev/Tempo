@@ -63,23 +63,26 @@ class PlayerLayoutTest {
     private fun checkAll(widthDp: Int) {
         val player = player(widthDp)
 
-        // The quality sector at the top, with its speed button, is gone
-        for (name in listOf("player_media_quality_sector", "player_playback_speed_button")) {
-            val id = screens.context.resources.getIdentifier(name, "id", screens.context.packageName)
-            assertTrue(name, id == 0 || player.findViewById<View>(id) == null)
+        // Playback speed and track info are back at the top (owner, 2026-10-22): full tap targets,
+        // named, above the title and the cover
+        val density = screens.context.resources.displayMetrics.density
+        val title = player.findViewById<View>(R.id.player_media_title_label)
+        val cover = player.findViewById<View>(R.id.player_media_cover_view_pager)
+        for (id in listOf(R.id.player_playback_speed_button, R.id.player_info_track)) {
+            val button = player.findViewById<View>(id)
+            assertNotNull(button)
+            assertTrue("button ${button.height}px high", button.height >= 48 * density)
+            assertNotNull(button.contentDescription)
+            assertTrue("button ends at ${bottom(button)}, title starts at ${top(title)}", bottom(button) <= top(title))
+            assertTrue("button ends at ${bottom(button)}, cover starts at ${top(cover)}", bottom(button) <= top(cover) || widthDp > 600)
         }
 
-        // The meta line sits under the seek bar
+        // The meta line sits under the seek bar, and is only a line now: nothing behind a tap
         val line = player.findViewById<View>(R.id.player_media_info_line)
         assertNotNull(line)
         val seekBar = player.findViewById<View>(R.id.exo_progress)
         assertTrue("line at ${top(line)}, seek bar ends at ${bottom(seekBar)}", top(line) >= bottom(seekBar))
-        // The only way to Track info and Playback speed: a full tap target, named, and never an
-        // empty invisible strip when nothing is known of the format (final review M-1)
-        val density = screens.context.resources.displayMetrics.density
-        assertTrue("line ${line.height}px high", line.height >= 48 * density)
-        assertNotNull(line.contentDescription)
-        assertEquals(screens.context.getString(R.string.player_menu_track_info), (line as TextView).hint.toString())
+        assertTrue(!line.isClickable)
 
         // The bottom row is labelled
         val labels = texts(player.findViewById(R.id.player_quick_action_view))

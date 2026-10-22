@@ -1,8 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The player meta line's menu items (UI refresh, Task 14) -->
-    <item name="player_menu_track_info" type="id" />
-    <item name="player_menu_playback_speed" type="id" />
     <!-- The smart playlist builder: a card's "+ add" chip -->
     <item name="condition_add_chip" type="id" />
 </resources>

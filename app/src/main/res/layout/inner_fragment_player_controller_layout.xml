@@ -5,16 +5,45 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
+    <!-- Playback speed top left, track info top right, back above the cover (owner, 2026-10-22) -->
+    <Button
+        android:id="@+id/player_playback_speed_button"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="80dp"
+        android:layout_height="48dp"
+        android:layout_marginStart="@dimen/spacing_sm"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:contentDescription="@string/player_menu_playback_speed"
+        android:insetLeft="0dp"
+        android:insetTop="0dp"
+        android:insetRight="0dp"
+        android:insetBottom="0dp"
+        app:cornerRadius="32dp"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="parent" />
+
+    <ImageButton
+        android:id="@+id/player_info_track"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:layout_marginEnd="@dimen/spacing_sm"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:contentDescription="@string/player_menu_track_info"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/player_playback_speed_button"
+        app:srcCompat="@drawable/ic_info_stream"
+        app:tint="?attr/colorOnPrimaryContainer" />
+
     <androidx.viewpager2.widget.ViewPager2
         android:id="@+id/player_media_cover_view_pager"
         android:layout_width="0dp"
         android:layout_height="0dp"
-        android:layout_marginTop="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_xs"
         android:clipToPadding="false"
         app:layout_constraintBottom_toTopOf="@id/guideline"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+        app:layout_constraintTop_toBottomOf="@+id/player_playback_speed_button" />
 
     <androidx.constraintlayout.widget.Guideline
         android:id="@+id/guideline"
@@ -137,18 +166,14 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/exo_progress" />
 
-    <!-- Format, quality and speed in one quiet line; a tap offers Track info and Playback speed (UI refresh §4) -->
+    <!-- Format, quality and speed in one quiet line (UI refresh §4); speed and track info are the buttons at the top -->
     <TextView
         android:id="@+id/player_media_info_line"
         style="@style/TextCaption"
         android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:background="?attr/selectableItemBackground"
         android:ellipsize="end"
         android:gravity="center"
-        android:contentDescription="@string/player_menu_track_info"
-        android:hint="@string/player_menu_track_info"
-        android:minHeight="48dp"
         android:paddingHorizontal="@dimen/spacing_sm"
         android:singleLine="true"
         app:layout_constraintEnd_toStartOf="@+id/exo_duration"
