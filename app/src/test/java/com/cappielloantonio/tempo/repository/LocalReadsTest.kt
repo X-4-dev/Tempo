@@ -882,8 +882,9 @@ class LocalReadsTest {
 
         val mix = answers(SongRepository().getInstantMix("s1", 20)).last()!!
 
-        assertEquals("s1", mix.first().id)
-        assertEquals(setOf("s1", "s2", "t1", "t2"), mix.map { it.id }.toSet())
+        // Its callers (Continuous Play, the player's mix button) add it after the song playing: the
+        // seed in it played twice (emulator check 2026-10-23)
+        assertEquals(setOf("s2", "t1", "t2"), mix.map { it.id }.toSet())
         assertNoMetadataRequests()
     }
 

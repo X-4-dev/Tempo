@@ -56,8 +56,9 @@ public class SongRepository {
     }
 
     /**
-     * The song's instant mix from the synced artist data (never the server), the song first; null
-     * when there's nothing to mix (an unknown song, no library) or the read fails.
+     * The song's instant mix from the synced artist data (never the server), without the song: its
+     * callers (Continuous Play, the player's mix button) add it after the song playing. Null when
+     * there's nothing to mix (an unknown song, no library) or the read fails.
      */
     public MutableLiveData<List<Child>> getInstantMix(String id, int count) {
         MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
@@ -65,7 +66,7 @@ public class SongRepository {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
 
-        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, id, count, true)),
+        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, id, count, false)),
                 songs -> instantMix.setValue(songs.isEmpty() ? null : songs), () -> instantMix.setValue(null));
 
         return instantMix;
