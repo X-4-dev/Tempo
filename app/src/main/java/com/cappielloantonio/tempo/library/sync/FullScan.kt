@@ -29,7 +29,7 @@ class FullScan(private val engine: SyncEngine) {
         if (scan.scanning) return@run engine.waitForServer()
         if (resume && isResumable(state)) {
             state.result = "RUNNING"
-            state.failureReason = null
+            state.waitingForScan = false
             engine.save(state)
             if (engine.lastScanMoved(state)) restartStage(state)
         } else {
@@ -124,6 +124,7 @@ class FullScan(private val engine: SyncEngine) {
             pendingWatermark = 0
             failureReason = null
             error = null
+            waitingForScan = false
             startedAt = engine.clock()
             finishedAt = 0
         }

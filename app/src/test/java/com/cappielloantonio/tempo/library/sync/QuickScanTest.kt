@@ -16,6 +16,7 @@ import com.google.gson.JsonObject
 import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -320,11 +321,26 @@ class QuickScanTest {
         assertEquals("2026-10-11T21:50:03.085972352Z", state().lastSuccessLastScan)
         // The finished Full Scan stays finished: not offered for resuming
         assertEquals("DONE", state().result)
-        assertEquals(SyncOutcome.Reason.SERVER_SCANNING.name, state().failureReason)
+        assertTrue(state().waitingForScan)
 
         fake.scanning = false
         assertTrue(quickScan() is SyncOutcome.Done)
-        assertEquals(null, state().failureReason)
+        assertFalse(state().waitingForScan)
+    }
+
+    @Test
+    fun waitingForAScanKeepsTheLastFailureAndItsReason() {
+        fullScan()
+        for (day in 6..10) fake.albums += fake.album("n$day", importedAt = "2026-10-${"%02d".format(day)}T00:00:00Z")
+        quickScan(maxChangedAlbums = 3, albumPage = 2)
+        fake.scanning = true
+
+        quickScan()
+
+        assertEquals("FAILED", state().result)
+        assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
+        assertEquals("4", state().error)
+        assertTrue(state().waitingForScan)
     }
 
     @Test
@@ -394,6 +410,23 @@ class QuickScanTest {
 
         assertEquals(0, count("SELECT COUNT(*) FROM artist WHERE id = 'ar2'"))
         assertEquals(1, count("SELECT COUNT(*) FROM artist WHERE id = 'ar3'"))
+    }
+
+    @Test
+    fun aDeletedArtistsDataGoesWithIt() {
+        fake.artistData += fake.artistData("ar2", bio = "Bio", similarIds = listOf("ar1"), topSongIds = listOf("s5"))
+        fullScan()
+        fake.albums[2] = fake.album("a3", artistId = "ar3", importedAt = "2026-10-05T00:00:00Z")
+        fake.artists.removeAt(1) // ar2 is no longer an album artist, so the listing drops it too
+        fake.artistData.clear()
+        fake.artists += fake.artist("ar3")
+
+        quickScan()
+
+        // Not left for the next Full Scan's sweep
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_data WHERE artist_id = 'ar2'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_similar WHERE artist_id = 'ar2'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_top_song WHERE artist_id = 'ar2'"))
     }
 
     @Test

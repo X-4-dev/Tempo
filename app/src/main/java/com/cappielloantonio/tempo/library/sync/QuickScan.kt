@@ -41,7 +41,7 @@ class QuickScan(
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
         if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) {
             state.result = "UP_TO_DATE"
-            state.failureReason = null
+            state.waitingForScan = false
             engine.save(state)
             return@run SyncOutcome.UpToDate
         }
@@ -107,6 +107,7 @@ class QuickScan(
             pendingWatermark = watermark
             failureReason = null
             error = null
+            waitingForScan = false
             startedAt = engine.clock()
             finishedAt = 0
         }
@@ -211,7 +212,9 @@ class QuickScan(
             engine.db.runInTransaction {
                 dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
                 val returned = page.items.map { it.row.id }.toSet()
-                dao.deleteArtists(dao.unreferencedArtists(batch.filter { it !in returned }))
+                val gone = dao.unreferencedArtists(batch.filter { it !in returned })
+                dao.deleteArtists(gone)
+                dao.deleteArtistData(gone)
             }
         }
     }

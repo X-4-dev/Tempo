@@ -82,14 +82,19 @@ class SyncStatusTextTest {
     @Test
     fun explainsServerScanningWithoutCallingTheLastSyncFailed() {
         // Navidrome scans for hours after big imports (handoff/OFFLINE_ARTIST_DATA.md 5.6): not an error
-        val waited = done().apply { failureReason = SyncOutcome.Reason.SERVER_SCANNING.name }
+        val waited = done().apply { waitingForScan = true }
 
         assertEquals("Last sync: ${date(at)}, Full Scan, done\nNavidrome is still scanning. Sync again when it has finished.", describe(waited))
-        val never = SyncStateRow(failureReason = SyncOutcome.Reason.SERVER_SCANNING.name)
+        val never = SyncStateRow(waitingForScan = true)
         assertEquals("Not synced yet\nNavidrome is still scanning. Sync again when it has finished.", describe(never))
-        // After a failure, the failure stays said and the wait is added
-        val failed = SyncStateRow(kind = "full", result = "FAILED", failureReason = SyncOutcome.Reason.SERVER_SCANNING.name, finishedAt = at)
-        assertEquals("Last sync: ${date(at)}, Full Scan, failed\nNavidrome is still scanning. Sync again when it has finished.", describe(failed))
+    }
+
+    @Test
+    fun aFailureStaysExplainedWhileTheSyncWaitsForAScan() {
+        // Waiting for the scan mustn't hide what the user has to do about the failure
+        val failed = SyncStateRow(kind = "full", result = "FAILED", failureReason = SyncOutcome.Reason.SIGN_IN_AGAIN.name, finishedAt = at, waitingForScan = true)
+
+        assertEquals("Last sync: ${date(at)}, Full Scan, failed\nSign in again.\nNavidrome is still scanning. Sync again when it has finished.", describe(failed))
     }
 
     @Test

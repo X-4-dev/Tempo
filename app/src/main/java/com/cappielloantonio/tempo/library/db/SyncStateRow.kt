@@ -51,4 +51,6 @@ data class SyncStateRow(
     /** The newest artist data `changedAt` synced (ms): Quick Scan's `changedSince`. Null until a sync has read the listing. */
     @ColumnInfo(name = "artist_data_mark") var artistDataMark: Long? = null,
     @ColumnInfo(name = "ready_artist_data", defaultValue = "0") var readyArtistData: Boolean = false,
+    /** A sync didn't start because Navidrome was scanning; cleared when one starts. The last result stays as it was. */
+    @ColumnInfo(name = "waiting_for_scan", defaultValue = "0") var waitingForScan: Boolean = false,
 )

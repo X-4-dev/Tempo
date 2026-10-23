@@ -516,7 +516,7 @@ class FullScanTest {
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
         assertEquals(listOf("/rest/getScanStatus"), paths())
         assertEquals(0, count("SELECT COUNT(*) FROM song"))
-        assertEquals(SyncOutcome.Reason.SERVER_SCANNING.name, state().failureReason)
+        assertTrue(state().waitingForScan)
     }
 
     @Test
@@ -531,7 +531,7 @@ class FullScanTest {
 
         fake.scanning = false
         assertTrue(scan(resume = true) is SyncOutcome.Done)
-        assertEquals(null, state().failureReason)
+        assertFalse(state().waitingForScan)
         assertEquals(1L, state().scanId)
         assertEquals(5, count("SELECT COUNT(*) FROM song"))
     }

@@ -99,6 +99,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
                     + "`song_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `position`))");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_mark` INTEGER");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `ready_artist_data` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `waiting_for_scan` INTEGER NOT NULL DEFAULT 0");
         }
     };
 
