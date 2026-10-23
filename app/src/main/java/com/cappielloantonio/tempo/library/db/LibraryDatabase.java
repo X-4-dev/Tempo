@@ -16,14 +16,14 @@ import androidx.annotation.NonNull;
  * the seeded order rely on implicit rowids.
  */
 @Database(
-        version = 5,
+        version = 6,
         exportSchema = false,
-        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class}
+        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3, MIGRATION_4_5)
+                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6)
                 .fallbackToDestructiveMigration()
                 .addCallback(TRIGGERS)
                 .build();
@@ -79,6 +79,29 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE TABLE IF NOT EXISTS `loved_album` (`album_id` TEXT NOT NULL, `starred_at` INTEGER NOT NULL, PRIMARY KEY(`album_id`))");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `listening_checked` INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE `loved_artist` ADD COLUMN `starred_at` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
+    /**
+     * Artists' bios, similar artists and top songs, for instant mixes and artist pages without the
+     * server. No artist data mark yet, so the next sync reads the whole listing.
+     */
+    static final Migration MIGRATION_5_6 = new Migration(5, 6) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            db.execSQL("CREATE TABLE IF NOT EXISTS `artist_data` (`artist_id` TEXT NOT NULL, `biography` TEXT, `changed_at` INTEGER NOT NULL, "
+                    + "`fetched_at` INTEGER, `seen_scan` INTEGER NOT NULL, PRIMARY KEY(`artist_id`))");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_artist_data_seen_scan` ON `artist_data` (`seen_scan`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `artist_similar` (`artist_id` TEXT NOT NULL, `position` INTEGER NOT NULL, "
+                    + "`similar_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `position`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `artist_top_song` (`artist_id` TEXT NOT NULL, `position` INTEGER NOT NULL, "
+                    + "`song_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `position`))");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_mark` INTEGER");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `ready_artist_data` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `waiting_for_scan` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_pass` TEXT");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_offset` INTEGER NOT NULL DEFAULT 0");
         }
     };
 

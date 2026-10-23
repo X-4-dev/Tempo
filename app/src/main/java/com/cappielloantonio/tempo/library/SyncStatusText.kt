@@ -72,6 +72,8 @@ object SyncStatusText {
                 if (state.result == "DONE_PARTIAL") lines += context.getString(R.string.library_sweep_skipped)
             }
         }
+        // A sync that waited for Navidrome's scan left the last result as it was: not a failure
+        if (state?.waitingForScan == true) lines += context.getString(R.string.library_server_scanning)
         if (counts != null && state?.fullScanDone == true) {
             lines += context.getString(R.string.library_counts, numbers.format(counts.artists), numbers.format(counts.albums), numbers.format(counts.songs))
         }

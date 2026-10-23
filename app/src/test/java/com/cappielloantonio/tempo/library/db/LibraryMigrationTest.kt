@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
  * An older library opened by this version. Version 2 to 3 (indexes) has a migration; version 4 adds the
  * smart playlist rule fields, which only a sync can fill, so a version 2 or 3 library is rebuilt and
  * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0). Version 4 to 5 (album
- * loves, the listening check's flag) has a migration.
+ * loves, the listening check's flag) has a migration, and so has version 5 to 6 (synced artist data).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -59,7 +59,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(5, db!!.openHelper.readableDatabase.version)
+            assertEquals(6, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -97,7 +97,52 @@ class LibraryMigrationTest {
             // Not known until the listening check has read them from the server
             assertEquals(false, db!!.syncDao().state()?.listeningChecked)
             assertEquals(true, db!!.syncDao().state()?.fullScanDone)
-            assertEquals(5, db!!.openHelper.readableDatabase.version)
+            assertEquals(6, db!!.openHelper.readableDatabase.version)
+        }.get()
+    }
+
+    /**
+     * A version 5 file with a song and a finished sync: version 6 as Room makes it, with the artist data
+     * tables and the two sync_state columns taken out again (no schema export or room-testing here).
+     */
+    private fun versionFive() {
+        val current = LibraryDatabase.open(context, name)
+        Executors.newSingleThreadExecutor().submit {
+            current.syncDao().upsertSongs(listOf(SongRow(id = "s1", albumId = "a1", title = "Kept")))
+            current.syncDao().saveState(SyncStateRow(fullScanDone = true, readySongs = true))
+        }.get()
+        current.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            listOf("artist_data", "artist_similar", "artist_top_song").forEach { old.execSQL("DROP TABLE `$it`") }
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_mark")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN ready_artist_data")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN waiting_for_scan")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_pass")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_offset")
+            old.version = 5
+        }
+    }
+
+    @Test
+    fun migratesFiveToSixKeepingSongs() {
+        versionFive()
+
+        // No destructive fallback: a migration that leaves the schema wrong fails Room's check instead of wiping
+        db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
+            .addMigrations(LibraryDatabase.MIGRATION_5_6)
+            .addCallback(LibraryDatabase.TRIGGERS)
+            .build()
+
+        Executors.newSingleThreadExecutor().submit {
+            assertEquals("Kept", db!!.browseDao().songsByIds(listOf("s1")).single().title)
+            val state = db!!.syncDao().state()!!
+            assertEquals(true, state.fullScanDone)
+            // No watermark yet: the next sync fetches all artist data
+            assertEquals(null, state.artistDataMark)
+            assertEquals(false, state.readyArtistData)
+            assertEquals(null, db!!.syncDao().maxArtistDataChangedAt())
+            assertEquals(emptyList<String>(), db!!.browseDao().topSongIds("ar1"))
+            assertEquals(6, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 

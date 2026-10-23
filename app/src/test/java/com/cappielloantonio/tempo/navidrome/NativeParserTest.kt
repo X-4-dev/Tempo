@@ -286,4 +286,36 @@ class NativeParserTest {
         assertEquals(5, album.row.rating)
         assertEquals(0, NativeParser.albums(StringReader("""[{"id":"al","name":"N"}]"""), 1).items.single().row.rating)
     }
+
+    @Test
+    fun parsesAnArtistDataPage() {
+        val json = """[
+            {"id":"ar1","biography":"A <a target='_blank' href='x'>bio</a>","similarIds":["ar2","ar3"],"topSongIds":["s1"],
+             "changedAt":"2026-10-23T13:03:37.650716544Z","fetchedAt":"2026-10-23T13:29:55.2Z"},
+            {"id":"ar2","biography":"","similarIds":[],"topSongIds":[],"changedAt":"2026-10-23T13:03:37Z","fetchedAt":null}
+        ]"""
+
+        val page = NativeParser.artistData(StringReader(json), 334)
+
+        assertEquals(334, page.total)
+        assertTrue(page.missingIds.isEmpty())
+        val (first, second) = page.items
+        assertEquals("ar1", first.artistId)
+        assertEquals("A <a target='_blank' href='x'>bio</a>", first.biography)
+        assertEquals(listOf("ar2", "ar3"), first.similarIds)
+        assertEquals(listOf("s1"), first.topSongIds)
+        assertEquals(1_792_760_617_650L, first.changedAt) // nanoseconds truncated to ms
+        assertEquals(1_792_762_195_200L, first.fetchedAt)
+        assertEquals("ar2", second.artistId)
+        assertNull(second.biography) // the server's "" means no bio
+        assertTrue(second.similarIds.isEmpty())
+        assertTrue(second.topSongIds.isEmpty())
+        assertEquals(1_792_760_617_000L, second.changedAt)
+        assertNull(second.fetchedAt)
+    }
+
+    @Test
+    fun anArtistDataRowWithoutIdIsAChangedResponse() {
+        changed { NativeParser.artistData(StringReader("""[{"biography":"","similarIds":[],"topSongIds":[]}]"""), 1) }
+    }
 }

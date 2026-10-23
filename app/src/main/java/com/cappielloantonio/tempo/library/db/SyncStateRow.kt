@@ -48,4 +48,12 @@ data class SyncStateRow(
     @ColumnInfo(name = "listening_mark") var listeningMark: Long = 0,
     /** Whether a listening check has run (album and artist loves come only from it): Home's starred and Recently played sections read the local copy from then on. */
     @ColumnInfo(name = "listening_checked", defaultValue = "0") var listeningChecked: Boolean = false,
+    /** The newest artist data `changedAt` synced (ms): Quick Scan's `changedSince`. Null until a sync has read the listing. */
+    @ColumnInfo(name = "artist_data_mark") var artistDataMark: Long? = null,
+    @ColumnInfo(name = "ready_artist_data", defaultValue = "0") var readyArtistData: Boolean = false,
+    /** A sync didn't start because Navidrome was scanning; cleared when one starts. The last result stays as it was. */
+    @ColumnInfo(name = "waiting_for_scan", defaultValue = "0") var waitingForScan: Boolean = false,
+    /** Quick Scan's artist data phase: the listing pass it was reading (its mark and Navidrome's lastScan) and how far it got, so a killed run carries on. */
+    @ColumnInfo(name = "artist_data_pass") var artistDataPass: String? = null,
+    @ColumnInfo(name = "artist_data_offset", defaultValue = "0") var artistDataOffset: Int = 0,
 )

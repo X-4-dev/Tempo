@@ -322,4 +322,28 @@ class NativeApiTest {
 
         assertFalse(e.message!!, e.message!!.contains("secret"))
     }
+
+    @Test
+    fun artistDataSendsChangedSinceOnlyWhenGiven() {
+        fake.artistData += fake.artistData("ar1", changedAt = "2026-10-23T10:00:00Z")
+        fake.artistData += fake.artistData("ar2", changedAt = "2026-10-23T12:00:00Z")
+
+        val all = api.artistData(0, 2000)
+        val changed = api.artistData(0, 2000, changedSince = "2026-10-23T11:00:00.000Z")
+
+        assertEquals(listOf("ar1", "ar2"), all.items.map { it.artistId })
+        assertEquals(listOf("ar2"), changed.items.map { it.artistId })
+        assertEquals(1, changed.total)
+        val (first, second) = fake.requests("/api/artistdata").map { it.requestUrl!! }
+        assertEquals(null, first.queryParameter("changedSince"))
+        assertEquals("2000", first.queryParameter("_end"))
+        assertEquals("2026-10-23T11:00:00.000Z", second.queryParameter("changedSince"))
+    }
+
+    @Test
+    fun aServerWithoutTheArtistDataListingSaysSo() {
+        fake.artistDataListed = false
+
+        failure<NativeApiException.NotSupported> { api.artistData(0, 2000) }
+    }
 }

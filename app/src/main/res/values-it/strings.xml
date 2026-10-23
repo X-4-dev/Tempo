@@ -448,6 +448,7 @@
     <string name="library_stage_artists">artisti</string>
     <string name="library_stage_albums">album</string>
     <string name="library_stage_songs">brani</string>
+    <string name="library_stage_artist_data">info artisti</string>
     <string name="library_sync_now">Sincronizza ora</string>
     <string name="library_full_scan">Scansione completa</string>
     <string name="library_full_scan_summary">Risincronizza tutto; rimuove ciò che il server non ha più</string>
@@ -479,6 +480,7 @@
     <string name="library_too_many_changes">Troppe modifiche per una scansione rapida (%1$s album). Esegui una scansione completa.</string>
     <string name="library_disk_full">Spazio di archiviazione insufficiente per la libreria locale.</string>
     <string name="library_needs_full_scan">Esegui prima una scansione completa.</string>
+    <string name="library_server_scanning">Navidrome sta ancora eseguendo la scansione. Sincronizza di nuovo quando ha finito.</string>
     <string name="library_size">Dimensione</string>
     <string name="library_delete">Elimina la libreria locale</string>
     <string name="library_delete_confirm">Eliminare la libreria locale? La libreria non sarà disponibile finché non verrà sincronizzata di nuovo.</string>

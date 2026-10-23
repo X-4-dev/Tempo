@@ -218,8 +218,6 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
                 // The Last.fm address is optional in getArtistInfo2: Uri.parse threw on a missing one
                 if (bind != null) bind.bioMoreTextViewClickable.setOnClickListener(v -> IntentUtil.openUrl(requireContext(), artistInfo.getLastFmUrl()));
-
-                if (bind != null) bind.artistPageBioSector.setVisibility(View.VISIBLE);
             }
         });
     }
@@ -264,7 +262,6 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             // touch the page.
             Context appContext = requireContext().getApplicationContext();
             MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
-                    artistPageViewModel.getLoadedTopSongs(), artistPageViewModel.getLoadedArtistInfo(),
                     () -> activity.setBottomSheetInPeek(true),
                     () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
         });

@@ -141,6 +141,7 @@ object LocalLibrary {
                 Stage.ARTISTS -> state.readyArtists
                 Stage.ALBUMS -> state.readyAlbums
                 Stage.SONGS -> state.readySongs
+                Stage.ARTIST_DATA -> state.readyArtistData
             }
         }.toSet()
     }

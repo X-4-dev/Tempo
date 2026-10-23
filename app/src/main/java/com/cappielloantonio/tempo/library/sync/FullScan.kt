@@ -3,16 +3,19 @@ package com.cappielloantonio.tempo.library.sync
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.AlbumItem
+import com.cappielloantonio.tempo.navidrome.ArtistDataItem
 import com.cappielloantonio.tempo.navidrome.ArtistItem
+import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativePage
 import com.cappielloantonio.tempo.navidrome.NativeRules
+import com.cappielloantonio.tempo.navidrome.ScanState
 import com.cappielloantonio.tempo.navidrome.SongItem
 
 /**
- * Downloads the whole library (spec §7): genres, album artists, albums and songs, each row marked
- * with this scan's id, so that what the server no longer lists can be swept at the end. A stopped
- * or killed scan resumes at its next page, unless Navidrome scanned meanwhile: then the stage it
- * was in starts again.
+ * Downloads the whole library (spec §7): genres, album artists, albums, songs and artist data, each
+ * row marked with this scan's id, so that what the server no longer lists can be swept at the end.
+ * A stopped or killed scan resumes at its next page, unless Navidrome scanned meanwhile: then the
+ * stage it was in starts again. Nothing starts while Navidrome is scanning.
  */
 class FullScan(private val engine: SyncEngine) {
     private val dao = engine.db.syncDao()
@@ -21,12 +24,16 @@ class FullScan(private val engine: SyncEngine) {
 
     fun run(resume: Boolean): SyncOutcome = engine.run {
         val state = engine.state()
+        // Never while Navidrome scans: its artist data fill writes until the scan ends
+        val scan = api.scanStatus()
+        if (scan.scanning) return@run engine.waitForServer()
         if (resume && isResumable(state)) {
             state.result = "RUNNING"
+            state.waitingForScan = false
             engine.save(state)
             if (engine.lastScanMoved(state)) restartStage(state)
         } else {
-            startNewScan(state)
+            startNewScan(state, scan)
         }
 
         val first = STEPS.indexOf(state.stage).coerceAtLeast(0)
@@ -72,6 +79,7 @@ class FullScan(private val engine: SyncEngine) {
         Stage.ARTISTS -> dao.sweepArtists(scanId)
         Stage.ALBUMS -> dao.sweepAlbums(scanId)
         Stage.SONGS -> dao.sweepSongs(scanId)
+        Stage.ARTIST_DATA -> dao.sweepArtistData(scanId)
     }
 
     /** The stages whose counts held; none count once Navidrome scanned during the sync. */
@@ -90,6 +98,10 @@ class FullScan(private val engine: SyncEngine) {
             lastSuccessKind = KIND
             lastSuccessAt = now
             fullScanDone = true
+            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt())
+            // Everything was read: a Quick Scan's unfinished artist data pass is done with
+            artistDataPass = null
+            artistDataOffset = 0
             // Every song's listening data was just written: the listening check starts from here
             listeningMark = startedAt
             finishedAt = now
@@ -102,8 +114,7 @@ class FullScan(private val engine: SyncEngine) {
     private fun isResumable(state: SyncStateRow) =
         state.kind == KIND && state.result in setOf("RUNNING", "STOPPED", "FAILED")
 
-    private fun startNewScan(state: SyncStateRow) {
-        val scan = api.scanStatus()
+    private fun startNewScan(state: SyncStateRow, scan: ScanState) {
         state.apply {
             scanId += 1
             kind = KIND
@@ -116,6 +127,7 @@ class FullScan(private val engine: SyncEngine) {
             pendingWatermark = 0
             failureReason = null
             error = null
+            waitingForScan = false
             startedAt = engine.clock()
             finishedAt = 0
         }
@@ -144,6 +156,14 @@ class FullScan(private val engine: SyncEngine) {
             Stage.ARTISTS -> engine.pageThrough(stage, state, sizes.artists, { start, end -> api.albumArtists(start, end) }, ::writeArtists)
             Stage.ALBUMS -> engine.pageThrough(stage, state, sizes.albums, { start, end -> api.albums(start, end) }, ::writeAlbums)
             Stage.SONGS -> engine.pageThrough(stage, state, sizes.songs, { start, end -> api.songs(start, end) }, ::writeSongs)
+            Stage.ARTIST_DATA -> try {
+                engine.pageThrough(stage, state, sizes.artistData, { start, end -> api.artistData(start, end) }, ::writeArtistData)
+            } catch (e: NativeApiException.NotSupported) {
+                // A server without the listing has no artist data: what was stored goes in the sweep
+                state.stageFirstTotal = 0
+                state.stageLastTotal = 0
+                engine.save(state)
+            }
         }
     }
 
@@ -161,6 +181,10 @@ class FullScan(private val engine: SyncEngine) {
     private fun writeSongs(page: NativePage<SongItem>, state: SyncStateRow) {
         writer.songs(page.items, state.scanId)
         dao.deleteSongs(page.missingIds)
+    }
+
+    private fun writeArtistData(page: NativePage<ArtistDataItem>, state: SyncStateRow) {
+        dao.replaceArtistData(page.items, state.scanId)
     }
 
     /** Records whether the stage's counts allow its sweep, and marks it ready the first time. */
@@ -181,6 +205,7 @@ class FullScan(private val engine: SyncEngine) {
         Stage.ARTISTS -> state.readyArtists
         Stage.ALBUMS -> state.readyAlbums
         Stage.SONGS -> state.readySongs
+        Stage.ARTIST_DATA -> state.readyArtistData
     }
 
     private fun setReady(state: SyncStateRow, stage: Stage) = when (stage) {
@@ -188,6 +213,7 @@ class FullScan(private val engine: SyncEngine) {
         Stage.ARTISTS -> state.readyArtists = true
         Stage.ALBUMS -> state.readyAlbums = true
         Stage.SONGS -> state.readySongs = true
+        Stage.ARTIST_DATA -> state.readyArtistData = true
     }
 
     private companion object {

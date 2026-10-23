@@ -448,6 +448,7 @@
     <string name="library_stage_artists">artists</string>
     <string name="library_stage_albums">albums</string>
     <string name="library_stage_songs">songs</string>
+    <string name="library_stage_artist_data">artist info</string>
     <string name="library_sync_now">Sync now</string>
     <string name="library_full_scan">Full Scan</string>
     <string name="library_full_scan_summary">Resync everything; removes what the server no longer has</string>
@@ -479,6 +480,7 @@
     <string name="library_too_many_changes">Too many changes for a Quick Scan (%1$s albums). Run a Full Scan.</string>
     <string name="library_disk_full">Not enough storage for the local library.</string>
     <string name="library_needs_full_scan">Run a Full Scan first.</string>
+    <string name="library_server_scanning">Navidrome is still scanning. Sync again when it has finished.</string>
     <string name="library_size">Size</string>
     <string name="library_delete">Delete local library</string>
     <string name="library_delete_confirm">Delete the local library? Your library won\'t be available until it is synced again.</string>

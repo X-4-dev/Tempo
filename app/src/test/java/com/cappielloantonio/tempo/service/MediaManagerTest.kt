@@ -8,7 +8,6 @@ import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.SongRepository
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
-import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
@@ -203,9 +202,9 @@ class MediaManagerTest {
         }
         artistRepositories = mockConstruction(ArtistRepository::class.java) { repository, _ ->
             doAnswer {
-                artistMixes.add(it.getArgument(3))
+                artistMixes.add(it.getArgument(1))
                 null
-            }.`when`(repository).getArtistMix(any(), any(), any(), any())
+            }.`when`(repository).getArtistMix(any(), any())
         }
         doAnswer {
             val id = it.getArgument<MediaItem>(0).mediaId
@@ -437,10 +436,9 @@ class MediaManagerTest {
         usePlayingQueue()
         var started = 0
         val top = artistTracks("a1", "a2")
-        val info = ArtistInfo2()
 
-        MediaManager.startArtistMix(future, pageArtist, top, info, { started++ }) {}
-        verify(artistRepositories.constructed()[0]).getArtistMix(same(pageArtist), same(top), same(info), any())
+        MediaManager.startArtistMix(future, pageArtist, { started++ }) {}
+        verify(artistRepositories.constructed()[0]).getArtistMix(same(pageArtist), any())
 
         val mix = artistMixes.single()
         mix.onFirst(top[0])
@@ -459,8 +457,8 @@ class MediaManagerTest {
         val tracks = artistTracks("a1", "a2", "a3")
 
         // Two quick taps: both mixes are answered before either reaches the player
-        MediaManager.startArtistMix(future, pageArtist, tracks, ArtistInfo2(), {}) {}
-        MediaManager.startArtistMix(future, pageArtist, tracks, ArtistInfo2(), {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}) {}
         artistMixes.forEach { mix ->
             mix.onFirst(tracks[0])
             mix.onBackfill(tracks[0], tracks.drop(1))
@@ -475,7 +473,7 @@ class MediaManagerTest {
     fun anArtistMixWithNothingToPlaySaysSo() {
         var empty = 0
 
-        MediaManager.startArtistMix(future, pageArtist, null, null, {}) { empty++ }
+        MediaManager.startArtistMix(future, pageArtist, {}) { empty++ }
         artistMixes.single().onEmpty()
         runThreads()
 

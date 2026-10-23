@@ -72,6 +72,17 @@ class NativeApi(
             NativeParser::songs,
         )
 
+    /**
+     * Album artists' bios, similar artists and top songs, by artist id; only rows changed at or after
+     * [changedSince] (RFC 3339) when it's given. A server without the listing answers
+     * [NativeApiException.NotSupported].
+     */
+    fun artistData(start: Int, end: Int, changedSince: String? = null): NativePage<ArtistDataItem> {
+        val url = paged("api/artistdata", start, end)
+        if (changedSince != null) url.addQueryParameter("changedSince", changedSince)
+        return listing(url.build(), NativeParser::artistData, notFoundIsUnsupported = true)
+    }
+
     // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
 
     /**
@@ -147,8 +158,8 @@ class NativeApi(
         ids.forEach { addQueryParameter(name, it) }
     }
 
-    private fun <T> listing(url: HttpUrl, parse: (Reader, Int) -> NativePage<T>): NativePage<T> {
-        api(Request.Builder().url(url)).use { response ->
+    private fun <T> listing(url: HttpUrl, parse: (Reader, Int) -> NativePage<T>, notFoundIsUnsupported: Boolean = false): NativePage<T> {
+        api(Request.Builder().url(url), notFoundIsUnsupported).use { response ->
             val total = response.header("X-Total-Count")?.toIntOrNull() ?: throw changed("${url.encodedPath} without X-Total-Count")
             try {
                 return parse(StreamReader(response.body.charStream()), total)
@@ -162,9 +173,9 @@ class NativeApi(
 
     /**
      * An `/api` request with the token, re-logging in once on a 401 (re-sent with the same method and
-     * body); answers a 2xx response.
+     * body); answers a 2xx response. With [notFoundIsUnsupported], a 404 is [NativeApiException.NotSupported].
      */
-    private fun api(request: Request.Builder): Response {
+    private fun api(request: Request.Builder, notFoundIsUnsupported: Boolean = false): Response {
         val sent = tokens.get() ?: login()
         var response = send(withToken(request, sent))
         if (response.code == 401) {
@@ -177,6 +188,10 @@ class NativeApi(
         }
         response.header("X-Nd-Authorization")?.takeIf { it.isNotBlank() }?.let(tokens::set)
         val path = response.request.url.encodedPath
+        if (notFoundIsUnsupported && response.code == 404) {
+            response.close()
+            throw NativeApiException.NotSupported(path)
+        }
         return checked(response, path)
     }
 

@@ -451,6 +451,7 @@
     <string name="library_stage_artists">исполнители</string>
     <string name="library_stage_albums">альбомы</string>
     <string name="library_stage_songs">треки</string>
+    <string name="library_stage_artist_data">сведения об исполнителях</string>
     <string name="library_sync_now">Синхронизировать сейчас</string>
     <string name="library_full_scan">Полное сканирование</string>
     <string name="library_full_scan_summary">Синхронизировать всё заново; удаляет то, чего больше нет на сервере</string>
@@ -482,6 +483,7 @@
     <string name="library_too_many_changes">Слишком много изменений для быстрого сканирования (альбомов: %1$s). Запустите полное сканирование.</string>
     <string name="library_disk_full">Недостаточно места для локальной библиотеки.</string>
     <string name="library_needs_full_scan">Сначала запустите полное сканирование.</string>
+    <string name="library_server_scanning">Navidrome ещё сканирует. Синхронизируйте снова, когда сканирование закончится.</string>
     <string name="library_size">Размер</string>
     <string name="library_delete">Удалить локальную библиотеку</string>
     <string name="library_delete_confirm">Удалить локальную библиотеку? Библиотека будет недоступна, пока её не синхронизируют снова.</string>

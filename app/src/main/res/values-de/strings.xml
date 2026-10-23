@@ -439,6 +439,7 @@
     <string name="library_stage_artists">Künstler</string>
     <string name="library_stage_albums">Alben</string>
     <string name="library_stage_songs">Titel</string>
+    <string name="library_stage_artist_data">Künstlerinfos</string>
     <string name="library_sync_now">Jetzt synchronisieren</string>
     <string name="library_full_scan">Vollständiger Scan</string>
     <string name="library_full_scan_summary">Alles neu synchronisieren; entfernt, was der Server nicht mehr hat</string>
@@ -470,6 +471,7 @@
     <string name="library_too_many_changes">Zu viele Änderungen für einen Schnellscan (%1$s Alben). Führe einen vollständigen Scan aus.</string>
     <string name="library_disk_full">Nicht genug Speicherplatz für die lokale Bibliothek.</string>
     <string name="library_needs_full_scan">Führe zuerst einen vollständigen Scan aus.</string>
+    <string name="library_server_scanning">Navidrome scannt noch. Synchronisiere erneut, wenn der Scan beendet ist.</string>
     <string name="library_size">Größe</string>
     <string name="library_delete">Lokale Bibliothek löschen</string>
     <string name="library_delete_confirm">Lokale Bibliothek löschen? Deine Bibliothek ist erst nach einer erneuten Synchronisierung wieder verfügbar.</string>

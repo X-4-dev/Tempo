@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
@@ -16,6 +17,7 @@ import com.google.gson.JsonObject
 import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
@@ -90,9 +92,11 @@ class QuickScanTest {
         )
     }
 
-    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2)) =
-        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, pageSizes = pageSizes, inFlight = 1)
+    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), afterPage: (Stage, Int) -> Unit = { _, _ -> }) =
+        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, afterPage = afterPage, pageSizes = pageSizes, inFlight = 1)
             .also { engines += it }
+
+    private class Kill : RuntimeException("killed")
 
     private fun fullScan() {
         val outcome = FullScan(engine()).run(resume = false)
@@ -266,6 +270,177 @@ class QuickScanTest {
         assertEquals(0, count("SELECT COUNT(*) FROM genre"))
     }
 
+    // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------
+
+    private fun artistDataRequests(mark: Int) =
+        fake.requests.drop(mark).filter { it.requestUrl!!.encodedPath == "/api/artistdata" }.map { it.requestUrl!! }
+
+    @Test
+    fun quickScanSendsChangedSinceFromTheLastMark() {
+        fake.artistData += fake.artistData("ar1", topSongIds = listOf("s1"), changedAt = "2026-10-23T10:00:00.25Z")
+        fullScan()
+        fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s2"), changedAt = "2026-10-23T11:00:00Z")
+        fake.artistData += fake.artistData("ar2", topSongIds = listOf("s5"), changedAt = "2026-10-23T11:00:00Z")
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(listOf("2026-10-23T10:00:00.250Z"), artistDataRequests(mark).map { it.queryParameter("changedSince") })
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("ar1"))
+        assertEquals(listOf("s5"), db.browseDao().topSongIds("ar2"))
+        // 2026-10-23T11:00:00Z: date -u -d 2026-10-23T11:00:00Z +%s = 1792753200
+        assertEquals(1_792_753_200_000L, state().artistDataMark)
+    }
+
+    @Test
+    fun quickScanWithoutAWatermarkFetchesTheWholeListing() {
+        fullScan()
+        // As a library synced before artist data existed (database version 5)
+        db.syncDao().saveState(state().apply { artistDataMark = null; readyArtistData = false })
+        fake.artistData += fake.artistData("ar1", topSongIds = listOf("s1"))
+        val mark = fake.requests.size
+
+        // Navidrome hasn't scanned since, but the artist data was never read
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(listOf<String?>(null), artistDataRequests(mark).map { it.queryParameter("changedSince") })
+        assertEquals(listOf("s1"), db.browseDao().topSongIds("ar1"))
+        assertTrue(state().readyArtistData)
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+    }
+
+    @Test
+    fun quickScanDoesNotStartWhileNavidromeIsScanning() {
+        fullScan()
+        fake.scanning = true
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertEquals(listOf("/rest/getScanStatus"), fake.requests.drop(mark).map { it.requestUrl!!.encodedPath })
+        assertEquals("2026-10-11T21:50:03.085972352Z", state().lastSuccessLastScan)
+        // The finished Full Scan stays finished: not offered for resuming
+        assertEquals("DONE", state().result)
+        assertTrue(state().waitingForScan)
+
+        fake.scanning = false
+        assertTrue(quickScan() is SyncOutcome.Done)
+        assertFalse(state().waitingForScan)
+    }
+
+    @Test
+    fun waitingForAScanKeepsTheLastFailureAndItsReason() {
+        fullScan()
+        for (day in 6..10) fake.albums += fake.album("n$day", importedAt = "2026-10-${"%02d".format(day)}T00:00:00Z")
+        quickScan(maxChangedAlbums = 3, albumPage = 2)
+        fake.scanning = true
+
+        quickScan()
+
+        assertEquals("FAILED", state().result)
+        assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
+        assertEquals("4", state().error)
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun aKilledQuickScanResumesTheArtistDataPhaseAtItsNextPage() {
+        // An upgraded phone's first Quick Scan reads the whole listing (18 pages on production) as a
+        // job Android may stop: a retry mustn't start the listing again from its first row
+        fullScan()
+        db.syncDao().saveState(state().apply { artistDataMark = null; readyArtistData = false })
+        fake.artistData += listOf(fake.artistData("ar1"), fake.artistData("ar2"), fake.artistData("ar3", topSongIds = listOf("s1")))
+        try {
+            QuickScan(engine(afterPage = { stage, next -> if (stage == Stage.ARTIST_DATA && next == 2) throw Kill() })).run()
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val mark = fake.requests.size
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(listOf("2"), artistDataRequests(mark).map { it.queryParameter("_start") })
+        assertEquals(listOf("s1"), db.browseDao().topSongIds("ar3"))
+        assertEquals(3, count("SELECT COUNT(*) FROM artist_data"))
+    }
+
+    @Test
+    fun aKilledQuickScanStartsTheListingAgainAfterNavidromeScanned() {
+        fullScan()
+        db.syncDao().saveState(state().apply { artistDataMark = null; readyArtistData = false })
+        fake.artistData += listOf(fake.artistData("ar1"), fake.artistData("ar2"), fake.artistData("ar3"))
+        try {
+            QuickScan(engine(afterPage = { stage, next -> if (stage == Stage.ARTIST_DATA && next == 2) throw Kill() })).run()
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val mark = fake.requests.size
+
+        // The listing may have changed with that scan: the offset no longer holds
+        quickScan(serverScanned = true)
+
+        assertEquals("0", artistDataRequests(mark).first().queryParameter("_start"))
+    }
+
+    @Test
+    fun aScanStillRunningAfterARestartWaitsInsteadOfRetrying() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        // Navidrome starts scanning while the first pass reads albums, and keeps on (a fill takes hours)
+        fake.beforeAnswer("/api/album") { fake.scanning = true }
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun quickScanAgainstAServerWithoutTheListingStillFinishes() {
+        fake.artistDataListed = false
+        fullScan()
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertTrue(state().readyArtistData)
+    }
+
+    /**
+     * Navidrome starts scanning while the phase pages: its fill rewrites ar1 (already read) at 11:30,
+     * before the newest row read (ar2, 12:00). The mark mustn't pass 11:30, or the next Quick Scan's
+     * changedSince would skip ar1's new data.
+     */
+    @Test
+    fun aScanDuringTheArtistDataPhaseKeepsTheMarkFromSkippingWhatItRewrote() {
+        fake.artistData += fake.artistData("ar1", topSongIds = listOf("s1"), changedAt = "2026-10-23T10:00:00Z")
+        fullScan()
+        fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s3"), changedAt = "2026-10-23T11:00:00Z")
+        fake.artistData += fake.artistData("ar2", topSongIds = listOf("s5"), changedAt = "2026-10-23T12:00:00Z")
+        var artistDataRequests = 0
+        fake.beforeAnswer("/api/artistdata") {
+            if (++artistDataRequests == 2) {
+                fake.scanning = true
+                fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s2"), changedAt = "2026-10-23T11:30:00Z")
+            }
+        }
+        fake.lastScan = "2026-10-12T08:00:00Z"
+        now += 1_000
+        val paged = engine(PageSizes(songs = 2, albums = 2, artists = 2, artistData = 1))
+        assertTrue(QuickScan(paged).run() is SyncOutcome.Done)
+        assertEquals(listOf("s3"), db.browseDao().topSongIds("ar1"))
+
+        fake.scanning = false
+        fake.lastScan = "2026-10-23T13:00:00Z"
+        assertTrue(quickScan(serverScanned = false) is SyncOutcome.Done)
+
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("ar1"))
+    }
+
     // ---- Their songs and artists, finish (Task 5.2) ---------------------------------------------
 
     private fun bump(vararg albumIds: String) = albumIds.forEach { album(it).addProperty("importedAt", "2026-10-05T00:00:00Z") }
@@ -322,6 +497,23 @@ class QuickScanTest {
 
         assertEquals(0, count("SELECT COUNT(*) FROM artist WHERE id = 'ar2'"))
         assertEquals(1, count("SELECT COUNT(*) FROM artist WHERE id = 'ar3'"))
+    }
+
+    @Test
+    fun aDeletedArtistsDataGoesWithIt() {
+        fake.artistData += fake.artistData("ar2", bio = "Bio", similarIds = listOf("ar1"), topSongIds = listOf("s5"))
+        fullScan()
+        fake.albums[2] = fake.album("a3", artistId = "ar3", importedAt = "2026-10-05T00:00:00Z")
+        fake.artists.removeAt(1) // ar2 is no longer an album artist, so the listing drops it too
+        fake.artistData.clear()
+        fake.artists += fake.artist("ar3")
+
+        quickScan()
+
+        // Not left for the next Full Scan's sweep
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_data WHERE artist_id = 'ar2'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_similar WHERE artist_id = 'ar2'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_top_song WHERE artist_id = 'ar2'"))
     }
 
     @Test

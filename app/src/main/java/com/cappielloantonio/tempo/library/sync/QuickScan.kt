@@ -9,8 +9,9 @@ import com.cappielloantonio.tempo.navidrome.SongItem
 
 /**
  * Brings a fully synced library up to date with what Navidrome changed since (spec §8): the albums
- * it imported at or after the watermark, newest first, then their songs and album artists. Needs a
- * finished Full Scan. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
+ * it imported at or after the watermark, newest first, then their songs and album artists, then the
+ * artist data that changed since the last sync read it. Needs a finished Full Scan, and doesn't
+ * start while Navidrome is scanning. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
  * again, the run ends to be retried later. A stopped Quick Scan isn't resumed but run again.
  */
 class QuickScan(
@@ -35,8 +36,12 @@ class QuickScan(
         if (!state.fullScanDone) return@run SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null)
 
         var scan = api.scanStatus()
-        if (!scan.scanning && scan.lastScan == state.lastSuccessLastScan) {
+        // Never while Navidrome scans: its artist data fill writes until the scan ends
+        if (scan.scanning) return@run engine.waitForServer()
+        // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
+        if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) {
             state.result = "UP_TO_DATE"
+            state.waitingForScan = false
             engine.save(state)
             return@run SyncOutcome.UpToDate
         }
@@ -52,6 +57,8 @@ class QuickScan(
                 if (restarted) return@run SyncOutcome.Retry(e)
                 restarted = true
                 scan = api.scanStatus()
+                // Still scanning (a fill takes hours): wait for it, as a sync starting now would
+                if (scan.scanning) return@run engine.waitForServer()
             }
         }
         throw IllegalStateException("Quick Scan ended without finishing")
@@ -66,6 +73,10 @@ class QuickScan(
         songs(changes, state)
         phase(state, Stage.ARTISTS)
         artists(changes.artists, state)
+        phase(state, Stage.ARTIST_DATA)
+        artistData(state)
+        // No phase check comes after this one: a scan that started during it is noted for finish
+        engine.lastScanMoved(state)
         return finish(state)
     }
 
@@ -100,6 +111,7 @@ class QuickScan(
             pendingWatermark = watermark
             failureReason = null
             error = null
+            waitingForScan = false
             startedAt = engine.clock()
             finishedAt = 0
         }
@@ -204,8 +216,41 @@ class QuickScan(
             engine.db.runInTransaction {
                 dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
                 val returned = page.items.map { it.row.id }.toSet()
-                dao.deleteArtists(dao.unreferencedArtists(batch.filter { it !in returned }))
+                val gone = dao.unreferencedArtists(batch.filter { it !in returned })
+                dao.deleteArtists(gone)
+                dao.deleteArtistData(gone)
             }
+        }
+    }
+
+    /**
+     * The artist data that changed at or after the last mark (all of it without one), page by page.
+     * No sweep: an artist's row goes with the next Full Scan, and readers skip artists not synced.
+     * A server without the listing has none to give.
+     */
+    private fun artistData(state: SyncStateRow) {
+        val since = state.artistDataMark?.let(NativeRules::rfc3339)
+        // A killed run carries on where it stopped while the listing can't have changed: the same mark,
+        // and no Navidrome scan since (the server writes artist data only while scanning)
+        val pass = "${since ?: ""}|${state.lastScanAtStart}"
+        var start = if (state.artistDataPass == pass) state.artistDataOffset else 0
+        while (true) {
+            engine.checkStop(Stage.ARTIST_DATA, state)
+            val page = try {
+                api.artistData(start, start + engine.pageSizes.artistData, since)
+            } catch (e: NativeApiException.NotSupported) {
+                return
+            }
+            start += page.received
+            engine.db.runInTransaction {
+                dao.replaceArtistData(page.items, state.scanId)
+                state.artistDataPass = pass
+                state.artistDataOffset = start
+                engine.save(state)
+            }
+            engine.afterPage(Stage.ARTIST_DATA, start)
+            engine.progress(SyncProgress(Stage.ARTIST_DATA, start, page.total))
+            if (page.received == 0 || start >= page.total) break
         }
     }
 
@@ -224,8 +269,15 @@ class QuickScan(
             lastSuccessAt = now
             finishedAt = now
             result = "DONE"
+            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt() ?: artistDataMark)
+            artistDataPass = null
+            artistDataOffset = 0
         }
+        // A library synced before artist data existed has it from its first Quick Scan
+        val artistDataNow = !state.readyArtistData
+        state.readyArtistData = true
         engine.save(state)
+        if (artistDataNow) engine.onReady(Stage.ARTIST_DATA)
         return SyncOutcome.Done(emptySet())
     }
 

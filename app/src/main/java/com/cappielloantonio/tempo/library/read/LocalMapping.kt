@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.subsonic.models.ItemGenre
+import com.cappielloantonio.tempo.subsonic.models.SimilarArtistID3
 import java.util.Date
 
 /**
@@ -43,6 +44,10 @@ object LocalMapping {
 
     @JvmStatic
     fun artist(r: ArtistRow): ArtistID3 = fillArtist(ArtistID3(), r)
+
+    /** An artist as the artist page's similar artists have it (`ArtistInfo2.similarArtists`). */
+    @JvmStatic
+    fun similarArtist(r: ArtistRow): SimilarArtistID3 = fillArtist(SimilarArtistID3(), r)
 
     private fun <T : ArtistID3> fillArtist(artist: T, r: ArtistRow): T = artist.apply {
         id = r.id

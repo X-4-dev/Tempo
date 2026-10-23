@@ -117,11 +117,11 @@ class SongListPageViewModelTest {
         // No year range: 0 to 3000 changed nothing but made the server's query several times slower
         verify(songRepository()).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
 
-        viewModel.artist = ArtistID3().apply { name = "Name" }
+        viewModel.artist = ArtistID3().apply { id = "ar-1"; name = "Name" }
         viewModel.title = Constants.MEDIA_BY_ARTIST
         viewModel.clearSongList()
         viewModel.songList
-        verify(artists.constructed()[0]).getTopSongs("Name", 50)
+        verify(artists.constructed()[0]).getTopSongs("ar-1", 50)
 
         viewModel.filters = arrayListOf("Jazz", "Blues")
         viewModel.title = Constants.MEDIA_BY_GENRES

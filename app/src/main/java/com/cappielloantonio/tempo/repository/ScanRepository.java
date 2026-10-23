@@ -26,7 +26,7 @@ public class ScanRepository {
     }
 
     /**
-     * When Navidrome last finished a scan (getScanStatus's lastScan; null when the server doesn't
+     * When Navidrome last finished a scan (getScanStatus's lastScan; null while it scans or when it doesn't
      * say); {@code onFailure} when it couldn't be asked.
      */
     public void getLastScan(Consumer<String> onLastScan, Runnable onFailure) {
@@ -37,7 +37,9 @@ public class ScanRepository {
                     if (response == null || response.getError() != null || response.getScanStatus() == null) {
                         onFailure.run();
                     } else {
-                        onLastScan.accept(response.getScanStatus().getLastScan());
+                        // Navidrome holds lastScan while it scans: unknown until the scan ends, so "Sync now"
+                        // doesn't take a scan in progress for nothing new
+                        onLastScan.accept(response.getScanStatus().isScanning() ? null : response.getScanStatus().getLastScan());
                     }
                 }, failure -> onFailure.run()));
     }

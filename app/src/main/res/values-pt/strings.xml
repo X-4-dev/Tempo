@@ -445,6 +445,7 @@
     <string name="library_stage_artists">artistas</string>
     <string name="library_stage_albums">álbuns</string>
     <string name="library_stage_songs">músicas</string>
+    <string name="library_stage_artist_data">informações de artistas</string>
     <string name="library_sync_now">Sincronizar agora</string>
     <string name="library_full_scan">Verificação completa</string>
     <string name="library_full_scan_summary">Sincroniza tudo de novo; remove o que o servidor não tem mais</string>
@@ -476,6 +477,7 @@
     <string name="library_too_many_changes">Mudanças demais para uma verificação rápida (%1$s álbuns). Execute uma verificação completa.</string>
     <string name="library_disk_full">Não há armazenamento suficiente para a biblioteca local.</string>
     <string name="library_needs_full_scan">Execute primeiro uma verificação completa.</string>
+    <string name="library_server_scanning">O Navidrome ainda está fazendo a verificação. Sincronize novamente quando terminar.</string>
     <string name="library_size">Tamanho</string>
     <string name="library_delete">Excluir biblioteca local</string>
     <string name="library_delete_confirm">Excluir a biblioteca local? Sua biblioteca não ficará disponível até ser sincronizada de novo.</string>

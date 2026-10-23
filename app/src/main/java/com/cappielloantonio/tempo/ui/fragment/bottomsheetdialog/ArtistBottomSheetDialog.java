@@ -101,7 +101,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             // sheet's own is released on close) and its toasts must not touch the sheet.
             Context appContext = requireContext().getApplicationContext();
             Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artist, null, null,
+            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artist,
                     () -> activity.setBottomSheetInPeek(true),
                     () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
             dismissBottomSheet();

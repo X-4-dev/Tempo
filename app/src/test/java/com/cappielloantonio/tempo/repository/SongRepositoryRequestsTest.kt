@@ -5,8 +5,6 @@ import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Lyrics
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.Songs
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
@@ -61,84 +59,15 @@ class SongRepositoryRequestsTest {
     private fun ids(songs: List<Child>?) = songs?.map { it.id }
 
     @Test
-    fun instantMixAnswersTheSimilarSongs() {
-        val mix = repository.getInstantMix("seed", 20)
+    fun anUnknownSongsMixesAnswerWithoutARequest() {
+        // The mixes read the synced artist data (LocalReadsTest, LocalArtistDataTest)
+        val mix = repository.getInstantMix("unknown", 20)
+        var similar: List<Child>? = null
+        repository.getSimilarToTrack(Child(id = "unknown", artistId = "artist"), 10) { similar = it }
 
-        val call = server.only("getSimilarSongs2")
-        assertEquals("seed", call.arg<String>(0))
-        assertEquals(20, call.arg<Int>(1))
-        call.reply { it.similarSongs2 = SimilarSongs2().apply { songs = songs("a", "b") } }
-
-        assertEquals(listOf("a", "b"), ids(mix.value))
-    }
-
-    @Test
-    fun instantMixAnswersNullWhenTheRequestFails() {
-        val mix = repository.getInstantMix("seed", 20)
-
-        server.only("getSimilarSongs2").fail()
-
-        assertTrue(mix.isInitialized)
         assertNull(mix.value)
-    }
-
-    @Test
-    fun instantMixAnswersNothingOnAnHttpError() {
-        val mix = repository.getInstantMix("seed", 20)
-
-        server.only("getSimilarSongs2").httpError(500)
-
-        assertFalse(mix.isInitialized)
-    }
-
-    @Test
-    fun similarToTrackDropsTheSeed() {
-        var answer: List<Child>? = null
-        repository.getSimilarToTrack(Child(id = "seed", artistId = "artist"), 10) { answer = it }
-
-        server.only("getSimilarSongs").reply {
-            it.similarSongs = SimilarSongs().apply { songs = songs("seed", "a", "b") }
-        }
-
-        assertEquals(listOf("a", "b"), ids(answer))
-        assertEquals(0, server.count("getSimilarSongs2"))
-    }
-
-    @Test
-    fun similarToTrackFallsBackToTheArtistWhenTheTrackHasNone() {
-        var answer: List<Child>? = null
-        repository.getSimilarToTrack(Child(id = "seed", artistId = "artist"), 10) { answer = it }
-
-        server.only("getSimilarSongs").reply { it.similarSongs = SimilarSongs() }
-        assertNull(answer)
-
-        val byArtist = server.only("getSimilarSongs2")
-        assertEquals("artist", byArtist.arg<String>(0))
-        byArtist.reply { it.similarSongs2 = SimilarSongs2().apply { songs = songs("seed", "c") } }
-
-        assertEquals(listOf("c"), ids(answer))
-    }
-
-    @Test
-    fun similarToTrackFallsBackToTheArtistWhenTheRequestFails() {
-        var answer: List<Child>? = null
-        repository.getSimilarToTrack(Child(id = "seed", artistId = "artist"), 10) { answer = it }
-
-        server.only("getSimilarSongs").fail()
-        server.only("getSimilarSongs2").fail()
-
-        assertEquals(emptyList<String>(), ids(answer))
-    }
-
-    @Test
-    fun similarToTrackWithoutAnArtistAnswersEmpty() {
-        var answer: List<Child>? = null
-        repository.getSimilarToTrack(Child(id = "seed"), 10) { answer = it }
-
-        server.only("getSimilarSongs").reply { }
-
-        assertEquals(emptyList<String>(), ids(answer))
-        assertEquals(0, server.count("getSimilarSongs2"))
+        assertEquals(emptyList<String>(), ids(similar))
+        assertEquals(0, server.count("getSimilarSongs2") + server.count("getSimilarSongs"))
     }
 
     @Test

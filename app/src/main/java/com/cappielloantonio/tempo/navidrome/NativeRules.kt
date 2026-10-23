@@ -1,6 +1,9 @@
 package com.cappielloantonio.tempo.navidrome
 
+import java.time.Instant
 import java.time.OffsetDateTime
+import java.time.ZoneOffset
+import java.time.format.DateTimeFormatter
 import java.time.format.DateTimeParseException
 import java.util.Locale
 
@@ -60,4 +63,10 @@ object NativeRules {
         }
         return if (millis < 0) 0 else millis
     }
+
+    private val rfc3339 = DateTimeFormatter.ofPattern("yyyy-MM-dd'T'HH:mm:ss.SSS'Z'").withZone(ZoneOffset.UTC)
+
+    /** Epoch milliseconds as RFC 3339 in UTC, to the millisecond (`changedSince`). */
+    @JvmStatic
+    fun rfc3339(millis: Long): String = rfc3339.format(Instant.ofEpochMilli(millis))
 }

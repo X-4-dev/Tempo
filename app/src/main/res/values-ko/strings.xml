@@ -436,6 +436,7 @@
     <string name="library_stage_artists">아티스트</string>
     <string name="library_stage_albums">앨범</string>
     <string name="library_stage_songs">곡</string>
+    <string name="library_stage_artist_data">아티스트 정보</string>
     <string name="library_sync_now">지금 동기화</string>
     <string name="library_full_scan">전체 스캔</string>
     <string name="library_full_scan_summary">전체를 다시 동기화하고 서버에 더 이상 없는 항목을 제거합니다</string>
@@ -467,6 +468,7 @@
     <string name="library_too_many_changes">빠른 스캔으로 처리하기에는 변경 사항이 너무 많습니다(앨범 %1$s개). 전체 스캔을 실행하세요.</string>
     <string name="library_disk_full">로컬 라이브러리를 위한 저장 공간이 부족합니다.</string>
     <string name="library_needs_full_scan">먼저 전체 스캔을 실행하세요.</string>
+    <string name="library_server_scanning">Navidrome이 아직 스캔 중입니다. 스캔이 끝나면 다시 동기화하세요.</string>
     <string name="library_size">크기</string>
     <string name="library_delete">로컬 라이브러리 삭제</string>
     <string name="library_delete_confirm">로컬 라이브러리를 삭제할까요? 다시 동기화할 때까지 라이브러리를 사용할 수 없습니다.</string>

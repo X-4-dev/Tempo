@@ -89,7 +89,7 @@ class FullScanTest {
     private fun scan(resume: Boolean = false, inFlight: Int = 2, afterPage: (Stage, Int) -> Unit = { _, _ -> }): SyncOutcome {
         val engine = SyncEngine(
             db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = { ready += it },
-            afterPage = afterPage, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2), inFlight = inFlight,
+            afterPage = afterPage, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), inFlight = inFlight,
         )
         engines += engine
         return FullScan(engine).run(resume)
@@ -191,8 +191,8 @@ class FullScanTest {
     @Test
     fun readyFlagsAreSetOncePerStageInOrder() {
         scan()
-        assertEquals(listOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS), ready)
-        assertTrue(state().readyGenres && state().readyArtists && state().readyAlbums && state().readySongs)
+        assertEquals(listOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS, Stage.ARTIST_DATA), ready)
+        assertTrue(state().readyGenres && state().readyArtists && state().readyAlbums && state().readySongs && state().readyArtistData)
 
         ready.clear()
         scan()
@@ -374,7 +374,7 @@ class FullScanTest {
 
         val outcome = scan()
 
-        assertEquals(SyncOutcome.Done(setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)), outcome)
+        assertEquals(SyncOutcome.Done(Stage.values().toSet()), outcome)
         assertEquals(1, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
         assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
         assertEquals("DONE_PARTIAL", state().result)
@@ -461,8 +461,136 @@ class FullScanTest {
         val outcome = scan(resume = true)
 
         assertEquals(SyncOutcome.Done(emptySet()), outcome)
-        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath.startsWith("/api/") && it.requestUrl!!.encodedPath != "/api/song" })
+        // Only the stages after songs (artist data) are fetched
+        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath.startsWith("/api/") && it.requestUrl!!.encodedPath !in setOf("/api/song", "/api/artistdata") })
         assertEquals("DONE", state().result)
+    }
+
+    // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------
+
+    private fun artistData() {
+        fake.artistData += fake.artistData("ar1", bio = "Bio 1", similarIds = listOf("ar2"), topSongIds = listOf("s3", "s1"), changedAt = "2026-10-23T10:00:00Z")
+        fake.artistData += fake.artistData("ar2", topSongIds = listOf("s5"), changedAt = "2026-10-23T12:00:00.5Z")
+        fake.artistData += fake.artistData("ar3", changedAt = "2026-10-23T11:00:00Z") // not an album artist here: kept harmlessly
+    }
+
+    private fun paths(from: Int = 0) = fake.requests.drop(from).map { it.requestUrl!!.encodedPath }
+
+    @Test
+    fun fullScanFetchesArtistDataAfterSongsAndSweepsUnseenRows() {
+        artistData()
+
+        scan()
+
+        val paths = paths()
+        assertTrue(paths.lastIndexOf("/api/song") < paths.indexOf("/api/artistdata"))
+        assertEquals(listOf("s3", "s1"), db.browseDao().topSongIds("ar1"))
+        assertEquals(listOf("ar2"), db.browseDao().similarIds("ar1"))
+        assertEquals("Bio 1", db.browseDao().artistData("ar1")?.biography)
+        assertEquals(3, count("SELECT COUNT(*) FROM artist_data"))
+
+        fake.artistData.removeAt(1) // ar2's row is gone from the listing
+        scan()
+
+        assertEquals(null, db.browseDao().artistData("ar2"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_top_song WHERE artist_id = 'ar2'"))
+        assertEquals(2, count("SELECT COUNT(*) FROM artist_data"))
+    }
+
+    @Test
+    fun finishingStoresTheNewestArtistDataChange() {
+        artistData()
+
+        scan()
+
+        // ar2's 2026-10-23T12:00:00.5Z: date -u -d 2026-10-23T12:00:00Z +%s = 1792756800
+        assertEquals(1_792_756_800_500L, state().artistDataMark)
+    }
+
+    @Test
+    fun doesNotStartWhileNavidromeIsScanning() {
+        fake.scanning = true
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertEquals(listOf("/rest/getScanStatus"), paths())
+        assertEquals(0, count("SELECT COUNT(*) FROM song"))
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun aResumeWaitsWhileNavidromeIsScanningThenContinues() {
+        scanKilledAtSongs(2)
+        fake.scanning = true
+        val before = fake.requests.size
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), scan(resume = true))
+        assertEquals(listOf("/rest/getScanStatus"), paths(before))
+        assertEquals("RUNNING", state().result) // still resumable
+
+        fake.scanning = false
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+        assertFalse(state().waitingForScan)
+        assertEquals(1L, state().scanId)
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
+    }
+
+    @Test
+    fun aKilledFullScanResumesTheArtistDataStageAtItsNextPage() {
+        artistData()
+        try {
+            scan(inFlight = 1, afterPage = { stage, next -> if (stage == Stage.ARTIST_DATA && next == 2) throw Kill() })
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val before = fake.requests.size
+
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+
+        val starts = fake.requests.drop(before).filter { it.requestUrl!!.encodedPath == "/api/artistdata" }.map { it.requestUrl!!.queryParameter("_start") }
+        assertEquals(listOf("2"), starts)
+        assertEquals(3, count("SELECT COUNT(*) FROM artist_data"))
+        assertEquals(0, paths(before).count { it == "/api/song" })
+    }
+
+    /**
+     * Navidrome starts scanning while the stage pages: its fill rewrites ar1 (already read) at 11:30,
+     * before the newest row read (ar2, 12:00.5). The mark mustn't pass 11:30, or Quick Scan's
+     * changedSince would skip ar1's new data until the next Full Scan.
+     */
+    @Test
+    fun aScanDuringTheArtistDataStageKeepsTheMarkFromSkippingWhatItRewrote() {
+        artistData()
+        var artistDataRequests = 0
+        fake.beforeAnswer("/api/artistdata") {
+            if (++artistDataRequests == 2) {
+                fake.scanning = true
+                fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s2"), changedAt = "2026-10-23T11:30:00Z")
+            }
+        }
+        assertTrue(scan(inFlight = 1) is SyncOutcome.Done)
+
+        fake.scanning = false
+        fake.lastScan = "2026-10-23T13:00:00Z"
+        now += 1_000
+        val engine = SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, inFlight = 1)
+        engines += engine
+        assertTrue(QuickScan(engine).run() is SyncOutcome.Done)
+
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("ar1"))
+    }
+
+    @Test
+    fun aServerWithoutTheListingFinishesWithoutArtistData() {
+        fake.artistDataListed = false
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Done(emptySet()), outcome)
+        assertTrue(state().readyArtistData)
+        assertEquals(null, state().artistDataMark)
+        assertEquals(5, count("SELECT COUNT(*) FROM song"))
     }
 
     @Test

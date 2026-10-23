@@ -436,6 +436,7 @@
     <string name="library_stage_artists">艺术家</string>
     <string name="library_stage_albums">专辑</string>
     <string name="library_stage_songs">歌曲</string>
+    <string name="library_stage_artist_data">艺人信息</string>
     <string name="library_sync_now">立即同步</string>
     <string name="library_full_scan">完整扫描</string>
     <string name="library_full_scan_summary">重新同步全部内容；移除服务器上已不存在的内容</string>
@@ -467,6 +468,7 @@
     <string name="library_too_many_changes">更改过多，无法进行快速扫描（%1$s 张专辑）。请运行完整扫描。</string>
     <string name="library_disk_full">存储空间不足，无法容纳本地媒体库。</string>
     <string name="library_needs_full_scan">请先运行完整扫描。</string>
+    <string name="library_server_scanning">Navidrome 仍在扫描。扫描完成后再同步。</string>
     <string name="library_size">大小</string>
     <string name="library_delete">删除本地媒体库</string>
     <string name="library_delete_confirm">删除本地媒体库？在重新同步之前，您的媒体库将无法使用。</string>

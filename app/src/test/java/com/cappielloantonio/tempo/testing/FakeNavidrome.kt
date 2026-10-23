@@ -37,6 +37,10 @@ class FakeNavidrome : AutoCloseable {
     val albums: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val artists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val genres: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** `/api/artistdata` rows, served by id as the server orders them. */
+    val artistData: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** False for a server without the artist data listing (production before the fork's fill): 404. */
+    @Volatile var artistDataListed: Boolean = true
     /** Playlists as `/api/playlist` lists them, ordinary (`rules` null) and smart. */
     val playlists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     /** The `ownerName` a created playlist gets. */
@@ -165,6 +169,22 @@ class FakeNavidrome : AutoCloseable {
             addProperty("name", name)
             addProperty("orderArtistName", name.lowercase())
         }
+
+    /** An `/api/artistdata` row as the server sends it (handoff/OFFLINE_ARTIST_DATA.md 5.2): "" for no bio. */
+    fun artistData(
+        id: String,
+        bio: String = "",
+        similarIds: List<String> = emptyList(),
+        topSongIds: List<String> = emptyList(),
+        changedAt: String = "2026-10-23T13:03:37.650716544Z",
+    ): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        addProperty("biography", bio)
+        add("similarIds", JsonArray().apply { similarIds.forEach(::add) })
+        add("topSongIds", JsonArray().apply { topSongIds.forEach(::add) })
+        addProperty("changedAt", changedAt)
+        addProperty("fetchedAt", changedAt)
+    }
 
     fun genre(id: String, name: String): JsonObject = JsonObject().apply {
         addProperty("id", id)
@@ -306,6 +326,12 @@ class FakeNavidrome : AutoCloseable {
             "/api/album" -> synchronized(albums) { albums.toList() }
             "/api/artist" -> synchronized(artists) { artists.toList() }
             "/api/genre" -> synchronized(genres) { genres.toList() }
+            "/api/artistdata" -> {
+                if (!artistDataListed) return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).build()
+                val since = url.queryParameter("changedSince")?.let(java.time.Instant::parse)
+                synchronized(artistData) { artistData.toList() }.sortedBy { it["id"].asString }
+                    .filter { since == null || !java.time.Instant.parse(it["changedAt"].asString).isBefore(since) }
+            }
             else -> return MockResponse.Builder().code(404).build()
         }
 

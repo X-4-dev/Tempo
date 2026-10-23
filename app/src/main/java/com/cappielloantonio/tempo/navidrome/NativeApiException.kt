@@ -19,6 +19,9 @@ sealed class NativeApiException(message: String) : Exception(message) {
 
     /** The server or the proxy in front of it gave up waiting (a read timeout, a 504). */
     class TimedOut(cause: Throwable?) : Retryable(cause)
+
+    /** The server doesn't have this listing (404): it isn't running the fork that adds it. */
+    class NotSupported(path: String) : NativeApiException("$path isn't on this server")
 }
 
 /**
