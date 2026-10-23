@@ -83,7 +83,7 @@ class NativeApi(
         return listing(url.build(), NativeParser::artistData, notFoundIsUnsupported = true)
     }
 
-    // ---- Smart playlists (spec 2026-10-21 §3)----------------------------------------------------
+    // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
 
     /**
      * The smart playlists the user can see, by name: every playlist, keeping those whose rules hold a

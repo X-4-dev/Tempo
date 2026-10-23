@@ -73,6 +73,8 @@ class QuickScan(
         artists(changes.artists, state)
         phase(state, Stage.ARTIST_DATA)
         artistData(state)
+        // No phase check comes after this one: a scan that started during it is noted for finish
+        engine.lastScanMoved(state)
         return finish(state)
     }
 
@@ -256,7 +258,7 @@ class QuickScan(
             lastSuccessAt = now
             finishedAt = now
             result = "DONE"
-            artistDataMark = dao.maxArtistDataChangedAt() ?: artistDataMark
+            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt() ?: artistDataMark)
         }
         // A library synced before artist data existed has it from its first Quick Scan
         val artistDataNow = !state.readyArtistData

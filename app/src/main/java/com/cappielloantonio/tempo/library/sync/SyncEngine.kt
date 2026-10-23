@@ -7,6 +7,7 @@ import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativePage
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.util.Util
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -149,6 +150,14 @@ class SyncEngine(
         save(state().apply { waitingForScan = true })
         return SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null)
     }
+
+    /**
+     * The artist data mark a finished sync stores: the newest change it holds, but no later than a
+     * scan Navidrome ran meanwhile, whose fill may have rewritten rows behind the pages already read
+     * (changes older than the newest row read after them). Changes since that scan are read again.
+     */
+    fun artistDataMark(state: SyncStateRow, newest: Long?): Long? =
+        if (newest != null && state.scanMoved) minOf(newest, NativeRules.epochMillis(state.lastScanAtStart)) else newest
 
     override fun close() {
         executor?.shutdownNow()

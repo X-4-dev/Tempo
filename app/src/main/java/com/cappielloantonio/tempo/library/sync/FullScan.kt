@@ -98,7 +98,7 @@ class FullScan(private val engine: SyncEngine) {
             lastSuccessKind = KIND
             lastSuccessAt = now
             fullScanDone = true
-            artistDataMark = dao.maxArtistDataChangedAt()
+            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt())
             // Every song's listening data was just written: the listening check starts from here
             listeningMark = startedAt
             finishedAt = now

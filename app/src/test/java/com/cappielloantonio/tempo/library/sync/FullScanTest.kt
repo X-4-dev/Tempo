@@ -554,6 +554,33 @@ class FullScanTest {
         assertEquals(0, paths(before).count { it == "/api/song" })
     }
 
+    /**
+     * Navidrome starts scanning while the stage pages: its fill rewrites ar1 (already read) at 11:30,
+     * before the newest row read (ar2, 12:00.5). The mark mustn't pass 11:30, or Quick Scan's
+     * changedSince would skip ar1's new data until the next Full Scan.
+     */
+    @Test
+    fun aScanDuringTheArtistDataStageKeepsTheMarkFromSkippingWhatItRewrote() {
+        artistData()
+        var artistDataRequests = 0
+        fake.beforeAnswer("/api/artistdata") {
+            if (++artistDataRequests == 2) {
+                fake.scanning = true
+                fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s2"), changedAt = "2026-10-23T11:30:00Z")
+            }
+        }
+        assertTrue(scan(inFlight = 1) is SyncOutcome.Done)
+
+        fake.scanning = false
+        fake.lastScan = "2026-10-23T13:00:00Z"
+        now += 1_000
+        val engine = SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, inFlight = 1)
+        engines += engine
+        assertTrue(QuickScan(engine).run() is SyncOutcome.Done)
+
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("ar1"))
+    }
+
     @Test
     fun aServerWithoutTheListingFinishesWithoutArtistData() {
         fake.artistDataListed = false

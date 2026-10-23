@@ -354,6 +354,37 @@ class QuickScanTest {
         assertTrue(state().readyArtistData)
     }
 
+    /**
+     * Navidrome starts scanning while the phase pages: its fill rewrites ar1 (already read) at 11:30,
+     * before the newest row read (ar2, 12:00). The mark mustn't pass 11:30, or the next Quick Scan's
+     * changedSince would skip ar1's new data.
+     */
+    @Test
+    fun aScanDuringTheArtistDataPhaseKeepsTheMarkFromSkippingWhatItRewrote() {
+        fake.artistData += fake.artistData("ar1", topSongIds = listOf("s1"), changedAt = "2026-10-23T10:00:00Z")
+        fullScan()
+        fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s3"), changedAt = "2026-10-23T11:00:00Z")
+        fake.artistData += fake.artistData("ar2", topSongIds = listOf("s5"), changedAt = "2026-10-23T12:00:00Z")
+        var artistDataRequests = 0
+        fake.beforeAnswer("/api/artistdata") {
+            if (++artistDataRequests == 2) {
+                fake.scanning = true
+                fake.artistData[0] = fake.artistData("ar1", topSongIds = listOf("s2"), changedAt = "2026-10-23T11:30:00Z")
+            }
+        }
+        fake.lastScan = "2026-10-12T08:00:00Z"
+        now += 1_000
+        val paged = engine(PageSizes(songs = 2, albums = 2, artists = 2, artistData = 1))
+        assertTrue(QuickScan(paged).run() is SyncOutcome.Done)
+        assertEquals(listOf("s3"), db.browseDao().topSongIds("ar1"))
+
+        fake.scanning = false
+        fake.lastScan = "2026-10-23T13:00:00Z"
+        assertTrue(quickScan(serverScanned = false) is SyncOutcome.Done)
+
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("ar1"))
+    }
+
     // ---- Their songs and artists, finish (Task 5.2) ---------------------------------------------
 
     private fun bump(vararg albumIds: String) = albumIds.forEach { album(it).addProperty("importedAt", "2026-10-05T00:00:00Z") }
