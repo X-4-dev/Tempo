@@ -24,6 +24,8 @@ object NativeParser {
 
     fun genres(reader: Reader, total: Int): NativePage<GenreItem> = page(reader, total, ::genre)
 
+    fun artistData(reader: Reader, total: Int): NativePage<ArtistDataItem> = page(reader, total, ::artistData)
+
     /** A row read: its id, whether the server lists it as missing, and the item (null if missing). */
     private class Parsed<T>(val id: String?, val missing: Boolean, val build: () -> T)
 
@@ -198,6 +200,32 @@ object NativeParser {
         return Parsed(row.id.ifEmpty { null }, false) {
             row.name = name ?: throw changed("genre ${row.id} without name")
             GenreItem(row)
+        }
+    }
+
+    /** An `/api/artistdata` row; the server sends "" for no bio, kept as null. */
+    private fun artistData(json: JsonReader): Parsed<ArtistDataItem> {
+        var id: String? = null
+        var biography: String? = null
+        var similarIds: List<String> = emptyList()
+        var topSongIds: List<String> = emptyList()
+        var changedAt = 0L
+        var fetchedAt: Long? = null
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> id = text(json)
+                "biography" -> biography = text(json)?.takeIf { it.isNotBlank() }
+                "similarIds" -> similarIds = strings(json)
+                "topSongIds" -> topSongIds = strings(json)
+                "changedAt" -> changedAt = NativeRules.epochMillis(text(json))
+                "fetchedAt" -> fetchedAt = text(json)?.let(NativeRules::epochMillis)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(id?.ifEmpty { null }, false) {
+            ArtistDataItem(id!!, biography, similarIds, topSongIds, changedAt, fetchedAt)
         }
     }
 

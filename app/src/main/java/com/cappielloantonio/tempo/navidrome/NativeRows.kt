@@ -39,5 +39,18 @@ class ArtistItem(val row: ArtistRow)
 
 class GenreItem(val row: GenreRow)
 
+/**
+ * One album artist's row of `/api/artistdata`: its bio (null for none), its similar library artists
+ * and top songs by id, in order, and when they last changed and were fetched (epoch ms).
+ */
+class ArtistDataItem(
+    val artistId: String,
+    val biography: String?,
+    val similarIds: List<String>,
+    val topSongIds: List<String>,
+    val changedAt: Long,
+    val fetchedAt: Long?,
+)
+
 /** Navidrome's `getScanStatus`: when it last finished a scan, and whether one is running. */
 class ScanState(val lastScan: String?, val scanning: Boolean)
