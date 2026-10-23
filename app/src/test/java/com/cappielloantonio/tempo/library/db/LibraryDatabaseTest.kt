@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.library.db
 
 import androidx.room.Room
+import com.cappielloantonio.tempo.navidrome.ArtistDataItem
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
@@ -140,5 +141,57 @@ class LibraryDatabaseTest {
 
         assertEquals(999, count("SELECT COUNT(*) FROM genre WHERE seen_scan = 2"))
         assertEquals("ar2", text("SELECT id FROM artist WHERE seen_scan = 2"))
+    }
+
+    private fun data(id: String, top: List<String> = emptyList(), similar: List<String> = emptyList(), changedAt: Long = 1) =
+        ArtistDataItem(id, "Bio of $id", similar, top, changedAt, changedAt)
+
+    @Test
+    fun replaceArtistDataReplacesAnArtistsLists() {
+        dao.replaceArtistData(listOf(data("ar1", top = listOf("a", "b"), similar = listOf("ar2", "ar3"))), 1)
+
+        dao.replaceArtistData(listOf(data("ar1", top = listOf("c"), similar = listOf("ar3"))), 2)
+
+        val browse = db.browseDao()
+        assertEquals(listOf("c"), browse.topSongIds("ar1"))
+        assertEquals(listOf("ar3"), browse.similarIds("ar1"))
+        assertEquals("Bio of ar1", browse.artistData("ar1")?.biography)
+        assertEquals(2L, browse.artistData("ar1")?.seenScan)
+    }
+
+    @Test
+    fun artistDataListsKeepTheServersOrder() {
+        dao.replaceArtistData(listOf(data("ar1", top = listOf("z", "a", "m"), similar = listOf("ar9", "ar2"))), 1)
+
+        assertEquals(listOf("z", "a", "m"), db.browseDao().topSongIds("ar1"))
+        assertEquals(listOf("ar9", "ar2"), db.browseDao().similarIds("ar1"))
+    }
+
+    @Test
+    fun sweepArtistDataRemovesUnseenRowsWithTheirLists() {
+        dao.replaceArtistData(listOf(data("gone", top = listOf("s1"), similar = listOf("ar2")), data("kept", top = listOf("s2"))), 1)
+        dao.replaceArtistData(listOf(data("kept", top = listOf("s2"))), 2)
+
+        var swept = 0
+        while (true) {
+            val deleted = dao.sweepArtistData(2)
+            if (deleted == 0) break
+            swept += deleted
+        }
+
+        assertEquals(1, swept)
+        assertNull(db.browseDao().artistData("gone"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_top_song WHERE artist_id = 'gone'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM artist_similar WHERE artist_id = 'gone'"))
+        assertEquals(listOf("s2"), db.browseDao().topSongIds("kept"))
+    }
+
+    @Test
+    fun theNewestChangeIsTheArtistDataMark() {
+        assertNull(dao.maxArtistDataChangedAt())
+
+        dao.replaceArtistData(listOf(data("ar1", changedAt = 500), data("ar2", changedAt = 900), data("ar3", changedAt = 700)), 1)
+
+        assertEquals(900L, dao.maxArtistDataChangedAt())
     }
 }

@@ -48,4 +48,7 @@ data class SyncStateRow(
     @ColumnInfo(name = "listening_mark") var listeningMark: Long = 0,
     /** Whether a listening check has run (album and artist loves come only from it): Home's starred and Recently played sections read the local copy from then on. */
     @ColumnInfo(name = "listening_checked", defaultValue = "0") var listeningChecked: Boolean = false,
+    /** The newest artist data `changedAt` synced (ms): Quick Scan's `changedSince`. Null until a sync has read the listing. */
+    @ColumnInfo(name = "artist_data_mark") var artistDataMark: Long? = null,
+    @ColumnInfo(name = "ready_artist_data", defaultValue = "0") var readyArtistData: Boolean = false,
 )

@@ -7,6 +7,8 @@ import androidx.room.Query;
 import androidx.room.Transaction;
 import androidx.room.Upsert;
 
+import com.cappielloantonio.tempo.navidrome.ArtistDataItem;
+
 import java.util.ArrayList;
 import java.util.List;
 
@@ -162,6 +164,74 @@ public abstract class SyncDao {
 
     @Query("DELETE FROM genre WHERE rowid IN (SELECT rowid FROM genre WHERE seen_scan < :scanId LIMIT 10000)")
     public abstract int sweepGenres(long scanId);
+
+    /** Artist data rows this Full Scan didn't see, with their similar artists and top songs. */
+    @Transaction
+    public int sweepArtistData(long scanId) {
+        List<String> ids = unseenArtistDataChunk(scanId);
+        deleteArtistData(ids);
+        return ids.size();
+    }
+
+    // ---- Artist data (instant mixes, artist pages) ----------------------------------------------
+
+    /** Upserts each artist's row and replaces its similar artists and top songs, in the server's order. */
+    @Transaction
+    public void replaceArtistData(List<ArtistDataItem> items, long scanId) {
+        List<ArtistDataRow> rows = new ArrayList<>();
+        List<ArtistSimilarRow> similar = new ArrayList<>();
+        List<ArtistTopSongRow> top = new ArrayList<>();
+        List<String> ids = new ArrayList<>();
+        for (ArtistDataItem item : items) {
+            ids.add(item.getArtistId());
+            rows.add(new ArtistDataRow(item.getArtistId(), item.getBiography(), item.getChangedAt(), item.getFetchedAt(), scanId));
+            List<String> similarIds = item.getSimilarIds();
+            for (int i = 0; i < similarIds.size(); i++) similar.add(new ArtistSimilarRow(item.getArtistId(), i, similarIds.get(i)));
+            List<String> topSongIds = item.getTopSongIds();
+            for (int i = 0; i < topSongIds.size(); i++) top.add(new ArtistTopSongRow(item.getArtistId(), i, topSongIds.get(i)));
+        }
+        upsertArtistData(rows);
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) {
+            deleteSimilarOfChunk(chunk);
+            deleteTopSongsOfChunk(chunk);
+        }
+        insertSimilar(similar);
+        insertTopSongs(top);
+    }
+
+    @Transaction
+    public void deleteArtistData(List<String> artistIds) {
+        for (List<String> chunk : Chunks.of(artistIds, Chunks.MAX)) {
+            deleteSimilarOfChunk(chunk);
+            deleteTopSongsOfChunk(chunk);
+            deleteArtistDataChunk(chunk);
+        }
+    }
+
+    /** The newest {@code changed_at} stored (ms), or null without artist data. */
+    @Query("SELECT MAX(changed_at) FROM artist_data")
+    public abstract Long maxArtistDataChangedAt();
+
+    @Upsert
+    protected abstract void upsertArtistData(List<ArtistDataRow> rows);
+
+    @Insert
+    protected abstract void insertSimilar(List<ArtistSimilarRow> rows);
+
+    @Insert
+    protected abstract void insertTopSongs(List<ArtistTopSongRow> rows);
+
+    @Query("SELECT artist_id FROM artist_data WHERE seen_scan < :scanId LIMIT 10000")
+    protected abstract List<String> unseenArtistDataChunk(long scanId);
+
+    @Query("DELETE FROM artist_similar WHERE artist_id IN (:artistIds)")
+    protected abstract void deleteSimilarOfChunk(List<String> artistIds);
+
+    @Query("DELETE FROM artist_top_song WHERE artist_id IN (:artistIds)")
+    protected abstract void deleteTopSongsOfChunk(List<String> artistIds);
+
+    @Query("DELETE FROM artist_data WHERE artist_id IN (:artistIds)")
+    protected abstract void deleteArtistDataChunk(List<String> artistIds);
 
     /** Each genre's song and album counts, from the join tables. */
     @Query("UPDATE genre SET song_count = (SELECT COUNT(*) FROM song_genre WHERE song_genre.genre_id = genre.id), "

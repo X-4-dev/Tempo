@@ -55,6 +55,18 @@ public abstract class BrowseDao {
     @Query("SELECT (SELECT COUNT(*) FROM artist) AS artists, (SELECT COUNT(*) FROM album) AS albums, (SELECT COUNT(*) FROM song) AS songs")
     public abstract LibraryCounts counts();
 
+    // An artist's synced bio, similar artists and top songs. The ids may name artists or songs that
+    // aren't synced: readers drop those.
+
+    @Query("SELECT * FROM artist_data WHERE artist_id = :artistId")
+    public abstract ArtistDataRow artistData(String artistId);
+
+    @Query("SELECT similar_id FROM artist_similar WHERE artist_id = :artistId ORDER BY position")
+    public abstract List<String> similarIds(String artistId);
+
+    @Query("SELECT song_id FROM artist_top_song WHERE artist_id = :artistId ORDER BY position")
+    public abstract List<String> topSongIds(String artistId);
+
     // Every query takes the active library (null for all): albums and songs by library_id; artists and
     // genres through their albums, so an album artist credited only in the album_artist join isn't hidden.
 
