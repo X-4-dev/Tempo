@@ -65,13 +65,15 @@ object SyncStatusText {
             "STOPPED", "RUNNING" -> lines += stopped(context, state, zone, numbers)
             "FAILED" -> {
                 lines += lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
-                lines += failure(context, state, serverVersion)
+                failure(context, state, serverVersion)?.let { lines += it }
             }
             else -> {
                 lines += lastSync(context, state.lastSuccessKind, state.lastSuccessAt, R.string.library_result_done, zone)
                 if (state.result == "DONE_PARTIAL") lines += context.getString(R.string.library_sweep_skipped)
             }
         }
+        // A sync that waited for Navidrome's scan left the last result as it was: not a failure
+        if (state?.failureReason == SyncOutcome.Reason.SERVER_SCANNING.name) lines += context.getString(R.string.library_server_scanning)
         if (counts != null && state?.fullScanDone == true) {
             lines += context.getString(R.string.library_counts, numbers.format(counts.artists), numbers.format(counts.albums), numbers.format(counts.songs))
         }
@@ -92,7 +94,9 @@ object SyncStatusText {
         return context.getString(R.string.library_last_sync, format.format(Date(at)), kindName, context.getString(result))
     }
 
-    private fun failure(context: Context, state: SyncStateRow, serverVersion: String?): String = when (state.failureReason) {
+    /** Why the sync failed; null when it only waited for Navidrome's scan (said on a line of its own). */
+    private fun failure(context: Context, state: SyncStateRow, serverVersion: String?): String? = when (state.failureReason) {
+        SyncOutcome.Reason.SERVER_SCANNING.name -> null
         SyncOutcome.Reason.RESPONSE_CHANGED.name ->
             context.getString(R.string.library_response_changed, serverVersion ?: context.getString(R.string.login_server_type_unknown))
         SyncOutcome.Reason.SIGN_IN_AGAIN.name -> context.getString(R.string.library_sign_in_again)

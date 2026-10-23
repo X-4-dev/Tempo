@@ -139,6 +139,16 @@ class SyncEngine(
         return SyncOutcome.Failed(reason, detail)
     }
 
+    /**
+     * Navidrome is scanning (its artist data fill included): the sync doesn't start, so it never reads
+     * half-written data. Only the reason is recorded, for the status line; the last result stays, so
+     * a finished scan isn't offered for resuming and an interrupted one still resumes.
+     */
+    fun waitForServer(): SyncOutcome {
+        save(state().apply { failureReason = SyncOutcome.Reason.SERVER_SCANNING.name })
+        return SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null)
+    }
+
     override fun close() {
         executor?.shutdownNow()
     }

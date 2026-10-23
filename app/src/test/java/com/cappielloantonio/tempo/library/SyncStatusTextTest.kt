@@ -80,6 +80,19 @@ class SyncStatusTextTest {
     }
 
     @Test
+    fun explainsServerScanningWithoutCallingTheLastSyncFailed() {
+        // Navidrome scans for hours after big imports (handoff/OFFLINE_ARTIST_DATA.md 5.6): not an error
+        val waited = done().apply { failureReason = SyncOutcome.Reason.SERVER_SCANNING.name }
+
+        assertEquals("Last sync: ${date(at)}, Full Scan, done\nNavidrome is still scanning. Sync again when it has finished.", describe(waited))
+        val never = SyncStateRow(failureReason = SyncOutcome.Reason.SERVER_SCANNING.name)
+        assertEquals("Not synced yet\nNavidrome is still scanning. Sync again when it has finished.", describe(never))
+        // After a failure, the failure stays said and the wait is added
+        val failed = SyncStateRow(kind = "full", result = "FAILED", failureReason = SyncOutcome.Reason.SERVER_SCANNING.name, finishedAt = at)
+        assertEquals("Last sync: ${date(at)}, Full Scan, failed\nNavidrome is still scanning. Sync again when it has finished.", describe(failed))
+    }
+
+    @Test
     fun anUnknownServerVersionIsSaidSo() {
         val text = describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = "RESPONSE_CHANGED", finishedAt = at))
 
