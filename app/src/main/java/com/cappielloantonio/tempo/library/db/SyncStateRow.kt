@@ -53,4 +53,7 @@ data class SyncStateRow(
     @ColumnInfo(name = "ready_artist_data", defaultValue = "0") var readyArtistData: Boolean = false,
     /** A sync didn't start because Navidrome was scanning; cleared when one starts. The last result stays as it was. */
     @ColumnInfo(name = "waiting_for_scan", defaultValue = "0") var waitingForScan: Boolean = false,
+    /** Quick Scan's artist data phase: the listing pass it was reading (its mark and Navidrome's lastScan) and how far it got, so a killed run carries on. */
+    @ColumnInfo(name = "artist_data_pass") var artistDataPass: String? = null,
+    @ColumnInfo(name = "artist_data_offset", defaultValue = "0") var artistDataOffset: Int = 0,
 )

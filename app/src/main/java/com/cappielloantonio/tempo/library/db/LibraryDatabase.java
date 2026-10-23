@@ -100,6 +100,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_mark` INTEGER");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `ready_artist_data` INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `waiting_for_scan` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_pass` TEXT");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_offset` INTEGER NOT NULL DEFAULT 0");
         }
     };
 

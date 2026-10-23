@@ -4,6 +4,7 @@ import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
@@ -91,9 +92,11 @@ class QuickScanTest {
         )
     }
 
-    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2)) =
-        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, pageSizes = pageSizes, inFlight = 1)
+    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), afterPage: (Stage, Int) -> Unit = { _, _ -> }) =
+        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, afterPage = afterPage, pageSizes = pageSizes, inFlight = 1)
             .also { engines += it }
+
+    private class Kill : RuntimeException("killed")
 
     private fun fullScan() {
         val outcome = FullScan(engine()).run(resume = false)
@@ -340,6 +343,59 @@ class QuickScanTest {
         assertEquals("FAILED", state().result)
         assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
         assertEquals("4", state().error)
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun aKilledQuickScanResumesTheArtistDataPhaseAtItsNextPage() {
+        // An upgraded phone's first Quick Scan reads the whole listing (18 pages on production) as a
+        // job Android may stop: a retry mustn't start the listing again from its first row
+        fullScan()
+        db.syncDao().saveState(state().apply { artistDataMark = null; readyArtistData = false })
+        fake.artistData += listOf(fake.artistData("ar1"), fake.artistData("ar2"), fake.artistData("ar3", topSongIds = listOf("s1")))
+        try {
+            QuickScan(engine(afterPage = { stage, next -> if (stage == Stage.ARTIST_DATA && next == 2) throw Kill() })).run()
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val mark = fake.requests.size
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(listOf("2"), artistDataRequests(mark).map { it.queryParameter("_start") })
+        assertEquals(listOf("s1"), db.browseDao().topSongIds("ar3"))
+        assertEquals(3, count("SELECT COUNT(*) FROM artist_data"))
+    }
+
+    @Test
+    fun aKilledQuickScanStartsTheListingAgainAfterNavidromeScanned() {
+        fullScan()
+        db.syncDao().saveState(state().apply { artistDataMark = null; readyArtistData = false })
+        fake.artistData += listOf(fake.artistData("ar1"), fake.artistData("ar2"), fake.artistData("ar3"))
+        try {
+            QuickScan(engine(afterPage = { stage, next -> if (stage == Stage.ARTIST_DATA && next == 2) throw Kill() })).run()
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val mark = fake.requests.size
+
+        // The listing may have changed with that scan: the offset no longer holds
+        quickScan(serverScanned = true)
+
+        assertEquals("0", artistDataRequests(mark).first().queryParameter("_start"))
+    }
+
+    @Test
+    fun aScanStillRunningAfterARestartWaitsInsteadOfRetrying() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        // Navidrome starts scanning while the first pass reads albums, and keeps on (a fill takes hours)
+        fake.beforeAnswer("/api/album") { fake.scanning = true }
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
         assertTrue(state().waitingForScan)
     }
 

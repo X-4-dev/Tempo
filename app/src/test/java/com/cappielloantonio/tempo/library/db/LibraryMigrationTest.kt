@@ -117,6 +117,8 @@ class LibraryMigrationTest {
             old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_mark")
             old.execSQL("ALTER TABLE sync_state DROP COLUMN ready_artist_data")
             old.execSQL("ALTER TABLE sync_state DROP COLUMN waiting_for_scan")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_pass")
+            old.execSQL("ALTER TABLE sync_state DROP COLUMN artist_data_offset")
             old.version = 5
         }
     }

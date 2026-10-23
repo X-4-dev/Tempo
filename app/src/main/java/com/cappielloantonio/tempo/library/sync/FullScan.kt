@@ -99,6 +99,9 @@ class FullScan(private val engine: SyncEngine) {
             lastSuccessAt = now
             fullScanDone = true
             artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt())
+            // Everything was read: a Quick Scan's unfinished artist data pass is done with
+            artistDataPass = null
+            artistDataOffset = 0
             // Every song's listening data was just written: the listening check starts from here
             listeningMark = startedAt
             finishedAt = now

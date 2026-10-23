@@ -224,6 +224,29 @@ class LocalArtistDataTest {
     }
 
     @Test
+    fun localMatchesSpreadOverIdsThatArentBase62() {
+        // Another server's ids (hex): starting points must follow the ids there are, not an alphabet
+        // they don't use (points in A–Z and g–z all landed on the same two runs)
+        val ids = (0 until 600).map { String.format("%04x-f", it * 109) }
+        db.syncDao().upsertArtists(listOf(ArtistRow(id = "F", name = "Artist F", sortName = "F")))
+        RowWriter(db.syncDao()).albums(listOf(album("alF", "F", 2012, electronic)), 1)
+        RowWriter(db.syncDao()).songs(ids.map { song(it, "alF", "F", 2012, 124, listOf(electronic)) }, 1)
+
+        val picked = (1..12).flatMap { seed -> ids(LocalArtistData.artistMix(db, "D", Random(seed))) }.filter { it.endsWith("-f") }
+
+        // Uniform starts put about 1 in 8 picks at ids beginning 0 or a
+        val clustered = picked.count { it[0] == '0' || it[0] == 'a' }
+        assertTrue("$clustered of ${picked.size}: $picked", clustered * 3 < picked.size)
+    }
+
+    @Test
+    fun aBigArtistsOwnTracksAreSampledNotReadWhole() {
+        assertEquals(2, db.browseDao().songsOfArtist("A", 2).size)
+        assertTrue(db.browseDao().songsOfArtist("A", 2).all { it.albumId == "alA" })
+        assertEquals(6, db.browseDao().songsOfArtist("A", 100).size) // a1–a5 and f1 on A's album
+    }
+
+    @Test
     fun mixedSongsCarryTheirLocalRating() {
         // The minimum-rating filter reads userRating, as it did on the server's answers
         val rowid = db.syncDao().rowidsOf(listOf("b1")).single().songRowid

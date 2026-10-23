@@ -57,6 +57,8 @@ class QuickScan(
                 if (restarted) return@run SyncOutcome.Retry(e)
                 restarted = true
                 scan = api.scanStatus()
+                // Still scanning (a fill takes hours): wait for it, as a sync starting now would
+                if (scan.scanning) return@run engine.waitForServer()
             }
         }
         throw IllegalStateException("Quick Scan ended without finishing")
@@ -228,7 +230,10 @@ class QuickScan(
      */
     private fun artistData(state: SyncStateRow) {
         val since = state.artistDataMark?.let(NativeRules::rfc3339)
-        var start = 0
+        // A killed run carries on where it stopped while the listing can't have changed: the same mark,
+        // and no Navidrome scan since (the server writes artist data only while scanning)
+        val pass = "${since ?: ""}|${state.lastScanAtStart}"
+        var start = if (state.artistDataPass == pass) state.artistDataOffset else 0
         while (true) {
             engine.checkStop(Stage.ARTIST_DATA, state)
             val page = try {
@@ -236,8 +241,14 @@ class QuickScan(
             } catch (e: NativeApiException.NotSupported) {
                 return
             }
-            engine.db.runInTransaction { dao.replaceArtistData(page.items, state.scanId) }
             start += page.received
+            engine.db.runInTransaction {
+                dao.replaceArtistData(page.items, state.scanId)
+                state.artistDataPass = pass
+                state.artistDataOffset = start
+                engine.save(state)
+            }
+            engine.afterPage(Stage.ARTIST_DATA, start)
             engine.progress(SyncProgress(Stage.ARTIST_DATA, start, page.total))
             if (page.received == 0 || start >= page.total) break
         }
@@ -259,6 +270,8 @@ class QuickScan(
             finishedAt = now
             result = "DONE"
             artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt() ?: artistDataMark)
+            artistDataPass = null
+            artistDataOffset = 0
         }
         // A library synced before artist data existed has it from its first Quick Scan
         val artistDataNow = !state.readyArtistData

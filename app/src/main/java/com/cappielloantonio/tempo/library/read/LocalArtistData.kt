@@ -106,24 +106,25 @@ object LocalArtistData {
      * that have any. Each is its top songs, made up to the list's size with its own tracks at random.
      */
     private fun artistTracks(dao: BrowseDao, artistId: String, random: Random): Pair<List<SongRow>, List<List<SongRow>>> {
-        val seed = tracksOf(dao, artistId, ArtistMix.SEED_TRACKS_FETCHED, random)
+        val seed = tracksOf(dao, artistId, ArtistMix.SEED_TRACKS_FETCHED)
         val similar = dao.similarIds(artistId).filter { it != artistId }
         val synced = dao.storedArtistIds(similar).toSet()
         val related = similar.asSequence()
             .filter { it in synced }
-            .map { tracksOf(dao, it, ArtistMix.RELATED_TRACKS_FETCHED, random) }
+            .map { tracksOf(dao, it, ArtistMix.RELATED_TRACKS_FETCHED) }
             .filter { it.isNotEmpty() }
             .take(ArtistMix.RELATED_ARTISTS)
             .toList()
         return seed to related
     }
 
-    private fun tracksOf(dao: BrowseDao, artistId: String, count: Int, random: Random): List<SongRow> {
+    private fun tracksOf(dao: BrowseDao, artistId: String, count: Int): List<SongRow> {
         val top = topRows(dao, artistId).take(count)
         if (top.size >= count) return top
         val ids = top.map { it.id }.toSet()
         // As ArtistMix.sample: the local copy keeps no play counts to rank them by
-        return top + dao.songsOfArtist(artistId).filter { it.id !in ids }.shuffled(random).take(count - top.size)
+        // [count] picked at random leave at least the [count] - top.size that aren't top songs
+        return top + dao.songsOfArtist(artistId, count).filter { it.id !in ids }.take(count - top.size)
     }
 
     /** The synced top songs, in the server's order. */
@@ -140,11 +141,11 @@ object LocalArtistData {
     private fun localMatches(dao: BrowseDao, target: Traits, artistId: String?, exclude: Set<String>, random: Random): List<SongRow> {
         val wanted = ArtistMix.RELATED_SLOTS
         val run = (wanted * 2 + SLICES - 1) / SLICES
-        val maxRowid = if (target.moods.isEmpty()) 0L else dao.maxSongRowid() ?: 0L
+        val maxRowid = dao.maxSongRowid() ?: 0L
         val ids = LinkedHashSet<String>()
         target.genres.forEach { genre ->
             repeat(SLICES) {
-                ids += slice(run, { from, n -> dao.genreSongIdsFrom(genre, from, n) }, { from, n -> dao.genreSongIdsBefore(genre, from, n) }, randomId(random))
+                ids += slice(run, { from, n -> dao.genreSongIdsFrom(genre, from, n) }, { from, n -> dao.genreSongIdsBefore(genre, from, n) }, randomId(dao, maxRowid, random))
             }
         }
         target.moods.forEach { mood ->
@@ -165,10 +166,12 @@ object LocalArtistData {
         return if (ids.size >= n) ids else ids + before(from, n - ids.size)
     }
 
-    /** A random point among Navidrome's ids (random base62, compared as SQLite compares text). */
-    private fun randomId(random: Random): String = String(CharArray(2) { ID_CHARS[random.nextInt(ID_CHARS.length)] })
-
-    private const val ID_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+    /**
+     * A random song's id, as a point to start a run of a genre's ids: it follows the ids the library
+     * has, whatever their form (an alphabet the ids don't use would pile the starts onto a few runs).
+     */
+    private fun randomId(dao: BrowseDao, maxRowid: Long, random: Random): String =
+        dao.songIdFromRowid(random.nextLong(maxRowid + 1)) ?: ""
 
     /** Runs read per genre or mood: several, so one album's run of ids doesn't fill the sample. */
     private const val SLICES = 4

@@ -70,16 +70,23 @@ public abstract class BrowseDao {
     // What instant mixes read besides: an artist's own songs (as track artist or album artist, each by
     // its index), and the genres, moods and BPM that lean a mix towards its seed
 
-    @Query("SELECT * FROM song WHERE artist_id = :artistId "
-            + "UNION SELECT song.* FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId")
-    public abstract List<SongRow> songsOfArtist(String artistId);
+    /** At most {@code limit} of the artist's songs at random: sorted in SQLite, so a huge artist
+     * (Various Artists) isn't read whole into the app for a mix that keeps ten of its songs. */
+    @Query("SELECT * FROM (SELECT * FROM song WHERE artist_id = :artistId "
+            + "UNION SELECT song.* FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId) "
+            + "ORDER BY RANDOM() LIMIT :limit")
+    public abstract List<SongRow> songsOfArtist(String artistId, int limit);
 
     @Query("SELECT genre_id FROM album_genre WHERE album_id = :albumId")
     public abstract List<String> genreIdsOfAlbum(String albumId);
 
     // Short runs of a genre's or mood's songs from a point, for a random sample without reading the
     // whole set (a genre can hold hundreds of thousands): genres by song id, from the
-    // (genre_id, song_id) index (Navidrome's ids are random); moods by song rowid, from the key
+    // (genre_id, song_id) index, starting at a random song's id; moods by song rowid, from the key
+
+    /** The id of the song at or after this rowid: a random one, for a random rowid, whatever form the server's ids take. */
+    @Query("SELECT id FROM song WHERE rowid >= :rowid ORDER BY rowid LIMIT 1")
+    public abstract String songIdFromRowid(long rowid);
 
     @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId AND song_id >= :from ORDER BY song_id LIMIT :limit")
     public abstract List<String> genreSongIdsFrom(String genreId, String from, int limit);
