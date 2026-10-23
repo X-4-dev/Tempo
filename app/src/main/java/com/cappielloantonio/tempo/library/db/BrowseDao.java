@@ -67,6 +67,59 @@ public abstract class BrowseDao {
     @Query("SELECT song_id FROM artist_top_song WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> topSongIds(String artistId);
 
+    // What instant mixes read besides: an artist's own songs (as track artist or album artist, each by
+    // its index), and the genres, moods and BPM that lean a mix towards its seed
+
+    @Query("SELECT * FROM song WHERE artist_id = :artistId "
+            + "UNION SELECT song.* FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId")
+    public abstract List<SongRow> songsOfArtist(String artistId);
+
+    @Query("SELECT genre_id FROM album_genre WHERE album_id = :albumId")
+    public abstract List<String> genreIdsOfAlbum(String albumId);
+
+    /** The ids of the songs with this mood (lower-cased, as stored). */
+    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid WHERE song_value.kind = 0 AND song_value.value = :mood")
+    public abstract Cursor songIdsOfMood(String mood);
+
+    public List<ArtistRow> artistsByIds(List<String> ids) {
+        List<ArtistRow> artists = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) artists.addAll(artistsByIdsChunk(chunk));
+        return artists;
+    }
+
+    /** The songs' genre ids, as {@link SongTag#getValue()}. */
+    public List<SongTag> genresOfSongs(List<String> songIds) {
+        List<SongTag> tags = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) tags.addAll(genresOfSongsChunk(chunk));
+        return tags;
+    }
+
+    public List<SongTag> moodsOfSongs(List<String> songIds) {
+        List<SongTag> tags = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) tags.addAll(moodsOfSongsChunk(chunk));
+        return tags;
+    }
+
+    public List<SongBpm> bpmsOfSongs(List<String> songIds) {
+        List<SongBpm> bpms = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) bpms.addAll(bpmsOfSongsChunk(chunk));
+        return bpms;
+    }
+
+    @Query("SELECT * FROM artist WHERE id IN (:ids)")
+    protected abstract List<ArtistRow> artistsByIdsChunk(List<String> ids);
+
+    @Query("SELECT song_id AS id, genre_id AS value FROM song_genre WHERE song_id IN (:songIds)")
+    protected abstract List<SongTag> genresOfSongsChunk(List<String> songIds);
+
+    @Query("SELECT song.id AS id, song_value.value AS value FROM song JOIN song_value ON song_value.song_rowid = song.rowid "
+            + "WHERE song_value.kind = 0 AND song.id IN (:songIds)")
+    protected abstract List<SongTag> moodsOfSongsChunk(List<String> songIds);
+
+    @Query("SELECT song.id AS id, song_facts.bpm AS bpm FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
+            + "WHERE song_facts.bpm > 0 AND song.id IN (:songIds)")
+    protected abstract List<SongBpm> bpmsOfSongsChunk(List<String> songIds);
+
     // Every query takes the active library (null for all): albums and songs by library_id; artists and
     // genres through their albums, so an album artist credited only in the album_artist join isn't hidden.
 
