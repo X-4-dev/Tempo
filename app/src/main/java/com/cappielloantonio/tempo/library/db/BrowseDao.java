@@ -100,10 +100,17 @@ public abstract class BrowseDao {
         return tags;
     }
 
-    public List<SongBpm> bpmsOfSongs(List<String> songIds) {
-        List<SongBpm> bpms = new ArrayList<>();
+    public List<SongNumber> bpmsOfSongs(List<String> songIds) {
+        List<SongNumber> bpms = new ArrayList<>();
         for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) bpms.addAll(bpmsOfSongsChunk(chunk));
         return bpms;
+    }
+
+    /** The user's ratings of the songs rated (1 to 5). */
+    public List<SongNumber> ratingsOfSongs(List<String> songIds) {
+        List<SongNumber> ratings = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) ratings.addAll(ratingsOfSongsChunk(chunk));
+        return ratings;
     }
 
     @Query("SELECT * FROM artist WHERE id IN (:ids)")
@@ -116,9 +123,13 @@ public abstract class BrowseDao {
             + "WHERE song_value.kind = 0 AND song.id IN (:songIds)")
     protected abstract List<SongTag> moodsOfSongsChunk(List<String> songIds);
 
-    @Query("SELECT song.id AS id, song_facts.bpm AS bpm FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
+    @Query("SELECT song.id AS id, song_facts.bpm AS number FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
             + "WHERE song_facts.bpm > 0 AND song.id IN (:songIds)")
-    protected abstract List<SongBpm> bpmsOfSongsChunk(List<String> songIds);
+    protected abstract List<SongNumber> bpmsOfSongsChunk(List<String> songIds);
+
+    @Query("SELECT song.id AS id, song_facts.rating AS number FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
+            + "WHERE song_facts.rating > 0 AND song.id IN (:songIds)")
+    protected abstract List<SongNumber> ratingsOfSongsChunk(List<String> songIds);
 
     // Every query takes the active library (null for all): albums and songs by library_id; artists and
     // genres through their albums, so an album artist credited only in the album_artist join isn't hidden.

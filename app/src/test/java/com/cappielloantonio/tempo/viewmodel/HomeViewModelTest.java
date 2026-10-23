@@ -267,13 +267,14 @@ public class HomeViewModelTest {
     public void artistTopSongsAreANewRequestPerTap() {
         HomeViewModel viewModel = viewModel();
         ArtistID3 artist = new ArtistID3();
+        artist.setId("ar-1");
         artist.setName("Name");
 
         viewModel.getArtistTopSongs(artist);
         viewModel.getArtistTopSongs(artist);
 
         ArtistRepository artists = (ArtistRepository) repositories.get(1).constructed().get(0);
-        verify(artists, times(2)).getTopSongs("Name", 10);
+        verify(artists, times(2)).getTopSongs("ar-1", 10);
     }
 
     private static class TestOwner implements LifecycleOwner {

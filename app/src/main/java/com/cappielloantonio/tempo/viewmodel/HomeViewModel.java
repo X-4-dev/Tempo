@@ -263,7 +263,7 @@ public class HomeViewModel extends AndroidViewModel {
      * queue again on the next answer.
      */
     public LiveData<List<Child>> getArtistTopSongs(ArtistID3 artist) {
-        return artistRepository.getTopSongs(artist.getName(), 10);
+        return artistRepository.getTopSongs(artist.getId(), 10);
     }
 
     /**

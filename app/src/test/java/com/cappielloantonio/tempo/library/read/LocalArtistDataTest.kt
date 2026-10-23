@@ -208,6 +208,18 @@ class LocalArtistDataTest {
     }
 
     @Test
+    fun mixedSongsCarryTheirLocalRating() {
+        // The minimum-rating filter reads userRating, as it did on the server's answers
+        val rowid = db.syncDao().rowidsOf(listOf("b1")).single().songRowid
+        db.syncDao().setSongRating(rowid, 1)
+
+        val related = LocalArtistData.artistIngredients(db, "A", random).related.flatten()
+
+        assertEquals(1, related.first { it.id == "b1" }.userRating)
+        assertNull(related.first { it.id == "b2" }.userRating)
+    }
+
+    @Test
     fun unknownSongsAlbumsAndArtistsGiveNothing() {
         assertEquals(emptyList<String>(), ids(LocalArtistData.songMix(db, "nope", 20, includeSeed = true, random = random)))
         assertEquals(emptyList<String>(), ids(LocalArtistData.albumMix(db, "nope", 20, random)))

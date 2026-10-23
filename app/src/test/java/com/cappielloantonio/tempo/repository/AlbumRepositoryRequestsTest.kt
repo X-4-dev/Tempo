@@ -8,7 +8,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumList2
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.Starred2
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
@@ -130,46 +129,17 @@ class AlbumRepositoryRequestsTest {
     }
 
     @Test
-    fun instantMixCallsBackWithTheSongs() {
+    fun anUnknownAlbumsInstantMixCallsBackEmptyWithoutARequest() {
+        // The mix reads the synced artist data (LocalReadsTest, LocalArtistDataTest)
         var answer: List<*>? = null
-        repository.getInstantMix(album("a"), 10, object : MediaCallback {
+        repository.getInstantMix(album("unknown"), 10, object : MediaCallback {
             override fun onLoadMedia(media: List<*>) {
                 answer = media
             }
         })
-
-        server.only("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(Child(id = "s")) } }
-
-        assertEquals(listOf("s"), answer?.map { (it as Child).id })
-    }
-
-    @Test
-    fun instantMixWithNothingSimilarCallsBackEmpty() {
-        var answer: List<*>? = null
-        repository.getInstantMix(album("a"), 10, object : MediaCallback {
-            override fun onLoadMedia(media: List<*>) {
-                answer = media
-            }
-        })
-
-        // {"similarSongs2": {}}: the server found nothing similar
-        server.only("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2() }
 
         assertEquals(emptyList<Any>(), answer)
-    }
-
-    @Test
-    fun instantMixCallsBackEmptyWhenTheRequestFails() {
-        var answer: List<*>? = null
-        repository.getInstantMix(album("a"), 10, object : MediaCallback {
-            override fun onLoadMedia(media: List<*>) {
-                answer = media
-            }
-        })
-
-        server.only("getSimilarSongs2").fail()
-
-        assertEquals(emptyList<Any>(), answer)
+        assertEquals(0, server.count("getSimilarSongs2"))
     }
 
     // getDecades' two requests: the oldest album (from 1900) and the newest (down to 1900)

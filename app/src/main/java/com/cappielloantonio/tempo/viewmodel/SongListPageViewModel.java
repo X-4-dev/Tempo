@@ -141,7 +141,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 loadGenreFirstPage();
                 break;
             case Constants.MEDIA_BY_ARTIST:
-                songList = artistRepository.getTopSongs(artist.getName(), 50);
+                songList = artistRepository.getTopSongs(artist.getId(), 50);
                 break;
             case Constants.MEDIA_BY_GENRES:
                 songList = songRepository.getSongsByGenres(filters);

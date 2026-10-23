@@ -3,9 +3,9 @@ package com.cappielloantonio.tempo.library.db
 import androidx.annotation.Keep
 import androidx.room.ColumnInfo
 
-/** A song's id with its BPM. */
+/** A song's id with one of its numbers: its BPM, or its rating. */
 @Keep
-data class SongBpm(
+data class SongNumber(
     @ColumnInfo(name = "id") var id: String = "",
-    @ColumnInfo(name = "bpm") var bpm: Int = 0,
+    @ColumnInfo(name = "number") var number: Int = 0,
 )

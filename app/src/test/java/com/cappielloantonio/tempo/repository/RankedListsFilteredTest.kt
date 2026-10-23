@@ -8,21 +8,17 @@ import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.LiveData
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
-import com.cappielloantonio.tempo.interfaces.MediaCallback
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
-import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.AlbumList2
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs
-import com.cappielloantonio.tempo.subsonic.models.SimilarSongs2
 import com.cappielloantonio.tempo.subsonic.models.Starred2
-import com.cappielloantonio.tempo.subsonic.models.TopSongs
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
@@ -88,7 +84,9 @@ class RankedListsFilteredTest {
     }
 
     private fun song(id: String) = Child(id).apply { title = "Song $id" }
+
     private fun album(id: String) = AlbumID3().apply { this.id = id; name = "Album $id" }
+
     private fun artist(id: String) = ArtistID3().apply { this.id = id; name = "Artist $id"; coverArtId = "cover-$id" }
 
     private fun <T> last(live: LiveData<T>): T? {
@@ -132,51 +130,12 @@ class RankedListsFilteredTest {
     }
 
     @Test
-    fun topSongsShowOnlySyncedSongs() {
-        val top = ArtistRepository().getTopSongs("Artist", 20)
-        server.only("getTopSongs").reply { it.topSongs = TopSongs().apply { songs = listOf(song("s3"), song("sX"), song("s1")) } }
-
-        assertEquals(listOf("s3", "s1"), last(top)!!.map { it.id })
-    }
-
-    @Test
-    fun instantMixesPlayOnlySyncedSongs() {
-        val songMix = SongRepository().getInstantMix("s1", 20)
-        server.last("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(song("sX"), song("s2")) } }
-        var albumMix: List<Child>? = null
-        AlbumRepository().getInstantMix(album("al1"), 20, object : MediaCallback {
-            override fun onError(exception: Exception?) {}
-            override fun onLoadMedia(media: List<*>?) {
-                @Suppress("UNCHECKED_CAST")
-                albumMix = media as List<Child>
-            }
-        })
-        server.last("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(song("sX"), song("s1")) } }
-        var trackMix: List<Child>? = null
-        SongRepository().getSimilarToTrack(song("s1"), 20) { trackMix = it }
-        server.only("getSimilarSongs").reply { it.similarSongs = SimilarSongs().apply { songs = listOf(song("s2"), song("sX"), song("s3")) } }
+    fun theGenreMixReadsTheLocalCopy() {
+        // Task 4.3: an unknown genre has nothing. The other mixes and top songs read the synced artist
+        // data, which holds synced ids only by its readers (LocalArtistDataTest)
         val genreMix = SongRepository().getRandomSampleWithGenre(20, null, null, "Polka")
 
-        assertEquals(listOf("s2"), last(songMix)!!.map { it.id })
-        idle()
-        assertEquals(listOf("s1"), albumMix!!.map { it.id })
-        assertEquals(listOf("s2", "s3"), trackMix!!.map { it.id })
-        // The genre mix reads the local copy (Task 4.3): an unknown genre has nothing
         assertEquals(emptyList<Child>(), last(genreMix))
-    }
-
-    @Test
-    fun aMixWithNothingSyncedFallsBackAsAnEmptyOneDid() {
-        var trackMix: List<Child>? = null
-        SongRepository().getSimilarToTrack(song("s1").apply { artistId = "ar1" }, 20) { trackMix = it }
-        server.only("getSimilarSongs").reply { it.similarSongs = SimilarSongs().apply { songs = listOf(song("sX")) } }
-        idle()
-
-        // Nothing synced among the track's similar songs: the artist's, as for none at all
-        server.only("getSimilarSongs2").reply { it.similarSongs2 = SimilarSongs2().apply { songs = listOf(song("s2"), song("sY")) } }
-        idle()
-
-        assertEquals(listOf("s2"), trackMix!!.map { it.id })
     }
 
     private fun playlist() = Playlist("pl").apply { name = "Mix tape" }

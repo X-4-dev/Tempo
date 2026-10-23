@@ -56,7 +56,7 @@ class ArtistPageFragmentTest {
         library.idle()
         screen.idle()
 
-        // getArtistInfo2 is left unanswered
+        // No artist data synced: no biography to wait for
         val backdrop = screen.activity.findViewById<ImageView>(R.id.artist_backdrop_image_view)
         assertNotNull("no photo request on the header", backdrop.getTag(com.bumptech.glide.R.id.glide_custom_view_target_tag))
     }

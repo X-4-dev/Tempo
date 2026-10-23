@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.repository;
 
-import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
@@ -11,6 +10,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
+import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
@@ -33,7 +33,6 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class SongRepository {
-    private static final String TAG = "SongRepository";
 
     public MutableLiveData<List<Child>> getStarredSongs(boolean random, int size) {
         // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
@@ -56,20 +55,18 @@ public class SongRepository {
         return starredSongs;
     }
 
-    /** The similar songs (null when the reply has none), null too when the request fails; nothing on an HTTP error. */
+    /**
+     * The song's instant mix from the synced artist data (never the server), the song first; null
+     * when there's nothing to mix (an unknown song, no library) or the read fails.
+     */
     public MutableLiveData<List<Child>> getInstantMix(String id, int count) {
         MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getSimilarSongs2(id, count)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null || response.getSimilarSongs2() == null) return;
-                    List<Child> songs = response.getSimilarSongs2().getSongs();
-                    // Only the synced songs (plan deviation 22); none similar stays null
-                    if (songs == null) instantMix.setValue(null);
-                    else LocalFilter.songsThen(songs, instantMix::setValue);
-                }, () -> instantMix.setValue(null)));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+
+        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, id, count, true)),
+                songs -> instantMix.setValue(songs.isEmpty() ? null : songs), () -> instantMix.setValue(null));
 
         return instantMix;
     }
@@ -79,63 +76,16 @@ public class SongRepository {
     }
 
     /**
-     * Songs similar to {@code seed}, without the seed itself: the track's own similar songs,
-     * or the artist's when the track has none or the request fails. Always calls back exactly
-     * once, with an empty list when nothing was found, so callers can tell the user.
+     * Songs similar to {@code seed}, without the seed itself: its song mix from the synced artist
+     * data (never the server). Always calls back exactly once, with an empty list when nothing was
+     * found or the read fails, so callers can tell the user.
      */
     public void getSimilarToTrack(Child seed, int count, SimilarSongsCallback callback) {
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getSimilarSongs(seed.getId(), count)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    List<Child> similar = response != null && response.getSimilarSongs() != null ? response.getSimilarSongs().getSongs() : null;
-                    // Only the synced songs (plan deviation 22): none of those is as none similar
-                    LocalFilter.songsThen(similar, synced -> {
-                        List<Child> songs = withoutSeed(synced, seed.getId(), count);
-                        if (!songs.isEmpty()) {
-                            callback.onSongsAvailable(songs);
-                        } else {
-                            getSimilarToArtist(seed, count, callback);
-                        }
-                    });
-                }, () -> {
-                    Log.e(TAG, "getSimilarToTrack: no reply");
-                    getSimilarToArtist(seed, count, callback);
-                }));
-    }
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
 
-    private void getSimilarToArtist(Child seed, int count, SimilarSongsCallback callback) {
-        String artistId = seed.getArtistId();
-        if (artistId == null || artistId.isEmpty()) {
-            callback.onSongsAvailable(new ArrayList<>());
-            return;
-        }
-
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getSimilarSongs2(artistId, count)
-                .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    if (response == null) Log.e(TAG, "getSimilarToArtist: no answer");
-                    List<Child> similar = response != null && response.getSimilarSongs2() != null ? response.getSimilarSongs2().getSongs() : null;
-                    LocalFilter.songsThen(similar, synced -> callback.onSongsAvailable(withoutSeed(synced, seed.getId(), count)));
-                }));
-    }
-
-    /**
-     * At most {@code count} of {@code songs}, dropping the seed and repeats. Returns a new
-     * mutable list.
-     */
-    static List<Child> withoutSeed(List<Child> songs, String seedId, int count) {
-        List<Child> result = new ArrayList<>();
-        Set<String> seen = new HashSet<>();
-        seen.add(seedId);
-        for (Child song : songs) {
-            if (result.size() >= count) break;
-            if (seen.add(song.getId())) {
-                result.add(song);
-            }
-        }
-        return result;
+        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, seed.getId(), count, false)),
+                callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
     }
 
     /**

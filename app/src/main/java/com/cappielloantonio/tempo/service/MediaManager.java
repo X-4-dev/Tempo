@@ -34,7 +34,6 @@ import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
@@ -549,13 +548,12 @@ public class MediaManager {
     }
 
     /**
-     * Instant mix from an artist ({@link com.cappielloantonio.tempo.util.ArtistMix}): their first
-     * top track plays as soon as it is known (at once with the artist page's
-     * {@code cachedTopSongs}); the rest is added when every related artist has answered.
+     * Instant mix from an artist ({@link com.cappielloantonio.tempo.util.ArtistMix}), read from the
+     * synced artist data: its first track plays, then the rest is added.
      * {@code onStarted} runs when something plays, {@code onEmpty} when there is nothing to play.
      */
-    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, @Nullable List<Child> cachedTopSongs, @Nullable ArtistInfo2 cachedInfo, Runnable onStarted, Runnable onEmpty) {
-        getArtistRepository().getArtistMix(artist, cachedTopSongs, cachedInfo, new ArtistRepository.ArtistMixCallbacks() {
+    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, Runnable onStarted, Runnable onEmpty) {
+        getArtistRepository().getArtistMix(artist, new ArtistRepository.ArtistMixCallbacks() {
             @Override
             public void onFirst(Child first) {
                 startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MIX_ARTIST, artist.getId(), mixName(artist.getName())));

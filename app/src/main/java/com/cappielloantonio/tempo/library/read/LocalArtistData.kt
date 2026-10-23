@@ -24,10 +24,21 @@ object LocalArtistData {
     @JvmStatic
     @JvmOverloads
     fun artistMix(db: LibraryDatabase, artistId: String, random: Random = Random.Default): List<Child> {
+        val ingredients = artistIngredients(db, artistId, random)
+        return ArtistMix.build(ingredients.seed, ingredients.related, random)
+    }
+
+    /**
+     * What [artistMix] is built from, for a caller that filters the songs first (the minimum
+     * rating): local genre and mood matches stand in for the related artists when there are none.
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun artistIngredients(db: LibraryDatabase, artistId: String, random: Random = Random.Default): Ingredients {
         val dao = db.browseDao()
         val (seed, related) = artistTracks(dao, artistId, random)
         val mixed = related.ifEmpty { chunked(localMatches(dao, artistTraits(dao, seed), artistId, seed.map { it.id }.toSet(), random)) }
-        return ArtistMix.build(seed.map(LocalMapping::song), mixed.map { it.map(LocalMapping::song) }, random)
+        return ingredients(dao, seed, mixed)
     }
 
     /**
@@ -166,7 +177,7 @@ object LocalArtistData {
         val ids = songs.map { it.id }
         val genres = dao.genresOfSongs(ids).groupBy({ it.id }, { it.value })
         val moods = dao.moodsOfSongs(ids).groupBy({ it.id }, { it.value })
-        val bpms = dao.bpmsOfSongs(ids).associate { it.id to it.bpm }
+        val bpms = dao.bpmsOfSongs(ids).associate { it.id to it.number }
         return songs.associate { s ->
             s.id to Traits(genres[s.id].orEmpty().toSet(), moods[s.id].orEmpty().toSet(), if (s.year > 0) s.year..s.year else null, bpms[s.id])
         }
@@ -205,10 +216,14 @@ object LocalArtistData {
         val traits = traits(dao, (seed + related.flatten()).distinctBy { it.id })
         fun ordered(songs: List<SongRow>) = songs.sortedByDescending { score(traits.getValue(it.id), target) }
         val lists = if (chunk) chunked(ordered(related.flatten())) else related.map(::ordered)
-        return Ingredients(
-            (first + ordered(seed)).map(LocalMapping::song),
-            lists.filter { it.isNotEmpty() }.map { it.map(LocalMapping::song) },
-        )
+        return ingredients(dao, first + ordered(seed), lists)
+    }
+
+    /** The rows as songs, with the user's ratings from the local copy (the minimum-rating filter reads them). */
+    private fun ingredients(dao: BrowseDao, seed: List<SongRow>, related: List<List<SongRow>>): Ingredients {
+        val ratings = dao.ratingsOfSongs((seed + related.flatten()).map { it.id }.distinct()).associate { it.id to it.number }
+        fun songs(rows: List<SongRow>) = rows.map { row -> LocalMapping.song(row).apply { ratings[row.id]?.let { userRating = it } } }
+        return Ingredients(songs(seed), related.filter { it.isNotEmpty() }.map(::songs))
     }
 
     private const val COMMONEST = 3

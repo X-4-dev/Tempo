@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.ArtistRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
@@ -206,25 +207,21 @@ public class ArtistRepository {
         return artist;
     }
 
+    /**
+     * The artist page's bio and similar artists, from the synced artist data (never the server);
+     * stays null before the artist data is synced, or for an artist without any.
+     */
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
         MutableLiveData<ArtistInfo2> artistFullInfo = new MutableLiveData<>(null);
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getArtistInfo2(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null || response.getArtistInfo2() == null) return;
-                    ArtistInfo2 info = response.getArtistInfo2();
-                    // Only the synced similar artists (plan deviation 22)
-                    if (info.getSimilarArtists() == null || info.getSimilarArtists().isEmpty()) {
-                        artistFullInfo.setValue(info);
-                        return;
-                    }
-                    LocalFilter.artistsThen(info.getSimilarArtists(), synced -> {
-                        info.setSimilarArtists(synced);
-                        artistFullInfo.setValue(info);
-                    });
-                }));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        boolean ready = db != null && library.isReady(Stage.ARTIST_DATA);
+
+        library.read(() -> ready ? LocalArtistData.artistInfo(db, id) : null, info -> {
+            if (info != null) artistFullInfo.setValue(info);
+        }, () -> {
+        });
 
         return artistFullInfo;
     }
@@ -257,14 +254,9 @@ public class ArtistRepository {
         void onEmpty();
     }
 
-    /**
-     * The artist instant mix ({@link ArtistMix}), synced songs only: the first song as soon as the
-     * artist's own top tracks are known, the rest once every related artist has answered.
-     * {@code cachedTopSongs} and {@code cachedInfo} are what the artist page already has (synced
-     * only already); null (or no top songs) sends the request.
-     */
-    public void getArtistMix(ArtistID3 artist, @Nullable List<Child> cachedTopSongs, @Nullable ArtistInfo2 cachedInfo, ArtistMixCallbacks callbacks) {
-        new ArtistMixRequest(this, artist, cachedTopSongs, cachedInfo, callbacks).start();
+    /** The artist instant mix ({@link ArtistMix}), from the synced artist data: the first song, then the rest. */
+    public void getArtistMix(ArtistID3 artist, ArtistMixCallbacks callbacks) {
+        ArtistMixRequest.start(artist, callbacks);
     }
 
     /**
@@ -344,18 +336,16 @@ public class ArtistRepository {
         });
     }
 
-    public MutableLiveData<List<Child>> getTopSongs(String artistName, int count) {
+    /** The artist's synced top songs, in the server's order, from the synced artist data (never the server). */
+    public MutableLiveData<List<Child>> getTopSongs(String artistId, int count) {
         MutableLiveData<List<Child>> topSongs = new MutableLiveData<>(new ArrayList<>());
 
-        App.getSubsonicClientInstance(false)
-                .getBrowsingClient()
-                .getTopSongs(artistName, count)
-                .enqueue(SubsonicCallbacks.onAnswer(response -> {
-                    List<Child> fetched = response != null && response.getTopSongs() != null ? response.getTopSongs().getSongs() : null;
-                    // A new list even when empty, so callers can tell the answer from the placeholder; only
-                    // the synced songs (plan deviation 22)
-                    LocalFilter.songsThen(fetched, topSongs::setValue);
-                }));
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+
+        // A new list even when empty, so callers can tell the answer from the placeholder
+        library.read(() -> db == null || artistId == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.topSongs(db, artistId, count), FavoriteRegistry.Kind.SONG),
+                topSongs::setValue, () -> topSongs.setValue(new ArrayList<>()));
 
         return topSongs;
     }

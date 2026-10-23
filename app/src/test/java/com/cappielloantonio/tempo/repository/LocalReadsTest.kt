@@ -45,9 +45,11 @@ class LocalReadsTest {
     fun setUp() {
         FreshProcess.reset()
         server = FakeSubsonic()
-        FakePreferences.installOn(server.app)
+        prefs = FakePreferences.installOn(server.app)
         Preferences.setServerId("srv-1")
     }
+
+    private lateinit var prefs: FakePreferences
 
     @After
     fun tearDown() {
@@ -796,6 +798,142 @@ class LocalReadsTest {
         }
 
         assertEquals(listOf("Jazz", "Latin", "Tango"), answers(AlbumRepository().getAlbum("a1")).last()!!.genres!!.map { it.name })
+    }
+
+    // ---- Instant mixes and the artist page: the synced artist data only (offline artist data, Task 5)
+
+    private val metadataMethods = listOf("getSimilarSongs2", "getSimilarSongs", "getArtistInfo2", "getTopSongs")
+
+    private fun assertNoMetadataRequests() = metadataMethods.forEach { assertEquals(it, 0, server.count(it)) }
+
+    /** ar1 (s1, s2) and its similar artist ar2 (t1, t2), all rock; ar1's bio and top songs s2, s1, ar2's t1. */
+    private fun InMemoryLibrary.mixLibrary() = apply {
+        seed {
+            genre("g1", "Rock")
+            artist(ArtistRow(id = "ar1", name = "One", sortName = "one"))
+            artist(ArtistRow(id = "ar2", name = "Two", sortName = "two"))
+            album(AlbumRow(id = "al1", name = "First", albumArtistId = "ar1", maxYear = 2000), genres = listOf("g1"))
+            album(AlbumRow(id = "al2", name = "Second", albumArtistId = "ar2", maxYear = 2001), genres = listOf("g1"))
+            song(SongRow(id = "s1", albumId = "al1", artistId = "ar1", albumArtistId = "ar1", title = "S1", year = 2000), listOf("g1"))
+            song(SongRow(id = "s2", albumId = "al1", artistId = "ar1", albumArtistId = "ar1", title = "S2", year = 2000), listOf("g1"))
+            song(SongRow(id = "t1", albumId = "al2", artistId = "ar2", albumArtistId = "ar2", title = "T1", year = 2001), listOf("g1"))
+            song(SongRow(id = "t2", albumId = "al2", artistId = "ar2", albumArtistId = "ar2", title = "T2", year = 2001), listOf("g1"))
+        }
+        db.syncDao().replaceArtistData(
+            listOf(
+                com.cappielloantonio.tempo.navidrome.ArtistDataItem("ar1", "Bio of one", listOf("ar2"), listOf("s2", "s1"), 1, 1),
+                com.cappielloantonio.tempo.navidrome.ArtistDataItem("ar2", null, emptyList(), listOf("t1"), 1, 1),
+            ), 1
+        )
+    }
+
+    @Test
+    fun theArtistMixReadsLocally() {
+        library().mixLibrary()
+        val events = mutableListOf<String>()
+
+        ArtistRepository().getArtistMix(ArtistID3().apply { id = "ar1"; name = "One" }, object : ArtistRepository.ArtistMixCallbacks {
+            override fun onFirst(first: Child) {
+                events += "first ${first.id}"
+            }
+
+            override fun onBackfill(first: Child, rest: List<Child>) {
+                events += "rest ${rest.map { it.id }.sorted()}"
+            }
+
+            override fun onEmpty() {
+                events += "empty"
+            }
+        })
+        library!!.idle()
+
+        assertEquals(listOf("first s2", "rest [s1, t1, t2]"), events)
+        assertNoMetadataRequests()
+    }
+
+    @Test
+    fun theArtistMixLeavesOutSongsBelowTheMinimumRating() {
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        library().mixLibrary().seed { facts("s2") { rating = 1 } }
+        val events = mutableListOf<String>()
+
+        ArtistRepository().getArtistMix(ArtistID3().apply { id = "ar1" }, object : ArtistRepository.ArtistMixCallbacks {
+            override fun onFirst(first: Child) {
+                events += "first ${first.id}"
+            }
+
+            override fun onBackfill(first: Child, rest: List<Child>) {
+                events += "rest ${rest.map { it.id }.sorted()}"
+            }
+
+            override fun onEmpty() {
+                events += "empty"
+            }
+        })
+        library!!.idle()
+
+        // s2, the first top song, is rated 1: it neither plays first nor at all
+        assertEquals(listOf("first s1", "rest [t1, t2]"), events)
+    }
+
+    @Test
+    fun theSongInstantMixReadsLocally() {
+        library().mixLibrary()
+
+        val mix = answers(SongRepository().getInstantMix("s1", 20)).last()!!
+
+        assertEquals("s1", mix.first().id)
+        assertEquals(setOf("s1", "s2", "t1", "t2"), mix.map { it.id }.toSet())
+        assertNoMetadataRequests()
+    }
+
+    @Test
+    fun theAlbumInstantMixReadsLocally() {
+        library().mixLibrary()
+        val mixes = mutableListOf<List<*>>()
+
+        AlbumRepository().getInstantMix(AlbumID3().apply { id = "al1"; artistId = "ar1" }, 20, object : com.cappielloantonio.tempo.interfaces.MediaCallback {
+            override fun onLoadMedia(media: List<*>) {
+                mixes += media
+            }
+        })
+        library!!.idle()
+
+        assertEquals(setOf("s1", "s2", "t1", "t2"), mixes.single().map { (it as Child).id }.toSet())
+        assertNoMetadataRequests()
+    }
+
+    @Test
+    fun similarToATrackReadsLocally() {
+        library().mixLibrary()
+        val answers = mutableListOf<List<Child>>()
+
+        SongRepository().getSimilarToTrack(Child(id = "s1", artistId = "ar1"), 20) { answers += it }
+        library!!.idle()
+
+        assertEquals(setOf("s2", "t1", "t2"), answers.single().map { it.id }.toSet())
+        assertNoMetadataRequests()
+    }
+
+    @Test
+    fun theArtistPagesInfoAndTopSongsReadLocally() {
+        library().mixLibrary()
+
+        val info = answers(ArtistRepository().getArtistFullInfo("ar1")).last()!!
+        val top = answers(ArtistRepository().getTopSongs("ar1", 10)).last()!!
+
+        assertEquals("Bio of one", info.biography)
+        assertEquals(listOf("ar2"), info.similarArtists!!.map { it.id })
+        assertEquals(listOf("s2", "s1"), top.map { it.id })
+        assertNoMetadataRequests()
+    }
+
+    @Test
+    fun beforeTheArtistDataIsSyncedTheArtistPageHasNoInfoAndAsksNothing() {
+        library(ready = setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)).mixLibrary()
+
+        assertEquals(listOf(null), answers(ArtistRepository().getArtistFullInfo("ar1")))
+        assertNoMetadataRequests()
     }
 
     @Test
