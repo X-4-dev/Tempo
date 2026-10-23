@@ -208,6 +208,22 @@ class LocalArtistDataTest {
     }
 
     @Test
+    fun localMatchesComeFromAcrossALargeGenre() {
+        // Ids are random base62, as Navidrome's: spread them over the alphabet, 600 electronic songs by F
+        val alphabet = ('0'..'9') + ('A'..'Z') + ('a'..'z')
+        val ids = (0 until 600).map { "${alphabet[it % 62]}${alphabet[it / 62]}-f" }
+        db.syncDao().upsertArtists(listOf(ArtistRow(id = "F", name = "Artist F", sortName = "F")))
+        RowWriter(db.syncDao()).albums(listOf(album("alF", "F", 2012, electronic)), 1)
+        RowWriter(db.syncDao()).songs(ids.map { song(it, "alF", "F", 2012, 124, listOf(electronic)) }, 1)
+
+        // D has no data: its mixes are local matches. Over several mixes they reach both ends of the ids
+        val picked = (1..12).flatMap { seed -> ids(LocalArtistData.artistMix(db, "D", Random(seed))) }.filter { it.endsWith("-f") }
+
+        assertTrue(picked.toString(), picked.any { it[0] < 'K' })
+        assertTrue(picked.toString(), picked.any { it[0] > 'p' })
+    }
+
+    @Test
     fun mixedSongsCarryTheirLocalRating() {
         // The minimum-rating filter reads userRating, as it did on the server's answers
         val rowid = db.syncDao().rowidsOf(listOf("b1")).single().songRowid

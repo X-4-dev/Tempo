@@ -77,9 +77,24 @@ public abstract class BrowseDao {
     @Query("SELECT genre_id FROM album_genre WHERE album_id = :albumId")
     public abstract List<String> genreIdsOfAlbum(String albumId);
 
-    /** The ids of the songs with this mood (lower-cased, as stored). */
-    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid WHERE song_value.kind = 0 AND song_value.value = :mood")
-    public abstract Cursor songIdsOfMood(String mood);
+    // Short runs of a genre's or mood's songs from a point, for a random sample without reading the
+    // whole set (a genre can hold hundreds of thousands): genres by song id, from the
+    // (genre_id, song_id) index (Navidrome's ids are random); moods by song rowid, from the key
+
+    @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId AND song_id >= :from ORDER BY song_id LIMIT :limit")
+    public abstract List<String> genreSongIdsFrom(String genreId, String from, int limit);
+
+    @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId AND song_id < :from ORDER BY song_id LIMIT :limit")
+    public abstract List<String> genreSongIdsBefore(String genreId, String from, int limit);
+
+    /** Moods are stored lower-cased. */
+    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid "
+            + "WHERE song_value.kind = 0 AND song_value.value = :mood AND song_value.song_rowid >= :from ORDER BY song_value.song_rowid LIMIT :limit")
+    public abstract List<String> moodSongIdsFrom(String mood, long from, int limit);
+
+    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid "
+            + "WHERE song_value.kind = 0 AND song_value.value = :mood AND song_value.song_rowid < :from ORDER BY song_value.song_rowid LIMIT :limit")
+    public abstract List<String> moodSongIdsBefore(String mood, long from, int limit);
 
     public List<ArtistRow> artistsByIds(List<String> ids) {
         List<ArtistRow> artists = new ArrayList<>();

@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.library.read
 
-import android.database.Cursor
 import com.cappielloantonio.tempo.library.db.BrowseDao
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SongRow
@@ -140,29 +139,39 @@ object LocalArtistData {
      */
     private fun localMatches(dao: BrowseDao, target: Traits, artistId: String?, exclude: Set<String>, random: Random): List<SongRow> {
         val wanted = ArtistMix.RELATED_SLOTS
+        val run = (wanted * 2 + SLICES - 1) / SLICES
+        val maxRowid = if (target.moods.isEmpty()) 0L else dao.maxSongRowid() ?: 0L
         val ids = LinkedHashSet<String>()
-        target.genres.forEach { ids += reservoir(dao.songIdsOfGenre(it), wanted * 2, random) }
-        target.moods.forEach { ids += reservoir(dao.songIdsOfMood(it), wanted * 2, random) }
+        target.genres.forEach { genre ->
+            repeat(SLICES) {
+                ids += slice(run, { from, n -> dao.genreSongIdsFrom(genre, from, n) }, { from, n -> dao.genreSongIdsBefore(genre, from, n) }, randomId(random))
+            }
+        }
+        target.moods.forEach { mood ->
+            repeat(SLICES) {
+                ids += slice(run, { from, n -> dao.moodSongIdsFrom(mood, from, n) }, { from, n -> dao.moodSongIdsBefore(mood, from, n) }, random.nextLong(maxRowid + 1))
+            }
+        }
         val candidates = ids.filter { it !in exclude }.shuffled(random).take(wanted * 2)
         return dao.songsByIds(candidates).filter { it.artistId != artistId }.shuffled(random).take(wanted)
     }
 
-    /** At most [n] ids of [cursor]'s first column, uniformly at random (reservoir sampling). */
-    private fun reservoir(cursor: Cursor, n: Int, random: Random): List<String> = cursor.use { c ->
-        val kept = ArrayList<String>(n)
-        var seen = 0
-        while (c.moveToNext()) {
-            val id = c.getString(0)
-            if (kept.size < n) {
-                kept += id
-            } else {
-                val j = random.nextInt(seen + 1)
-                if (j < n) kept[j] = id
-            }
-            seen++
-        }
-        kept
+    /**
+     * [n] ids of a set from [from] on, wrapping round to its start when they run out: one short
+     * index read, where a uniform sample would read the whole set (a genre of hundreds of thousands).
+     */
+    private fun <K> slice(n: Int, fromOn: (K, Int) -> List<String>, before: (K, Int) -> List<String>, from: K): List<String> {
+        val ids = fromOn(from, n)
+        return if (ids.size >= n) ids else ids + before(from, n - ids.size)
     }
+
+    /** A random point among Navidrome's ids (random base62, compared as SQLite compares text). */
+    private fun randomId(random: Random): String = String(CharArray(2) { ID_CHARS[random.nextInt(ID_CHARS.length)] })
+
+    private const val ID_CHARS = "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+
+    /** Runs read per genre or mood: several, so one album's run of ids doesn't fill the sample. */
+    private const val SLICES = 4
 
     /** Local matches spread over lists, so [ArtistMix.build] can fill its related share from them. */
     private fun chunked(songs: List<SongRow>): List<List<SongRow>> =
