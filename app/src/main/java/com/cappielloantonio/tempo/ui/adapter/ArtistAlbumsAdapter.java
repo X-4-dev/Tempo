@@ -6,6 +6,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemLibraryCatalogueAlbumBinding;
@@ -50,6 +51,12 @@ public class ArtistAlbumsAdapter extends RecyclerView.Adapter<ArtistAlbumsAdapte
     @Override
     public int getItemCount() {
         return albums.size();
+    }
+
+    /** The cover at a position, for CoverPreloader. */
+    @Nullable
+    public String coverAt(int position) {
+        return position >= 0 && position < albums.size() ? albums.get(position).getCoverArt() : null;
     }
 
     public void setItems(List<AlbumRow> albums) {

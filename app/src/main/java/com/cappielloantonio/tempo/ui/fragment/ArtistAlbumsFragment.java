@@ -15,6 +15,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistAlbumsBinding;
+import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
@@ -133,6 +134,7 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
         bind.artistAlbumsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         adapter = new ArtistAlbumsAdapter(this);
         bind.artistAlbumsRecyclerView.setAdapter(adapter);
+        CoverPreloader.attach(bind.artistAlbumsRecyclerView, R.id.album_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Album, adapter::coverAt);
 
         viewModel.getAlbums(artist.getId()).observe(getViewLifecycleOwner(), albums -> {
             if (bind == null) return;

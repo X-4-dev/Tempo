@@ -25,6 +25,8 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentAlbumListPageBinding;
+import com.cappielloantonio.tempo.glide.CoverPreloader;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -142,6 +144,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         albumHorizontalAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
 
         bind.albumListRecyclerView.setAdapter(albumHorizontalAdapter);
+        CoverPreloader.attach(bind.albumListRecyclerView, R.id.album_cover_image_view, CustomGlideRequest.ResourceType.Album, albumHorizontalAdapter::coverAt);
         albumListPageViewModel.getAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
             albumHorizontalAdapter.setItems(albums);
             setAlbumListPageSubtitle(albums);

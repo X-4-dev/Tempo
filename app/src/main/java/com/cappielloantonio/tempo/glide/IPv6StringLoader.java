@@ -43,7 +43,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
             return null;
         }
         if (CoverArtSize.isCoverArtUrl(model)) {
-            model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS));
+            model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS), options.get(CoverArtSize.SQUARE));
         }
         return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
     }
