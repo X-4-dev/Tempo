@@ -4,6 +4,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -27,6 +28,8 @@ import java.util.function.LongUnaryOperator;
  * leaves the placeholder until the cover is next drawn.
  */
 final class CoverRetry implements RequestListener<Drawable> {
+    private static final String TAG = "CoverRetry";
+
     /**
      * At most this many retries in {@link Budget#WINDOW_MS}, for every cover together: when many
      * fail at once the server itself is in trouble, and asking again would only add to it.
@@ -71,23 +74,38 @@ final class CoverRetry implements RequestListener<Drawable> {
         long delay = retryDelayMs(e);
         if (retried || delay < 0 || !(target instanceof ViewTarget)) return false;
         Request request = target.getRequest();
-        if (request == null || !budget.take(SystemClock.uptimeMillis())) return false;
+        if (request == null) return false;
+        if (!budget.take(SystemClock.uptimeMillis())) {
+            Log.d(TAG, "Not asking again for a cover, too many failed just now: " + reason(e));
+            return false;
+        }
 
         retried = true;
+        long wait = jitter.applyAsLong(delay);
+        Log.d(TAG, "Asking again for a cover in " + wait + " ms: " + reason(e));
         main.postDelayed(() -> {
             // The view may show another cover by now, or its page may be gone or stopped
             if (target.getRequest() != request || request.isCleared() || request.isRunning()
                     || request.isComplete() || requests.isPaused()) return;
+            Log.d(TAG, "Asking again for a cover now");
             // As Glide restarts failed requests when the network comes back
             request.clear();
             request.begin();
-        }, jitter.applyAsLong(delay));
+        }, wait);
         return false;
     }
 
     @Override
     public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model, Target<Drawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
         return false;
+    }
+
+    /** The temporary failure's own message: the cover's address, with its credentials, is left out. */
+    private static String reason(GlideException e) {
+        for (Throwable cause : e.getRootCauses()) {
+            if (cause instanceof CoverFailures.Temporary) return cause.getMessage();
+        }
+        return "";
     }
 
     /** How long to wait before asking again, or -1 when the failure won't pass by itself. */
