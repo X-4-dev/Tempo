@@ -189,7 +189,9 @@ public class CustomGlideRequest {
             // A cover asked for at the view's size can fail where the plain address would not: a
             // slow server may take longer to resize it than the image client waits for the first
             // byte. So a failure tries the plain address, as loaded before.
-            return builder.error(requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true));
+            // The retry listens to the last request, so a cover both failed for is asked for once more.
+            return builder.error(requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true)
+                    .addListener(new CoverRetry(requestManager)));
         }
     }
 }
