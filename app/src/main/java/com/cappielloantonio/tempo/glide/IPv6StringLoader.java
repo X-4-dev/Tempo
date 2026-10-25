@@ -4,21 +4,24 @@ import androidx.annotation.NonNull;
 
 import com.bumptech.glide.Priority;
 import com.bumptech.glide.load.DataSource;
-import com.bumptech.glide.load.HttpException;
 import com.bumptech.glide.load.Options;
 import com.bumptech.glide.load.data.DataFetcher;
 import com.bumptech.glide.load.model.ModelLoader;
 import com.bumptech.glide.load.model.ModelLoaderFactory;
 import com.bumptech.glide.load.model.MultiModelLoaderFactory;
 import com.bumptech.glide.signature.ObjectKey;
-import com.bumptech.glide.util.ContentLengthInputStream;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.Preferences;
 
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.io.SequenceInputStream;
+import java.nio.charset.StandardCharsets;
 
 import okhttp3.Call;
+import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.ResponseBody;
@@ -42,17 +45,23 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (CoverArtSize.isCoverArtUrl(model)) {
             model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS));
         }
-        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model));
+        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
     }
 
-    private static class IPv6StreamFetcher implements DataFetcher<InputStream> {
+    static class IPv6StreamFetcher implements DataFetcher<InputStream> {
+        // Read whole before Glide gets it (see loadData); a sized cover is far smaller
+        private static final int BUFFERED_BYTES = 4 * 1024 * 1024;
+        private static final int ERROR_REPLY_BYTES = 64 * 1024;
+
         private final String model;
+        private final OkHttpClient client;
         private volatile Call call;
         private ResponseBody body;
         private InputStream stream;
 
-        IPv6StreamFetcher(String model) {
+        IPv6StreamFetcher(String model, OkHttpClient client) {
             this.model = model;
+            this.client = client;
         }
 
         @Override
@@ -65,20 +74,48 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
                 return;
             }
 
-            call = SubsonicHttpClient.getImageClient().newCall(request);
+            call = client.newCall(request);
             try {
                 Response response = call.execute();
                 body = response.body();
+                // A failure isn't cached: the view shows our placeholder, and CoverRetry asks once
+                // more for the ones that may pass by themselves (CoverFailures)
                 if (!response.isSuccessful()) {
-                    callback.onLoadFailed(new HttpException("Request failed with status code: " + response.code(), response.code()));
+                    callback.onLoadFailed(CoverFailures.forStatus(response));
+                    return;
+                }
+                if (response.cacheControl().noStore()) {
+                    callback.onLoadFailed(CoverFailures.standIn());
+                    return;
+                }
+                if (CoverFailures.isErrorReply(body.contentType())) {
+                    byte[] reply = readUpTo(body.byteStream(), ERROR_REPLY_BYTES);
+                    callback.onLoadFailed(CoverFailures.forErrorReply(new String(reply, StandardCharsets.UTF_8)));
                     return;
                 }
 
-                stream = ContentLengthInputStream.obtain(body.byteStream(), body.contentLength());
+                // Read here, not as Glide decodes: a connection that dropped part way failed in the
+                // decoder, which can draw the part it got as a cover that is then cached. Larger
+                // originals stream the rest, as before.
+                InputStream source = body.byteStream();
+                byte[] head = readUpTo(source, BUFFERED_BYTES);
+                stream = head.length < BUFFERED_BYTES
+                        ? new ByteArrayInputStream(head)
+                        : new SequenceInputStream(new ByteArrayInputStream(head), source);
                 callback.onDataReady(stream);
             } catch (IOException e) {
-                callback.onLoadFailed(e);
+                callback.onLoadFailed(CoverFailures.forException(e, call.isCanceled()));
             }
+        }
+
+        private static byte[] readUpTo(InputStream source, int limit) throws IOException {
+            ByteArrayOutputStream out = new ByteArrayOutputStream();
+            byte[] buffer = new byte[16 * 1024];
+            int read;
+            while (out.size() < limit && (read = source.read(buffer, 0, Math.min(buffer.length, limit - out.size()))) != -1) {
+                out.write(buffer, 0, read);
+            }
+            return out.toByteArray();
         }
 
         @Override
