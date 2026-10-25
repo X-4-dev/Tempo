@@ -70,6 +70,16 @@ public class CustomGlideRequest {
         return options.fallback(placeholder).error(placeholder);
     }
 
+    /**
+     * Album, song, playlist and podcast art is square (see {@link CoverArtSize#SQUARE}; podcast
+     * directories require square art, and the player shows an episode as a song); artist photos
+     * and folder images may not be.
+     */
+    static boolean isSquare(ResourceType type) {
+        return type == ResourceType.Album || type == ResourceType.Song || type == ResourceType.Playlist
+                || type == ResourceType.Podcast;
+    }
+
     @DrawableRes
     private static int getPlaceholder(ResourceType type) {
         switch (type) {
@@ -113,6 +123,11 @@ public class CustomGlideRequest {
     }
 
     public static String createUrl(String item, int size) {
+        return createUrl(item, size, false);
+    }
+
+    /** @param square true to ask for a square cover (see {@link CoverArtSize#SQUARE}); only sent with a size */
+    public static String createUrl(String item, int size, boolean square) {
         Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
 
         StringBuilder uri = new StringBuilder();
@@ -136,6 +151,7 @@ public class CustomGlideRequest {
             uri.append("&size=").append(size);
 
         uri.append("&id=").append(item);
+        if (square && size != -1) uri.append('&').append(CoverArtSize.SQUARE_PARAM);
 
         Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
 
@@ -156,10 +172,14 @@ public class CustomGlideRequest {
     public static class Builder {
         private final RequestManager requestManager;
         private String item;
+        private final boolean square;
         private Priority priority = Priority.NORMAL;
 
-        private Builder(Context context, String item, ResourceType type) {
-            this.requestManager = Glide.with(context);
+        private Builder(RequestManager requestManager, Context context, String item, ResourceType type) {
+            this.requestManager = requestManager;
+            // Asked for with the size the view gets (CoverArtSize.forRequest), never in the plain
+            // address: that stays the address loaded before, for the fallback below
+            this.square = isSquare(type);
 
             if (item != null && !Preferences.isDataSavingMode()) {
                 this.item = createUrl(item, Preferences.getImageSize());
@@ -169,13 +189,23 @@ public class CustomGlideRequest {
         }
 
         public static Builder from(Context context, String item, ResourceType type) {
-            return new Builder(context, item, type);
+            return new Builder(Glide.with(context), context, item, type);
         }
 
         /** For a cover in a list: at the list's priority ({@link CoverPriority}). */
         public static Builder from(RecyclerView.ViewHolder holder, String item, ResourceType type) {
-            Builder builder = new Builder(holder.itemView.getContext(), item, type);
+            Builder builder = new Builder(Glide.with(holder.itemView.getContext()), holder.itemView.getContext(), item, type);
             builder.priority = CoverPriority.of(holder.getBindingAdapter());
+            return builder;
+        }
+
+        /**
+         * For a cover a list preloads ({@link CoverPreloader}): the request its row makes, at the
+         * list's priority, on its page's Glide (paused and cleared with the page).
+         */
+        static Builder from(RecyclerView list, String item, ResourceType type) {
+            Builder builder = new Builder(Glide.with(list), list.getContext(), item, type);
+            builder.priority = CoverPriority.of(list.getAdapter());
             return builder;
         }
 
@@ -183,6 +213,7 @@ public class CustomGlideRequest {
             RequestBuilder<Drawable> builder = requestManager
                     .load(item)
                     .priority(priority)
+                    .set(CoverArtSize.SQUARE, square)
                     .transition(DrawableTransitionOptions.withCrossFade());
             if (item == null || !CoverArtSize.isCoverArtUrl(item)) return builder;
 

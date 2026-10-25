@@ -53,38 +53,38 @@ public class CoverArtSizeTest {
     @Test
     public void urlGetsSizeAdded() {
         assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=600",
-                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=al-1", 600));
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=al-1", 600, false));
     }
 
     @Test
     public void urlSizeIsReplaced() {
         assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=300",
-                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 300));
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 300, false));
     }
 
     @Test
     public void urlSizeIsRemovedForOriginal() {
         assertEquals("https://h/rest/getCoverArt?u=a&id=al-1",
-                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&size=500&id=al-1", ORIGINAL));
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&size=500&id=al-1", ORIGINAL, false));
     }
 
     @Test
     public void idContainingSizeIsUntouched() {
         assertEquals("https://h/rest/getCoverArt?u=a&id=size=9&size=300",
-                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=size=9", 300));
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=size=9", 300, false));
     }
 
     @Test
     public void requestGetsTheSizeForItsView() {
         assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=600",
-                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=al-1", 530, 530, ORIGINAL, false));
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=al-1", 530, 530, ORIGINAL, false, false));
     }
 
     @Test
     public void requestIsUnchangedWhenThePlainAddressIsAskedFor() {
         // Data saving falls back to the cache holding covers under the addresses used before.
         assertEquals("https://h/rest/getCoverArt?u=a&size=500&id=al-1",
-                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 530, 530, 500, true));
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=500&id=al-1", 530, 530, 500, true, false));
     }
 
     @Test
@@ -92,18 +92,55 @@ public class CoverArtSizeTest {
         // The widget asks for 512 into a target of unknown size, and must not get the original.
         assertEquals("https://h/rest/getCoverArt?u=a&size=512&id=al-1",
                 CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&size=512&id=al-1",
-                        Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL, ORIGINAL, false));
+                        Target.SIZE_ORIGINAL, Target.SIZE_ORIGINAL, ORIGINAL, false, false));
     }
 
     @Test
     public void otherRequestsAreUnchanged() {
         assertEquals("https://radio.example/logo.png",
-                CoverArtSize.forRequest("https://radio.example/logo.png", 530, 530, ORIGINAL, false));
+                CoverArtSize.forRequest("https://radio.example/logo.png", 530, 530, ORIGINAL, false, false));
     }
 
     @Test
     public void otherUrlsAreNotCoverArt() {
         assertEquals(false, CoverArtSize.isCoverArtUrl("https://radio.example/logo.png"));
         assertEquals(true, CoverArtSize.isCoverArtUrl("https://h/rest/getCoverArt?u=a&id=al-1"));
+    }
+
+    // The server precaches list covers square, so album, song and playlist art asks for that shape
+
+    @Test
+    public void aSquareRequestAsksForASquareCoverOfItsSize() {
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=600&square=true",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=al-1", 530, 530, ORIGINAL, false, true));
+    }
+
+    @Test
+    public void anArtistPhotoIsNotAskedSquare() {
+        // The server pads a non-square image to a square with transparent bars
+        assertEquals("https://h/rest/getCoverArt?u=a&id=ar-1&size=600",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=ar-1", 530, 530, ORIGINAL, false, false));
+    }
+
+    @Test
+    public void anAddressAskingSquareKeepsAskingWhenResized() {
+        // The player's tint asks for a sized square cover by address, without the option
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=300&square=true",
+                CoverArtSize.forRequest("https://h/rest/getCoverArt?u=a&id=al-1&size=64&square=true", 200, 200, ORIGINAL, false, false));
+    }
+
+    @Test
+    public void anOriginalSizeIsNeverAskedSquare() {
+        // The server's square resize of an original-size request is an empty image
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1",
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=al-1&size=600&square=true", ORIGINAL, false));
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1",
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&id=al-1", ORIGINAL, true));
+    }
+
+    @Test
+    public void squareIsAskedOnce() {
+        assertEquals("https://h/rest/getCoverArt?u=a&id=al-1&size=1200&square=true",
+                CoverArtSize.withSize("https://h/rest/getCoverArt?u=a&square=true&id=al-1&size=600", 1200, true));
     }
 }

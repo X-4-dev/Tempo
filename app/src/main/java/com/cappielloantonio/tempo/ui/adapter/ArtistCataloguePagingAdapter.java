@@ -5,6 +5,7 @@ import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.paging.PagingDataAdapter;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
@@ -55,6 +56,14 @@ public class ArtistCataloguePagingAdapter extends PagingDataAdapter<ArtistID3, A
                 .from(holder.itemView.getContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
                 .build()
                 .into(holder.item.artistCatalogueCoverImageView);
+    }
+
+    /** The photo at a position, for CoverPreloader: peek, so asking doesn't load the next page. */
+    @Nullable
+    public String coverAt(int position) {
+        if (position < 0 || position >= getItemCount()) return null;
+        ArtistID3 artist = peek(position);
+        return artist != null ? artist.getCoverArtId() : null;
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

@@ -199,7 +199,7 @@ class SessionMediaItem() {
     @OptIn(UnstableApi::class)
     fun getMediaItem(): MediaItem {
         val uri: Uri = getStreamUri()
-        val artworkUri = Uri.parse(CustomGlideRequest.createUrl(coverArtId, getImageSize()))
+        val artworkUri = Uri.parse(CustomGlideRequest.createUrl(coverArtId, getImageSize(), type != Constants.MEDIA_TYPE_RADIO))
 
         val bundle = Bundle()
         bundle.putString("id", id)

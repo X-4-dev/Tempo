@@ -16,10 +16,13 @@ import com.bumptech.glide.request.Request;
 import com.bumptech.glide.request.RequestListener;
 import com.bumptech.glide.request.target.Target;
 import com.bumptech.glide.request.target.ViewTarget;
+import com.cappielloantonio.tempo.util.Util;
 
 import java.util.ArrayDeque;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.LongUnaryOperator;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Asks once more, about a second later, for a cover whose load failed in a way that may pass by
@@ -72,22 +75,26 @@ final class CoverRetry implements RequestListener<Drawable> {
     @Override
     public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
         long delay = retryDelayMs(e);
-        if (retried || delay < 0 || !(target instanceof ViewTarget)) return false;
+        if (retried || delay < 0) {
+            Log.d(TAG, (retried ? "A cover failed again" : "A cover failed") + coverId(model) + ": " + causes(e));
+            return false;
+        }
+        if (!(target instanceof ViewTarget)) return false;
         Request request = target.getRequest();
         if (request == null) return false;
         if (!budget.take(SystemClock.uptimeMillis())) {
-            Log.d(TAG, "Not asking again for a cover, too many failed just now: " + reason(e));
+            Log.d(TAG, "Not asking again for a cover" + coverId(model) + ", too many failed just now: " + reason(e));
             return false;
         }
 
         retried = true;
         long wait = jitter.applyAsLong(delay);
-        Log.d(TAG, "Asking again for a cover in " + wait + " ms: " + reason(e));
+        Log.d(TAG, "Asking again for a cover" + coverId(model) + " in " + wait + " ms: " + reason(e));
         main.postDelayed(() -> {
             // The view may show another cover by now, or its page may be gone or stopped
             if (target.getRequest() != request || request.isCleared() || request.isRunning()
                     || request.isComplete() || requests.isPaused()) return;
-            Log.d(TAG, "Asking again for a cover now");
+            Log.d(TAG, "Asking again for a cover" + coverId(model) + " now");
             // As Glide restarts failed requests when the network comes back
             request.clear();
             request.begin();
@@ -97,7 +104,29 @@ final class CoverRetry implements RequestListener<Drawable> {
 
     @Override
     public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model, Target<Drawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
+        if (retried) Log.d(TAG, "A cover came on the second try" + coverId(model));
         return false;
+    }
+
+    /** " al-…": the cover's id from its address (the id alone; the credentials beside it are left out). */
+    private static String coverId(@Nullable Object model) {
+        if (!(model instanceof String)) return "";
+        Matcher id = COVER_ID.matcher((String) model);
+        return id.find() ? " " + id.group(1) : "";
+    }
+
+    private static final Pattern COVER_ID = Pattern.compile("[?&]id=([^&]+)");
+
+    /** Each root cause's class and message, so a failure can be told apart in the log; credentials masked. */
+    private static String causes(@Nullable GlideException e) {
+        if (e == null) return "";
+        StringBuilder text = new StringBuilder();
+        for (Throwable cause : e.getRootCauses()) {
+            String message = Util.redactCredentials(String.valueOf(cause.getMessage()));
+            if (text.length() > 0) text.append("; ");
+            text.append(cause.getClass().getSimpleName()).append(": ").append(message);
+        }
+        return text.toString();
     }
 
     /** The temporary failure's own message: the cover's address, with its credentials, is left out. */

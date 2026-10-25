@@ -46,32 +46,59 @@ public final class CoverArtSize {
             Option.memory("com.cappielloantonio.tempo.glide.CoverArtSize.PlainAddress", false);
 
     /**
+     * Set on a request for a cover that is square anyway (CustomGlideRequest.isSquare): it asks
+     * for {@link #SQUARE_PARAM}, the shape the server precaches its UI covers in. Not for artist
+     * photos: the server pads a non-square image to a square with transparent bars, where the
+     * round avatars crop it. The one place a cover is marked square; an address that already asks
+     * (the player's tint, which loads by address) keeps asking when resized.
+     */
+    public static final Option<Boolean> SQUARE =
+            Option.memory("com.cappielloantonio.tempo.glide.CoverArtSize.Square", false);
+
+    /** Only sent with a size: the server's square resize of an original-size request is empty. */
+    static final String SQUARE_PARAM = "square=true";
+
+    /**
      * The address to load for a request of the given target size.
      *
      * @param plainAddress true to keep the address as is (see {@link #PLAIN_ADDRESS}).
+     * @param square       true to ask for a square cover (see {@link #SQUARE}); an address that
+     *                     already asks for one keeps asking.
      */
-    public static String forRequest(String url, int width, int height, int maxSize, boolean plainAddress) {
+    public static String forRequest(String url, int width, int height, int maxSize, boolean plainAddress, boolean square) {
         // A target of unknown size keeps the size its caller put in the address, such as the
         // widget's, which is limited by how large a bitmap a widget may hold.
         if (plainAddress || width <= 0 || height <= 0 || !isCoverArtUrl(url)) return url;
-        return withSize(url, forTarget(width, height, maxSize));
+        return withSize(url, forTarget(width, height, maxSize), square || asksSquare(url));
     }
 
     public static boolean isCoverArtUrl(String url) {
         return url.contains("/getCoverArt?");
     }
 
-    public static String withSize(String url, int size) {
+    /** The address with this size, asking for a square cover when square and the size isn't original. */
+    public static String withSize(String url, int size, boolean square) {
         int query = url.indexOf('?');
         StringBuilder result = new StringBuilder(url.substring(0, query + 1));
 
         for (String param : url.substring(query + 1).split("&")) {
-            if (param.isEmpty() || param.startsWith("size=")) continue;
+            if (param.isEmpty() || param.startsWith("size=") || param.equals(SQUARE_PARAM)) continue;
             if (result.length() > query + 1) result.append('&');
             result.append(param);
         }
 
-        if (size != ORIGINAL) result.append("&size=").append(size);
+        if (size != ORIGINAL) {
+            result.append("&size=").append(size);
+            if (square) result.append('&').append(SQUARE_PARAM);
+        }
         return result.toString();
+    }
+
+    private static boolean asksSquare(String url) {
+        int query = url.indexOf('?');
+        for (String param : url.substring(query + 1).split("&")) {
+            if (param.equals(SQUARE_PARAM)) return true;
+        }
+        return false;
     }
 }
