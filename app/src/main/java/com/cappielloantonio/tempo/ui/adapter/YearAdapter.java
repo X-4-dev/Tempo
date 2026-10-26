@@ -8,6 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.ItemHomeYearBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.util.Constants;
@@ -38,11 +39,11 @@ public class YearAdapter extends RecyclerView.Adapter<YearAdapter.ViewHolder> {
     public void onBindViewHolder(ViewHolder holder, int position) {
         int year = years.get(position);
 
-        String label = Integer.toString(year);
         Context context = holder.itemView.getContext();
-        holder.item.yearLabel.setText(label);
+        // The decade, "1980s", as the decade page's title; the bar's colour stays keyed on the year
+        holder.item.yearLabel.setText(context.getString(R.string.song_list_page_decade, year));
         holder.item.cardView.setCardBackgroundColor(Pastels.tile(context));
-        holder.item.accentBar.setBackgroundColor(Pastels.accent(context, label));
+        holder.item.accentBar.setBackgroundColor(Pastels.accent(context, Integer.toString(year)));
     }
 
     @Override

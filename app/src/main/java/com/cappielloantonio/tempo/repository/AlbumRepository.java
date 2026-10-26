@@ -277,7 +277,7 @@ public class AlbumRepository {
     }
 
     /**
-     * Flashback's decades (plan deviation 16), from the local copy: those from 1900 to this year
+     * Flashback's decades (plan deviation 16), from the local copy: those from 1920 to this year
      * that have an album, oldest first. No answer without albums, as for an empty reply.
      */
     public MutableLiveData<List<Integer>> getDecades() {

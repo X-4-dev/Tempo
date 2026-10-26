@@ -199,6 +199,15 @@ class CatalogueAdaptersTest {
     }
 
     @Test
+    fun aDecadeTileReadsAsTheDecade() {
+        val tiles = YearAdapter(click).apply { setItems(listOf(1960)); settle() }
+
+        val row = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }
+
+        assertEquals("1960s", row.item.yearLabel.text.toString())
+    }
+
+    @Test
     fun aGenreRowOpensItsSongs() {
         val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Jazz"))) }
 

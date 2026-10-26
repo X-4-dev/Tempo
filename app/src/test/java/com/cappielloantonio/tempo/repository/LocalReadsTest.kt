@@ -201,6 +201,19 @@ class LocalReadsTest {
         assertEquals(listOf(1960, 1970, 1980, 1990, 2000), answers(AlbumRepository().getDecades()).last())
     }
 
+    // 1900 is a fallback year some tags carry; the collection's oldest recordings are from the 1920s
+    @Test
+    fun flashbackOffersNothingBeforeThe1920s() {
+        library().albums(
+            AlbumRow(id = "fallback", name = "F", maxYear = 1900),
+            AlbumRow(id = "tens", name = "T", maxYear = 1919),
+            AlbumRow(id = "twenties", name = "W", maxYear = 1920),
+            AlbumRow(id = "fifties", name = "L", maxYear = 1955),
+        )
+
+        assertEquals(listOf(1920, 1950), answers(AlbumRepository().getDecades()).last())
+    }
+
     // Each read waits for its own stage: genres synced is not albums synced
     @Test
     fun albumReadsWaitForTheAlbumStage() {

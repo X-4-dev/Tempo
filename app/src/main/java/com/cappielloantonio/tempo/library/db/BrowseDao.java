@@ -15,9 +15,13 @@ public abstract class BrowseDao {
     // Queries whose plans LibraryQueryPlanTest checks. Without a library ("ALL") a query names no
     // library_id, so it reads an index, not every row.
 
-    // Each decade from 1900 to :maxYear that has an album: one index lookup per decade (DISTINCT over
-    // the years would read every album)
-    static final String DECADES_WITH_MUSIC = "WITH RECURSIVE d(decade) AS (SELECT 1900 UNION ALL SELECT decade + 10 FROM d WHERE decade + 10 <= :maxYear) "
+    // Flashback's first decade: the collection's oldest recordings are from the 1920s, and 1900 is a
+    // fallback year some tags carry, so nothing earlier is offered
+    static final int FIRST_DECADE = 1920;
+
+    // Each decade from FIRST_DECADE to :maxYear that has an album: one index lookup per decade
+    // (DISTINCT over the years would read every album)
+    static final String DECADES_WITH_MUSIC = "WITH RECURSIVE d(decade) AS (SELECT " + FIRST_DECADE + " UNION ALL SELECT decade + 10 FROM d WHERE decade + 10 <= :maxYear) "
             + "SELECT decade FROM d WHERE EXISTS (SELECT 1 FROM album WHERE max_year BETWEEN decade AND MIN(decade + 9, :maxYear) "
             + "AND (:lib IS NULL OR library_id = :lib)) ORDER BY decade";
     static final String ALBUMS_OF_YEAR = "SELECT * FROM album WHERE max_year = :year AND (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC LIMIT :size";
@@ -213,7 +217,7 @@ public abstract class BrowseDao {
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
     public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
 
-    /** The decades from 1900 to [maxYear] that have an album (a mistagged year 5 or 2099 adds none), oldest first. */
+    /** The decades from 1920 to [maxYear] that have an album (a mistagged year 5, 1900 or 2099 adds none), oldest first. */
     @Query(DECADES_WITH_MUSIC)
     public abstract List<Integer> decadesWithMusic(Integer lib, int maxYear);
 
