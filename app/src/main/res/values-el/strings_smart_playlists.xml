@@ -1,0 +1,157 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Smart playlists. Greek, machine-translated 2026-10-26; to be reviewed -->
+<resources>
+    <!-- Library section and the full list -->
+    <string name="smart_section_title">Έξυπνες λίστες</string>
+    <string name="smart_section_add">Νέα έξυπνη λίστα</string>
+    <string name="smart_section_empty">Δεν υπάρχουν έξυπνες λίστες ακόμα</string>
+    <string name="smart_section_failed">Δεν ήταν δυνατή η φόρτωση των έξυπνων λιστών</string>
+    <string name="smart_row_view_only">μόνο προβολή</string>
+    <string name="smart_row_by">από %1$s</string>
+    <plurals name="smart_exclusions">
+        <item quantity="one">%d εξαίρεση</item>
+        <item quantity="other">%d εξαιρέσεις</item>
+    </plurals>
+    <string name="smart_menu_play">Αναπαραγωγή</string>
+    <string name="smart_menu_shuffle">Τυχαία σειρά</string>
+    <string name="smart_menu_edit_rules">Επεξεργασία κανόνων</string>
+    <string name="smart_menu_view_rules">Προβολή κανόνων</string>
+    <string name="smart_menu_rename">Μετονομασία</string>
+    <string name="smart_menu_delete">Διαγραφή</string>
+    <string name="smart_delete_title">Διαγραφή της «%1$s»;</string>
+    <string name="smart_rename_title">Μετονομασία έξυπνης λίστας</string>
+    <string name="smart_more">Περισσότερες επιλογές</string>
+
+    <!-- The builder -->
+    <string name="smart_builder_title_new">Νέα έξυπνη λίστα</string>
+    <string name="smart_builder_title_edit">Επεξεργασία έξυπνης λίστας</string>
+    <string name="smart_builder_title_view">Έξυπνη λίστα</string>
+    <string name="smart_builder_save">Αποθήκευση</string>
+    <string name="smart_builder_close">Κλείσιμο</string>
+    <string name="smart_builder_name">Όνομα</string>
+    <string name="smart_builder_all_of">Τραγούδια για τα οποία ισχύουν όλα αυτά</string>
+    <string name="smart_builder_add_condition">＋ Προσθήκη συνθήκης</string>
+    <string name="smart_builder_order_and_size">Σειρά και μέγεθος</string>
+    <string name="smart_builder_order">Σειρά</string>
+    <string name="smart_builder_limit">Όριο</string>
+    <string name="smart_builder_refresh">Ανανέωση</string>
+    <string name="smart_locked_owner">Ιδιοκτήτης: %1$s</string>
+    <string name="smart_locked_file">Δημιουργήθηκε από αρχείο στον διακομιστή· επεξεργαστείτε το εκεί</string>
+    <string name="smart_locked_rules">Χρησιμοποιεί κανόνες που το Tempo δεν μπορεί να επεξεργαστεί</string>
+    <string name="smart_discard_title">Απόρριψη αλλαγών;</string>
+    <string name="smart_discard">Απόρριψη</string>
+    <string name="smart_keep_editing">Συνέχεια επεξεργασίας</string>
+    <string name="smart_save_failed">Η αποθήκευση απέτυχε: %1$s</string>
+    <string name="smart_load_failed">Δεν ήταν δυνατή η φόρτωση αυτής της έξυπνης λίστας</string>
+    <string name="smart_add_value">+ προσθήκη</string>
+    <string name="smart_add_value_title">Προσθήκη τιμής</string>
+    <string name="smart_add">Προσθήκη</string>
+    <string name="smart_yes">Ναι</string>
+    <string name="smart_no">Όχι</string>
+    <string name="smart_from">Από</string>
+    <string name="smart_to">Έως</string>
+    <string name="smart_days">ημέρες</string>
+    <string name="smart_duration_hint">λ:δδ</string>
+    <string name="smart_pick_date">Επιλογή ημερομηνίας</string>
+    <string name="smart_remove_condition">Αφαίρεση συνθήκης</string>
+    <string name="smart_field">Πεδίο</string>
+    <string name="smart_match">Συνθήκη</string>
+    <plurals name="smart_stars">
+        <item quantity="one">%d αστέρι</item>
+        <item quantity="other">%d αστέρια</item>
+    </plurals>
+
+    <string name="smart_refresh_default">Κάθε φορά που ανοίγει</string>
+    <string name="smart_refresh_daily">Μία φορά την ημέρα</string>
+    <string name="smart_refresh_weekly">Μία φορά την εβδομάδα</string>
+    <string name="smart_refresh_custom">Κάθε %1$s</string>
+
+    <string name="smart_order_random">Τυχαία</string>
+    <string name="smart_order_recently_added">Πρόσφατες προσθήκες</string>
+    <string name="smart_order_year_oldest">Έτος (παλαιότερα πρώτα)</string>
+    <string name="smart_order_year_newest">Έτος (νεότερα πρώτα)</string>
+    <string name="smart_order_most_played">Πιο πολυπαιγμένα</string>
+    <string name="smart_order_highest_rated">Υψηλότερη βαθμολογία</string>
+    <string name="smart_order_recently_played">Παίχτηκαν πρόσφατα</string>
+    <string name="smart_order_title">Τίτλος Α–Ω</string>
+    <string name="smart_order_server">Σειρά του διακομιστή</string>
+
+    <string name="smart_limit_none">Χωρίς όριο</string>
+    <plurals name="smart_limit_songs">
+        <item quantity="one">%d τραγούδι</item>
+        <item quantity="other">%d τραγούδια</item>
+    </plurals>
+    <string name="smart_limit_other">Άλλο…</string>
+
+    <string name="smart_group_what">Τι είναι</string>
+    <string name="smart_group_when">Πότε</string>
+    <string name="smart_group_listening">Η ακρόασή σας</string>
+    <string name="smart_group_sound">Ήχος</string>
+
+    <string name="smart_field_title">Τίτλος</string>
+    <string name="smart_field_artist">Καλλιτέχνης</string>
+    <string name="smart_field_albumartist">Καλλιτέχνης άλμπουμ</string>
+    <string name="smart_field_album">Άλμπουμ</string>
+    <string name="smart_field_genre">Είδος</string>
+    <string name="smart_field_mood">Διάθεση</string>
+    <string name="smart_field_releasetype">Τύπος άλμπουμ</string>
+    <string name="smart_field_compilation">Συλλογή</string>
+    <string name="smart_field_year">Έτος</string>
+    <string name="smart_field_originalyear">Αρχικό έτος</string>
+    <string name="smart_field_dateadded">Ημερομηνία προσθήκης</string>
+    <string name="smart_field_rating">Βαθμολογία</string>
+    <string name="smart_field_loved">Αγαπημένο</string>
+    <string name="smart_field_playcount">Αριθμός αναπαραγωγών</string>
+    <string name="smart_field_lastplayed">Τελευταία αναπαραγωγή</string>
+    <string name="smart_field_dateloved">Ημερομηνία αγαπημένου</string>
+    <string name="smart_field_albumrating">Βαθμολογία άλμπουμ</string>
+    <string name="smart_field_artistloved">Αγαπημένος καλλιτέχνης</string>
+    <string name="smart_field_duration">Διάρκεια</string>
+    <string name="smart_field_bpm">BPM</string>
+
+    <string name="smart_match_is_any_of">είναι ένα από</string>
+    <string name="smart_match_is_none_of">δεν είναι κανένα από</string>
+    <string name="smart_match_contains">περιέχει</string>
+    <string name="smart_match_not_contains">δεν περιέχει</string>
+    <string name="smart_match_starts_with">ξεκινά με</string>
+    <string name="smart_match_is">είναι</string>
+    <string name="smart_match_between">μεταξύ</string>
+    <string name="smart_match_after">μετά από</string>
+    <string name="smart_match_before">πριν από</string>
+    <string name="smart_match_more_than">περισσότερες από</string>
+    <string name="smart_match_fewer_than">λιγότερες από</string>
+    <string name="smart_match_less_than">λιγότερο από</string>
+    <string name="smart_match_at_least">τουλάχιστον</string>
+    <string name="smart_match_at_most">το πολύ</string>
+    <string name="smart_match_longer_than">μεγαλύτερη από</string>
+    <string name="smart_match_shorter_than">μικρότερη από</string>
+    <string name="smart_match_in_the_last">τις τελευταίες</string>
+    <string name="smart_match_not_in_the_last">όχι τις τελευταίες</string>
+    <string name="smart_match_not_in_the_last_or_never">όχι τις τελευταίες (ή ποτέ)</string>
+    <string name="smart_op_is_not">δεν είναι</string>
+    <string name="smart_op_ends_with">τελειώνει σε</string>
+    <string name="smart_op_greater_than">μεγαλύτερο από</string>
+    <string name="smart_op_in_playlist">στη λίστα αναπαραγωγής</string>
+    <string name="smart_op_not_in_playlist">όχι στη λίστα αναπαραγωγής</string>
+    <string name="smart_outline_all">Όλα από:</string>
+    <string name="smart_outline_any">Οποιοδήποτε από:</string>
+    <string name="generator_no_songs">Κανένα τραγούδι δεν ταιριάζει με αυτούς τους κανόνες</string>
+    <string name="generator_waiting">Αναμονή για να ολοκληρωθεί ο συγχρονισμός της βιβλιοθήκης</string>
+    <string name="generator_queue_busy">Η ουρά που παίζει δεν αντικαταστάθηκε. Δημιουργήστε ξανά για να την αντικαταστήσετε.</string>
+    <string name="smart_menu_regenerate">Νέα δημιουργία</string>
+    <string name="smart_menu_save">Αποθήκευση ως λίστα αναπαραγωγής…</string>
+    <string name="generator_row_not_generated">δεν έχει δημιουργηθεί ακόμα</string>
+    <string name="generator_row_waiting">αναμονή για τη βιβλιοθήκη</string>
+    <plurals name="generator_row_songs">
+        <item quantity="one">%d τραγούδι</item>
+        <item quantity="other">%d τραγούδια</item>
+    </plurals>
+    <string name="generator_delete_title">Διαγραφή της «%s»; Οι λίστες που αποθηκεύσατε από αυτήν μένουν.</string>
+    <string name="generator_replace_playing">Αντικατάσταση της ουράς που παίζει; Η αναπαραγωγή ξεκινά από το πρώτο νέο τραγούδι.</string>
+    <string name="generator_replace">Αντικατάσταση</string>
+    <string name="generator_refresh_ask">Όταν το ζητήσω</string>
+    <string name="generator_refresh_start">Κάθε φορά που ξεκινά το Tempo</string>
+    <string name="generator_refresh_daily">Μία φορά την ημέρα</string>
+    <string name="generator_refresh_weekly">Μία φορά την εβδομάδα</string>
+    <string name="smart_locked_other_app">Δημιουργήθηκε σε άλλη εφαρμογή· το Tempo τη δείχνει μόνο για ανάγνωση</string>
+</resources>

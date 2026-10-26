@@ -82,7 +82,7 @@
     <string name="downloaded_bottom_sheet_remove">Remove</string>
     <string name="downloaded_bottom_sheet_remove_all">Remove all</string>
     <string name="downloaded_bottom_sheet_shuffle">Shuffle</string>
-    <string name="empty_string" />
+    <string name="empty_string" translatable="false" />
     <string name="error_required">Required</string>
     <string name="error_server_prefix">http or https prefix required</string>
     <string name="exo_download_notification_channel_name">Downloads</string>

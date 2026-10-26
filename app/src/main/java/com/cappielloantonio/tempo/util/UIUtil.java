@@ -167,7 +167,7 @@ public class UIUtil {
 
         List<Map.Entry<String, String>> localeArrayList = new ArrayList<>();
 
-        String systemDefaultLabel = App.getContext().getString(R.string.settings_system_language);
+        String systemDefaultLabel = context.getString(R.string.settings_system_language);
         String systemDefaultValue = "default";
 
         for (int i = 0; i < localeList.size(); i++) {

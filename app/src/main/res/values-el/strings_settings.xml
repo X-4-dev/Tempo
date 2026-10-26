@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Settings, by topic screen (res/xml/global_preferences.xml). Greek, machine-translated 2026-10-26; to be reviewed -->
+<resources>
+    <!-- The topics -->
+    <string name="prefs_screen_server">Διακομιστής &amp; λογαριασμός</string>
+    <string name="prefs_screen_server_summary">%1$s στο %2$s</string>
+    <string name="prefs_screen_library">Βιβλιοθήκη</string>
+    <string name="prefs_screen_library_summary">Μουσική βιβλιοθήκη, σάρωση διακομιστή, τοπικό αντίγραφο</string>
+    <string name="prefs_screen_appearance">Εμφάνιση</string>
+    <string name="prefs_screen_appearance_summary">Θέμα, γλώσσα, εξώφυλλα, καρτέλες</string>
+    <string name="prefs_screen_playback">Αναπαραγωγή</string>
+    <string name="prefs_screen_playback_summary">Εξισορρόπηση έντασης, προσωρινή αποθήκευση</string>
+    <string name="prefs_screen_streaming">Ροή &amp; δεδομένα</string>
+    <string name="prefs_screen_streaming_summary">Ποιότητα σε Wi-Fi και δεδομένα κινητής, εξοικονόμηση δεδομένων</string>
+    <string name="prefs_screen_downloads">Λήψεις</string>
+    <string name="prefs_screen_downloads_summary">Αυτόματη λήψη, ποιότητα, αποθήκευση</string>
+    <string name="prefs_screen_storage">Αποθήκευση &amp; προσωρινή μνήμη</string>
+    <string name="prefs_screen_storage_summary">Προσωρινή μνήμη ροής και εξωφύλλων</string>
+    <string name="prefs_screen_about_summary">Έκδοση %1$s</string>
+
+    <!-- Server & account -->
+    <string name="prefs_cat_connection">Σύνδεση</string>
+    <string name="prefs_timeout_title">Χρονικό όριο σύνδεσης</string>
+    <string name="prefs_timeout_summary">%1$s δευτ. αναμονής για απάντηση του διακομιστή. Η δημόσια διεύθυνση έχει τον διπλάσιο χρόνο, έως 10 δευτ.</string>
+    <string name="prefs_timeout_dialog">Δευτερόλεπτα αναμονής για τον διακομιστή (προεπιλογή 2)</string>
+    <string name="prefs_cat_server_features">Λειτουργίες διακομιστή</string>
+    <string name="prefs_scrobble_title">Καταγραφή αναπαραγωγών</string>
+    <string name="prefs_scrobble_summary">Ενημερώνει τον διακομιστή για ό,τι ακούτε, για μετρητές, ιστορικό και προτάσεις</string>
+    <string name="prefs_share_title">Σύνδεσμοι κοινοποίησης</string>
+    <string name="prefs_share_summary">Προσθέτει την Κοινοποίηση σε τραγούδια, άλμπουμ και λίστες. Η κοινοποίηση πρέπει να είναι ενεργή στο Navidrome.</string>
+    <string name="prefs_queue_sync_title">Αποθήκευση ουράς στον διακομιστή</string>
+    <string name="prefs_queue_sync_summary">Συνεχίστε από εκεί που σταματήσατε, σε αυτό το τηλέφωνο ή σε άλλη συσκευή</string>
+    <string name="prefs_queue_sync_interval_title">Συχνότητα αποθήκευσης</string>
+    <string name="prefs_cat_account">Λογαριασμός</string>
+
+    <!-- Library -->
+    <string name="prefs_cat_server_library">Στον διακομιστή</string>
+    <string name="prefs_scan_title">Σάρωση για αλλαγές</string>
+    <string name="prefs_scan_summary">Ζητά από τον διακομιστή να αναζητήσει τώρα νέα και αλλαγμένα αρχεία</string>
+    <string name="prefs_duplicates_title">Διπλότυπα στις λίστες αναπαραγωγής</string>
+    <string name="prefs_duplicates_summary">Τα τραγούδια που υπάρχουν ήδη σε μια λίστα προστίθενται ξανά αντί να παραλείπονται</string>
+
+    <!-- Appearance -->
+    <string name="prefs_corners_title">Γωνίες εξωφύλλων</string>
+    <string name="prefs_corners_summary">%1$s. Εφαρμόζεται μετά από επανεκκίνηση.</string>
+    <string name="prefs_corners_square">Τετράγωνες</string>
+    <string name="prefs_corners_small">Μικρές</string>
+    <string name="prefs_corners_medium">Μεσαίες</string>
+    <string name="prefs_corners_large">Μεγάλες</string>
+    <string name="prefs_cat_details">Λεπτομέρειες τραγουδιών</string>
+    <string name="prefs_audio_quality_title">Εμφάνιση ποιότητας ήχου</string>
+    <string name="prefs_audio_quality_summary">Δείχνει τη μορφή και τον ρυθμό bit κάθε τραγουδιού</string>
+    <string name="prefs_rating_title">Εμφάνιση βαθμολογιών και αγαπημένων</string>
+    <string name="prefs_rating_summary">Δείχνει τη βαθμολογία κάθε στοιχείου και αν είναι αγαπημένο</string>
+    <string name="prefs_cat_tabs">Καρτέλες και ενότητες</string>
+    <string name="prefs_podcast_title">Καρτέλα podcast</string>
+    <string name="prefs_podcast_summary">Εμφάνιση των podcast στην αρχική. Εφαρμόζεται μετά από επανεκκίνηση.</string>
+    <string name="prefs_radio_title">Καρτέλα ραδιοφώνου</string>
+    <string name="prefs_radio_summary">Εμφάνιση του διαδικτυακού ραδιοφώνου στην αρχική. Εφαρμόζεται μετά από επανεκκίνηση.</string>
+    <string name="prefs_artists_az_title">Καλλιτέχνες Α–Ω</string>
+    <string name="prefs_artists_az_summary">Εμφάνιση της αναζήτησης καλλιτεχνών και της κάρτας Καλλιτέχνες Α–Ω στη βιβλιοθήκη</string>
+
+    <!-- Playback -->
+    <string name="prefs_replay_gain_title">Εξισορρόπηση έντασης</string>
+    <string name="prefs_replay_gain_summary">%1$s. Εξισώνει την ένταση με βάση τις ετικέτες ReplayGain των τραγουδιών.</string>
+    <string name="prefs_continuous_title">Συνέχεια αναπαραγωγής στο τέλος της ουράς</string>
+    <string name="prefs_continuous_summary">Παίζει παρόμοια τραγούδια μετά το τελευταίο</string>
+    <string name="prefs_min_rating_title">Παράλειψη τραγουδιών με χαμηλή βαθμολογία</string>
+    <string name="prefs_min_rating_off">Ανενεργό. Τα μείγματα, το ραδιόφωνο και η τυχαία σειρά παίζουν τραγούδια κάθε βαθμολογίας.</string>
+    <string name="prefs_min_rating_on">Τα μείγματα, το ραδιόφωνο και η τυχαία σειρά παραλείπουν τραγούδια με βαθμολογία κάτω από %1$d★. Τα τραγούδια χωρίς βαθμολογία παίζουν κανονικά.</string>
+    <string name="prefs_keep_screen_on_title">Οθόνη πάντα αναμμένη</string>
+    <string name="prefs_keep_screen_on_summary">Όσο το Tempo είναι ανοιχτό</string>
+    <string name="prefs_cat_buffering">Προσωρινή αποθήκευση</string>
+    <string name="prefs_precache_title">Προφόρτωση επόμενων τραγουδιών</string>
+    <string name="prefs_precache_summary">%1$s. Φορτώνει τα επόμενα τραγούδια στο παρασκήνιο, ώστε οι μεταπηδήσεις να ξεκινούν αμέσως και οι σύντομες διακοπές σήματος να μη σταματούν την αναπαραγωγή. Πειραματικό.</string>
+    <string name="prefs_precache_wifi_title">Προφόρτωση μόνο σε Wi-Fi</string>
+    <string name="prefs_precache_wifi_summary">Παύση της προφόρτωσης σε συνδέσεις με χρέωση δεδομένων</string>
+    <string name="prefs_buffering_title">Μέγεθος buffer</string>
+    <string name="prefs_buffering_summary">%1$s. Εφαρμόζεται μετά από επανεκκίνηση.</string>
+
+    <!-- Streaming & data -->
+    <string name="prefs_cat_wifi">Σε Wi-Fi</string>
+    <string name="prefs_cat_mobile">Σε δεδομένα κινητής</string>
+    <string name="prefs_format_title">Μορφή</string>
+    <string name="prefs_bitrate_title">Μέγιστος ρυθμός bit</string>
+    <string name="prefs_format_wifi_dialog">Μορφή σε Wi-Fi</string>
+    <string name="prefs_bitrate_wifi_dialog">Μέγιστος ρυθμός bit σε Wi-Fi</string>
+    <string name="prefs_format_mobile_dialog">Μορφή σε δεδομένα κινητής</string>
+    <string name="prefs_bitrate_mobile_dialog">Μέγιστος ρυθμός bit σε δεδομένα κινητής</string>
+    <string name="prefs_mobile_alert_title">Ερώτηση πριν από ροή με δεδομένα κινητής</string>
+    <string name="prefs_mobile_alert_summary">Επιβεβαίωση πριν από την αναπαραγωγή όταν δεν είστε σε Wi-Fi</string>
+    <string name="prefs_cat_data_saving">Εξοικονόμηση δεδομένων</string>
+    <string name="prefs_no_covers_title">Χωρίς φόρτωση εξωφύλλων</string>
+    <string name="prefs_no_covers_summary">Εξοικονομεί δεδομένα σε κάθε δίκτυο· τα εξώφυλλα εμφανίζονται ως κενά</string>
+    <string name="prefs_cat_advanced">Για προχωρημένους</string>
+    <string name="prefs_server_quality_title">Η ποιότητα επιλέγεται από τον διακομιστή</string>
+    <string name="prefs_server_quality_summary">Αγνοεί τη μορφή και τον ρυθμό bit παραπάνω και χρησιμοποιεί τις ρυθμίσεις μετατροπής του διακομιστή</string>
+    <string name="prefs_estimate_title">Εμφάνιση διάρκειας τραγουδιών με μετατροπή</string>
+    <string name="prefs_estimate_summary">Ζητά από τον διακομιστή να υπολογίζει τη διάρκεια των τραγουδιών που μετατρέπει κατά τη ροή. Τα τραγούδια μπορεί να αργούν λίγο περισσότερο να ξεκινήσουν.</string>
+
+    <!-- Downloads -->
+    <string name="prefs_lyrics_title">Αποθήκευση στίχων για εκτός σύνδεσης</string>
+    <string name="prefs_cat_auto_download">Αυτόματη λήψη όσων έχουν αστέρι</string>
+    <string name="prefs_auto_songs_title">Τραγούδια με αστέρι</string>
+    <string name="prefs_auto_songs_summary">Κρατά ληφθέν κάθε τραγούδι με αστέρι</string>
+    <string name="prefs_auto_albums_title">Άλμπουμ με αστέρι</string>
+    <string name="prefs_auto_albums_summary">Κρατά ληφθέν κάθε άλμπουμ με αστέρι</string>
+    <string name="prefs_auto_artists_title">Καλλιτέχνες με αστέρι</string>
+    <string name="prefs_auto_artists_summary">Κρατά ληφθέν κάθε τραγούδι κάθε καλλιτέχνη με αστέρι</string>
+    <string name="prefs_cat_download_quality">Ποιότητα λήψεων</string>
+    <string name="prefs_convert_title">Μετατροπή λήψεων</string>
+    <string name="prefs_convert_summary">Λήψη αντιγράφου με μετατροπή αντί για το αρχικό αρχείο</string>
+    <string name="prefs_download_server_summary">Αγνοεί τη μορφή και τον ρυθμό bit παρακάτω και χρησιμοποιεί τις ρυθμίσεις μετατροπής του διακομιστή</string>
+    <string name="prefs_format_download_dialog">Μορφή λήψης</string>
+    <string name="prefs_bitrate_download_dialog">Μέγιστος ρυθμός bit για λήψεις</string>
+    <string name="prefs_cat_storage">Αποθήκευση</string>
+    <string name="prefs_delete_downloads_title">Διαγραφή όλων των λήψεων</string>
+    <string name="prefs_delete_downloads_summary">Αφαιρεί κάθε τραγούδι που έχει ληφθεί σε αυτό το τηλέφωνο. Δεν αναιρείται.</string>
+
+    <!-- Storage & cache -->
+    <string name="prefs_stream_cache_title">Προσωρινή μνήμη ροής</string>
+    <string name="prefs_artwork_cache_title">Προσωρινή μνήμη εξωφύλλων</string>
+    <string name="prefs_artwork_resolution_title">Ανάλυση εξωφύλλων</string>
+
+    <!-- About -->
+    <string name="prefs_about_text">Το Tempo είναι ένα ελαφρύ πρόγραμμα αναπαραγωγής μουσικής ανοιχτού κώδικα για το Navidrome, φτιαγμένο εγγενώς για Android.</string>
+    <string name="prefs_queue_cap_title">Αριθμός ουρών που διατηρούνται</string>
+    <string name="prefs_queue_cap_summary">Όταν υπάρχουν περισσότερες, φεύγει αυτή που χρησιμοποιήθηκε λιγότερο πρόσφατα. Οι καρφιτσωμένες ουρές διατηρούνται.</string>
+</resources>

@@ -15,6 +15,12 @@ android {
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
+        // English and Greek only (res/xml/locale_config.xml); keeps the libraries' own
+        // translations of other languages out of the APK too
+        androidResources {
+            localeFilters += ['en', 'el']
+        }
+
         javaCompileOptions {
             annotationProcessorOptions {
                 arguments += [
