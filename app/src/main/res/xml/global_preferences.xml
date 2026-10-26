@@ -187,11 +187,6 @@
         android:title="@string/prefs_screen_playback"
         android:summary="@string/prefs_screen_playback_summary">
 
-        <Preference
-            android:key="equalizer"
-            android:title="@string/settings_equalizer_title"
-            android:summary="@string/prefs_equalizer_summary" />
-
         <ListPreference
             app:defaultValue="disabled"
             app:dialogTitle="@string/prefs_replay_gain_title"

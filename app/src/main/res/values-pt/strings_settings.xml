@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">Aparência</string>
     <string name="prefs_screen_appearance_summary">Tema, idioma, capas, abas</string>
     <string name="prefs_screen_playback">Reprodução</string>
-    <string name="prefs_screen_playback_summary">Equalizador, nivelamento de volume, buffer</string>
+    <string name="prefs_screen_playback_summary">Nivelamento de volume, buffer</string>
     <string name="prefs_screen_streaming">Streaming e dados</string>
     <string name="prefs_screen_streaming_summary">Qualidade no Wi-Fi e nos dados móveis, economia de dados</string>
     <string name="prefs_screen_downloads">Downloads</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">Artistas A–Z</string>
     <string name="prefs_artists_az_summary">Mostrar a busca de artistas e o cartão Artistas A–Z na Biblioteca</string>
 
-    <string name="prefs_equalizer_summary">Abrir o equalizador do sistema</string>
     <string name="prefs_replay_gain_title">Nivelamento de volume</string>
     <string name="prefs_replay_gain_summary">%1$s. Iguala o volume usando as tags ReplayGain das músicas.</string>
     <string name="prefs_continuous_title">Continuar tocando quando a fila acabar</string>

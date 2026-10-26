@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">화면</string>
     <string name="prefs_screen_appearance_summary">테마, 언어, 커버, 탭</string>
     <string name="prefs_screen_playback">재생</string>
-    <string name="prefs_screen_playback_summary">이퀄라이저, 음량 평준화, 버퍼링</string>
+    <string name="prefs_screen_playback_summary">음량 평준화, 버퍼링</string>
     <string name="prefs_screen_streaming">스트리밍 및 데이터</string>
     <string name="prefs_screen_streaming_summary">Wi-Fi 및 모바일 데이터 음질, 데이터 절약</string>
     <string name="prefs_screen_downloads">다운로드</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">아티스트 A–Z</string>
     <string name="prefs_artists_az_summary">라이브러리에 아티스트 찾기와 아티스트 A–Z 카드를 표시합니다</string>
 
-    <string name="prefs_equalizer_summary">시스템 이퀄라이저 열기</string>
     <string name="prefs_replay_gain_title">음량 평준화</string>
     <string name="prefs_replay_gain_summary">%1$s. 곡의 ReplayGain 태그로 음량을 고르게 맞춥니다.</string>
     <string name="prefs_continuous_title">대기열이 끝나도 계속 재생</string>

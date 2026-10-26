@@ -1,7 +1,5 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
-import android.content.Intent;
-import android.media.audiofx.AudioEffect;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -13,8 +11,6 @@ import android.view.View;
 import android.view.ViewGroup;
 import android.view.WindowManager;
 
-import androidx.activity.result.ActivityResultLauncher;
-import androidx.activity.result.contract.ActivityResultContracts;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -24,7 +20,6 @@ import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.Observer;
 import androidx.navigation.NavDestination;
-import androidx.media3.common.C;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.offline.DownloadService;
@@ -47,7 +42,6 @@ import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.service.MediaService;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
@@ -95,8 +89,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private SettingViewModel settingViewModel;
     private MainViewModel mainViewModel;
 
-    private ActivityResultLauncher<Intent> someActivityResultLauncher;
-
     // B15: the folder observer is attached once per view
     private boolean musicFoldersObserved = false;
     // Settings › Local library, bound once per view
@@ -108,11 +100,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-
-        someActivityResultLauncher = registerForActivityResult(
-                new ActivityResultContracts.StartActivityForResult(),
-                result -> {
-                });
 
         listenForStarredSyncCancel();
     }
@@ -245,7 +232,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     // Rows this device or server has no use for are hidden. Anything that changes what a check
     // decides calls this, not the check.
     private void checkVisibility() {
-        checkEqualizer();
         checkCacheStorage();
         checkStorage();
         checkMusicLibrary();
@@ -302,30 +288,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             Preferences.setCoverCorners(COVER_CORNERS_OFF.equals(newValue) ? null : Integer.valueOf((String) newValue));
             return true;
         });
-    }
-
-    private void checkEqualizer() {
-        Preference equalizer = findPreference("equalizer");
-
-        if (equalizer == null) return;
-
-        Intent intent = new Intent(AudioEffect.ACTION_DISPLAY_AUDIO_EFFECT_CONTROL_PANEL);
-
-        if ((intent.resolveActivity(requireActivity().getPackageManager()) != null)) {
-            equalizer.setOnPreferenceClickListener(preference -> {
-                // The player's session, so the equalizer changes what is playing straight away
-                int audioSessionId = MediaService.getAudioSessionId();
-                if (audioSessionId != C.AUDIO_SESSION_ID_UNSET) {
-                    intent.putExtra(AudioEffect.EXTRA_AUDIO_SESSION, audioSessionId);
-                }
-                intent.putExtra(AudioEffect.EXTRA_PACKAGE_NAME, requireContext().getPackageName());
-                intent.putExtra(AudioEffect.EXTRA_CONTENT_TYPE, AudioEffect.CONTENT_TYPE_MUSIC);
-                someActivityResultLauncher.launch(intent);
-                return true;
-            });
-        } else {
-            equalizer.setVisible(false);
-        }
     }
 
     private void checkCacheStorage() {

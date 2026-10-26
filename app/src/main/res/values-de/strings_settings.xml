@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">Darstellung</string>
     <string name="prefs_screen_appearance_summary">Design, Sprache, Cover, Tabs</string>
     <string name="prefs_screen_playback">Wiedergabe</string>
-    <string name="prefs_screen_playback_summary">Equalizer, Lautstärkeangleichung, Pufferung</string>
+    <string name="prefs_screen_playback_summary">Lautstärkeangleichung, Pufferung</string>
     <string name="prefs_screen_streaming">Streaming &amp; Daten</string>
     <string name="prefs_screen_streaming_summary">Qualität bei WLAN und mobilen Daten, Datensparen</string>
     <string name="prefs_screen_downloads">Downloads</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">Künstler A–Z</string>
     <string name="prefs_artists_az_summary">Die Künstlersuche und die Karte „Künstler A–Z“ in der Bibliothek zeigen</string>
 
-    <string name="prefs_equalizer_summary">Den System-Equalizer öffnen</string>
     <string name="prefs_replay_gain_title">Lautstärkeangleichung</string>
     <string name="prefs_replay_gain_summary">%1$s. Gleicht die Lautstärke über die ReplayGain-Tags der Songs an.</string>
     <string name="prefs_continuous_title">Weiterspielen, wenn die Warteschlange endet</string>

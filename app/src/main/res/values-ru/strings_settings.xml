@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">Оформление</string>
     <string name="prefs_screen_appearance_summary">Тема, язык, обложки, вкладки</string>
     <string name="prefs_screen_playback">Воспроизведение</string>
-    <string name="prefs_screen_playback_summary">Эквалайзер, выравнивание громкости, буферизация</string>
+    <string name="prefs_screen_playback_summary">Выравнивание громкости, буферизация</string>
     <string name="prefs_screen_streaming">Стриминг и трафик</string>
     <string name="prefs_screen_streaming_summary">Качество по Wi-Fi и мобильной сети, экономия трафика</string>
     <string name="prefs_screen_downloads">Загрузки</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">Исполнители A–Z</string>
     <string name="prefs_artists_az_summary">Показывать поиск исполнителей и карточку «Исполнители A–Z» в библиотеке</string>
 
-    <string name="prefs_equalizer_summary">Открыть системный эквалайзер</string>
     <string name="prefs_replay_gain_title">Выравнивание громкости</string>
     <string name="prefs_replay_gain_summary">%1$s. Выравнивает громкость по тегам ReplayGain треков.</string>
     <string name="prefs_continuous_title">Продолжать после конца очереди</string>

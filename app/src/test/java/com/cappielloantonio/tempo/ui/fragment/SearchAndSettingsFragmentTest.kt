@@ -212,7 +212,8 @@ class SearchAndSettingsFragmentTest {
         assertEquals(R.id.settingsFragment, screen.destination)
         assertEquals("settings_playback", playback.preferenceScreen.key)
         assertEquals("Playback", toolbarTitle(playback))
-        assertTrue(playback.findPreference<Preference>("equalizer") != null)
+        assertTrue(playback.findPreference<Preference>("replay_gain_mode") != null)
+        assertNull("Tempo has no equalizer row", playback.findPreference<Preference>("equalizer"))
         assertNull("rows of other topics aren't on it", playback.findPreference<Preference>("logout"))
 
         screen.activity.navController.navigateUp()

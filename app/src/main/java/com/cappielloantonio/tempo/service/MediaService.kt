@@ -65,14 +65,8 @@ private const val TAG = "MediaService"
  */
 @UnstableApi
 class MediaService : MediaLibraryService() {
-    companion object {
-        // The player's audio session as announced to equalizer apps; unset while there is none.
-        // Settings opens the equalizer on it, so changes apply to what is playing at once.
-        @JvmStatic
-        @Volatile
-        var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
-            private set
-    }
+    // The player's audio session as announced to equalizer apps; unset while there is none
+    private var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
     private lateinit var player: ExoPlayer
     private lateinit var mediaLibrarySession: MediaLibrarySession
@@ -235,8 +229,8 @@ class MediaService : MediaLibraryService() {
         announceAudioSession(player.audioSessionId)
     }
 
-    // Equalizer apps (Settings > Equalizer opens the system's) work on the audio sessions players
-    // announce, and apply what was set for this app to them (as Tempus's external equalizer does)
+    // Equalizer apps (the phone's own, opened from its settings; Tempo has none) work on the audio
+    // sessions players announce, and apply what was set for this app to them
     private fun announceAudioSession(sessionId: Int) {
         if (sessionId == audioSessionId) return
         closeAudioSession()

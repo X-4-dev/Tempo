@@ -253,7 +253,6 @@
     <string name="settings_audio_transcode_download_format">Transkodierungs-Format</string>
     <string name="settings_audio_transcode_priority_toast">Servereinstellungen zur Transkodierung des Tracks werden bevorzugt</string>
     <string name="settings_download_storage_title">Download storage</string>
-    <string name="settings_equalizer_title">Equalizer</string>
     <string name="settings_github_link">https://github.com/CappielloAntonio/tempo</string>
     <string name="settings_github_summary">Verfolge die Entwicklung</string>
     <string name="settings_github_title">Github</string>

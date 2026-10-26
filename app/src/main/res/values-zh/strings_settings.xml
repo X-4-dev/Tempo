@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">外观</string>
     <string name="prefs_screen_appearance_summary">主题、语言、封面、标签页</string>
     <string name="prefs_screen_playback">播放</string>
-    <string name="prefs_screen_playback_summary">均衡器、音量均衡、缓冲</string>
+    <string name="prefs_screen_playback_summary">音量均衡、缓冲</string>
     <string name="prefs_screen_streaming">流媒体和数据</string>
     <string name="prefs_screen_streaming_summary">Wi-Fi 和移动数据下的音质、节省流量</string>
     <string name="prefs_screen_downloads">下载</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">艺术家 A–Z</string>
     <string name="prefs_artists_az_summary">在音乐库中显示艺术家查找和“艺术家 A–Z”卡片</string>
 
-    <string name="prefs_equalizer_summary">打开系统均衡器</string>
     <string name="prefs_replay_gain_title">音量均衡</string>
     <string name="prefs_replay_gain_summary">%1$s。根据歌曲的 ReplayGain 标签统一响度。</string>
     <string name="prefs_continuous_title">队列结束后继续播放</string>

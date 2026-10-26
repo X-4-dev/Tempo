@@ -9,7 +9,7 @@
     <string name="prefs_screen_appearance">Appearance</string>
     <string name="prefs_screen_appearance_summary">Theme, language, covers, tabs</string>
     <string name="prefs_screen_playback">Playback</string>
-    <string name="prefs_screen_playback_summary">Equalizer, volume leveling, buffering</string>
+    <string name="prefs_screen_playback_summary">Volume leveling, buffering</string>
     <string name="prefs_screen_streaming">Streaming &amp; data</string>
     <string name="prefs_screen_streaming_summary">Quality on Wi-Fi and mobile data, data saving</string>
     <string name="prefs_screen_downloads">Downloads</string>
@@ -61,7 +61,6 @@
     <string name="prefs_artists_az_summary">Show the artist finder and the Artists A–Z card on Library</string>
 
     <!-- Playback -->
-    <string name="prefs_equalizer_summary">Open the system equalizer</string>
     <string name="prefs_replay_gain_title">Volume leveling</string>
     <string name="prefs_replay_gain_summary">%1$s. Evens out loudness using the songs\' ReplayGain tags.</string>
     <string name="prefs_continuous_title">Keep playing when the queue ends</string>

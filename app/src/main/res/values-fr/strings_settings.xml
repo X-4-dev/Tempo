@@ -7,7 +7,7 @@
     <string name="prefs_screen_appearance">Apparence</string>
     <string name="prefs_screen_appearance_summary">Thème, langue, pochettes, onglets</string>
     <string name="prefs_screen_playback">Lecture</string>
-    <string name="prefs_screen_playback_summary">Égaliseur, nivellement du volume, mise en mémoire tampon</string>
+    <string name="prefs_screen_playback_summary">Nivellement du volume, mise en mémoire tampon</string>
     <string name="prefs_screen_streaming">Streaming et données</string>
     <string name="prefs_screen_streaming_summary">Qualité en Wi-Fi et sur données mobiles, économie de données</string>
     <string name="prefs_screen_downloads">Téléchargements</string>
@@ -55,7 +55,6 @@
     <string name="prefs_artists_az_title">Artistes A–Z</string>
     <string name="prefs_artists_az_summary">Afficher la recherche d\'artistes et la carte Artistes A–Z dans la bibliothèque</string>
 
-    <string name="prefs_equalizer_summary">Ouvrir l\'égaliseur du système</string>
     <string name="prefs_replay_gain_title">Nivellement du volume</string>
     <string name="prefs_replay_gain_summary">%1$s. Égalise le volume grâce aux balises ReplayGain des titres.</string>
     <string name="prefs_continuous_title">Continuer quand la file d\'attente se termine</string>
