@@ -316,7 +316,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         bind.songRecyclerView.setAdapter(songHorizontalAdapter);
         // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28)
         bind.songRecyclerView.addItemDecoration(new PanelDecoration(requireContext(),
-                getResources().getDimensionPixelSize(R.dimen.spacing_xs), getResources().getDimensionPixelSize(R.dimen.spacing_md),
+                getResources().getDimensionPixelSize(R.dimen.spacing_md), getResources().getDimensionPixelSize(R.dimen.spacing_md),
                 getResources().getDimensionPixelSize(R.dimen.spacing_lg)) {
             @Override
             protected int[] panels(@NonNull RecyclerView parent) {

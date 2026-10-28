@@ -195,6 +195,30 @@ class SongHorizontalAdapterTest {
     }
 
     @Test
+    fun aSingleDiscHasNoHeaderButStillStartsItsPanel() {
+        val album = AlbumID3().apply { id = "al-1" }
+        val adapter = SongHorizontalAdapter(click, false, false, album)
+            .apply { show(listOf(song("a", disc = 1), song("b", disc = 1))) }
+        val rows = list(adapter)
+
+        assertEquals(View.GONE, rows.at(0).item.differentDiskDividerSector.visibility)
+        assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
+        assertEquals(true, adapter.startsDiscAt(0))
+        assertEquals(false, adapter.startsDiscAt(1))
+    }
+
+    @Test
+    fun aSingleDiscWithItsOwnTitleKeepsItsHeader() {
+        val album = AlbumID3().apply {
+            id = "al-1"
+            discTitles = listOf(DiscTitle().apply { disc = 1; title = "Live" })
+        }
+        val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("a", disc = 1))) }
+
+        assertEquals(View.VISIBLE, list(adapter).at(0).item.differentDiskDividerSector.visibility)
+    }
+
+    @Test
     fun aDiscWithATitleShowsIt() {
         val album = AlbumID3().apply {
             id = "al-1"
@@ -349,14 +373,17 @@ class SongHorizontalAdapterTest {
     fun aFilterRedrawsTheRowThatNowStartsADisc() {
         val album = AlbumID3().apply { id = "al-1" }
         val adapter = SongHorizontalAdapter(click, false, false, album)
-            .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1))) }
+            .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1), song("c", "Bonus", disc = 2))) }
         val rows = list(adapter)
+        assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
 
-        adapter.filter.filter("outro")
+        // "Outro" moves up to open disc 1 (two discs left, so the headers show)
+        adapter.filter.filter("u")
         settle()
         rows.relayOut()
 
         assertEquals(View.VISIBLE, rows.at(0).item.differentDiskDividerSector.visibility)
+        assertEquals("Disc 1", rows.at(0).item.discTitleTextView.text.toString())
     }
 
     @Test

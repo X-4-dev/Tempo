@@ -103,7 +103,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 @Override
                 public boolean areContentsTheSame(int oldPosition, int newPosition) {
                     return sameRow(old.get(oldPosition), fresh.get(newPosition))
-                            && startsDisc(old, oldPosition) == startsDisc(fresh, newPosition);
+                            && showsDiscLabel(old, oldPosition) == showsDiscLabel(fresh, newPosition);
                 }
             }, false);
             songs = fresh;
@@ -128,6 +128,32 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     /** Whether a disc starts at this row, where its label shows: each disc sits on its own panel on the album page. */
     public boolean startsDiscAt(int position) {
         return position >= 0 && position < songs.size() && startsDisc(songs, position);
+    }
+
+    /**
+     * Whether the row shows its disc's label ("Disc 2"): only where a disc starts, and only when the
+     * album has more than one; a single disc's tracks need no heading (owner, 2026-10-28).
+     */
+    private boolean showsDiscLabel(List<Child> list, int position) {
+        return startsDisc(list, position) && (severalDiscs(list) || hasDiscTitles());
+    }
+
+    // A disc with its own title ("Bonus tracks") keeps its label even when it is the only one
+    private boolean hasDiscTitles() {
+        if (album == null || album.getDiscTitles() == null) return false;
+        for (DiscTitle title : album.getDiscTitles()) if (title.getTitle() != null && !title.getTitle().isEmpty()) return true;
+        return false;
+    }
+
+    private static boolean severalDiscs(List<Child> list) {
+        Integer first = null;
+        for (Child song : list) {
+            Integer disc = song.getDiscNumber();
+            if (disc == null) continue;
+            if (first == null) first = disc;
+            else if (!first.equals(disc)) return true;
+        }
+        return false;
     }
 
     /** Whether the row at [position] of [list] opens a disc (its header shows on album pages). */
@@ -203,7 +229,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         holder.item.trackNumberTextView.setVisibility(showCoverArt ? View.INVISIBLE : View.VISIBLE);
         holder.item.songCoverImageView.setVisibility(showCoverArt ? View.VISIBLE : View.INVISIBLE);
 
-        if (startsDisc(songs, position)) {
+        if (showsDiscLabel(songs, position)) {
             holder.item.differentDiskDividerSector.setVisibility(View.VISIBLE);
 
             if (songs.get(position).getDiscNumber() != null && !Objects.requireNonNull(songs.get(position).getDiscNumber()).toString().isBlank()) {
