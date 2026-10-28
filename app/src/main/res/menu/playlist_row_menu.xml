@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A playlist row's ⋮ (Library, Home's pinned playlists, the Playlists page), shown as an ActionSheet:
+     what the playlist page offers, gathered on the row (UI polish, 2026-10-28) -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/playlist_group_play">
+        <item
+            android:id="@+id/playlist_play"
+            android:icon="@drawable/ic_play"
+            android:title="@string/smart_menu_play" />
+        <item
+            android:id="@+id/playlist_shuffle"
+            android:icon="@drawable/ic_shuffle"
+            android:title="@string/smart_menu_shuffle" />
+        <item
+            android:id="@+id/playlist_add_to_queue"
+            android:icon="@drawable/ic_queue_24"
+            android:title="@string/song_bottom_sheet_add_to_queue" />
+    </group>
+    <group android:id="@+id/playlist_group_keep">
+        <item
+            android:id="@+id/playlist_download"
+            android:icon="@drawable/ic_download"
+            android:title="@string/menu_download_label" />
+        <item
+            android:id="@+id/playlist_pin"
+            android:icon="@drawable/ic_pin"
+            android:title="@string/menu_pin_button" />
+        <item
+            android:id="@+id/playlist_unpin"
+            android:icon="@drawable/ic_pin"
+            android:title="@string/menu_unpin_button" />
+    </group>
+    <group android:id="@+id/playlist_group_edit">
+        <item
+            android:id="@+id/playlist_edit"
+            android:icon="@drawable/ic_edit"
+            android:title="@string/playlist_menu_edit" />
+    </group>
+    <group android:id="@id/sheet_group_danger">
+        <item
+            android:id="@+id/playlist_delete"
+            android:icon="@drawable/ic_delete"
+            android:title="@string/playlist_menu_delete" />
+    </group>
+</menu>

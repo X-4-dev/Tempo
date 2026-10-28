@@ -52,6 +52,9 @@ public class ArtistCatalogueViewModel extends AndroidViewModel {
         return current().sort;
     }
 
+    // The chosen order's name, for the Sort button when the page is drawn again (the order itself is in state)
+    public CharSequence sortLabel;
+
     public void setSort(String order) {
         State current = current();
         state.setValue(new State(order, current.query, Constants.ARTIST_ORDER_BY_RANDOM.equals(order) ? newSeed() : current.seed));

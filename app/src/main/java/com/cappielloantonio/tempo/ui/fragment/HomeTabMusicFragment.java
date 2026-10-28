@@ -35,7 +35,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.model.HomeSector;
 import com.cappielloantonio.tempo.glide.CoverPriority;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -57,7 +56,8 @@ import com.cappielloantonio.tempo.ui.adapter.SimilarTrackAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.YearAdapter;
 import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
@@ -199,6 +199,13 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_ADDED));
         bind.recentlyPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_PLAYED));
         bind.mostPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_MOST_PLAYED));
+        bind.gridTracksTextViewClickable.setOnClickListener(v -> {
+            // Your top songs in full, for the period shown (UI polish, 2026-10-28)
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.MEDIA_CHRONOLOGY, Constants.MEDIA_CHRONOLOGY);
+            bundle.putInt(Constants.CHRONOLOGY_PERIOD, homeViewModel.getChronologyPeriod());
+            NavigationUtil.navigate(activity.navController, R.id.action_homeFragment_to_songListPageFragment, bundle);
+        });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshStarredTracks(getViewLifecycleOwner());
@@ -216,17 +223,17 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.recentlyPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRecentlyPlayedAlbumList(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyPlayedAlbums(getViewLifecycleOwner());
             return true;
         });
 
         bind.mostPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshMostPlayedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextMostPlayedAlbums(getViewLifecycleOwner());
             return true;
         });
 
         bind.recentlyAddedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshMostRecentlyAddedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyAddedAlbums(getViewLifecycleOwner());
             return true;
         });
 
@@ -236,7 +243,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.newReleasesTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRecentlyReleasedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextNewReleases(getViewLifecycleOwner());
             return true;
         });
 
@@ -246,7 +253,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.gridTracksTextView.setOnLongClickListener(v -> {
-            homeViewModel.refreshTopSongs(getViewLifecycleOwner());
+            homeViewModel.showNextTopSongs(getViewLifecycleOwner());
             return true;
         });
 
@@ -391,11 +398,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         radioArtistAdapter = new ArtistAdapter(this, true, false);
         bind.radioArtistRecyclerView.setAdapter(radioArtistAdapter);
-        OutlineFrames.frame(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_RADIO_STATION, 0, bind.afterRadioArtistDivider);
+        OutlineFrames.frame(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_RADIO_STATION, 0);
         homeViewModel.getStarredArtistsSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
             if (!OutlineFrames.show(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, Constants.HOME_SECTOR_RADIO_STATION, artists, 1)) return;
 
-            bind.afterRadioArtistDivider.setVisibility(bind.homeRadioArtistSector.getVisibility());
             radioArtistAdapter.setItems(artists);
         });
 
@@ -423,10 +429,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
             }
         }, true, false, null);
         bind.topSongsRecyclerView.setAdapter(topSongAdapter);
-        OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0, bind.afterGridDivider);
+        OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0);
         homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
             OutlineFrames.show(bind.homeGridTracksSector, bind.topSongsRecyclerView, Constants.HOME_SECTOR_TOP_SONGS, chronologies, gridRows(chronologies, 5));
-            bind.afterGridDivider.setVisibility(bind.homeGridTracksSector.getVisibility());
             if (chronologies == null || chronologies.isEmpty()) return;
 
             setPagedGrid(bind.topSongsRecyclerView, chronologies.size(), 5);
@@ -489,11 +494,10 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         starredArtistAdapter = new ArtistHorizontalAdapter(this);
         bind.starredArtistsRecyclerView.setAdapter(starredArtistAdapter);
-        OutlineFrames.frame(bind.starredArtistsSector, bind.starredArtistsRecyclerView, R.layout.item_horizontal_artist, Constants.HOME_SECTOR_STARRED_ARTISTS, 0, bind.afterFavoritesDivider);
+        OutlineFrames.frame(bind.starredArtistsSector, bind.starredArtistsRecyclerView, R.layout.item_horizontal_artist, Constants.HOME_SECTOR_STARRED_ARTISTS, 0);
         homeViewModel.getStarredArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
             if (!OutlineFrames.show(bind.starredArtistsSector, bind.starredArtistsRecyclerView, Constants.HOME_SECTOR_STARRED_ARTISTS, artists, gridRows(artists, 5))) return;
 
-            bind.afterFavoritesDivider.setVisibility(bind.starredArtistsSector.getVisibility());
             setPagedGrid(bind.starredArtistsRecyclerView, artists.size(), 5);
             starredArtistAdapter.setItems(artists);
         });
@@ -968,15 +972,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     public void onPlaylistLongClick(Bundle bundle) {
         // A smart playlist opens its rules instead (smart playlists spec §2)
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-                @Override
-                public void onDismiss() {
-                    refreshPlaylistView();
-                }
-            });
-
-            dialog.setArguments(bundle);
-            dialog.show(activity.getSupportFragmentManager(), null);
+            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
+            if (playlist != null) PlaylistActions.showMenu(this, playlist, this::refreshPlaylistView);
         });
     }
 

@@ -86,6 +86,7 @@ class SongHorizontalAdapterTest {
 
         assertEquals("So What", row.item.searchResultSongTitleTextView.text.toString())
         assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
 
     @Test
@@ -105,11 +106,15 @@ class SongHorizontalAdapterTest {
     }
 
     @Test
-    fun onAnAlbumPageARowByTheAlbumsArtistShowsOnlyTheDuration() {
+    fun onAnAlbumPageARowByTheAlbumsArtistShowsOnlyItsLengthOnTheRight() {
         val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
 
-        assertEquals("9:22", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("9:22", row.item.trackDurationTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.trackDurationTextView.visibility)
+        assertEquals(View.GONE, row.item.searchResultSongSubtitleTextView.visibility)
     }
 
     @Test
@@ -117,17 +122,25 @@ class SongHorizontalAdapterTest {
         val album = AlbumID3().apply { id = "al-1"; artist = "Various Artists" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
 
-        assertEquals("Miles Davis • 9:22 ", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
+        assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
 
     @Test
-    fun onAnAlbumPageTheAudioQualityFollowsTheDuration() {
+    fun onAnAlbumPageTheAudioQualityTakesTheSecondLine() {
         screens.store.edit().putBoolean("audio_quality_per_item", true).apply()
         val flac = song("s1").apply { bitrate = 1411; bitDepth = 16; samplingRate = 44_100; suffix = "flac" }
         val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(flac)) }
 
-        assertEquals("9:22 • 1411kbps • 16/44 flac", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("9:22", row.item.trackDurationTextView.text.toString())
+        assertEquals("1411kbps • 16/44 flac", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
     }
 
     @Test
@@ -179,6 +192,30 @@ class SongHorizontalAdapterTest {
         assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
         assertEquals(View.VISIBLE, rows.at(2).item.differentDiskDividerSector.visibility)
         assertEquals("Disc 2", rows.at(2).item.discTitleTextView.text.toString())
+    }
+
+    @Test
+    fun aSingleDiscHasNoHeaderButStillStartsItsPanel() {
+        val album = AlbumID3().apply { id = "al-1" }
+        val adapter = SongHorizontalAdapter(click, false, false, album)
+            .apply { show(listOf(song("a", disc = 1), song("b", disc = 1))) }
+        val rows = list(adapter)
+
+        assertEquals(View.GONE, rows.at(0).item.differentDiskDividerSector.visibility)
+        assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
+        assertEquals(true, adapter.startsDiscAt(0))
+        assertEquals(false, adapter.startsDiscAt(1))
+    }
+
+    @Test
+    fun aSingleDiscWithItsOwnTitleKeepsItsHeader() {
+        val album = AlbumID3().apply {
+            id = "al-1"
+            discTitles = listOf(DiscTitle().apply { disc = 1; title = "Live" })
+        }
+        val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("a", disc = 1))) }
+
+        assertEquals(View.VISIBLE, list(adapter).at(0).item.differentDiskDividerSector.visibility)
     }
 
     @Test
@@ -336,14 +373,17 @@ class SongHorizontalAdapterTest {
     fun aFilterRedrawsTheRowThatNowStartsADisc() {
         val album = AlbumID3().apply { id = "al-1" }
         val adapter = SongHorizontalAdapter(click, false, false, album)
-            .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1))) }
+            .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1), song("c", "Bonus", disc = 2))) }
         val rows = list(adapter)
+        assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
 
-        adapter.filter.filter("outro")
+        // "Outro" moves up to open disc 1 (two discs left, so the headers show)
+        adapter.filter.filter("u")
         settle()
         rows.relayOut()
 
         assertEquals(View.VISIBLE, rows.at(0).item.differentDiskDividerSector.visibility)
+        assertEquals("Disc 1", rows.at(0).item.discTitleTextView.text.toString())
     }
 
     @Test

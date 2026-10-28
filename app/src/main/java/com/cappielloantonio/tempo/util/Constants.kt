@@ -87,6 +87,8 @@ object Constants {
     const val MEDIA_FROM_ALBUM = "MEDIA_FROM_ALBUM"
     const val MEDIA_MIX = "MEDIA_MIX"
     const val MEDIA_CHRONOLOGY = "MEDIA_CHRONOLOGY"
+    // Your top songs' period for its See all page (0 last week, 1 last month, 2 last year)
+    const val CHRONOLOGY_PERIOD = "CHRONOLOGY_PERIOD"
     const val MEDIA_BEST_OF = "MEDIA_BEST_OF"
     const val MEDIA_BY_TITLE = "MEDIA_BY_TITLE"
     const val MEDIA_MOST_RECENTLY_STARRED = "MEDIA_MOST_RECENTLY_STARRED"

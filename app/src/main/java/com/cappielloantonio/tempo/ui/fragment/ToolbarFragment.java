@@ -183,9 +183,9 @@ public class ToolbarFragment extends Fragment {
         boolean showServerName = !visible && serverName != null && isLibraryScopedScreen() && !isLibraryScopedTab();
 
         bind.toolbarTitleContainer.setClickable(visible);
-        // On Home the line keeps its space when empty, or the header changes height between tabs
-        int hidden = getParentFragment() instanceof HomeFragment ? View.INVISIBLE : View.GONE;
-        bind.toolbarMusicLibraryTextView.setVisibility(visible || showServerName ? View.VISIBLE : hidden);
+        // The line keeps its space when empty, on every page: the logo and name then sit at the same
+        // height on Home, Library and Downloads and between Home's tabs (UI polish, 2026-10-28)
+        bind.toolbarMusicLibraryTextView.setVisibility(visible || showServerName ? View.VISIBLE : View.INVISIBLE);
         bind.toolbarMusicLibraryTextView.setCompoundDrawablesRelativeWithIntrinsicBounds(
                 0, 0, visible ? R.drawable.ic_expand_more_small : 0, 0);
 

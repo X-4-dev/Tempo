@@ -96,7 +96,7 @@ class HomeViewModelSectionsTest {
         }
 
         constructions += mockConstruction(ChronologyRepository::class.java) { repository, _ ->
-            `when`(repository.getChronology(nullable(String::class.java), anyLong(), anyLong())).thenAnswer {
+            `when`(repository.getChronology(nullable(String::class.java), anyLong(), anyLong(), anyInt())).thenAnswer {
                 TopSongsRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2)).also(topSongsRequests::add).answer
             }
         }

@@ -15,15 +15,20 @@ import java.util.List;
 @Dao
 public interface ChronologyDao {
     /**
-     * "Your top songs": the 20 songs played most on the server from {@code endDate} up to (not
+     * "Your top songs": the {@code limit} songs played most on the server from {@code endDate} up to (not
      * including) {@code startDate}, each as its latest play there; as many plays, newest first.
      */
     @Query("SELECT chronology.* FROM chronology " +
             "JOIN (SELECT MAX(uid) AS latest, COUNT(*) AS plays FROM chronology " +
             "WHERE timestamp >= :endDate AND timestamp < :startDate AND server = :server GROUP BY id) AS played " +
             "ON chronology.uid = played.latest " +
-            "ORDER BY played.plays DESC, chronology.timestamp DESC LIMIT 20")
-    LiveData<List<Chronology>> getAllFrom(long startDate, long endDate, String server);
+            "ORDER BY played.plays DESC, chronology.timestamp DESC LIMIT :limit")
+    LiveData<List<Chronology>> getAllFrom(long startDate, long endDate, String server, int limit);
+
+    /** Home's first page: the top 20. */
+    default LiveData<List<Chronology>> getAllFrom(long startDate, long endDate, String server) {
+        return getAllFrom(startDate, endDate, server, 20);
+    }
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Chronology chronologyObject);

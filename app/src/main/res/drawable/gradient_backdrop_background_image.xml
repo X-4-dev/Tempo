@@ -1,8 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- Over the artist photo: a little darker at the top for the toolbar buttons, clear in the middle,
+     darker at the bottom for the name and album count (UI polish, 2026-10-28) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android">
     <gradient
         android:angle="270"
+        android:centerColor="#00000000"
         android:dither="true"
-        android:endColor="#80000000"
-        android:startColor="#00000000" />
+        android:endColor="#B3000000"
+        android:startColor="#59000000" />
 </shape>

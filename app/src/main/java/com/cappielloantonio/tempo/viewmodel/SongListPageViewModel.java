@@ -7,10 +7,14 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.library.read.LocalFilter;
+import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
+import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -18,6 +22,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
+import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -59,6 +64,10 @@ public class SongListPageViewModel extends AndroidViewModel {
     public ArrayList<String> filterNames = new ArrayList<>();
 
     public int year = 0;
+    // Your top songs' period, as Home shows it (0 last week, 1 last month, 2 last year)
+    public int chronologyPeriod = 0;
+    // How many of the top songs the full list shows (Home shows 20 at a time)
+    public static final int TOP_SONGS_LIMIT = 100;
     /*
      * A genre's or decade's first page comes in one read of the local copy. It used to come in two
      * (25 songs shown, then the rest) because the server took 1.5 to 2 s for 500 random songs of a
@@ -154,9 +163,24 @@ public class SongListPageViewModel extends AndroidViewModel {
             case Constants.MEDIA_STARRED:
                 songList = songRepository.getStarredSongs(false, -1);
                 break;
+            case Constants.MEDIA_CHRONOLOGY:
+                songList = topSongs();
+                break;
         }
 
         return songList;
+    }
+
+    /** Your top songs for the period, in the local copy only, as Home has them (UI polish, 2026-10-28). */
+    private MutableLiveData<List<Child>> topSongs() {
+        long[] range = HomeViewModel.chronologyRange(chronologyPeriod);
+        LiveData<List<Chronology>> plays = new ChronologyRepository().getChronology(Preferences.getServerId(), range[0], range[1], TOP_SONGS_LIMIT);
+        MediatorLiveData<List<Child>> songs = new MediatorLiveData<>();
+        songs.addSource(plays, played -> {
+            if (played == null) songs.setValue(null);
+            else LocalFilter.songsThen(played, local -> songs.postValue(new ArrayList<>(local)));
+        });
+        return songs;
     }
 
     /**

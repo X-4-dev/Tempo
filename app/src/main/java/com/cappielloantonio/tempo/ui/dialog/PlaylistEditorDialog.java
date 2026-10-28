@@ -62,7 +62,6 @@ public class PlaylistEditorDialog extends DialogFragment {
                 .setView(bind.getRoot())
                 .setTitle(R.string.playlist_editor_dialog_title)
                 .setPositiveButton(R.string.playlist_editor_dialog_positive_button, (dialog, id) -> { })
-                .setNeutralButton(R.string.playlist_editor_dialog_neutral_button, (dialog, id) -> dialog.cancel())
                 .setNegativeButton(R.string.playlist_editor_dialog_negative_button, (dialog, id) -> dialog.cancel())
                 .create();
     }
@@ -122,14 +121,6 @@ public class PlaylistEditorDialog extends DialogFragment {
             }
         });
 
-        alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> Toast.makeText(requireContext(), R.string.playlist_editor_dialog_action_delete_toast, Toast.LENGTH_SHORT).show());
-
-        alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setOnLongClickListener(v -> {
-            playlistEditorViewModel.deletePlaylist();
-            dialogDismiss();
-            return false;
-        });
-
         bind.playlistShareButton.setOnClickListener(view -> {
             playlistEditorViewModel.sharePlaylist().observe(this, sharedPlaylist -> {
                 // As the song and album sheets: a failed share answers null
@@ -145,8 +136,6 @@ public class PlaylistEditorDialog extends DialogFragment {
 
         // Only an existing playlist can be shared (sharing a new one crashed: it has no id yet)
         bind.playlistShareButton.setVisibility(Preferences.isSharingEnabled() && playlistEditorViewModel.getPlaylistToEdit() != null ? View.VISIBLE : View.GONE);
-        // Nothing to delete while creating
-        alertDialog.getButton(androidx.appcompat.app.AlertDialog.BUTTON_NEUTRAL).setVisibility(playlistEditorViewModel.getPlaylistToEdit() != null ? View.VISIBLE : View.GONE);
     }
 
     private void initSongsView() {

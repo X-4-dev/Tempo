@@ -118,6 +118,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         getListView().setClipToPadding(false);
         // Ends just above the mini-player instead (BottomBars)
         getListView().setTag(BottomBars.PADDING);
+        // Groups on panels, as Home and Library (UI polish, 2026-10-28); each topic on its own
+        setDivider(null);
+        getListView().addItemDecoration(new SettingsLook.Panels(requireContext(), getPreferenceScreen(), isTopicList()));
 
         bind.settingsToolbar.setTitle(getPreferenceScreen().getTitle());
         bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
@@ -193,6 +196,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         setPreferencesFromResource(R.xml.global_preferences, rootKey);
+        SettingsLook.apply(getPreferenceScreen(), isTopicList());
 
         ListPreference themePreference = findPreference(Preferences.THEME);
         if (themePreference != null) {

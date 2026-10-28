@@ -15,6 +15,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
+import androidx.appcompat.content.res.AppCompatResources;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
@@ -33,6 +34,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumCatalogueAdapter;
@@ -183,6 +185,19 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         bind.collapsingToolbar.setTitle(artistPageViewModel.getArtist().getName());
         bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
         bind.collapsingToolbar.setExpandedTitleColor(getResources().getColor(R.color.white, null));
+        // The back and menu buttons sit on dark circles, readable on any photo and on the collapsed bar
+        // Once the photo has scrolled away the bar is plain, so are the buttons
+        bind.appbar.addOnOffsetChangedListener((appBar, offset) -> {
+            if (bind == null) return;
+            boolean collapsed = bind.collapsingToolbar.getHeight() + offset <= bind.collapsingToolbar.getScrimVisibleHeightTrigger();
+            if (collapsed == toolbarCollapsed) return;
+            toolbarCollapsed = collapsed;
+            showToolbarIcons(collapsed);
+        });
+        // A new view starts expanded; the field may still hold the previous view's state
+        toolbarCollapsed = false;
+        showToolbarIcons(false);
+        showAlbumCount(artistPageViewModel.getArtist().getAlbumCount());
     }
 
     // The artist's cover art id, as every list shows it (the page asked for the artist id, which some
@@ -267,14 +282,33 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         });
     }
 
+    private static final int TOP_SONGS_SHOWN = 5;
+    private List<Child> topSongs;
+
     private void initTopSongsView() {
         bind.mostStreamedSongRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, true, true, null);
         bind.mostStreamedSongRecyclerView.setAdapter(songHorizontalAdapter);
         artistPageViewModel.getArtistTopSongList().observe(getViewLifecycleOwner(), songs -> {
-            if (UIUtil.showSection(bind.artistPageTopSongsSector, songs)) songHorizontalAdapter.setItems(songs);
+            // Five on the page, See all for the rest (UI polish, 2026-10-28); a tap still queues all of them
+            topSongs = songs;
+            if (UIUtil.showSection(bind.artistPageTopSongsSector, songs)) songHorizontalAdapter.setItems(new ArrayList<>(songs.subList(0, Math.min(TOP_SONGS_SHOWN, songs.size()))));
         });
+    }
+
+    private boolean toolbarCollapsed;
+
+    private void showToolbarIcons(boolean collapsed) {
+        bind.animToolbar.setNavigationIcon(collapsed ? R.drawable.ic_arrow_back : R.drawable.ic_arrow_back_on_photo);
+        bind.animToolbar.setOverflowIcon(AppCompatResources.getDrawable(requireContext(), collapsed ? R.drawable.ic_more_vert : R.drawable.ic_more_vert_on_photo));
+    }
+
+    // "6 albums" under the name on the photo; nothing while the count is unknown
+    private void showAlbumCount(int count) {
+        if (bind == null) return;
+        bind.artistAlbumCountTextView.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+        if (count > 0) bind.artistAlbumCountTextView.setText(getResources().getQuantityString(R.plurals.album_count, count, count));
     }
 
     private void initAlbumsView() {
@@ -287,6 +321,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
         artistPageViewModel.getAlbumList().observe(getViewLifecycleOwner(), albums -> {
             if (UIUtil.showSection(bind.artistPageAlbumsSector, albums)) albumCatalogueAdapter.setItems(albums);
+            showAlbumCount(albums != null ? albums.size() : 0);
         });
     }
 
@@ -336,7 +371,9 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION),
+        // The page shows the first few top songs; the queue takes them all, from the one tapped
+        List<Child> songs = topSongs != null ? topSongs : bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        MediaManager.startQueue(mediaBrowserListenableFuture, songs, bundle.getInt(Constants.ITEM_POSITION),
                 artistSource(QueueSource.Type.ARTIST_TOP, R.string.queue_name_artist_top));
         activity.setBottomSheetInPeek(true);
     }

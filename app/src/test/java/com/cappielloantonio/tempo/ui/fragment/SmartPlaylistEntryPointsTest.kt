@@ -58,6 +58,12 @@ class SmartPlaylistEntryPointsTest {
 
     private fun editorShown() = screen.activity.supportFragmentManager.fragments.any { it is PlaylistEditorDialog }
 
+    /** The ⋮ sheet an ordinary playlist opens (ActionSheet), headed by its name. */
+    private fun actionSheetFor(name: String): Boolean {
+        val dialog = org.robolectric.shadows.ShadowDialog.getLatestDialog() as? com.google.android.material.bottomsheet.BottomSheetDialog ?: return false
+        return dialog.isShowing && dialog.findViewById<android.widget.TextView>(R.id.action_sheet_title)?.text?.toString() == name
+    }
+
     private fun rulesItem(): android.view.MenuItem? {
         val toolbar = screen.page.requireView().findViewById<Toolbar>(R.id.anim_toolbar)
         return toolbar.menu.findItem(R.id.action_smart_rules)
@@ -82,13 +88,14 @@ class SmartPlaylistEntryPointsTest {
     }
 
     @Test
-    fun longPressOnAnOrdinaryPlaylistStillOpensTheEditor() {
+    fun longPressOnAnOrdinaryPlaylistOpensItsActionSheet() {
         screen.launch()
 
         musicTab().onPlaylistLongClick(held("o1"))
         screen.idle()
 
-        assertTrue(editorShown())
+        assertFalse(editorShown())
+        assertTrue(actionSheetFor("o1"))
         assertEquals(R.id.homeFragment, screen.destination)
     }
 
@@ -105,7 +112,7 @@ class SmartPlaylistEntryPointsTest {
         screen.idle()
         screen.page<PlaylistCatalogueFragment>().onPlaylistLongClick(held("o1"))
         screen.idle()
-        assertTrue(editorShown())
+        assertTrue(actionSheetFor("o1"))
     }
 
     @Test

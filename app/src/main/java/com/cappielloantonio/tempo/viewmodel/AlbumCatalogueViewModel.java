@@ -54,6 +54,9 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
         return current().sort;
     }
 
+    // The chosen order's name, for the Sort button when the page is drawn again (the order itself is in state)
+    public CharSequence sortLabel;
+
     public void setSort(String order) {
         State current = current();
         // Random again is a new shuffle; another sort keeps its seed for nothing

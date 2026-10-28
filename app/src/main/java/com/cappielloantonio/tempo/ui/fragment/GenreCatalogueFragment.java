@@ -109,7 +109,10 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         genreCatalogueAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.genreCatalogueRecyclerView.setAdapter(genreCatalogueAdapter);
 
-        genreCatalogueViewModel.getGenreList().observe(getViewLifecycleOwner(), genres -> genreCatalogueAdapter.setItems(genres) );
+        genreCatalogueViewModel.getGenreList().observe(getViewLifecycleOwner(), genres -> {
+            genreCatalogueAdapter.setItems(genres);
+            UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_genres, genres != null ? genres.size() : 0);
+        });
 
         bind.genreCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -155,6 +158,8 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_genre_sort_name) {
                 genreCatalogueAdapter.sort(Constants.GENRE_ORDER_BY_NAME);
                 return true;

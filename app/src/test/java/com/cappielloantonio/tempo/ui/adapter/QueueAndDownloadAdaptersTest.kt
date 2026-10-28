@@ -119,6 +119,24 @@ class QueueAndDownloadAdaptersTest {
     }
 
     @Test
+    fun songsGroupByAlbumEachGroupOnItsPanelUnderItsLabel() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+        val rows = with(screens) { list(adapter) }
+
+        assertEquals(listOf(true, false, true, true), (0 until adapter.itemCount).map { adapter.startsGroup(it) })
+        assertEquals(listOf(true, false, true, true), (0 until adapter.itemCount).map {
+            with(screens) { rows.row<DownloadHorizontalAdapter.ViewHolder>(it) }.item.divider.visibility == android.view.View.VISIBLE
+        })
+    }
+
+    @Test
+    fun theArtistsViewIsOneGroup() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ARTIST, null)
+
+        assertEquals(listOf(true, false, false), (0 until adapter.itemCount).map { adapter.startsGroup(it) })
+    }
+
+    @Test
     fun theAlbumsViewHasARowPerAlbumWithItsSongCount() {
         val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null)
 

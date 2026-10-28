@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A switch setting's switch: Material 3's, in place of the preference library's older one (UI polish, 2026-10-28).
+     MaterialSwitch is a SwitchCompat, which is what SwitchPreferenceCompat looks for under this id. -->
+<com.google.android.material.materialswitch.MaterialSwitch xmlns:android="http://schemas.android.com/apk/res/android"
+    android:id="@id/switchWidget"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:background="@null"
+    android:clickable="false"
+    android:focusable="false" />

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sort for the ranked album lists (Most played, Last played, Recently added, New releases): the
+     list's own order first, named at runtime ("Most played"), then the usual orders -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/menu_ranked_album_sort_ranked"
+        android:title="@string/list_header_sort" />
+    <item
+        android:id="@+id/menu_ranked_album_sort_name"
+        android:title="@string/menu_sort_name" />
+    <item
+        android:id="@+id/menu_ranked_album_sort_artist"
+        android:title="@string/menu_sort_artist" />
+    <item
+        android:id="@+id/menu_ranked_album_sort_year"
+        android:title="@string/menu_sort_year" />
+</menu>

@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.library.db.LibraryCounts;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
 import com.cappielloantonio.tempo.model.HomeSector;
@@ -49,7 +48,8 @@ import com.cappielloantonio.tempo.smartplaylist.SmartLists;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
@@ -82,8 +82,8 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private static final String SECTION_GENRES = "LIBRARY_GENRES";
     private static final String SECTION_PLAYLISTS = "LIBRARY_PLAYLISTS";
     // The artist browser card's counts last time, shown until the library answers
-    private static final String LAST_ARTIST_COUNT = "LIBRARY_ARTIST_COUNT";
-    private static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
+    static final String LAST_ARTIST_COUNT = "LIBRARY_ARTIST_COUNT";
+    static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
 
     private FragmentLibraryBinding bind;
     private MainActivity activity;
@@ -521,15 +521,8 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     @Override
     public void onPlaylistLongClick(Bundle bundle) {
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-                @Override
-                public void onDismiss() {
-                    refreshPlaylistView();
-                }
-            });
-
-            dialog.setArguments(bundle);
-            dialog.show(activity.getSupportFragmentManager(), null);
+            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
+            if (playlist != null) PlaylistActions.showMenu(this, playlist, this::refreshPlaylistView);
         });
     }
 

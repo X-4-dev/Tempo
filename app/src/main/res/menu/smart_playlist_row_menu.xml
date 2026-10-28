@@ -1,28 +1,43 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A smart playlist row's ⋮ menu: a generator's actions, or a Navidrome smart playlist's (view-only) -->
+<!-- A smart playlist row's ⋮ menu: a generator's actions, or a Navidrome smart playlist's (view-only).
+     Shown as an ActionSheet: the icons lead each row, the groups are divided, Delete is red. -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
-    <item
-        android:id="@+id/smart_play"
-        android:title="@string/smart_menu_play" />
-    <item
-        android:id="@+id/smart_shuffle"
-        android:title="@string/smart_menu_shuffle" />
-    <item
-        android:id="@+id/smart_regenerate"
-        android:title="@string/smart_menu_regenerate" />
-    <item
-        android:id="@+id/smart_save"
-        android:title="@string/smart_menu_save" />
-    <item
-        android:id="@+id/smart_edit_rules"
-        android:title="@string/smart_menu_edit_rules" />
-    <item
-        android:id="@+id/smart_view_rules"
-        android:title="@string/smart_menu_view_rules" />
-    <item
-        android:id="@+id/smart_rename"
-        android:title="@string/smart_menu_rename" />
-    <item
-        android:id="@+id/smart_delete"
-        android:title="@string/smart_menu_delete" />
+    <group android:id="@+id/smart_group_play">
+        <item
+            android:id="@+id/smart_play"
+            android:icon="@drawable/ic_play"
+            android:title="@string/smart_menu_play" />
+        <item
+            android:id="@+id/smart_shuffle"
+            android:icon="@drawable/ic_shuffle"
+            android:title="@string/smart_menu_shuffle" />
+        <item
+            android:id="@+id/smart_regenerate"
+            android:icon="@drawable/ic_refresh"
+            android:title="@string/smart_menu_regenerate" />
+    </group>
+    <group android:id="@+id/smart_group_manage">
+        <item
+            android:id="@+id/smart_save"
+            android:icon="@drawable/ic_playlist_add"
+            android:title="@string/smart_menu_save" />
+        <item
+            android:id="@+id/smart_edit_rules"
+            android:icon="@drawable/ic_tune"
+            android:title="@string/smart_menu_edit_rules" />
+        <item
+            android:id="@+id/smart_view_rules"
+            android:icon="@drawable/ic_tune"
+            android:title="@string/smart_menu_view_rules" />
+        <item
+            android:id="@+id/smart_rename"
+            android:icon="@drawable/ic_edit"
+            android:title="@string/smart_menu_rename" />
+    </group>
+    <group android:id="@id/sheet_group_danger">
+        <item
+            android:id="@+id/smart_delete"
+            android:icon="@drawable/ic_delete"
+            android:title="@string/smart_menu_delete" />
+    </group>
 </menu>
