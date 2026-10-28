@@ -140,7 +140,10 @@ public class HomeViewModel extends AndroidViewModel {
         int answer = ++topSongsAnswer;
         if (chronologies == null) thisGridTopSong.postValue(null);
         else LocalFilter.songsThen(chronologies, songs -> {
-            if (answer == topSongsAnswer) thisGridTopSong.postValue(this.samplePages.page(PAGES_TOP_SONGS, this.topSongsPage, songs));
+            if (answer != topSongsAnswer) return;
+            thisGridTopSong.postValue(this.samplePages.page(PAGES_TOP_SONGS, this.topSongsPage, songs));
+            // A list too short for the page starts over at the first: the next play's answer keeps it there
+            this.topSongsPage = this.samplePages.current(PAGES_TOP_SONGS);
         });
     };
 
@@ -160,11 +163,12 @@ public class HomeViewModel extends AndroidViewModel {
 
     private void fetchRecentlyReleasedAlbums(LifecycleOwner owner, int page) {
         if (page == 0) samplePages.reset(PAGES_NEW_RELEASES);
+        int request = newPageRequest(PAGES_NEW_RELEASES);
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
         Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
 
         albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
-            if (albums != null) {
+            if (albums != null && isLatestPageRequest(PAGES_NEW_RELEASES, request)) {
                 List<AlbumID3> sorted = new ArrayList<>(albums);
                 sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                 setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, sorted));
@@ -530,9 +534,25 @@ public class HomeViewModel extends AndroidViewModel {
     /** One page of a ranked album list: every page up to it is asked for, the last one shown. */
     private void showAlbumPage(LifecycleOwner owner, String type, int page, MutableLiveData<List<AlbumID3>> sample) {
         if (page == 0) samplePages.reset(type);
+        int request = newPageRequest(type);
         Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(sample);
-        albumRepository.getAlbums(type, SamplePages.size(page), null, null)
-                .observe(owner, albums -> setIfCurrent.onChanged(samplePages.page(type, page, albums)));
+        albumRepository.getAlbums(type, SamplePages.size(page), null, null).observe(owner, albums -> {
+            if (isLatestPageRequest(type, request)) setIfCurrent.onChanged(samplePages.page(type, page, albums));
+        });
+    }
+
+    // Quick long-presses ask for several pages at once and the answers may come in any order: only
+    // the last one asked for is shown, or an older page would overwrite it (and reset its place)
+    private final HashMap<String, Integer> pageRequests = new HashMap<>();
+
+    private int newPageRequest(String section) {
+        int request = pageRequests.getOrDefault(section, 0) + 1;
+        pageRequests.put(section, request);
+        return request;
+    }
+
+    private boolean isLatestPageRequest(String section, int request) {
+        return pageRequests.getOrDefault(section, 0) == request;
     }
 
     public void refreshYearList(LifecycleOwner owner) {

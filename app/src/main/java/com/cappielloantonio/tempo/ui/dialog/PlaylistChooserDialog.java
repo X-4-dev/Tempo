@@ -42,8 +42,11 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
 
     private static void putLabel(Bundle bundle, List<Child> songs) {
         if (songs.size() != 1 || songs.get(0).getTitle() == null) return;
-        Child song = songs.get(0);
-        bundle.putString(SONG_LABEL, song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle());
+        bundle.putString(SONG_LABEL, label(songs.get(0)));
+    }
+
+    private static String label(Child song) {
+        return song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle();
     }
 
     /** Opens the chooser for these songs. */
@@ -88,8 +91,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
     private void showWhatIsAdded(@Nullable List<Child> songs) {
         String text = requireArguments().getString(SONG_LABEL);
         if (text == null && songs != null && songs.size() == 1 && songs.get(0).getTitle() != null) {
-            Child song = songs.get(0);
-            text = song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle();
+            text = label(songs.get(0));
         } else if (songs != null && songs.size() > 1) {
             text = getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size());
         }

@@ -138,6 +138,8 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
 
     @SuppressLint("ClickableViewAccessibility")
     private void initAlbumListView() {
+        // A new adapter lists the albums in their own order again, so the Sort button names that order
+        sortChosen = false;
         // Albums show as covers in two columns wherever they're listed, as on the Albums page (UI polish, 2026-10-28)
         bind.albumListRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         bind.albumListRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));

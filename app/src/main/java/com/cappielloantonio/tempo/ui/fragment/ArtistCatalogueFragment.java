@@ -122,6 +122,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         });
 
         bind.artistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_artist_popup_menu));
+        if (artistCatalogueViewModel.sortLabel != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.sortLabel);
     }
 
     @Override
@@ -164,6 +165,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         popup.setOnMenuItemClickListener(menuItem -> {
             // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
             if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
+            artistCatalogueViewModel.sortLabel = menuItem.getTitle();
             if (menuItem.getItemId() == R.id.menu_artist_sort_name) {
                 artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_NAME);
                 return true;

@@ -8,6 +8,7 @@ import android.graphics.RectF;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
@@ -43,10 +44,55 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
     /** Each row's panel by adapter position, numbered from 0; -1 for a row on no panel. */
     protected abstract int[] panels(@NonNull RecyclerView parent);
 
+    // panels() walks the whole list; it is asked once per change of the adapter's data rather than
+    // for every row laid out and every frame drawn (Downloads can hold thousands of rows)
+    @Nullable
+    private int[] cached;
+    @Nullable
+    private RecyclerView.Adapter<?> observed;
+    private final RecyclerView.AdapterDataObserver invalidate = new RecyclerView.AdapterDataObserver() {
+        @Override
+        public void onChanged() {
+            cached = null;
+        }
+
+        @Override
+        public void onItemRangeChanged(int positionStart, int itemCount) {
+            cached = null;
+        }
+
+        @Override
+        public void onItemRangeInserted(int positionStart, int itemCount) {
+            cached = null;
+        }
+
+        @Override
+        public void onItemRangeRemoved(int positionStart, int itemCount) {
+            cached = null;
+        }
+
+        @Override
+        public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
+            cached = null;
+        }
+    };
+
+    private int[] cachedPanels(@NonNull RecyclerView parent) {
+        RecyclerView.Adapter<?> adapter = parent.getAdapter();
+        if (adapter != observed) {
+            if (observed != null) observed.unregisterAdapterDataObserver(invalidate);
+            if (adapter != null) adapter.registerAdapterDataObserver(invalidate);
+            observed = adapter;
+            cached = null;
+        }
+        if (cached == null) cached = panels(parent);
+        return cached;
+    }
+
     @Override
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         int position = parent.getChildAdapterPosition(view);
-        int[] panels = panels(parent);
+        int[] panels = cachedPanels(parent);
         if (position < 0 || position >= panels.length) return;
         int panel = panels[position];
         if (panel < 0) return;
@@ -62,7 +108,7 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
 
     @Override
     public void onDraw(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-        int[] panels = panels(parent);
+        int[] panels = cachedPanels(parent);
         paint.setColor(MaterialColors.getColor(parent, com.google.android.material.R.attr.colorSurfaceContainer));
 
         int drawing = -1;

@@ -194,6 +194,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             toolbarCollapsed = collapsed;
             showToolbarIcons(collapsed);
         });
+        // A new view starts expanded; the field may still hold the previous view's state
+        toolbarCollapsed = false;
         showToolbarIcons(false);
         showAlbumCount(artistPageViewModel.getArtist().getAlbumCount());
     }

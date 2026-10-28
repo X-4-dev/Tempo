@@ -130,6 +130,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         });
 
         bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_album_popup_menu));
+        if (albumCatalogueViewModel.sortLabel != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.sortLabel);
     }
 
     // The spinner shows while the first page of a sort or search loads; pages after it load as the list scrolls
@@ -180,6 +181,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         popup.setOnMenuItemClickListener(menuItem -> {
             // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
             if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
+            albumCatalogueViewModel.sortLabel = menuItem.getTitle();
             if (menuItem.getItemId() == R.id.menu_album_sort_name) {
                 albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_NAME);
                 return true;

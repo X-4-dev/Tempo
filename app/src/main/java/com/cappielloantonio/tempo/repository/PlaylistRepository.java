@@ -391,6 +391,8 @@ public class PlaylistRepository {
                 .deletePlaylist(playlistId)
                 .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, () -> {
                     PlaylistSongsCache.forget(playlistId);
+                    // A deleted playlist no longer stays pinned to Home in the local database
+                    DatabaseWorker.write(() -> playlistDao.delete(new Playlist(playlistId)));
                     notifyPlaylistsChanged();
                 }));
     }

@@ -344,6 +344,17 @@ class PlaylistRepositoryRequestsTest {
     }
 
     @Test
+    fun aDeletedPlaylistIsUnpinnedFromHome() {
+        repository.deletePlaylist("p")
+
+        server.only("deletePlaylist").reply { }
+
+        val unpinned = org.mockito.ArgumentCaptor.forClass(Playlist::class.java)
+        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java)).delete(unpinned.capture())
+        assertEquals("p", unpinned.value.id)
+    }
+
+    @Test
     fun aRefusedDeleteShowsAToast() {
         repository.deletePlaylist("p")
 
@@ -351,6 +362,8 @@ class PlaylistRepositoryRequestsTest {
 
         assertEquals(0, changes)
         assertEquals(listOf(R.string.playlist_editor_dialog_action_delete_failure), failures)
+        // Still on the server, so still pinned
+        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java), org.mockito.Mockito.never()).delete(org.mockito.ArgumentMatchers.any())
     }
 
     @Test

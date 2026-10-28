@@ -125,12 +125,12 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 && Objects.equals(MusicUtil.getReadableAudioQualityString(a), MusicUtil.getReadableAudioQualityString(b)));
     }
 
-    /** Whether the row at [position] of [list] opens a disc (its header shows on album pages). */
     /** Whether a disc starts at this row, where its label shows: each disc sits on its own panel on the album page. */
     public boolean startsDiscAt(int position) {
         return position >= 0 && position < songs.size() && startsDisc(songs, position);
     }
 
+    /** Whether the row at [position] of [list] opens a disc (its header shows on album pages). */
     private boolean startsDisc(List<Child> list, int position) {
         if (showCoverArt) return false;
         if (position == 0) return true;

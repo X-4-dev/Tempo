@@ -43,6 +43,8 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
             List<AlbumID3> filteredList = new ArrayList<>();
 
             if (constraint == null || constraint.length() == 0) {
+                // A cleared search stays cleared when the list is rebuilt (setItems, ORDER_AS_LISTED)
+                currentFilter = "";
                 filteredList.addAll(albumsFull);
             } else {
                 String filterPattern = constraint.toString().toLowerCase().trim();
