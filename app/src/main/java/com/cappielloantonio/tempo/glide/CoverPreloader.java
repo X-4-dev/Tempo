@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.glide;
 
+import android.graphics.drawable.Drawable;
 import android.view.View;
 
 import androidx.annotation.IdRes;
@@ -57,6 +58,15 @@ public final class CoverPreloader extends RecyclerView.OnScrollListener {
      * view {@code coverView}. Its layout manager must be a LinearLayoutManager (grids are too).
      */
     public static void attach(RecyclerView list, @IdRes int coverView, CustomGlideRequest.ResourceType type, Covers covers) {
+        attach(list, coverView, type, covers, false);
+    }
+
+    /**
+     * As {@link #attach(RecyclerView, int, CustomGlideRequest.ResourceType, Covers)}, for rows that
+     * draw their photo round with {@link CustomGlideRequest#circle} when {@code round}: the preload
+     * crops the same way, or the row would find nothing of it in the memory cache.
+     */
+    public static void attach(RecyclerView list, @IdRes int coverView, CustomGlideRequest.ResourceType type, Covers covers, boolean round) {
         // Data saving loads no covers
         if (Preferences.isDataSavingMode()) return;
 
@@ -71,7 +81,8 @@ public final class CoverPreloader extends RecyclerView.OnScrollListener {
             @Nullable
             @Override
             public RequestBuilder<?> getPreloadRequestBuilder(@NonNull String cover) {
-                return CustomGlideRequest.Builder.from(list, cover, type).build();
+                RequestBuilder<Drawable> request = CustomGlideRequest.Builder.from(list, cover, type).build();
+                return round ? CustomGlideRequest.circle(list.getContext(), request) : request;
             }
         };
         // Every row's cover is the size of the one laid out: a preload asks for the row's size
