@@ -170,6 +170,8 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_horizontal_artist_sort_name) {
                 artistHorizontalAdapter.sort(Constants.ARTIST_ORDER_BY_NAME);
                 return true;
@@ -191,7 +193,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         switch (artistListPageViewModel.title) {
             case Constants.ARTIST_STARRED:
             case Constants.ARTIST_DOWNLOADED:
-                bind.pageSubtitleLabel.setText(getString(R.string.generic_list_page_count, artists.size()));
+                bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));
                 break;
         }
     }

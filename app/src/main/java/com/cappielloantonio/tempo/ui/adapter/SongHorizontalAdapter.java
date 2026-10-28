@@ -158,12 +158,18 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         holder.item.searchResultSongTitleTextView.setText(song.getTitle());
 
         // On an album page the header already names the artist, so a row by that artist would
-        // repeat it on every line; compilations still name each row's artist
-        if (album != null && song.getArtist() != null && song.getArtist().equals(album.getArtist())) {
-            holder.item.searchResultSongSubtitleTextView.setText(
-                    (MusicUtil.getReadableDurationString(song.getDuration(), false) + " " + MusicUtil.getReadableAudioQualityString(song)).trim()
-            );
+        // repeat it on every line: its length sits on the right and the second line keeps only the
+        // audio quality, when that is shown. Compilations still name each row's artist.
+        boolean byTheAlbumsArtist = album != null && song.getArtist() != null && song.getArtist().equals(album.getArtist());
+        holder.item.trackDurationTextView.setVisibility(byTheAlbumsArtist ? View.VISIBLE : View.GONE);
+        if (byTheAlbumsArtist) {
+            String quality = MusicUtil.getReadableAudioQualityString(song).trim();
+            if (quality.startsWith("•")) quality = quality.substring(1).trim();
+            holder.item.trackDurationTextView.setText(MusicUtil.getReadableDurationString(song.getDuration(), false));
+            holder.item.searchResultSongSubtitleTextView.setText(quality);
+            holder.item.searchResultSongSubtitleTextView.setVisibility(quality.isEmpty() ? View.GONE : View.VISIBLE);
         } else {
+            holder.item.searchResultSongSubtitleTextView.setVisibility(View.VISIBLE);
             holder.item.searchResultSongSubtitleTextView.setText(
                     holder.itemView.getContext().getString(
                             R.string.song_subtitle_formatter,

@@ -98,6 +98,26 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         return shuffling;
     }
 
+    /**
+     * Whether a new group starts at this row, where its label shows: an album's songs, or an artist's
+     * albums. Each group sits on its own panel (UI polish, 2026-10-28).
+     */
+    public boolean startsGroup(int position) {
+        if (position <= 0) return true;
+        if (position >= grouped.size()) return false;
+        Child previous = grouped.get(position - 1);
+        Child current = grouped.get(position);
+        if (previous == null || current == null) return false;
+        switch (view) {
+            case Constants.DOWNLOAD_TYPE_TRACK:
+                return !Objects.equals(previous.getAlbum(), current.getAlbum());
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+                return !Objects.equals(previous.getArtist(), current.getArtist());
+            default:
+                return false;
+        }
+    }
+
     @Override
     public int getItemViewType(int position) {
         return position;
@@ -208,11 +228,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
         holder.item.divider.setVisibility(View.VISIBLE);
 
-        if (position > 0 && grouped.get(position - 1) != null && !Objects.equals(grouped.get(position - 1).getAlbum(), grouped.get(position).getAlbum())) {
-            holder.item.divider.setPadding(0, (int) holder.itemView.getContext().getResources().getDimension(R.dimen.downloaded_item_padding), 0, 0);
-        } else {
-            if (position > 0) holder.item.divider.setVisibility(View.GONE);
-        }
+        // The group's label opens its panel; the panels keep the groups apart
+        if (!startsGroup(position)) holder.item.divider.setVisibility(View.GONE);
     }
 
     private void initAlbumLayout(ViewHolder holder, int position) {
@@ -231,11 +248,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
         holder.item.divider.setVisibility(View.VISIBLE);
 
-        if (position > 0 && grouped.get(position - 1) != null && !Objects.equals(grouped.get(position - 1).getArtist(), grouped.get(position).getArtist())) {
-            holder.item.divider.setPadding(0, (int) holder.itemView.getContext().getResources().getDimension(R.dimen.downloaded_item_padding), 0, 0);
-        } else {
-            if (position > 0) holder.item.divider.setVisibility(View.GONE);
-        }
+        // The group's label opens its panel; the panels keep the groups apart
+        if (!startsGroup(position)) holder.item.divider.setVisibility(View.GONE);
     }
 
     private void initArtistLayout(ViewHolder holder, int position) {

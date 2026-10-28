@@ -12,13 +12,13 @@
     <string name="album_bottom_sheet_share">Share</string>
     <string name="album_bottom_sheet_shuffle">Shuffle</string>
     <string name="album_catalogue_title">Albums</string>
-    <string name="album_catalogue_title_expanded">Browse Albums</string>
+    <string name="album_catalogue_title_expanded">Albums</string>
     <string name="album_error_retrieving_artist">Error retrieving artist</string>
     <string name="album_list_page_downloaded">Downloaded albums</string>
-    <string name="album_list_page_most_played">Most played albums</string>
+    <string name="album_list_page_most_played">Most played</string>
     <string name="album_list_page_new_releases">New releases</string>
-    <string name="album_list_page_recently_added">Recently added albums</string>
-    <string name="album_list_page_recently_played">Recently played albums</string>
+    <string name="album_list_page_recently_added">Recently added</string>
+    <string name="album_list_page_recently_played">Last played</string>
     <string name="album_list_page_starred">Starred albums</string>
     <string name="album_list_page_title">Albums</string>
     <string name="album_page_extra_info_button">More like this</string>
@@ -35,7 +35,7 @@
     <string name="artist_bottom_sheet_instant_mix">Instant mix</string>
     <string name="artist_bottom_sheet_shuffle">Shuffle</string>
     <string name="artist_catalogue_title">Artists</string>
-    <string name="artist_catalogue_title_expanded">Browse Artists</string>
+    <string name="artist_catalogue_title_expanded">Artists</string>
     <string name="artist_error_retrieving_radio">Error retrieving artist\'s radio</string>
     <string name="artist_error_retrieving_tracks">Error retrieving artist\'s tracks</string>
     <string name="artist_list_page_downloaded">Downloaded artists</string>
@@ -48,7 +48,7 @@
     <string name="artist_page_title_album_section">Albums</string>
     <string name="artist_page_title_biography_more_button">More</string>
     <string name="artist_page_title_biography_section">Biography</string>
-    <string name="artist_page_title_most_streamed_song_section">Most Streamed Songs</string>
+    <string name="artist_page_title_most_streamed_song_section">Top songs</string>
     <string name="artist_page_title_most_streamed_song_see_all_button">See all</string>
     <string name="battery_optimization_negative_button">Ignore</string>
     <string name="battery_optimization_neutral_button">Don\'t ask again</string>
@@ -90,15 +90,13 @@
     <string name="filter_title">Filter</string>
     <string name="filter_artist">Filter artists</string>
     <string name="filter_title_expanded">Filter Genres</string>
-    <string name="generic_list_page_count" translatable="false">(%1$d)</string>
-    <string name="generic_list_page_count_unknown" translatable="false">(+%1$d)</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_mix_empty">Couldn\'t make a mix for this genre</string>
-    <string name="genre_catalogue_title_expanded">Browse Genres</string>
+    <string name="genre_catalogue_title_expanded">Genres</string>
     <string name="home_rearrangement_dialog_negative_button">Cancel</string>
     <string name="home_rearrangement_dialog_neutral_button">Reset</string>
     <string name="home_rearrangement_dialog_positive_button">Save</string>
-    <string name="home_rearrangement_dialog_title">Rearrange home</string>
+    <string name="home_rearrangement_dialog_title">Reorganize Home</string>
     <string name="home_rearrangement_dialog_subtitle">Please note that in order for the changes made to take effect, it is necessary to restart the application.</string>
     <string name="home_section_music">Music</string>
     <string name="home_section_podcast">Podcast</string>
@@ -146,7 +144,7 @@
     <string name="home_title_starred_tracks_see_all_button">See all</string>
     <string name="home_title_top_songs">Your top songs</string>
     <string name="home_option_reorganize">Reorganize</string>
-    <string name="library_rearrangement_dialog_title">Rearrange library</string>
+    <string name="library_rearrangement_dialog_title">Reorganize Library</string>
     <string name="label_dot_separator" translatable="false">•</string>
     <string name="label_placeholder" translatable="false">--</string>
     <string name="library_title_album">Albums</string>
@@ -211,17 +209,14 @@
     <string name="player_queue_save_queue_success">Saved play queue</string>
     <string name="player_server_priority">Server Priority</string>
     <string name="playlist_catalogue_title">Playlist Catalogue</string>
-    <string name="playlist_catalogue_title_expanded">Browse Playlists</string>
+    <string name="playlist_catalogue_title_expanded">Playlists</string>
     <string name="playlist_chooser_dialog_empty">No playlists created</string>
-    <string name="playlist_chooser_dialog_negative_button">Cancel</string>
-    <string name="playlist_chooser_dialog_neutral_button">Create</string>
-    <string name="playlist_chooser_dialog_title">Add to a playlist</string>
+    <string name="playlist_chooser_dialog_new">New playlist</string>
+    <string name="playlist_chooser_dialog_title">Add to playlist</string>
     <string name="playlist_counted_tracks">%1$d tracks •  %2$s</string>
     <string name="playlist_duration">Duration  •  %1$s</string>
-    <string name="playlist_editor_dialog_action_delete_toast">Long press to delete</string>
-    <string name="playlist_editor_dialog_hint_name">Playlist Name</string>
+    <string name="playlist_editor_dialog_hint_name">Name</string>
     <string name="playlist_editor_dialog_negative_button">Cancel</string>
-    <string name="playlist_editor_dialog_neutral_button">Delete</string>
     <string name="playlist_editor_dialog_positive_button">Save</string>
     <string name="playlist_editor_dialog_title">Edit playlist</string>
     <string name="playlist_page_empty">No songs in this playlist</string>
@@ -235,7 +230,7 @@
     <string name="podcast_bottom_sheet_play_next">Play next</string>
     <string name="podcast_bottom_sheet_remove">Remove</string>
     <string name="podcast_channel_catalogue_title">Channels</string>
-    <string name="podcast_channel_catalogue_title_expanded">Browse Channels</string>
+    <string name="podcast_channel_catalogue_title_expanded">Channels</string>
     <string name="podcast_channel_editor_dialog_hint_rss_url">RSS Url</string>
     <string name="podcast_channel_editor_dialog_title">Podcast Channel</string>
     <string name="podcast_channel_page_title_description_section">Description</string>
@@ -421,9 +416,34 @@
         <item quantity="other">%d songs added to the playlist</item>
     </plurals>
     <string name="playlist_editor_dialog_public">Public</string>
+    <string name="playlist_editor_dialog_public_summary">Other users on your server can see and play it</string>
+    <string name="playlist_menu_edit">Rename or make public</string>
+    <string name="playlist_menu_delete">Delete playlist</string>
+    <string name="playlist_delete_confirm">Delete %1$s? The songs stay in your library.</string>
     <plurals name="home_sync_starred_songs_count">
         <item quantity="one">%d song needs sync</item>
         <item quantity="other">%d songs need sync</item>
+    </plurals>
+    <!-- A See all page's count, on its own line under the title; "+" while more may load (UI polish, 2026-10-28) -->
+    <plurals name="list_count_albums_more">
+        <item quantity="one">%d+ albums</item>
+        <item quantity="other">%d+ albums</item>
+    </plurals>
+    <plurals name="list_count_genres">
+        <item quantity="one">%d genre</item>
+        <item quantity="other">%d genres</item>
+    </plurals>
+    <plurals name="list_count_playlists">
+        <item quantity="one">%d playlist</item>
+        <item quantity="other">%d playlists</item>
+    </plurals>
+    <plurals name="list_count_songs">
+        <item quantity="one">%d song</item>
+        <item quantity="other">%d songs</item>
+    </plurals>
+    <plurals name="list_count_songs_more">
+        <item quantity="one">%d+ songs</item>
+        <item quantity="other">%d+ songs</item>
     </plurals>
     <plurals name="home_sync_starred_albums_count">
         <item quantity="one">%d album to sync</item>
@@ -488,6 +508,7 @@
     <string name="library_setup_sync_on">Syncs on: %1$s</string>
     <string name="library_setup_change">Change</string>
     <string name="download_browse_albums">Browse albums</string>
+    <string name="download_go_back">Back</string>
     <plurals name="album_count">
         <item quantity="one">%d album</item>
         <item quantity="other">%d albums</item>

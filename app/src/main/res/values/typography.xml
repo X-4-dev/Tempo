@@ -11,6 +11,14 @@
         <item name="android:fontFamily">sans-serif</item>
     </style>
 
+    <!-- The artist's name over the photo: Display, in white (UI polish, 2026-10-28) -->
+    <style name="TextAppearance.Tempo.ArtistHeader" parent="TextAppearance.AppCompat">
+        <item name="android:textSize">24sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:fontFamily">sans-serif</item>
+        <item name="android:textColor">@android:color/white</item>
+    </style>
+
     <!-- Page headers: the app name, an album or playlist name, the playing song, lyrics -->
     <style name="TextDisplay" parent="AppFontFamily">
         <item name="android:textSize">24sp</item>

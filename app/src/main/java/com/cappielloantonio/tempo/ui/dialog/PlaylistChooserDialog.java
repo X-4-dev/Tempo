@@ -1,12 +1,13 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
-import android.app.Dialog;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
+import android.view.ViewGroup;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
-import androidx.fragment.app.DialogFragment;
+import androidx.annotation.Nullable;
 import androidx.fragment.app.FragmentActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
@@ -21,6 +22,7 @@ import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.viewmodel.PlaylistChooserViewModel;
+import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.List;
@@ -29,16 +31,26 @@ import java.util.List;
  * Picks a playlist to add songs to, or creates one with them. Takes the songs as a list
  * ({@link Constants#TRACKS_OBJECT}), so a whole album or artist can be added at once (B9).
  */
-public class PlaylistChooserDialog extends DialogFragment implements ClickCallback {
+public class PlaylistChooserDialog extends BottomSheetDialogFragment implements ClickCallback {
     private DialogPlaylistChooserBinding bind;
     private PlaylistChooserViewModel playlistChooserViewModel;
 
     private PlaylistDialogHorizontalAdapter playlistDialogHorizontalAdapter;
 
+    // "Title · Artist" of a single song, kept apart: the arguments hold only song ids
+    private static final String SONG_LABEL = "playlist_chooser_song_label";
+
+    private static void putLabel(Bundle bundle, List<Child> songs) {
+        if (songs.size() != 1 || songs.get(0).getTitle() == null) return;
+        Child song = songs.get(0);
+        bundle.putString(SONG_LABEL, song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle());
+    }
+
     /** Opens the chooser for these songs. */
     public static void open(FragmentManager fragmentManager, List<Child> songs) {
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, songs);
+        putLabel(bundle, songs);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
@@ -49,6 +61,7 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
     public static void openReplace(FragmentManager fragmentManager, List<Child> songs) {
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, songs);
+        putLabel(bundle, songs);
         bundle.putBoolean(Constants.PLAYLIST_REPLACE_MODE, true);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
@@ -56,20 +69,32 @@ public class PlaylistChooserDialog extends DialogFragment implements ClickCallba
         dialog.show(fragmentManager, null);
     }
 
-    @NonNull
+    // A bottom sheet since 2026-10-28 (UI polish): what is added, a New playlist row, then the
+    // playlists with their covers; swiping it down cancels
+    @Nullable
     @Override
-    public Dialog onCreateDialog(Bundle savedInstanceState) {
-        bind = DialogPlaylistChooserBinding.inflate(getLayoutInflater());
+    public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
+        bind = DialogPlaylistChooserBinding.inflate(inflater, container, false);
 
         playlistChooserViewModel = new ViewModelProvider(requireActivity()).get(PlaylistChooserViewModel.class);
 
         bind.playlistChooserDialogCreateButton.setOnClickListener(v -> launchPlaylistEditor());
-        bind.playlistChooserDialogCancelButton.setOnClickListener(v -> dismiss());
+        showWhatIsAdded(PlaylistSongIds.songs(requireArguments()));
 
-        return new MaterialAlertDialogBuilder(requireContext())
-                .setView(bind.getRoot())
-                .setTitle(R.string.playlist_chooser_dialog_title)
-                .create();
+        return bind.getRoot();
+    }
+
+    /** "Clockwork · Inanimate Existence" for one song, "12 songs" for more. */
+    private void showWhatIsAdded(@Nullable List<Child> songs) {
+        String text = requireArguments().getString(SONG_LABEL);
+        if (text == null && songs != null && songs.size() == 1 && songs.get(0).getTitle() != null) {
+            Child song = songs.get(0);
+            text = song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle();
+        } else if (songs != null && songs.size() > 1) {
+            text = getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size());
+        }
+        bind.playlistChooserSubtitle.setText(text);
+        bind.playlistChooserSubtitle.setVisibility(text != null ? View.VISIBLE : View.GONE);
     }
 
     @Override

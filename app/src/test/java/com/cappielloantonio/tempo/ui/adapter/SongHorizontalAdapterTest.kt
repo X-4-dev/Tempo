@@ -86,6 +86,7 @@ class SongHorizontalAdapterTest {
 
         assertEquals("So What", row.item.searchResultSongTitleTextView.text.toString())
         assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
 
     @Test
@@ -105,11 +106,15 @@ class SongHorizontalAdapterTest {
     }
 
     @Test
-    fun onAnAlbumPageARowByTheAlbumsArtistShowsOnlyTheDuration() {
+    fun onAnAlbumPageARowByTheAlbumsArtistShowsOnlyItsLengthOnTheRight() {
         val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
 
-        assertEquals("9:22", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("9:22", row.item.trackDurationTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.trackDurationTextView.visibility)
+        assertEquals(View.GONE, row.item.searchResultSongSubtitleTextView.visibility)
     }
 
     @Test
@@ -117,17 +122,25 @@ class SongHorizontalAdapterTest {
         val album = AlbumID3().apply { id = "al-1"; artist = "Various Artists" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(song("s1"))) }
 
-        assertEquals("Miles Davis • 9:22 ", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
+        assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
 
     @Test
-    fun onAnAlbumPageTheAudioQualityFollowsTheDuration() {
+    fun onAnAlbumPageTheAudioQualityTakesTheSecondLine() {
         screens.store.edit().putBoolean("audio_quality_per_item", true).apply()
         val flac = song("s1").apply { bitrate = 1411; bitDepth = 16; samplingRate = 44_100; suffix = "flac" }
         val album = AlbumID3().apply { id = "al-1"; artist = "Miles Davis" }
         val adapter = SongHorizontalAdapter(click, false, false, album).apply { show(listOf(flac)) }
 
-        assertEquals("9:22 • 1411kbps • 16/44 flac", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        val row = list(adapter).at(0)
+
+        assertEquals("9:22", row.item.trackDurationTextView.text.toString())
+        assertEquals("1411kbps • 16/44 flac", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
     }
 
     @Test

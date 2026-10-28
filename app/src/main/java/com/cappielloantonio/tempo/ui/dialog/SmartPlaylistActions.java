@@ -3,9 +3,9 @@ package com.cappielloantonio.tempo.ui.dialog;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.widget.EditText;
-import android.widget.PopupMenu;
 
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -97,10 +98,13 @@ public final class SmartPlaylistActions {
         NavigationUtil.navigate(host, R.id.smartPlaylistBuilderFragment, bundle);
     }
 
+    /** A row's ⋮: its actions on an ActionSheet, headed by its name and summary (UI polish, 2026-10-28). */
     public static void showMenu(Fragment host, View anchor, SmartListItem item) {
-        PopupMenu popup = new PopupMenu(host.requireContext(), anchor);
-        popup.inflate(R.menu.smart_playlist_row_menu);
-        Menu menu = popup.getMenu();
+        Context context = host.requireContext();
+        Menu menu = ActionSheet.menu(context, R.menu.smart_playlist_row_menu);
+        MenuItem.OnMenuItemClickListener onItem;
+        String name;
+        String summary;
         boolean generator = item instanceof SmartListItem.Gen;
         menu.findItem(R.id.smart_regenerate).setVisible(generator);
         menu.findItem(R.id.smart_save).setVisible(generator);
@@ -112,7 +116,9 @@ public final class SmartPlaylistActions {
         if (generator) {
             SmartListItem.Gen gen = (SmartListItem.Gen) item;
             menu.findItem(R.id.smart_save).setEnabled(gen.getQueue() != null);
-            popup.setOnMenuItemClickListener(menuItem -> {
+            name = gen.getRow().getName();
+            summary = SmartPlaylistAdapter.summary(context, gen);
+            onItem = menuItem -> {
                 int id = menuItem.getItemId();
                 if (id == R.id.smart_play) play(host, gen.getRow(), false);
                 else if (id == R.id.smart_shuffle) play(host, gen.getRow(), true);
@@ -122,18 +128,20 @@ public final class SmartPlaylistActions {
                 else if (id == R.id.smart_rename) rename(host, gen.getRow());
                 else if (id == R.id.smart_delete) delete(host, gen);
                 return true;
-            });
+            };
         } else {
             SmartPlaylistRow row = ((SmartListItem.Server) item).getRow();
-            popup.setOnMenuItemClickListener(menuItem -> {
+            name = row.getName();
+            summary = SmartPlaylistAdapter.summary(context, row);
+            onItem = menuItem -> {
                 int id = menuItem.getItemId();
                 if (id == R.id.smart_play) playServer(host, row, false);
                 else if (id == R.id.smart_shuffle) playServer(host, row, true);
                 else if (id == R.id.smart_view_rules) openRules(host, row.getId());
                 return true;
-            });
+            };
         }
-        popup.show();
+        ActionSheet.show(context, name, summary, ActionSheet.tile(R.drawable.ic_smart_playlist), menu, onItem);
     }
 
     // ---- Generators ----------------------------------------------------------------------------

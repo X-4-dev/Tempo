@@ -16,6 +16,7 @@ import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -112,6 +113,8 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         bind.artistCatalogueRecyclerView.setAdapter(artistAdapter);
         CoverPreloader.attach(bind.artistCatalogueRecyclerView, R.id.artist_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Artist, artistAdapter::coverAt);
         artistCatalogueViewModel.getArtists().observe(getViewLifecycleOwner(), artists -> artistAdapter.submitData(getViewLifecycleOwner().getLifecycle(), artists));
+        // The Library's last count: the list itself comes a page at a time
+        UIUtil.showCount(bind.headerCountLabel, R.plurals.artist_count, Preferences.getSectionRows(LibraryFragment.LAST_ARTIST_COUNT, 0));
 
         bind.artistCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -159,6 +162,8 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_artist_sort_name) {
                 artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_NAME);
                 return true;

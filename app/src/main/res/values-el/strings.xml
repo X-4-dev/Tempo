@@ -14,13 +14,13 @@
     <string name="album_bottom_sheet_share">Κοινοποίηση</string>
     <string name="album_bottom_sheet_shuffle">Τυχαία σειρά</string>
     <string name="album_catalogue_title">Άλμπουμ</string>
-    <string name="album_catalogue_title_expanded">Περιήγηση στα άλμπουμ</string>
+    <string name="album_catalogue_title_expanded">Άλμπουμ</string>
     <string name="album_error_retrieving_artist">Σφάλμα κατά τη φόρτωση του καλλιτέχνη</string>
     <string name="album_list_page_downloaded">Άλμπουμ που έχουν ληφθεί</string>
-    <string name="album_list_page_most_played">Πιο πολυπαιγμένα άλμπουμ</string>
+    <string name="album_list_page_most_played">Πιο πολυπαιγμένα</string>
     <string name="album_list_page_new_releases">Νέες κυκλοφορίες</string>
-    <string name="album_list_page_recently_added">Πρόσφατα προστιθέμενα άλμπουμ</string>
-    <string name="album_list_page_recently_played">Πρόσφατα παιγμένα άλμπουμ</string>
+    <string name="album_list_page_recently_added">Πρόσφατες προσθήκες</string>
+    <string name="album_list_page_recently_played">Παίχτηκαν πρόσφατα</string>
     <string name="album_list_page_starred">Άλμπουμ με αστέρι</string>
     <string name="album_list_page_title">Άλμπουμ</string>
     <string name="album_page_extra_info_button">Παρόμοια</string>
@@ -37,7 +37,7 @@
     <string name="artist_bottom_sheet_instant_mix">Άμεσο μείγμα</string>
     <string name="artist_bottom_sheet_shuffle">Τυχαία σειρά</string>
     <string name="artist_catalogue_title">Καλλιτέχνες</string>
-    <string name="artist_catalogue_title_expanded">Περιήγηση στους καλλιτέχνες</string>
+    <string name="artist_catalogue_title_expanded">Καλλιτέχνες</string>
     <string name="artist_error_retrieving_radio">Σφάλμα κατά τη φόρτωση του ραδιοφώνου του καλλιτέχνη</string>
     <string name="artist_error_retrieving_tracks">Σφάλμα κατά τη φόρτωση των κομματιών του καλλιτέχνη</string>
     <string name="artist_list_page_downloaded">Καλλιτέχνες που έχουν ληφθεί</string>
@@ -50,7 +50,7 @@
     <string name="artist_page_title_album_section">Άλμπουμ</string>
     <string name="artist_page_title_biography_more_button">Περισσότερα</string>
     <string name="artist_page_title_biography_section">Βιογραφία</string>
-    <string name="artist_page_title_most_streamed_song_section">Πιο δημοφιλή τραγούδια</string>
+    <string name="artist_page_title_most_streamed_song_section">Κορυφαία τραγούδια</string>
     <string name="artist_page_title_most_streamed_song_see_all_button">Όλα</string>
     <string name="battery_optimization_negative_button">Παράβλεψη</string>
     <string name="battery_optimization_neutral_button">Να μην ξαναρωτηθώ</string>
@@ -93,7 +93,7 @@
     <string name="filter_title_expanded">Φιλτράρισμα ειδών</string>
     <string name="genre_catalogue_title">Κατάλογος ειδών</string>
     <string name="genre_mix_empty">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτό το είδος</string>
-    <string name="genre_catalogue_title_expanded">Περιήγηση στα είδη</string>
+    <string name="genre_catalogue_title_expanded">Είδη</string>
     <string name="home_rearrangement_dialog_negative_button">Άκυρο</string>
     <string name="home_rearrangement_dialog_neutral_button">Επαναφορά</string>
     <string name="home_rearrangement_dialog_positive_button">Αποθήκευση</string>
@@ -207,17 +207,14 @@
     <string name="player_queue_save_queue_success">Η ουρά αναπαραγωγής αποθηκεύτηκε</string>
     <string name="player_server_priority">Προτεραιότητα διακομιστή</string>
     <string name="playlist_catalogue_title">Κατάλογος λιστών αναπαραγωγής</string>
-    <string name="playlist_catalogue_title_expanded">Περιήγηση στις λίστες αναπαραγωγής</string>
+    <string name="playlist_catalogue_title_expanded">Λίστες αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_empty">Δεν έχουν δημιουργηθεί λίστες αναπαραγωγής</string>
-    <string name="playlist_chooser_dialog_negative_button">Άκυρο</string>
-    <string name="playlist_chooser_dialog_neutral_button">Δημιουργία</string>
+    <string name="playlist_chooser_dialog_new">Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_title">Προσθήκη σε λίστα αναπαραγωγής</string>
     <string name="playlist_counted_tracks">%1$d κομμάτια •  %2$s</string>
     <string name="playlist_duration">Διάρκεια  •  %1$s</string>
-    <string name="playlist_editor_dialog_action_delete_toast">Πατήστε παρατεταμένα για διαγραφή</string>
-    <string name="playlist_editor_dialog_hint_name">Όνομα λίστας αναπαραγωγής</string>
+    <string name="playlist_editor_dialog_hint_name">Όνομα</string>
     <string name="playlist_editor_dialog_negative_button">Άκυρο</string>
-    <string name="playlist_editor_dialog_neutral_button">Διαγραφή</string>
     <string name="playlist_editor_dialog_positive_button">Αποθήκευση</string>
     <string name="playlist_editor_dialog_title">Επεξεργασία λίστας αναπαραγωγής</string>
     <string name="playlist_page_empty">Δεν υπάρχουν τραγούδια σε αυτή τη λίστα</string>
@@ -231,7 +228,7 @@
     <string name="podcast_bottom_sheet_play_next">Αναπαραγωγή μετά</string>
     <string name="podcast_bottom_sheet_remove">Αφαίρεση</string>
     <string name="podcast_channel_catalogue_title">Κανάλια</string>
-    <string name="podcast_channel_catalogue_title_expanded">Περιήγηση στα κανάλια</string>
+    <string name="podcast_channel_catalogue_title_expanded">Κανάλια</string>
     <string name="podcast_channel_editor_dialog_hint_rss_url">Διεύθυνση RSS</string>
     <string name="podcast_channel_editor_dialog_title">Κανάλι podcast</string>
     <string name="podcast_channel_page_title_description_section">Περιγραφή</string>
@@ -415,9 +412,33 @@
         <item quantity="other">Προστέθηκαν %d τραγούδια στη λίστα αναπαραγωγής</item>
     </plurals>
     <string name="playlist_editor_dialog_public">Δημόσια</string>
+    <string name="playlist_editor_dialog_public_summary">Οι άλλοι χρήστες του διακομιστή σας μπορούν να τη δουν και να την παίξουν</string>
+    <string name="playlist_menu_edit">Μετονομασία ή δημοσιοποίηση</string>
+    <string name="playlist_menu_delete">Διαγραφή λίστας</string>
+    <string name="playlist_delete_confirm">Διαγραφή της λίστας %1$s; Τα τραγούδια μένουν στη βιβλιοθήκη σας.</string>
     <plurals name="home_sync_starred_songs_count">
         <item quantity="one">%d τραγούδι για συγχρονισμό</item>
         <item quantity="other">%d τραγούδια για συγχρονισμό</item>
+    </plurals>
+    <plurals name="list_count_albums_more">
+        <item quantity="one">%d+ άλμπουμ</item>
+        <item quantity="other">%d+ άλμπουμ</item>
+    </plurals>
+    <plurals name="list_count_genres">
+        <item quantity="one">%d είδος</item>
+        <item quantity="other">%d είδη</item>
+    </plurals>
+    <plurals name="list_count_playlists">
+        <item quantity="one">%d λίστα</item>
+        <item quantity="other">%d λίστες</item>
+    </plurals>
+    <plurals name="list_count_songs">
+        <item quantity="one">%d τραγούδι</item>
+        <item quantity="other">%d τραγούδια</item>
+    </plurals>
+    <plurals name="list_count_songs_more">
+        <item quantity="one">%d+ τραγούδια</item>
+        <item quantity="other">%d+ τραγούδια</item>
     </plurals>
     <plurals name="home_sync_starred_albums_count">
         <item quantity="one">%d άλμπουμ για συγχρονισμό</item>
@@ -481,7 +502,8 @@
     <string name="library_setup_body">Το Tempo κρατά ένα αντίγραφο της βιβλιοθήκης σας σε αυτό το τηλέφωνο, ώστε να ανοίγει αμέσως και να κάνετε περιήγηση χωρίς αναμονή για τον διακομιστή. Ο πρώτος συγχρονισμός μπορεί να διαρκέσει αρκετά και να καταναλώσει πολλά δεδομένα σε μεγάλη βιβλιοθήκη· γίνεται στο παρασκήνιο.</string>
     <string name="library_setup_sync_on">Συγχρονισμός σε: %1$s</string>
     <string name="library_setup_change">Αλλαγή</string>
-    <string name="download_browse_albums">Περιήγηση στα άλμπουμ</string>
+    <string name="download_browse_albums">Άλμπουμ</string>
+    <string name="download_go_back">Πίσω</string>
     <plurals name="album_count">
         <item quantity="one">%d άλμπουμ</item>
         <item quantity="other">%d άλμπουμ</item>

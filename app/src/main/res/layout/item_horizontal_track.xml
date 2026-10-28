@@ -57,7 +57,7 @@
 
     <TextView
         android:id="@+id/track_number_text_view"
-        style="@style/TextTitle"
+        style="@style/TextBodySecondary"
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:layout_marginStart="16dp"
@@ -86,7 +86,7 @@
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintBottom_toTopOf="@+id/search_result_song_subtitle_text_view"
-        app:layout_constraintEnd_toStartOf="@+id/rating_indicator_image_view"
+        app:layout_constraintEnd_toStartOf="@+id/track_duration_text_view"
         app:layout_constraintStart_toEndOf="@+id/cover_image_separator"
         app:layout_constraintTop_toTopOf="@+id/song_cover_image_view"
         app:layout_constraintVertical_chainStyle="packed" />
@@ -101,9 +101,23 @@
         android:singleLine="true"
         android:text="@string/label_placeholder"
         app:layout_constraintBottom_toBottomOf="@+id/song_cover_image_view"
-        app:layout_constraintEnd_toStartOf="@+id/rating_indicator_image_view"
+        app:layout_constraintEnd_toStartOf="@+id/track_duration_text_view"
         app:layout_constraintStart_toEndOf="@+id/cover_image_separator"
         app:layout_constraintTop_toBottomOf="@+id/search_result_song_title_text_view" />
+
+    <!-- On an album page a row by the album's artist shows its length here, on the right (UI polish, 2026-10-28) -->
+    <TextView
+        android:id="@+id/track_duration_text_view"
+        style="@style/TextCaption"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/song_cover_image_view"
+        app:layout_constraintEnd_toStartOf="@+id/rating_indicator_image_view"
+        app:layout_constraintStart_toEndOf="@+id/search_result_song_title_text_view"
+        app:layout_constraintTop_toTopOf="@+id/song_cover_image_view"
+        tools:text="4:12"
+        tools:visibility="visible" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/rating_indicator_image_view"
@@ -112,7 +126,7 @@
         android:paddingVertical="8dp"
         app:layout_constraintBottom_toBottomOf="@+id/song_cover_image_view"
         app:layout_constraintEnd_toStartOf="@+id/search_result_download_indicator_image_view"
-        app:layout_constraintStart_toEndOf="@+id/search_result_song_title_text_view"
+        app:layout_constraintStart_toEndOf="@+id/track_duration_text_view"
         app:layout_constraintTop_toTopOf="@+id/song_cover_image_view">
 
         <ImageView

@@ -17,6 +17,7 @@ import android.widget.SearchView;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -120,6 +121,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         bind.albumCatalogueRecyclerView.setAdapter(albumAdapter);
         CoverPreloader.attach(bind.albumCatalogueRecyclerView, R.id.album_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Album, albumAdapter::coverAt);
         albumCatalogueViewModel.getAlbums().observe(getViewLifecycleOwner(), albums -> albumAdapter.submitData(getViewLifecycleOwner().getLifecycle(), albums));
+        // The Library's last count: the list itself comes a page at a time
+        UIUtil.showCount(bind.headerCountLabel, R.plurals.album_count, Preferences.getSectionRows(LibraryFragment.LAST_ALBUM_COUNT, 0));
 
         bind.albumCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             hideKeyboard(v);
@@ -175,6 +178,8 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_album_sort_name) {
                 albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_NAME);
                 return true;

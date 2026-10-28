@@ -341,6 +341,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_song_sort_name) {
                 songHorizontalAdapter.sort(Constants.MEDIA_BY_TITLE);
                 return true;
@@ -362,16 +364,16 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         switch (songListPageViewModel.title) {
             case Constants.MEDIA_BY_GENRE:
             case Constants.MEDIA_BY_YEAR:
-                // "(+n)" while scrolling on can add more
+                // "n+ songs" while scrolling on can add more
                 bind.pageSubtitleLabel.setText(songListPageViewModel.hasMorePages() ?
-                        getString(R.string.generic_list_page_count_unknown, children.size()) :
-                        getString(R.string.generic_list_page_count, children.size())
+                        getResources().getQuantityString(R.plurals.list_count_songs_more, children.size(), children.size()) :
+                        getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size())
                 );
                 break;
             case Constants.MEDIA_BY_ARTIST:
             case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_STARRED:
-                bind.pageSubtitleLabel.setText(getString(R.string.generic_list_page_count, children.size()));
+                bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size()));
                 break;
         }
     }

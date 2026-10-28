@@ -3,7 +3,7 @@ package com.cappielloantonio.tempo.ui.fragment
 import android.app.Application
 import android.view.View
 import android.widget.EditText
-import android.widget.PopupMenu
+import android.view.ViewGroup
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
@@ -31,7 +31,8 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowDialog
-import org.robolectric.shadows.ShadowPopupMenu
+import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.cappielloantonio.tempo.ui.dialog.ActionSheet
 import java.util.concurrent.Executor
 
 /** The Smart playlists section on Library, the full list, and their ⋮ menu (spec §1–2; mockup builder.html panels 1–2). */
@@ -84,16 +85,27 @@ class SmartPlaylistsSectionTest {
 
     private fun text(row: View, id: Int) = row.findViewById<TextView>(id).text.toString()
 
-    private fun menuOf(index: Int): PopupMenu {
+    /** A row's ⋮ sheet (an ActionSheet since the UI polish, 2026-10-28). */
+    private fun menuOf(index: Int): BottomSheetDialog {
         row(index).findViewById<View>(R.id.smart_playlist_more).performClick()
         screen.idle()
-        return ShadowPopupMenu.getLatestPopupMenu()
+        return ShadowDialog.getLatestDialog() as BottomSheetDialog
     }
 
-    private fun shownItems(menu: PopupMenu) = (0 until menu.menu.size()).map { menu.menu.getItem(it) }.filter { it.isVisible }.map { it.title.toString() }
+    private fun sheetRows(sheet: BottomSheetDialog): List<TextView> {
+        val items = sheet.findViewById<ViewGroup>(R.id.action_sheet_items)!!
+        return (0 until items.childCount).map { items.getChildAt(it) }.filterIsInstance<TextView>()
+    }
 
-    private fun pick(menu: PopupMenu, id: Int) {
-        shadowOf(menu).onMenuItemClickListener.onMenuItemClick(menu.menu.findItem(id))
+    private fun shownItems(sheet: BottomSheetDialog) = sheetRows(sheet).map { it.text.toString() }
+
+    private fun row(sheet: BottomSheetDialog, id: Int): TextView {
+        val title = ActionSheet.menu(screen.activity, R.menu.smart_playlist_row_menu).findItem(id).title.toString()
+        return sheetRows(sheet).single { it.text.toString() == title }
+    }
+
+    private fun pick(sheet: BottomSheetDialog, id: Int) {
+        row(sheet, id).performClick()
         screen.idle()
     }
 
@@ -228,7 +240,7 @@ class SmartPlaylistsSectionTest {
 
         val menu = menuOf(0)
         assertEquals(listOf("Play", "Shuffle", "Regenerate", "Save as playlist…", "Edit rules", "Rename", "Delete"), shownItems(menu))
-        assertEquals("nothing to save before it has a queue", false, menu.menu.findItem(R.id.smart_save).isEnabled)
+        assertEquals("nothing to save before it has a queue", false, row(menu, R.id.smart_save).isEnabled)
     }
 
     @Test
@@ -236,7 +248,7 @@ class SmartPlaylistsSectionTest {
         queueOf(generator("Tango"), songs = 2)
         openLibrary()
 
-        assertEquals(true, menuOf(0).menu.findItem(R.id.smart_save).isEnabled)
+        assertEquals(true, row(menuOf(0), R.id.smart_save).isEnabled)
     }
 
     @Test

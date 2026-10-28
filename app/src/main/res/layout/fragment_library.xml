@@ -33,7 +33,6 @@
                 android:orientation="vertical"
                 android:paddingHorizontal="@dimen/spacing_lg"
                 android:paddingTop="@dimen/spacing_lg"
-                android:paddingBottom="@dimen/spacing_sm"
                 android:visibility="gone"
                 tools:visibility="visible">
 
@@ -56,7 +55,7 @@
                     style="@style/Widget.Tempo.Card"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
+                    android:layout_marginTop="@dimen/spacing_lg"
                     android:clickable="true"
                     android:focusable="true"
                     app:cardBackgroundColor="?attr/colorSurfaceContainer">
@@ -139,9 +138,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingStart="8dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp">
+                    android:paddingEnd="8dp">
 
                     <TextView
                         android:id="@+id/album_catalogue_sample_text_view_refreshable"
@@ -168,13 +165,10 @@
                     android:id="@+id/album_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/spacing_md"
                     android:clipToPadding="false"
                     android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp" />
+                    android:paddingEnd="8dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -193,9 +187,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingStart="8dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp">
+                    android:paddingEnd="8dp">
 
                     <TextView
                         android:id="@+id/artist_catalogue_sample_text_view_refreshable"
@@ -223,13 +215,10 @@
                     android:id="@+id/artist_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/spacing_md"
                     android:clipToPadding="false"
                     android:paddingStart="16dp"
-                    android:paddingTop="8dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp" />
+                    android:paddingEnd="8dp" />
             </LinearLayout>
 
             <LinearLayout
@@ -248,9 +237,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingStart="8dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp">
+                    android:paddingEnd="8dp">
 
                     <TextView
                         android:id="@+id/genre_catalogue_sample_text_view_refreshable"
@@ -277,17 +264,19 @@
                     android:id="@+id/genre_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="match_parent"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginBottom="-8dp"
+                    android:layout_marginTop="@dimen/spacing_md"
                     android:clipToPadding="true"
                     android:paddingStart="16dp"
-                    android:paddingTop="8dp"
                     android:paddingEnd="8dp" />
             </LinearLayout>
 
             <!--  Smart playlists (smart playlists spec §1; builder.html panel 1)  -->
+            <!-- The + button is 40dp, 16dp taller than a title: 8dp less padding above and 8dp less under the row keep the title and list where the other panels have theirs -->
             <LinearLayout
                 android:id="@+id/library_smart_playlist_sector"
                 style="@style/Widget.Tempo.SectionPanel"
+                android:paddingTop="@dimen/spacing_sm"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical">
@@ -295,10 +284,10 @@
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:baselineAligned="false"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
                     android:paddingStart="@dimen/spacing_lg"
-                    android:paddingTop="@dimen/spacing_sm"
                     android:paddingEnd="@dimen/spacing_sm">
 
                     <TextView
@@ -311,8 +300,12 @@
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/smart_playlist_add"
                         style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
-                        android:layout_width="48dp"
-                        android:layout_height="48dp"
+                        android:layout_width="40dp"
+                        android:layout_height="40dp"
+                        android:minWidth="0dp"
+                        android:minHeight="0dp"
+                        android:insetTop="0dp"
+                        android:insetBottom="0dp"
                         android:contentDescription="@string/smart_section_add"
                         app:icon="@drawable/ic_add" />
 
@@ -332,7 +325,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:paddingHorizontal="@dimen/spacing_lg"
-                    android:paddingVertical="@dimen/spacing_sm"
+                    android:layout_marginTop="@dimen/spacing_xs"
                     android:visibility="gone" />
 
                 <androidx.recyclerview.widget.RecyclerView
@@ -340,8 +333,7 @@
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:nestedScrollingEnabled="false"
-                    android:paddingTop="@dimen/spacing_sm"
-                    android:paddingBottom="@dimen/spacing_sm" />
+                    android:layout_marginTop="@dimen/spacing_xs" />
             </LinearLayout>
 
             <LinearLayout
@@ -360,9 +352,7 @@
                     android:layout_height="wrap_content"
                     android:orientation="horizontal"
                     android:paddingStart="8dp"
-                    android:paddingTop="16dp"
-                    android:paddingEnd="8dp"
-                    android:paddingBottom="8dp">
+                    android:paddingEnd="8dp">
 
                     <TextView
                         android:id="@+id/playlist_catalogue_sample_text_view_refreshable"
@@ -389,12 +379,9 @@
                     android:id="@+id/playlist_recycler_view"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="8dp"
+                    android:layout_marginTop="@dimen/spacing_md"
                     android:nestedScrollingEnabled="false"
-                    android:clipToPadding="false"
-                    android:paddingTop="8dp"
-                    android:paddingBottom="8dp" />
+                    android:clipToPadding="false" />
             </LinearLayout>
 
             <Button

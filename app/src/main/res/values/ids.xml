@@ -2,4 +2,6 @@
 <resources>
     <!-- The smart playlist builder: a card's "+ add" chip -->
     <item name="condition_add_chip" type="id" />
+    <!-- An ActionSheet menu group drawn in the error colour, set apart: Delete -->
+    <item name="sheet_group_danger" type="id" />
 </resources>

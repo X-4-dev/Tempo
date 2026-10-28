@@ -7,8 +7,10 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 
 import android.view.View;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.PluralsRes;
 import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
@@ -103,6 +105,15 @@ public class UIUtil {
     public static boolean showSection(View section, @Nullable List<?> items) {
         section.setVisibility(items != null && !items.isEmpty() ? View.VISIBLE : View.GONE);
         return items != null;
+    }
+
+    /**
+     * A See all page's count under its title ("181,832 albums"), in the plural given; hidden while
+     * the count is unknown (zero).
+     */
+    public static void showCount(TextView label, @PluralsRes int plural, int count) {
+        label.setVisibility(count > 0 ? View.VISIBLE : View.GONE);
+        if (count > 0) label.setText(label.getResources().getQuantityString(plural, count, count));
     }
 
     /**

@@ -22,19 +22,19 @@
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/prefs_cat_server_features">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_scrobble_title"
                 android:summary="@string/prefs_scrobble_summary"
                 android:defaultValue="true"
                 android:key="scrobbling" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_share_title"
                 android:summary="@string/prefs_share_summary"
                 android:defaultValue="false"
                 android:key="share" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_queue_sync_title"
                 android:summary="@string/prefs_queue_sync_summary"
                 android:defaultValue="false"
@@ -77,7 +77,7 @@
                 android:title="@string/prefs_scan_title"
                 android:summary="@string/prefs_scan_summary" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_duplicates_title"
                 android:summary="@string/prefs_duplicates_summary"
                 android:defaultValue="false"
@@ -146,13 +146,13 @@
             app:title="@string/prefs_corners_title" />
 
         <PreferenceCategory app:title="@string/prefs_cat_details">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_audio_quality_title"
                 android:summary="@string/prefs_audio_quality_summary"
                 android:defaultValue="false"
                 android:key="audio_quality_per_item" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_rating_title"
                 android:summary="@string/prefs_rating_summary"
                 android:defaultValue="false"
@@ -160,19 +160,19 @@
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/prefs_cat_tabs">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_podcast_title"
                 android:summary="@string/prefs_podcast_summary"
                 android:defaultValue="true"
                 android:key="podcast_section_visibility" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_radio_title"
                 android:summary="@string/prefs_radio_summary"
                 android:defaultValue="true"
                 android:key="radio_section_visibility" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_artists_az_title"
                 android:summary="@string/prefs_artists_az_summary"
                 android:defaultValue="true"
@@ -205,7 +205,7 @@
             app:title="@string/prefs_queue_cap_title"
             app:useSimpleSummaryProvider="false" />
 
-        <SwitchPreference
+        <SwitchPreferenceCompat
             android:title="@string/prefs_continuous_title"
             android:summary="@string/prefs_continuous_summary"
             android:defaultValue="true"
@@ -220,7 +220,7 @@
             app:showSeekBarValue="true"
             app:title="@string/prefs_min_rating_title" />
 
-        <SwitchPreference
+        <SwitchPreferenceCompat
             android:title="@string/prefs_keep_screen_on_title"
             android:summary="@string/prefs_keep_screen_on_summary"
             android:defaultValue="false"
@@ -236,7 +236,7 @@
                 app:key="precache_tracks_count"
                 app:title="@string/prefs_precache_title" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_precache_wifi_title"
                 android:summary="@string/prefs_precache_wifi_summary"
                 android:defaultValue="true"
@@ -302,7 +302,7 @@
                 app:title="@string/prefs_bitrate_title"
                 app:useSimpleSummaryProvider="true" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_mobile_alert_title"
                 android:summary="@string/prefs_mobile_alert_summary"
                 android:defaultValue="false"
@@ -310,7 +310,7 @@
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/prefs_cat_data_saving">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_no_covers_title"
                 android:summary="@string/prefs_no_covers_summary"
                 android:defaultValue="false"
@@ -318,14 +318,14 @@
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/prefs_cat_advanced">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_server_quality_title"
                 android:summary="@string/prefs_server_quality_summary"
                 android:defaultValue="false"
                 android:disableDependentsState="true"
                 android:key="audio_transcode_priority" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_estimate_title"
                 android:summary="@string/prefs_estimate_summary"
                 android:defaultValue="false"
@@ -340,32 +340,32 @@
         android:title="@string/prefs_screen_downloads"
         android:summary="@string/prefs_screen_downloads_summary">
 
-        <SwitchPreference
+        <SwitchPreferenceCompat
             android:title="@string/settings_download_wifi_only_title"
             android:summary="@string/settings_download_wifi_only_summary"
             android:defaultValue="false"
             android:key="download_wifi_only" />
 
-        <SwitchPreference
+        <SwitchPreferenceCompat
             android:title="@string/prefs_lyrics_title"
             android:summary="@string/settings_auto_download_lyrics_summary"
             android:defaultValue="false"
             android:key="auto_download_lyrics" />
 
         <PreferenceCategory app:title="@string/prefs_cat_auto_download">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_auto_songs_title"
                 android:summary="@string/prefs_auto_songs_summary"
                 android:defaultValue="false"
                 android:key="sync_starred_tracks_for_offline_use" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_auto_albums_title"
                 android:summary="@string/prefs_auto_albums_summary"
                 android:defaultValue="false"
                 android:key="sync_starred_albums_for_offline_use" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_auto_artists_title"
                 android:summary="@string/prefs_auto_artists_summary"
                 android:defaultValue="false"
@@ -373,13 +373,13 @@
         </PreferenceCategory>
 
         <PreferenceCategory app:title="@string/prefs_cat_download_quality">
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_convert_title"
                 android:summary="@string/prefs_convert_summary"
                 android:defaultValue="false"
                 android:key="audio_transcode_download" />
 
-            <SwitchPreference
+            <SwitchPreferenceCompat
                 android:title="@string/prefs_server_quality_title"
                 android:summary="@string/prefs_download_server_summary"
                 android:defaultValue="false"

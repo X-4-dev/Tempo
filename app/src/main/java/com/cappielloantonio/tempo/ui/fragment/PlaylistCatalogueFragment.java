@@ -27,7 +27,8 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -120,6 +121,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> playlistCatalogueViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
             playlistCatalogueViewModel.getPlaylistList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
                 if (playlists != null) playlistHorizontalAdapter.setItems(playlists);
+                if (playlists != null) UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_playlists, playlists.size());
             });
         }
 
@@ -166,6 +168,8 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_playlist_sort_name) {
                 playlistHorizontalAdapter.sort(Constants.PLAYLIST_ORDER_BY_NAME);
                 return true;
@@ -192,9 +196,9 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         hideKeyboard(requireView());
         // A smart playlist opens its rules instead (smart playlists spec §2)
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
-            dialog.setArguments(bundle);
-            dialog.show(activity.getSupportFragmentManager(), null);
+            // The list follows PlaylistRepository's change signal, so there is nothing to refresh by hand
+            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
+            if (playlist != null) PlaylistActions.showMenu(this, playlist, () -> { });
         });
     }
 }

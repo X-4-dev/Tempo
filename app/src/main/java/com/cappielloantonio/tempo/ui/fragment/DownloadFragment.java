@@ -14,9 +14,11 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentDownloadBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.DownloadStack;
@@ -104,6 +106,21 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         downloadHorizontalAdapter = new DownloadHorizontalAdapter(this);
         bind.downloadedRecyclerView.setAdapter(downloadHorizontalAdapter);
+        // Each group of downloads (an album's songs, an artist's albums) on its own panel, as Home's sections
+        bind.downloadedRecyclerView.addItemDecoration(new PanelDecoration(requireContext(),
+                getResources().getDimensionPixelSize(R.dimen.spacing_sm), getResources().getDimensionPixelSize(R.dimen.spacing_lg),
+                getResources().getDimensionPixelSize(R.dimen.spacing_lg)) {
+            @Override
+            protected int[] panels(@NonNull RecyclerView parent) {
+                int[] panels = new int[downloadHorizontalAdapter.getItemCount()];
+                int panel = -1;
+                for (int i = 0; i < panels.length; i++) {
+                    if (downloadHorizontalAdapter.startsGroup(i)) panel++;
+                    panels[i] = panel;
+                }
+                return panels;
+            }
+        });
 
         downloadViewModel.getDownloadedTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             if (songs != null) {
@@ -156,6 +173,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             }
 
             bind.downloadedGoBackImageView.setVisibility(stack.size() > 1 ? View.VISIBLE : View.GONE);
+            bind.downloadedGroupByImageView.setText(groupLabel(stack.get(0).getId()));
 
             setupBackPressing(stack.size());
             setupShuffleButton();
@@ -220,6 +238,22 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         });
 
         popup.show();
+    }
+
+    /** The grouping's name, as the group menu has it ("Album"), for the button that opens it. */
+    private String groupLabel(String type) {
+        switch (type) {
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+                return getString(R.string.menu_group_by_album);
+            case Constants.DOWNLOAD_TYPE_ARTIST:
+                return getString(R.string.menu_group_by_artist);
+            case Constants.DOWNLOAD_TYPE_GENRE:
+                return getString(R.string.menu_group_by_genre);
+            case Constants.DOWNLOAD_TYPE_YEAR:
+                return getString(R.string.menu_group_by_year);
+            default:
+                return getString(R.string.menu_group_by_track);
+        }
     }
 
     private void initializeMediaBrowser() {

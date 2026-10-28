@@ -20,11 +20,12 @@ import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentAlbumListPageBinding;
+import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -131,12 +132,15 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
 
     @SuppressLint("ClickableViewAccessibility")
     private void initAlbumListView() {
-        bind.albumListRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        // Albums show as covers in two columns wherever they're listed, as on the Albums page (UI polish, 2026-10-28)
+        bind.albumListRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        bind.albumListRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.albumListRecyclerView.setHasFixedSize(true);
 
         albumHorizontalAdapter = new AlbumHorizontalAdapter(
                 this,
-                (albumListPageViewModel.title.equals(Constants.ALBUM_DOWNLOADED) || albumListPageViewModel.title.equals(Constants.ALBUM_FROM_ARTIST))
+                (albumListPageViewModel.title.equals(Constants.ALBUM_DOWNLOADED) || albumListPageViewModel.title.equals(Constants.ALBUM_FROM_ARTIST)),
+                true
         );
         // Defer scroll position restoration until the async album list has loaded; otherwise
         // RecyclerView restores against the empty adapter and drops the position (scrolls to top
@@ -144,7 +148,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         albumHorizontalAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
 
         bind.albumListRecyclerView.setAdapter(albumHorizontalAdapter);
-        CoverPreloader.attach(bind.albumListRecyclerView, R.id.album_cover_image_view, CustomGlideRequest.ResourceType.Album, albumHorizontalAdapter::coverAt);
+        CoverPreloader.attach(bind.albumListRecyclerView, R.id.album_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Album, albumHorizontalAdapter::coverAt);
         albumListPageViewModel.getAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
             albumHorizontalAdapter.setItems(albums);
             setAlbumListPageSubtitle(albums);
@@ -194,6 +198,8 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
 
         popup.setOnMenuItemClickListener(menuItem -> {
+            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
+            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
             if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_name) {
                 albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_NAME);
                 return true;
@@ -217,12 +223,12 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             case Constants.ALBUM_MOST_PLAYED:
             case Constants.ALBUM_RECENTLY_ADDED:
                 bind.pageSubtitleLabel.setText(albums.size() < albumListPageViewModel.maxNumber ?
-                        getString(R.string.generic_list_page_count, albums.size()) :
-                        getString(R.string.generic_list_page_count_unknown, albumListPageViewModel.maxNumber)
+                        getResources().getQuantityString(R.plurals.album_count, albums.size(), albums.size()) :
+                        getResources().getQuantityString(R.plurals.list_count_albums_more, albumListPageViewModel.maxNumber, albumListPageViewModel.maxNumber)
                 );
                 break;
             case Constants.ALBUM_STARRED:
-                bind.pageSubtitleLabel.setText(getString(R.string.generic_list_page_count, albums.size()));
+                bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.album_count, albums.size(), albums.size()));
                 break;
         }
     }

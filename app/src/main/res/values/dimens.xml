@@ -8,6 +8,8 @@
     <dimen name="spacing_xxl">32dp</dimen>
 
     <dimen name="appbar_header_height">296dp</dimen>
+    <!-- The artist page's photo: shorter than appbar_header_height so the page starts sooner (UI polish, 2026-10-28) -->
+    <dimen name="artist_header_height">256dp</dimen>
     <dimen name="activity_margin_content">24dp</dimen>
     <dimen name="bottom_sheet_behavior_peek_height">136dp</dimen>
     <dimen name="bottom_sheet_peek_height">56dp</dimen>

@@ -31,6 +31,7 @@
         <!--  Discover music  -->
         <LinearLayout
             android:id="@+id/home_discover_sector"
+            style="@style/Widget.Tempo.SectionPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -43,9 +44,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/discovery_text_view_refreshable"
@@ -71,10 +70,9 @@
             <androidx.viewpager2.widget.ViewPager2
                 android:id="@+id/discover_song_view_pager"
                 android:layout_width="match_parent"
-                android:layout_height="212dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="16dp" />
+                android:layout_height="180dp"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
 
         <!--  Similar tracks -->
@@ -93,7 +91,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_subtitle_made_for_you"
                 android:textAllCaps="true" />
@@ -111,13 +108,10 @@
                 android:id="@+id/similar_tracks_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!--  Best of -->
@@ -136,7 +130,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_subtitle_best_of"
                 android:textAllCaps="true" />
@@ -154,13 +147,10 @@
                 android:id="@+id/best_of_artist_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!--  Radio Artist -->
@@ -179,7 +169,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_title_radio_station" />
 
@@ -187,24 +176,11 @@
                 android:id="@+id/radio_artist_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/after_radio_artist_divider"
-            style="@style/Divider"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            tools:visibility="visible" />
 
         <!--  Grid tracks -->
         <LinearLayout
@@ -222,7 +198,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_title_last_week"
                 android:textAllCaps="true" />
@@ -240,23 +215,10 @@
                 android:id="@+id/top_songs_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
 
         </LinearLayout>
-
-        <View
-            android:id="@+id/after_grid_divider"
-            style="@style/Divider"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            tools:visibility="visible" />
 
         <!-- Favorites -->
         <LinearLayout
@@ -274,9 +236,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/starred_tracks_text_view_refreshable"
@@ -302,11 +262,8 @@
                 android:id="@+id/starred_tracks_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
 
         <LinearLayout
@@ -324,9 +281,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/starred_albums_text_view_refreshable"
@@ -352,11 +307,8 @@
                 android:id="@+id/starred_albums_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
 
         <LinearLayout
@@ -374,9 +326,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/starred_artists_text_view_refreshable"
@@ -402,22 +352,9 @@
                 android:id="@+id/starred_artists_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
-
-        <View
-            android:id="@+id/after_favorites_divider"
-            style="@style/Divider"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            tools:visibility="visible" />
 
         <LinearLayout
             android:id="@+id/home_new_releases_sector"
@@ -434,7 +371,6 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="8dp">
 
                 <TextView
@@ -462,13 +398,10 @@
                 android:id="@+id/new_releases_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!-- Fashback -->
@@ -488,7 +421,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_title_flashback" />
 
@@ -496,21 +428,12 @@
                 android:id="@+id/years_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
+                android:layout_marginBottom="-8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="true"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
                 android:paddingEnd="8dp" />
         </LinearLayout>
-
-        <View
-            style="@style/Divider"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="16dp"
-            android:layout_marginEnd="16dp"
-            android:layout_marginBottom="8dp"
-            android:visibility="gone"
-            tools:visibility="visible" />
 
         <!--  Most played albums -->
         <LinearLayout
@@ -528,9 +451,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/most_played_albums_text_view_refreshable"
@@ -556,13 +477,10 @@
                 android:id="@+id/most_played_albums_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!--  Recently played albums -->
@@ -581,9 +499,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/recently_played_albums_text_view_refreshable"
@@ -611,13 +527,10 @@
                 android:id="@+id/recently_played_albums_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!--  Recently added albums -->
@@ -636,9 +549,7 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:paddingStart="8dp"
-                android:paddingTop="16dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp">
+                android:paddingEnd="8dp">
 
                 <TextView
                     android:id="@+id/recently_added_albums_text_view_refreshable"
@@ -666,13 +577,10 @@
                 android:id="@+id/recently_added_albums_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
+                android:layout_marginTop="@dimen/spacing_md"
                 android:clipToPadding="false"
                 android:paddingStart="16dp"
-                android:paddingTop="8dp"
-                android:paddingEnd="8dp"
-                android:paddingBottom="8dp" />
+                android:paddingEnd="8dp" />
         </LinearLayout>
 
         <!-- Playlists -->
@@ -691,7 +599,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_title_pinned_playlists" />
 
@@ -699,11 +606,8 @@
                 android:id="@+id/pinned_playlists_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
 
         <!-- Shares -->
@@ -722,7 +626,6 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:paddingStart="16dp"
-                android:paddingTop="16dp"
                 android:paddingEnd="16dp"
                 android:text="@string/home_title_shares" />
 
@@ -730,11 +633,8 @@
                 android:id="@+id/shares_recycler_view"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="8dp"
-                android:layout_marginBottom="8dp"
-                android:clipToPadding="false"
-                android:paddingTop="8dp"
-                android:paddingBottom="8dp" />
+                android:layout_marginTop="@dimen/spacing_md"
+                android:clipToPadding="false" />
         </LinearLayout>
 
         <Button
