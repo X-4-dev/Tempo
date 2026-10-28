@@ -45,7 +45,9 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (CoverArtSize.isCoverArtUrl(model)) {
             model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS), options.get(CoverArtSize.SQUARE));
         }
-        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
+        OkHttpClient client = options.get(CoverRetry.ARTIST_PHOTO)
+                ? SubsonicHttpClient.getArtistPhotoClient() : SubsonicHttpClient.getImageClient();
+        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, client));
     }
 
     static class IPv6StreamFetcher implements DataFetcher<InputStream> {

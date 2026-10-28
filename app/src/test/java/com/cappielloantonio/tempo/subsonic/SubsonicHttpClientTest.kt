@@ -84,6 +84,18 @@ class SubsonicHttpClientTest {
     }
 
     @Test
+    fun artistPhotosWaitLongerForTheServerOnTheCoversConnections() {
+        val images = SubsonicHttpClient.images(SubsonicHttpClient.connections())
+        val photos = SubsonicHttpClient.artistPhotos(images)
+
+        assertEquals(10_000, photos.readTimeoutMillis)
+        assertEquals(images.connectTimeoutMillis, photos.connectTimeoutMillis)
+        assertSame(images.connectionPool, photos.connectionPool)
+        assertSame(images.dispatcher, photos.dispatcher)
+        assertEquals(images.interceptors, photos.interceptors)
+    }
+
+    @Test
     fun streamsHaveNoCallTimeoutAndKeepCookies() {
         val media = SubsonicHttpClient.media(SubsonicHttpClient.connections())
 

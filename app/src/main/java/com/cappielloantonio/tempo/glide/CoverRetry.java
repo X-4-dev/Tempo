@@ -11,6 +11,7 @@ import androidx.annotation.Nullable;
 
 import com.bumptech.glide.RequestManager;
 import com.bumptech.glide.load.DataSource;
+import com.bumptech.glide.load.Option;
 import com.bumptech.glide.load.engine.GlideException;
 import com.bumptech.glide.request.Request;
 import com.bumptech.glide.request.RequestListener;
@@ -18,6 +19,7 @@ import com.bumptech.glide.request.target.Target;
 import com.bumptech.glide.request.target.ViewTarget;
 import com.cappielloantonio.tempo.util.Util;
 
+import java.io.InterruptedIOException;
 import java.util.ArrayDeque;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.function.LongUnaryOperator;
@@ -29,9 +31,24 @@ import java.util.regex.Pattern;
  * itself ({@link CoverFailures.Temporary}): the server's stand-in, a busy server or proxy, a dropped
  * connection. Almost every album has art, and the server usually has it by then. A second failure
  * leaves the placeholder until the cover is next drawn.
+ *
+ * An artist photo ({@link #forArtistPhoto}) is waited for longer: few artists have one in their
+ * folders, so the server usually looks it up online first, and a list of new artists' photos
+ * comes in over several seconds. It is asked for again up to {@link #ARTIST_PHOTO_WAITS_MS}'s
+ * length times, a timeout included, on a budget of its own.
  */
 final class CoverRetry implements RequestListener<Drawable> {
     private static final String TAG = "CoverRetry";
+
+    /**
+     * Set on an artist photo's request (CustomGlideRequest): it waits longer for the server
+     * (SubsonicHttpClient.artistPhotoClient) and is asked for again as {@link #forArtistPhoto}.
+     */
+    static final Option<Boolean> ARTIST_PHOTO =
+            Option.memory("com.cappielloantonio.tempo.glide.CoverRetry.ArtistPhoto", false);
+
+    /** The waits before each new try for an artist photo, about 30 s in all. */
+    static final long[] ARTIST_PHOTO_WAITS_MS = {2_000, 4_000, 8_000, 16_000};
 
     /**
      * At most this many retries in {@link Budget#WINDOW_MS}, for every cover together: when many
@@ -42,12 +59,23 @@ final class CoverRetry implements RequestListener<Drawable> {
         static final long WINDOW_MS = 10_000;
 
         static final Budget SHARED = new Budget();
+        /** A screen of artists whose photos the server is still looking up all fail together. */
+        static final Budget ARTIST_PHOTOS = new Budget(30);
 
+        private final int retries;
         private final ArrayDeque<Long> spent = new ArrayDeque<>();
+
+        Budget() {
+            this(RETRIES);
+        }
+
+        Budget(int retries) {
+            this.retries = retries;
+        }
 
         synchronized boolean take(long now) {
             while (!spent.isEmpty() && now - spent.peekFirst() >= WINDOW_MS) spent.removeFirst();
-            if (spent.size() >= RETRIES) return false;
+            if (spent.size() >= retries) return false;
             spent.addLast(now);
             return true;
         }
@@ -60,23 +88,33 @@ final class CoverRetry implements RequestListener<Drawable> {
     private final RequestManager requests;
     private final Budget budget;
     private final LongUnaryOperator jitter;
-    private boolean retried;
+    private final boolean artistPhoto;
+    private int tries;
 
     CoverRetry(RequestManager requests) {
         this(requests, Budget.SHARED, JITTER);
     }
 
     CoverRetry(RequestManager requests, Budget budget, LongUnaryOperator jitter) {
+        this(requests, budget, jitter, false);
+    }
+
+    CoverRetry(RequestManager requests, Budget budget, LongUnaryOperator jitter, boolean artistPhoto) {
         this.requests = requests;
         this.budget = budget;
         this.jitter = jitter;
+        this.artistPhoto = artistPhoto;
+    }
+
+    static CoverRetry forArtistPhoto(RequestManager requests) {
+        return new CoverRetry(requests, Budget.ARTIST_PHOTOS, JITTER, true);
     }
 
     @Override
     public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
-        long delay = retryDelayMs(e);
-        if (retried || delay < 0) {
-            Log.d(TAG, (retried ? "A cover failed again" : "A cover failed") + coverId(model) + ": " + causes(e));
+        long delay = artistPhoto ? artistPhotoDelayMs(e, tries) : (tries == 0 ? retryDelayMs(e) : -1);
+        if (delay < 0) {
+            Log.d(TAG, (tries > 0 ? "A cover failed again" : "A cover failed") + coverId(model) + ": " + causes(e));
             return false;
         }
         if (!(target instanceof ViewTarget)) return false;
@@ -87,7 +125,7 @@ final class CoverRetry implements RequestListener<Drawable> {
             return false;
         }
 
-        retried = true;
+        tries++;
         long wait = jitter.applyAsLong(delay);
         Log.d(TAG, "Asking again for a cover" + coverId(model) + " in " + wait + " ms: " + reason(e));
         main.postDelayed(() -> {
@@ -104,7 +142,7 @@ final class CoverRetry implements RequestListener<Drawable> {
 
     @Override
     public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model, Target<Drawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
-        if (retried) Log.d(TAG, "A cover came on the second try" + coverId(model));
+        if (tries > 0) Log.d(TAG, "A cover came on try " + (tries + 1) + coverId(model));
         return false;
     }
 
@@ -133,8 +171,25 @@ final class CoverRetry implements RequestListener<Drawable> {
     private static String reason(GlideException e) {
         for (Throwable cause : e.getRootCauses()) {
             if (cause instanceof CoverFailures.Temporary) return cause.getMessage();
+            if (cause instanceof InterruptedIOException) return "The server took too long";
         }
         return "";
+    }
+
+    /**
+     * How long to wait before asking for an artist photo again after {@code tries} new tries, or -1
+     * when the failure won't pass by itself or the tries are spent. A timeout is waited out too: a
+     * photo the server is still looking up or resizing can take longer than the image client waits.
+     */
+    static long artistPhotoDelayMs(@Nullable GlideException e, int tries) {
+        if (e == null || tries >= ARTIST_PHOTO_WAITS_MS.length) return -1;
+        long delay = retryDelayMs(e);
+        boolean timedOut = false;
+        for (Throwable cause : e.getRootCauses()) {
+            if (cause instanceof InterruptedIOException) timedOut = true;
+        }
+        if (delay < 0 && !timedOut) return -1;
+        return Math.max(delay, ARTIST_PHOTO_WAITS_MS[tries]);
     }
 
     /** How long to wait before asking again, or -1 when the failure won't pass by itself. */

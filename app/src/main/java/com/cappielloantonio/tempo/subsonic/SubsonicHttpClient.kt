@@ -76,6 +76,17 @@ internal object SubsonicHttpClient {
     val imageClient: OkHttpClient by lazy { images(connections, lane) }
 
     /**
+     * Artist photos: [imageClient], waiting longer for the first byte. A photo the server looks up
+     * online, or resizes on its first request, can take longer than a cover's 2.5 s; it then failed
+     * twice (sized, then plain) and the round stand-in stayed.
+     */
+    @JvmStatic
+    val artistPhotoClient: OkHttpClient by lazy { artistPhotos(imageClient) }
+
+    internal fun artistPhotos(images: OkHttpClient): OkHttpClient =
+        images.newBuilder().readTimeout(10, TimeUnit.SECONDS).build()
+
+    /**
      * Streams, downloads and the queue pre-cache, for Media3: on HTTP/1.1, on connections of their
      * own, and not behind the gate. On HTTP/2 the server may send a stream up to 16 MB ahead of the
      * player (OkHttp's flow-control window, which it doesn't let us change): a skip then threw away

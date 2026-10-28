@@ -173,6 +173,7 @@ public class CustomGlideRequest {
         private final RequestManager requestManager;
         private String item;
         private final boolean square;
+        private final boolean artistPhoto;
         private Priority priority = Priority.NORMAL;
 
         private Builder(RequestManager requestManager, Context context, String item, ResourceType type) {
@@ -180,6 +181,7 @@ public class CustomGlideRequest {
             // Asked for with the size the view gets (CoverArtSize.forRequest), never in the plain
             // address: that stays the address loaded before, for the fallback below
             this.square = isSquare(type);
+            this.artistPhoto = type == ResourceType.Artist;
 
             if (item != null && !Preferences.isDataSavingMode()) {
                 this.item = createUrl(item, Preferences.getImageSize());
@@ -214,15 +216,18 @@ public class CustomGlideRequest {
                     .load(item)
                     .priority(priority)
                     .set(CoverArtSize.SQUARE, square)
+                    .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
                     .transition(DrawableTransitionOptions.withCrossFade());
             if (item == null || !CoverArtSize.isCoverArtUrl(item)) return builder;
 
             // A cover asked for at the view's size can fail where the plain address would not: a
             // slow server may take longer to resize it than the image client waits for the first
             // byte. So a failure tries the plain address, as loaded before.
-            // The retry listens to the last request, so a cover both failed for is asked for once more.
+            // The retry listens to the last request, so a cover both failed for is asked for once more
+            // (an artist photo, a few more times).
             return builder.error(requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true)
-                    .addListener(new CoverRetry(requestManager)));
+                    .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
+                    .addListener(artistPhoto ? CoverRetry.forArtistPhoto(requestManager) : new CoverRetry(requestManager)));
         }
     }
 }
