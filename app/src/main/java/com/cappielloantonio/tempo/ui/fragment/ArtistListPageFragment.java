@@ -23,6 +23,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistListPageBinding;
+import com.cappielloantonio.tempo.glide.CoverPreloader;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -118,6 +120,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
 
         artistHorizontalAdapter = new ArtistHorizontalAdapter(this);
         bind.artistListRecyclerView.setAdapter(artistHorizontalAdapter);
+        CoverPreloader.attach(bind.artistListRecyclerView, R.id.artist_cover_image_view, CustomGlideRequest.ResourceType.Artist, artistHorizontalAdapter::coverAt);
         artistListPageViewModel.getArtistList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
             artistHorizontalAdapter.setItems(artists);
             setArtistListPageSubtitle(artists);

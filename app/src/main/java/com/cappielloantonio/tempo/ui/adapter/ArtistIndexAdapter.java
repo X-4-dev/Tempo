@@ -93,6 +93,12 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         return position >= 0 && position < artists.size() ? artists.get(position).getLetter() : null;
     }
 
+    /** The artist photo at a position, for CoverPreloader; none for the header and album rows. */
+    @Nullable
+    public String coverAt(int position) {
+        return position >= 0 && position < artists.size() ? artists.get(position).getCoverArt() : null;
+    }
+
     @Override
     public String getTextToShowInBubble(int pos) {
         return letterAt(pos);
@@ -123,9 +129,10 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
 
             if (artist.getCoverArt() != null) {
                 item.artistIndexInitials.setVisibility(View.GONE);
-                CustomGlideRequest.circle(context, CustomGlideRequest.Builder
+                CustomGlideRequest.Builder
                         .from(context, artist.getCoverArt(), CustomGlideRequest.ResourceType.Artist)
-                        .build())
+                        .round()
+                        .build()
                         .into(item.artistIndexAvatar);
             } else {
                 Glide.with(item.artistIndexAvatar).clear(item.artistIndexAvatar);

@@ -16,6 +16,8 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.io.InputStream
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
 
 /**
  * What the cover fetcher hands Glide for each kind of answer. A failure isn't cached, so a cover
@@ -180,5 +182,47 @@ class CoverFetchTest {
         assertNotNull(result.error)
         assertFalse(result.error is CoverFailures.Temporary)
         assertTrue(result.bytes == null)
+    }
+
+    /** An artist photo's fetch, which answers on OkHttp's thread; waits for that answer. */
+    private fun fetchArtistPhoto(response: MockResponse): Pair<Result, Boolean> {
+        server.enqueue(response)
+        val fetcher = IPv6StringLoader.IPv6StreamFetcher(server.url("/rest/getCoverArt?id=ar-1&size=300").toString(), client, true)
+        val answered = CountDownLatch(1)
+        val result = object : DataFetcher.DataCallback<InputStream> {
+            val result = Result()
+            override fun onDataReady(data: InputStream?) { result.onDataReady(data); answered.countDown() }
+            override fun onLoadFailed(e: Exception) { result.onLoadFailed(e); answered.countDown() }
+        }
+        fetcher.loadData(Priority.NORMAL, result)
+        val returnedFirst = answered.count == 1L
+        assertTrue(answered.await(10, TimeUnit.SECONDS))
+        fetcher.cleanup()
+        return result.result to returnedFirst
+    }
+
+    @Test
+    fun anArtistPhotoIsWaitedForOffGlidesDownloadThread() {
+        val photo = ByteArray(100_000) { it.toByte() }
+        val (result, returnedFirst) = fetchArtistPhoto(image(photo).headersDelay(500, TimeUnit.MILLISECONDS).build())
+
+        assertTrue("loadData came back before the answer", returnedFirst)
+        assertArrayEquals(photo, result.bytes)
+    }
+
+    @Test
+    fun anArtistPhotosStandInIsTemporaryToo() {
+        val (result, _) = fetchArtistPhoto(image(ByteArray(10)).addHeader("Cache-Control", "no-store").build())
+
+        assertNull(result.bytes)
+        assertNotNull(result.temporary)
+    }
+
+    @Test
+    fun anArtistPhotoCutShortIsTemporaryToo() {
+        val (result, _) = fetchArtistPhoto(image(ByteArray(200_000)).socketPolicy(SocketPolicy.DisconnectDuringResponseBody).build())
+
+        assertNull(result.bytes)
+        assertNotNull(result.temporary)
     }
 }

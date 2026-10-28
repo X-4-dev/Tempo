@@ -20,6 +20,8 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
+import com.cappielloantonio.tempo.glide.CoverPreloader;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
@@ -115,6 +117,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         adapter = new ArtistIndexAdapter(this);
         bind.artistIndexRecyclerView.setAdapter(adapter);
         bind.artistIndexRecyclerView.addItemDecoration(new StickyLetterDecoration(requireContext(), adapter));
+        CoverPreloader.attach(bind.artistIndexRecyclerView, R.id.artist_index_avatar, CustomGlideRequest.ResourceType.Artist, adapter::coverAt, true);
 
         bind.fastScrollbar.setRecyclerView(bind.artistIndexRecyclerView);
         bind.fastScrollbar.setViewsToUse(R.layout.layout_fast_scrollbar, R.id.fastscroller_bubble, R.id.fastscroller_handle);

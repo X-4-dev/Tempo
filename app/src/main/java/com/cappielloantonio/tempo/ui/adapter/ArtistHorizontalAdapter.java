@@ -8,6 +8,7 @@ import android.widget.Filter;
 import android.widget.Filterable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemHorizontalArtistBinding;
@@ -108,6 +109,12 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
     @Override
     public Filter getFilter() {
         return filtering;
+    }
+
+    /** The photo at a position, for CoverPreloader. */
+    @Nullable
+    public String coverAt(int position) {
+        return position >= 0 && position < artists.size() ? artists.get(position).getCoverArtId() : null;
     }
 
     public ArtistID3 getItem(int id) {

@@ -304,7 +304,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
 
             if (artist.getCoverArtId() != null) {
                 ImageView photo = new ImageView(requireContext());
-                CustomGlideRequest.circle(requireContext(), CustomGlideRequest.Builder.from(requireContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist).build()).into(photo);
+                CustomGlideRequest.Builder.from(requireContext(), artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist).round().build().into(photo);
                 bind.libraryArtistsAvatars.addView(photo, params);
             } else {
                 TextView initials = new TextView(requireContext(), null, 0, R.style.TextCaption);
