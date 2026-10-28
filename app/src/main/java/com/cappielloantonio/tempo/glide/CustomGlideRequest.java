@@ -161,8 +161,9 @@ public class CustomGlideRequest {
     /**
      * A round photo (artist avatars). The crossfade keeps the stand-in drawn under the photo, so
      * the stand-ins are round too: the square ones showed as squares behind each round photo.
+     * For a request from {@link Builder}, use {@link Builder#round()}, which rounds its fallback too.
      */
-    public static RequestBuilder<Drawable> circle(Context context, RequestBuilder<Drawable> request) {
+    static RequestBuilder<Drawable> circle(Context context, RequestBuilder<Drawable> request) {
         GradientDrawable oval = new GradientDrawable();
         oval.setShape(GradientDrawable.OVAL);
         oval.setColor(SurfaceColors.SURFACE_5.getColor(context));
@@ -171,13 +172,16 @@ public class CustomGlideRequest {
 
     public static class Builder {
         private final RequestManager requestManager;
+        private final Context context;
         private String item;
         private final boolean square;
         private final boolean artistPhoto;
         private Priority priority = Priority.NORMAL;
+        private boolean round;
 
         private Builder(RequestManager requestManager, Context context, String item, ResourceType type) {
             this.requestManager = requestManager;
+            this.context = context;
             // Asked for with the size the view gets (CoverArtSize.forRequest), never in the plain
             // address: that stays the address loaded before, for the fallback below
             this.square = isSquare(type);
@@ -211,6 +215,15 @@ public class CustomGlideRequest {
             return builder;
         }
 
+        /**
+         * A round photo ({@link CustomGlideRequest#circle}), its fallback to the plain address
+         * included: a photo that came, or failed, by that fallback was drawn square in a round list.
+         */
+        public Builder round() {
+            round = true;
+            return this;
+        }
+
         public RequestBuilder<Drawable> build() {
             RequestBuilder<Drawable> builder = requestManager
                     .load(item)
@@ -218,16 +231,22 @@ public class CustomGlideRequest {
                     .set(CoverArtSize.SQUARE, square)
                     .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
                     .transition(DrawableTransitionOptions.withCrossFade());
+            if (round) builder = circle(context, builder);
             if (item == null || !CoverArtSize.isCoverArtUrl(item)) return builder;
+            return builder.error(plain());
+        }
 
-            // A cover asked for at the view's size can fail where the plain address would not: a
-            // slow server may take longer to resize it than the image client waits for the first
-            // byte. So a failure tries the plain address, as loaded before.
-            // The retry listens to the last request, so a cover both failed for is asked for once more
-            // (an artist photo, a few more times).
-            return builder.error(requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true)
+        /**
+         * A cover asked for at the view's size can fail where the plain address would not: a slow
+         * server may take longer to resize it than the image client waits for the first byte. So a
+         * failure tries the plain address, as loaded before. The retry listens to this last request,
+         * so a cover both failed for is asked for once more (an artist photo, a few more times).
+         */
+        RequestBuilder<Drawable> plain() {
+            RequestBuilder<Drawable> plain = requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true)
                     .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
-                    .addListener(artistPhoto ? CoverRetry.forArtistPhoto(requestManager) : new CoverRetry(requestManager)));
+                    .addListener(artistPhoto ? CoverRetry.forArtistPhoto(requestManager) : new CoverRetry(requestManager));
+            return round ? circle(context, plain) : plain;
         }
     }
 }
