@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.activity;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
@@ -18,6 +19,7 @@ import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -30,7 +32,10 @@ import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
+import com.cappielloantonio.tempo.model.QueueSource;
+import com.cappielloantonio.tempo.repository.SharePageLoader;
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.cappielloantonio.tempo.databinding.ActivityMainBinding;
@@ -48,6 +53,7 @@ import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.util.ShareLinks;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -116,6 +122,60 @@ public class MainActivity extends BaseActivity {
         // After the first frame, once nothing loads: the listening check, then the generators whose refresh
         // is due (StartUpWork). Not again when the activity is re-created.
         if (savedInstanceState == null) getWindow().getDecorView().post(() -> StartUpWork.get().afterStartUp());
+        // Not again when re-created: the link would play once more on every rotation
+        if (savedInstanceState == null) openShareLink(getIntent());
+    }
+
+    // A share link while Tempo runs (singleTask brings this activity back instead of starting another)
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openShareLink(intent);
+    }
+
+    // A share link (ShareLinks), opened or sent to Tempo from the Share menu, plays the share's songs
+    private void openShareLink(Intent intent) {
+        if (intent == null) return;
+        String id;
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            id = ShareLinks.shareId(intent.getData().getPath());
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            id = ShareLinks.shareIdInText(intent.getStringExtra(Intent.EXTRA_TEXT));
+            if (id == null) {
+                Toast.makeText(this, R.string.share_link_not_a_share, Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } else {
+            return;
+        }
+        if (id == null) return;
+
+        if (!hasCredentials()) {
+            Toast.makeText(this, R.string.share_link_login, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        SharePageLoader.load(id, share -> {
+            // Left before the server answered: the media browser is released
+            if (isDestroyed() || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
+            if (share == null) {
+                Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            playShare(share);
+        });
+    }
+
+    /** Plays a server share's songs from the first, as its own queue. */
+    public void playShare(@NonNull Share share) {
+        if (share.getEntries() == null || share.getEntries().isEmpty()) return;
+        String name = share.getDescription() != null && !share.getDescription().trim().isEmpty()
+                ? share.getDescription()
+                : getString(R.string.home_title_shares);
+        MediaManager.startQueue(getMediaBrowserListenableFuture(), share.getEntries(), 0,
+                new QueueSource(QueueSource.Type.SHARE, share.getId(), name));
+        setBottomSheetInPeek(true);
     }
 
     @Override

@@ -27,10 +27,29 @@
         <activity
             android:name=".ui.activity.MainActivity"
             android:exported="true"
+            android:launchMode="singleTask"
             android:windowSoftInputMode="adjustPan|adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- The server's share links play in Tempo (MainActivity.openShareLink). singleTask: a
+                 link from a browser comes to the running Tempo instead of a second one in the browser's task.
+                 Verified when the server serves .well-known/assetlinks.json, otherwise allowed in the
+                 phone's Settings > Apps > Tempo > Open by default. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="${shareHost}" />
+                <data android:pathPrefix="/share/" />
+            </intent-filter>
+            <!-- Tempo in the Share menu: a shared share link plays too, whichever app it came from -->
+            <intent-filter android:label="@string/share_link_open_in_tempo">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

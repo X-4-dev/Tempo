@@ -15,6 +15,10 @@ android {
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
+        // The server whose share links (https://<host>/share/<id>) open in Tempo (ShareLinks). Android
+        // reads a link's host from the manifest only, so it is set here; -PshareHost=... overrides it.
+        manifestPlaceholders = [shareHost: project.findProperty('shareHost') ?: 'my.music.com']
+
         // English and Greek only (res/xml/locale_config.xml); keeps the libraries' own
         // translations of other languages out of the APK too
         androidResources {

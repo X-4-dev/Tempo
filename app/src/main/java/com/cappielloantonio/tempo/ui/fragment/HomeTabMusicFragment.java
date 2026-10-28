@@ -61,7 +61,6 @@ import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -959,8 +958,9 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onShareClick(Bundle bundle) {
+        // Plays here: the share's link opens Tempo anyway (MainActivity.openShareLink)
         Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
-        IntentUtil.openUrl(requireContext(), share != null ? share.getUrl() : null);
+        if (share != null) activity.playShare(share);
     }
 
     @Override
