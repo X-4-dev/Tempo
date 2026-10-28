@@ -47,7 +47,7 @@ final class CoverRetry implements RequestListener<Drawable> {
     static final Option<Boolean> ARTIST_PHOTO =
             Option.memory("com.cappielloantonio.tempo.glide.CoverRetry.ArtistPhoto", false);
 
-    /** The waits before each new try for an artist photo, about 30 s in all. */
+    /** The waits before each new try for an artist photo: 30 s in all, besides the tries themselves. */
     static final long[] ARTIST_PHOTO_WAITS_MS = {2_000, 4_000, 8_000, 16_000};
 
     /**
@@ -90,6 +90,8 @@ final class CoverRetry implements RequestListener<Drawable> {
     private final LongUnaryOperator jitter;
     private final boolean artistPhoto;
     private int tries;
+    /** The request was last started by us, not drawn again (see onLoadFailed). Main thread only. */
+    private boolean ourTry;
 
     CoverRetry(RequestManager requests) {
         this(requests, Budget.SHARED, JITTER);
@@ -112,6 +114,10 @@ final class CoverRetry implements RequestListener<Drawable> {
 
     @Override
     public boolean onLoadFailed(@Nullable GlideException e, @Nullable Object model, @NonNull Target<Drawable> target, boolean isFirstResource) {
+        // A row drawn again restarts its failed request, this listener and its count included: that
+        // is a new draw, so it gets its tries again, as a cover is asked for again when next drawn
+        if (!ourTry) tries = 0;
+        ourTry = false;
         long delay = artistPhoto ? artistPhotoDelayMs(e, tries) : (tries == 0 ? retryDelayMs(e) : -1);
         if (delay < 0) {
             Log.d(TAG, (tries > 0 ? "A cover failed again" : "A cover failed") + coverId(model) + ": " + causes(e));
@@ -133,6 +139,7 @@ final class CoverRetry implements RequestListener<Drawable> {
             if (target.getRequest() != request || request.isCleared() || request.isRunning()
                     || request.isComplete() || requests.isPaused()) return;
             Log.d(TAG, "Asking again for a cover" + coverId(model) + " now");
+            ourTry = true;
             // As Glide restarts failed requests when the network comes back
             request.clear();
             request.begin();
@@ -143,6 +150,7 @@ final class CoverRetry implements RequestListener<Drawable> {
     @Override
     public boolean onResourceReady(@NonNull Drawable resource, @NonNull Object model, Target<Drawable> target, @NonNull DataSource dataSource, boolean isFirstResource) {
         if (tries > 0) Log.d(TAG, "A cover came on try " + (tries + 1) + coverId(model));
+        ourTry = false;
         return false;
     }
 
@@ -171,9 +179,8 @@ final class CoverRetry implements RequestListener<Drawable> {
     private static String reason(GlideException e) {
         for (Throwable cause : e.getRootCauses()) {
             if (cause instanceof CoverFailures.Temporary) return cause.getMessage();
-            if (cause instanceof InterruptedIOException) return "The server took too long";
         }
-        return "";
+        return timedOut(e) ? "The server took too long" : "";
     }
 
     /**
@@ -184,12 +191,16 @@ final class CoverRetry implements RequestListener<Drawable> {
     static long artistPhotoDelayMs(@Nullable GlideException e, int tries) {
         if (e == null || tries >= ARTIST_PHOTO_WAITS_MS.length) return -1;
         long delay = retryDelayMs(e);
-        boolean timedOut = false;
-        for (Throwable cause : e.getRootCauses()) {
-            if (cause instanceof InterruptedIOException) timedOut = true;
-        }
-        if (delay < 0 && !timedOut) return -1;
+        if (delay < 0 && !timedOut(e)) return -1;
         return Math.max(delay, ARTIST_PHOTO_WAITS_MS[tries]);
+    }
+
+    /** Whether the server took longer to answer than the image client waits. */
+    private static boolean timedOut(GlideException e) {
+        for (Throwable cause : e.getRootCauses()) {
+            if (cause instanceof InterruptedIOException) return true;
+        }
+        return false;
     }
 
     /** How long to wait before asking again, or -1 when the failure won't pass by itself. */

@@ -78,13 +78,21 @@ internal object SubsonicHttpClient {
     /**
      * Artist photos: [imageClient], waiting longer for the first byte. A photo the server looks up
      * online, or resizes on its first request, can take longer than a cover's 2.5 s; it then failed
-     * twice (sized, then plain) and the round stand-in stayed.
+     * twice (sized, then plain) and the round stand-in stayed. Called asynchronously (Glide's
+     * IPv6StringLoader), on a dispatcher of its own: a slow photo waits on OkHttp's threads, not on
+     * one of Glide's few download threads, and at most [ARTIST_PHOTOS_AT_ONCE] wait at once.
      */
     @JvmStatic
     val artistPhotoClient: OkHttpClient by lazy { artistPhotos(imageClient) }
 
+    /** The server resizes 4 images at once (CustomGlideModule); more photos would only wait there. */
+    internal const val ARTIST_PHOTOS_AT_ONCE = 4
+
     internal fun artistPhotos(images: OkHttpClient): OkHttpClient =
-        images.newBuilder().readTimeout(10, TimeUnit.SECONDS).build()
+        images.newBuilder()
+            .dispatcher(Dispatcher().apply { maxRequestsPerHost = ARTIST_PHOTOS_AT_ONCE })
+            .readTimeout(10, TimeUnit.SECONDS)
+            .build()
 
     /**
      * Streams, downloads and the queue pre-cache, for Media3: on HTTP/1.1, on connections of their

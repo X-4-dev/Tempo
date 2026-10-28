@@ -91,8 +91,10 @@ class SubsonicHttpClientTest {
         assertEquals(10_000, photos.readTimeoutMillis)
         assertEquals(images.connectTimeoutMillis, photos.connectTimeoutMillis)
         assertSame(images.connectionPool, photos.connectionPool)
-        assertSame(images.dispatcher, photos.dispatcher)
         assertEquals(images.interceptors, photos.interceptors)
+        // Their own queue: the slow ones wait there, a few at a time
+        assertNotSame(images.dispatcher, photos.dispatcher)
+        assertEquals(SubsonicHttpClient.ARTIST_PHOTOS_AT_ONCE, photos.dispatcher.maxRequestsPerHost)
     }
 
     @Test

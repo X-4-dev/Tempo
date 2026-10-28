@@ -21,6 +21,7 @@ import java.io.SequenceInputStream;
 import java.nio.charset.StandardCharsets;
 
 import okhttp3.Call;
+import okhttp3.Callback;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -45,9 +46,10 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (CoverArtSize.isCoverArtUrl(model)) {
             model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS), options.get(CoverArtSize.SQUARE));
         }
-        OkHttpClient client = options.get(CoverRetry.ARTIST_PHOTO)
-                ? SubsonicHttpClient.getArtistPhotoClient() : SubsonicHttpClient.getImageClient();
-        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, client));
+        if (options.get(CoverRetry.ARTIST_PHOTO)) {
+            return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getArtistPhotoClient(), true));
+        }
+        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
     }
 
     static class IPv6StreamFetcher implements DataFetcher<InputStream> {
@@ -57,13 +59,20 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
 
         private final String model;
         private final OkHttpClient client;
+        private final boolean async;
         private volatile Call call;
-        private ResponseBody body;
-        private InputStream stream;
+        private volatile ResponseBody body;
+        private volatile InputStream stream;
 
         IPv6StreamFetcher(String model, OkHttpClient client) {
+            this(model, client, false);
+        }
+
+        /** @param async true to wait for the answer off Glide's download thread (artist photos) */
+        IPv6StreamFetcher(String model, OkHttpClient client, boolean async) {
             this.model = model;
             this.client = client;
+            this.async = async;
         }
 
         @Override
@@ -77,37 +86,62 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
             }
 
             call = client.newCall(request);
-            try {
-                Response response = call.execute();
-                body = response.body();
-                // A failure isn't cached: the view shows our placeholder, and CoverRetry asks once
-                // more for the ones that may pass by themselves (CoverFailures)
-                if (!response.isSuccessful()) {
-                    callback.onLoadFailed(CoverFailures.forStatus(response));
-                    return;
+            if (!async) {
+                try {
+                    deliver(call.execute(), callback);
+                } catch (IOException e) {
+                    callback.onLoadFailed(CoverFailures.forException(e, call.isCanceled()));
                 }
-                if (response.cacheControl().noStore()) {
-                    callback.onLoadFailed(CoverFailures.standIn());
-                    return;
-                }
-                if (CoverFailures.isErrorReply(body.contentType())) {
-                    byte[] reply = readUpTo(body.byteStream(), ERROR_REPLY_BYTES);
-                    callback.onLoadFailed(CoverFailures.forErrorReply(new String(reply, StandardCharsets.UTF_8)));
-                    return;
+                return;
+            }
+
+            // An artist photo may keep us waiting for a while (SubsonicHttpClient.artistPhotoClient):
+            // it waits on OkHttp's threads, so Glide's few download threads (CustomGlideModule) go
+            // on loading the other covers. Glide takes the answer on whatever thread it comes.
+            call.enqueue(new Callback() {
+                @Override
+                public void onFailure(@NonNull Call failed, @NonNull IOException e) {
+                    callback.onLoadFailed(CoverFailures.forException(e, failed.isCanceled()));
                 }
 
-                // Read here, not as Glide decodes: a connection that dropped part way failed in the
-                // decoder, which can draw the part it got as a cover that is then cached. Larger
-                // originals stream the rest, as before.
-                InputStream source = body.byteStream();
-                byte[] head = readUpTo(source, BUFFERED_BYTES);
-                stream = head.length < BUFFERED_BYTES
-                        ? new ByteArrayInputStream(head)
-                        : new SequenceInputStream(new ByteArrayInputStream(head), source);
-                callback.onDataReady(stream);
-            } catch (IOException e) {
-                callback.onLoadFailed(CoverFailures.forException(e, call.isCanceled()));
+                @Override
+                public void onResponse(@NonNull Call answered, @NonNull Response response) {
+                    try {
+                        deliver(response, callback);
+                    } catch (IOException e) {
+                        onFailure(answered, e);
+                    }
+                }
+            });
+        }
+
+        private void deliver(Response response, DataCallback<? super InputStream> callback) throws IOException {
+            body = response.body();
+            // A failure isn't cached: the view shows our placeholder, and CoverRetry asks once
+            // more for the ones that may pass by themselves (CoverFailures)
+            if (!response.isSuccessful()) {
+                callback.onLoadFailed(CoverFailures.forStatus(response));
+                return;
             }
+            if (response.cacheControl().noStore()) {
+                callback.onLoadFailed(CoverFailures.standIn());
+                return;
+            }
+            if (CoverFailures.isErrorReply(body.contentType())) {
+                byte[] reply = readUpTo(body.byteStream(), ERROR_REPLY_BYTES);
+                callback.onLoadFailed(CoverFailures.forErrorReply(new String(reply, StandardCharsets.UTF_8)));
+                return;
+            }
+
+            // Read here, not as Glide decodes: a connection that dropped part way failed in the
+            // decoder, which can draw the part it got as a cover that is then cached. Larger
+            // originals stream the rest, as before.
+            InputStream source = body.byteStream();
+            byte[] head = readUpTo(source, BUFFERED_BYTES);
+            stream = head.length < BUFFERED_BYTES
+                    ? new ByteArrayInputStream(head)
+                    : new SequenceInputStream(new ByteArrayInputStream(head), source);
+            callback.onDataReady(stream);
         }
 
         private static byte[] readUpTo(InputStream source, int limit) throws IOException {

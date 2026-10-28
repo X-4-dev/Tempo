@@ -91,6 +91,36 @@ class CoverRetryTest {
     }
 
     @Test
+    fun aCoverDrawnAgainIsAskedForAgain() {
+        fail(CoverFailures.standIn())
+        waitMs(1_000)
+        fail(CoverFailures.standIn())
+        waitMs(10_000)
+        // Its row scrolls back: Glide starts the same request, this listener with it
+        fail(CoverFailures.standIn())
+        waitMs(1_000)
+
+        assertEquals(2, failed.restarts)
+    }
+
+    @Test
+    fun anArtistPhotoDrawnAgainGetsItsTriesAgain() {
+        val photo = artistPhotoRetry()
+        for (wait in CoverRetry.ARTIST_PHOTO_WAITS_MS) {
+            fail(CoverFailures.standIn(), photo)
+            waitMs(wait)
+        }
+        fail(CoverFailures.standIn(), photo)
+        waitMs(60_000)
+        assertEquals(CoverRetry.ARTIST_PHOTO_WAITS_MS.size, failed.restarts)
+
+        fail(CoverFailures.standIn(), photo)
+        waitMs(CoverRetry.ARTIST_PHOTO_WAITS_MS[0])
+
+        assertEquals(CoverRetry.ARTIST_PHOTO_WAITS_MS.size + 1, failed.restarts)
+    }
+
+    @Test
     fun otherFailuresAreNotRetried() {
         fail(IOException("timeout"))
         waitMs(10_000)
@@ -184,8 +214,10 @@ class CoverRetryTest {
     @Test
     fun theArtistPhotosBudgetIsTheirOwnAndLarger() {
         assertTrue(CoverRetry.Budget.ARTIST_PHOTOS !== CoverRetry.Budget.SHARED)
-        repeat(30) { assertTrue(CoverRetry.Budget.ARTIST_PHOTOS.take(0)) }
-        assertFalse(CoverRetry.Budget.ARTIST_PHOTOS.take(1))
+        // Spent long before any real clock reading, so the shared budget is whole again for later tests
+        val longAgo = -2 * CoverRetry.Budget.WINDOW_MS
+        repeat(30) { assertTrue(CoverRetry.Budget.ARTIST_PHOTOS.take(longAgo)) }
+        assertFalse(CoverRetry.Budget.ARTIST_PHOTOS.take(longAgo + 1))
     }
 
     @Test
