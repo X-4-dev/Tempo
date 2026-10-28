@@ -13,7 +13,7 @@
         android:id="@+id/different_disk_divider_sector"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
+        android:layout_marginTop="@dimen/spacing_md"
         android:layout_marginHorizontal="16dp"
         android:visibility="gone"
         app:layout_constraintEnd_toEndOf="parent"
@@ -23,13 +23,15 @@
 
         <TextView
             android:id="@+id/disc_title_text_view"
-            style="@style/TextCaption"
+            style="@style/TextBody"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:ellipsize="marquee"
             android:paddingEnd="12dp"
             android:singleLine="true"
             tools:text="@string/label_placeholder"
+            app:layout_constrainedWidth="true"
+            app:layout_constraintHorizontal_bias="0"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/different_disk_divider"
             app:layout_constraintStart_toStartOf="parent"
@@ -38,6 +40,7 @@
         <View
             android:id="@+id/different_disk_divider"
             style="@style/Divider"
+            android:visibility="gone"
             android:layout_width="0dp"
             app:layout_constraintBottom_toBottomOf="@+id/disc_title_text_view"
             app:layout_constraintEnd_toEndOf="parent"

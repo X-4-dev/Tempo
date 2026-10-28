@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.SamplePages;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
@@ -123,16 +124,9 @@ public class HomeViewModel extends AndroidViewModel {
     public LiveData<List<Chronology>> getChronologySample(LifecycleOwner owner) {
         // A new view shows last week, as its menu label does
         chronologyPeriod = 0;
-        Calendar cal = Calendar.getInstance();
-        String server = Preferences.getServerId();
-
-        int currentWeek = cal.get(Calendar.WEEK_OF_YEAR);
-        long start = cal.getTimeInMillis();
-
-        cal.set(Calendar.WEEK_OF_YEAR, currentWeek - 1);
-        long end = cal.getTimeInMillis();
-
-        followTopSongs(owner, chronologyRepository.getChronology(server, start, end));
+        topSongsPage = 0;
+        samplePages.reset(PAGES_TOP_SONGS);
+        loadTopSongs(owner);
         return thisGridTopSong;
     }
 
@@ -146,7 +140,7 @@ public class HomeViewModel extends AndroidViewModel {
         int answer = ++topSongsAnswer;
         if (chronologies == null) thisGridTopSong.postValue(null);
         else LocalFilter.songsThen(chronologies, songs -> {
-            if (answer == topSongsAnswer) thisGridTopSong.postValue(songs);
+            if (answer == topSongsAnswer) thisGridTopSong.postValue(this.samplePages.page(PAGES_TOP_SONGS, this.topSongsPage, songs));
         });
     };
 
@@ -158,13 +152,14 @@ public class HomeViewModel extends AndroidViewModel {
 
     public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums(LifecycleOwner owner) {
         if (newReleasedAlbum.getValue() == null) {
-            fetchRecentlyReleasedAlbums(owner);
+            fetchRecentlyReleasedAlbums(owner, 0);
         }
 
         return newReleasedAlbum;
     }
 
-    private void fetchRecentlyReleasedAlbums(LifecycleOwner owner) {
+    private void fetchRecentlyReleasedAlbums(LifecycleOwner owner, int page) {
+        if (page == 0) samplePages.reset(PAGES_NEW_RELEASES);
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
         Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
 
@@ -172,7 +167,7 @@ public class HomeViewModel extends AndroidViewModel {
             if (albums != null) {
                 List<AlbumID3> sorted = new ArrayList<>(albums);
                 sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
-                setIfCurrent.onChanged(sorted.subList(0, Math.min(20, sorted.size())));
+                setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, sorted));
             }
         });
     }
@@ -333,6 +328,9 @@ public class HomeViewModel extends AndroidViewModel {
     // The top songs' period on screen (0 last week, 1 last month, 2 last year), for a refresh
     private int chronologyPeriod = 0;
 
+    // The top songs' page on screen, moved on by a long-press (SamplePages)
+    private int topSongsPage = 0;
+
     /** The top songs again for the period shown: songs synced since then now pass the filter. */
     public void refreshTopSongs(LifecycleOwner owner) {
         changeChronologyPeriod(owner, chronologyPeriod);
@@ -340,8 +338,23 @@ public class HomeViewModel extends AndroidViewModel {
 
     public void changeChronologyPeriod(LifecycleOwner owner, int period) {
         chronologyPeriod = period;
+        topSongsPage = 0;
+        samplePages.reset(PAGES_TOP_SONGS);
+        loadTopSongs(owner);
+    }
+
+    public int getChronologyPeriod() {
+        return chronologyPeriod;
+    }
+
+    private void loadTopSongs(LifecycleOwner owner) {
+        long[] range = chronologyRange(chronologyPeriod);
+        followTopSongs(owner, chronologyRepository.getChronology(Preferences.getServerId(), range[0], range[1], SamplePages.size(topSongsPage)));
+    }
+
+    /** The plays counted for a period (0 last week, 1 last month, 2 last year): now, and back then. */
+    public static long[] chronologyRange(int period) {
         Calendar cal = Calendar.getInstance();
-        String server = Preferences.getServerId();
         int currentWeek = cal.get(Calendar.WEEK_OF_YEAR);
 
         long start = 0;
@@ -361,7 +374,7 @@ public class HomeViewModel extends AndroidViewModel {
             end = cal.getTimeInMillis();
         }
 
-        followTopSongs(owner, chronologyRepository.getChronology(server, start, end));
+        return new long[]{start, end};
     }
 
     /**
@@ -473,19 +486,53 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public void refreshMostPlayedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
+        showAlbumPage(owner, "frequent", 0, mostPlayedAlbumSample);
     }
 
     public void refreshMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
+        showAlbumPage(owner, "newest", 0, recentlyAddedAlbumSample);
     }
 
     public void refreshRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
+        showAlbumPage(owner, "recent", 0, recentlyPlayedAlbumSample);
     }
 
     public void refreshRecentlyReleasedAlbums(LifecycleOwner owner) {
-        fetchRecentlyReleasedAlbums(owner);
+        fetchRecentlyReleasedAlbums(owner, 0);
+    }
+
+    // A long-press on a ranked section's title: its next 20 (SamplePages)
+    private final SamplePages samplePages = new SamplePages();
+    private static final String PAGES_NEW_RELEASES = "new releases";
+    private static final String PAGES_TOP_SONGS = "top songs";
+
+    public void showNextMostPlayedAlbums(LifecycleOwner owner) {
+        showAlbumPage(owner, "frequent", samplePages.next("frequent"), mostPlayedAlbumSample);
+    }
+
+    public void showNextRecentlyAddedAlbums(LifecycleOwner owner) {
+        showAlbumPage(owner, "newest", samplePages.next("newest"), recentlyAddedAlbumSample);
+    }
+
+    public void showNextRecentlyPlayedAlbums(LifecycleOwner owner) {
+        showAlbumPage(owner, "recent", samplePages.next("recent"), recentlyPlayedAlbumSample);
+    }
+
+    public void showNextNewReleases(LifecycleOwner owner) {
+        fetchRecentlyReleasedAlbums(owner, samplePages.next(PAGES_NEW_RELEASES));
+    }
+
+    public void showNextTopSongs(LifecycleOwner owner) {
+        topSongsPage = samplePages.next(PAGES_TOP_SONGS);
+        loadTopSongs(owner);
+    }
+
+    /** One page of a ranked album list: every page up to it is asked for, the last one shown. */
+    private void showAlbumPage(LifecycleOwner owner, String type, int page, MutableLiveData<List<AlbumID3>> sample) {
+        if (page == 0) samplePages.reset(type);
+        Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(sample);
+        albumRepository.getAlbums(type, SamplePages.size(page), null, null)
+                .observe(owner, albums -> setIfCurrent.onChanged(samplePages.page(type, page, albums)));
     }
 
     public void refreshYearList(LifecycleOwner owner) {

@@ -19,8 +19,9 @@ public class ChronologyRepository {
 
     private final ChronologyDao chronologyDao = AppDatabase.getInstance().chronologyDao();
 
-    public LiveData<List<Chronology>> getChronology(String server, long start, long end) {
-        return chronologyDao.getAllFrom(start, end, server);
+    /** The {@code limit} songs played most on the server in the period, each as its latest play. */
+    public LiveData<List<Chronology>> getChronology(String server, long start, long end, int limit) {
+        return chronologyDao.getAllFrom(start, end, server, limit);
     }
 
     /** Records a play, and drops the plays older than {@link #KEEP_PLAYS_MS} that aren't a song's latest. */

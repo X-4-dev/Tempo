@@ -179,8 +179,21 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
         }
     }
 
+    /** The order the list came in (Most played, Last played…), back again after another. */
+    public static final String ORDER_AS_LISTED = "ORDER_AS_LISTED";
+
     public void sort(String order) {
         switch (order) {
+            case ORDER_AS_LISTED:
+                // The filter rebuilds the list from the one that came, in its order
+                filtering.filter(currentFilter);
+                return;
+            case Constants.ALBUM_ORDER_BY_ARTIST:
+                albums.sort(Comparator.comparing(AlbumID3::getArtist, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
+                break;
+            case Constants.ALBUM_ORDER_BY_YEAR:
+                albums.sort(Comparator.comparing(AlbumID3::getYear, Comparator.nullsLast(Comparator.naturalOrder())));
+                break;
             case Constants.ALBUM_ORDER_BY_NAME:
                 albums.sort(Comparator.comparing(AlbumID3::getName));
                 break;

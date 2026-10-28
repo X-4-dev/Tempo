@@ -25,6 +25,7 @@
     <string name="album_list_page_title">Άλμπουμ</string>
     <string name="album_page_extra_info_button">Παρόμοια</string>
     <string name="album_page_play_button">Αναπαραγωγή</string>
+    <string name="album_page_about">Σχετικά με το άλμπουμ</string>
     <string name="album_page_release_date_label">Κυκλοφόρησε στις %1$s</string>
     <string name="album_page_release_dates_label">Κυκλοφόρησε στις %1$s, αρχικά %2$s</string>
     <string name="album_page_shuffle_button">Τυχαία σειρά</string>

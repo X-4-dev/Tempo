@@ -23,6 +23,7 @@
     <string name="album_list_page_title">Albums</string>
     <string name="album_page_extra_info_button">More like this</string>
     <string name="album_page_play_button">Play</string>
+    <string name="album_page_about">About this album</string>
     <string name="album_page_release_date_label">Released on %1$s</string>
     <string name="album_page_release_dates_label">Released on %1$s, originally %2$s</string>
     <string name="album_page_shuffle_button">Shuffle</string>
@@ -143,6 +144,7 @@
     <string name="home_title_starred_tracks">★ Starred tracks</string>
     <string name="home_title_starred_tracks_see_all_button">See all</string>
     <string name="home_title_top_songs">Your top songs</string>
+    <string name="top_songs_period_count" translatable="false">%1$s · %2$s</string>
     <string name="home_option_reorganize">Reorganize</string>
     <string name="library_rearrangement_dialog_title">Reorganize Library</string>
     <string name="label_dot_separator" translatable="false">•</string>

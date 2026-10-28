@@ -20,9 +20,11 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentAlbumPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -256,16 +258,17 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     private void initAlbumNotes() {
         albumPageViewModel.getAlbumInfo().observe(getViewLifecycleOwner(), albumInfo -> {
-            if (albumInfo != null) {
-                if (bind != null) bind.albumNotesTextview.setVisibility(View.VISIBLE);
-                if (bind != null)
-                    bind.albumNotesTextview.setText(MusicUtil.forceReadableString(albumInfo.getNotes()));
+            // The About panel only when there is something to say
+            String notes = albumInfo != null ? MusicUtil.forceReadableString(albumInfo.getNotes()) : null;
+            if (notes != null && !notes.trim().isEmpty()) {
+                if (bind != null) bind.albumNotesSector.setVisibility(View.VISIBLE);
+                if (bind != null) bind.albumNotesTextview.setText(notes);
 
                 if (bind != null && albumInfo.getLastFmUrl() != null && !albumInfo.getLastFmUrl().isEmpty()) {
                     bind.albumNotesTextview.setOnClickListener(v -> IntentUtil.openUrl(requireContext(), albumInfo.getLastFmUrl()));
                 }
             } else {
-                if (bind != null) bind.albumNotesTextview.setVisibility(View.GONE);
+                if (bind != null) bind.albumNotesSector.setVisibility(View.GONE);
             }
         });
     }
@@ -311,6 +314,21 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, albumPageViewModel.getAlbum().getValue());
         bind.songRecyclerView.setAdapter(songHorizontalAdapter);
+        // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28)
+        bind.songRecyclerView.addItemDecoration(new PanelDecoration(requireContext(),
+                getResources().getDimensionPixelSize(R.dimen.spacing_xs), getResources().getDimensionPixelSize(R.dimen.spacing_md),
+                getResources().getDimensionPixelSize(R.dimen.spacing_lg)) {
+            @Override
+            protected int[] panels(@NonNull RecyclerView parent) {
+                int[] panels = new int[songHorizontalAdapter.getItemCount()];
+                int panel = -1;
+                for (int i = 0; i < panels.length; i++) {
+                    if (songHorizontalAdapter.startsDiscAt(i)) panel++;
+                    panels[i] = Math.max(panel, 0);
+                }
+                return panels;
+            }
+        });
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (album != null) songHorizontalAdapter.setAlbum(album);

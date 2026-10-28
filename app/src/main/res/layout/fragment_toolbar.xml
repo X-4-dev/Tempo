@@ -13,27 +13,28 @@
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
         <!-- B15: the active music library shows under the name; tap the title to switch it.
-             A minimum height keeps the name from moving when the line is hidden. -->
+             The logo and the name are one row, centred together; the line under them keeps its
+             space on every page even when hidden, so the row sits at the same height on Home,
+             Library and Downloads (UI polish, 2026-10-28). -->
         <LinearLayout
             android:id="@+id/toolbar_title_container"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:minHeight="?attr/actionBarSize"
             android:gravity="center_vertical"
-            android:orientation="horizontal">
-
-            <ImageView
-                android:layout_width="28dp"
-                android:layout_height="28dp"
-                android:layout_gravity="center_vertical"
-                android:layout_marginEnd="8dp"
-                android:background="@drawable/ic_toolbar_tempo" />
+            android:orientation="vertical">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_vertical"
-                android:orientation="vertical">
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <ImageView
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_marginEnd="8dp"
+                    android:background="@drawable/ic_toolbar_tempo" />
 
                 <TextView
                     style="@style/TextDisplay"
@@ -42,21 +43,23 @@
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
                     android:text="@string/app_name" />
-
-                <TextView
-                    android:id="@+id/toolbar_music_library_text_view"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:background="?attr/selectableItemBackground"
-                    android:duplicateParentState="true"
-                    android:drawablePadding="2dp"
-                    android:ellipsize="end"
-                    android:paddingStart="8dp"
-                    android:paddingEnd="8dp"
-                    android:singleLine="true"
-                    android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                    android:visibility="gone" />
             </LinearLayout>
+
+            <!-- Under the name, past the logo (28dp + 8dp) -->
+            <TextView
+                android:id="@+id/toolbar_music_library_text_view"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="36dp"
+                android:background="?attr/selectableItemBackground"
+                android:duplicateParentState="true"
+                android:drawablePadding="2dp"
+                android:ellipsize="end"
+                android:paddingStart="8dp"
+                android:paddingEnd="8dp"
+                android:singleLine="true"
+                android:textAppearance="@style/TextAppearance.Material3.BodySmall"
+                android:visibility="invisible" />
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 </com.google.android.material.appbar.AppBarLayout>

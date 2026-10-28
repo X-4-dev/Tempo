@@ -143,6 +143,12 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             songListPageViewModel.title = Constants.MEDIA_STARRED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_starred);
             bind.pageTitleLabel.setText(R.string.song_list_page_starred);
+        } else if (args.getString(Constants.MEDIA_CHRONOLOGY) != null) {
+            // Your top songs' See all, for the period Home shows
+            songListPageViewModel.title = Constants.MEDIA_CHRONOLOGY;
+            songListPageViewModel.chronologyPeriod = args.getInt(Constants.CHRONOLOGY_PERIOD, 0);
+            songListPageViewModel.toolbarTitle = getString(R.string.home_title_top_songs);
+            bind.pageTitleLabel.setText(R.string.home_title_top_songs);
         } else if (args.getString(Constants.MEDIA_DOWNLOADED) != null) {
             songListPageViewModel.title = Constants.MEDIA_DOWNLOADED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_downloaded);
@@ -375,7 +381,16 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             case Constants.MEDIA_STARRED:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size()));
                 break;
+            case Constants.MEDIA_CHRONOLOGY:
+                // "Last week · 23 songs"
+                bind.pageSubtitleLabel.setText(getString(R.string.top_songs_period_count, getString(chronologyPeriodName(songListPageViewModel.chronologyPeriod)),
+                        getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size())));
+                break;
         }
+    }
+
+    private static int chronologyPeriodName(int period) {
+        return period == 2 ? R.string.home_title_last_year : period == 1 ? R.string.home_title_last_month : R.string.home_title_last_week;
     }
 
     private void setSongListPageSorter() {
@@ -387,6 +402,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             case Constants.MEDIA_BY_ARTIST:
             case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_STARRED:
+            case Constants.MEDIA_CHRONOLOGY:
                 bind.songListSortImageView.setVisibility(View.VISIBLE);
                 break;
         }

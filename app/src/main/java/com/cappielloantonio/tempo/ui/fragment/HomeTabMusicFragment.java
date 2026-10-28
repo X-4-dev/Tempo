@@ -199,6 +199,13 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         bind.recentlyAddedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_ADDED));
         bind.recentlyPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_RECENTLY_PLAYED));
         bind.mostPlayedAlbumsTextViewClickable.setOnClickListener(v -> openList(R.id.action_homeFragment_to_albumListPageFragment, Constants.ALBUM_MOST_PLAYED));
+        bind.gridTracksTextViewClickable.setOnClickListener(v -> {
+            // Your top songs in full, for the period shown (UI polish, 2026-10-28)
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.MEDIA_CHRONOLOGY, Constants.MEDIA_CHRONOLOGY);
+            bundle.putInt(Constants.CHRONOLOGY_PERIOD, homeViewModel.getChronologyPeriod());
+            NavigationUtil.navigate(activity.navController, R.id.action_homeFragment_to_songListPageFragment, bundle);
+        });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshStarredTracks(getViewLifecycleOwner());
@@ -216,17 +223,17 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.recentlyPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRecentlyPlayedAlbumList(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyPlayedAlbums(getViewLifecycleOwner());
             return true;
         });
 
         bind.mostPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshMostPlayedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextMostPlayedAlbums(getViewLifecycleOwner());
             return true;
         });
 
         bind.recentlyAddedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshMostRecentlyAddedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyAddedAlbums(getViewLifecycleOwner());
             return true;
         });
 
@@ -236,7 +243,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.newReleasesTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRecentlyReleasedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextNewReleases(getViewLifecycleOwner());
             return true;
         });
 
@@ -246,7 +253,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
 
         bind.gridTracksTextView.setOnLongClickListener(v -> {
-            homeViewModel.refreshTopSongs(getViewLifecycleOwner());
+            homeViewModel.showNextTopSongs(getViewLifecycleOwner());
             return true;
         });
 
