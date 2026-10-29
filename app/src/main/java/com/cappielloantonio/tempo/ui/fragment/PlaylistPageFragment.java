@@ -194,7 +194,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         bind.animToolbar.setTitle(playlistPageViewModel.getPlaylist().getName());
 
         bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
-        bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, playlistPageViewModel.getPlaylist().getSongCount()));
+        int songCount = playlistPageViewModel.getPlaylist().getSongCount();
+        bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songCount, songCount)));
         bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
 
         bind.animToolbar.setNavigationOnClickListener(v -> {
@@ -312,7 +313,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             if (songs != null && bind != null) {
                 long seconds = 0;
                 for (Child song : songs) seconds += song.getDuration() != null ? song.getDuration() : 0;
-                bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
+                bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size())));
                 bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(seconds, false)));
             }
         });

@@ -204,7 +204,13 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                 String yearAndGenres = AlbumYearGenresLine.text(album);
                 bind.albumReleaseYearLabel.setText(yearAndGenres);
                 bind.albumReleaseYearLabel.setVisibility(yearAndGenres.isEmpty() ? View.GONE : View.VISIBLE);
-                bind.albumSongCountDurationTextview.setText(getString(R.string.album_page_tracks_count_and_duration, album.getSongCount(), album.getDuration() != null ? album.getDuration() / 60 : 0));
+                // Rounded to the nearest minute, and never "0 minutes" for an album with songs in it
+                int songCount = album.getSongCount() != null ? album.getSongCount() : 0;
+                int minutes = album.getDuration() != null ? Math.round(album.getDuration() / 60f) : 0;
+                if (minutes == 0 && songCount > 0) minutes = 1;
+                bind.albumSongCountDurationTextview.setText(getString(R.string.album_page_tracks_count_and_duration,
+                        getResources().getQuantityString(R.plurals.list_count_songs, songCount, songCount),
+                        getResources().getQuantityString(R.plurals.album_page_minutes, minutes, minutes)));
 
                 // Either date may be missing or empty (Navidrome sends "releaseDate": {}); show what there is
                 String releaseDate = album.getReleaseDate() != null ? album.getReleaseDate().getFormattedDate() : null;
