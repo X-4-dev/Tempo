@@ -90,7 +90,9 @@ object LocalSearch {
             if (rows.size >= limit) break
             val found = read(part.select(limit - rows.size, skip))
             rows += found
-            // Nothing found from [skip]: this run is shorter than that, and its rows count towards it
+            // Nothing found from [skip]: this run is shorter than that, and its rows count towards it.
+            // Counted again on each such page, not kept: past the first run that is 0.006 s ("love"),
+            // and the dear count (the title run's, 3.2 s) only comes 51 k rows in (emulator pass 2026-10-29)
             skip = if (found.isEmpty() && skip > 0) maxOf(0, skip - db.browseDao().countRaw(part.count())) else 0
         }
         return rows
@@ -98,9 +100,9 @@ object LocalSearch {
 
     @JvmStatic
     fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
-        val genres = spec.filters.genres
-        // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name index
-        val bigGenre = spec.text.isBlank() && genres.isNotEmpty() && db.browseDao().countRaw(SearchSql.genreSongCount(genres)) >= SearchSql.BIG_GENRE
+        // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name
+        // index; counted only when the other filters would let it walk
+        val bigGenre = SearchSql.mayWalkGenre(spec) && db.browseDao().countRaw(SearchSql.genreSongCount(spec.filters.genres)) >= SearchSql.BIG_GENRE
         val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre), limit, offset) { db.browseDao().searchSongsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
     }

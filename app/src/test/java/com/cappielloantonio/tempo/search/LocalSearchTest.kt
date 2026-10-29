@@ -177,6 +177,18 @@ class LocalSearchTest {
     }
 
     @Test
+    fun aSongOrAlbumWithoutAnOrderNameIsStillFound() {
+        // Outside the first run's range, and a bare NOT over its NULL dropped it from the others
+        library.seed {
+            album(AlbumRow(id = "nameless", name = "Loveless", sortName = null))
+            song(SongRow(id = "unsorted", albumId = "nameless", title = "Lovesick", sortTitle = null))
+        }
+        assertTrue(songIds(SearchSpec("love")).contains("unsorted"))
+        assertTrue(albumIds(SearchSpec("love")).contains("nameless"))
+        assertEquals(songIds(SearchSpec("love")).size, LocalSearch.songCount(library.db, SearchSpec("love"), null, null))
+    }
+
+    @Test
     fun albumNameLookupsStillMatchTheNameOnly() {
         // The artist browser's albums and the smart playlist album suggestions are about names
         seedHalsey()

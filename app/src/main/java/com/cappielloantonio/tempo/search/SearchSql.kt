@@ -209,9 +209,7 @@ object SearchSql {
             }
         }
         val ties = "song.sort_title, song.id"
-        // Only a genre (and never played, which most songs are) narrows it: anything rarer could have the walk read the whole index
-        val walk = bigGenre && !text && scope == null && filters.genres.isNotEmpty() && !filters.starred && !filters.ratedFourPlus &&
-            !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded
+        val walk = bigGenre && mayWalkGenre(spec)
         val byName = if (walk) "song INDEXED BY index_song_sort_title_id$factsJoin" else q.from
         when (spec.effectiveSort()) {
             SearchSort.BEST_MATCH -> q.bestMatch("song.title", spec, ties, indexed = "title")
@@ -251,7 +249,11 @@ object SearchSql {
      *
      * The key is the words as Navidrome writes an order name; a name it folds otherwise still comes,
      * in the name run. One it folds alike but the full-text index doesn't ("weiss" for "Weiß") comes
-     * here though the count leaves it out.
+     * here though the count leaves it out, as would one whose sort tag differs from its name. The
+     * run takes the order name's word for it rather than testing the full-text match per row: FTS4
+     * runs the whole match for each, 5.7 s for "l". On the test library no order name in the "love"
+     * range failed the match, and the 3,324 songs whose order title starts otherwise than their title
+     * differ by a leading space or folding (emulator pass 2026-10-29).
      */
     private fun namesStartingWith(q: Query, spec: SearchSpec, lib: Int?, table: String, sortColumn: String, ties: String) {
         val key = orderKey(FtsQuery.withApostrophes(spec.text))
@@ -262,7 +264,8 @@ object SearchSql {
         val args = if (lib != null) rangeArgs + lib else rangeArgs
         val from = "$table INDEXED BY index_${table}_${sortColumn}_id"
         q.lead = Part("SELECT $table.* FROM $from WHERE $conditions ORDER BY $ties", args, "SELECT COUNT(*) FROM $from WHERE $conditions", args)
-        q.leadOut = "NOT ($range)"
+        // A row without an order name is outside the range: the NULL of a bare NOT would drop it from the other runs
+        q.leadOut = "($table.$sortColumn IS NULL OR NOT ($range))"
         q.leadOutArgs.addAll(rangeArgs)
     }
 
@@ -280,6 +283,18 @@ object SearchSql {
     private const val PLAYED_SONGS = "song.rowid IN (SELECT c.song_rowid FROM song_facts c WHERE c.play_count > 0)"
     private const val PLAYED_ALBUMS =
         "album.id IN (SELECT s.album_id FROM song_facts c JOIN song s ON s.rowid = c.song_rowid WHERE c.play_count > 0 AND s.album_id IS NOT NULL)"
+
+    /**
+     * Whether a list of [spec]'s songs could walk an order index for its genres (with [bigGenre]): no
+     * words or scope, and only a genre (and never played, which most songs are) narrows it: anything
+     * rarer could have the walk read the whole index. LocalSearch counts the genre only then.
+     */
+    @JvmStatic
+    fun mayWalkGenre(spec: SearchSpec): Boolean {
+        val filters = spec.filters
+        return spec.text.isBlank() && spec.scope == null && filters.genres.isNotEmpty() && !filters.starred && !filters.ratedFourPlus &&
+            !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded
+    }
 
     /** Songs in the chosen genres at least, for [bigGenre]: past about √(60 × 1.7 M) the walk reads fewer rows than the sort. */
     const val BIG_GENRE = 10_000

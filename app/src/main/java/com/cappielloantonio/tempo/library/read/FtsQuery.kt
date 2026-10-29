@@ -8,12 +8,18 @@ object FtsQuery {
     private val word = Regex("[\\p{L}\\p{N}\\p{M}]+")
     private val marks = Regex("\\p{M}+")
 
-    // The contractions, by the word before the apostrophe and the ending after it. Known ones only:
+    // The contractions, by the ending after the apostrophe and the words that take it. Known ones only:
     // splitting every "s" or "nt" word ("miles", "want") would add a phrase read of the large "s"
-    // and "t" lists to most searches
-    private val pronouns = setOf("i", "you", "we", "they", "he", "she", "it", "who", "that", "there", "what", "here", "let", "would", "could", "should")
+    // and "t" lists to most searches, and a stem taking any ending split "here" as "he 're"
     private val negatives = setOf("don", "can", "won", "isn", "aren", "wasn", "weren", "didn", "doesn", "hasn", "haven", "hadn", "couldn", "wouldn", "shouldn", "ain", "mustn", "needn")
-    private val contractions = listOf("s", "re", "ll", "ve", "d", "m")
+    private val contractions = mapOf(
+        "s" to setOf("it", "he", "she", "that", "what", "there", "here", "who", "let"),
+        "re" to setOf("you", "we", "they", "who", "what", "there"),
+        "ll" to setOf("i", "you", "he", "she", "it", "we", "they", "who", "that", "there", "what"),
+        "ve" to setOf("i", "you", "we", "they", "who", "what", "would", "could", "should"),
+        "d" to setOf("i", "you", "he", "she", "it", "we", "they", "who", "that", "there", "what"),
+        "m" to setOf("i"),
+    )
 
     /**
      * Each word of [userText] as a quoted prefix, all of them required (`"miles*" "dav*"`); null
@@ -42,9 +48,9 @@ object FtsQuery {
     internal fun apostropheSplits(word: String): List<String> {
         val splits = mutableListOf<String>()
         if (word.endsWith("t") && word.dropLast(1) in negatives) splits += word.dropLast(1) + " t"
-        for (ending in contractions) {
+        for ((ending, stems) in contractions) {
             val stem = word.removeSuffix(ending)
-            if (stem != word && stem in pronouns) splits += "$stem $ending"
+            if (stem != word && stem in stems) splits += "$stem $ending"
         }
         return splits
     }
@@ -54,15 +60,20 @@ object FtsQuery {
     private val unambiguous = negatives.map { it + "t" }.toSet() +
         setOf("im", "ive", "youre", "youve", "theyre", "theyve", "weve", "thats", "whats", "lets", "theres", "hes", "shes")
 
+    private val letters = Regex("\\p{L}+")
+
     /**
-     * [userText], lower-cased, with the apostrophe put back into the contractions that can only be
-     * one ("dont stop" → "don't stop"): the text that titles start with, for the best-match order.
+     * [userText] with the apostrophe put back into the contractions that can only be one ("dont stop"
+     * → "don't stop", wherever they stand: "dont, stop" too): the text that titles start with, for the
+     * best-match order. Everything else stays as typed, case included: SQLite's NOCASE and LIKE fold
+     * ASCII only, so a lower-cased "σ" would miss "Σ".
      */
     @JvmStatic
     fun withApostrophes(userText: String): String =
-        userText.lowercase(Locale.ROOT).split(' ').joinToString(" ") { word ->
-            if (word !in unambiguous) word
-            else apostropheSplits(word).firstOrNull()?.let { val (stem, ending) = it.split(' '); "$stem'$ending" } ?: word
+        letters.replace(userText) { typed ->
+            val word = typed.value.lowercase(Locale.ROOT)
+            if (word !in unambiguous) typed.value
+            else apostropheSplits(word).firstOrNull()?.let { val (stem, ending) = it.split(' '); "$stem'$ending" } ?: typed.value
         }
 
     // [userText]'s words, lower-cased

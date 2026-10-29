@@ -127,8 +127,9 @@ class ListeningCheck(
 
     /**
      * Whether the pass completed, songs then albums; a failed page keeps what was written and clears
-     * nothing. Album ratings came from the full sync alone before: one set elsewhere later never
-     * reached the search's Rated 4+.
+     * nothing of its kind (the songs' pass, once complete, clears before the albums are read). Album
+     * ratings came from the full sync alone before: one set elsewhere later never reached the search's
+     * Rated 4+.
      */
     private fun ratings(): Boolean {
         val rated = HashSet<Long>()
@@ -145,6 +146,13 @@ class ListeningCheck(
                     }
                 }
             }
+        } catch (e: NativeApiException) {
+            Log.i(TAG, "The ratings pass stopped early; nothing cleared", e)
+            return false
+        }
+        // The songs' pass is complete on its own: an album page failing later doesn't keep their stale ratings
+        db.runInTransaction { dao.zeroRatings(dao.ratedRowids().filter { it !in rated }) }
+        try {
             eachPage({ start, end -> api.ratedAlbums(start, end) }) { page ->
                 db.runInTransaction {
                     page.items.forEach {
@@ -154,13 +162,10 @@ class ListeningCheck(
                 }
             }
         } catch (e: NativeApiException) {
-            Log.i(TAG, "The ratings pass stopped early; nothing cleared", e)
+            Log.i(TAG, "The album ratings pass stopped early; no album rating cleared", e)
             return false
         }
-        db.runInTransaction {
-            dao.zeroRatings(dao.ratedRowids().filter { it !in rated })
-            dao.zeroAlbumRatings(dao.ratedAlbumIds().filter { it !in ratedAlbums })
-        }
+        db.runInTransaction { dao.zeroAlbumRatings(dao.ratedAlbumIds().filter { it !in ratedAlbums }) }
         return true
     }
 

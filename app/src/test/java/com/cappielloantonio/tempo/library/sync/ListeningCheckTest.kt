@@ -271,6 +271,23 @@ class ListeningCheckTest {
     }
 
     @Test
+    fun aFailedAlbumPassStillClearsTheSongRatingsTheCompleteSongPassDropped() {
+        synced("a", "b")
+        library.seed { facts("a-s") { rating = 3 } }
+        serverSong("b-s", "b") { addProperty("rating", 4) }
+        db.syncDao().setAlbumRating("a", 3)
+        ratingsDue = true
+        fake.failLater("/api/album", answered = 0, code = 504)
+
+        assertEquals(ListeningCheck.Outcome.PARTIAL, check().run())
+
+        assertEquals("dropped on the server", "0", fact("a-s", "rating"))
+        assertEquals("4", fact("b-s", "rating"))
+        assertEquals("no album rating cleared", 3, albumRating("a"))
+        assertTrue(ratingsDoneAt.isEmpty())
+    }
+
+    @Test
     fun aPartialRatingsPassClearsNothing() {
         synced("a", "b", "c")
         library.seed { facts("a-s") { rating = 3 } }
