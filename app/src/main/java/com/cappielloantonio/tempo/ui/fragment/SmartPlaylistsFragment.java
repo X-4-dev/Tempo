@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 
 /** Every generator, then every Navidrome smart playlist the user can see, with a button to make a new generator (spec §10.2). */
 @UnstableApi
@@ -35,6 +36,10 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
         bind = FragmentSmartPlaylistsBinding.inflate(inflater, container, false);
 
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
+            if (bind == null) return;
+            bind.toolbar.setTitle(UIUtil.isHeaderScrolledAway(bind.smartPlaylistsInfoSector, verticalOffset) ? getString(R.string.smart_section_title) : null);
+        });
         bind.smartPlaylistsNew.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
 
         SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);
@@ -44,6 +49,7 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
         SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list()).observe(getViewLifecycleOwner(), shown -> {
             if (bind == null) return;
             adapter.setItems(shown.getItems());
+            UIUtil.showCount(bind.smartPlaylistsCountLabel, R.plurals.list_count_playlists, shown.getItems().size());
             Integer message = shown.getServerFailed() ? Integer.valueOf(R.string.smart_section_failed) : shown.getItems().isEmpty() ? Integer.valueOf(R.string.smart_section_empty) : null;
             bind.smartPlaylistsMessage.setVisibility(message != null ? View.VISIBLE : View.GONE);
             if (message != null) bind.smartPlaylistsMessage.setText(message);

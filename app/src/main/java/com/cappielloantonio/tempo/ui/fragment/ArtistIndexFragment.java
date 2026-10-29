@@ -37,6 +37,7 @@ import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -108,7 +109,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         if (activity.getSupportActionBar() != null) {
             activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
+            activity.getSupportActionBar().setTitle(R.string.empty_string);
         }
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
     }
@@ -152,8 +153,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         bind.fastScrollbar.setViewsToUse(R.layout.layout_fast_scrollbar, R.id.fastscroller_bubble, R.id.fastscroller_handle);
 
         viewModel.getArtists().observe(getViewLifecycleOwner(), artists -> {
-            if (bind == null || activity.getSupportActionBar() == null) return;
-            activity.getSupportActionBar().setSubtitle(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));
+            if (bind == null) return;
+            UIUtil.showCount(bind.artistIndexCountLabel, R.plurals.artist_count, artists.size());
         });
 
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {

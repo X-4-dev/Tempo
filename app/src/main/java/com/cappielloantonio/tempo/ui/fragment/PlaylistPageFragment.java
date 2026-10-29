@@ -15,6 +15,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -192,7 +193,18 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
         }
 
-        bind.animToolbar.setTitle(playlistPageViewModel.getPlaylist().getName());
+        // The header already shows the playlist's name, as the album page's; the toolbar takes it
+        // over only once the header has scrolled out of sight
+        bind.animToolbar.setTitle(R.string.empty_string);
+        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
+            if (bind == null) return;
+
+            if ((bind.playlistInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
+                bind.animToolbar.setTitle(bind.playlistNameLabel.getText());
+            } else {
+                bind.animToolbar.setTitle(R.string.empty_string);
+            }
+        });
 
         bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
         int songCount = playlistPageViewModel.getPlaylist().getSongCount();

@@ -4,6 +4,7 @@
     <!-- Library section and the full list -->
     <string name="smart_section_title">Έξυπνες λίστες</string>
     <string name="smart_section_add">Νέα έξυπνη λίστα</string>
+    <string name="smart_section_add_short">Νέα</string>
     <string name="smart_section_empty">Δεν υπάρχουν έξυπνες λίστες ακόμα</string>
     <string name="smart_section_failed">Δεν ήταν δυνατή η φόρτωση των έξυπνων λιστών</string>
     <string name="smart_row_view_only">μόνο προβολή</string>

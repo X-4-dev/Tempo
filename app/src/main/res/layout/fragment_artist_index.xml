@@ -11,29 +11,50 @@
     <!-- The root takes the screen's first focus, so the filter is focused (keyboard up) only when asked -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
-        app:navigationIcon="@drawable/ic_arrow_back"
-        app:title="@string/artist_index_title" />
+        app:navigationIcon="@drawable/ic_arrow_back" />
 
-    <EditText
-        android:id="@+id/artist_index_filter"
-        style="@style/TextBody"
+    <!-- The See all pages' header on its panel (2026-10-29): the title, then the filter -->
+    <LinearLayout
+        style="@style/Widget.Tempo.HeaderPanel"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/spacing_sm"
-        android:background="@drawable/bg_filter_pill"
-        android:drawablePadding="@dimen/spacing_md"
-        android:hint="@string/artist_index_filter_hint"
-        android:imeOptions="actionSearch"
-        android:importantForAutofill="no"
-        android:inputType="text"
-        android:paddingHorizontal="@dimen/spacing_lg"
-        android:singleLine="true"
-        app:drawableStartCompat="@drawable/ic_search"
-        app:drawableTint="?attr/colorOnSurfaceVariant" />
+        android:orientation="vertical">
+
+        <TextView
+            style="@style/TextDisplay"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/artist_index_title" />
+
+        <TextView
+            android:id="@+id/artist_index_count_label"
+            style="@style/TextBodySecondary"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:visibility="gone" />
+
+        <EditText
+            android:id="@+id/artist_index_filter"
+            style="@style/TextBody"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:background="@drawable/bg_filter_pill"
+            android:drawablePadding="@dimen/spacing_md"
+            android:hint="@string/artist_index_filter_hint"
+            android:imeOptions="actionSearch"
+            android:importantForAutofill="no"
+            android:inputType="text"
+            android:paddingHorizontal="@dimen/spacing_lg"
+            android:singleLine="true"
+            app:drawableStartCompat="@drawable/ic_search"
+            app:drawableTint="?attr/colorOnSurfaceVariant" />
+    </LinearLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"

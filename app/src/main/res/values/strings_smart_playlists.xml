@@ -4,6 +4,8 @@
     <!-- Library section and the full list -->
     <string name="smart_section_title">Smart playlists</string>
     <string name="smart_section_add">New smart playlist</string>
+    <!-- The full list page's button, beside the title -->
+    <string name="smart_section_add_short">New</string>
     <string name="smart_section_empty">No smart playlists yet</string>
     <string name="smart_section_failed">Couldn\'t load smart playlists</string>
     <string name="smart_row_view_only">view only</string>
