@@ -1,21 +1,27 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
+import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.repository.QueueRepository;
+import com.cappielloantonio.tempo.repository.SharePageLoader;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.LongSupplier;
 
 public class MainViewModel extends AndroidViewModel {
     private static final String TAG = "SearchViewModel";
@@ -26,6 +32,12 @@ public class MainViewModel extends AndroidViewModel {
             new MutableLiveData<>(Preferences.getActiveMusicFolderId());
 
     private final MutableLiveData<Integer> bottomCover = new MutableLiveData<>();
+
+    private final MutableLiveData<ShareLinkAnswer> shareLinkAnswer = new MutableLiveData<>();
+
+    // Tests answer in their own time, and keep their own clock
+    ShareLoader shareLoader = SharePageLoader::load;
+    LongSupplier clock = SystemClock::elapsedRealtime;
 
     public MainViewModel(@NonNull Application application) {
         super(application);
@@ -64,6 +76,61 @@ public class MainViewModel extends AndroidViewModel {
     public void setBottomCover(int pixels) {
         Integer current = bottomCover.getValue();
         if (current == null || current != pixels) bottomCover.setValue(pixels);
+    }
+
+    /**
+     * A share link's load (SharePageLoader). It lives here, not in the activity, so an answer that
+     * comes after a rotation reaches the new activity instead of the destroyed one. Observers handle
+     * the answer and then call {@link #shareLinkHandled()}, so it is handled once, and leave it alone
+     * when {@link #isStale} (the user went elsewhere while it loaded).
+     */
+    public LiveData<ShareLinkAnswer> getShareLinkAnswer() {
+        return shareLinkAnswer;
+    }
+
+    public void openShareLink(@NonNull String shareId) {
+        String login = currentLogin();
+        shareLoader.load(shareId, share -> {
+            // Logged out or onto another server meanwhile: the songs aren't this login's to play
+            if (!login.equals(currentLogin())) return;
+            shareLinkAnswer.setValue(new ShareLinkAnswer(share, clock.getAsLong()));
+        });
+    }
+
+    public void shareLinkHandled() {
+        shareLinkAnswer.setValue(null);
+    }
+
+    /**
+     * An answer that waited longer than {@link #SHARE_LINK_ANSWER_KEPT_MS} for Tempo to be on display:
+     * the user left before it loaded, and coming back later shouldn't replace what they now play. A
+     * rotation re-creates the activity well within it.
+     */
+    public boolean isStale(@NonNull ShareLinkAnswer answer) {
+        return clock.getAsLong() - answer.answeredAt > SHARE_LINK_ANSWER_KEPT_MS;
+    }
+
+    static final long SHARE_LINK_ANSWER_KEPT_MS = 15_000;
+
+    private static String currentLogin() {
+        return Preferences.getServerId() + "\n" + Preferences.getUser();
+    }
+
+    /** What a share link opened: the share, or null when it couldn't be opened. */
+    public static final class ShareLinkAnswer {
+        @Nullable
+        public final Share share;
+        // SystemClock.elapsedRealtime()
+        final long answeredAt;
+
+        ShareLinkAnswer(@Nullable Share share, long answeredAt) {
+            this.share = share;
+            this.answeredAt = answeredAt;
+        }
+    }
+
+    interface ShareLoader {
+        void load(String shareId, Consumer<Share> onDone);
     }
 
     public boolean isQueueLoaded() {

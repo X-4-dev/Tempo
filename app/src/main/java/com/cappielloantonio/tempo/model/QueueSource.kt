@@ -13,6 +13,9 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** A smart playlist generator: id = the generator's id, name = its name. */
         GENERATOR,
+
+        /** A server share (a share link, or Home's Shares): id = the share's id. */
+        SHARE,
     }
 
     companion object {

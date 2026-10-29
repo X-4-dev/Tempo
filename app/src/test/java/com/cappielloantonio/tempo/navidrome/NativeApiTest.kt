@@ -257,11 +257,14 @@ class NativeApiTest {
         assertEquals(listOf("a", "b"), api.albums(0, 100, ids = listOf("a", "b")).items.map { it.row.id })
         assertEquals(listOf("r2"), api.albumArtists(0, 100, ids = listOf("r2")).items.map { it.row.id })
         assertEquals(listOf("s2"), api.songs(0, 100, albumIds = listOf("c")).items.map { it.row.id })
+        assertEquals(listOf("s1", "s2"), api.songs(0, 2, ids = listOf("s2", "s1")).items.map { it.row.id }.sorted())
 
         val url = fake.requests("/api/album").single().requestUrl!!
         assertEquals(listOf("a", "b"), url.queryParameterValues("id"))
         assertEquals("albumartist", fake.requests("/api/artist").single().requestUrl!!.queryParameter("role"))
-        assertEquals(listOf("c"), fake.requests("/api/song").single().requestUrl!!.queryParameterValues("album_id"))
+        val songRequests = fake.requests("/api/song").map { it.requestUrl!! }
+        assertEquals(listOf("c"), songRequests[0].queryParameterValues("album_id"))
+        assertEquals(listOf("s2", "s1"), songRequests[1].queryParameterValues("id"))
     }
 
     @Test

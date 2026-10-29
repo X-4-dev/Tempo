@@ -2,10 +2,12 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.Observer
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.repository.SystemRepository
 import com.cappielloantonio.tempo.subsonic.Subsonic
+import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.Preferences
@@ -92,5 +94,77 @@ class MainViewModelTest {
         viewModel.probeLocalAddress(answer)
 
         verify(systems.constructed()[0]).probe(local, ServerAddressCheck.PROBE_TIMEOUT_MS, answer)
+    }
+
+    // The share loader's callbacks, answered when a test says so
+    private val shareLoads = mutableListOf<Pair<String, java.util.function.Consumer<Share?>>>()
+
+    private fun loadSharesByHand() {
+        viewModel.shareLoader = MainViewModel.ShareLoader { id, onDone -> shareLoads += id to onDone }
+    }
+
+    @Test
+    fun aShareThatLoadsDuringARotationReachesTheNewActivityOnce() {
+        loadSharesByHand()
+        val before = Observer<MainViewModel.ShareLinkAnswer?> { }
+        viewModel.shareLinkAnswer.observeForever(before)
+        viewModel.openShareLink("abc")
+        // The old activity is gone, the new one isn't observing yet, when the server answers
+        viewModel.shareLinkAnswer.removeObserver(before)
+        shareLoads.single().second.accept(Share().apply { id = "abc" })
+
+        val handled = mutableListOf<String?>()
+        val after = Observer<MainViewModel.ShareLinkAnswer?> { answer ->
+            if (answer != null) {
+                viewModel.shareLinkHandled()
+                handled += answer.share?.id
+            }
+        }
+        viewModel.shareLinkAnswer.observeForever(after)
+
+        assertEquals("abc", shareLoads.single().first)
+        assertEquals(listOf<String?>("abc"), handled)
+        // Handled: the next activity (another rotation) doesn't play it again
+        viewModel.shareLinkAnswer.removeObserver(after)
+        viewModel.shareLinkAnswer.observeForever(after)
+        assertEquals(listOf<String?>("abc"), handled)
+    }
+
+    @Test
+    fun anAnswerThatWaitedLongForTempoIsStale() {
+        loadSharesByHand()
+        var now = 1_000L
+        viewModel.clock = java.util.function.LongSupplier { now }
+        viewModel.openShareLink("abc")
+        shareLoads.single().second.accept(Share())
+        val answer = viewModel.shareLinkAnswer.value!!
+
+        now += 1_000 // a rotation
+        assertFalse(viewModel.isStale(answer))
+        now += MainViewModel.SHARE_LINK_ANSWER_KEPT_MS // the user went elsewhere, and came back
+        assertTrue(viewModel.isStale(answer))
+    }
+
+    @Test
+    fun anAnswerForAnotherLoginIsDropped() {
+        loadSharesByHand()
+        Preferences.setUser("alice")
+        viewModel.openShareLink("abc")
+
+        Preferences.setUser("bob")
+        shareLoads.single().second.accept(Share())
+
+        assertNull(viewModel.shareLinkAnswer.value)
+    }
+
+    @Test
+    fun aShareThatCouldNotBeOpenedIsAnAnswerWithoutAShare() {
+        loadSharesByHand()
+        viewModel.openShareLink("gone")
+
+        shareLoads.single().second.accept(null)
+
+        val answer = viewModel.shareLinkAnswer.value!!
+        assertNull(answer.share)
     }
 }

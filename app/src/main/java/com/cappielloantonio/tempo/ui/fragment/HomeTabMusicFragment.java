@@ -959,8 +959,11 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onShareClick(Bundle bundle) {
+        // Plays here: the share's link opens Tempo anyway (MainActivity.openShareLink)
         Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
-        IntentUtil.openUrl(requireContext(), share != null ? share.getUrl() : null);
+        if (share == null) return;
+        if (share.getEntries() != null && !share.getEntries().isEmpty()) activity.playShare(share);
+        else IntentUtil.openUrl(requireContext(), share.getUrl());
     }
 
     @Override

@@ -314,6 +314,10 @@
     <string name="share_subtitle_item">Expiration date: %1$s</string>
     <string name="share_no_expiration">Never</string>
     <string name="share_unsupported_error">Sharing is not supported or not enabled</string>
+    <string name="share_link_login">Log in to play this share</string>
+    <string name="share_link_not_found">This share couldn\'t be opened on your server</string>
+    <string name="share_link_not_a_share">That isn\'t a share link</string>
+    <string name="share_link_open_in_tempo">Play in Tempo</string>
     <string name="share_update_dialog_hint_description">Description</string>
     <string name="share_update_dialog_hint_expiration_date">Expiration date</string>
     <string name="share_update_dialog_negative_button">Cancel</string>

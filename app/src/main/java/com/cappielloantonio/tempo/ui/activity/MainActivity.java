@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.activity;
 
 import android.content.Context;
+import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
@@ -30,7 +31,9 @@ import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.cappielloantonio.tempo.databinding.ActivityMainBinding;
@@ -48,6 +51,7 @@ import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.util.ShareLinks;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
@@ -99,6 +103,7 @@ public class MainActivity extends BaseActivity {
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
         // Every page ends just above the bottom navigation and the mini-player (publishBottomCover)
         BottomBars.install(this, mainViewModel.getBottomCover());
+        observeShareLinks();
 
         // A new song's colours reach the bars too while the player is open
         playerTintViewModel = new ViewModelProvider(this).get(PlayerTintViewModel.class);
@@ -116,6 +121,72 @@ public class MainActivity extends BaseActivity {
         // After the first frame, once nothing loads: the listening check, then the generators whose refresh
         // is due (StartUpWork). Not again when the activity is re-created.
         if (savedInstanceState == null) getWindow().getDecorView().post(() -> StartUpWork.get().afterStartUp());
+        // Not again when re-created: the link would play once more on every rotation
+        // nor when reopened from Recents, which hands back the intent that started the task
+        if (savedInstanceState == null
+                && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            openShareLink(getIntent());
+        }
+    }
+
+    // A share link while Tempo runs (singleTask brings this activity back instead of starting another)
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        openShareLink(intent);
+    }
+
+    // A share link (ShareLinks), opened or sent to Tempo from the Share menu, plays the share's songs
+    private void openShareLink(Intent intent) {
+        if (intent == null) return;
+        String id;
+        if (Intent.ACTION_VIEW.equals(intent.getAction()) && intent.getData() != null) {
+            id = ShareLinks.shareId(intent.getData().getPath());
+        } else if (Intent.ACTION_SEND.equals(intent.getAction())) {
+            id = ShareLinks.shareIdInText(intent.getStringExtra(Intent.EXTRA_TEXT));
+            if (id == null) {
+                Toast.makeText(this, R.string.share_link_not_a_share, Toast.LENGTH_SHORT).show();
+                return;
+            }
+        } else {
+            return;
+        }
+        if (id == null) return;
+
+        if (!hasCredentials()) {
+            Toast.makeText(this, R.string.share_link_login, Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        mainViewModel.openShareLink(id);
+    }
+
+    // The share link's answer, in the activity on display when it comes (a rotation while it loads
+    // re-creates the activity), and only once started: the media browser is released while stopped.
+    // Not when it waited long for that (MainViewModel.isStale)
+    private void observeShareLinks() {
+        mainViewModel.getShareLinkAnswer().observe(this, answer -> {
+            if (answer == null) return;
+            mainViewModel.shareLinkHandled();
+            if (mainViewModel.isStale(answer)) return;
+            if (answer.share == null) {
+                Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
+                return;
+            }
+            playShare(answer.share);
+        });
+    }
+
+    /** Plays a server share's songs from the first, as its own queue. */
+    public void playShare(@NonNull Share share) {
+        if (share.getEntries() == null || share.getEntries().isEmpty()) return;
+        String name = share.getDescription() != null && !share.getDescription().trim().isEmpty()
+                ? share.getDescription()
+                : getString(R.string.home_title_shares);
+        MediaManager.startQueue(getMediaBrowserListenableFuture(), share.getEntries(), 0,
+                new QueueSource(QueueSource.Type.SHARE, share.getId(), name));
+        setBottomSheetInPeek(true);
     }
 
     @Override

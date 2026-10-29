@@ -310,6 +310,10 @@
     <string name="share_subtitle_item">Λήξη: %1$s</string>
     <string name="share_no_expiration">Ποτέ</string>
     <string name="share_unsupported_error">Η κοινοποίηση δεν υποστηρίζεται ή δεν είναι ενεργή</string>
+    <string name="share_link_login">Συνδεθείτε για να παίξετε αυτή την κοινοποίηση</string>
+    <string name="share_link_not_found">Αυτή η κοινοποίηση δεν ανοίγει στον διακομιστή σας</string>
+    <string name="share_link_not_a_share">Αυτός δεν είναι σύνδεσμος κοινοποίησης</string>
+    <string name="share_link_open_in_tempo">Αναπαραγωγή στο Tempo</string>
     <string name="share_update_dialog_hint_description">Περιγραφή</string>
     <string name="share_update_dialog_hint_expiration_date">Ημερομηνία λήξης</string>
     <string name="share_update_dialog_negative_button">Άκυρο</string>
