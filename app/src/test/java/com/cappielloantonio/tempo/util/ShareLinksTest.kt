@@ -85,4 +85,24 @@ class ShareLinksTest {
         assertNull(page.description)
         assertEquals(emptyList<String>(), page.songIds)
     }
+
+    @Test
+    fun aLargeShareIsRead() {
+        // 2000 tracks with token ids, as Navidrome writes them: hundreds of KB of escaped JSON
+        val ids = (1..2000).map { "song$it" }
+        val tracks = ids.map { id ->
+            val payload = java.util.Base64.getUrlEncoder().withoutPadding()
+                .encodeToString("{\"id\":\"$id\",\"sid\":\"big\"}".toByteArray())
+            mapOf("id" to "eyJhbGciOiJIUzI1NiJ9.$payload.signature", "title" to "A \"quoted\" title")
+        }
+        val info = com.google.gson.Gson().toJson(mapOf("description" to "big", "tracks" to tracks))
+        val html = "<script>window.__SHARE_INFO__ = ${com.google.gson.Gson().toJson(info)}</script>"
+
+        assertEquals(ids, ShareLinks.parsePage(html)!!.songIds)
+    }
+
+    @Test
+    fun aShareInfoThatNeverEndsIsNoShare() {
+        assertNull(ShareLinks.parsePage("<script>window.__SHARE_INFO__ = \"{\\\"tracks\\\":[]"))
+    }
 }

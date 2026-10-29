@@ -61,8 +61,9 @@ class NativeApi(
         return listing(url.build(), NativeParser::albums)
     }
 
-    fun songs(start: Int, end: Int, albumIds: List<String> = emptyList()): NativePage<SongItem> =
-        listing(paged("api/song", start, end).ids("album_id", albumIds).build(), NativeParser::songs)
+    /** Songs, all or those of [albumIds] or with [ids] (in the server's order, not the ids'). */
+    fun songs(start: Int, end: Int, albumIds: List<String> = emptyList(), ids: List<String> = emptyList()): NativePage<SongItem> =
+        listing(paged("api/song", start, end).ids("album_id", albumIds).ids("id", ids).build(), NativeParser::songs)
 
     /** The songs the user rated, by id (9–37 s a page on a large library, sometimes past 60 s: background only). */
     fun ratedSongs(start: Int, end: Int): NativePage<SongItem> =

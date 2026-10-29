@@ -14,7 +14,9 @@ import java.util.Base64
  */
 object ShareLinks {
     private val SHARE_PATH = Regex("^/share/([A-Za-z0-9_-]+)/?$")
-    private val SHARE_INFO = Regex("""__SHARE_INFO__\s*=\s*("(?:[^"\\]|\\.)*")""")
+    // Up to the literal's opening quote only: a regex over the literal itself recurses once a
+    // character and overflows the stack on a large share (stringLiteral reads it instead)
+    private val SHARE_INFO = Regex("""__SHARE_INFO__\s*=\s*"""")
     private val PLAIN_ID = Regex("^[A-Za-z0-9_-]+$")
     private val LINK = Regex("""https?://\S+""")
 
@@ -33,7 +35,9 @@ object ShareLinks {
     /** The share on a share page's HTML, or null when the page holds none. */
     @JvmStatic
     fun parsePage(html: String?): SharePage? {
-        val literal = html?.let { SHARE_INFO.find(it)?.groupValues?.get(1) } ?: return null
+        if (html == null) return null
+        val start = SHARE_INFO.find(html)?.range?.last ?: return null
+        val literal = stringLiteral(html, start) ?: return null
         return try {
             val info = JsonParser.parseString(JsonParser.parseString(literal).asString).asJsonObject
             val ids = info.getAsJsonArray("tracks")?.mapNotNull { songId(it.asJsonObject.get("id").text()) }.orEmpty()
@@ -41,6 +45,19 @@ object ShareLinks {
         } catch (e: RuntimeException) {
             null
         }
+    }
+
+    // The string literal whose opening quote is at [open], quotes included; null when it never closes
+    private fun stringLiteral(text: String, open: Int): String? {
+        var i = open + 1
+        while (i < text.length) {
+            when (text[i]) {
+                '\\' -> i += 2
+                '"' -> return text.substring(open, i + 1)
+                else -> i++
+            }
+        }
+        return null
     }
 
     /** The song id in a share page's track id: a token's payload names it; a plain id is itself. */
