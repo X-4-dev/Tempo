@@ -19,7 +19,6 @@ import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.core.view.WindowInsetsControllerCompat;
 import androidx.fragment.app.FragmentManager;
-import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -33,7 +32,6 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.model.QueueSource;
-import com.cappielloantonio.tempo.repository.SharePageLoader;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
@@ -105,6 +103,7 @@ public class MainActivity extends BaseActivity {
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
         // Every page ends just above the bottom navigation and the mini-player (publishBottomCover)
         BottomBars.install(this, mainViewModel.getBottomCover());
+        observeShareLinks();
 
         // A new song's colours reach the bars too while the player is open
         playerTintViewModel = new ViewModelProvider(this).get(PlayerTintViewModel.class);
@@ -160,14 +159,20 @@ public class MainActivity extends BaseActivity {
             return;
         }
 
-        SharePageLoader.load(id, share -> {
-            // Left before the server answered: the media browser is released
-            if (isDestroyed() || !getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
-            if (share == null) {
+        mainViewModel.openShareLink(id);
+    }
+
+    // The share link's answer, in the activity on display when it comes (a rotation while it loads
+    // re-creates the activity), and only once started: the media browser is released while stopped
+    private void observeShareLinks() {
+        mainViewModel.getShareLinkAnswer().observe(this, answer -> {
+            if (answer == null) return;
+            mainViewModel.shareLinkHandled();
+            if (answer.share == null) {
                 Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
                 return;
             }
-            playShare(share);
+            playShare(answer.share);
         });
     }
 
