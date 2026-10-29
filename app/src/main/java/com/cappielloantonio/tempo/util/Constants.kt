@@ -3,6 +3,12 @@ package com.cappielloantonio.tempo.util
 object Constants {
     const val SHARED_PREF_KEY = "play-shared-preferences"
 
+    // The unified search's arguments (search.SearchSpec and friends, Serializable)
+    const val SEARCH_SCOPE = "SEARCH_SCOPE"
+    const val SEARCH_TYPE = "SEARCH_TYPE"
+    const val SEARCH_PRESET = "SEARCH_PRESET"
+    const val SEARCH_OPEN_FILTERS = "SEARCH_OPEN_FILTERS"
+
     const val ITEM_POSITION = "ITEM_POSITION"
 
     const val TRACK_OBJECT = "TRACK_OBJECT"
@@ -79,7 +85,6 @@ object Constants {
     const val MEDIA_MOST_PLAYED = "MEDIA_MOST_PLAYED"
     const val MEDIA_RECENTLY_ADDED = "MEDIA_RECENTLY_ADDED"
     const val MEDIA_BY_GENRE = "MEDIA_BY_GENRE"
-    const val MEDIA_BY_GENRES = "MEDIA_BY_GENRES"
     const val MEDIA_BY_ARTIST = "MEDIA_BY_ARTIST"
     const val MEDIA_BY_YEAR = "MEDIA_BY_YEAR"
     const val MEDIA_STARRED = "MEDIA_STARRED"

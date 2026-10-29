@@ -1,0 +1,163 @@
+package com.cappielloantonio.tempo.search
+
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.read.FtsQuery
+import com.cappielloantonio.tempo.library.read.LocalMapping
+import com.cappielloantonio.tempo.library.read.LocalStarred
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Genre
+import com.cappielloantonio.tempo.subsonic.models.Playlist
+import com.cappielloantonio.tempo.util.FavoriteRegistry
+
+/** Some of a kind's results, and how many there are in all (in the overview: one more than shown when there are more). */
+class Section<T>(val items: List<T>, val total: Int) {
+    companion object {
+        @JvmStatic
+        fun <T> none(): Section<T> = Section(emptyList(), 0)
+    }
+}
+
+/**
+ * The "All" results (board 3): the best match on top when one stands out, then a few of each kind.
+ * A kind the scope or the filters rule out is empty.
+ */
+class Overview(
+    @JvmField val top: Any?,
+    @JvmField val songs: Section<Child>,
+    @JvmField val albums: Section<AlbumID3>,
+    @JvmField val artists: Section<ArtistID3>,
+    @JvmField val playlists: Section<Playlist>,
+    @JvmField val genres: Section<Genre>,
+) {
+    fun isEmpty(): Boolean = songs.total + albums.total + artists.total + playlists.total + genres.total == 0
+}
+
+/** Name matching for the lists searched in memory (playlists, genres) and for picking the top result. */
+object TextMatch {
+    private val word = Regex("[\\p{L}\\p{N}]+")
+
+    private fun words(text: String?): List<String> = word.findAll(FtsQuery.fold(text) ?: "").map { it.value }.toList()
+
+    /** Whether each word of [text] starts a word of [name], accents and case aside: the full-text tables' rule. */
+    @JvmStatic
+    fun matches(name: String?, text: String): Boolean {
+        val wanted = words(text)
+        if (wanted.isEmpty()) return false
+        val have = words(name)
+        return wanted.all { w -> have.any { it.startsWith(w) } }
+    }
+
+    /** 0 when [name] is [text], 1 when it starts with it, 2 otherwise (accents, case and punctuation aside). */
+    @JvmStatic
+    fun rank(name: String?, text: String): Int {
+        val n = words(name).joinToString(" ")
+        val t = words(text).joinToString(" ")
+        return when {
+            t.isEmpty() -> 2
+            n == t -> 0
+            n.startsWith(t) -> 1
+            else -> 2
+        }
+    }
+}
+
+/**
+ * Runs the unified search on the local copy (blocking: call it on the library's search lane).
+ * [downloaded] holds the downloaded songs' ids when [SearchSql.needsDownloads]; [playlists] is the
+ * server's list, searched by name.
+ */
+object LocalSearch {
+    const val OVERVIEW_SONGS = 5
+    const val OVERVIEW_ALBUMS = 6
+    const val OVERVIEW_ARTISTS = 5
+    const val OVERVIEW_PLAYLISTS = 4
+    const val OVERVIEW_GENRES = 6
+
+    /** Whether "All" and the chips show [type] for [spec]: the scope offers it and the filters can judge it. */
+    @JvmStatic
+    fun shows(spec: SearchSpec, type: SearchType): Boolean = type in spec.types() && spec.filters.appliesTo(type)
+
+    @JvmStatic
+    fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
+        val rows = db.browseDao().searchSongsRaw(SearchSql.songs(spec, lib, downloaded, limit, offset))
+        return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
+    }
+
+    @JvmStatic
+    fun songCount(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?): Int =
+        db.browseDao().countRaw(SearchSql.songCount(spec, lib, downloaded))
+
+    @JvmStatic
+    fun albums(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<AlbumID3> {
+        val rows = db.browseDao().searchAlbumsRaw(SearchSql.albums(spec, lib, downloaded, limit, offset))
+        return LocalStarred.apply(rows.map(LocalMapping::album), FavoriteRegistry.Kind.ALBUM)
+    }
+
+    @JvmStatic
+    fun albumCount(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?): Int =
+        db.browseDao().countRaw(SearchSql.albumCount(spec, lib, downloaded))
+
+    @JvmStatic
+    fun artists(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<ArtistID3> {
+        val rows = db.browseDao().searchArtistsRaw(SearchSql.artists(spec, lib, downloaded, limit, offset))
+        return LocalStarred.apply(rows.map(LocalMapping::artist), FavoriteRegistry.Kind.ARTIST)
+    }
+
+    @JvmStatic
+    fun artistCount(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?): Int =
+        db.browseDao().countRaw(SearchSql.artistCount(spec, lib, downloaded))
+
+    /** The playlists whose names match the words, in their order; all of them without words. */
+    @JvmStatic
+    fun playlists(all: List<Playlist>?, spec: SearchSpec): List<Playlist> {
+        val list = all.orEmpty()
+        if (spec.text.isBlank()) return list
+        return list.filter { TextMatch.matches(it.name, spec.text) }
+    }
+
+    /** The genres whose names match the words (all of them without words), by name. */
+    @JvmStatic
+    fun genres(db: LibraryDatabase, spec: SearchSpec, lib: Int?): List<Genre> {
+        val rows = db.browseDao().genres(lib)
+        val kept = if (spec.text.isBlank()) rows else rows.filter { TextMatch.matches(it.name, spec.text) }
+        return kept.map(LocalMapping::genre)
+    }
+
+    @JvmStatic
+    fun overview(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, playlists: List<Playlist>?): Overview {
+        // One row more than shown says whether there are more, without counting them all
+        fun <T> section(type: SearchType, shown: Int, read: (Int) -> List<T>): Section<T> {
+            if (!shows(spec, type)) return Section.none()
+            val rows = read(shown + 1)
+            return Section(rows.take(shown), rows.size)
+        }
+        val songs = section(SearchType.SONGS, OVERVIEW_SONGS) { songs(db, spec, lib, downloaded, it, 0) }
+        val albums = section(SearchType.ALBUMS, OVERVIEW_ALBUMS) { albums(db, spec, lib, downloaded, it, 0) }
+        val artists = section(SearchType.ARTISTS, OVERVIEW_ARTISTS) { artists(db, spec, lib, downloaded, it, 0) }
+        val foundPlaylists = if (shows(spec, SearchType.PLAYLISTS) && spec.text.isNotBlank()) playlists(playlists, spec) else emptyList()
+        val foundGenres = if (shows(spec, SearchType.GENRES) && spec.text.isNotBlank()) genres(db, spec, lib) else emptyList()
+        return Overview(
+            top(spec.text, artists.items.firstOrNull(), albums.items.firstOrNull(), foundPlaylists.firstOrNull(), songs.items.firstOrNull()),
+            songs, albums, artists,
+            Section(foundPlaylists.take(OVERVIEW_PLAYLISTS), foundPlaylists.size),
+            Section(foundGenres.take(OVERVIEW_GENRES), foundGenres.size),
+        )
+    }
+
+    /**
+     * The result shown on top: the first artist, album, playlist or song whose name is the words or
+     * starts with them, the closer match first and, between equals, in that order. None when nothing
+     * stands out (a match inside a name only): the sections then speak for themselves.
+     */
+    @JvmStatic
+    fun top(text: String, artist: ArtistID3?, album: AlbumID3?, playlist: Playlist?, song: Child?): Any? {
+        if (text.isBlank()) return null
+        // minByOrNull keeps the first of equals: the order of this list breaks ties
+        val best = listOf(artist to artist?.name, album to album?.name, playlist to playlist?.name, song to song?.title)
+            .filter { it.first != null }
+            .minByOrNull { TextMatch.rank(it.second, text) } ?: return null
+        return if (TextMatch.rank(best.second, text) <= 1) best.first else null
+    }
+}

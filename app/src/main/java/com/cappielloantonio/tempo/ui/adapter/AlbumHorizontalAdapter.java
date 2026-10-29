@@ -119,6 +119,11 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
         notifyDataSetChanged();
     }
 
+    /** Every album set, whatever the filter shows (a page opens the search with them). */
+    public List<AlbumID3> getItems() {
+        return albumsFull;
+    }
+
     @Override
     public Filter getFilter() {
         return filtering;

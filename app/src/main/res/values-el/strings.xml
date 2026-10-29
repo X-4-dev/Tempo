@@ -88,10 +88,6 @@
     <string name="error_required">Υποχρεωτικό</string>
     <string name="error_server_prefix">Απαιτείται το πρόθεμα http ή https</string>
     <string name="exo_download_notification_channel_name">Λήψεις</string>
-    <string name="filter_info_selection">Επιλέξτε δύο ή περισσότερα φίλτρα</string>
-    <string name="filter_title">Φίλτρο</string>
-    <string name="filter_artist">Φιλτράρισμα καλλιτεχνών</string>
-    <string name="filter_title_expanded">Φιλτράρισμα ειδών</string>
     <string name="genre_catalogue_title">Κατάλογος ειδών</string>
     <string name="genre_mix_empty">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτό το είδος</string>
     <string name="genre_catalogue_title_expanded">Είδη</string>
@@ -256,11 +252,8 @@
     <string name="rating_dialog_negative_button">Άκυρο</string>
     <string name="rating_dialog_positive_button">Αποθήκευση</string>
     <string name="rating_dialog_title">Βαθμολογία</string>
-    <string name="search_hint">Αναζήτηση τίτλων, καλλιτεχνών ή άλμπουμ</string>
-    <string name="search_info_minimum_characters">Πληκτρολογήστε τουλάχιστον τρεις χαρακτήρες</string>
-    <string name="search_status_failed">Η αναζήτηση απέτυχε. Ελέγξτε τη σύνδεση με τον διακομιστή και δοκιμάστε ξανά.</string>
+    <string name="search_status_failed">Δεν ήταν δυνατή η ανάγνωση του αντιγράφου της βιβλιοθήκης σε αυτό το τηλέφωνο. Δοκιμάστε ξανά.</string>
     <string name="search_status_no_results">Δεν βρέθηκαν αποτελέσματα για «%1$s»</string>
-    <string name="search_status_searching">Αναζήτηση…</string>
     <string name="search_title_album">Άλμπουμ</string>
     <string name="search_title_artist">Καλλιτέχνες</string>
     <string name="search_title_song">Τραγούδια</string>
@@ -524,7 +517,6 @@
         <item quantity="one">%d καλλιτέχνης</item>
         <item quantity="other">%d καλλιτέχνες</item>
     </plurals>
-    <string name="library_find_artist_or_album">Βρείτε καλλιτέχνη ή άλμπουμ</string>
     <string name="library_artists_az">Καλλιτέχνες Α–Ω</string>
     <string name="player_label_timer">Χρονόμετρο</string>
     <string name="player_label_lyrics">Στίχοι</string>

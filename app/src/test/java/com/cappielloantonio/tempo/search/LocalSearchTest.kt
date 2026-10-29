@@ -1,0 +1,274 @@
+package com.cappielloantonio.tempo.search
+
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.library.db.SongValueRow
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Playlist
+import com.cappielloantonio.tempo.testing.FakePreferences
+import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.testing.FreshProcess
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.util.Preferences
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.annotation.SQLiteMode
+
+/** The unified search's queries on a real local copy: words, filters, scopes, order and counts. */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class LocalSearchTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var server: FakeSubsonic
+    private lateinit var library: InMemoryLibrary
+
+    @Before
+    fun setUp() {
+        FreshProcess.reset()
+        server = FakeSubsonic()
+        FakePreferences.installOn(server.app)
+        Preferences.setServerId("srv-1")
+        library = InMemoryLibrary()
+        library.seed {
+            genre("g-tango", "Tango")
+            genre("g-pop", "Pop")
+            artist(ArtistRow(id = "piazzolla", name = "Astor Piazzolla", sortName = "astor piazzolla", albumCount = 2))
+            artist(ArtistRow(id = "ali", name = "Ali Love", sortName = "ali love", albumCount = 7))
+            artist(ArtistRow(id = "age", name = "Age of Love", sortName = "age of love", albumCount = 3))
+            album(AlbumRow(id = "concierto", name = "Concierto de tango", sortName = "concierto de tango", albumArtistId = "piazzolla", maxYear = 1987, minYear = 1987, releaseType = "album; live"), genres = listOf("g-tango"))
+            album(AlbumRow(id = "tres", name = "Tres tangos", sortName = "tres tangos", albumArtistId = "piazzolla", maxYear = 1972, minYear = 1972, releaseType = "album", rating = 5), genres = listOf("g-tango"))
+            album(AlbumRow(id = "love-al", name = "Love", sortName = "love", albumArtistId = "ali", maxYear = 2010, minYear = 2010, releaseType = "single"), genres = listOf("g-pop"))
+            song(SongRow(id = "diablo", albumId = "concierto", title = "Tango diablo", sortTitle = "tango diablo", artistId = "piazzolla", year = 1987, createdAt = 3), genres = listOf("g-tango"))
+            song(SongRow(id = "romance", albumId = "concierto", title = "Romance del diablo", sortTitle = "romance del diablo", artistId = "piazzolla", year = 1987, createdAt = 2), genres = listOf("g-tango"))
+            song(SongRow(id = "angel", albumId = "tres", title = "Milonga del ángel", sortTitle = "milonga del angel", artistId = "piazzolla", year = 1972, createdAt = 1), genres = listOf("g-tango"))
+            song(SongRow(id = "hash", albumId = "love-al", title = "#Loveme2", sortTitle = "#loveme2", artistId = "ali", year = 2010, createdAt = 4), genres = listOf("g-pop"))
+            song(SongRow(id = "love", albumId = "love-al", title = "Love", sortTitle = "love", artistId = "ali", year = 2010, createdAt = 5), genres = listOf("g-pop"))
+            song(SongRow(id = "lovers", albumId = "love-al", title = "Lovers' Lies", sortTitle = "lovers' lies", artistId = "ali", year = 2010, createdAt = 6), genres = listOf("g-pop"))
+            facts("romance") { playCount = 9; rating = 4; starred = true }
+            facts("diablo") { playCount = 2 }
+            facts("lovers") { playCount = 30 }
+            value("diablo", SongValueRow.KIND_ALBUM_TYPE, "live")
+            lovedAlbum("tres")
+            lovedArtist("piazzolla")
+        }
+    }
+
+    @After
+    fun tearDown() {
+        library.close()
+        server.close()
+        FreshProcess.reset()
+    }
+
+    private fun songIds(spec: SearchSpec, downloaded: Collection<String>? = null) =
+        LocalSearch.songs(library.db, spec, null, downloaded, 50, 0).map { it.id }
+
+    private fun albumIds(spec: SearchSpec, downloaded: Collection<String>? = null) =
+        LocalSearch.albums(library.db, spec, null, downloaded, 50, 0).map { it.id }
+
+    private fun artistIds(spec: SearchSpec, downloaded: Collection<String>? = null) =
+        LocalSearch.artists(library.db, spec, null, downloaded, 50, 0).map { it.id }
+
+    @Test
+    fun theBestMatchComesFirstNotTheFirstInTheAlphabet() {
+        // Today's search sorts A–Z, so "#Loveme2" came before "Love". The exact title leads, then
+        // titles that start with the words (most played first), then the rest
+        assertEquals(listOf("love", "lovers", "hash"), songIds(SearchSpec("love")))
+    }
+
+    @Test
+    fun withoutWordsTheBestMatchIsTheNameOrder() {
+        assertEquals(listOf("hash", "love", "lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Pop")))))
+    }
+
+    @Test
+    fun wordsMatchTheStartOfAnyWordWhateverTheAccents() {
+        assertEquals(listOf("angel"), songIds(SearchSpec("ANGEL")))
+        assertEquals(listOf("diablo", "romance"), songIds(SearchSpec("diab", sort = SearchSort.NAME)).sorted())
+    }
+
+    @Test
+    fun textWithoutWordsFindsNothing() {
+        assertEquals(emptyList<String>(), songIds(SearchSpec("?!")))
+    }
+
+    @Test
+    fun genreAndYearFiltersKeepOnlyTheirSongs() {
+        assertEquals(listOf("angel", "romance", "diablo"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
+        assertEquals(listOf("angel"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango"), yearFrom = 1970, yearTo = 1979))))
+        assertEquals(listOf("diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1980, yearTo = 1989))).sorted())
+        assertEquals(listOf("angel", "diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1989))).sorted())
+    }
+
+    @Test
+    fun aYearRangeHoldsBothEndsAndEitherCanBeOpen() {
+        library.seed {
+            song(SongRow(id = "y1970", albumId = "tres", title = "Seventy", sortTitle = "seventy", year = 1970))
+            song(SongRow(id = "y1979", albumId = "tres", title = "Seventy-nine", sortTitle = "seventy-nine", year = 1979))
+            song(SongRow(id = "y1980", albumId = "tres", title = "Eighty", sortTitle = "eighty", year = 1980))
+            song(SongRow(id = "unknown", albumId = "tres", title = "Undated", sortTitle = "undated", year = 0))
+        }
+        assertEquals(listOf("angel", "y1970", "y1979"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1979))).sorted())
+        assertEquals(listOf("diablo", "hash", "love", "lovers", "romance", "y1980"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1980))).sorted())
+        // A song without a year is before no year
+        assertEquals(listOf("angel", "y1970", "y1979"), songIds(SearchSpec(filters = SearchFilters(yearTo = 1979))).sorted())
+    }
+
+    @Test
+    fun theStartPagesGenresAreThoseOfTheChosenLibrary() {
+        library.seed {
+            album(AlbumRow(id = "other", name = "Other", sortName = "other", libraryId = 2), genres = listOf("g-pop"))
+            song(SongRow(id = "p2", albumId = "other", title = "Elsewhere", sortTitle = "elsewhere", libraryId = 2), genres = listOf("g-pop"))
+            facts("p2") { playCount = 1 }
+        }
+        val dao = library.db.browseDao()
+        // Everywhere: Pop's 31 plays before Tango's 11
+        assertEquals(listOf("Pop", "Tango"), dao.topGenreNames(4, null))
+        // Library 2 has Pop only: Tango's plays are in songs of no library 2 album
+        assertEquals(listOf("Pop"), dao.topGenreNames(4, 2))
+    }
+
+    @Test
+    fun insideAnAlbumTheSongsComeInTrackOrder() {
+        library.seed {
+            song(SongRow(id = "t2", albumId = "solo", title = "Aaa", sortTitle = "aaa", disc = 1, track = 2))
+            song(SongRow(id = "t1", albumId = "solo", title = "Zzz", sortTitle = "zzz", disc = 1, track = 1))
+            song(SongRow(id = "d2", albumId = "solo", title = "Bbb", sortTitle = "bbb", disc = 2, track = 1))
+        }
+        val album = SearchScope.album("Solo", "solo")
+        assertEquals(listOf("t1", "t2", "d2"), songIds(SearchSpec(type = SearchType.SONGS, scope = album)))
+        assertEquals(SearchSort.ALBUM_ORDER, SearchSpec(type = SearchType.SONGS, scope = album).effectiveSort())
+        // Chosen by name, they are by name
+        assertEquals(listOf("t2", "d2", "t1"), songIds(SearchSpec(type = SearchType.SONGS, sort = SearchSort.NAME, scope = album)))
+    }
+
+    @Test
+    fun starredRatedAndNeverPlayedReadTheSongsFacts() {
+        assertEquals(listOf("romance"), songIds(SearchSpec(filters = SearchFilters(starred = true))))
+        assertEquals(listOf("romance"), songIds(SearchSpec(filters = SearchFilters(ratedFourPlus = true))))
+        // A song without a facts row has never been played
+        assertEquals(listOf("angel", "hash", "love"), songIds(SearchSpec(filters = SearchFilters(neverPlayed = true))).sorted())
+    }
+
+    @Test
+    fun releaseTypeUsesTheSongsAlbumTypes() {
+        assertEquals(listOf("diablo"), songIds(SearchSpec(filters = SearchFilters(releaseTypes = setOf("live")))))
+    }
+
+    @Test
+    fun downloadedKeepsTheDownloadedSongsEvenWithAQuoteInAnId() {
+        library.seed { song(SongRow(id = "it's", albumId = "tres", title = "Oblivion", sortTitle = "oblivion", artistId = "piazzolla")) }
+        val downloaded = listOf("diablo", "it's")
+        assertEquals(listOf("diablo", "it's"), songIds(SearchSpec(filters = SearchFilters(downloaded = true)), downloaded).sorted())
+        assertEquals(listOf("diablo"), songIds(SearchSpec("diablo", filters = SearchFilters(downloaded = true)), downloaded))
+        // Nothing downloaded: nothing, not everything
+        assertEquals(emptyList<String>(), songIds(SearchSpec(filters = SearchFilters(downloaded = true)), emptyList()))
+    }
+
+    @Test
+    fun aScopeKeepsTheSearchInsideItsPage() {
+        assertEquals(listOf("diablo", "romance"), songIds(SearchSpec(scope = SearchScope.album("Concierto", "concierto"))).sorted())
+        assertEquals(listOf("romance"), songIds(SearchSpec("romance", scope = SearchScope.songs("Playlist", listOf("romance", "love")))))
+        assertEquals(listOf("romance"), songIds(SearchSpec("diablo", scope = SearchScope.songs("Playlist", listOf("romance", "love")))))
+        assertEquals(listOf("hash", "love", "lovers"), songIds(SearchSpec(scope = SearchScope.artist("Ali Love", "ali"))))
+        assertEquals(listOf("angel"), songIds(SearchSpec(scope = SearchScope.downloads("Downloads")), listOf("angel")))
+        assertEquals(listOf("concierto"), albumIds(SearchSpec(scope = SearchScope.songs("Playlist", listOf("romance")))))
+        assertEquals(listOf("piazzolla"), artistIds(SearchSpec(scope = SearchScope.downloads("Downloads")), listOf("angel")))
+    }
+
+    @Test
+    fun albumFiltersUseTheAlbumsOwnFields() {
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(starred = true))))
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(ratedFourPlus = true))))
+        assertEquals(listOf("concierto", "tres"), albumIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
+        assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(releaseTypes = setOf("live")))))
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1979))))
+        // Concierto and Love have played songs; Tres tangos has none
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(neverPlayed = true))))
+        assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(downloaded = true)), listOf("romance")))
+    }
+
+    @Test
+    fun albumsByMostPlayedAddTheirSongsPlays() {
+        assertEquals(listOf("love-al", "concierto", "tres"), albumIds(SearchSpec(type = SearchType.ALBUMS, sort = SearchSort.MOST_PLAYED)))
+    }
+
+    @Test
+    fun artistsTakeTheFiltersTheyCanAnswer() {
+        assertEquals(listOf("piazzolla"), artistIds(SearchSpec(filters = SearchFilters(starred = true))))
+        assertEquals(listOf("piazzolla"), artistIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
+        // An artist has no rating: rather than every artist, none
+        assertEquals(emptyList<String>(), artistIds(SearchSpec(filters = SearchFilters(ratedFourPlus = true))))
+    }
+
+    @Test
+    fun countsAgreeWithTheLists() {
+        val spec = SearchSpec("love")
+        assertEquals(3, LocalSearch.songCount(library.db, spec, null, null))
+        assertEquals(1, LocalSearch.albumCount(library.db, spec, null, null))
+        assertEquals(2, LocalSearch.artistCount(library.db, spec, null, null))
+    }
+
+    @Test
+    fun theOverviewPutsTheClosestMatchOnTop() {
+        val overview = LocalSearch.overview(library.db, SearchSpec("ali love"), null, null, emptyList())
+        assertEquals("ali", (overview.top as ArtistID3).id)
+
+        // "love": no artist is called Love, the album is: it leads over the song of the same name
+        val love = LocalSearch.overview(library.db, SearchSpec("love"), null, null, emptyList())
+        assertEquals("love-al", (love.top as AlbumID3).id)
+    }
+
+    @Test
+    fun theOverviewHasNoTopResultWhenNothingStandsOut() {
+        val overview = LocalSearch.overview(library.db, SearchSpec("diablo"), null, null, emptyList())
+        assertNull(overview.top)
+        assertEquals(2, overview.songs.total)
+    }
+
+    @Test
+    fun theOverviewLeavesOutKindsTheFiltersCantJudge() {
+        val playlists = listOf(Playlist("p1").apply { name = "Tango nights" })
+        val overview = LocalSearch.overview(library.db, SearchSpec("tango", filters = SearchFilters(ratedFourPlus = true)), null, null, playlists)
+        assertEquals(0, overview.artists.total)
+        assertEquals(0, overview.playlists.total)
+        assertEquals(listOf("tres"), overview.albums.items.map { it.id })
+
+        val unfiltered = LocalSearch.overview(library.db, SearchSpec("tango"), null, null, playlists)
+        assertEquals(listOf("p1"), unfiltered.playlists.items.map { it.id })
+        assertEquals(listOf("Tango"), unfiltered.genres.items.map { it.genre })
+    }
+
+    @Test
+    fun theTopResultCanBeASongOrAPlaylist() {
+        val song = Child("s").apply { title = "Libertango" }
+        assertSame(song, LocalSearch.top("libertango", null, null, null, song))
+        // The closer match wins whatever its kind; between equals a playlist comes before a song
+        val playlist = Playlist("p").apply { name = "Libertango mix" }
+        assertSame(song, LocalSearch.top("libertango", null, null, playlist, song))
+        val live = Child("l").apply { title = "Libertango (live)" }
+        assertSame(playlist, LocalSearch.top("libertango", null, null, playlist, live))
+        assertNull(LocalSearch.top("", null, null, playlist, song))
+    }
+
+    @Test
+    fun aLibraryChoiceKeepsItsOwnSongs() {
+        library.seed { song(SongRow(id = "other", albumId = "tres", title = "Tango apasionado", sortTitle = "tango apasionado", libraryId = 2)) }
+        assertEquals(listOf("other"), LocalSearch.songs(library.db, SearchSpec("tango"), 2, null, 50, 0).map { it.id })
+        assertTrue(songIds(SearchSpec("tango")).containsAll(listOf("diablo", "other")))
+    }
+}

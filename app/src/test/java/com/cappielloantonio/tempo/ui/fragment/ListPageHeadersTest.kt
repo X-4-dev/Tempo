@@ -37,7 +37,6 @@ class ListPageHeadersTest {
         R.layout.fragment_album_list_page to R.id.album_info_sector,
         R.layout.fragment_artist_catalogue to R.id.artist_info_sector,
         R.layout.fragment_artist_list_page to R.id.artist_info_sector,
-        R.layout.fragment_filter to R.id.genre_filter_info_sector,
         R.layout.fragment_genre_catalogue to R.id.genre_info_sector,
         R.layout.fragment_playlist_catalogue to R.id.album_info_sector,
         R.layout.fragment_podcast_channel_catalogue to R.id.podcast_channel_info_sector,

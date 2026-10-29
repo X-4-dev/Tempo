@@ -480,25 +480,6 @@ class LocalReadsTest {
     }
 
     @Test
-    fun severalGenresGiveEachGenresSongsOnce() {
-        library().seed {
-            genre("g-rock", "Rock"); genre("g-jazz", "Jazz")
-            album(AlbumRow(id = "al", name = "Al"))
-            song(SongRow(id = "r1", albumId = "al", title = "R1"), genres = listOf("g-rock"))
-            song(SongRow(id = "r2", albumId = "al", title = "R2"), genres = listOf("g-rock"))
-            song(SongRow(id = "j1", albumId = "al", title = "J1"), genres = listOf("g-jazz"))
-            song(SongRow(id = "both", albumId = "al", title = "Both"), genres = listOf("g-rock", "g-jazz"))
-        }
-
-        val songs = answers(SongRepository().getSongsByGenres(arrayListOf("Jazz", "Rock"))).last()!!.map { it.id }
-
-        assertEquals(4, songs.size)
-        assertEquals(setOf("j1", "both"), songs.take(2).toSet())
-        assertEquals(setOf("r1", "r2"), songs.drop(2).toSet())
-        assertEquals(0, server.count("getSongsByGenre"))
-    }
-
-    @Test
     fun aGenreSampleThatCannotBeReadReportsAFailure() {
         library().genreWithSongs("Jazz", 30)
         library!!.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
@@ -525,11 +506,9 @@ class LocalReadsTest {
     }
 
     @Test
-    fun noGenresAndUnknownGenresGiveNoSongs() {
+    fun anUnknownGenreGivesNoSongs() {
         library().genreWithSongs("Jazz", 5)
 
-        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf())).last())
-        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf("Polka"))).last())
         assertEquals(emptyList<Child>(), answers(SongRepository().getRandomSampleWithGenre(10, null, null, "Polka")).last())
     }
 
@@ -577,137 +556,6 @@ class LocalReadsTest {
         assertEquals(60, albums.size)
         assertEquals(60, albums.toSet().size)
         assertFalse(page.hasMorePages())
-    }
-
-    // ---- Search (Task 4.4) ----
-
-    private fun InMemoryLibrary.searchable() = seed {
-        artist(ArtistRow(id = "ar1", name = "Miles Davis", sortName = "miles davis"))
-        artist(ArtistRow(id = "ar2", name = "Davide Café", sortName = "davide cafe"))
-        artist(ArtistRow(id = "ar3", name = "Queen", sortName = "queen"))
-        album(AlbumRow(id = "al1", name = "Kind of Blue", sortName = "kind of blue", albumArtistId = "ar1"))
-        album(AlbumRow(id = "al2", name = "Davis Sessions", sortName = "davis sessions", albumArtistId = "ar1"))
-        song(SongRow(id = "s1", albumId = "al1", title = "So What", sortTitle = "so what", artistId = "ar1"))
-        song(SongRow(id = "s2", albumId = "al2", title = "Davis Blues", sortTitle = "davis blues", artistId = "ar1"))
-        song(SongRow(id = "s3", albumId = "al2", title = "Avid", sortTitle = "avid", artistId = "ar1"))
-    }
-
-    private fun searching(): SearchingRepository {
-        if (database == null) database = com.cappielloantonio.tempo.testing.FakeDatabase()
-        return SearchingRepository()
-    }
-
-    private fun searchFor(query: String): MutableList<com.cappielloantonio.tempo.subsonic.models.SearchResult3> {
-        val seen = mutableListOf<com.cappielloantonio.tempo.subsonic.models.SearchResult3>()
-        searching().search3(query, { seen += it }, { throw AssertionError("failed") })
-        library!!.idle()
-        return seen
-    }
-
-    @Test
-    fun searchFindsLocalArtistsAlbumsAndSongsByWordStart() {
-        library().searchable()
-
-        val result = searchFor("dav").single()
-
-        assertEquals(listOf("ar2", "ar1"), result.artists!!.map { it.id })
-        assertEquals(listOf("al2"), result.albums!!.map { it.id })
-        // "Avid" doesn't start a word with "dav"
-        assertEquals(listOf("s2"), result.songs!!.map { it.id })
-    }
-
-    @Test
-    fun searchAnswersAtMostTwentyOfEach() {
-        library().seed {
-            (1..30).forEach { n ->
-                artist(ArtistRow(id = "ar$n", name = "Blue $n", sortName = "blue %02d".format(n)))
-                album(AlbumRow(id = "al$n", name = "Blue $n", sortName = "blue %02d".format(n), albumArtistId = "ar$n"))
-                song(SongRow(id = "s$n", albumId = "al$n", title = "Blue $n", sortTitle = "blue %02d".format(n)))
-            }
-        }
-
-        val result = searchFor("blue").single()
-
-        assertEquals(20, result.artists!!.size)
-        assertEquals(20, result.albums!!.size)
-        assertEquals(20, result.songs!!.size)
-        assertEquals("in name order", (1..20).map { "s$it" }, result.songs!!.map { it.id })
-    }
-
-    @Test
-    fun searchIgnoresAccents() {
-        library().searchable()
-
-        assertEquals(listOf("ar2"), searchFor("cafe").single().artists!!.map { it.id })
-        assertEquals(listOf("ar2"), searchFor("CAFÉ").single().artists!!.map { it.id })
-    }
-
-    @Test
-    fun punctuationOnlySearchFindsNothingWithoutAsking() {
-        library().searchable()
-
-        val result = searchFor("\"*?!").single()
-
-        assertTrue(result.artists.isNullOrEmpty() && result.albums.isNullOrEmpty() && result.songs.isNullOrEmpty())
-        assertEquals(emptyList<String>(), libraryRequests())
-    }
-
-    @Test
-    fun aCancelledSearchNeverAnswers() {
-        val library = library()
-        library.searchable()
-        library.holdReads()
-        val seen = mutableListOf<Any>()
-
-        searching().search3("dav", { seen += it }, { seen += "failed" }).cancel()
-        searching().getSuggestions("dav") { seen.add(it) }.cancel()
-        while (library.heldReads > 0) library.runHeldRead()
-
-        assertTrue(seen.isEmpty())
-    }
-
-    @Test
-    fun suggestionsComeLocallyFiveOfEach() {
-        library().seed {
-            (1..8).forEach { n ->
-                artist(ArtistRow(id = "ar$n", name = "Artist Blue $n", sortName = "artist blue $n"))
-                album(AlbumRow(id = "al$n", name = "Album Blue $n", sortName = "album blue $n", albumArtistId = "ar$n"))
-                song(SongRow(id = "s$n", albumId = "al$n", title = "Song Blue $n", sortTitle = "song blue $n"))
-            }
-            // The same name as an album: suggested once
-            song(SongRow(id = "dup", albumId = "al1", title = "Album Blue 1", sortTitle = "album blue 1"))
-        }
-        var suggestions: List<String>? = null
-
-        searching().getSuggestions("blue") { suggestions = it }
-        library!!.idle()
-
-        assertEquals((1..5).map { "Artist Blue $it" } + (1..5).map { "Album Blue $it" } + (1..4).map { "Song Blue $it" }, suggestions)
-        assertEquals(emptyList<String>(), libraryRequests())
-    }
-
-    @Test
-    fun aSearchThatCannotBeReadFails() {
-        library().searchable()
-        library!!.db.openHelper.writableDatabase.execSQL("DROP TABLE artist_fts")
-        var failed = false
-
-        searching().search3("dav", { throw AssertionError("answered") }, { failed = true })
-        library!!.idle()
-
-        assertTrue(failed)
-    }
-
-    @Test
-    fun searchSendsNoRequest() {
-        library().searchable()
-
-        searchFor("davis")
-        searching().getSuggestions("davis") { }
-        library!!.idle()
-
-        assertEquals(0, server.count("search3"))
-        assertEquals(emptyList<String>(), libraryRequests())
     }
 
     // ---- Home's Discover, Recently added and New releases (Task 4.5) ----

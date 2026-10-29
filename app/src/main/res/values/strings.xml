@@ -87,10 +87,6 @@
     <string name="error_required">Required</string>
     <string name="error_server_prefix">http or https prefix required</string>
     <string name="exo_download_notification_channel_name">Downloads</string>
-    <string name="filter_info_selection">Select two or more filters</string>
-    <string name="filter_title">Filter</string>
-    <string name="filter_artist">Filter artists</string>
-    <string name="filter_title_expanded">Filter Genres</string>
     <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_mix_empty">Couldn\'t make a mix for this genre</string>
     <string name="genre_catalogue_title_expanded">Genres</string>
@@ -259,11 +255,8 @@
     <string name="rating_dialog_negative_button">Cancel</string>
     <string name="rating_dialog_positive_button">Save</string>
     <string name="rating_dialog_title">Rate</string>
-    <string name="search_hint">Search title, artists or albums</string>
-    <string name="search_info_minimum_characters">Enter at least three characters</string>
-    <string name="search_status_failed">Couldn\'t search. Check your server connection and try again.</string>
+    <string name="search_status_failed">Couldn\'t read the library copy on this phone. Try again.</string>
     <string name="search_status_no_results">No results for “%1$s”</string>
-    <string name="search_status_searching">Searching…</string>
     <string name="search_title_album">Albums</string>
     <string name="search_title_artist">Artists</string>
     <string name="search_title_song">Songs</string>
@@ -530,7 +523,6 @@
         <item quantity="one">%d artist</item>
         <item quantity="other">%d artists</item>
     </plurals>
-    <string name="library_find_artist_or_album">Find an artist or album</string>
     <string name="library_artists_az">Artists A–Z</string>
     <string name="player_label_timer">Timer</string>
     <string name="player_label_lyrics">Lyrics</string>

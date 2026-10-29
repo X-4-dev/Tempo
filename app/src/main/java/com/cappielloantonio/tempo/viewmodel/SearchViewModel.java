@@ -1,120 +1,447 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
+import android.os.Handler;
+import android.os.Looper;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import com.cappielloantonio.tempo.library.Cancellable;
-import com.cappielloantonio.tempo.model.RecentSearch;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.repository.DownloadRepository;
+import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SearchingRepository;
-import com.cappielloantonio.tempo.subsonic.models.SearchResult3;
+import com.cappielloantonio.tempo.search.LocalSearch;
+import com.cappielloantonio.tempo.search.Overview;
+import com.cappielloantonio.tempo.search.RecentItem;
+import com.cappielloantonio.tempo.search.RecentItems;
+import com.cappielloantonio.tempo.search.ScopeStore;
+import com.cappielloantonio.tempo.search.SearchFilters;
+import com.cappielloantonio.tempo.search.SearchScope;
+import com.cappielloantonio.tempo.search.SearchSort;
+import com.cappielloantonio.tempo.search.SearchSpec;
+import com.cappielloantonio.tempo.search.SearchSql;
+import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.function.Consumer;
 
+/**
+ * The unified search (boards 2–6): one search, its words, kind, filters, order and scope in a
+ * {@link SearchSpec}, run on the local copy as the words are typed. "All" answers an
+ * {@link Overview}; one kind answers a list read a page at a time.
+ */
 public class SearchViewModel extends AndroidViewModel {
-    private static final String TAG = "SearchViewModel";
+    /** Rows read at a time for one kind. */
+    public static final int PAGE = 60;
+
+    /** Songs queued by Play all and Shuffle. */
+    public static final int PLAY_LIMIT = 500;
+
+    /** Typing waits this long before searching, so a burst of keys is one search. */
+    public static final long TYPING_DELAY_MS = 250;
 
     /**
-     * The shortest query searched for, for suggestions and for a search: one or two letters match
-     * most of a large library.
+     * Where the page stands: the start page (nothing to look for), a hint (songs need words or a
+     * filter: 1.6 M songs by name is no list), a library not synced yet, waiting, results, none, or failed.
      */
-    public static final int MIN_QUERY_LENGTH = 3;
+    public enum Status {START, HINT, NOT_SYNCED, SEARCHING, RESULTS, NO_RESULTS, FAILED}
 
-    /** Where the results page stands, so it never sits blank: waiting, results, none, or failed. */
-    public enum SearchState {IDLE, SEARCHING, RESULTS, NO_RESULTS, FAILED}
+    /** One answer: an overview for "All", or a kind's rows so far with their total. */
+    public static final class Results {
+        public final SearchSpec spec;
+        @Nullable
+        public final Overview overview;
+        public final List<Object> items;
+        public final int total;
 
-    private String query = "";
+        Results(SearchSpec spec, @Nullable Overview overview, List<Object> items, int total) {
+            this.spec = spec;
+            this.overview = overview;
+            this.items = items;
+            this.total = total;
+        }
 
-    private final SearchingRepository searchingRepository;
-
-    private final MutableLiveData<SearchState> searchState = new MutableLiveData<>(SearchState.IDLE);
-    private final MutableLiveData<SearchResult3> searchResult = new MutableLiveData<>();
-    // The searches waiting; a newer one cancels the older, so a late answer can't replace it
-    private Cancellable searchCall;
-    private Cancellable suggestionCall;
-
-    public SearchViewModel(@NonNull Application application) {
-        super(application);
-
-        searchingRepository = new SearchingRepository();
-    }
-
-    public String getQuery() {
-        return query;
-    }
-
-    public void setQuery(String query) {
-        this.query = query;
-
-        if (!query.isEmpty()) {
-            insertNewSearch(query);
+        public boolean hasMore() {
+            return overview == null && items.size() < total;
         }
     }
 
-    public static boolean isQueryLongEnough(String query) {
-        return query != null && query.trim().length() >= MIN_QUERY_LENGTH;
+    private final MutableLiveData<SearchSpec> spec = new MutableLiveData<>(new SearchSpec());
+    private final MutableLiveData<Status> status = new MutableLiveData<>(Status.START);
+    private final MutableLiveData<Results> results = new MutableLiveData<>();
+    private final MutableLiveData<List<RecentItem>> recents = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<List<String>> topGenres = new MutableLiveData<>(Collections.emptyList());
+
+    private final Handler typing = new Handler(Looper.getMainLooper());
+    private final RecentItems recentItems = new RecentItems(Preferences::getSearchRecents, json -> {
+        Preferences.setSearchRecents(json);
+        return kotlin.Unit.INSTANCE;
+    });
+
+    private boolean started = false;
+    @Nullable
+    private Cancellable searchCall;
+    @Nullable
+    private Cancellable moreCall;
+    private boolean loadingMore = false;
+    @Nullable
+    private List<Playlist> playlists;
+    @Nullable
+    private LiveData<List<Playlist>> playlistsCall;
+    private final Observer<List<Playlist>> playlistsObserver = this::onPlaylists;
+
+    public SearchViewModel(@NonNull Application application) {
+        super(application);
     }
 
-    public LiveData<SearchState> getSearchState() {
-        return searchState;
+    /**
+     * Sets up the search a page opened, once per view model (a rotation keeps what the user did
+     * since): its scope and kind, or a fresh start.
+     */
+    public void start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
+        if (started) return;
+        started = true;
+        // A long list comes back from its file; gone (the cache cleared), the search looks everywhere
+        SearchScope resolved = ScopeStore.resolve(getApplication(), preset != null ? preset.getScope() : scope);
+        SearchSpec first = preset != null ? preset.withScope(resolved) : new SearchSpec("", type != null ? type : SearchType.ALL, new SearchFilters(), SearchSort.BEST_MATCH, resolved);
+        if (!first.types().contains(first.getType())) first = withType(first, first.types().get(0));
+        spec.setValue(first);
+        loadStartPage();
+        run();
     }
 
-    /** The last search's result; meaningful while the state is RESULTS. */
-    public LiveData<SearchResult3> getSearchResult() {
-        return searchResult;
+    public LiveData<SearchSpec> getSpec() {
+        return spec;
     }
 
-    /** Searches for {@code query}, replacing any search still waiting for its answer. */
-    public void search(String query) {
+    public SearchSpec current() {
+        SearchSpec value = spec.getValue();
+        return value != null ? value : new SearchSpec();
+    }
+
+    public LiveData<Status> getStatus() {
+        return status;
+    }
+
+    public LiveData<Results> getResults() {
+        return results;
+    }
+
+    public LiveData<List<RecentItem>> getRecents() {
+        return recents;
+    }
+
+    public LiveData<List<String>> getTopGenres() {
+        return topGenres;
+    }
+
+    // ---- Changing the search ----
+
+    /** New words: searched once typing pauses. */
+    public void setText(String text) {
+        SearchSpec now = current();
+        if (now.getText().equals(text)) return;
+        spec.setValue(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        typing.removeCallbacksAndMessages(null);
+        typing.postDelayed(this::run, TYPING_DELAY_MS);
+    }
+
+    /** Words to search now (a recent search, the keyboard's search key). */
+    public void searchNow(String text) {
+        typing.removeCallbacksAndMessages(null);
+        SearchSpec now = current();
+        spec.setValue(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        if (!text.trim().isEmpty()) recentItems.add(RecentItem.query(text));
+        loadRecents();
+        run();
+    }
+
+    public void setType(SearchType type) {
+        if (current().getType() == type) return;
+        apply(withType(current(), type));
+    }
+
+    public void setFilters(SearchFilters filters) {
+        SearchSpec now = current();
+        apply(new SearchSpec(now.getText(), now.getType(), filters, now.getSort(), now.getScope()));
+    }
+
+    public void setSort(SearchSort sort) {
+        SearchSpec now = current();
+        apply(new SearchSpec(now.getText(), now.getType(), now.getFilters(), sort, now.getScope()));
+    }
+
+    /** Leaves the page the search was opened from: the same words in the whole library. */
+    public void clearScope() {
+        SearchSpec now = current();
+        apply(new SearchSpec(now.getText(), now.getType(), now.getFilters(), now.getSort(), null));
+    }
+
+    /** Replaces the whole search (a browse tile, a genre chip). */
+    public void apply(SearchSpec next) {
+        typing.removeCallbacksAndMessages(null);
+        if (!next.types().contains(next.getType())) next = withType(next, next.types().get(0));
+        spec.setValue(next);
+        run();
+    }
+
+    private static SearchSpec withType(SearchSpec spec, SearchType type) {
+        return new SearchSpec(spec.getText(), type, spec.getFilters(), spec.getSort(), spec.getScope());
+    }
+
+    // ---- Running it ----
+
+    /** Whether [spec] is a song list without words, filter or scope: a hint instead of every song by name. */
+    public static boolean needsNarrowing(SearchSpec spec) {
+        return spec.getType() == SearchType.SONGS && spec.getText().trim().isEmpty() && spec.getFilters().isEmpty() && spec.getScope() == null;
+    }
+
+    private static boolean ready(LocalLibrary library) {
+        return library.database() != null && library.isReady(Stage.ARTISTS) && library.isReady(Stage.ALBUMS) && library.isReady(Stage.SONGS);
+    }
+
+    private void run() {
+        cancelCalls();
+        SearchSpec now = current();
+        if (now.isBlank()) {
+            results.setValue(null);
+            status.setValue(Status.START);
+            return;
+        }
+        if (needsNarrowing(now)) {
+            results.setValue(null);
+            status.setValue(Status.HINT);
+            return;
+        }
+        LocalLibrary library = LocalLibrary.get();
+        if (!ready(library)) {
+            results.setValue(null);
+            status.setValue(Status.NOT_SYNCED);
+            return;
+        }
+        if (now.getType() == SearchType.PLAYLISTS || now.getType() == SearchType.ALL) askForPlaylists();
+
+        status.setValue(Status.SEARCHING);
+        // The playlists kind is the server's list alone: wait for it (onPlaylists searches again)
+        // rather than answer "no results" before it has come
+        if (now.getType() == SearchType.PLAYLISTS && playlists == null) return;
+        List<Playlist> known = playlists;
+        searchCall = library.search(() -> read(library, now, known, 0), answer -> {
+            results.setValue(answer);
+            status.setValue(isEmpty(answer) ? Status.NO_RESULTS : Status.RESULTS);
+        }, "search", () -> status.setValue(Status.FAILED));
+    }
+
+    private static boolean isEmpty(Results answer) {
+        return answer.overview != null ? answer.overview.isEmpty() : answer.total == 0;
+    }
+
+    /** Reads [spec]'s answer from [offset] (blocking: on the search thread). */
+    private static Results read(LocalLibrary library, SearchSpec spec, @Nullable List<Playlist> playlists, int offset) {
+        LibraryDatabase db = library.database();
+        Integer lib = library.libraryFilter();
+        List<String> downloaded = SearchSql.needsDownloads(spec) ? downloadedIds() : null;
+        if (spec.getType() == SearchType.ALL) {
+            return new Results(spec, LocalSearch.overview(db, spec, lib, downloaded, playlists), Collections.emptyList(), 0);
+        }
+        List<Object> items = new ArrayList<>();
+        int total;
+        switch (spec.getType()) {
+            case SONGS:
+                items.addAll(LocalSearch.songs(db, spec, lib, downloaded, PAGE, offset));
+                total = offset == 0 ? LocalSearch.songCount(db, spec, lib, downloaded) : -1;
+                break;
+            case ALBUMS:
+                items.addAll(LocalSearch.albums(db, spec, lib, downloaded, PAGE, offset));
+                total = offset == 0 ? LocalSearch.albumCount(db, spec, lib, downloaded) : -1;
+                break;
+            case ARTISTS:
+                items.addAll(LocalSearch.artists(db, spec, lib, downloaded, PAGE, offset));
+                total = offset == 0 ? LocalSearch.artistCount(db, spec, lib, downloaded) : -1;
+                break;
+            case PLAYLISTS:
+                items.addAll(LocalSearch.playlists(playlists, spec));
+                total = items.size();
+                break;
+            default:
+                items.addAll(LocalSearch.genres(db, spec, lib));
+                total = items.size();
+                break;
+        }
+        return new Results(spec, null, items, total);
+    }
+
+    /** The ids of the songs downloaded to the phone (the Downloads page's rows). Blocking. */
+    private static List<String> downloadedIds() {
+        List<String> ids = new ArrayList<>();
+        for (Download download : new DownloadRepository().getAllDownloads()) {
+            if (download.getDownloadState() == 1) ids.add(download.getId());
+        }
+        return ids;
+    }
+
+    /** Reads the next page of a kind's list, once at a time. */
+    public void loadMore() {
+        Results shown = results.getValue();
+        if (shown == null || !shown.hasMore() || loadingMore) return;
+        loadingMore = true;
+        LocalLibrary library = LocalLibrary.get();
+        SearchSpec searched = shown.spec;
+        int offset = shown.items.size();
+        moreCall = library.search(() -> read(library, searched, playlists, offset), page -> {
+            loadingMore = false;
+            Results now = results.getValue();
+            // The search changed meanwhile: this page belongs to an older one
+            if (now != shown) return;
+            List<Object> items = new ArrayList<>(shown.items);
+            items.addAll(page.items);
+            // A short page is the end, whatever the count said (a sync may have removed rows)
+            int total = page.items.size() < PAGE ? items.size() : shown.total;
+            results.setValue(new Results(searched, null, items, total));
+        }, "search-more", () -> loadingMore = false);
+    }
+
+    /**
+     * How many results [candidate] has, for the filter sheet's "Show N" (the kind's count, or every
+     * kind's in "All"); -1 when it can't tell.
+     */
+    public void count(SearchSpec candidate, Consumer<Integer> onCount) {
+        LocalLibrary library = LocalLibrary.get();
+        if (!ready(library) || needsNarrowing(candidate)) {
+            onCount.accept(-1);
+            return;
+        }
+        List<Playlist> known = playlists;
+        library.search(() -> {
+            LibraryDatabase db = library.database();
+            Integer lib = library.libraryFilter();
+            List<String> downloaded = SearchSql.needsDownloads(candidate) ? downloadedIds() : null;
+            // One kind: its count alone, without reading a page of its rows
+            switch (candidate.getType()) {
+                case SONGS:
+                    return LocalSearch.songCount(db, candidate, lib, downloaded);
+                case ALBUMS:
+                    return LocalSearch.albumCount(db, candidate, lib, downloaded);
+                case ARTISTS:
+                    return LocalSearch.artistCount(db, candidate, lib, downloaded);
+                case PLAYLISTS:
+                    return LocalSearch.playlists(known, candidate).size();
+                case GENRES:
+                    return LocalSearch.genres(db, candidate, lib).size();
+                default:
+                    break;
+            }
+            // The overview only knows whether there are more: each kind's own count
+            int total = 0;
+            if (LocalSearch.shows(candidate, SearchType.SONGS)) total += LocalSearch.songCount(db, candidate, lib, downloaded);
+            if (LocalSearch.shows(candidate, SearchType.ALBUMS)) total += LocalSearch.albumCount(db, candidate, lib, downloaded);
+            if (LocalSearch.shows(candidate, SearchType.ARTISTS)) total += LocalSearch.artistCount(db, candidate, lib, downloaded);
+            if (!candidate.getText().trim().isEmpty()) {
+                if (LocalSearch.shows(candidate, SearchType.PLAYLISTS)) total += LocalSearch.playlists(known, candidate).size();
+                if (LocalSearch.shows(candidate, SearchType.GENRES)) total += LocalSearch.genres(db, candidate, lib).size();
+            }
+            return total;
+        }, onCount::accept, "search-count", () -> onCount.accept(-1));
+    }
+
+    /** Up to {@link #PLAY_LIMIT} of the songs found, in the list's order, for Play all and Shuffle. */
+    public void songsToPlay(Consumer<List<Child>> onSongs) {
+        songsToPlay(withType(current(), SearchType.SONGS), onSongs);
+    }
+
+    /** As {@link #songsToPlay(Consumer)}, for another search (the top result's artist). */
+    public void songsToPlay(SearchSpec spec, Consumer<List<Child>> onSongs) {
+        LocalLibrary library = LocalLibrary.get();
+        if (!ready(library)) return;
+        SearchSpec songs = withType(spec, SearchType.SONGS);
+        library.search(() -> {
+            List<String> downloaded = SearchSql.needsDownloads(songs) ? downloadedIds() : null;
+            return LocalSearch.songs(library.database(), songs, library.libraryFilter(), downloaded, PLAY_LIMIT, 0);
+        }, onSongs::accept, "search-play", null);
+    }
+
+    // ---- Playlists, from the server ----
+
+    private void askForPlaylists() {
+        if (playlists != null || playlistsCall != null) return;
+        playlistsCall = new PlaylistRepository().getPlaylists(false, 0);
+        playlistsCall.observeForever(playlistsObserver);
+    }
+
+    private void onPlaylists(List<Playlist> answer) {
+        if (playlistsCall != null) playlistsCall.removeObserver(playlistsObserver);
+        playlists = answer != null ? answer : Collections.emptyList();
+        SearchSpec now = current();
+        // Shown without them so far (or, for the playlists kind, waiting for them): search again now
+        // they're here. "All" shows playlists only for words; the playlists kind lists them all without.
+        boolean words = !now.getText().trim().isEmpty();
+        if (now.getType() == SearchType.PLAYLISTS || (words && now.getType() == SearchType.ALL)) run();
+    }
+
+    // ---- The start page ----
+
+    private void loadStartPage() {
+        loadRecents();
+        LocalLibrary library = LocalLibrary.get();
+        // The old searches, brought over once, from the app database: off the main thread, which
+        // would otherwise wait for any writes queued before
+        if (recentItems.neverKept()) {
+            library.read(() -> {
+                recentItems.adopt(new SearchingRepository().getRecentSearchSuggestion());
+                return recentItems.all();
+            }, recents::setValue, () -> { });
+        }
+        if (library.database() == null || !library.isReady(Stage.SONGS)) return;
+        Integer lib = library.libraryFilter();
+        library.search(() -> library.database().browseDao().topGenreNames(4, lib), topGenres::setValue, "search-start", null);
+    }
+
+    private void loadRecents() {
+        recents.setValue(recentItems.all());
+    }
+
+    /** Remembers something opened from the results, on top of the recent list. */
+    public void remember(RecentItem item) {
+        recentItems.add(item);
+        loadRecents();
+    }
+
+    public void forget(RecentItem item) {
+        recentItems.remove(item);
+        loadRecents();
+    }
+
+    public void forgetAll() {
+        recentItems.clear();
+        loadRecents();
+    }
+
+    private void cancelCalls() {
         if (searchCall != null) searchCall.cancel();
-
-        searchState.setValue(SearchState.SEARCHING);
-        searchCall = searchingRepository.search3(query, result -> {
-            searchResult.setValue(result);
-            searchState.setValue(isEmpty(result) ? SearchState.NO_RESULTS : SearchState.RESULTS);
-        }, () -> searchState.setValue(SearchState.FAILED));
-    }
-
-    private static boolean isEmpty(SearchResult3 result) {
-        return (result.getArtists() == null || result.getArtists().isEmpty())
-                && (result.getAlbums() == null || result.getAlbums().isEmpty())
-                && (result.getSongs() == null || result.getSongs().isEmpty());
-    }
-
-    /** Suggestions for {@code query}, cancelling those still being fetched for older text. */
-    public void suggest(String query, Consumer<List<String>> onSuggestions) {
-        cancelSuggestions();
-        suggestionCall = searchingRepository.getSuggestions(query, onSuggestions);
-    }
-
-    public void cancelSuggestions() {
-        if (suggestionCall != null) suggestionCall.cancel();
-        suggestionCall = null;
+        if (moreCall != null) moreCall.cancel();
+        searchCall = null;
+        moreCall = null;
+        loadingMore = false;
     }
 
     @Override
     protected void onCleared() {
-        if (searchCall != null) searchCall.cancel();
-        cancelSuggestions();
-    }
-
-    public void insertNewSearch(String search) {
-        searchingRepository.insert(new RecentSearch(search));
-    }
-
-    public void deleteRecentSearch(String search) {
-        searchingRepository.delete(new RecentSearch(search));
-    }
-
-    public List<String> getRecentSearchSuggestion() {
-        ArrayList<String> suggestions = new ArrayList<>();
-        suggestions.addAll(searchingRepository.getRecentSearchSuggestion());
-
-        return suggestions;
+        typing.removeCallbacksAndMessages(null);
+        cancelCalls();
+        if (playlistsCall != null) playlistsCall.removeObserver(playlistsObserver);
     }
 }

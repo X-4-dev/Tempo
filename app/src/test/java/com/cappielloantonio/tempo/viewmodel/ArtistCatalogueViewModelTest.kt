@@ -69,15 +69,6 @@ class ArtistCatalogueViewModelTest {
     }
 
     @Test
-    fun aSearchNarrowsThePages() {
-        open()
-
-        viewModel.setQuery("b")
-
-        assertEquals(listOf("r1"), firstPageIds())
-    }
-
-    @Test
     fun choosingRandomAgainReshuffles() {
         open()
 
@@ -89,16 +80,14 @@ class ArtistCatalogueViewModelTest {
     }
 
     @Test
-    fun eachSortOrSearchMakesNewPages() {
+    fun eachSortMakesNewPages() {
         open()
         val emitted = mutableListOf<PagingData<ArtistID3>>()
         viewModel.artists.observeForever { emitted += it }
 
         viewModel.setSort(Constants.ARTIST_ORDER_BY_RANDOM)
-        viewModel.setQuery("x")
-        viewModel.setQuery("x")
 
-        assertEquals(3, emitted.size)
+        assertEquals(2, emitted.size)
     }
 
     @Test

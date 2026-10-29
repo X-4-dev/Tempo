@@ -159,21 +159,6 @@ class SmallViewModelsTest {
         assertEquals(1, genreAnswers.size)
     }
 
-    // ---- Genre filter --------------------------------------------------------------------------
-
-    @Test
-    fun theGenreFilterKeepsIdsAndNamesTogether() {
-        val viewModel = FilterViewModel(application)
-        viewModel.addFilter("g1", "Jazz")
-        viewModel.addFilter("g2", "Soul")
-        viewModel.addFilter("g3", "Funk")
-
-        viewModel.removeFilter("g2", "Soul")
-
-        assertEquals(listOf("g1", "g3"), viewModel.filters)
-        assertEquals(listOf("Jazz", "Funk"), viewModel.filterNames)
-    }
-
     // ---- Login: server rows --------------------------------------------------------------------
 
     private fun server(id: String) = Server(id, "Home", "user", "pass", "https://music.example", null, 0L, false)

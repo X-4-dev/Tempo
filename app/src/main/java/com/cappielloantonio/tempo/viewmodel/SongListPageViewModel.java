@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
-import android.text.TextUtils;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -60,8 +59,6 @@ public class SongListPageViewModel extends AndroidViewModel {
     // The decade page's albums so far, so a page doesn't pick one twice
     private final Set<String> decadeAlbums = new HashSet<>();
 
-    public ArrayList<String> filters = new ArrayList<>();
-    public ArrayList<String> filterNames = new ArrayList<>();
 
     public int year = 0;
     // Your top songs' period, as Home shows it (0 last week, 1 last month, 2 last year)
@@ -151,9 +148,6 @@ public class SongListPageViewModel extends AndroidViewModel {
                 break;
             case Constants.MEDIA_BY_ARTIST:
                 songList = artistRepository.getTopSongs(artist.getId(), 50);
-                break;
-            case Constants.MEDIA_BY_GENRES:
-                songList = songRepository.getSongsByGenres(filters);
                 break;
             case Constants.MEDIA_BY_YEAR:
                 songList = new MutableLiveData<>();
@@ -361,7 +355,4 @@ public class SongListPageViewModel extends AndroidViewModel {
         for (Consumer<List<Child>> onLoaded : waiting) onLoaded.accept(currentSongs());
     }
 
-    public String getFiltersTitle() {
-        return TextUtils.join(", ", filterNames);
-    }
 }

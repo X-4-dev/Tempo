@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchScope;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
 import android.net.Uri;
@@ -85,6 +86,11 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
         int id = item.getItemId();
+        if (id == R.id.action_search) {
+            ArtistID3 artist = artistPageViewModel.getArtist();
+            if (artist != null && artist.getId() != null) SearchFragment.open(this, SearchScope.artist(artist.getName() != null ? artist.getName() : "", artist.getId()), null);
+            return true;
+        }
         if (id != R.id.action_play_next && id != R.id.action_add_to_queue && id != R.id.action_add_to_playlist) {
             return false;
         }

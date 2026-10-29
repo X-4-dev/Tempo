@@ -185,37 +185,6 @@ public class SongRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    /**
-     * Songs of every genre in {@code genres} (names) from the local copy, genre by genre in that
-     * order, up to 500 random ones each as the genre requests were, each song once (a song tagged
-     * with two of the genres comes with the first). None before the songs are synced, nor for a
-     * failed read.
-     */
-    public MutableLiveData<List<Child>> getSongsByGenres(ArrayList<String> genres) {
-        MutableLiveData<List<Child>> songsByGenre = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.SONGS);
-        Integer lib = ready ? library.libraryFilter() : null;
-        List<String> names = new ArrayList<>(genres);
-
-        library.read(() -> {
-            List<Child> songs = new ArrayList<>();
-            if (!ready) return songs;
-            RandomSample sample = new RandomSample(db.browseDao(), new Random());
-            Set<String> seen = new HashSet<>();
-            for (String genre : names) {
-                for (SongRow row : sample.songsOfGenre(genre, 500, lib)) {
-                    if (seen.add(row.getId())) songs.add(LocalMapping.song(row));
-                }
-            }
-            return starred(songs);
-        }, songsByGenre::setValue, () -> songsByGenre.setValue(new ArrayList<>()));
-
-        return songsByGenre;
-    }
-
     /** The song (null when the reply has none); nothing when the request fails. */
     public MutableLiveData<Child> getSong(String id) {
         MutableLiveData<Child> song = new MutableLiveData<>();

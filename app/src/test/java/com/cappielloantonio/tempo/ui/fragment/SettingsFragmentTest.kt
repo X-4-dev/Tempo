@@ -2,21 +2,17 @@ package com.cappielloantonio.tempo.ui.fragment
 
 import android.view.View
 import android.view.ViewGroup
-import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.preference.Preference
 import androidx.preference.PreferenceFragmentCompat
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.model.RecentSearch
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.SearchResult3
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Preferences
-import com.google.android.material.search.SearchView
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -27,7 +23,6 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
 import org.robolectric.annotation.SQLiteMode
-import org.robolectric.shadows.ShadowToast
 import org.robolectric.shadows.ShadowDialog
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.ListPreference
@@ -38,11 +33,11 @@ import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 
 /**
- * The search page and Settings' Log out in the running app (Robolectric, MainActivity).
+ * Settings and its Log out in the running app (Robolectric, MainActivity).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE) // the Local library section opens the library
-class SearchAndSettingsFragmentTest {
+class SettingsFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
@@ -55,108 +50,12 @@ class SearchAndSettingsFragmentTest {
 
     @After
     fun tearDown() {
-        searchLibrary?.close()
         screen.close()
     }
 
     private fun view(id: Int): View = screen.activity.findViewById(id)
 
     private fun text(id: Int) = (view(id) as TextView).text.toString()
-
-    // ---- Search --------------------------------------------------------------------------------
-
-    private var searchLibrary: InMemoryLibrary? = null
-
-    /** The search page over a synced library: Kind of Blue (with Blue in Green) and Nina Simone. */
-    private fun openSearch() {
-        screen.launch()
-        searchLibrary = InMemoryLibrary().also { library ->
-            library.seed {
-                artist(com.cappielloantonio.tempo.library.db.ArtistRow(id = "ar-1", name = "Nina Simone", sortName = "nina simone"))
-                album(AlbumRow(id = "al-1", name = "Kind of Blue", sortName = "kind of blue"))
-                song(com.cappielloantonio.tempo.library.db.SongRow(id = "s1", albumId = "al-1", title = "Blue in Green", sortTitle = "blue in green", duration = 300))
-            }
-        }
-        screen.open(R.id.searchFragment)
-    }
-
-    private fun searchFor(query: String) {
-        val field = (view(R.id.search_view) as SearchView).editText
-        field.setText(query)
-        field.onEditorAction(EditorInfo.IME_ACTION_SEARCH)
-        screen.idle()
-    }
-
-    @Test
-    fun aSearchShowsTheLocalResults() {
-        openSearch()
-        searchFor("blue")
-
-        assertEquals(View.GONE, view(R.id.search_status_text_view).visibility)
-        assertEquals(View.GONE, view(R.id.search_artist_sector).visibility)
-        assertEquals(View.VISIBLE, view(R.id.search_album_sector).visibility)
-        assertEquals(View.VISIBLE, view(R.id.search_song_sector).visibility)
-        assertEquals(0, screen.server.count("search3"))
-    }
-
-    @Test
-    fun aSearchWithoutResultsSaysSo() {
-        openSearch()
-        searchFor("zzzz")
-
-        assertEquals("No results for “zzzz”", text(R.id.search_status_text_view))
-        assertEquals(View.GONE, view(R.id.search_song_sector).visibility)
-    }
-
-    @Test
-    fun aFailedSearchSaysSo() {
-        openSearch()
-        searchLibrary!!.db.openHelper.writableDatabase.execSQL("DROP TABLE artist_fts")
-        searchFor("blue")
-
-        assertEquals(screen.activity.getString(R.string.search_status_failed), text(R.id.search_status_text_view))
-    }
-
-    @Test
-    fun aQueryTooShortIsntSearchedAndSaysWhy() {
-        openSearch()
-        searchFor("ab")
-
-        assertEquals(View.GONE, view(R.id.search_album_sector).visibility)
-        assertEquals(screen.activity.getString(R.string.search_info_minimum_characters), ShadowToast.getTextOfLatestToast())
-    }
-
-    private fun suggestions(): List<String> {
-        val container = view(R.id.search_view_suggestion_container) as ViewGroup
-        return (0 until container.childCount).map { container.getChildAt(it).findViewById<TextView>(R.id.search_suggestion_title).text.toString() }
-    }
-
-    @Test
-    fun recentSearchesAreSuggestedNewestFirst() {
-        screen.database.db.recentSearchDao().insert(RecentSearch("bach", 1_000))
-        screen.database.db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
-        openSearch()
-
-        assertEquals(listOf("zappa", "bach"), suggestions())
-    }
-
-    @Test
-    fun aSearchIsRememberedAndTappingASuggestionSearchesAgain() {
-        openSearch()
-        searchFor("nina simone")
-        com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
-        assertEquals(listOf("nina simone"), screen.database.db.recentSearchDao().recent)
-        assertEquals(View.VISIBLE, view(R.id.search_artist_sector).visibility)
-
-        // Gone from the library: the second search finds nothing, which shows it ran
-        searchLibrary!!.db.openHelper.writableDatabase.execSQL("DELETE FROM artist")
-        (view(R.id.search_view) as SearchView).editText.setText("")
-        screen.idle()
-        (view(R.id.search_view_suggestion_container) as ViewGroup).getChildAt(0).performClick()
-        screen.idle()
-
-        assertEquals("No results for “nina simone”", text(R.id.search_status_text_view))
-    }
 
     // ---- Settings: reaching it -----------------------------------------------------------------
 

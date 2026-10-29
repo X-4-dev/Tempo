@@ -309,6 +309,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         filtering.filter(currentFilter);
     }
 
+    /** Every song set, whatever the filter shows (a page opens the search with them). */
+    public List<Child> getItems() {
+        return songsFull;
+    }
+
     // There's no getItemViewType override. It returned the position, so no row view could be
     // reused for another song, and scrolling a large list kept inflating new rows until it ran
     // out of memory.

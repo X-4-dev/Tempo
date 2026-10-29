@@ -1,5 +1,10 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.search.SearchSort;
+import com.cappielloantonio.tempo.search.SearchSpec;
+import com.cappielloantonio.tempo.search.SearchFilters;
+import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -12,7 +17,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
-import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -127,12 +131,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             songListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_top, songListPageViewModel.artist.getName());
             bind.pageTitleLabel.setText(getString(R.string.song_list_page_top, songListPageViewModel.artist.getName()));
-        } else if (args.getString(Constants.MEDIA_BY_GENRES) != null) {
-            songListPageViewModel.title = Constants.MEDIA_BY_GENRES;
-            songListPageViewModel.filters = args.getStringArrayList("filters_list");
-            songListPageViewModel.filterNames = args.getStringArrayList("filter_name_list");
-            songListPageViewModel.toolbarTitle = songListPageViewModel.getFiltersTitle();
-            bind.pageTitleLabel.setText(songListPageViewModel.getFiltersTitle());
         } else if (args.getString(Constants.MEDIA_BY_YEAR) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_YEAR;
             songListPageViewModel.year = args.getInt("year_object");
@@ -315,26 +313,44 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.toolbar_menu, menu);
+    }
 
-        MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
-        searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                searchView.clearFocus();
-                return false;
-            }
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            openSearch();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
 
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                songHorizontalAdapter.getFilter().filter(newText);
-                return false;
-            }
-        });
+    /** The unified search, on this page's kind or inside its list (board 6). */
+    private void openSearch() {
+        // A genre, decade or the starred songs load a page at a time: their search looks at all of
+        // them by a filter, not only at the songs loaded so far (code review 2026-10-29)
+        String title = songListPageViewModel.title;
+        if (Constants.MEDIA_BY_GENRE.equals(title) && songListPageViewModel.genre != null && songListPageViewModel.genre.getGenre() != null) {
+            openSearchOn(SearchFilters.genre(songListPageViewModel.genre.getGenre()));
+        } else if (Constants.MEDIA_BY_YEAR.equals(title)) {
+            openSearchOn(SearchFilters.years(songListPageViewModel.year, songListPageViewModel.year + 9));
+        } else if (Constants.MEDIA_STARRED.equals(title)) {
+            openSearchOn(SearchFilters.starredOnly());
+        } else if (Constants.MEDIA_DOWNLOADED.equals(title)) {
+            SearchFragment.open(this, SearchScope.downloads(getString(R.string.download_title_section)), SearchType.SONGS);
+        } else if (Constants.MEDIA_FROM_ALBUM.equals(title) && songListPageViewModel.album != null && songListPageViewModel.album.getId() != null) {
+            String name = songListPageViewModel.album.getName();
+            SearchFragment.open(this, SearchScope.album(name != null ? name : "", songListPageViewModel.album.getId()), null);
+        } else {
+            // A list the server ranks (top songs, recently played…), all of it loaded
+            List<String> ids = new ArrayList<>();
+            for (Child song : songHorizontalAdapter.getItems()) ids.add(song.getId());
+            SearchFragment.open(this, SearchScope.songs(String.valueOf(songListPageViewModel.toolbarTitle), ids), null);
+        }
+    }
 
-        searchView.setPadding(-32, 0, 0, 0);
+    private void openSearchOn(SearchFilters filters) {
+        SearchFragment.open(this, new SearchSpec("", SearchType.SONGS, filters, SearchSort.BEST_MATCH, null), false);
     }
 
     private void hideKeyboard(View view) {
@@ -377,7 +393,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
                 );
                 break;
             case Constants.MEDIA_BY_ARTIST:
-            case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_STARRED:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size()));
                 break;
@@ -400,7 +415,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
                 bind.songListSortImageView.setVisibility(View.GONE);
                 break;
             case Constants.MEDIA_BY_ARTIST:
-            case Constants.MEDIA_BY_GENRES:
             case Constants.MEDIA_STARRED:
             case Constants.MEDIA_CHRONOLOGY:
                 bind.songListSortImageView.setVisibility(View.VISIBLE);
@@ -429,9 +443,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         }
         if (Constants.MEDIA_BY_YEAR.equals(title)) {
             return new QueueSource(QueueSource.Type.SONG_LIST, "decade:" + songListPageViewModel.year, name);
-        }
-        if (Constants.MEDIA_BY_GENRES.equals(title)) {
-            return new QueueSource(QueueSource.Type.SONG_LIST, "genres:" + String.join(",", songListPageViewModel.filters), name);
         }
         return new QueueSource(QueueSource.Type.SONG_LIST, title, name);
     }

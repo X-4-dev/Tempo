@@ -35,31 +35,24 @@ object AlbumPagingSources {
         else -> null
     }
 
-    /** The local source for [sort], searched by [query] when it has words; null for a ranked sort. */
+    /**
+     * The local source for [sort]; null for a ranked sort. (Searching the catalogue is the unified
+     * search's now, opened from its toolbar.)
+     */
     @JvmStatic
-    fun local(db: LibraryDatabase, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, AlbumRow>? {
+    fun local(db: LibraryDatabase, sort: String, seed: Long, lib: Int?): PagingSource<Int, AlbumRow>? {
         if (rankedType(sort) != null) return null
         val dao = db.browseDao()
-        val match = query?.let { FtsQuery.matchText(it) }
-        if (match == null) {
-            // A stored order: counted without the sort (see CountedPagingSource)
-            val page: ((Int?, Int, Int) -> List<AlbumRow>)? = when (sort) {
-                Constants.ALBUM_ORDER_BY_ARTIST -> dao::albumsByArtistPage
-                Constants.ALBUM_ORDER_BY_YEAR -> dao::albumsByYearPage
-                Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao::albumsNewestPage
-                Constants.ALBUM_ORDER_BY_RANDOM -> null
-                else -> dao::albumsByNamePage
-            }
-            if (page != null) return CountedPagingSource(db, arrayOf("album"), { dao.albumCount(lib) }) { limit, offset -> page(lib, limit, offset) }
-            return dao.albumsRandom(lib, seed)
+        // A stored order: counted without the sort (see CountedPagingSource)
+        val page: ((Int?, Int, Int) -> List<AlbumRow>)? = when (sort) {
+            Constants.ALBUM_ORDER_BY_ARTIST -> dao::albumsByArtistPage
+            Constants.ALBUM_ORDER_BY_YEAR -> dao::albumsByYearPage
+            Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao::albumsNewestPage
+            Constants.ALBUM_ORDER_BY_RANDOM -> null
+            else -> dao::albumsByNamePage
         }
-        return when (sort) {
-            Constants.ALBUM_ORDER_BY_ARTIST -> dao.albumsByArtistMatching(match, lib)
-            Constants.ALBUM_ORDER_BY_YEAR -> dao.albumsByYearMatching(match, lib)
-            Constants.ALBUM_ORDER_BY_RANDOM -> dao.albumsRandomMatching(match, lib, seed)
-            Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao.albumsNewestMatching(match, lib)
-            else -> dao.albumsByNameMatching(match, lib)
-        }
+        if (page != null) return CountedPagingSource(db, arrayOf("album"), { dao.albumCount(lib) }) { limit, offset -> page(lib, limit, offset) }
+        return dao.albumsRandom(lib, seed)
     }
 
     /**
@@ -67,22 +60,22 @@ object AlbumPagingSources {
      * are synced. (The local rows are mapped to albums by [albums].)
      */
     @JvmStatic
-    fun sourceFor(sort: String, query: String?, seed: Long): PagingSource<Int, *> {
-        rankedType(sort)?.let { return RankedAlbumPagingSource(it, query) }
+    fun sourceFor(sort: String, seed: Long): PagingSource<Int, *> {
+        rankedType(sort)?.let { return RankedAlbumPagingSource(it) }
         val library = LocalLibrary.get()
         val db = library.database()
         if (db == null || !library.isReady(Stage.ALBUMS)) return EmptySource<AlbumRow>()
-        return local(db, sort, query, seed, library.libraryFilter())!!
+        return local(db, sort, seed, library.libraryFilter())!!
     }
 
-    /** The catalogue's pages for [sort] and [query], kept for [scope]. */
+    /** The catalogue's pages for [sort], kept for [scope]. */
     @JvmStatic
     @Suppress("UNCHECKED_CAST")
-    fun albums(sort: String, query: String?, seed: Long, scope: CoroutineScope): LiveData<PagingData<AlbumID3>> {
+    fun albums(sort: String, seed: Long, scope: CoroutineScope): LiveData<PagingData<AlbumID3>> {
         if (rankedType(sort) != null) {
-            return Pager(config) { sourceFor(sort, query, seed) as PagingSource<Int, AlbumID3> }.liveData.cachedIn(scope)
+            return Pager(config) { sourceFor(sort, seed) as PagingSource<Int, AlbumID3> }.liveData.cachedIn(scope)
         }
-        return Pager(config) { sourceFor(sort, query, seed) as PagingSource<Int, AlbumRow> }.liveData
+        return Pager(config) { sourceFor(sort, seed) as PagingSource<Int, AlbumRow> }.liveData
             .map { data -> data.map { row -> LocalStarred.apply(listOf(LocalMapping.album(row)), FavoriteRegistry.Kind.ALBUM)[0] } }
             .cachedIn(scope)
     }

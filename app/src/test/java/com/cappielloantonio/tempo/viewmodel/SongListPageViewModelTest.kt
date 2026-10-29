@@ -123,12 +123,6 @@ class SongListPageViewModelTest {
         viewModel.songList
         verify(artists.constructed()[0]).getTopSongs("ar-1", 50)
 
-        viewModel.filters = arrayListOf("Jazz", "Blues")
-        viewModel.title = Constants.MEDIA_BY_GENRES
-        viewModel.clearSongList()
-        viewModel.songList
-        verify(songRepository()).getSongsByGenres(arrayListOf("Jazz", "Blues"))
-
         openDecade()
         viewModel.songList
         assertEquals(1, decadeRequests.size)

@@ -16,7 +16,8 @@ import java.util.concurrent.Executors
  * An older library opened by this version. Version 2 to 3 (indexes) has a migration; version 4 adds the
  * smart playlist rule fields, which only a sync can fill, so a version 2 or 3 library is rebuilt and
  * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0). Version 4 to 5 (album
- * loves, the listening check's flag) has a migration, and so has version 5 to 6 (synced artist data).
+ * loves, the listening check's flag) has a migration, and so have version 5 to 6 (synced artist data) and 6 to 7
+ * (indexes for the unified search).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -59,7 +60,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(6, db!!.openHelper.readableDatabase.version)
+            assertEquals(7, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -97,7 +98,7 @@ class LibraryMigrationTest {
             // Not known until the listening check has read them from the server
             assertEquals(false, db!!.syncDao().state()?.listeningChecked)
             assertEquals(true, db!!.syncDao().state()?.fullScanDone)
-            assertEquals(6, db!!.openHelper.readableDatabase.version)
+            assertEquals(7, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -124,12 +125,12 @@ class LibraryMigrationTest {
     }
 
     @Test
-    fun migratesFiveToSixKeepingSongs() {
+    fun migratesFiveToSevenKeepingSongs() {
         versionFive()
 
         // No destructive fallback: a migration that leaves the schema wrong fails Room's check instead of wiping
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_5_6)
+            .addMigrations(LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -142,7 +143,7 @@ class LibraryMigrationTest {
             assertEquals(false, state.readyArtistData)
             assertEquals(null, db!!.syncDao().maxArtistDataChangedAt())
             assertEquals(emptyList<String>(), db!!.browseDao().topSongIds("ar1"))
-            assertEquals(6, db!!.openHelper.readableDatabase.version)
+            assertEquals(7, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -153,7 +154,46 @@ class LibraryMigrationTest {
         db = LibraryDatabase.open(context, name)
 
         Executors.newSingleThreadExecutor().submit {
-            assertTrue(indexes("song_facts").containsAll(listOf("song_facts_loved", "song_facts_played")))
+            assertTrue(indexes("song_facts").containsAll(listOf("song_facts_loved", "song_facts_played", "song_facts_rated", "song_facts_counted")))
+        }.get()
+    }
+
+    /** A version 6 file with a song and a finished sync: version 7 as Room makes it, without its new indexes. */
+    private fun versionSix() {
+        val current = LibraryDatabase.open(context, name)
+        Executors.newSingleThreadExecutor().submit {
+            current.syncDao().upsertSongs(listOf(SongRow(id = "s1", albumId = "a1", title = "Kept", disc = 1, track = 2)))
+            current.syncDao().saveState(SyncStateRow(fullScanDone = true, readySongs = true))
+        }.get()
+        current.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            listOf("index_song_album_id_disc_track", "index_song_library_id", "index_song_album_artist_id", "index_song_sort_title_id",
+                "index_song_created_at_id", "index_song_artist_artist_id", "song_facts_rated", "song_facts_counted").forEach { old.execSQL("DROP INDEX `$it`") }
+            old.execSQL("CREATE INDEX `index_song_album_id` ON `song` (`album_id`)")
+            old.version = 6
+        }
+    }
+
+    @Test
+    fun migratesSixToSevenKeepingSongsAndAddingTheIndexes() {
+        versionSix()
+
+        // No destructive fallback: an index the entities declare but the migration forgot fails Room's check
+        db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
+            .addMigrations(LibraryDatabase.MIGRATION_6_7)
+            .addCallback(LibraryDatabase.TRIGGERS)
+            .build()
+
+        Executors.newSingleThreadExecutor().submit {
+            assertEquals("Kept", db!!.browseDao().songsByIds(listOf("s1")).single().title)
+            assertEquals(true, db!!.syncDao().state()!!.fullScanDone)
+            val song = indexes("song")
+            assertTrue(song.toString(), song.containsAll(listOf("index_song_album_id_disc_track", "index_song_library_id", "index_song_album_artist_id",
+                "index_song_sort_title_id", "index_song_created_at_id")))
+            assertTrue(song.toString(), "index_song_album_id" !in song)
+            assertTrue(indexes("song_artist").contains("index_song_artist_artist_id"))
+            assertTrue(indexes("song_facts").containsAll(listOf("song_facts_rated", "song_facts_counted")))
+            assertEquals(7, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 }

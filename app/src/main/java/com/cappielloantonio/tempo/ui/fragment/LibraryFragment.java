@@ -235,7 +235,6 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
             return;
         }
 
-        bind.libraryFilterButton.setOnClickListener(v -> openArtists(null, true));
         bind.libraryArtistsCard.setOnClickListener(v -> openArtists(null, false));
 
         int target = getResources().getDimensionPixelSize(R.dimen.touch_target);

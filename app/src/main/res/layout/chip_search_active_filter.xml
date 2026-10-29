@@ -1,12 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
+<!-- A filter that is on, under the search bar: tap to change the filters, ✕ to remove it -->
 <com.google.android.material.chip.Chip xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/Widget.Material3.Chip.Suggestion"
+    style="@style/Widget.Material3.Chip.Input"
     android:layout_width="wrap_content"
     android:layout_height="wrap_content"
-    android:checkable="true"
-    android:gravity="center"
-    android:paddingLeft="8dp"
-    android:paddingRight="8dp"
-    app:chipStrokeWidth="1.5dp"
-    app:ensureMinTouchTargetSize="false" />
+    android:checkable="false"
+    app:closeIconVisible="true" />

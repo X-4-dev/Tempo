@@ -174,15 +174,6 @@
             app:destination="@id/songListPageFragment" />
     </fragment>
     <fragment
-        android:id="@+id/filterFragment"
-        android:name="com.cappielloantonio.tempo.ui.fragment.FilterFragment"
-        android:label="FilterFragment"
-        tools:layout="@layout/fragment_filter">
-        <action
-            android:id="@+id/action_filterFragment_to_songListPageFragment"
-            app:destination="@id/songListPageFragment" />
-    </fragment>
-    <fragment
         android:id="@+id/artistCatalogueFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.ArtistCatalogueFragment"
         android:label="ArtistCatalogueFragment"
@@ -208,9 +199,6 @@
         <action
             android:id="@+id/action_genreCatalogueFragment_to_songListPageFragment"
             app:destination="@id/songListPageFragment" />
-        <action
-            android:id="@+id/action_genreCatalogueFragment_to_filterFragment"
-            app:destination="@id/filterFragment" />
     </fragment>
     <fragment
         android:id="@+id/playlistCatalogueFragment"

@@ -66,8 +66,8 @@ class AlbumPagingSourceTest {
         ids to keys
     }
 
-    private fun local(sort: String, query: String? = null, seed: Long = 7, lib: Int? = null) =
-        AlbumPagingSources.local(library.db, sort, query, seed, lib)!!
+    private fun local(sort: String, seed: Long = 7, lib: Int? = null) =
+        AlbumPagingSources.local(library.db, sort, seed, lib)!!
 
     @Test
     fun albumsPageInSortNameOrderWithoutGapsOrRepeats() {
@@ -100,15 +100,6 @@ class AlbumPagingSourceTest {
     }
 
     @Test
-    fun theSearchBoxMatchesAlbumNamesLocally() {
-        albums(AlbumRow(id = "a1", name = "Kind of Blue", sortName = "kind of blue"), AlbumRow(id = "a2", name = "Blue Train", sortName = "blue train"), AlbumRow(id = "a3", name = "Giant Steps", sortName = "giant steps"))
-
-        assertEquals(listOf("a2", "a1"), pages(local(Constants.ALBUM_ORDER_BY_NAME, query = "blu")).first)
-        assertEquals(listOf("a1"), pages(local(Constants.ALBUM_ORDER_BY_YEAR, query = "kind blue")).first)
-        assertEquals("punctuation alone filters nothing", 3, pages(local(Constants.ALBUM_ORDER_BY_NAME, query = " - ")).first.size)
-    }
-
-    @Test
     fun aRandomOrderHoldsAcrossPages() {
         albums(*(1..20).map { AlbumRow(id = "a$it", name = "A$it") }.toTypedArray())
 
@@ -130,7 +121,6 @@ class AlbumPagingSourceTest {
         for (sort in listOf(Constants.ALBUM_ORDER_BY_NAME, Constants.ALBUM_ORDER_BY_ARTIST, Constants.ALBUM_ORDER_BY_YEAR, Constants.ALBUM_ORDER_BY_RANDOM, Constants.ALBUM_ORDER_BY_RECENTLY_ADDED)) {
             assertEquals(sort, setOf("a2", "a4", "a6"), pages(local(sort, lib = 2)).first.toSet())
         }
-        assertEquals(listOf("a2"), pages(local(Constants.ALBUM_ORDER_BY_NAME, query = "a2", lib = 2)).first)
     }
 
     @Test
@@ -142,7 +132,7 @@ class AlbumPagingSourceTest {
         }
 
         assertTrue(server.methods().isEmpty())
-        assertNull("the ranked sorts aren't local", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_MOST_PLAYED, null, 1, null))
+        assertNull("the ranked sorts aren't local", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_MOST_PLAYED, 1, null))
     }
 
     // ---- The server-ranked sorts ---------------------------------------------------------------
@@ -152,7 +142,7 @@ class AlbumPagingSourceTest {
     @Test
     fun mostPlayedIsTheServersRankingOfSyncedAlbums() = runBlocking {
         albums(AlbumRow(id = "a1", name = "One"), AlbumRow(id = "a2", name = "Two"))
-        val source = RankedAlbumPagingSource("frequent", null)
+        val source = RankedAlbumPagingSource("frequent")
 
         val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Refresh(null, 60, false)) }
         val call = server.only("getAlbumList2")
@@ -168,7 +158,7 @@ class AlbumPagingSourceTest {
     @Test
     fun aRankedPageWithoutSyncedAlbumsFetchesOn() = runBlocking {
         albums(AlbumRow(id = "a7", name = "Seven"))
-        val source = RankedAlbumPagingSource("recent", null)
+        val source = RankedAlbumPagingSource("recent")
 
         val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Refresh(null, 3, false)) }
         server.only("getAlbumList2").reply { it.albumList2 = ranked("x1", "x2", "x3") }
@@ -186,7 +176,7 @@ class AlbumPagingSourceTest {
     @Test
     fun theRankedSourceCanPageBackwards() = runBlocking {
         albums(AlbumRow(id = "a1", name = "One"))
-        val source = RankedAlbumPagingSource("frequent", null)
+        val source = RankedAlbumPagingSource("frequent")
 
         val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Prepend(120, 60, false)) }
         server.only("getAlbumList2").reply { it.albumList2 = ranked(*(1..60).map { if (it == 5) "a1" else "x$it" }.toTypedArray()) }
@@ -197,19 +187,8 @@ class AlbumPagingSourceTest {
     }
 
     @Test
-    fun aRankedSearchFiltersByName() = runBlocking {
-        albums(AlbumRow(id = "a1", name = "Kind of Blue"), AlbumRow(id = "a2", name = "Giant Steps"))
-        val source = RankedAlbumPagingSource("frequent", "BLUE")
-
-        val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Refresh(null, 60, false)) }
-        server.only("getAlbumList2").reply { it.albumList2 = AlbumList2().apply { albums = listOf(AlbumID3().apply { id = "a1"; name = "Kind of Blue" }, AlbumID3().apply { id = "a2"; name = "Giant Steps" }) } }
-
-        assertEquals(listOf("a1"), (load.await() as PagingSource.LoadResult.Page).data.map { it.id })
-    }
-
-    @Test
     fun aFailedRankedPageIsAnError() = runBlocking {
-        val source = RankedAlbumPagingSource("frequent", null)
+        val source = RankedAlbumPagingSource("frequent")
 
         val load = async(start = CoroutineStart.UNDISPATCHED) { source.load(PagingSource.LoadParams.Refresh(null, 60, false)) }
         server.only("getAlbumList2").fail()

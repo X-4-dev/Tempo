@@ -21,26 +21,24 @@ import java.util.Objects;
 import java.util.Random;
 
 /**
- * The album catalogue: pages of albums in the chosen order, searched by name (plan Task 3.8). Each
- * sort or search gives new pages; choosing Random again reshuffles.
+ * The album catalogue: pages of albums in the chosen order (plan Task 3.8; searching it is the unified
+ * search's). Each sort gives new pages; choosing Random again reshuffles.
  */
 public class AlbumCatalogueViewModel extends AndroidViewModel {
     private static final class State {
         final String sort;
-        @Nullable final String query;
         final long seed;
 
-        State(String sort, @Nullable String query, long seed) {
+        State(String sort, long seed) {
             this.sort = sort;
-            this.query = query;
             this.seed = seed;
         }
     }
 
     private final Random random = new Random();
-    private final MutableLiveData<State> state = new MutableLiveData<>(new State(Constants.ALBUM_ORDER_BY_NAME, null, newSeed()));
+    private final MutableLiveData<State> state = new MutableLiveData<>(new State(Constants.ALBUM_ORDER_BY_NAME, newSeed()));
     private final LiveData<PagingData<AlbumID3>> albums = Transformations.switchMap(state,
-            current -> AlbumPagingSources.albums(current.sort, current.query, current.seed, ViewModelKt.getViewModelScope(this)));
+            current -> AlbumPagingSources.albums(current.sort, current.seed, ViewModelKt.getViewModelScope(this)));
 
     public AlbumCatalogueViewModel(@NonNull Application application) {
         super(application);
@@ -60,20 +58,13 @@ public class AlbumCatalogueViewModel extends AndroidViewModel {
     public void setSort(String order) {
         State current = current();
         // Random again is a new shuffle; another sort keeps its seed for nothing
-        state.setValue(new State(order, current.query, Constants.ALBUM_ORDER_BY_RANDOM.equals(order) ? newSeed() : current.seed));
-    }
-
-    public void setQuery(@Nullable String text) {
-        State current = current();
-        String query = text == null || text.trim().isEmpty() ? null : text;
-        if (Objects.equals(query, current.query)) return;
-        state.setValue(new State(current.sort, query, current.seed));
+        state.setValue(new State(order, Constants.ALBUM_ORDER_BY_RANDOM.equals(order) ? newSeed() : current.seed));
     }
 
     @VisibleForTesting
     PagingSource<Integer, ?> newSourceForTesting() {
         State current = current();
-        return AlbumPagingSources.sourceFor(current.sort, current.query, current.seed);
+        return AlbumPagingSources.sourceFor(current.sort, current.seed);
     }
 
     @VisibleForTesting

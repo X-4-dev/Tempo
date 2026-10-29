@@ -16,14 +16,14 @@ import androidx.annotation.NonNull;
  * the seeded order rely on implicit rowids.
  */
 @Database(
-        version = 6,
+        version = 7,
         exportSchema = false,
         entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6)
+                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
                 .fallbackToDestructiveMigration()
                 .addCallback(TRIGGERS)
                 .build();
@@ -50,12 +50,18 @@ public abstract class LibraryDatabase extends RoomDatabase {
                     + "END");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_loved ON song_facts (starred_at) WHERE starred = 1");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_played ON song_facts (play_date) WHERE play_date > 0");
+            // The rated songs (the listening check's ratings pass) and the played ones with their counts
+            // (the search's top genres): a few rows each, where a scan read one per song
+            db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_rated ON song_facts (song_rowid) WHERE rating != 0");
+            db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_counted ON song_facts (song_rowid, play_count) WHERE play_count > 0");
         }
     };
 
     static void dropOpenIndexes(SupportSQLiteDatabase db) {
         db.execSQL("DROP INDEX IF EXISTS song_facts_loved");
         db.execSQL("DROP INDEX IF EXISTS song_facts_played");
+        db.execSQL("DROP INDEX IF EXISTS song_facts_rated");
+        db.execSQL("DROP INDEX IF EXISTS song_facts_counted");
     }
 
     /** Indexes for the pages' first reads (functional pass 2026-10-17): Recently added and New releases
@@ -102,6 +108,26 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `waiting_for_scan` INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_pass` TEXT");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `artist_data_offset` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
+
+    /**
+     * Indexes for the unified search and the lookups that scanned the song table (2026-10-29): songs by
+     * library, album artist, name and date added, an album's songs in track order (in place of the
+     * album_id index), and song credits by artist. Kept rows, no resync: building them took about
+     * 80 s on the emulator's 1.7 M-song library, once, where a resync takes 48 minutes.
+     */
+    static final Migration MIGRATION_6_7 = new Migration(6, 7) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            db.execSQL("DROP INDEX IF EXISTS `index_song_album_id`");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_id_disc_track` ON `song` (`album_id`, `disc`, `track`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_library_id` ON `song` (`library_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_artist_id` ON `song` (`album_artist_id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_sort_title_id` ON `song` (`sort_title`, `id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_created_at_id` ON `song` (`created_at`, `id`)");
+            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_artist_id` ON `song_artist` (`artist_id`)");
         }
     };
 
