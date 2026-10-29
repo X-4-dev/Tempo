@@ -367,7 +367,9 @@ public abstract class SyncDao {
     @Query("UPDATE song_facts SET starred = 0 WHERE starred != 0")
     public abstract void clearLoved();
 
-    @Query("SELECT song_rowid FROM song_facts WHERE rating != 0")
+    static final String RATED_ROWIDS = "SELECT song_rowid FROM song_facts WHERE rating != 0";
+
+    @Query(RATED_ROWIDS)
     public abstract List<Long> ratedRowids();
 
     @Transaction

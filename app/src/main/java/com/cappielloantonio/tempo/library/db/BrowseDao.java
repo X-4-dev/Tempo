@@ -205,11 +205,6 @@ public abstract class BrowseDao {
         return songs;
     }
 
-    /** Songs whose title matches [match] (an FtsQuery.matchText), in title order. */
-    @Query("SELECT song.* FROM song JOIN song_fts ON song_fts.rowid = song.rowid WHERE song_fts MATCH :match "
-            + "AND (:lib IS NULL OR song.library_id = :lib) ORDER BY song.sort_title, song.id LIMIT :limit")
-    public abstract List<SongRow> searchSongs(String match, Integer lib, int limit);
-
     @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match "
             + "AND (:lib IS NULL OR album.library_id = :lib) ORDER BY album.sort_name, album.id LIMIT :limit")
     public abstract List<AlbumRow> searchAlbums(String match, Integer lib, int limit);
@@ -399,7 +394,9 @@ public abstract class BrowseDao {
     @Query(SONG_IDS_ALL)
     protected abstract Cursor songIdsAll();
 
-    @Query("SELECT id FROM song WHERE library_id = :lib")
+    static final String SONG_IDS_OF_LIBRARY = "SELECT id FROM song WHERE library_id = :lib";
+
+    @Query(SONG_IDS_OF_LIBRARY)
     protected abstract Cursor songIdsIn(int lib);
 
     @Query(ALBUM_IDS_OF_YEARS_ALL)
@@ -452,9 +449,11 @@ public abstract class BrowseDao {
      * songs out, the order forced by CROSS JOIN: left to SQLite it read every genre's songs first,
      * 60–80 s on 1.7 M songs; this way 0.2 s (emulator pass 2026-10-29).
      */
-    @Query("SELECT g.name FROM song_facts f CROSS JOIN song s ON s.rowid = f.song_rowid CROSS JOIN song_genre sg ON sg.song_id = s.id "
+    static final String PLAYED_GENRE_NAMES = "SELECT g.name FROM song_facts f CROSS JOIN song s ON s.rowid = f.song_rowid CROSS JOIN song_genre sg ON sg.song_id = s.id "
             + "CROSS JOIN genre g ON g.id = sg.genre_id WHERE f.play_count > 0 AND g.name IS NOT NULL AND g.name != '' "
-            + "GROUP BY g.id ORDER BY SUM(f.play_count) DESC, g.name LIMIT :limit")
+            + "GROUP BY g.id ORDER BY SUM(f.play_count) DESC, g.name LIMIT :limit";
+
+    @Query(PLAYED_GENRE_NAMES)
     public abstract List<String> playedGenreNames(int limit);
 
     /** The largest genres, to fill the start page's genres when few have been played. */

@@ -120,6 +120,64 @@ class LibraryQueryPlanTest {
         assertNoSort(plan)
     }
 
+    // ---- Version 7's indexes (2026-10-29): what scanned the song table before ----
+
+    /** The plan of a query the unified search builds, with its values bound. */
+    private fun plan(query: androidx.sqlite.db.SupportSQLiteQuery): String {
+        val explain = object : androidx.sqlite.db.SupportSQLiteQuery {
+            override val sql = "EXPLAIN QUERY PLAN " + query.sql
+            override val argCount = query.argCount
+            override fun bindTo(statement: androidx.sqlite.db.SupportSQLiteProgram) = query.bindTo(statement)
+        }
+        return db.openHelper.readableDatabase.query(explain).use { cursor ->
+            buildString { while (cursor.moveToNext()) appendLine(cursor.getString(cursor.getColumnIndexOrThrow("detail"))) }
+        }
+    }
+
+    @Test
+    fun aLibrarysSongsAreFoundByIndex() {
+        val plan = plan(BrowseDao.SONG_IDS_OF_LIBRARY, mapOf("lib" to 1))
+        assertTrue(plan, plan.contains("index_song_library_id"))
+    }
+
+    @Test
+    fun theRatedAndPlayedSongsAreReadFromTheirOwnIndexes() {
+        val rated = plan(SyncDao.RATED_ROWIDS)
+        assertTrue(rated, rated.contains("song_facts_rated"))
+        val genres = plan(BrowseDao.PLAYED_GENRE_NAMES, mapOf("limit" to 4))
+        assertTrue(genres, genres.contains("song_facts_counted"))
+    }
+
+    @Test
+    fun aSearchInsideAnArtistFindsTheirSongsByIndex() {
+        val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
+            scope = com.cappielloantonio.tempo.search.SearchScope.artist("A", "ar1"))
+        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+        assertTrue(plan, plan.contains("index_song_album_artist_id"))
+        assertTrue(plan, plan.contains("index_song_artist_artist_id"))
+        assertFalse(plan, plan.contains("SCAN song_artist"))
+    }
+
+    @Test
+    fun aSearchInsideAnAlbumReadsItsTracksInOrder() {
+        val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
+            scope = com.cappielloantonio.tempo.search.SearchScope.album("A", "a1"))
+        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+        assertTrue(plan, plan.contains("index_song_album_id_disc_track"))
+        // Read in track order; only songs sharing a disc and track are put in name order
+        assertFalse(plan, plan.contains("TEMP B-TREE FOR ORDER BY"))
+    }
+
+    @Test
+    fun songsByNameOrNewestNeedNoSort() {
+        for (sort in listOf(com.cappielloantonio.tempo.search.SearchSort.NAME, com.cappielloantonio.tempo.search.SearchSort.RECENTLY_ADDED)) {
+            val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS, sort = sort,
+                filters = com.cappielloantonio.tempo.search.SearchFilters(yearFrom = 1970))
+            val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+            assertNoSort(plan)
+        }
+    }
+
     @Test
     fun recentlyPlayedReadsThePlayedRowsNewestFirst() {
         for (lib in listOf(null, 1)) {

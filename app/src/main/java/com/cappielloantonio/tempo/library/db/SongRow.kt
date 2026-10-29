@@ -7,7 +7,15 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 
 @Keep
-@Entity(tableName = "song", indices = [Index("album_id"), Index("artist_id"), Index("year"), Index("seen_scan")])
+@Entity(
+    tableName = "song",
+    // Version 7 (2026-10-29): an album's songs in track order, songs by library, album artist, name and
+    // date added, for the unified search and the pages without words to narrow them
+    indices = [
+        Index("album_id", "disc", "track"), Index("artist_id"), Index("year"), Index("seen_scan"),
+        Index("library_id"), Index("album_artist_id"), Index("sort_title", "id"), Index("created_at", "id"),
+    ],
+)
 data class SongRow(
     @PrimaryKey @ColumnInfo(name = "id") var id: String = "",
     @ColumnInfo(name = "album_id") var albumId: String? = null,
