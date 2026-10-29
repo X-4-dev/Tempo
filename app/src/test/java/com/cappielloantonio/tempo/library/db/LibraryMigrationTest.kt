@@ -60,7 +60,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(7, db!!.openHelper.readableDatabase.version)
+            assertEquals(8, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -98,7 +98,7 @@ class LibraryMigrationTest {
             // Not known until the listening check has read them from the server
             assertEquals(false, db!!.syncDao().state()?.listeningChecked)
             assertEquals(true, db!!.syncDao().state()?.fullScanDone)
-            assertEquals(7, db!!.openHelper.readableDatabase.version)
+            assertEquals(8, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -125,12 +125,12 @@ class LibraryMigrationTest {
     }
 
     @Test
-    fun migratesFiveToSevenKeepingSongs() {
+    fun migratesFiveToEightKeepingSongs() {
         versionFive()
 
         // No destructive fallback: a migration that leaves the schema wrong fails Room's check instead of wiping
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7)
+            .addMigrations(LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -143,7 +143,7 @@ class LibraryMigrationTest {
             assertEquals(false, state.readyArtistData)
             assertEquals(null, db!!.syncDao().maxArtistDataChangedAt())
             assertEquals(emptyList<String>(), db!!.browseDao().topSongIds("ar1"))
-            assertEquals(7, db!!.openHelper.readableDatabase.version)
+            assertEquals(8, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -175,12 +175,12 @@ class LibraryMigrationTest {
     }
 
     @Test
-    fun migratesSixToSevenKeepingSongsAndAddingTheIndexes() {
+    fun migratesSixToEightKeepingSongsAndAddingTheIndexes() {
         versionSix()
 
         // No destructive fallback: an index the entities declare but the migration forgot fails Room's check
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_6_7)
+            .addMigrations(LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -193,7 +193,53 @@ class LibraryMigrationTest {
             assertTrue(song.toString(), "index_song_album_id" !in song)
             assertTrue(indexes("song_artist").contains("index_song_artist_artist_id"))
             assertTrue(indexes("song_facts").containsAll(listOf("song_facts_rated", "song_facts_counted")))
-            assertEquals(7, db!!.openHelper.readableDatabase.version)
+            assertEquals(8, db!!.openHelper.readableDatabase.version)
+        }.get()
+    }
+
+    /** A version 7 file with an album and its song: version 8 as Room makes it, with the word indexes as they were (title and name only). */
+    private fun versionSeven() {
+        val current = LibraryDatabase.open(context, name)
+        Executors.newSingleThreadExecutor().submit {
+            current.syncDao().upsertAlbums(listOf(AlbumRow(id = "a1", name = "Badlands", albumArtist = "Halsey")))
+            current.syncDao().upsertSongs(listOf(SongRow(id = "s1", albumId = "a1", title = "Nightmare", artist = "Halsey", album = "Badlands")))
+        }.get()
+        current.close()
+        SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            for ((fts, content, column) in listOf(Triple("song_fts", "song", "title"), Triple("album_fts", "album", "name"))) {
+                listOf("BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT").forEach { old.execSQL("DROP TRIGGER room_fts_content_sync_${fts}_$it") }
+                old.execSQL("DROP TABLE `$fts`")
+                old.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `$fts` USING FTS4(`$column` TEXT, tokenize=unicode61 `remove_diacritics=2`, content=`$content`)")
+                old.execSQL("CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_${fts}_AFTER_INSERT AFTER INSERT ON `$content` BEGIN INSERT INTO `$fts`(`docid`, `$column`) VALUES (NEW.`rowid`, NEW.`$column`); END")
+                old.execSQL("INSERT INTO `$fts`(`$fts`) VALUES('rebuild')")
+            }
+            old.version = 7
+        }
+    }
+
+    private fun matches(fts: String, words: String): Int =
+        db!!.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `$fts` WHERE `$fts` MATCH ?", arrayOf(words)).use { it.moveToFirst(); it.getInt(0) }
+
+    @Test
+    fun migratesSevenToEightIndexingArtistsAndAlbums() {
+        versionSeven()
+
+        // No destructive fallback: an index or trigger unlike Room's fails its check instead of wiping
+        db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
+            .addMigrations(LibraryDatabase.MIGRATION_7_8)
+            .addCallback(LibraryDatabase.TRIGGERS)
+            .build()
+
+        Executors.newSingleThreadExecutor().submit {
+            // The kept rows, indexed again with their artist and album
+            assertEquals(1, matches("song_fts", "nightmare halsey"))
+            assertEquals(1, matches("song_fts", "nightmare badlands"))
+            assertEquals(1, matches("album_fts", "badlands halsey"))
+            // The new triggers index what the sync writes next
+            db!!.syncDao().upsertSongs(listOf(SongRow(id = "s2", albumId = "a1", title = "Gasoline", artist = "Halsey", album = "Badlands")))
+            assertEquals(1, matches("song_fts", "gasoline halsey"))
+            assertEquals(2, matches("song_fts", "halsey"))
+            assertEquals(8, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 }

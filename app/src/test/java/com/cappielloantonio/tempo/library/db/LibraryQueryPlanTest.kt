@@ -5,6 +5,7 @@ import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -154,7 +155,7 @@ class LibraryQueryPlanTest {
     fun aSearchInsideAnArtistFindsTheirSongsByIndex() {
         val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
             scope = com.cappielloantonio.tempo.search.SearchScope.artist("A", "ar1"))
-        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null).single().select(60, 0))
         assertTrue(plan, plan.contains("index_song_album_artist_id"))
         assertTrue(plan, plan.contains("index_song_artist_artist_id"))
         assertFalse(plan, plan.contains("SCAN song_artist"))
@@ -164,10 +165,29 @@ class LibraryQueryPlanTest {
     fun aSearchInsideAnAlbumReadsItsTracksInOrder() {
         val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
             scope = com.cappielloantonio.tempo.search.SearchScope.album("A", "a1"))
-        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null).single().select(60, 0))
         assertTrue(plan, plan.contains("index_song_album_id_disc_track"))
         // Read in track order; only songs sharing a disc and track are put in name order
         assertFalse(plan, plan.contains("TEMP B-TREE FOR ORDER BY"))
+    }
+
+    @Test
+    fun typedWordsReadTheTitlesStartingWithThemFromTheIndexUnsorted() {
+        for (lib in listOf(null, 1)) {
+            val parts = com.cappielloantonio.tempo.search.SearchSql.songParts(com.cappielloantonio.tempo.search.SearchSpec("l"), lib, null)
+            assertEquals(3, parts.size)
+            val plan = plan(parts.first().select(6, 0))
+            assertTrue("lib $lib: $plan", plan.contains("index_song_sort_title_id"))
+            assertNoSort(plan)
+            val albums = com.cappielloantonio.tempo.search.SearchSql.albumParts(com.cappielloantonio.tempo.search.SearchSpec("l"), lib, null)
+            assertEquals(3, albums.size)
+            val albumPlan = plan(albums.first().select(7, 0))
+            assertTrue("lib $lib: $albumPlan", albumPlan.contains("index_album_sort_name_id"))
+            assertNoSort(albumPlan)
+        }
+        // A filter keeps the index walk out: two runs from the words
+        val filtered = com.cappielloantonio.tempo.search.SearchSpec("l", filters = com.cappielloantonio.tempo.search.SearchFilters(starred = true))
+        assertEquals(2, com.cappielloantonio.tempo.search.SearchSql.songParts(filtered, null, null).size)
     }
 
     @Test
@@ -175,7 +195,7 @@ class LibraryQueryPlanTest {
         for (sort in listOf(com.cappielloantonio.tempo.search.SearchSort.NAME, com.cappielloantonio.tempo.search.SearchSort.RECENTLY_ADDED)) {
             val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS, sort = sort,
                 filters = com.cappielloantonio.tempo.search.SearchFilters(yearFrom = 1970))
-            val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songs(spec, null, null, 60, 0))
+            val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null).single().select(60, 0))
             assertNoSort(plan)
         }
     }

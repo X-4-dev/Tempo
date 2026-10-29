@@ -30,6 +30,24 @@ class FtsQueryTest {
     }
 
     @Test
+    fun aKnownContractionTypedWithoutItsApostropheAlsoMatchesSplit() {
+        assertEquals("(\"dont*\" OR \"don t\") \"stop*\"", FtsQuery.matchText("dont stop"))
+        assertEquals("(\"its*\" OR \"it s\")", FtsQuery.matchText("its"))
+        assertEquals("(\"youre*\" OR \"you re\")", FtsQuery.matchText("youre"))
+        assertEquals("(\"im*\" OR \"i m\")", FtsQuery.matchText("Im"))
+        // Plurals and other words stay one cheap prefix
+        assertEquals("\"want*\" \"miles*\"", FtsQuery.matchText("want miles"))
+    }
+
+    @Test
+    fun theBestMatchTextGetsBackTheApostrophesThatCanOnlyBeContractions() {
+        assertEquals("don't stop me", FtsQuery.withApostrophes("Dont Stop Me"))
+        assertEquals("i'm yours", FtsQuery.withApostrophes("im yours"))
+        // Words of their own stay as typed
+        assertEquals("its well were", FtsQuery.withApostrophes("its well were"))
+    }
+
+    @Test
     fun digitsAreWords() {
         assertEquals("\"blink*\" \"182*\"", FtsQuery.matchText("blink-182"))
     }
