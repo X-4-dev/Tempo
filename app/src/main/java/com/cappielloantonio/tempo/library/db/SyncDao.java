@@ -380,6 +380,18 @@ public abstract class SyncDao {
     @Query("UPDATE song_facts SET rating = 0 WHERE song_rowid IN (:rowids)")
     protected abstract void zeroRatingsChunk(List<Long> rowids);
 
+    /** The albums rated in the local copy (their partial index, LibraryDatabase.TRIGGERS). */
+    @Query("SELECT id FROM album WHERE rating != 0")
+    public abstract List<String> ratedAlbumIds();
+
+    @Transaction
+    public void zeroAlbumRatings(List<String> ids) {
+        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) zeroAlbumRatingsChunk(chunk);
+    }
+
+    @Query("UPDATE album SET rating = 0 WHERE id IN (:ids)")
+    protected abstract void zeroAlbumRatingsChunk(List<String> ids);
+
     @Query("UPDATE sync_state SET listening_mark = :atMs WHERE id = 1")
     public abstract void setListeningMark(long atMs);
 

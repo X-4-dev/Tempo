@@ -27,7 +27,8 @@ data class StarredIds(val songs: Map<String, Long>, val albums: Map<String, Long
  * Keeps the listening data in the local copy fresh after start-up (spec §12.2), off every path that
  * opens the app or plays: (1) the albums played since the listening mark get their songs' play
  * counts and dates again; (2) loves are replaced from getStarred2; (3) when [ratingsDue], ratings
- * from `/api/song?has_rating=true`, where only a complete pass clears ratings the server dropped.
+ * and album ratings from `/api/song` and `/api/album?has_rating=true`, where only a complete pass clears
+ * ratings the server dropped.
  * The mark moves to this run's start once steps 1 and 2 complete, and the library is marked checked:
  * Home's listening sections read the local copy from then on ([lovesChanged] and [playsChanged] say
  * which of them to read again).
@@ -124,9 +125,14 @@ class ListeningCheck(
         return listOf(browse.lovedSongs(), browse.lovedAlbums(), dao.lovedArtistRows()).map { rows -> rows.associate { it.id to it.starredAt } }
     }
 
-    /** Whether the pass completed; a failed page keeps what was written and clears nothing. */
+    /**
+     * Whether the pass completed, songs then albums; a failed page keeps what was written and clears
+     * nothing. Album ratings came from the full sync alone before: one set elsewhere later never
+     * reached the search's Rated 4+.
+     */
     private fun ratings(): Boolean {
         val rated = HashSet<Long>()
+        val ratedAlbums = HashSet<String>()
         try {
             eachPage({ start, end -> api.ratedSongs(start, end) }) { page ->
                 db.runInTransaction {
@@ -139,15 +145,26 @@ class ListeningCheck(
                     }
                 }
             }
+            eachPage({ start, end -> api.ratedAlbums(start, end) }) { page ->
+                db.runInTransaction {
+                    page.items.forEach {
+                        dao.setAlbumRating(it.row.id, it.row.rating)
+                        ratedAlbums += it.row.id
+                    }
+                }
+            }
         } catch (e: NativeApiException) {
             Log.i(TAG, "The ratings pass stopped early; nothing cleared", e)
             return false
         }
-        db.runInTransaction { dao.zeroRatings(dao.ratedRowids().filter { it !in rated }) }
+        db.runInTransaction {
+            dao.zeroRatings(dao.ratedRowids().filter { it !in rated })
+            dao.zeroAlbumRatings(dao.ratedAlbumIds().filter { it !in ratedAlbums })
+        }
         return true
     }
 
-    private fun eachPage(fetch: (Int, Int) -> NativePage<SongItem>, write: (NativePage<SongItem>) -> Unit) {
+    private fun <T> eachPage(fetch: (Int, Int) -> NativePage<T>, write: (NativePage<T>) -> Unit) {
         var start = 0
         while (true) {
             val page = fetch(start, start + ratingsPage)

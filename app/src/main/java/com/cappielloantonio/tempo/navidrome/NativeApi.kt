@@ -73,6 +73,14 @@ class NativeApi(
             NativeParser::songs,
         )
 
+    /** The albums the user rated, by id (0.7 s a page on the test server, 2026-10-29: background only). */
+    fun ratedAlbums(start: Int, end: Int): NativePage<AlbumItem> =
+        listing(
+            paged("api/album", start, end).addQueryParameter("has_rating", "true")
+                .addQueryParameter("_sort", "id").addQueryParameter("_order", "ASC").build(),
+            NativeParser::albums,
+        )
+
     /**
      * Album artists' bios, similar artists and top songs, by artist id; only rows changed at or after
      * [changedSince] (RFC 3339) when it's given. A server without the listing answers

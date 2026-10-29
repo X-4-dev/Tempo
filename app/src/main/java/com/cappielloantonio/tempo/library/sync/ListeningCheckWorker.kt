@@ -13,7 +13,6 @@ import com.cappielloantonio.tempo.library.read.LocalStarred
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
-import com.cappielloantonio.tempo.smartplaylist.RatingsGate
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.util.Preferences
@@ -45,8 +44,10 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
             val check = ListeningCheck(
                 db, api, SubsonicListening,
                 clock = { System.currentTimeMillis() },
-                // Only generators read ratings: the pass pages through every rated song
-                ratingsDue = { RatingsGate.open() && System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
+                // Daily: the pass pages through every rated song and album (2.8 s and 0.7 s a page on
+                // the test server). Always, as the search's Rated 4+ reads them; it ran only for a
+                // generator that reads ratings before, so ratings set elsewhere never reached the search
+                ratingsDue = { System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
                 ratingsDone = { Preferences.setListeningRatingsAt(serverId, user, it) },
             )
             val outcome = check.run()
