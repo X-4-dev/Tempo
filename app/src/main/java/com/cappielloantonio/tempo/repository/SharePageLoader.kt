@@ -59,14 +59,25 @@ class SharePageLoader(
             }
         }
 
-        // The page is public: no login goes with it
+        // The page is public: no login goes with it. Redirects followed (an http address behind an
+        // https proxy answers 301), which the native client doesn't
+        private val pageClient by lazy {
+            SubsonicHttpClient.nativeUiClient.newBuilder().followRedirects(true).followSslRedirects(true).build()
+        }
+
         private fun fetch(url: String): String? =
-            SubsonicHttpClient.nativeUiClient.newCall(Request.Builder().url(url).build()).execute().use {
+            pageClient.newCall(Request.Builder().url(url).build()).execute().use {
                 if (it.isSuccessful) it.body.string() else null
             }
 
-        private fun getSong(id: String): Child? = SubsonicCallbacks.responseOf(
-            App.getSubsonicClientInstance(false).browsingClient.getSong(id).execute()
-        )?.song
+        // One song that fails is left out, not the whole share
+        private fun getSong(id: String): Child? = try {
+            SubsonicCallbacks.responseOf(
+                App.getSubsonicClientInstance(false).browsingClient.getSong(id).execute()
+            )?.song
+        } catch (e: IOException) {
+            Log.w(TAG, "Share song $id: ${e.message}")
+            null
+        }
     }
 }

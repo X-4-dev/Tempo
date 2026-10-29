@@ -123,7 +123,11 @@ public class MainActivity extends BaseActivity {
         // is due (StartUpWork). Not again when the activity is re-created.
         if (savedInstanceState == null) getWindow().getDecorView().post(() -> StartUpWork.get().afterStartUp());
         // Not again when re-created: the link would play once more on every rotation
-        if (savedInstanceState == null) openShareLink(getIntent());
+        // nor when reopened from Recents, which hands back the intent that started the task
+        if (savedInstanceState == null
+                && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {
+            openShareLink(getIntent());
+        }
     }
 
     // A share link while Tempo runs (singleTask brings this activity back instead of starting another)
