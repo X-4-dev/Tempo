@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
@@ -77,6 +78,47 @@ class SharePageLoaderTest {
         assertNull(loader(null, setOf("1TbcQmv3erDLM1KZEcqWGA")).load("https://my.music.com", "7lZCnUXUFW"))
         assertNull(loader("<html></html>", setOf("1TbcQmv3erDLM1KZEcqWGA")).load("https://my.music.com", "7lZCnUXUFW"))
         assertEquals(emptyList<List<String>>(), requests)
+    }
+
+    // songsBy: the batch request while it works, one request a song otherwise
+    private val singles = mutableListOf<String>()
+    private val batches = mutableListOf<List<String>>()
+    private val single: (String) -> Child? = { id -> singles += id; Child(id) }
+
+    @Test
+    fun songsComeInABatchWhenItHasThemAll() {
+        val songs = SharePageLoader.songsBy({ ids -> batches += ids; ids.map { Child(it) } }, single)
+
+        assertEquals(listOf("a", "b"), songs(listOf("a", "b")).map { it.id })
+        assertEquals(emptyList<String>(), singles)
+    }
+
+    @Test
+    fun aRefusedBatchIsNotAskedAgainForTheRestOfTheShare() {
+        val songs = SharePageLoader.songsBy({ ids -> batches += ids; throw NativeApiException.SignInAgain() }, single)
+
+        assertEquals(listOf("a", "b"), songs(listOf("a", "b")).map { it.id })
+        assertEquals(listOf("c"), songs(listOf("c")).map { it.id })
+        // One refused login, not one a batch: Navidrome limits failed logins
+        assertEquals(1, batches.size)
+        assertEquals(listOf("a", "b", "c"), singles)
+    }
+
+    @Test
+    fun songsTheBatchLeavesOutAreAskedForOneByOne() {
+        val songs = SharePageLoader.songsBy({ ids -> ids.filter { it != "b" }.map { Child(it) } }, single)
+
+        assertEquals(setOf("a", "b", "c"), songs(listOf("a", "b", "c")).map { it.id }.toSet())
+        assertEquals(listOf("b"), singles)
+    }
+
+    @Test
+    fun songsTheBatchWasNotAskedForAreIgnored() {
+        // A server that ignores the id filter answers with other songs
+        val songs = SharePageLoader.songsBy({ _ -> listOf(Child("x"), Child("y")) }, single)
+
+        assertEquals(listOf("a"), songs(listOf("a")).map { it.id })
+        assertEquals(listOf("a"), singles)
     }
 
     @Test

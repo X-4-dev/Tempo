@@ -7,14 +7,17 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.library.read.LocalMapping
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.NativeApiException
+import com.cappielloantonio.tempo.navidrome.SongItem
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks
+import com.cappielloantonio.tempo.util.FavoriteRegistry
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ShareLinks
 import okhttp3.Request
 import java.io.IOException
+import java.util.Date
 import java.util.concurrent.Executors
 import java.util.function.Consumer
 
@@ -56,7 +59,7 @@ class SharePageLoader(
             val address = Preferences.getInUseServerAddress()
             worker.execute {
                 val share = try {
-                    SharePageLoader(::fetch, ::getSongs).load(address, shareId)
+                    SharePageLoader(::fetch, songsOfCurrentLogin()).load(address, shareId)
                 } catch (e: IOException) {
                     Log.w(TAG, "Share $shareId: ${e.message}")
                     null
@@ -79,17 +82,43 @@ class SharePageLoader(
                 if (it.isSuccessful) it.body.string() else null
             }
 
-        // All in one request through Navidrome's own API; one getSong each when that can't be used
-        // (no stored password to log in with, or the server refused it)
-        private fun getSongs(ids: List<String>): List<Child> {
-            NativeApi.forCurrentLogin()?.let { api ->
-                try {
-                    return api.songs(0, ids.size, ids = ids).items.map { LocalMapping.song(it.row) }
-                } catch (e: NativeApiException) {
-                    Log.w(TAG, "Share songs, one by one instead: ${e.message}")
-                }
+        // One request a batch through Navidrome's own API; one getSong each when that can't be used
+        // (no login for it, or the server refused it). Decided once a share: after a failure the next
+        // batches don't log in again (Navidrome limits failed logins). Songs the answer leaves out are
+        // asked for one by one, as before: none on a usual share, all of them if a server ignores `id`
+        private fun songsOfCurrentLogin(): (List<String>) -> List<Child> = songsBy(
+            NativeApi.forCurrentLogin()?.let { api -> { ids -> api.songs(0, ids.size, ids = ids).items.map(::song) } },
+            ::getSong,
+        )
+
+        /** The [songs] loader: [batch] for many ids a request while it works, else [single] for each. */
+        internal fun songsBy(
+            batch: ((List<String>) -> List<Child>)?,
+            single: (String) -> Child?,
+        ): (List<String>) -> List<Child> {
+            var working = batch
+            return { ids ->
+                val found = working?.let { ask ->
+                    try {
+                        ask(ids)
+                    } catch (e: NativeApiException) {
+                        Log.w(TAG, "Share songs, one by one instead: ${e.message}")
+                        working = null
+                        null
+                    }
+                }.orEmpty().filter { it.id in ids }
+                val foundIds = found.mapTo(HashSet()) { it.id }
+                found + ids.filterNot { it in foundIds }.mapNotNull(single)
             }
-            return ids.mapNotNull(::getSong)
+        }
+
+        // With the user's star and rating, as getSong gives them (the player's heart and stars)
+        private fun song(item: SongItem): Child = LocalMapping.song(item.row).apply {
+            val serverStarred = item.facts.starred
+            starred = if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, id, serverStarred)) {
+                if (serverStarred && item.facts.starredAt > 0) Date(item.facts.starredAt) else Date()
+            } else null
+            userRating = item.facts.rating.takeIf { it > 0 }
         }
 
         // One song that fails is left out, not the whole share

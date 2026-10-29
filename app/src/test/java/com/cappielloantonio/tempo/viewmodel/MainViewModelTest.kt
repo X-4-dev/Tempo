@@ -131,6 +131,33 @@ class MainViewModelTest {
     }
 
     @Test
+    fun anAnswerThatWaitedLongForTempoIsStale() {
+        loadSharesByHand()
+        var now = 1_000L
+        viewModel.clock = java.util.function.LongSupplier { now }
+        viewModel.openShareLink("abc")
+        shareLoads.single().second.accept(Share())
+        val answer = viewModel.shareLinkAnswer.value!!
+
+        now += 1_000 // a rotation
+        assertFalse(viewModel.isStale(answer))
+        now += MainViewModel.SHARE_LINK_ANSWER_KEPT_MS // the user went elsewhere, and came back
+        assertTrue(viewModel.isStale(answer))
+    }
+
+    @Test
+    fun anAnswerForAnotherLoginIsDropped() {
+        loadSharesByHand()
+        Preferences.setUser("alice")
+        viewModel.openShareLink("abc")
+
+        Preferences.setUser("bob")
+        shareLoads.single().second.accept(Share())
+
+        assertNull(viewModel.shareLinkAnswer.value)
+    }
+
+    @Test
     fun aShareThatCouldNotBeOpenedIsAnAnswerWithoutAShare() {
         loadSharesByHand()
         viewModel.openShareLink("gone")

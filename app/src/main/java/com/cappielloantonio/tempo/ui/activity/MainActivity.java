@@ -163,11 +163,13 @@ public class MainActivity extends BaseActivity {
     }
 
     // The share link's answer, in the activity on display when it comes (a rotation while it loads
-    // re-creates the activity), and only once started: the media browser is released while stopped
+    // re-creates the activity), and only once started: the media browser is released while stopped.
+    // Not when it waited long for that (MainViewModel.isStale)
     private void observeShareLinks() {
         mainViewModel.getShareLinkAnswer().observe(this, answer -> {
             if (answer == null) return;
             mainViewModel.shareLinkHandled();
+            if (mainViewModel.isStale(answer)) return;
             if (answer.share == null) {
                 Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
                 return;
