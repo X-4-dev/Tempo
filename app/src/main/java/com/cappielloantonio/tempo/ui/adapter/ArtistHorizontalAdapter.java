@@ -106,6 +106,11 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
         notifyDataSetChanged();
     }
 
+    /** Every artist set, whatever the filter shows (a page opens the search with them). */
+    public List<ArtistID3> getItems() {
+        return artistsFull;
+    }
+
     @Override
     public Filter getFilter() {
         return filtering;

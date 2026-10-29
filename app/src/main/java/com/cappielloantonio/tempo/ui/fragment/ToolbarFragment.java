@@ -19,6 +19,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentToolbarBinding;
 import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.repository.ServerRepository;
+import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
@@ -81,6 +82,7 @@ public class ToolbarFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         initMusicLibrarySwitcher();
+        initSearchBar();
     }
 
     @Override
@@ -98,15 +100,20 @@ public class ToolbarFragment extends Fragment {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            NavigationUtil.navigate(activity.navController, R.id.searchFragment);
-            return true;
-        } else if (item.getItemId() == R.id.action_settings) {
+        if (item.getItemId() == R.id.action_settings) {
             NavigationUtil.navigate(activity.navController, R.id.settingsFragment);
             return true;
         }
 
         return false;
+    }
+
+    /** The search bar (unified search, board 1): everywhere, or the downloads on Downloads. */
+    private void initSearchBar() {
+        boolean downloads = !isLibraryScopedScreen();
+        if (downloads) bind.toolbarSearchBar.setText(R.string.search_bar_hint_downloads);
+        bind.toolbarSearchBar.setOnClickListener(v -> SearchFragment.open(this,
+                downloads ? SearchScope.downloads(getString(R.string.download_title_section)) : null, null));
     }
 
     private void initMusicLibrarySwitcher() {

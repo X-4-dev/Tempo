@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import java.util.ArrayList;
+import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -12,7 +14,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
-import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -138,26 +139,23 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.toolbar_menu, menu);
+    }
 
-        MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
-        searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                searchView.clearFocus();
-                return false;
-            }
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            openSearch();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
 
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                artistHorizontalAdapter.getFilter().filter(newText);
-                return false;
-            }
-        });
-
-        searchView.setPadding(-32, 0, 0, 0);
+    /** The unified search, on this page's kind or inside its list (board 6). */
+    private void openSearch() {
+        List<String> ids = new ArrayList<>();
+        for (ArtistID3 artist : artistHorizontalAdapter.getItems()) if (artist.getId() != null) ids.add(artist.getId());
+        SearchFragment.open(this, SearchScope.artists(getString(R.string.artist_list_page_title), ids), null);
     }
 
     private void hideKeyboard(View view) {

@@ -11,6 +11,7 @@ import com.google.gson.Gson
 object Preferences {
     const val THEME = "theme"
     private const val SERVER = "server"
+    private const val SEARCH_RECENTS = "search_recents"
     private const val SECTION_ROWS = "section_rows_"
     private const val USER = "user"
     private const val PASSWORD = "password"
@@ -100,6 +101,15 @@ object Preferences {
     @JvmStatic
     fun setServer(server: String?) {
         App.getInstance().preferences.edit().putString(SERVER, server).apply()
+    }
+
+    /** The search's recent items as JSON (search.RecentItems); null before the first. */
+    @JvmStatic
+    fun getSearchRecents(): String? = App.getInstance().preferences.getString(SEARCH_RECENTS, null)
+
+    @JvmStatic
+    fun setSearchRecents(json: String) {
+        App.getInstance().preferences.edit().putString(SEARCH_RECENTS, json).apply()
     }
 
     /**

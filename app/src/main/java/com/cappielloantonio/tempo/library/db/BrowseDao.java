@@ -5,6 +5,8 @@ import android.database.Cursor;
 import androidx.paging.PagingSource;
 import androidx.room.Dao;
 import androidx.room.Query;
+import androidx.room.RawQuery;
+import androidx.sqlite.db.SupportSQLiteQuery;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -430,4 +432,42 @@ public abstract class BrowseDao {
 
     @Query("SELECT * FROM song WHERE id IN (:ids)")
     protected abstract List<SongRow> songsByIdsChunk(List<String> ids);
+
+    // ---- The unified search (search.SearchSql builds these) ----
+
+    @RawQuery(observedEntities = {SongRow.class})
+    public abstract List<SongRow> searchSongsRaw(SupportSQLiteQuery query);
+
+    @RawQuery(observedEntities = {AlbumRow.class})
+    public abstract List<AlbumRow> searchAlbumsRaw(SupportSQLiteQuery query);
+
+    @RawQuery(observedEntities = {ArtistRow.class})
+    public abstract List<ArtistRow> searchArtistsRaw(SupportSQLiteQuery query);
+
+    @RawQuery
+    public abstract int countRaw(SupportSQLiteQuery query);
+
+    /**
+     * The genres played most, for the search's start page, by plays of their songs. From the played
+     * songs out, the order forced by CROSS JOIN: left to SQLite it read every genre's songs first,
+     * 60–80 s on 1.7 M songs; this way 0.2 s (emulator pass 2026-10-29).
+     */
+    @Query("SELECT g.name FROM song_facts f CROSS JOIN song s ON s.rowid = f.song_rowid CROSS JOIN song_genre sg ON sg.song_id = s.id "
+            + "CROSS JOIN genre g ON g.id = sg.genre_id WHERE f.play_count > 0 AND g.name IS NOT NULL AND g.name != '' "
+            + "GROUP BY g.id ORDER BY SUM(f.play_count) DESC, g.name LIMIT :limit")
+    public abstract List<String> playedGenreNames(int limit);
+
+    /** The largest genres, to fill the start page's genres when few have been played. */
+    @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' ORDER BY song_count DESC, name LIMIT :limit")
+    public abstract List<String> largestGenreNames(int limit);
+
+    /** {@link #playedGenreNames}, then the largest genres not among them, up to {@code limit}. */
+    public List<String> topGenreNames(int limit) {
+        List<String> names = new ArrayList<>(playedGenreNames(limit));
+        for (String name : largestGenreNames(limit)) {
+            if (names.size() >= limit) break;
+            if (!names.contains(name)) names.add(name);
+        }
+        return names;
+    }
 }

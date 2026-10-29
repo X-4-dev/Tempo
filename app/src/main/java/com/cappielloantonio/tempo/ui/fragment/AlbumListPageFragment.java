@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -12,7 +13,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
-import androidx.appcompat.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -175,26 +175,23 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.artist_list_menu, menu);
+    }
 
-        MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
-        searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                searchView.clearFocus();
-                return false;
-            }
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            openSearch();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
 
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                albumHorizontalAdapter.getFilter().filter(newText);
-                return false;
-            }
-        });
-
-        searchView.setPadding(-32, 0, 0, 0);
+    /** The unified search, on this page's kind or inside its list (board 6). */
+    private void openSearch() {
+        List<String> ids = new ArrayList<>();
+        for (AlbumID3 album : albumHorizontalAdapter.getItems()) if (album.getId() != null) ids.add(album.getId());
+        SearchFragment.open(this, SearchScope.albums(bind.pageTitleLabel.getText().toString(), ids), null);
     }
 
     private void hideKeyboard(View view) {

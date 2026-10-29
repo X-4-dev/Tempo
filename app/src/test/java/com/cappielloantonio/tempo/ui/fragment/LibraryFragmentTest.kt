@@ -171,15 +171,16 @@ class LibraryFragmentTest {
     }
 
     @Test
-    fun theFilterOpensTheArtistsReadyToType() {
+    fun theSearchBarOpensTheSearchEverywhere() {
         synced()
         open()
 
-        view(R.id.library_filter_button).performClick()
+        // The search bar took the place of the artist browser's own filter (unified search, board 1)
+        view(R.id.toolbar_search_bar).performClick()
         screen.idle()
 
-        assertEquals(R.id.artistIndexFragment, screen.destination)
-        assertTrue(arguments().getBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER))
+        assertEquals(R.id.searchFragment, screen.destination)
+        assertEquals(null, arguments().getSerializable(Constants.SEARCH_SCOPE))
     }
 
     @Test

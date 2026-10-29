@@ -1,0 +1,68 @@
+package com.cappielloantonio.tempo.search
+
+import com.cappielloantonio.tempo.smartplaylist.Card
+import com.cappielloantonio.tempo.smartplaylist.CardValue
+import com.cappielloantonio.tempo.smartplaylist.Match
+import com.cappielloantonio.tempo.smartplaylist.Order
+import com.cappielloantonio.tempo.smartplaylist.Refresh
+import com.cappielloantonio.tempo.smartplaylist.RulesForm
+import com.cappielloantonio.tempo.smartplaylist.SmartFields
+
+/**
+ * A search kept as a smart playlist (board 7): its words and filters as the builder's rules. What the
+ * rules can't say is left out and named, so the sheet can tell the user.
+ */
+object SearchRules {
+    /** A part of the search the rules can't hold. */
+    enum class LeftOut {
+        /** The Downloaded filter or the Downloads scope: only this phone knows. */
+        DOWNLOADED,
+
+        /** Decades with a gap between them: a rule takes one range of years. */
+        DECADES,
+
+        /** A page the search was opened from (a playlist, an album…). */
+        SCOPE,
+    }
+
+    class Result(@JvmField val form: RulesForm, @JvmField val leftOut: List<LeftOut>) {
+        /** A playlist needs a rule: one without any would hold the whole library. */
+        fun canSave(): Boolean = form.cards.isNotEmpty()
+    }
+
+    @JvmStatic
+    fun from(spec: SearchSpec, limit: Int?): Result {
+        val cards = mutableListOf<Card>()
+        val leftOut = mutableListOf<LeftOut>()
+        fun card(key: String, match: Match, value: CardValue) {
+            cards += Card(SmartFields.byKey(key)!!, match, value)
+        }
+
+        val text = spec.text.trim()
+        if (text.isNotEmpty()) card("title", Match.CONTAINS, CardValue.Text(text))
+        val filters = spec.filters
+        if (filters.genres.isNotEmpty()) card("genre", Match.IS_ANY_OF, CardValue.Texts(filters.genres.sorted()))
+        if (filters.decades.isNotEmpty()) {
+            val decades = filters.decades.sorted()
+            val unbroken = decades.zipWithNext().all { (a, b) -> b - a == 10 }
+            if (unbroken) card("year", Match.BETWEEN, CardValue.Range(decades.first().toLong(), decades.last() + 9L)) else leftOut += LeftOut.DECADES
+        }
+        if (filters.releaseTypes.isNotEmpty()) card("releasetype", Match.IS_ANY_OF, CardValue.Texts(filters.releaseTypes.sorted()))
+        if (filters.starred) card("loved", Match.IS, CardValue.Bool(true))
+        if (filters.ratedFourPlus) card("rating", Match.AT_LEAST, CardValue.Number(4))
+        if (filters.neverPlayed) card("playcount", Match.IS, CardValue.Number(0))
+        if (filters.downloaded || spec.scope?.kind == SearchScope.Kind.DOWNLOADS) leftOut += LeftOut.DOWNLOADED
+        if (spec.scope != null && spec.scope.kind != SearchScope.Kind.DOWNLOADS) leftOut += LeftOut.SCOPE
+
+        return Result(RulesForm(cards, order(spec.sort), limit, Refresh.DEFAULT), leftOut)
+    }
+
+    /** The playlist's order for the search's: best match has no rule of its own, so the most played come first. */
+    @JvmStatic
+    fun order(sort: SearchSort): Order = when (sort) {
+        SearchSort.BEST_MATCH, SearchSort.MOST_PLAYED -> Order.MOST_PLAYED
+        SearchSort.NAME -> Order.TITLE
+        SearchSort.YEAR -> Order.YEAR_NEWEST
+        SearchSort.RECENTLY_ADDED -> Order.RECENTLY_ADDED
+    }
+}

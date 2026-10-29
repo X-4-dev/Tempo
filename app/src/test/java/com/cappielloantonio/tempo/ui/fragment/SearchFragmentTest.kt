@@ -1,0 +1,278 @@
+package com.cappielloantonio.tempo.ui.fragment
+
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.EditText
+import android.widget.TextView
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.database.DatabaseWorker
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.model.Download
+import com.cappielloantonio.tempo.model.RecentSearch
+import com.cappielloantonio.tempo.search.SearchScope
+import com.cappielloantonio.tempo.search.SearchType
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.smartplaylist.GeneratorStore
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet
+import com.cappielloantonio.tempo.ui.dialog.SearchSmartSheet
+import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.viewmodel.SearchViewModel
+import com.google.android.material.chip.Chip
+import com.google.android.material.chip.ChipGroup
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyList
+import org.mockito.ArgumentMatchers.eq
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.fakes.RoboMenuItem
+
+/** The unified search page in the running app (Robolectric, MainActivity) over a synced library. */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class SearchFragmentTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+    private var library: InMemoryLibrary? = null
+
+    @Before
+    fun setUp() {
+        screen = MainScreen().signedIn()
+    }
+
+    @After
+    fun tearDown() {
+        library?.close()
+        screen.close()
+    }
+
+    /** Kind of Blue (Blue in Green, So What) by Miles Davis, and Nina Simone. */
+    private fun synced() {
+        screen.launch()
+        library = InMemoryLibrary().also { lib ->
+            lib.seed {
+                artist(ArtistRow(id = "miles", name = "Miles Davis", sortName = "miles davis", albumCount = 1))
+                artist(ArtistRow(id = "nina", name = "Nina Simone", sortName = "nina simone"))
+                album(AlbumRow(id = "kob", name = "Kind of Blue", sortName = "kind of blue", albumArtist = "Miles Davis", albumArtistId = "miles"))
+                song(SongRow(id = "s1", albumId = "kob", title = "Blue in Green", sortTitle = "blue in green", artist = "Miles Davis", artistId = "miles", duration = 300))
+                song(SongRow(id = "s2", albumId = "kob", title = "So What", sortTitle = "so what", artist = "Miles Davis", artistId = "miles", duration = 560))
+            }
+        }
+    }
+
+    private fun openSearch(args: Bundle? = null) {
+        screen.open(R.id.searchFragment, args)
+        settle()
+    }
+
+    // The list adapters filter on a background thread and post back: a few rounds of idling
+    private fun settle() {
+        repeat(4) {
+            screen.idleFor(SearchViewModel.TYPING_DELAY_MS)
+            Thread.sleep(20)
+            screen.idle()
+        }
+    }
+
+    private fun view(id: Int): View = screen.page.requireView().findViewById(id)
+
+    private fun type(text: String) {
+        (view(R.id.search_input) as EditText).setText(text)
+        settle()
+    }
+
+    /** Every text the result list shows, top to bottom. */
+    private fun shown(): List<String> {
+        val list = view(R.id.search_results) as RecyclerView
+        list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(20000, View.MeasureSpec.EXACTLY))
+        list.layout(0, 0, 1080, 20000)
+        val texts = mutableListOf<String>()
+        fun walk(v: View) {
+            if (v.visibility != View.VISIBLE) return
+            if (v is TextView && v.text.isNotEmpty()) texts += v.text.toString()
+            if (v is ViewGroup) for (i in 0 until v.childCount) walk(v.getChildAt(i))
+        }
+        walk(list)
+        return texts
+    }
+
+    /** The row of the list showing [text]. */
+    private fun row(text: String): View {
+        val list = view(R.id.search_results) as RecyclerView
+        shown()
+        for (i in 0 until list.childCount) {
+            val child = list.getChildAt(i)
+            fun has(v: View): Boolean = (v is TextView && v.text.toString() == text) || (v is ViewGroup && (0 until v.childCount).any { has(v.getChildAt(it)) })
+            if (has(child)) return child
+        }
+        throw AssertionError("no row shows \"$text\" in ${shown()}")
+    }
+
+    private fun chip(group: Int, text: String): Chip {
+        val chips = view(group) as ChipGroup
+        return (0 until chips.childCount).map { chips.getChildAt(it) as Chip }.first { it.text.toString() == text }
+    }
+
+    @Test
+    fun typingShowsLiveResultsFromTheLocalCopy() {
+        synced()
+        openSearch()
+
+        type("blue")
+
+        val texts = shown()
+        assertTrue(texts.toString(), texts.containsAll(listOf("Albums", "Kind of Blue", "Songs", "Blue in Green")))
+        assertFalse("Nina Simone" in texts)
+        assertEquals("nothing asked of the server", 0, screen.server.count("search3"))
+    }
+
+    @Test
+    fun aNameTypedInFullIsTheTopResult() {
+        synced()
+        openSearch()
+
+        type("miles davis")
+
+        val texts = shown()
+        assertEquals("TOP RESULT", texts.first().uppercase())
+        assertEquals("Miles Davis", texts[1])
+    }
+
+    @Test
+    fun theStartPageShowsTheOldRecentSearchesAndWaysToBrowse() {
+        screen.database.db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
+        DatabaseWorker.read({ null }, null)
+        synced()
+        openSearch()
+
+        val texts = shown()
+        assertTrue(texts.toString(), texts.containsAll(listOf("Recent", "zappa", "Browse", "Starred", "Downloaded")))
+    }
+
+    @Test
+    fun anAlbumOpenedFromTheResultsIsRemembered() {
+        synced()
+        openSearch()
+        type("kind")
+
+        row("Kind of Blue").performClick()
+        screen.idle()
+
+        assertEquals(R.id.albumPageFragment, screen.destination)
+        assertTrue(Preferences.getSearchRecents()!!.contains("\"kob\""))
+    }
+
+    @Test
+    fun theSongsChipListsSongsAndPlaysThemAll() {
+        synced()
+        openSearch()
+        type("blue")
+
+        chip(R.id.search_type_chips, "Songs").performClick()
+        settle()
+        assertTrue(shown().toString(), shown().contains("1 song · Best match"))
+
+        view(R.id.search_results).findViewById<View>(R.id.search_summary_play).performClick()
+        settle()
+
+        screen.media.verify { MediaManager.startQueue(any(), anyList<Child>(), eq(0), any()) }
+    }
+
+    @Test
+    fun theDownloadsSearchLooksOnlyAtTheDownloadsUntilTheChipIsRemoved() {
+        screen.database.db.downloadDao().insert(Download("s2").apply { downloadState = 1 })
+        DatabaseWorker.read({ null }, null)
+        synced()
+        openSearch(Bundle().apply { putSerializable(Constants.SEARCH_SCOPE, SearchScope.downloads("Downloads")) })
+
+        val scope = view(R.id.search_scope_chip) as Chip
+        assertEquals(View.VISIBLE, scope.visibility)
+        assertEquals("Downloads", scope.text.toString())
+
+        type("what")
+        assertTrue(shown().toString(), "So What" in shown())
+        type("blue")
+        assertFalse("Blue in Green" in shown())
+        assertTrue(shown().toString(), "Search “blue” in the whole library" in shown())
+
+        scope.performCloseIconClick()
+        settle()
+        assertEquals(View.GONE, scope.visibility)
+        assertTrue(shown().toString(), "Blue in Green" in shown())
+    }
+
+    @Test
+    fun theFilterSheetAppliesItsChoicesAsRemovableChips() {
+        synced()
+        openSearch()
+        type("blue")
+
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        val starred = (sheet.requireView().findViewById<ChipGroup>(R.id.filters_show_only)).getChildAt(0) as Chip
+        starred.performClick()
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+
+        assertEquals(View.VISIBLE, view(R.id.search_active_filters_scroll).visibility)
+        assertEquals("Starred", chip(R.id.search_active_filters, "Starred").text.toString())
+        assertEquals("Filters · 1", (view(R.id.search_filters_chip) as Chip).text.toString())
+
+        chip(R.id.search_active_filters, "Starred").performCloseIconClick()
+        settle()
+        assertEquals(View.GONE, view(R.id.search_active_filters_scroll).visibility)
+    }
+
+    @Test
+    fun keepingASearchSavesASmartPlaylistOnThePhone() {
+        synced()
+        openSearch()
+        type("blue")
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        val filters = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        filters.requireView().findViewById<View>(R.id.filters_smart).performClick()
+        settle()
+
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchSmartSheet.TAG) as SearchSmartSheet
+        sheet.requireView().findViewById<View>(R.id.smart_save).performClick()
+        DatabaseWorker.read({ null }, null)
+        settle()
+
+        val saved = GeneratorStore.get().all()
+        assertEquals(listOf("blue"), saved.map { it.name })
+        assertTrue(saved.single().rules, saved.single().rules.contains("\"title\":\"blue\""))
+    }
+
+    @Test
+    fun aPagesSearchIconOpensTheSearchOnItsKind() {
+        synced()
+        screen.open(R.id.albumCatalogueFragment)
+        screen.idle()
+
+        screen.page.onOptionsItemSelected(RoboMenuItem(R.id.action_search))
+        screen.idle()
+
+        assertEquals(R.id.searchFragment, screen.destination)
+        assertEquals(SearchType.ALBUMS.name, screen.activity.navController.currentBackStackEntry!!.arguments!!.getString(Constants.SEARCH_TYPE))
+    }
+}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Above one kind's list (board 4): how many, the order (tap to change it), Shuffle and Play all -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingHorizontal="@dimen/spacing_sm"
+    android:paddingVertical="@dimen/spacing_xs">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/search_summary_sort"
+        style="@style/Widget.Material3.Button.TextButton"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:gravity="start|center_vertical"
+        android:minHeight="@dimen/touch_target"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        app:icon="@drawable/ic_arrow_down"
+        app:iconGravity="textEnd"
+        app:iconTint="?attr/colorOnSurfaceVariant"
+        tools:text="3 songs · Best match" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/search_summary_shuffle"
+        style="@style/Widget.Material3.Button.IconButton.Outlined"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/search_shuffle"
+        app:icon="@drawable/ic_shuffle" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/search_summary_play"
+        style="@style/Widget.Material3.Button.IconButton.Filled"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/search_play_all"
+        app:icon="@drawable/ic_play" />
+</LinearLayout>

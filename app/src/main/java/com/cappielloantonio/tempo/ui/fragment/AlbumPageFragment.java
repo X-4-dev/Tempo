@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchScope;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -133,6 +134,11 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            AlbumID3 album = albumPageViewModel.getAlbum().getValue();
+            if (album != null && album.getId() != null) SearchFragment.open(this, SearchScope.album(album.getName() != null ? album.getName() : "", album.getId()), null);
+            return true;
+        }
         // The songs already loaded: observing here added an observer per tap, which acted again
         // on every later update of the list (Tempus #1137)
         if (item.getItemId() == R.id.action_download_album) {

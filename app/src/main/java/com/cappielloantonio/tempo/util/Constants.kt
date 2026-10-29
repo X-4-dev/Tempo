@@ -3,6 +3,12 @@ package com.cappielloantonio.tempo.util
 object Constants {
     const val SHARED_PREF_KEY = "play-shared-preferences"
 
+    // The unified search's arguments (search.SearchSpec and friends, Serializable)
+    const val SEARCH_SCOPE = "SEARCH_SCOPE"
+    const val SEARCH_TYPE = "SEARCH_TYPE"
+    const val SEARCH_PRESET = "SEARCH_PRESET"
+    const val SEARCH_OPEN_FILTERS = "SEARCH_OPEN_FILTERS"
+
     const val ITEM_POSITION = "ITEM_POSITION"
 
     const val TRACK_OBJECT = "TRACK_OBJECT"

@@ -62,4 +62,24 @@
                 android:visibility="invisible" />
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
+
+    <!-- The unified search's way in on Home, Library and Downloads (board 1); on Downloads it
+         searches the downloads -->
+    <TextView
+        android:id="@+id/toolbar_search_bar"
+        style="@style/TextBodySecondary"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:layout_marginBottom="@dimen/spacing_sm"
+        android:background="@drawable/bg_search_bar"
+        android:clickable="true"
+        android:drawablePadding="@dimen/spacing_md"
+        android:focusable="true"
+        android:gravity="center_vertical"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:text="@string/search_bar_hint"
+        app:drawableStartCompat="@drawable/ic_search"
+        app:drawableTint="?attr/colorOnSurfaceVariant"
+        app:layout_scrollFlags="scroll|enterAlways|snap" />
 </com.google.android.material.appbar.AppBarLayout>

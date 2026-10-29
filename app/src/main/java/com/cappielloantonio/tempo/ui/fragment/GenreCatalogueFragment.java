@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.search.SearchFilters;
+import com.cappielloantonio.tempo.search.SearchSort;
+import com.cappielloantonio.tempo.search.SearchSpec;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.os.Bundle;
@@ -12,7 +16,6 @@ import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
 import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
-import android.widget.SearchView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -72,7 +75,8 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void init() {
-        bind.filterGenresTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_genreCatalogueFragment_to_filterFragment));
+        // Genres to filter by are the search's filter sheet now (unified search, board 5)
+        bind.filterGenresTextViewClickable.setOnClickListener(v -> SearchFragment.open(this, new SearchSpec("", SearchType.SONGS, new SearchFilters(), SearchSort.BEST_MATCH, null), true));
     }
 
     private void initAppBar() {
@@ -125,27 +129,21 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.toolbar_menu, menu);
+    }
 
-        MenuItem searchItem = menu.findItem(R.id.action_search);
 
-        SearchView searchView = (SearchView) searchItem.getActionView();
-        searchView.setImeOptions(EditorInfo.IME_ACTION_DONE);
-        searchView.setOnQueryTextListener(new SearchView.OnQueryTextListener() {
-            @Override
-            public boolean onQueryTextSubmit(String query) {
-                genreCatalogueAdapter.getFilter().filter(query);
-                searchView.clearFocus();
-                return true;
-            }
+    @Override
+    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+        if (item.getItemId() == R.id.action_search) {
+            openSearch();
+            return true;
+        }
+        return super.onOptionsItemSelected(item);
+    }
 
-            @Override
-            public boolean onQueryTextChange(String newText) {
-                genreCatalogueAdapter.getFilter().filter(newText);
-                return true;
-            }
-        });
-
-        searchView.setPadding(-32, 0, 0, 0);
+    /** The unified search, on this page's kind or inside its list (board 6). */
+    private void openSearch() {
+        SearchFragment.open(this, null, SearchType.GENRES);
     }
 
     private void hideKeyboard(View view) {
