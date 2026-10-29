@@ -109,6 +109,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
     private Results shown;
     @Nullable
     private List<SearchType> shownTypes;
+    // The state the list shows (null: nothing yet, or cleared for a search under way)
+    @Nullable
+    private Status rendered;
     // The text the view model has, so a change made in code isn't sent back as typing
     private boolean settingText = false;
 
@@ -177,6 +180,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
         bind = null;
         shown = null;
         shownTypes = null;
+        rendered = null;
     }
 
     // ---- The bar and the chips ----
@@ -353,7 +357,18 @@ public class SearchFragment extends Fragment implements ClickCallback {
         Results results = viewModel.getResults().getValue();
         SearchSpec spec = viewModel.current();
         bind.searchProgress.setVisibility(status == Status.SEARCHING ? View.VISIBLE : View.INVISIBLE);
-        if (status == null || status == Status.SEARCHING) return;
+        if (status == null) return;
+        if (status == Status.SEARCHING) {
+            // Results or the start page stay until the answer replaces them; a hint or "no results"
+            // would say something about words no longer in the box
+            if (rendered != Status.RESULTS && rendered != Status.START && rendered != null) {
+                concat = new ConcatAdapter();
+                bind.searchResults.setAdapter(concat);
+                rendered = null;
+            }
+            return;
+        }
+        rendered = status;
 
         // A further page of the same list: only the rows change, so the scroll position stays
         if (status == Status.RESULTS && results != null && shown != null && results.overview == null && shown.overview == null
@@ -553,14 +568,8 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     private void showSortMenu(View anchor, SearchSpec spec) {
         PopupMenu menu = new PopupMenu(requireContext(), anchor);
-        List<SearchSort> sorts = new ArrayList<>();
-        for (SearchSort sort : SearchSort.values()) {
-            if (sort == SearchSort.BEST_MATCH && spec.getText().trim().isEmpty()) continue;
-            // Artists have no year, plays or date added: those orders would be the name
-            if (spec.getType() == SearchType.ARTISTS && sort != SearchSort.BEST_MATCH && sort != SearchSort.NAME) continue;
-            sorts.add(sort);
-            menu.getMenu().add(Menu.NONE, sorts.size() - 1, Menu.NONE, sortLabel(sort));
-        }
+        List<SearchSort> sorts = spec.sorts();
+        for (int i = 0; i < sorts.size(); i++) menu.getMenu().add(Menu.NONE, i, Menu.NONE, sortLabel(sorts.get(i)));
         menu.setOnMenuItemClickListener(item -> {
             viewModel.setSort(sorts.get(item.getItemId()));
             return true;
@@ -675,12 +684,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     private void bindBrowse(View view) {
         view.findViewById(R.id.search_browse_starred).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(true, false, false, false, Collections.emptySet(), Collections.emptySet(), Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(true, false, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_downloaded).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(false, true, false, false, Collections.emptySet(), Collections.emptySet(), Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(false, true, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_added).setOnClickListener(v ->
                 viewModel.apply(new SearchSpec("", SearchType.ALBUMS, new SearchFilters(), SearchSort.RECENTLY_ADDED, null)));
-        view.findViewById(R.id.search_browse_decade).setOnClickListener(v -> openFilters());
+        view.findViewById(R.id.search_browse_years).setOnClickListener(v -> openFilters());
 
         ChipGroup genres = view.findViewById(R.id.search_browse_genres);
         genres.removeAllViews();
@@ -691,7 +700,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
                 chip.setCheckable(false);
                 chip.setText(genre);
                 chip.setOnClickListener(v -> viewModel.apply(new SearchSpec("", SearchType.SONGS,
-                        new SearchFilters(false, false, false, false, Collections.singleton(genre), Collections.emptySet(), Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                        new SearchFilters(false, false, false, false, Collections.singleton(genre), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
                 genres.addView(chip);
             }
         }
@@ -938,7 +947,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
         private final int kind;
         private final String value;
 
-        private static final int STARRED = 0, DOWNLOADED = 1, RATED = 2, NEVER_PLAYED = 3, GENRE = 4, DECADE = 5, RELEASE = 6;
+        private static final int STARRED = 0, DOWNLOADED = 1, RATED = 2, NEVER_PLAYED = 3, GENRE = 4, YEARS = 5, RELEASE = 6;
+        // The year range's ends, for its chip
+        private Integer yearFrom, yearTo;
 
         private FilterPart(int kind, String value) {
             this.kind = kind;
@@ -954,9 +965,12 @@ public class SearchFragment extends Fragment implements ClickCallback {
             List<String> genres = new ArrayList<>(filters.getGenres());
             Collections.sort(genres, String.CASE_INSENSITIVE_ORDER);
             for (String genre : genres) parts.add(new FilterPart(GENRE, genre));
-            List<Integer> decades = new ArrayList<>(filters.getDecades());
-            Collections.sort(decades);
-            for (Integer decade : decades) parts.add(new FilterPart(DECADE, String.valueOf(decade)));
+            if (filters.hasYears()) {
+                FilterPart years = new FilterPart(YEARS, "");
+                years.yearFrom = filters.getYearFrom();
+                years.yearTo = filters.getYearTo();
+                parts.add(years);
+            }
             List<String> types = new ArrayList<>(filters.getReleaseTypes());
             Collections.sort(types);
             for (String type : types) parts.add(new FilterPart(RELEASE, type));
@@ -975,8 +989,8 @@ public class SearchFragment extends Fragment implements ClickCallback {
                     return context.getString(R.string.search_filter_never_played);
                 case GENRE:
                     return context.getString(R.string.search_filter_genre, value);
-                case DECADE:
-                    return SearchLabels.decade(context, Integer.parseInt(value));
+                case YEARS:
+                    return SearchLabels.years(context, yearFrom, yearTo);
                 default:
                     return SearchLabels.releaseType(context, value);
             }
@@ -984,13 +998,13 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
         public SearchFilters without(SearchFilters filters) {
             Set<String> genres = new HashSet<>(filters.getGenres());
-            Set<Integer> decades = new HashSet<>(filters.getDecades());
             Set<String> types = new HashSet<>(filters.getReleaseTypes());
             if (kind == GENRE) genres.remove(value);
-            if (kind == DECADE) decades.remove(Integer.parseInt(value));
             if (kind == RELEASE) types.remove(value);
+            boolean keepYears = kind != YEARS;
             return new SearchFilters(filters.getStarred() && kind != STARRED, filters.getDownloaded() && kind != DOWNLOADED,
-                    filters.getRatedFourPlus() && kind != RATED, filters.getNeverPlayed() && kind != NEVER_PLAYED, genres, decades, types);
+                    filters.getRatedFourPlus() && kind != RATED, filters.getNeverPlayed() && kind != NEVER_PLAYED, genres,
+                    keepYears ? filters.getYearFrom() : null, keepYears ? filters.getYearTo() : null, types);
         }
     }
 }

@@ -21,7 +21,9 @@
     <string name="search_filter_downloaded">Downloaded</string>
     <string name="search_filter_rated">Rated 4+</string>
     <string name="search_filter_never_played">Never played</string>
-    <string name="search_filter_decade">%1$02ds</string>
+    <string name="search_filter_years">%1$d–%2$d</string>
+    <string name="search_filter_year_from">From %1$d</string>
+    <string name="search_filter_year_to">Up to %1$d</string>
     <string name="search_filter_remove">Remove the filter %1$s</string>
 
     <string name="search_release_album">Album</string>
@@ -35,6 +37,7 @@
     <string name="search_sort_year">Year</string>
     <string name="search_sort_most_played">Most played</string>
     <string name="search_sort_recently_added">Recently added</string>
+    <string name="search_sort_album_order">Album order</string>
 
     <string name="search_recent">Recent</string>
     <string name="search_recent_clear">Clear</string>
@@ -50,7 +53,7 @@
     <string name="search_browse_starred">Starred</string>
     <string name="search_browse_downloaded">Downloaded</string>
     <string name="search_browse_recently_added">Recently added</string>
-    <string name="search_browse_by_decade">By decade</string>
+    <string name="search_browse_by_year">By year</string>
     <string name="search_browse_all_genres">All genres</string>
 
     <string name="search_top_result">Top result</string>
@@ -95,6 +98,8 @@
     <string name="search_sheet_genre">Genre</string>
     <string name="search_sheet_find_genre">Find a genre</string>
     <string name="search_sheet_year">Year</string>
+    <string name="search_sheet_year_from">From</string>
+    <string name="search_sheet_year_to">To</string>
     <string name="search_sheet_release_type">Release type</string>
     <string name="search_sheet_sort">Sort by</string>
     <string name="search_sheet_smart">Smart playlist</string>
@@ -112,7 +117,6 @@
     <string name="search_smart_save">Save playlist</string>
     <string name="search_smart_saved">Saved “%1$s”</string>
     <string name="search_smart_left_downloaded">“Downloaded” is only known to this phone, so it\'s left out.</string>
-    <string name="search_smart_left_decades">Decades with a gap between them can\'t be one rule, so the years are left out.</string>
     <string name="search_smart_left_scope">The rules can\'t say “in %1$s”, so the playlist draws on the whole library.</string>
     <string name="search_smart_order">Sorted by: %1$s</string>
     <string name="search_smart_nothing">Add words or a filter first: a playlist without rules would hold the whole library.</string>

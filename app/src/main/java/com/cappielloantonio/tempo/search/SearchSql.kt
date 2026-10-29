@@ -81,10 +81,15 @@ object SearchSql {
 
     private fun genreIds(names: Set<String>) = "SELECT g.id FROM genre g WHERE g.name IN (${placeholders(names.size)})"
 
-    private fun Query.decades(column: String, decades: Set<Int>) {
-        if (decades.isEmpty()) return
-        val sorted = decades.sorted()
-        where("(" + sorted.joinToString(" OR ") { "$column BETWEEN ? AND ?" } + ")", *sorted.flatMap { listOf(it, it + 9) }.toTypedArray())
+    // The year range, either end open; a song or album without a year (0) is in no range
+    private fun Query.years(column: String, filters: SearchFilters) {
+        val from = filters.yearFrom
+        val to = filters.yearTo
+        when {
+            from != null && to != null -> where("$column BETWEEN ? AND ?", from, to)
+            from != null -> where("$column >= ?", from)
+            to != null -> where("$column BETWEEN 1 AND ?", to)
+        }
     }
 
     // ---- Songs ----
@@ -105,7 +110,7 @@ object SearchSql {
         if (filters.neverPlayed) q.where("COALESCE(f.play_count, 0) = 0")
         // From the genre's rows, as the smart playlists do: a test per song took seconds on 1.6 M songs
         if (filters.genres.isNotEmpty()) q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
-        q.decades("song.year", filters.decades)
+        q.years("song.year", filters)
         if (filters.releaseTypes.isNotEmpty()) {
             q.where(
                 "song.rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
@@ -136,7 +141,8 @@ object SearchSql {
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "song.year DESC, $ties"
             SearchSort.MOST_PLAYED -> q.order = "COALESCE(f.play_count, 0) DESC, $ties"
-            SearchSort.RECENTLY_ADDED -> q.order = "song.created_at DESC, song.id"
+            SearchSort.RECENTLY_ADDED -> q.order = "song.created_at DESC, song.id DESC"
+            SearchSort.ALBUM_ORDER -> q.order = "song.disc, song.track, $ties"
         }
         return q
     }
@@ -160,7 +166,7 @@ object SearchSql {
         if (filters.ratedFourPlus) q.where("COALESCE(album.rating, 0) >= 4")
         if (filters.neverPlayed) q.where("NOT EXISTS (SELECT 1 FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id AND f.play_count > 0)")
         if (filters.genres.isNotEmpty()) q.where("album.id IN (SELECT ag.album_id FROM album_genre ag WHERE ag.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
-        q.decades("album.max_year", filters.decades)
+        q.years("album.max_year", filters)
         // The album's own MusicBrainz type, which may name several ("album; live")
         if (filters.releaseTypes.isNotEmpty()) {
             val types = filters.releaseTypes.sorted()
@@ -185,6 +191,7 @@ object SearchSql {
             SearchSort.YEAR -> q.order = "album.max_year DESC, $ties"
             SearchSort.MOST_PLAYED -> q.order = "(SELECT COALESCE(SUM(f.play_count), 0) FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id) DESC, $ties"
             SearchSort.RECENTLY_ADDED -> q.order = "album.created_at DESC, album.id DESC"
+            SearchSort.ALBUM_ORDER -> q.order = ties
         }
         return q
     }

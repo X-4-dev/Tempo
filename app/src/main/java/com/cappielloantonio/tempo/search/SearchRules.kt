@@ -18,9 +18,6 @@ object SearchRules {
         /** The Downloaded filter or the Downloads scope: only this phone knows. */
         DOWNLOADED,
 
-        /** Decades with a gap between them: a rule takes one range of years. */
-        DECADES,
-
         /** A page the search was opened from (a playlist, an album…). */
         SCOPE,
     }
@@ -42,10 +39,13 @@ object SearchRules {
         if (text.isNotEmpty()) card("title", Match.CONTAINS, CardValue.Text(text))
         val filters = spec.filters
         if (filters.genres.isNotEmpty()) card("genre", Match.IS_ANY_OF, CardValue.Texts(filters.genres.sorted()))
-        if (filters.decades.isNotEmpty()) {
-            val decades = filters.decades.sorted()
-            val unbroken = decades.zipWithNext().all { (a, b) -> b - a == 10 }
-            if (unbroken) card("year", Match.BETWEEN, CardValue.Range(decades.first().toLong(), decades.last() + 9L)) else leftOut += LeftOut.DECADES
+        val from = filters.yearFrom
+        val to = filters.yearTo
+        when {
+            from != null && to != null -> card("year", Match.BETWEEN, CardValue.Range(from.toLong(), to.toLong()))
+            // Navidrome's year rules are strictly after and before: one year out from the range's end
+            from != null -> card("year", Match.AFTER, CardValue.Number(from - 1L))
+            to != null -> card("year", Match.BEFORE, CardValue.Number(to + 1L))
         }
         if (filters.releaseTypes.isNotEmpty()) card("releasetype", Match.IS_ANY_OF, CardValue.Texts(filters.releaseTypes.sorted()))
         if (filters.starred) card("loved", Match.IS, CardValue.Bool(true))
@@ -64,5 +64,7 @@ object SearchRules {
         SearchSort.NAME -> Order.TITLE
         SearchSort.YEAR -> Order.YEAR_NEWEST
         SearchSort.RECENTLY_ADDED -> Order.RECENTLY_ADDED
+        // No rule follows an album's tracks; the album itself is left out with the scope
+        SearchSort.ALBUM_ORDER -> Order.TITLE
     }
 }

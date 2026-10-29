@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 
 /**
  * The search's filter sheet (board 5): show-only switches, genres (with a box to find one of
- * hundreds), decades, release types and the order. Changes stay in the sheet until Show, which
+ * hundreds), a year range, release types and the order. Changes stay in the sheet until Show, which
  * counts what it would show as they're made; Smart playlist keeps them as one.
  */
 public class SearchFilterSheet extends BottomSheetDialogFragment {
@@ -57,6 +57,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     private List<String> allGenres;
     private final Handler counting = new Handler(Looper.getMainLooper());
     private int countRequest = 0;
+    // The year fields being filled from the draft, not typed in
+    private boolean settingYears = false;
 
     @NonNull
     @Override
@@ -80,10 +82,11 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             showAll();
         });
         bind.filtersShow.setOnClickListener(v -> {
-            viewModel.apply(draft);
+            viewModel.apply(finished());
             dismiss();
         });
         bind.filtersSmart.setOnClickListener(v -> {
+            draft = finished();
             viewModel.apply(draft);
             SearchSmartSheet.newInstance(draft).show(requireParentFragment().getChildFragmentManager(), SearchSmartSheet.TAG);
             dismiss();
@@ -103,9 +106,53 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             }
         });
 
+        TextWatcher years = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!settingYears) setYears();
+            }
+        };
+        bind.filtersYearFrom.addTextChangedListener(years);
+        bind.filtersYearTo.addTextChangedListener(years);
+
         readGenres();
         showAll();
         return bind.getRoot();
+    }
+
+    /**
+     * A year as typed: four digits, or none (an open end). Two digits on the way to four are no
+     * year yet, rather than the year 19.
+     */
+    @Nullable
+    public static Integer year(@Nullable CharSequence typed) {
+        String text = typed != null ? typed.toString().trim() : "";
+        if (text.length() != 4) return null;
+        try {
+            int year = Integer.parseInt(text);
+            return year > 0 ? year : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private void setYears() {
+        setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(),
+                year(bind.filtersYearFrom.getText()), year(bind.filtersYearTo.getText()), f2.getReleaseTypes())));
+    }
+
+    /** The draft as it is applied: a range typed the wrong way round turned round. */
+    private SearchSpec finished() {
+        SearchFilters f = draft.getFilters();
+        return new SearchSpec(draft.getText(), draft.getType(), f.withYears(f.getYearFrom(), f.getYearTo()), draft.getSort(), draft.getScope());
     }
 
     @Override
@@ -142,20 +189,15 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         SearchFilters f = draft.getFilters();
         ChipGroup only = bind.filtersShowOnly;
         only.removeAllViews();
-        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> new SearchFilters(on, f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getDecades(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), on, f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getDecades(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), on, f2.getNeverPlayed(), f2.getGenres(), f2.getDecades(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), on, f2.getGenres(), f2.getDecades(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> new SearchFilters(on, f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), on, f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), on, f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), on, f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
 
-        ChipGroup decades = bind.filtersDecades;
-        decades.removeAllViews();
-        for (Integer decade : SearchFilters.DECADES) {
-            addToggle(decades, SearchLabels.decade(requireContext(), decade), f.getDecades().contains(decade), on -> {
-                Set<Integer> set = new HashSet<>(draft.getFilters().getDecades());
-                if (on) set.add(decade); else set.remove(decade);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), set, f2.getReleaseTypes())));
-            });
-        }
+        settingYears = true;
+        bind.filtersYearFrom.setText(f.getYearFrom() != null ? String.valueOf(f.getYearFrom()) : "");
+        bind.filtersYearTo.setText(f.getYearTo() != null ? String.valueOf(f.getYearTo()) : "");
+        settingYears = false;
 
         ChipGroup types = bind.filtersReleaseTypes;
         types.removeAllViews();
@@ -163,7 +205,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(types, SearchLabels.releaseType(requireContext(), type), f.getReleaseTypes().contains(type), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getReleaseTypes());
                 if (on) set.add(type); else set.remove(type);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getDecades(), set)));
+                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), set)));
             });
         }
 
@@ -177,9 +219,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         sorts.setOnCheckedStateChangeListener(null);
         sorts.removeAllViews();
         SearchSort current = draft.effectiveSort();
-        for (SearchSort sort : SearchSort.values()) {
-            // Best match needs words
-            if (sort == SearchSort.BEST_MATCH && draft.getText().trim().isEmpty()) continue;
+        for (SearchSort sort : draft.sorts()) {
             Chip chip = chip(sorts, getString(SearchLabels.sort(sort)));
             chip.setTag(sort);
             chip.setChecked(sort == current);
@@ -216,7 +256,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(group, name, chosen.contains(name), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getGenres());
                 if (on) set.add(name); else set.remove(name);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), set, f2.getDecades(), f2.getReleaseTypes())));
+                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), set, f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes())));
             });
         }
     }

@@ -12,9 +12,13 @@ public final class SearchLabels {
     private SearchLabels() {
     }
 
-    /** "70s" for 1970. */
-    public static String decade(Context context, int decade) {
-        return context.getString(R.string.search_filter_decade, decade % 100);
+    /** A year range's chip: "1970–1989", "From 1970" or "Up to 1989" (one year: "1975"). */
+    public static String years(Context context, Integer from, Integer to) {
+        if (from != null && to != null) {
+            return from.equals(to) ? String.valueOf(from) : context.getString(R.string.search_filter_years, from, to);
+        }
+        if (from != null) return context.getString(R.string.search_filter_year_from, from);
+        return context.getString(R.string.search_filter_year_to, to);
     }
 
     /** A release type as the sync stores it ("ep") as the sheet shows it ("EP"); an unknown one as it is. */
@@ -46,6 +50,8 @@ public final class SearchLabels {
                 return R.string.search_sort_most_played;
             case RECENTLY_ADDED:
                 return R.string.search_sort_recently_added;
+            case ALBUM_ORDER:
+                return R.string.search_sort_album_order;
             default:
                 return R.string.search_sort_best_match;
         }

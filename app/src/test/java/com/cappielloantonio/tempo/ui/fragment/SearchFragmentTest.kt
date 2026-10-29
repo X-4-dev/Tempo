@@ -243,6 +243,51 @@ class SearchFragmentTest {
     }
 
     @Test
+    fun aYearRangeTypedInTheSheetFiltersAndShowsAsOneChip() {
+        synced()
+        openSearch()
+        type("blue")
+
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        // Typed the wrong way round: turned round when shown
+        sheet.requireView().findViewById<EditText>(R.id.filters_year_from).setText("1989")
+        sheet.requireView().findViewById<EditText>(R.id.filters_year_to).setText("1950")
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+
+        assertEquals("1950–1989", chip(R.id.search_active_filters, "1950–1989").text.toString())
+        assertEquals("Filters · 1", (view(R.id.search_filters_chip) as Chip).text.toString())
+    }
+
+    @Test
+    fun aHintGoesAsSoonAsTheWordsItAskedForAreBeingSearched() {
+        synced()
+        openSearch()
+        chip(R.id.search_type_chips, "Songs").performClick()
+        settle()
+        assertTrue(shown().toString(), screen.activity.getString(R.string.search_hint_songs) in shown())
+
+        // Typed but not yet searched (the typing pause): the hint about no words is gone already
+        library!!.holdReads()
+        (view(R.id.search_input) as EditText).setText("blue")
+        screen.idleFor(SearchViewModel.TYPING_DELAY_MS)
+        screen.idle()
+        assertFalse(shown().toString(), screen.activity.getString(R.string.search_hint_songs) in shown())
+    }
+
+    @Test
+    fun artistRowsCountTheirAlbumsInTheAppsLanguage() {
+        synced()
+        openSearch()
+        chip(R.id.search_type_chips, "Artists").performClick()
+        settle()
+
+        assertTrue(shown().toString(), "1 album" in shown())
+    }
+
+    @Test
     fun keepingASearchSavesASmartPlaylistOnThePhone() {
         synced()
         openSearch()

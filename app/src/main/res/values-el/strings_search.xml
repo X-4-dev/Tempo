@@ -21,7 +21,9 @@
     <string name="search_filter_downloaded">Ληφθέντα</string>
     <string name="search_filter_rated">Βαθμολογία 4+</string>
     <string name="search_filter_never_played">Δεν έχουν παιχτεί</string>
-    <string name="search_filter_decade">Δεκαετία ’%1$02d</string>
+    <string name="search_filter_years">%1$d–%2$d</string>
+    <string name="search_filter_year_from">Από %1$d</string>
+    <string name="search_filter_year_to">Έως %1$d</string>
     <string name="search_filter_remove">Αφαίρεση του φίλτρου %1$s</string>
 
     <string name="search_release_album">Άλμπουμ</string>
@@ -35,6 +37,7 @@
     <string name="search_sort_year">Έτος</string>
     <string name="search_sort_most_played">Πιο πολυπαιγμένα</string>
     <string name="search_sort_recently_added">Πρόσφατες προσθήκες</string>
+    <string name="search_sort_album_order">Σειρά άλμπουμ</string>
 
     <string name="search_recent">Πρόσφατα</string>
     <string name="search_recent_clear">Καθαρισμός</string>
@@ -50,7 +53,7 @@
     <string name="search_browse_starred">Με αστέρι</string>
     <string name="search_browse_downloaded">Ληφθέντα</string>
     <string name="search_browse_recently_added">Πρόσφατες προσθήκες</string>
-    <string name="search_browse_by_decade">Ανά δεκαετία</string>
+    <string name="search_browse_by_year">Ανά έτος</string>
     <string name="search_browse_all_genres">Όλα τα είδη</string>
 
     <string name="search_top_result">Κορυφαίο αποτέλεσμα</string>
@@ -95,6 +98,8 @@
     <string name="search_sheet_genre">Είδος</string>
     <string name="search_sheet_find_genre">Βρείτε ένα είδος</string>
     <string name="search_sheet_year">Έτος</string>
+    <string name="search_sheet_year_from">Από</string>
+    <string name="search_sheet_year_to">Έως</string>
     <string name="search_sheet_release_type">Τύπος κυκλοφορίας</string>
     <string name="search_sheet_sort">Ταξινόμηση</string>
     <string name="search_sheet_smart">Έξυπνη λίστα</string>
@@ -112,7 +117,6 @@
     <string name="search_smart_save">Αποθήκευση λίστας</string>
     <string name="search_smart_saved">Αποθηκεύτηκε: «%1$s»</string>
     <string name="search_smart_left_downloaded">Το «Ληφθέντα» το ξέρει μόνο αυτό το τηλέφωνο, οπότε παραλείπεται.</string>
-    <string name="search_smart_left_decades">Δεκαετίες με κενό ανάμεσά τους δεν χωράνε σε έναν κανόνα, οπότε τα έτη παραλείπονται.</string>
     <string name="search_smart_left_scope">Οι κανόνες δεν μπορούν να πουν «μέσα σε %1$s», οπότε η λίστα αντλεί από όλη τη βιβλιοθήκη.</string>
     <string name="search_smart_order">Ταξινόμηση: %1$s</string>
     <string name="search_smart_nothing">Προσθέστε πρώτα λέξεις ή ένα φίλτρο: μια λίστα χωρίς κανόνες θα περιείχε όλη τη βιβλιοθήκη.</string>

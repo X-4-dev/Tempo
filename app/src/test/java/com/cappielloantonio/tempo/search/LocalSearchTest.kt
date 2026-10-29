@@ -107,21 +107,39 @@ class LocalSearchTest {
     }
 
     @Test
-    fun genreAndDecadeFiltersKeepOnlyTheirSongs() {
+    fun genreAndYearFiltersKeepOnlyTheirSongs() {
         assertEquals(listOf("angel", "romance", "diablo"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
-        assertEquals(listOf("angel"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango"), decades = setOf(1970)))))
-        assertEquals(listOf("diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(decades = setOf(1980)))).sorted())
-        assertEquals(listOf("angel", "diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(decades = setOf(1970, 1980)))).sorted())
+        assertEquals(listOf("angel"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango"), yearFrom = 1970, yearTo = 1979))))
+        assertEquals(listOf("diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1980, yearTo = 1989))).sorted())
+        assertEquals(listOf("angel", "diablo", "romance"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1989))).sorted())
     }
 
     @Test
-    fun aDecadeRunsFromItsFirstYearToItsNinth() {
+    fun aYearRangeHoldsBothEndsAndEitherCanBeOpen() {
         library.seed {
             song(SongRow(id = "y1970", albumId = "tres", title = "Seventy", sortTitle = "seventy", year = 1970))
             song(SongRow(id = "y1979", albumId = "tres", title = "Seventy-nine", sortTitle = "seventy-nine", year = 1979))
             song(SongRow(id = "y1980", albumId = "tres", title = "Eighty", sortTitle = "eighty", year = 1980))
+            song(SongRow(id = "unknown", albumId = "tres", title = "Undated", sortTitle = "undated", year = 0))
         }
-        assertEquals(listOf("angel", "y1970", "y1979"), songIds(SearchSpec(filters = SearchFilters(decades = setOf(1970)))).sorted())
+        assertEquals(listOf("angel", "y1970", "y1979"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1979))).sorted())
+        assertEquals(listOf("diablo", "hash", "love", "lovers", "romance", "y1980"), songIds(SearchSpec(filters = SearchFilters(yearFrom = 1980))).sorted())
+        // A song without a year is before no year
+        assertEquals(listOf("angel", "y1970", "y1979"), songIds(SearchSpec(filters = SearchFilters(yearTo = 1979))).sorted())
+    }
+
+    @Test
+    fun insideAnAlbumTheSongsComeInTrackOrder() {
+        library.seed {
+            song(SongRow(id = "t2", albumId = "solo", title = "Aaa", sortTitle = "aaa", disc = 1, track = 2))
+            song(SongRow(id = "t1", albumId = "solo", title = "Zzz", sortTitle = "zzz", disc = 1, track = 1))
+            song(SongRow(id = "d2", albumId = "solo", title = "Bbb", sortTitle = "bbb", disc = 2, track = 1))
+        }
+        val album = SearchScope.album("Solo", "solo")
+        assertEquals(listOf("t1", "t2", "d2"), songIds(SearchSpec(type = SearchType.SONGS, scope = album)))
+        assertEquals(SearchSort.ALBUM_ORDER, SearchSpec(type = SearchType.SONGS, scope = album).effectiveSort())
+        // Chosen by name, they are by name
+        assertEquals(listOf("t2", "d2", "t1"), songIds(SearchSpec(type = SearchType.SONGS, sort = SearchSort.NAME, scope = album)))
     }
 
     @Test
@@ -164,7 +182,7 @@ class LocalSearchTest {
         assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(ratedFourPlus = true))))
         assertEquals(listOf("concierto", "tres"), albumIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
         assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(releaseTypes = setOf("live")))))
-        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(decades = setOf(1970)))))
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(yearFrom = 1970, yearTo = 1979))))
         // Concierto and Love have played songs; Tres tangos has none
         assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(neverPlayed = true))))
         assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(downloaded = true)), listOf("romance")))

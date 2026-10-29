@@ -5,13 +5,17 @@ import java.io.Serializable
 /** What the results show: everything, or one kind of item. */
 enum class SearchType { ALL, SONGS, ALBUMS, ARTISTS, PLAYLISTS, GENRES }
 
-/** The results' order. Without words, [BEST_MATCH] falls back to [NAME]. */
-enum class SearchSort { BEST_MATCH, NAME, YEAR, MOST_PLAYED, RECENTLY_ADDED }
+/**
+ * The results' order. Without words, [BEST_MATCH] falls back to [NAME]. [ALBUM_ORDER] (disc and
+ * track) is for a search inside one album, where it is the first order; elsewhere it is [NAME].
+ */
+enum class SearchSort { BEST_MATCH, NAME, YEAR, MOST_PLAYED, RECENTLY_ADDED, ALBUM_ORDER }
 
 /**
- * The filter sheet's choices (unified search, board 5). Each set is "any of"; the sets and the
- * switches all have to hold. Genres are names, as the sheet shows them; decades are their first year
- * (1970 for the 70s); release types are lower-case, as the sync stores them.
+ * The filter sheet's choices (unified search, board 5). Each set is "any of"; the sets, the switches
+ * and the years all have to hold. Genres are names, as the sheet shows them; the years are a range,
+ * either end open ([yearFrom] to [yearTo], both included); release types are lower-case, as the sync
+ * stores them.
  */
 data class SearchFilters(
     val starred: Boolean = false,
@@ -19,31 +23,35 @@ data class SearchFilters(
     val ratedFourPlus: Boolean = false,
     val neverPlayed: Boolean = false,
     val genres: Set<String> = emptySet(),
-    val decades: Set<Int> = emptySet(),
+    val yearFrom: Int? = null,
+    val yearTo: Int? = null,
     val releaseTypes: Set<String> = emptySet(),
 ) : Serializable {
-    /** How many choices are on, for the Filters button's "· 2". */
-    fun count(): Int = listOf(starred, downloaded, ratedFourPlus, neverPlayed).count { it } + genres.size + decades.size + releaseTypes.size
+    /** Whether a year range is set (either end). */
+    fun hasYears(): Boolean = yearFrom != null || yearTo != null
+
+    /** How many choices are on, for the Filters button's "· 2"; the year range counts as one. */
+    fun count(): Int = listOf(starred, downloaded, ratedFourPlus, neverPlayed, hasYears()).count { it } + genres.size + releaseTypes.size
 
     fun isEmpty(): Boolean = count() == 0
 
+    /** These filters with the years [from] to [to] (either null), the ends swapped if typed the wrong way round. */
+    fun withYears(from: Int?, to: Int?): SearchFilters =
+        if (from != null && to != null && from > to) copy(yearFrom = to, yearTo = from) else copy(yearFrom = from, yearTo = to)
+
     /**
      * Whether every choice can be applied to [type]. A kind the filters can't judge is left out of
-     * the results rather than shown unfiltered: artists have no rating, playlists and genres none of it.
+     * the results rather than shown unfiltered: artists have no rating or year, playlists and genres none of it.
      */
     fun appliesTo(type: SearchType): Boolean = when (type) {
         SearchType.ALL -> true
         SearchType.SONGS, SearchType.ALBUMS -> true
-        SearchType.ARTISTS -> !ratedFourPlus && !neverPlayed && decades.isEmpty() && releaseTypes.isEmpty()
+        SearchType.ARTISTS -> !ratedFourPlus && !neverPlayed && !hasYears() && releaseTypes.isEmpty()
         SearchType.PLAYLISTS, SearchType.GENRES -> isEmpty()
     }
 
     companion object {
-        /** The decades the sheet offers, by first year. */
-        @JvmField
-        val DECADES = listOf(1960, 1970, 1980, 1990, 2000, 2010, 2020)
-
-        private const val serialVersionUID = 1L
+        private const val serialVersionUID = 2L
     }
 }
 
@@ -102,7 +110,22 @@ data class SearchSpec(
     fun isBlank(): Boolean = text.isBlank() && filters.isEmpty() && scope == null && type == SearchType.ALL && sort == SearchSort.BEST_MATCH
 
     /** The order to use: best match needs words. */
-    fun effectiveSort(): SearchSort = if (sort == SearchSort.BEST_MATCH && text.isBlank()) SearchSort.NAME else sort
+    fun effectiveSort(): SearchSort = when {
+        sort == SearchSort.ALBUM_ORDER && scope?.kind != SearchScope.Kind.ALBUM -> SearchSort.NAME
+        sort == SearchSort.BEST_MATCH && text.isBlank() -> if (scope?.kind == SearchScope.Kind.ALBUM) SearchSort.ALBUM_ORDER else SearchSort.NAME
+        else -> sort
+    }
+
+    /** The orders the summary and the sheet offer: best match needs words, album order an album. */
+    fun sorts(): List<SearchSort> = SearchSort.values().filter { sort ->
+        when (sort) {
+            SearchSort.BEST_MATCH -> text.isNotBlank()
+            SearchSort.ALBUM_ORDER -> scope?.kind == SearchScope.Kind.ALBUM && type == SearchType.SONGS
+            // Artists have no year, plays or date added of their own
+            SearchSort.YEAR, SearchSort.MOST_PLAYED, SearchSort.RECENTLY_ADDED -> type != SearchType.ARTISTS
+            SearchSort.NAME -> true
+        }
+    }
 
     companion object {
         private const val serialVersionUID = 1L

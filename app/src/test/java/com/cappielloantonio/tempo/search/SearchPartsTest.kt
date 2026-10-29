@@ -89,7 +89,7 @@ class SearchPartsTest {
 
     @Test
     fun theFiltersCountEachChoice() {
-        assertEquals(5, SearchFilters(starred = true, genres = setOf("Pop", "Tango"), decades = setOf(1970), releaseTypes = setOf("ep")).count())
+        assertEquals(5, SearchFilters(starred = true, genres = setOf("Pop", "Tango"), yearFrom = 1970, yearTo = 1979, releaseTypes = setOf("ep")).count())
         assertTrue(SearchFilters().isEmpty())
     }
 
@@ -97,7 +97,7 @@ class SearchPartsTest {
     fun artistsPlaylistsAndGenresAreLeftOutWhenTheFiltersCantJudgeThem() {
         assertTrue(SearchFilters(starred = true, genres = setOf("Pop")).appliesTo(SearchType.ARTISTS))
         assertFalse(SearchFilters(ratedFourPlus = true).appliesTo(SearchType.ARTISTS))
-        assertFalse(SearchFilters(decades = setOf(1990)).appliesTo(SearchType.ARTISTS))
+        assertFalse(SearchFilters(yearTo = 1990).appliesTo(SearchType.ARTISTS))
         assertFalse(SearchFilters(starred = true).appliesTo(SearchType.PLAYLISTS))
         assertTrue(SearchFilters().appliesTo(SearchType.GENRES))
     }
@@ -129,7 +129,7 @@ class SearchPartsTest {
     fun theWordsAndFiltersBecomeRules() {
         val spec = SearchSpec(
             "diablo",
-            filters = SearchFilters(starred = true, ratedFourPlus = true, neverPlayed = true, genres = setOf("Tango", "Pop"), decades = setOf(1980, 1970), releaseTypes = setOf("live")),
+            filters = SearchFilters(starred = true, ratedFourPlus = true, neverPlayed = true, genres = setOf("Tango", "Pop"), yearFrom = 1970, yearTo = 1989, releaseTypes = setOf("live")),
             sort = SearchSort.YEAR,
         )
         val result = SearchRules.from(spec, 100)
@@ -149,9 +149,9 @@ class SearchPartsTest {
 
     @Test
     fun whatTheRulesCantSayIsLeftOutAndNamed() {
-        val result = SearchRules.from(SearchSpec(filters = SearchFilters(downloaded = true, genres = setOf("Tango"), decades = setOf(1960, 1990))), null)
+        val result = SearchRules.from(SearchSpec(filters = SearchFilters(downloaded = true, genres = setOf("Tango"))), null)
         assertEquals(listOf("genre"), result.form.cards.map { it.field.key })
-        assertEquals(listOf(SearchRules.LeftOut.DECADES, SearchRules.LeftOut.DOWNLOADED), result.leftOut)
+        assertEquals(listOf(SearchRules.LeftOut.DOWNLOADED), result.leftOut)
         assertEquals(null, result.form.limit)
 
         val scoped = SearchRules.from(SearchSpec("angel", scope = SearchScope.songs("Tango clasico", listOf("a"))), 50)
@@ -163,5 +163,41 @@ class SearchPartsTest {
         assertFalse(SearchRules.from(SearchSpec(filters = SearchFilters(downloaded = true)), 100).canSave())
         assertTrue(SearchRules.from(SearchSpec("x"), 100).canSave())
         assertEquals(Order.MOST_PLAYED, SearchRules.order(SearchSort.BEST_MATCH))
+    }
+
+    @Test
+    fun anOpenYearRangeBecomesAStrictlyAfterOrBeforeRule() {
+        // Navidrome's year rules are "greater than" and "less than": from 1970 is after 1969
+        val from = SearchRules.from(SearchSpec(filters = SearchFilters(yearFrom = 1970)), 100).form.cards.single()
+        assertEquals("year", from.field.key)
+        assertEquals(Match.AFTER to CardValue.Number(1969), from.match to from.value)
+
+        val to = SearchRules.from(SearchSpec(filters = SearchFilters(yearTo = 1989)), 100).form.cards.single()
+        assertEquals(Match.BEFORE to CardValue.Number(1990), to.match to to.value)
+    }
+
+    @Test
+    fun aRangeTypedTheWrongWayRoundIsTurnedRound() {
+        assertEquals(SearchFilters(yearFrom = 1970, yearTo = 1989), SearchFilters().withYears(1989, 1970))
+        assertEquals(SearchFilters(yearTo = 1989), SearchFilters().withYears(null, 1989))
+        assertEquals(1, SearchFilters(yearFrom = 1970, yearTo = 1989).count())
+    }
+
+    @Test
+    fun aYearIsFourDigitsAndAnythingShorterIsNoneYet() {
+        assertEquals(1975, com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet.year(" 1975 "))
+        // "19" on the way to "1975" would otherwise list every song from the year 19
+        assertEquals(null, com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet.year("19"))
+        assertEquals(null, com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet.year(""))
+        assertEquals(null, com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet.year("0000"))
+    }
+
+    @Test
+    fun theOrdersOfferedFitTheSearch() {
+        assertEquals(listOf(SearchSort.NAME, SearchSort.YEAR, SearchSort.MOST_PLAYED, SearchSort.RECENTLY_ADDED), SearchSpec(type = SearchType.SONGS).sorts())
+        assertEquals(listOf(SearchSort.BEST_MATCH, SearchSort.NAME), SearchSpec("x", type = SearchType.ARTISTS).sorts())
+        assertTrue(SearchSort.ALBUM_ORDER in SearchSpec(type = SearchType.SONGS, scope = SearchScope.album("A", "a")).sorts())
+        // Album order outside an album is the name
+        assertEquals(SearchSort.NAME, SearchSpec(sort = SearchSort.ALBUM_ORDER).effectiveSort())
     }
 }

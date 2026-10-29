@@ -92,7 +92,7 @@
         </com.google.android.material.card.MaterialCardView>
 
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/search_browse_decade"
+            android:id="@+id/search_browse_years"
             style="@style/Widget.Tempo.Card"
             android:layout_width="0dp"
             android:layout_height="64dp"
@@ -108,7 +108,7 @@
                 android:drawablePadding="@dimen/spacing_md"
                 android:gravity="center_vertical"
                 android:paddingHorizontal="@dimen/spacing_lg"
-                android:text="@string/search_browse_by_decade"
+                android:text="@string/search_browse_by_year"
                 android:textColor="@color/pastel_ink"
                 app:drawableStartCompat="@drawable/ic_history"
                 app:drawableTint="@color/pastel_accent_4" />

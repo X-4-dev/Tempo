@@ -156,8 +156,6 @@ public class SearchSmartSheet extends BottomSheetDialogFragment {
         switch (left) {
             case DOWNLOADED:
                 return getString(R.string.search_smart_left_downloaded);
-            case DECADES:
-                return getString(R.string.search_smart_left_decades);
             default:
                 return getString(R.string.search_smart_left_scope, spec.getScope() != null ? spec.getScope().getTitle() : "");
         }
