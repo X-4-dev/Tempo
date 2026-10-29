@@ -14,7 +14,9 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentHomeTabRadioBinding;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.RadioCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
@@ -96,6 +98,7 @@ public class HomeTabRadioFragment extends Fragment implements ClickCallback, Rad
 
     private void initRadioStationView() {
         bind.internetRadioStationRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.internetRadioStationRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.internetRadioStationRecyclerView.setHasFixedSize(true);
 
         internetRadioStationAdapter = new InternetRadioStationAdapter(this);

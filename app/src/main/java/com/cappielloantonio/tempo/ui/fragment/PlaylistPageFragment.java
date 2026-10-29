@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -302,6 +303,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void initSongsView() {
         bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.songRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.songRecyclerView.setHasFixedSize(true);
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, true, false, null);

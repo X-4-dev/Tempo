@@ -9,6 +9,7 @@ import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
@@ -18,7 +19,9 @@ import com.google.android.material.color.MaterialColors;
  * Rows on rounded panels, as Home and Library's sections (UI polish, 2026-10-28): a list says which
  * panel each row is on ({@link #panels}), and each run of rows gets one panel, 16dp from the screen
  * edges, {@code gap} from the panel above. Rows outside any panel (-1, e.g. Settings' group titles)
- * are drawn as they are. Settings and Downloads use it.
+ * are drawn as they are. Settings, Downloads, the album page, Artists A-Z and Search use it; Search's
+ * grids too, a grid row's tiles sharing the row's place in the panel (panel consistency, 2026-10-29).
+ * A list that is one panel throughout uses {@link ListPanelDecoration}.
  */
 public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
     private final int margin;
@@ -85,8 +88,27 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
             observed = adapter;
             cached = null;
         }
-        if (cached == null) cached = panels(parent);
+        if (cached == null) {
+            cached = panels(parent);
+            // Each position's panel's first and last item, for a grid's rows
+            cachedStarts = new int[cached.length];
+            cachedEnds = new int[cached.length];
+            for (int i = 0; i < cached.length; i++) cachedStarts[i] = i > 0 && cached[i - 1] == cached[i] ? cachedStarts[i - 1] : i;
+            for (int i = cached.length - 1; i >= 0; i--) cachedEnds[i] = i < cached.length - 1 && cached[i + 1] == cached[i] ? cachedEnds[i + 1] : i;
+        }
         return cached;
+    }
+
+    private int[] cachedStarts = new int[0];
+    private int[] cachedEnds = new int[0];
+
+    /** The grid row a position is on (Search's album and genre grids); a plain list's rows are its items. */
+    private static int row(RecyclerView parent, int position) {
+        if (parent.getLayoutManager() instanceof GridLayoutManager) {
+            GridLayoutManager grid = (GridLayoutManager) parent.getLayoutManager();
+            return grid.getSpanSizeLookup().getSpanGroupIndex(position, grid.getSpanCount());
+        }
+        return position;
     }
 
     @Override
@@ -97,13 +119,32 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
         int panel = panels[position];
         if (panel < 0) return;
 
-        boolean first = position == 0 || panels[position - 1] != panel;
-        boolean last = position == panels.length - 1 || panels[position + 1] != panel;
+        // A grid row's cells share its first and last: every cell of the panel's top row gets the
+        // panel's padding, or the row's cells would sit at different heights
+        int start = cachedStarts[position];
+        int end = cachedEnds[position];
+        int row = row(parent, position);
+        boolean first = row == row(parent, start);
+        boolean last = row == row(parent, end);
         outRect.left = margin;
         outRect.right = margin;
         // A panel right after another keeps the gap; the first one starts a little down
-        if (first) outRect.top = innerTop + (position == 0 ? margin / 2 : panels[position - 1] >= 0 ? gap : 0);
-        if (last) outRect.bottom = innerBottom;
+        if (first) outRect.top = padTop(parent, position) + (start == 0 ? margin / 2 : panels[start - 1] >= 0 ? gap : 0);
+        if (last) outRect.bottom = padBottom(parent, position);
+
+        // A grid's cells: the panel's padding at its sides, half a gap either side of the columns'
+        // gap, and a gap between rows. Rows that fill the width have padding of their own.
+        if (parent.getLayoutManager() instanceof GridLayoutManager) {
+            GridLayoutManager grid = (GridLayoutManager) parent.getLayoutManager();
+            int spans = grid.getSpanCount();
+            int size = grid.getSpanSizeLookup().getSpanSize(position);
+            if (size < spans) {
+                int column = grid.getSpanSizeLookup().getSpanIndex(position, spans);
+                outRect.left = column == 0 ? 2 * margin : margin / 2;
+                outRect.right = column + size >= spans ? 2 * margin : margin / 2;
+                if (!last) outRect.bottom = margin;
+            }
+        }
     }
 
     @Override
@@ -122,11 +163,27 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
             if (panel != drawing) {
                 if (drawing >= 0) draw(canvas, parent, top, bottom);
                 drawing = panel;
-                top = child.getTop() + child.getTranslationY() - (position == 0 || panels[position - 1] != panel ? innerTop : 0);
+                top = child.getTop() + child.getTranslationY() - (position == 0 || panels[position - 1] != panel ? padTop(parent, position) : 0);
             }
-            bottom = child.getBottom() + child.getTranslationY() + (position == panels.length - 1 || panels[position + 1] != panel ? innerBottom : 0);
+            bottom = child.getBottom() + child.getTranslationY() + (position == panels.length - 1 || panels[position + 1] != panel ? padBottom(parent, position) : 0);
         }
         if (drawing >= 0) draw(canvas, parent, top, bottom);
+    }
+
+    /** A grid's tile, not a row that fills the width. */
+    private static boolean isCell(RecyclerView parent, int position) {
+        if (!(parent.getLayoutManager() instanceof GridLayoutManager)) return false;
+        GridLayoutManager grid = (GridLayoutManager) parent.getLayoutManager();
+        return grid.getSpanSizeLookup().getSpanSize(position) < grid.getSpanCount();
+    }
+
+    // Tiles have no padding of their own, so the panel's is as wide above and below as at the sides
+    private int padTop(RecyclerView parent, int position) {
+        return isCell(parent, position) ? Math.max(innerTop, margin) : innerTop;
+    }
+
+    private int padBottom(RecyclerView parent, int position) {
+        return isCell(parent, position) ? Math.max(innerBottom, margin) : innerBottom;
     }
 
     private void draw(Canvas canvas, RecyclerView parent, float top, float bottom) {

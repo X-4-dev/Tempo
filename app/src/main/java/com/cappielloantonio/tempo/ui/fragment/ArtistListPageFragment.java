@@ -27,6 +27,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentArtistListPageBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -121,6 +122,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     @SuppressLint("ClickableViewAccessibility")
     private void initArtistListView() {
         bind.artistListRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.artistListRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.artistListRecyclerView.setHasFixedSize(true);
 
         artistHorizontalAdapter = new ArtistHorizontalAdapter(this);

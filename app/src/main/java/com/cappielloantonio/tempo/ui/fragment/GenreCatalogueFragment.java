@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentGenreCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -106,6 +107,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     @SuppressLint("ClickableViewAccessibility")
     private void initGenreCatalogueView() {
         bind.genreCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        ListPanelDecoration.apply(bind.genreCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
         bind.genreCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 16, false));
         bind.genreCatalogueRecyclerView.setHasFixedSize(true);
 

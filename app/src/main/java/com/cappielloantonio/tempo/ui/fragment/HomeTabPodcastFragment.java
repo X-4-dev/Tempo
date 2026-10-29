@@ -141,8 +141,8 @@ public class HomeTabPodcastFragment extends Fragment implements ClickCallback, P
     }
 
     private void initNewestPodcastsView() {
+        // On a panel, like the Music tab's rows, so no dividers
         bind.newestPodcastsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
-        bind.newestPodcastsRecyclerView.addItemDecoration(UIUtil.getDividerItemDecoration(requireContext()));
 
         podcastEpisodeAdapter = new PodcastEpisodeAdapter(this);
         bind.newestPodcastsRecyclerView.setAdapter(podcastEpisodeAdapter);

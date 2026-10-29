@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A results section's title with its See all, or the recent list's title with Clear -->
+<!-- A results section's title with its See all, or the recent list's title with Clear; one height with or without the button, so every panel's title sits alike -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
@@ -7,7 +7,7 @@
     android:gravity="center_vertical"
     android:orientation="horizontal"
     android:paddingStart="@dimen/spacing_lg"
-    android:paddingTop="@dimen/spacing_sm"
+    android:minHeight="@dimen/touch_target"
     android:paddingEnd="@dimen/spacing_xs">
 
     <TextView

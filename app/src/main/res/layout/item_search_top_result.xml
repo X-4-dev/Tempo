@@ -9,6 +9,7 @@
     android:layout_height="wrap_content"
     android:layout_marginHorizontal="@dimen/spacing_lg"
     android:layout_marginTop="@dimen/spacing_sm"
+    android:layout_marginBottom="@dimen/spacing_lg"
     android:clickable="true"
     android:focusable="true"
     app:cardBackgroundColor="?attr/colorSurfaceContainer">

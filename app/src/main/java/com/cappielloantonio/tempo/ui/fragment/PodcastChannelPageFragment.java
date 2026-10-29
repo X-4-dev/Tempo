@@ -14,6 +14,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPodcastChannelPageBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
@@ -112,6 +113,7 @@ public class PodcastChannelPageFragment extends Fragment implements ClickCallbac
 
     private void initPodcastChannelEpisodesView() {
         bind.podcastEpisodesRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.podcastEpisodesRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.podcastEpisodesRecyclerView.addItemDecoration(UIUtil.getDividerItemDecoration(requireContext()));
 
         podcastEpisodeAdapter = new PodcastEpisodeAdapter(this);

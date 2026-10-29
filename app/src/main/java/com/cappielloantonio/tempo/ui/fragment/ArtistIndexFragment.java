@@ -16,12 +16,14 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
+import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
@@ -117,6 +119,33 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         adapter = new ArtistIndexAdapter(this);
         bind.artistIndexRecyclerView.setAdapter(adapter);
         bind.artistIndexRecyclerView.addItemDecoration(new StickyLetterDecoration(requireContext(), adapter));
+        // Each letter's artists on a panel under the letter, and the albums the filter found on one
+        // under their header, as Home's sections (panel consistency, 2026-10-29). The letters' own gap
+        // keeps the panels apart.
+        int panelPadding = getResources().getDimensionPixelSize(R.dimen.spacing_sm);
+        bind.artistIndexRecyclerView.addItemDecoration(new PanelDecoration(requireContext(), panelPadding, panelPadding, 0) {
+            @Override
+            protected int[] panels(@NonNull RecyclerView parent) {
+                int[] panels = new int[adapter.getItemCount()];
+                int panel = -1;
+                String letter = null;
+                for (int i = 0; i < panels.length; i++) {
+                    String at = adapter.letterAt(i);
+                    if (at != null) {
+                        if (!at.equals(letter)) panel++;
+                        letter = at;
+                        panels[i] = panel;
+                    } else if (adapter.getItemViewType(i) == ArtistIndexAdapter.HEADER) {
+                        panel++;
+                        letter = null;
+                        panels[i] = -1;
+                    } else {
+                        panels[i] = panel;
+                    }
+                }
+                return panels;
+            }
+        });
         CoverPreloader.attach(bind.artistIndexRecyclerView, R.id.artist_index_avatar, CustomGlideRequest.ResourceType.Artist, adapter::coverAt, true);
 
         bind.fastScrollbar.setRecyclerView(bind.artistIndexRecyclerView);

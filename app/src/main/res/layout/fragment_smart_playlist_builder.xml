@@ -65,29 +65,40 @@
                 android:paddingVertical="@dimen/spacing_md"
                 android:visibility="gone" />
 
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/builder_name"
+            <!-- In the look of Settings (panel consistency, 2026-10-29): the name on a panel, each group's
+                 title in Indigo above it; every condition is a card in the panels' colour already -->
+            <FrameLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:hint="@string/smart_builder_name">
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:background="@drawable/bg_section_panel"
+                android:padding="@dimen/spacing_lg">
 
-                <com.google.android.material.textfield.TextInputEditText
-                    android:id="@+id/builder_name_input"
+                <com.google.android.material.textfield.TextInputLayout
+                    android:id="@+id/builder_name"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:inputType="textCapSentences"
-                    android:maxLines="1" />
-            </com.google.android.material.textfield.TextInputLayout>
+                    android:hint="@string/smart_builder_name">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/builder_name_input"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:inputType="textCapSentences"
+                        android:maxLines="1" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </FrameLayout>
 
             <TextView
                 android:id="@+id/builder_all_of_label"
-                style="@style/TextCaption"
+                style="@style/TextLink"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_lg"
-                android:layout_marginBottom="@dimen/spacing_sm"
-                android:text="@string/smart_builder_all_of"
-                android:textAllCaps="true" />
+                android:paddingStart="@dimen/spacing_lg"
+                android:paddingTop="@dimen/spacing_xl"
+                android:paddingEnd="@dimen/spacing_lg"
+                android:paddingBottom="@dimen/spacing_sm"
+                android:text="@string/smart_builder_all_of" />
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/builder_conditions"
@@ -117,66 +128,75 @@
                 android:orientation="vertical">
 
                 <TextView
-                    style="@style/TextCaption"
+                    style="@style/TextLink"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    android:layout_marginBottom="@dimen/spacing_sm"
-                    android:text="@string/smart_builder_order_and_size"
-                    android:textAllCaps="true" />
+                    android:paddingStart="@dimen/spacing_lg"
+                    android:paddingTop="@dimen/spacing_lg"
+                    android:paddingEnd="@dimen/spacing_lg"
+                    android:paddingBottom="@dimen/spacing_sm"
+                    android:text="@string/smart_builder_order_and_size" />
 
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:orientation="horizontal">
+                    android:background="@drawable/bg_section_panel"
+                    android:orientation="vertical"
+                    android:padding="@dimen/spacing_lg">
 
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/builder_order_layout"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="0dp"
+                    <LinearLayout
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:hint="@string/smart_builder_order">
+                        android:orientation="horizontal">
 
-                        <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/builder_order"
-                            android:layout_width="match_parent"
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/builder_order_layout"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                            android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:inputType="none" />
-                    </com.google.android.material.textfield.TextInputLayout>
+                            android:layout_weight="1"
+                            android:hint="@string/smart_builder_order">
+
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                android:id="@+id/builder_order"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="none" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/builder_limit_layout"
+                            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="@dimen/spacing_sm"
+                            android:layout_weight="1"
+                            android:hint="@string/smart_builder_limit">
+
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                android:id="@+id/builder_limit"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="none" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
 
                     <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/builder_limit_layout"
+                        android:id="@+id/builder_refresh_layout"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                        android:layout_width="0dp"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_sm"
-                        android:layout_weight="1"
-                        android:hint="@string/smart_builder_limit">
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:hint="@string/smart_builder_refresh">
 
                         <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                            android:id="@+id/builder_limit"
+                            android:id="@+id/builder_refresh"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
                             android:inputType="none" />
                     </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </LinearLayout>
-
-            <com.google.android.material.textfield.TextInputLayout
-                android:id="@+id/builder_refresh_layout"
-                style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:hint="@string/smart_builder_refresh">
-
-                <com.google.android.material.textfield.MaterialAutoCompleteTextView
-                    android:id="@+id/builder_refresh"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:inputType="none" />
-            </com.google.android.material.textfield.TextInputLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </LinearLayout>

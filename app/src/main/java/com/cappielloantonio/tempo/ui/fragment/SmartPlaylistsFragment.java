@@ -11,6 +11,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSmartPlaylistsBinding;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
@@ -38,6 +39,7 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
 
         SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);
         bind.smartPlaylistsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.smartPlaylistsRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.smartPlaylistsRecyclerView.setAdapter(adapter);
         SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list()).observe(getViewLifecycleOwner(), shown -> {
             if (bind == null) return;
