@@ -70,6 +70,11 @@ public final class PlayerTintApplier {
         View quickActions = root.findViewById(R.id.player_quick_action_view);
         if (quickActions != null) quickActions.setBackgroundColor(Color.TRANSPARENT);
 
+        // Speed and track info at the top take the cover's button colour too, not the app's accent
+        text(root, R.id.player_playback_speed_button, c.getButton());
+        View info = root.findViewById(R.id.player_info_track);
+        if (info instanceof ImageView) ImageViewCompat.setImageTintList((ImageView) info, ColorStateList.valueOf(c.getButton()));
+
         View play = root.findViewById(R.id.exo_play_pause);
         if (play instanceof ImageView) {
             // Media3's icon is a filled disc with the symbol cut out: the disc takes the button

@@ -30,7 +30,7 @@
     <string name="list_header_sort">Sort</string>
     <string name="list_header_filter">Filter</string>
     <string name="list_header_done">Done</string>
-    <string name="album_page_tracks_count_and_duration">%1$d songs  •  %2$d minutes</string>
+    <string name="album_page_tracks_count_and_duration" translatable="false">%1$s  •  %2$s</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">Searching…</string>
     <string name="artist_bottom_sheet_instant_mix">Instant mix</string>
@@ -220,7 +220,7 @@
     <string name="playlist_page_empty">No songs in this playlist</string>
     <string name="playlist_page_play_button">Play</string>
     <string name="playlist_page_shuffle_button">Shuffle</string>
-    <string name="playlist_song_count">Playlist  •  %1$d songs</string>
+    <string name="playlist_song_count">Playlist  •  %1$s</string>
     <string name="podcast_bottom_sheet_add_to_queue">Add to queue</string>
     <string name="podcast_bottom_sheet_delete">Delete</string>
     <string name="podcast_bottom_sheet_download">Download</string>
@@ -508,9 +508,14 @@
     <string name="library_setup_change">Change</string>
     <string name="download_browse_albums">Browse albums</string>
     <string name="download_go_back">Back</string>
+    <!-- %,d groups thousands the locale's way (43,829 / 43.829) -->
     <plurals name="album_count">
-        <item quantity="one">%d album</item>
-        <item quantity="other">%d albums</item>
+        <item quantity="one">%,d album</item>
+        <item quantity="other">%,d albums</item>
+    </plurals>
+    <plurals name="album_page_minutes">
+        <item quantity="one">%d minute</item>
+        <item quantity="other">%d minutes</item>
     </plurals>
     <string name="artist_albums_artist_page">Artist page</string>
     <string name="artist_index_title">Artists</string>
@@ -520,8 +525,8 @@
     <string name="artist_index_empty_library">No artists synced yet</string>
     <string name="artist_index_play">Play %1$s</string>
     <plurals name="artist_count">
-        <item quantity="one">%d artist</item>
-        <item quantity="other">%d artists</item>
+        <item quantity="one">%,d artist</item>
+        <item quantity="other">%,d artists</item>
     </plurals>
     <string name="library_artists_az">Artists A–Z</string>
     <string name="player_label_timer">Timer</string>

@@ -80,6 +80,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         super.onCreateOptionsMenu(menu, inflater);
         inflater.inflate(R.menu.artist_page_menu, menu);
+        searchItem = menu.findItem(R.id.action_search);
+        showToolbarIcons(toolbarCollapsed);
     }
 
     /** Play next, Add to queue or Add to playlist with all of the artist's songs (B9). */
@@ -304,10 +306,14 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     private boolean toolbarCollapsed;
+    private MenuItem searchItem;
 
     private void showToolbarIcons(boolean collapsed) {
+        if (bind == null) return;
         bind.animToolbar.setNavigationIcon(collapsed ? R.drawable.ic_arrow_back : R.drawable.ic_arrow_back_on_photo);
         bind.animToolbar.setOverflowIcon(AppCompatResources.getDrawable(requireContext(), collapsed ? R.drawable.ic_more_vert : R.drawable.ic_more_vert_on_photo));
+        // Search came after the circles (unified search), so it gets one too
+        if (searchItem != null) searchItem.setIcon(collapsed ? R.drawable.ic_search : R.drawable.ic_search_on_photo);
     }
 
     // "6 albums" under the name on the photo; nothing while the count is unknown

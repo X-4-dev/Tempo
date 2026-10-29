@@ -16,12 +16,14 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
+import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
@@ -35,6 +37,7 @@ import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -106,7 +109,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         if (activity.getSupportActionBar() != null) {
             activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
+            activity.getSupportActionBar().setTitle(R.string.empty_string);
         }
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
     }
@@ -117,14 +120,41 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         adapter = new ArtistIndexAdapter(this);
         bind.artistIndexRecyclerView.setAdapter(adapter);
         bind.artistIndexRecyclerView.addItemDecoration(new StickyLetterDecoration(requireContext(), adapter));
+        // Each letter's artists on a panel under the letter, and the albums the filter found on one
+        // under their header, as Home's sections (panel consistency, 2026-10-29). The letters' own gap
+        // keeps the panels apart.
+        int panelPadding = getResources().getDimensionPixelSize(R.dimen.spacing_sm);
+        bind.artistIndexRecyclerView.addItemDecoration(new PanelDecoration(requireContext(), panelPadding, panelPadding, 0) {
+            @Override
+            protected int[] panels(@NonNull RecyclerView parent) {
+                int[] panels = new int[adapter.getItemCount()];
+                int panel = -1;
+                String letter = null;
+                for (int i = 0; i < panels.length; i++) {
+                    String at = adapter.letterAt(i);
+                    if (at != null) {
+                        if (!at.equals(letter)) panel++;
+                        letter = at;
+                        panels[i] = panel;
+                    } else if (adapter.getItemViewType(i) == ArtistIndexAdapter.HEADER) {
+                        panel++;
+                        letter = null;
+                        panels[i] = -1;
+                    } else {
+                        panels[i] = panel;
+                    }
+                }
+                return panels;
+            }
+        });
         CoverPreloader.attach(bind.artistIndexRecyclerView, R.id.artist_index_avatar, CustomGlideRequest.ResourceType.Artist, adapter::coverAt, true);
 
         bind.fastScrollbar.setRecyclerView(bind.artistIndexRecyclerView);
         bind.fastScrollbar.setViewsToUse(R.layout.layout_fast_scrollbar, R.id.fastscroller_bubble, R.id.fastscroller_handle);
 
         viewModel.getArtists().observe(getViewLifecycleOwner(), artists -> {
-            if (bind == null || activity.getSupportActionBar() == null) return;
-            activity.getSupportActionBar().setSubtitle(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));
+            if (bind == null) return;
+            UIUtil.showCount(bind.artistIndexCountLabel, R.plurals.artist_count, artists.size());
         });
 
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {

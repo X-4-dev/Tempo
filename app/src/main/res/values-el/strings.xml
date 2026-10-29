@@ -32,7 +32,6 @@
     <string name="list_header_sort">Ταξινόμηση</string>
     <string name="list_header_filter">Φίλτρο</string>
     <string name="list_header_done">Τέλος</string>
-    <string name="album_page_tracks_count_and_duration">%1$d τραγούδια  •  %2$d λεπτά</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">Αναζήτηση…</string>
     <string name="artist_bottom_sheet_instant_mix">Άμεσο μείγμα</string>
@@ -217,7 +216,7 @@
     <string name="playlist_page_empty">Δεν υπάρχουν τραγούδια σε αυτή τη λίστα</string>
     <string name="playlist_page_play_button">Αναπαραγωγή</string>
     <string name="playlist_page_shuffle_button">Τυχαία σειρά</string>
-    <string name="playlist_song_count">Λίστα αναπαραγωγής  •  %1$d τραγούδια</string>
+    <string name="playlist_song_count">Λίστα αναπαραγωγής  •  %1$s</string>
     <string name="podcast_bottom_sheet_add_to_queue">Προσθήκη στην ουρά</string>
     <string name="podcast_bottom_sheet_delete">Διαγραφή</string>
     <string name="podcast_bottom_sheet_download">Λήψη</string>
@@ -503,8 +502,12 @@
     <string name="download_browse_albums">Άλμπουμ</string>
     <string name="download_go_back">Πίσω</string>
     <plurals name="album_count">
-        <item quantity="one">%d άλμπουμ</item>
-        <item quantity="other">%d άλμπουμ</item>
+        <item quantity="one">%,d άλμπουμ</item>
+        <item quantity="other">%,d άλμπουμ</item>
+    </plurals>
+    <plurals name="album_page_minutes">
+        <item quantity="one">%d λεπτό</item>
+        <item quantity="other">%d λεπτά</item>
     </plurals>
     <string name="artist_albums_artist_page">Σελίδα καλλιτέχνη</string>
     <string name="artist_index_title">Καλλιτέχνες</string>
@@ -514,8 +517,8 @@
     <string name="artist_index_empty_library">Δεν έχουν συγχρονιστεί καλλιτέχνες ακόμα</string>
     <string name="artist_index_play">Αναπαραγωγή: %1$s</string>
     <plurals name="artist_count">
-        <item quantity="one">%d καλλιτέχνης</item>
-        <item quantity="other">%d καλλιτέχνες</item>
+        <item quantity="one">%,d καλλιτέχνης</item>
+        <item quantity="other">%,d καλλιτέχνες</item>
     </plurals>
     <string name="library_artists_az">Καλλιτέχνες Α–Ω</string>
     <string name="player_label_timer">Χρονόμετρο</string>

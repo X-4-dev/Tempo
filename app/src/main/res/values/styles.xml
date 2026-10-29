@@ -68,6 +68,25 @@
         <item name="android:paddingBottom">@dimen/spacing_lg</item>
     </style>
 
+    <!-- A page's title, count and buttons on a panel of their own, above the page's content panel
+         (owner, 2026-10-29): the panel rule, under the back arrow -->
+    <style name="Widget.Tempo.HeaderPanel" parent="">
+        <item name="android:background">@drawable/bg_section_panel</item>
+        <item name="android:layout_marginStart">@dimen/spacing_lg</item>
+        <item name="android:layout_marginEnd">@dimen/spacing_lg</item>
+        <item name="android:layout_marginTop">@dimen/spacing_sm</item>
+        <item name="android:padding">@dimen/spacing_lg</item>
+    </style>
+
+    <!-- The back arrow and the page's buttons (search, ⋮) on a panel too, above the header's panel
+         (owner, 2026-10-29) -->
+    <style name="Widget.Tempo.ToolbarPanel" parent="">
+        <item name="android:background">@drawable/bg_section_panel</item>
+        <item name="android:layout_marginStart">@dimen/spacing_lg</item>
+        <item name="android:layout_marginEnd">@dimen/spacing_lg</item>
+        <item name="android:layout_marginTop">@dimen/spacing_sm</item>
+    </style>
+
     <!-- A row in a bottom sheet of actions: an icon, then the action, as on the song sheet -->
     <style name="Widget.Tempo.SheetAction" parent="TextBody">
         <item name="android:background">?attr/selectableItemBackground</item>

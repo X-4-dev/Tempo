@@ -24,6 +24,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPodcastChannelCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -96,6 +97,7 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
     @SuppressLint("ClickableViewAccessibility")
     private void initPodcastChannelCatalogueView() {
         bind.podcastChannelCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        ListPanelDecoration.apply(bind.podcastChannelCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
         bind.podcastChannelCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.podcastChannelCatalogueRecyclerView.setHasFixedSize(true);
 

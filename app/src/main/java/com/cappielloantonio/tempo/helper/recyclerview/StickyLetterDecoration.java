@@ -62,12 +62,13 @@ public class StickyLetterDecoration extends RecyclerView.ItemDecoration {
     public void onDrawOver(@NonNull Canvas canvas, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
         if (parent.getChildCount() == 0) return;
 
-        // Each group's letter in the gap above its first row
+        // Each group's letter in the gap above its first row, at the top of all the row's offsets: a
+        // group on a panel (panel consistency, 2026-10-29) has the panel's padding under the letter
         for (int i = 0; i < parent.getChildCount(); i++) {
             View child = parent.getChildAt(i);
             int position = parent.getChildAdapterPosition(child);
             if (position != RecyclerView.NO_POSITION && startsGroup(position)) {
-                drawLetter(canvas, letters.letterAt(position), child.getTop() - gap);
+                drawLetter(canvas, letters.letterAt(position), letterTop(parent, child));
             }
         }
 
@@ -82,12 +83,17 @@ public class StickyLetterDecoration extends RecyclerView.ItemDecoration {
             View child = parent.getChildAt(i);
             int next = parent.getChildAdapterPosition(child);
             if (next != RecyclerView.NO_POSITION && startsGroup(next)) {
-                top = Math.min(0, child.getTop() - 2 * gap);
+                top = Math.min(0, letterTop(parent, child) - gap);
                 break;
             }
         }
         canvas.drawRect(0, top, parent.getWidth(), top + gap, background);
         drawLetter(canvas, letter, top);
+    }
+
+    private static int letterTop(RecyclerView parent, View child) {
+        RecyclerView.LayoutManager layout = parent.getLayoutManager();
+        return (layout != null ? layout.getDecoratedTop(child) : child.getTop()) + (int) child.getTranslationY();
     }
 
     private void drawLetter(Canvas canvas, String letter, int top) {

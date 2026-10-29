@@ -43,7 +43,7 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     private static final int ARTIST = 0;
-    private static final int HEADER = 1;
+    public static final int HEADER = 1;
     private static final int ALBUM = 2;
 
     private final Listener listener;

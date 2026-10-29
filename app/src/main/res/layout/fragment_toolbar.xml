@@ -3,19 +3,24 @@
     xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/appbar"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content">
+    android:layout_height="wrap_content"
+    android:background="?attr/colorSurface"
+    app:liftOnScrollColor="?attr/colorSurface">
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorSurface"
+        app:contentInsetEnd="4dp"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
         <!-- B15: the active music library shows under the name; tap the title to switch it.
-             The logo and the name are one row, centred together; the line under them keeps its
-             space on every page even when hidden, so the row sits at the same height on Home,
-             Library and Downloads (UI polish, 2026-10-28). -->
+             The logo, the name and the settings cog are one row, centred on one line; the line
+             under them keeps its space on every page even when hidden, so the row sits at the
+             same height on Home, Library and Downloads (UI polish, 2026-10-28). The cog is a
+             button in the row, not a menu item: a menu item centres on the whole toolbar, which
+             put it below the logo and name (title bar alignment, 2026-10-29). -->
         <LinearLayout
             android:id="@+id/toolbar_title_container"
             android:layout_width="match_parent"
@@ -30,27 +35,44 @@
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
+                <!-- src, not background: fitted at its own shape instead of squashed square -->
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
                     android:layout_marginEnd="8dp"
-                    android:background="@drawable/ic_toolbar_tempo" />
+                    android:importantForAccessibility="no"
+                    android:scaleType="fitCenter"
+                    android:src="@drawable/ic_toolbar_tempo" />
 
                 <TextView
                     style="@style/TextDisplay"
-                    android:layout_width="match_parent"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
+                    android:layout_weight="1"
                     android:paddingStart="8dp"
                     android:paddingEnd="8dp"
                     android:text="@string/app_name" />
+
+                <ImageButton
+                    android:id="@+id/action_settings"
+                    android:layout_width="48dp"
+                    android:layout_height="48dp"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="@string/menu_settings_button"
+                    android:src="@drawable/ic_settings"
+                    app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
-            <!-- Under the name, past the logo (28dp + 8dp) -->
+            <!-- Under the name, past the logo (28dp + 8dp). It rises into the 8dp the cog's touch
+                 target adds under the name, so the toolbar stays its old height, and stops short
+                 of the cog. -->
             <TextView
                 android:id="@+id/toolbar_music_library_text_view"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginStart="36dp"
+                android:layout_marginTop="-8dp"
+                android:layout_marginEnd="48dp"
                 android:background="?attr/selectableItemBackground"
                 android:duplicateParentState="true"
                 android:drawablePadding="2dp"
@@ -64,22 +86,30 @@
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- The unified search's way in on Home, Library and Downloads (board 1); on Downloads it
-         searches the downloads -->
-    <TextView
-        android:id="@+id/toolbar_search_bar"
-        style="@style/TextBodySecondary"
+         searches the downloads. On a panel of its own, as every section (owner, 2026-10-29) -->
+    <FrameLayout
+        android:id="@+id/toolbar_search_panel"
+        style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
-        android:layout_height="56dp"
-        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="0dp"
         android:layout_marginBottom="@dimen/spacing_sm"
-        android:background="@drawable/bg_search_bar"
-        android:clickable="true"
-        android:drawablePadding="@dimen/spacing_md"
-        android:focusable="true"
-        android:gravity="center_vertical"
-        android:paddingHorizontal="@dimen/spacing_lg"
-        android:text="@string/search_bar_hint"
-        app:drawableStartCompat="@drawable/ic_search"
-        app:drawableTint="?attr/colorOnSurfaceVariant"
-        app:layout_scrollFlags="scroll|enterAlways|snap" />
+        android:padding="@dimen/spacing_sm"
+        app:layout_scrollFlags="scroll|enterAlways|snap">
+
+        <TextView
+            android:id="@+id/toolbar_search_bar"
+            style="@style/TextBodySecondary"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:background="@drawable/bg_search_bar"
+            android:clickable="true"
+            android:drawablePadding="@dimen/spacing_md"
+            android:focusable="true"
+            android:gravity="center_vertical"
+            android:paddingHorizontal="@dimen/spacing_lg"
+            android:text="@string/search_bar_hint"
+            app:drawableStartCompat="@drawable/ic_search"
+            app:drawableTint="?attr/colorOnSurfaceVariant" />
+    </FrameLayout>
 </com.google.android.material.appbar.AppBarLayout>

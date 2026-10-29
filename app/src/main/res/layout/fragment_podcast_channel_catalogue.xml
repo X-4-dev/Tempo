@@ -7,9 +7,9 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="?attr/actionBarSize"
-        android:background="?attr/colorSurface"
         app:layout_collapseMode="pin"
         app:navigationIcon="@drawable/ic_arrow_back" />
 
@@ -25,13 +25,10 @@
             <!-- Fits its content: the title under the back arrow, then labelled actions (handoff/ui-review) -->
             <LinearLayout
                 android:id="@+id/podcast_channel_info_sector"
+                style="@style/Widget.Tempo.HeaderPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="?attr/colorSurface"
                 android:orientation="vertical"
-                android:paddingHorizontal="@dimen/spacing_lg"
-                android:paddingTop="@dimen/spacing_sm"
-                android:paddingBottom="@dimen/spacing_md"
                 app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
                 <androidx.constraintlayout.widget.ConstraintLayout

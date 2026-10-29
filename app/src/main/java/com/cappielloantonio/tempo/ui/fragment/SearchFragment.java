@@ -26,6 +26,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -344,6 +345,34 @@ public class SearchFragment extends Fragment implements ClickCallback {
             }
         });
         bind.searchResults.setLayoutManager(layout);
+        // Each section (a header and its rows, or one kind's rows under its summary) on a panel, as
+        // Home's sections; the top result and the hint and widen cards are panels of their own
+        // (panel consistency, 2026-10-29)
+        bind.searchResults.addItemDecoration(new PanelDecoration(requireContext(),
+                getResources().getDimensionPixelSize(R.dimen.spacing_sm), getResources().getDimensionPixelSize(R.dimen.spacing_md),
+                getResources().getDimensionPixelSize(R.dimen.spacing_lg)) {
+            @Override
+            protected int[] panels(@NonNull RecyclerView parent) {
+                int count = concat != null ? concat.getItemCount() : 0;
+                int[] panels = new int[count];
+                int panel = -1;
+                int current = -1;
+                for (int i = 0; i < count; i++) {
+                    android.util.Pair<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>, Integer> at = concat.getWrappedAdapterAndPosition(i);
+                    int row = at.first instanceof SearchRowsAdapter ? at.first.getItemViewType(at.second) : 0;
+                    if (row == R.layout.item_search_header) {
+                        current = ++panel;
+                    } else if (row == R.layout.item_search_top_result || row == R.layout.item_search_summary
+                            || row == R.layout.item_search_status || row == R.layout.item_search_widen) {
+                        current = -1;
+                    } else if (current < 0) {
+                        current = ++panel;
+                    }
+                    panels[i] = current;
+                }
+                return panels;
+            }
+        });
         bind.searchResults.addOnScrollListener(new RecyclerView.OnScrollListener() {
             @Override
             public void onScrollStateChanged(@NonNull RecyclerView recyclerView, int newState) {

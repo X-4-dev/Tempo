@@ -74,10 +74,13 @@
             android:paddingBottom="@dimen/global_padding_bottom"
             android:tag="end_above_bottom_bars">
 
+            <!-- Shuffle, Radio and the heart on a panel, as Play and Shuffle on the album page -->
             <LinearLayout
                 android:id="@+id/album_page_button_layout"
+                style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="0dp"
                 android:gravity="center_vertical"
                 android:orientation="horizontal"
                 android:paddingStart="12dp"

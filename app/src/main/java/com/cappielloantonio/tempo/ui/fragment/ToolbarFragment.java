@@ -2,15 +2,13 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.appcompat.widget.TooltipCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -53,18 +51,6 @@ public class ToolbarFragment extends Fragment {
     }
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.main_page_menu, menu);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
 
@@ -81,6 +67,7 @@ public class ToolbarFragment extends Fragment {
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
 
+        initSettingsButton();
         initMusicLibrarySwitcher();
         initSearchBar();
     }
@@ -98,14 +85,10 @@ public class ToolbarFragment extends Fragment {
         bind = null;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_settings) {
-            NavigationUtil.navigate(activity.navController, R.id.settingsFragment);
-            return true;
-        }
-
-        return false;
+    /** The cog sits in the title row so it lines up with the logo and the name. */
+    private void initSettingsButton() {
+        TooltipCompat.setTooltipText(bind.actionSettings, getString(R.string.menu_settings_button));
+        bind.actionSettings.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.settingsFragment));
     }
 
     /** The search bar (unified search, board 1): everywhere, or the downloads on Downloads. */

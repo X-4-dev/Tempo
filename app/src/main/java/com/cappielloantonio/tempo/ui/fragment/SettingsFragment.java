@@ -114,7 +114,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         settingViewModel = new ViewModelProvider(requireActivity()).get(SettingViewModel.class);
         mainViewModel = new ViewModelProvider(requireActivity()).get(MainViewModel.class);
 
-        getListView().setPadding(0, 0, 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
+        // 8dp more above the first panel, so it sits 16dp under the title's panel as on other pages
+        getListView().setPadding(0, getResources().getDimensionPixelSize(R.dimen.spacing_sm), 0, (int) getResources().getDimension(R.dimen.global_padding_bottom));
         getListView().setClipToPadding(false);
         // Ends just above the mini-player instead (BottomBars)
         getListView().setTag(BottomBars.PADDING);
@@ -122,7 +123,11 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setDivider(null);
         getListView().addItemDecoration(new SettingsLook.Panels(requireContext(), getPreferenceScreen(), isTopicList()));
 
-        bind.settingsToolbar.setTitle(getPreferenceScreen().getTitle());
+        // The title on its panel; the bar takes it over once the panel has scrolled away
+        CharSequence title = getPreferenceScreen().getTitle();
+        bind.settingsTitleLabel.setText(title);
+        bind.settingsAppBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) ->
+                bind.settingsToolbar.setTitle(UIUtil.isHeaderScrolledAway(bind.settingsInfoSector, verticalOffset) ? title : null));
         bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
 
         return bind.getRoot();

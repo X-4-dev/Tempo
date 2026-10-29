@@ -22,6 +22,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistCatalogueBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -112,6 +113,7 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     @SuppressLint("ClickableViewAccessibility")
     private void initPlaylistCatalogueView() {
         bind.playlistCatalogueRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.playlistCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.playlistCatalogueRecyclerView.setHasFixedSize(true);
 
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);

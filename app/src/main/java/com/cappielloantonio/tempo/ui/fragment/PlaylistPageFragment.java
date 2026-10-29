@@ -15,6 +15,7 @@ import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -24,6 +25,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.bumptech.glide.load.resource.bitmap.GranularRoundedCorners;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -191,10 +193,22 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
         }
 
-        bind.animToolbar.setTitle(playlistPageViewModel.getPlaylist().getName());
+        // The header already shows the playlist's name, as the album page's; the toolbar takes it
+        // over only once the header has scrolled out of sight
+        bind.animToolbar.setTitle(R.string.empty_string);
+        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
+            if (bind == null) return;
+
+            if ((bind.playlistInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
+                bind.animToolbar.setTitle(bind.playlistNameLabel.getText());
+            } else {
+                bind.animToolbar.setTitle(R.string.empty_string);
+            }
+        });
 
         bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
-        bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, playlistPageViewModel.getPlaylist().getSongCount()));
+        int songCount = playlistPageViewModel.getPlaylist().getSongCount();
+        bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songCount, songCount)));
         bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
 
         bind.animToolbar.setNavigationOnClickListener(v -> {
@@ -301,6 +315,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void initSongsView() {
         bind.songRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        ListPanelDecoration.apply(bind.songRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.songRecyclerView.setHasFixedSize(true);
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, true, false, null);
@@ -312,7 +327,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             if (songs != null && bind != null) {
                 long seconds = 0;
                 for (Child song : songs) seconds += song.getDuration() != null ? song.getDuration() : 0;
-                bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, songs.size()));
+                bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size())));
                 bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(seconds, false)));
             }
         });

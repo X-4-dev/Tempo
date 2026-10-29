@@ -28,6 +28,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentAlbumListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
@@ -146,6 +147,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         sortChosen = false;
         // Albums show as covers in two columns wherever they're listed, as on the Albums page (UI polish, 2026-10-28)
         bind.albumListRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        ListPanelDecoration.apply(bind.albumListRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
         bind.albumListRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
         bind.albumListRecyclerView.setHasFixedSize(true);
 

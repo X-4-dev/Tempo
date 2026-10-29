@@ -27,7 +27,6 @@ import org.robolectric.shadows.ShadowDialog
 import androidx.appcompat.app.AlertDialog
 import androidx.preference.ListPreference
 import androidx.preference.PreferenceScreen
-import com.google.android.material.appbar.MaterialToolbar
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
@@ -76,8 +75,9 @@ class SettingsFragmentTest {
 
     // ---- Settings: topics ----------------------------------------------------------------------
 
-    private fun toolbarTitle(page: PreferenceFragmentCompat) =
-        page.requireView().findViewById<MaterialToolbar>(R.id.settings_toolbar).title.toString()
+    // The page title sits on its panel; the bar shows it only once the panel has scrolled away
+    private fun pageTitle(page: PreferenceFragmentCompat) =
+        page.requireView().findViewById<TextView>(R.id.settings_title_label).text.toString()
 
     @Test
     fun settingsOpensOnAListOfTopics() {
@@ -93,7 +93,7 @@ class SettingsFragmentTest {
             topics.map { it.key }
         )
         assertTrue("every topic opens a screen", topics.all { it is PreferenceScreen })
-        assertEquals("Settings", toolbarTitle(settings))
+        assertEquals("Settings", pageTitle(settings))
         assertEquals("test on music.example", topics[0].summary.toString())
     }
 
@@ -110,7 +110,7 @@ class SettingsFragmentTest {
         assertTrue(playback !== list)
         assertEquals(R.id.settingsFragment, screen.destination)
         assertEquals("settings_playback", playback.preferenceScreen.key)
-        assertEquals("Playback", toolbarTitle(playback))
+        assertEquals("Playback", pageTitle(playback))
         assertTrue(playback.findPreference<Preference>("replay_gain_mode") != null)
         assertNull("Tempo has no equalizer row", playback.findPreference<Preference>("equalizer"))
         assertNull("rows of other topics aren't on it", playback.findPreference<Preference>("logout"))

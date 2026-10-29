@@ -27,14 +27,41 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:background="?attr/colorSurface"
+                android:paddingTop="@dimen/spacing_sm"
                 app:layout_scrollFlags="scroll|exitUntilCollapsed">
+
+                <!-- The page in panels, as the album page (panel consistency, 2026-10-29): the covers with
+                     the name and counts on one, Play and Shuffle on the next; drawn behind the views they hold -->
+                <View
+                    android:id="@+id/playlist_info_panel"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginStart="@dimen/spacing_lg"
+                    android:layout_marginEnd="@dimen/spacing_lg"
+                    android:background="@drawable/bg_section_panel"
+                    app:layout_constraintBottom_toBottomOf="@+id/playlist_info_end"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="parent" />
+
+                <View
+                    android:id="@+id/playlist_buttons_panel"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginStart="@dimen/spacing_lg"
+                    android:layout_marginEnd="@dimen/spacing_lg"
+                    android:background="@drawable/bg_section_panel"
+                    app:layout_constraintBottom_toBottomOf="@+id/playlist_page_button_layout"
+                    app:layout_constraintEnd_toEndOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintTop_toTopOf="@+id/playlist_page_button_layout" />
 
                 <ImageView
                     android:id="@+id/playlist_cover_image_view_top_left"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
                     android:layout_marginStart="64dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/spacing_lg"
                     app:layout_constraintDimensionRatio="H,1:1"
                     app:layout_constraintEnd_toStartOf="@id/playlist_cover_image_view_top_right"
                     app:layout_constraintStart_toStartOf="parent"
@@ -44,7 +71,7 @@
                     android:id="@+id/playlist_cover_image_view_top_right"
                     android:layout_width="0dp"
                     android:layout_height="0dp"
-                    android:layout_marginTop="8dp"
+                    android:layout_marginTop="@dimen/spacing_lg"
                     android:layout_marginEnd="64dp"
                     app:layout_constraintDimensionRatio="H,1:1"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -73,14 +100,13 @@
                     app:layout_constraintStart_toEndOf="@id/playlist_cover_image_view_bottom_left"
                     app:layout_constraintTop_toTopOf="@id/playlist_cover_image_view_bottom_left" />
 
-
                 <TextView
                     android:id="@+id/playlist_name_label"
                     style="@style/TextDisplay"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
+                    android:layout_marginStart="@dimen/spacing_xxl"
+                    android:layout_marginEnd="@dimen/spacing_xxl"
                     android:ellipsize="end"
                     android:maxLines="2"
                     android:paddingTop="8dp"
@@ -92,13 +118,14 @@
 
                 <TextView
                     android:id="@+id/playlist_song_count_label"
-                    style="@style/TextBody"
+                    style="@style/TextCaption"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
+                    android:layout_marginStart="@dimen/spacing_xxl"
+                    android:layout_marginEnd="@dimen/spacing_xxl"
                     android:ellipsize="end"
                     android:maxLines="1"
+                    android:paddingTop="4dp"
                     android:text="@string/label_placeholder"
                     android:textAlignment="center"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -110,20 +137,20 @@
                     style="@style/TextCaption"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
+                    android:layout_marginStart="@dimen/spacing_xxl"
+                    android:layout_marginEnd="@dimen/spacing_xxl"
+                    android:paddingVertical="2dp"
                     android:text="@string/label_placeholder"
                     android:textAlignment="center"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/playlist_song_count_label" />
 
-                <View
-                    android:id="@+id/upper_button_divider"
-                    style="@style/Divider"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginTop="4dp"
-                    android:layout_marginEnd="@dimen/spacing_lg"
+                <!-- The info panel's padding under the counts -->
+                <Space
+                    android:id="@+id/playlist_info_end"
+                    android:layout_width="0dp"
+                    android:layout_height="@dimen/spacing_lg"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
                     app:layout_constraintTop_toBottomOf="@+id/playlist_duration_label" />
@@ -132,74 +159,56 @@
                     android:id="@+id/playlist_page_button_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_lg"
+                    android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingTop="4dp"
-                    android:paddingBottom="4dp"
+                    android:paddingStart="@dimen/spacing_xl"
+                    android:paddingTop="@dimen/spacing_md"
+                    android:paddingEnd="@dimen/spacing_xl"
+                    android:paddingBottom="@dimen/spacing_md"
                     app:layout_constraintEnd_toEndOf="parent"
                     app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/upper_button_divider">
+                    app:layout_constraintTop_toBottomOf="@+id/playlist_info_end">
 
                     <Button
                         android:id="@+id/playlist_page_play_button"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="16dp"
+                        android:layout_marginStart="4dp"
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:enabled="false"
                         android:padding="@dimen/spacing_md"
                         android:text="@string/playlist_page_play_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_play"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg"
-                        android:enabled="false"/>
+                        app:iconPadding="@dimen/spacing_lg" />
 
                     <Button
                         android:id="@+id/playlist_page_shuffle_button"
+                        style="@style/Widget.Material3.Button.TonalButton.Icon"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_marginStart="4dp"
-                        android:layout_marginEnd="16dp"
+                        android:layout_marginEnd="4dp"
                         android:layout_weight="1"
+                        android:enabled="false"
                         android:padding="@dimen/spacing_md"
                         android:text="@string/playlist_page_shuffle_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_shuffle"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg"
-                        android:enabled="false" />
+                        app:iconPadding="@dimen/spacing_lg" />
                 </LinearLayout>
-
-                <TextView
-                    android:id="@+id/album_bio_label"
-                    style="@style/TextCaption"
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
-                    android:text="@string/label_placeholder"
-                    android:textAlignment="center"
-                    android:visibility="gone"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/playlist_page_button_layout" />
-
-                <View
-                    android:id="@+id/bottom_button_divider"
-                    style="@style/Divider"
-                    android:layout_marginStart="@dimen/spacing_lg"
-                    android:layout_marginEnd="@dimen/spacing_lg"
-                    android:layout_marginBottom="@dimen/spacing_lg"
-                    app:layout_constraintEnd_toEndOf="parent"
-                    app:layout_constraintStart_toStartOf="parent"
-                    app:layout_constraintTop_toBottomOf="@+id/playlist_page_button_layout" />
             </androidx.constraintlayout.widget.ConstraintLayout>
 
             <ProgressBar
                 android:id="@+id/song_recycler_view_placeholder"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_gravity="center_horizontal"/>
+                android:layout_gravity="center_horizontal"
+                android:layout_marginTop="@dimen/spacing_lg" />
 
             <TextView
                 android:id="@+id/empty_playlist_label"
@@ -207,7 +216,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center_horizontal"
-                android:paddingTop="8dp"
+                android:paddingTop="@dimen/spacing_lg"
                 android:paddingBottom="8dp"
                 android:text="@string/playlist_page_empty"
                 android:visibility="gone" />
@@ -221,7 +230,7 @@
             android:paddingTop="8dp"
             android:paddingBottom="@dimen/global_padding_bottom"
             android:tag="end_above_bottom_bars"
-            app:layout_behavior="@string/appbar_scrolling_view_behavior"/>
+            app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     </androidx.coordinatorlayout.widget.CoordinatorLayout>
 </LinearLayout>
