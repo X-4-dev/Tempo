@@ -61,10 +61,9 @@ class ListeningCheckTest {
     }
 
     private var ratingsDue = false
-    private val ratingsDoneAt = mutableListOf<Long>()
 
     private fun check(ratingsPage: Int = 500) = ListeningCheck(
-        db, api, subsonic, { now }, { ratingsDue }, { ratingsDoneAt += it }, songBatch = 50, ratingsPage = ratingsPage,
+        db, api, subsonic, { now }, { ratingsDue }, songBatch = 50, ratingsPage = ratingsPage,
     )
 
     @After
@@ -233,7 +232,6 @@ class ListeningCheckTest {
 
         assertEquals("0", fact("a-s", "rating"))
         assertEquals("4", fact("b-s", "rating"))
-        assertEquals(listOf(now), ratingsDoneAt)
     }
 
     private fun albumRating(id: String) = db.browseDao().album(id)?.rating
@@ -267,7 +265,6 @@ class ListeningCheckTest {
 
         assertEquals("the first page is kept", 4, albumRating("b"))
         assertEquals("nothing is cleared", 3, albumRating("a"))
-        assertTrue(ratingsDoneAt.isEmpty())
     }
 
     @Test
@@ -284,7 +281,6 @@ class ListeningCheckTest {
         assertEquals("dropped on the server", "0", fact("a-s", "rating"))
         assertEquals("4", fact("b-s", "rating"))
         assertEquals("no album rating cleared", 3, albumRating("a"))
-        assertTrue(ratingsDoneAt.isEmpty())
     }
 
     @Test
@@ -300,7 +296,6 @@ class ListeningCheckTest {
 
         assertEquals("the first page is kept", "4", fact("b-s", "rating"))
         assertEquals("nothing is cleared", "3", fact("a-s", "rating"))
-        assertTrue(ratingsDoneAt.isEmpty())
         assertEquals("the mark covers the plays and loves, which completed", now, listeningMark())
     }
 
@@ -312,7 +307,6 @@ class ListeningCheckTest {
         check().run()
 
         assertTrue(fake.requests("/api/song").none { it.requestUrl!!.queryParameter("has_rating") == "true" })
-        assertTrue(ratingsDoneAt.isEmpty())
     }
 
     @Test

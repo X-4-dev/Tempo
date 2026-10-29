@@ -303,16 +303,6 @@ object Preferences {
             ?: getServer()
     }
 
-    /** When the listening check last finished a ratings pass for this login (ms; 0 = never). */
-    @JvmStatic
-    fun getListeningRatingsAt(serverId: String, user: String): Long =
-        App.getInstance().preferences.getLong("listening_ratings_at_${serverId}_$user", 0)
-
-    @JvmStatic
-    fun setListeningRatingsAt(serverId: String, user: String, atMs: Long) {
-        App.getInstance().preferences.edit().putLong("listening_ratings_at_${serverId}_$user", atMs).apply()
-    }
-
     @JvmStatic
     fun setInUseServerAddress(address: String?) {
         App.getInstance().preferences.edit().putString(IN_USE_SERVER_ADDRESS, address).apply()

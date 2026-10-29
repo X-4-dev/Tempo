@@ -26,9 +26,9 @@ data class StarredIds(val songs: Map<String, Long>, val albums: Map<String, Long
 /**
  * Keeps the listening data in the local copy fresh after start-up (spec §12.2), off every path that
  * opens the app or plays: (1) the albums played since the listening mark get their songs' play
- * counts and dates again; (2) loves are replaced from getStarred2; (3) when [ratingsDue], ratings
- * and album ratings from `/api/song` and `/api/album?has_rating=true`, where only a complete pass clears
- * ratings the server dropped.
+ * counts and dates again; (2) loves are replaced from getStarred2; (3) when [ratingsDue] (every run
+ * in the app), song and album ratings from `/api/song` and `/api/album?has_rating=true`, where only a
+ * complete pass clears ratings the server dropped.
  * The mark moves to this run's start once steps 1 and 2 complete, and the library is marked checked:
  * Home's listening sections read the local copy from then on ([lovesChanged] and [playsChanged] say
  * which of them to read again).
@@ -39,7 +39,6 @@ class ListeningCheck(
     private val subsonic: ListeningSubsonic,
     private val clock: () -> Long,
     private val ratingsDue: () -> Boolean,
-    private val ratingsDone: (Long) -> Unit,
     private val songBatch: Int = 50,
     private val ratingsPage: Int = 500,
 ) {
@@ -69,12 +68,7 @@ class ListeningCheck(
         dao.setListeningChecked()
 
         if (!ratingsDue()) return Outcome.DONE
-        return if (ratings()) {
-            ratingsDone(clock())
-            Outcome.DONE
-        } else {
-            Outcome.PARTIAL
-        }
+        return if (ratings()) Outcome.DONE else Outcome.PARTIAL
     }
 
     private fun recentPlays(mark: Long) {
