@@ -8,17 +8,78 @@ object FtsQuery {
     private val word = Regex("[\\p{L}\\p{N}\\p{M}]+")
     private val marks = Regex("\\p{M}+")
 
+    // The contractions, by the ending after the apostrophe and the words that take it. Known ones only:
+    // splitting every "s" or "nt" word ("miles", "want") would add a phrase read of the large "s"
+    // and "t" lists to most searches, and a stem taking any ending split "here" as "he 're"
+    private val negatives = setOf("don", "can", "won", "isn", "aren", "wasn", "weren", "didn", "doesn", "hasn", "haven", "hadn", "couldn", "wouldn", "shouldn", "ain", "mustn", "needn")
+    private val contractions = mapOf(
+        "s" to setOf("it", "he", "she", "that", "what", "there", "here", "who", "let"),
+        "re" to setOf("you", "we", "they", "who", "what", "there"),
+        "ll" to setOf("i", "you", "he", "she", "it", "we", "they", "who", "that", "there", "what"),
+        "ve" to setOf("i", "you", "we", "they", "who", "what", "would", "could", "should"),
+        "d" to setOf("i", "you", "he", "she", "it", "we", "they", "who", "that", "there", "what"),
+        "m" to setOf("i"),
+    )
+
     /**
      * Each word of [userText] as a quoted prefix, all of them required (`"miles*" "dav*"`); null
      * when it has no words. The star goes inside the quotes: FTS4 drops a star after a closing
      * quote, so `"dav"*` would only match the whole word.
+     *
+     * The index splits a word at an apostrophe ("Don't" is `don` and `t`), the server's search drops
+     * it ("dont"): a word typed without one also matches where it would split, `("dont*" OR "don t")`.
+     * The parentheses group under SQLite's enhanced query syntax; the standard one ignores them, and
+     * there OR binds tighter than the words' AND anyway.
      */
     @JvmStatic
     fun matchText(userText: String): String? {
-        val text = Normalizer.normalize(userText, Normalizer.Form.NFC).lowercase(Locale.ROOT)
-        val words = word.findAll(text).map { it.value }.toList()
+        val words = words(userText)
         if (words.isEmpty()) return null
-        return words.joinToString(" ") { "\"$it*\"" }
+        return words.joinToString(" ") { term(it) }
+    }
+
+    private fun term(word: String): String {
+        val splits = apostropheSplits(word)
+        if (splits.isEmpty()) return "\"$word*\""
+        return "(" + (listOf("\"$word*\"") + splits.map { "\"$it\"" }).joinToString(" OR ") + ")"
+    }
+
+    /** Where [word] could have had an apostrophe: "dont" → "don t", "its" → "it s", "youre" → "you re". */
+    internal fun apostropheSplits(word: String): List<String> {
+        val splits = mutableListOf<String>()
+        if (word.endsWith("t") && word.dropLast(1) in negatives) splits += word.dropLast(1) + " t"
+        for ((ending, stems) in contractions) {
+            val stem = word.removeSuffix(ending)
+            if (stem != word && stem in stems) splits += "$stem $ending"
+        }
+        return splits
+    }
+
+    // Contractions typed without their apostrophe that are no word of their own, or a rare one ("cant";
+    // "its", "well" and "were" are left as typed)
+    private val unambiguous = negatives.map { it + "t" }.toSet() +
+        setOf("im", "ive", "youre", "youve", "theyre", "theyve", "weve", "thats", "whats", "lets", "theres", "hes", "shes")
+
+    private val letters = Regex("\\p{L}+")
+
+    /**
+     * [userText] with the apostrophe put back into the contractions that can only be one ("dont stop"
+     * → "don't stop", wherever they stand: "dont, stop" too): the text that titles start with, for the
+     * best-match order. Everything else stays as typed, case included: SQLite's NOCASE and LIKE fold
+     * ASCII only, so a lower-cased "σ" would miss "Σ".
+     */
+    @JvmStatic
+    fun withApostrophes(userText: String): String =
+        letters.replace(userText) { typed ->
+            val word = typed.value.lowercase(Locale.ROOT)
+            if (word !in unambiguous) typed.value
+            else apostropheSplits(word).firstOrNull()?.let { val (stem, ending) = it.split(' '); "$stem'$ending" } ?: typed.value
+        }
+
+    // [userText]'s words, lower-cased
+    private fun words(userText: String): List<String> {
+        val text = Normalizer.normalize(userText, Normalizer.Form.NFC).lowercase(Locale.ROOT)
+        return word.findAll(text).map { it.value }.toList()
     }
 
     /** [text] without accents, lower-cased (for indexing names when the tokenizer can't fold). */

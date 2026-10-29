@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.search
 
+import androidx.sqlite.db.SimpleSQLiteQuery
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.read.FtsQuery
 import com.cappielloantonio.tempo.library.read.LocalMapping
@@ -37,8 +38,10 @@ class Overview(
 /** Name matching for the lists searched in memory (playlists, genres) and for picking the top result. */
 object TextMatch {
     private val word = Regex("[\\p{L}\\p{N}]+")
+    private val apostrophes = Regex("['’]")
 
-    private fun words(text: String?): List<String> = word.findAll(FtsQuery.fold(text) ?: "").map { it.value }.toList()
+    // Apostrophes dropped, as the server's search does: "dont" is "Don't"
+    private fun words(text: String?): List<String> = word.findAll(apostrophes.replace(FtsQuery.fold(text) ?: "", "")).map { it.value }.toList()
 
     /** Whether each word of [text] starts a word of [name], accents and case aside: the full-text tables' rule. */
     @JvmStatic
@@ -79,9 +82,28 @@ object LocalSearch {
     @JvmStatic
     fun shows(spec: SearchSpec, type: SearchType): Boolean = type in spec.types() && spec.filters.appliesTo(type)
 
+    /** [limit] rows from [offset] across [parts], each read only when the ones before run out. */
+    private fun <T> page(db: LibraryDatabase, parts: List<SearchSql.Part>, limit: Int, offset: Int, read: (SimpleSQLiteQuery) -> List<T>): List<T> {
+        val rows = ArrayList<T>()
+        var skip = offset
+        for (part in parts) {
+            if (rows.size >= limit) break
+            val found = read(part.select(limit - rows.size, skip))
+            rows += found
+            // Nothing found from [skip]: this run is shorter than that, and its rows count towards it.
+            // Counted again on each such page, not kept: past the first run that is 0.006 s ("love"),
+            // and the dear count (the title run's, 3.2 s) only comes 51 k rows in (emulator pass 2026-10-29)
+            skip = if (found.isEmpty() && skip > 0) maxOf(0, skip - db.browseDao().countRaw(part.count())) else 0
+        }
+        return rows
+    }
+
     @JvmStatic
     fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
-        val rows = db.browseDao().searchSongsRaw(SearchSql.songs(spec, lib, downloaded, limit, offset))
+        // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name
+        // index; counted only when the other filters would let it walk
+        val bigGenre = SearchSql.mayWalkGenre(spec) && db.browseDao().countRaw(SearchSql.genreSongCount(spec.filters.genres)) >= SearchSql.BIG_GENRE
+        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre), limit, offset) { db.browseDao().searchSongsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
     }
 
@@ -91,7 +113,7 @@ object LocalSearch {
 
     @JvmStatic
     fun albums(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<AlbumID3> {
-        val rows = db.browseDao().searchAlbumsRaw(SearchSql.albums(spec, lib, downloaded, limit, offset))
+        val rows = page(db, SearchSql.albumParts(spec, lib, downloaded), limit, offset) { db.browseDao().searchAlbumsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::album), FavoriteRegistry.Kind.ALBUM)
     }
 
@@ -101,7 +123,7 @@ object LocalSearch {
 
     @JvmStatic
     fun artists(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<ArtistID3> {
-        val rows = db.browseDao().searchArtistsRaw(SearchSql.artists(spec, lib, downloaded, limit, offset))
+        val rows = page(db, SearchSql.artistParts(spec, lib, downloaded), limit, offset) { db.browseDao().searchArtistsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::artist), FavoriteRegistry.Kind.ARTIST)
     }
 
@@ -148,16 +170,28 @@ object LocalSearch {
 
     /**
      * The result shown on top: the first artist, album, playlist or song whose name is the words or
-     * starts with them, the closer match first and, between equals, in that order. None when nothing
+     * starts with them, the closer match first and, between equals, in that order. A song's name is
+     * its title, or its title with its artist either way round ("nightmare halsey"). None when nothing
      * stands out (a match inside a name only): the sections then speak for themselves.
      */
     @JvmStatic
     fun top(text: String, artist: ArtistID3?, album: AlbumID3?, playlist: Playlist?, song: Child?): Any? {
         if (text.isBlank()) return null
+        fun songRank(song: Child): Int {
+            val title = TextMatch.rank(song.title, text)
+            val by = song.artist ?: return title
+            // Artist first only in full: "halsey" alone starts "halsey nightmare" but names the artist
+            val byFirst = if (TextMatch.rank("$by ${song.title}", text) == 0) 0 else 2
+            return minOf(title, TextMatch.rank("${song.title} $by", text), byFirst)
+        }
         // minByOrNull keeps the first of equals: the order of this list breaks ties
-        val best = listOf(artist to artist?.name, album to album?.name, playlist to playlist?.name, song to song?.title)
-            .filter { it.first != null }
-            .minByOrNull { TextMatch.rank(it.second, text) } ?: return null
-        return if (TextMatch.rank(best.second, text) <= 1) best.first else null
+        val ranked = listOfNotNull(
+            artist?.let { it to TextMatch.rank(it.name, text) },
+            album?.let { it to TextMatch.rank(it.name, text) },
+            playlist?.let { it to TextMatch.rank(it.name, text) },
+            song?.let { it to songRank(it) },
+        )
+        val best = ranked.minByOrNull { it.second } ?: return null
+        return if (best.second <= 1) best.first else null
     }
 }

@@ -6,6 +6,7 @@ import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.library.db.SongValueRow
+import com.cappielloantonio.tempo.library.read.ArtistIndex
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Child
@@ -106,6 +107,107 @@ class LocalSearchTest {
         assertEquals(emptyList<String>(), songIds(SearchSpec("?!")))
     }
 
+    private fun seedHalsey() = library.seed {
+        album(AlbumRow(id = "badlands", name = "Badlands", sortName = "badlands", albumArtist = "Halsey", maxYear = 2015, minYear = 2015))
+        song(SongRow(id = "nightmare", albumId = "badlands", title = "Nightmare", sortTitle = "nightmare", artist = "Halsey", album = "Badlands"))
+        song(SongRow(id = "other-nightmare", albumId = "tres", title = "Nightmare", sortTitle = "nightmare", artist = "Someone Else", album = "Tres tangos"))
+    }
+
+    @Test
+    fun wordsCanMixATitleWithItsArtistOrAlbum() {
+        // "Nightmare Halsey" found nothing: only the title was indexed, as the server's search does not (owner, 2026-10-29)
+        seedHalsey()
+        assertEquals(listOf("nightmare"), songIds(SearchSpec("Nightmare Halsey")))
+        assertEquals(listOf("nightmare"), songIds(SearchSpec("halsey nightm")))
+        assertEquals(listOf("nightmare"), songIds(SearchSpec("nightmare badlands")))
+        assertEquals(listOf("badlands"), albumIds(SearchSpec("badlands halsey")))
+        assertEquals(1, LocalSearch.songCount(library.db, SearchSpec("Nightmare Halsey"), null, null))
+    }
+
+    @Test
+    fun wordsTypedWithoutTheirApostropheStillMatch() {
+        // The server's search drops apostrophes, so "dont" found "Don't"; the index splits them off
+        library.seed {
+            song(SongRow(id = "dont", albumId = "tres", title = "Don't Stop Me Now", sortTitle = "don't stop me now", artist = "Queen"))
+            song(SongRow(id = "youre", albumId = "tres", title = "You’re So Vain", sortTitle = "you're so vain", artist = "Carly Simon"))
+            song(SongRow(id = "its", albumId = "tres", title = "It's My Life", sortTitle = "it's my life", artist = "Bon Jovi"))
+            song(SongRow(id = "donna", albumId = "tres", title = "Donna", sortTitle = "donna", artist = "Ritchie Valens"))
+        }
+        assertEquals(listOf("dont"), songIds(SearchSpec("dont stop queen")))
+        assertEquals(listOf("youre"), songIds(SearchSpec("youre so vain")))
+        assertEquals(listOf("its"), songIds(SearchSpec("its my life")))
+        // Typed with it, as before; and a word that only looks split stays a prefix
+        assertEquals(listOf("dont"), songIds(SearchSpec("don't stop")))
+        assertEquals(listOf("dont", "donna"), songIds(SearchSpec("don", sort = SearchSort.NAME)))
+        // "Don't Stop Me Now" starts with what was typed: before a title that only holds it
+        library.seed { song(SongRow(id = "baby", albumId = "tres", title = "Baby Don't Stop Me", sortTitle = "baby don't stop me", artist = "Someone")) }
+        assertEquals(listOf("dont", "baby"), songIds(SearchSpec("dont stop me")))
+        val overview = LocalSearch.overview(library.db, SearchSpec("dont stop me"), null, null, emptyList())
+        assertEquals("dont", (overview.top as Child).id)
+        val playlists = listOf(Playlist("p").apply { name = "Don't Panic" })
+        assertEquals(listOf("p"), LocalSearch.playlists(playlists, SearchSpec("dont panic")).map { it.id })
+    }
+
+    @Test
+    fun titlesHoldingTheWordsComeBeforeSongsFoundByArtistOrAlbum() {
+        library.seed { song(SongRow(id = "by-love", albumId = "tres", title = "Aaa", sortTitle = "aaa", artist = "Age of Love")) }
+        assertEquals(listOf("love", "lovers", "hash", "by-love"), songIds(SearchSpec("love")))
+    }
+
+    @Test
+    fun pagesRunOnFromTheTitleMatchesIntoTheArtistMatches() {
+        // Read as two runs (titles first, then the rest): a page that straddles them, or starts
+        // past the first, must be the same rows as one long read
+        library.seed {
+            song(SongRow(id = "t1", albumId = "tres", title = "Halsey Street", sortTitle = "halsey street", artist = "Someone"))
+            song(SongRow(id = "t2", albumId = "tres", title = "To Halsey", sortTitle = "to halsey", artist = "Someone"))
+            song(SongRow(id = "a1", albumId = "tres", title = "Alpha", sortTitle = "alpha", artist = "Halsey"))
+            song(SongRow(id = "a2", albumId = "tres", title = "Beta", sortTitle = "beta", artist = "Halsey"))
+            song(SongRow(id = "a3", albumId = "tres", title = "Gamma", sortTitle = "gamma", artist = "Halsey"))
+        }
+        val spec = SearchSpec("halsey", type = SearchType.SONGS)
+        val all = LocalSearch.songs(library.db, spec, null, null, 50, 0).map { it.id }
+        assertEquals(listOf("t1", "t2", "a1", "a2", "a3"), all)
+        for (limit in 1..3) {
+            for (offset in 0..5) {
+                assertEquals("limit $limit offset $offset", all.drop(offset).take(limit), LocalSearch.songs(library.db, spec, null, null, limit, offset).map { it.id })
+            }
+        }
+        assertEquals(5, LocalSearch.songCount(library.db, spec, null, null))
+    }
+
+    @Test
+    fun aSongOrAlbumWithoutAnOrderNameIsStillFound() {
+        // Outside the first run's range, and a bare NOT over its NULL dropped it from the others
+        library.seed {
+            album(AlbumRow(id = "nameless", name = "Loveless", sortName = null))
+            song(SongRow(id = "unsorted", albumId = "nameless", title = "Lovesick", sortTitle = null))
+        }
+        assertTrue(songIds(SearchSpec("love")).contains("unsorted"))
+        assertTrue(albumIds(SearchSpec("love")).contains("nameless"))
+        assertEquals(songIds(SearchSpec("love")).size, LocalSearch.songCount(library.db, SearchSpec("love"), null, null))
+    }
+
+    @Test
+    fun albumNameLookupsStillMatchTheNameOnly() {
+        // The artist browser's albums and the smart playlist album suggestions are about names
+        seedHalsey()
+        assertEquals(emptyList<String>(), ArtistIndex.albumMatches(library.db, "halsey", null).map { it.id })
+        assertEquals(listOf("badlands"), ArtistIndex.albumMatches(library.db, "badl", null).map { it.id })
+    }
+
+    @Test
+    fun aSongIsTheTopResultForItsTitleAndArtist() {
+        seedHalsey()
+        val overview = LocalSearch.overview(library.db, SearchSpec("nightmare halsey"), null, null, emptyList())
+        assertEquals("nightmare", (overview.top as Child).id)
+        val song = Child("n").apply { title = "Nightmare"; artist = "Halsey" }
+        assertSame(song, LocalSearch.top("halsey nightmare", null, null, null, song))
+        assertSame(song, LocalSearch.top("nightmare hal", null, null, null, song))
+        // The artist's name alone is not the song
+        assertNull(LocalSearch.top("halsey", null, null, null, song))
+    }
+
     @Test
     fun genreAndYearFiltersKeepOnlyTheirSongs() {
         assertEquals(listOf("angel", "romance", "diablo"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Tango")))))
@@ -200,6 +302,67 @@ class LocalSearchTest {
         // Concierto and Love have played songs; Tres tangos has none
         assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(neverPlayed = true))))
         assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(downloaded = true)), listOf("romance")))
+    }
+
+    @Test
+    fun mostPlayedListsThePlayedSongsByPlaysThenTheRestByName() {
+        // Read as two runs (played, then the rest): one long read and every page must agree
+        val spec = SearchSpec(type = SearchType.SONGS, sort = SearchSort.MOST_PLAYED, filters = SearchFilters(genres = setOf("Tango", "Pop")))
+        val all = songIds(spec)
+        assertEquals(listOf("lovers", "romance", "diablo", "hash", "love", "angel").sorted(), all.sorted())
+        assertEquals(listOf("lovers", "romance", "diablo"), all.take(3))
+        // The unplayed by name: "#loveme2", "love", "milonga del angel"
+        assertEquals(listOf("hash", "love", "angel"), all.drop(3))
+        for (offset in 0..6) {
+            assertEquals("offset $offset", all.drop(offset).take(2), LocalSearch.songs(library.db, spec, null, null, 2, offset).map { it.id })
+        }
+        // Never played: nothing played to put first, the rest by name
+        assertEquals(listOf("hash", "love", "angel"), songIds(spec.copy(filters = spec.filters.copy(neverPlayed = true))))
+    }
+
+    @Test
+    fun aPlayedSongWithoutAnAlbumLeavesNeverPlayedAlbumsAlone() {
+        // NOT IN over a list holding NULL matches nothing: the played albums leave such songs out
+        library.seed {
+            song(SongRow(id = "loose", albumId = null, title = "Loose", sortTitle = "loose"))
+            facts("loose") { playCount = 4 }
+        }
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(neverPlayed = true))))
+        assertEquals(1, LocalSearch.albumCount(library.db, SearchSpec(filters = SearchFilters(neverPlayed = true)), null, null))
+    }
+
+    @Test
+    fun aBigGenreWalkedByNameListsWhatTheSortDoes() {
+        val dao = library.db.browseDao()
+        for (sort in listOf(SearchSort.NAME, SearchSort.MOST_PLAYED, SearchSort.YEAR, SearchSort.RECENTLY_ADDED)) {
+            for (never in listOf(false, true)) {
+                val spec = SearchSpec(type = SearchType.SONGS, sort = sort, filters = SearchFilters(genres = setOf("Tango", "Pop"), neverPlayed = never))
+                fun read(big: Boolean) = SearchSql.songParts(spec, null, null, big).flatMap { dao.searchSongsRaw(it.select(50, 0)) }.map { it.id }
+                assertEquals("$sort never=$never", read(false), read(true))
+            }
+        }
+    }
+
+    @Test
+    fun aGenreAloneIsCountedFromItsRowsEachSongOnce() {
+        library.seed { song(SongRow(id = "both", albumId = "tres", title = "Both", sortTitle = "both"), genres = listOf("g-tango", "g-pop")) }
+        val spec = SearchSpec(type = SearchType.SONGS, filters = SearchFilters(genres = setOf("Tango", "Pop")))
+        assertEquals(7, LocalSearch.songCount(library.db, spec, null, null))
+        assertEquals(songIds(spec).size, LocalSearch.songCount(library.db, spec, null, null))
+    }
+
+    @Test
+    fun anAlbumsReleaseTypesAreItsSongsAlbumTypes() {
+        // The album row keeps MusicBrainz's primary type only ("album"); live, compilation and the
+        // other secondary types are on its songs: the filter found 23 of 2,429 live albums
+        library.seed {
+            album(AlbumRow(id = "unplugged", name = "Unplugged", sortName = "unplugged", releaseType = "album"))
+            song(SongRow(id = "u1", albumId = "unplugged", title = "Unplugged one", sortTitle = "unplugged one"))
+            value("u1", SongValueRow.KIND_ALBUM_TYPE, "album")
+            value("u1", SongValueRow.KIND_ALBUM_TYPE, "live")
+        }
+        assertEquals(listOf("concierto", "unplugged"), albumIds(SearchSpec(filters = SearchFilters(releaseTypes = setOf("live")))))
+        assertEquals(2, LocalSearch.albumCount(library.db, SearchSpec(filters = SearchFilters(releaseTypes = setOf("live"))), null, null))
     }
 
     @Test

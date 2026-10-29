@@ -205,7 +205,8 @@ public abstract class BrowseDao {
         return songs;
     }
 
-    @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match "
+    /** Albums whose name matches [match] (the name column alone: the index holds the album artist too), by name. */
+    @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts.name MATCH :match "
             + "AND (:lib IS NULL OR album.library_id = :lib) ORDER BY album.sort_name, album.id LIMIT :limit")
     public abstract List<AlbumRow> searchAlbums(String match, Integer lib, int limit);
 

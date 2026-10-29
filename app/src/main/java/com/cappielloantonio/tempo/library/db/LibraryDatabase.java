@@ -16,14 +16,14 @@ import androidx.annotation.NonNull;
  * the seeded order rely on implicit rowids.
  */
 @Database(
-        version = 7,
+        version = 8,
         exportSchema = false,
         entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7)
+                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
                 .fallbackToDestructiveMigration()
                 .addCallback(TRIGGERS)
                 .build();
@@ -54,6 +54,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
             // (the search's top genres): a few rows each, where a scan read one per song
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_rated ON song_facts (song_rowid) WHERE rating != 0");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_counted ON song_facts (song_rowid, play_count) WHERE play_count > 0");
+            // The rated albums (the search's Rated 4+): finding 2 among 181 k albums read them all, 0.8 s
+            db.execSQL("CREATE INDEX IF NOT EXISTS album_rated ON album (id) WHERE rating != 0");
         }
     };
 
@@ -62,6 +64,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL("DROP INDEX IF EXISTS song_facts_played");
         db.execSQL("DROP INDEX IF EXISTS song_facts_rated");
         db.execSQL("DROP INDEX IF EXISTS song_facts_counted");
+        db.execSQL("DROP INDEX IF EXISTS album_rated");
     }
 
     /** Indexes for the pages' first reads (functional pass 2026-10-17): Recently added and New releases
@@ -130,6 +133,45 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_artist_id` ON `song_artist` (`artist_id`)");
         }
     };
+
+    /**
+     * The search's word indexes gain a song's artist and album and an album's album artist, so
+     * "nightmare halsey" finds the song (2026-10-29). Both are made again as Room makes them, triggers
+     * included, and rebuilt from the kept rows: no resync.
+     */
+    static final Migration MIGRATION_7_8 = new Migration(7, 8) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            ftsTable(db, "song_fts", "song", "title", "artist", "album");
+            ftsTable(db, "album_fts", "album", "name", "album_artist");
+        }
+    };
+
+    // An FTS4 index over [columns] of [content] as Room makes it, content-sync triggers included, filled from its rows
+    private static void ftsTable(SupportSQLiteDatabase db, String fts, String content, String... columns) {
+        StringBuilder defs = new StringBuilder();
+        StringBuilder names = new StringBuilder();
+        StringBuilder values = new StringBuilder();
+        for (String column : columns) {
+            defs.append('`').append(column).append("` TEXT, ");
+            names.append(", `").append(column).append('`');
+            values.append(", NEW.`").append(column).append('`');
+        }
+        String trigger = "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_" + fts + "_";
+        String insert = "INSERT INTO `" + fts + "`(`docid`" + names + ") VALUES (NEW.`rowid`" + values + "); END";
+        String delete = "DELETE FROM `" + fts + "` WHERE `docid`=OLD.`rowid`; END";
+        for (String when : new String[]{"BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT"}) {
+            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_" + fts + "_" + when);
+        }
+        db.execSQL("DROP TABLE IF EXISTS `" + fts + "`");
+        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `" + fts + "` USING FTS4(" + defs + "tokenize=unicode61 `remove_diacritics=2`, content=`" + content + "`)");
+        db.execSQL(trigger + "BEFORE_UPDATE BEFORE UPDATE ON `" + content + "` BEGIN " + delete);
+        db.execSQL(trigger + "BEFORE_DELETE BEFORE DELETE ON `" + content + "` BEGIN " + delete);
+        db.execSQL(trigger + "AFTER_UPDATE AFTER UPDATE ON `" + content + "` BEGIN " + insert);
+        db.execSQL(trigger + "AFTER_INSERT AFTER INSERT ON `" + content + "` BEGIN " + insert);
+        db.execSQL("INSERT INTO `" + fts + "`(`" + fts + "`) VALUES('rebuild')");
+    }
 
     public abstract SyncDao syncDao();
 

@@ -13,7 +13,6 @@ import com.cappielloantonio.tempo.library.read.LocalStarred
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
-import com.cappielloantonio.tempo.smartplaylist.RatingsGate
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.util.Preferences
@@ -45,9 +44,11 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
             val check = ListeningCheck(
                 db, api, SubsonicListening,
                 clock = { System.currentTimeMillis() },
-                // Only generators read ratings: the pass pages through every rated song
-                ratingsDue = { RatingsGate.open() && System.currentTimeMillis() - Preferences.getListeningRatingsAt(serverId, user) >= DAY_MS },
-                ratingsDone = { Preferences.setListeningRatingsAt(serverId, user, it) },
+                // Every start (owner, 2026-10-29), so a rating set elsewhere reaches the search's Rated 4+
+                // at once: the pass reads every rated song and album (2.8 s and 0.7 s a page on the test
+                // server) through the background lane, after start-up has settled, and a Home request
+                // took the same 0.53–0.59 s while it ran on the server (emulator pass 2026-10-29)
+                ratingsDue = { true },
             )
             val outcome = check.run()
             Log.i(TAG, "Listening check: $outcome, loves changed: ${check.lovesChanged}, plays changed: ${check.playsChanged}")
@@ -81,7 +82,6 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
 
     companion object {
         private const val TAG = "ListeningCheckWorker"
-        private const val DAY_MS = 24 * 60 * 60 * 1000L
 
         /** Runs [check] for the login, when the login it was queued for is still signed in. */
         @VisibleForTesting

@@ -61,10 +61,9 @@ class ListeningCheckTest {
     }
 
     private var ratingsDue = false
-    private val ratingsDoneAt = mutableListOf<Long>()
 
     private fun check(ratingsPage: Int = 500) = ListeningCheck(
-        db, api, subsonic, { now }, { ratingsDue }, { ratingsDoneAt += it }, songBatch = 50, ratingsPage = ratingsPage,
+        db, api, subsonic, { now }, { ratingsDue }, songBatch = 50, ratingsPage = ratingsPage,
     )
 
     @After
@@ -233,7 +232,55 @@ class ListeningCheckTest {
 
         assertEquals("0", fact("a-s", "rating"))
         assertEquals("4", fact("b-s", "rating"))
-        assertEquals(listOf(now), ratingsDoneAt)
+    }
+
+    private fun albumRating(id: String) = db.browseDao().album(id)?.rating
+
+    @Test
+    fun aCompleteRatingsPassRefreshesAlbumRatingsToo() {
+        // Album ratings were read by the full sync only: one set elsewhere later never reached the
+        // search's Rated 4+ (emulator pass 2026-10-29)
+        synced("a", "b")
+        db.syncDao().setAlbumRating("a", 3)
+        fake.albums += fake.album("b").apply { addProperty("rating", 4) }
+        ratingsDue = true
+
+        assertEquals(ListeningCheck.Outcome.DONE, check().run())
+
+        assertEquals("dropped on the server", 0, albumRating("a"))
+        assertEquals(4, albumRating("b"))
+        assertTrue(fake.requests("/api/album").all { it.requestUrl!!.queryParameter("has_rating") == "true" })
+    }
+
+    @Test
+    fun aPartialAlbumRatingsPassClearsNoAlbum() {
+        synced("a", "b", "c")
+        db.syncDao().setAlbumRating("a", 3)
+        fake.albums += fake.album("b").apply { addProperty("rating", 4) }
+        fake.albums += fake.album("c").apply { addProperty("rating", 5) }
+        ratingsDue = true
+        fake.failLater("/api/album", answered = 1, code = 504)
+
+        assertEquals(ListeningCheck.Outcome.PARTIAL, check(ratingsPage = 1).run())
+
+        assertEquals("the first page is kept", 4, albumRating("b"))
+        assertEquals("nothing is cleared", 3, albumRating("a"))
+    }
+
+    @Test
+    fun aFailedAlbumPassStillClearsTheSongRatingsTheCompleteSongPassDropped() {
+        synced("a", "b")
+        library.seed { facts("a-s") { rating = 3 } }
+        serverSong("b-s", "b") { addProperty("rating", 4) }
+        db.syncDao().setAlbumRating("a", 3)
+        ratingsDue = true
+        fake.failLater("/api/album", answered = 0, code = 504)
+
+        assertEquals(ListeningCheck.Outcome.PARTIAL, check().run())
+
+        assertEquals("dropped on the server", "0", fact("a-s", "rating"))
+        assertEquals("4", fact("b-s", "rating"))
+        assertEquals("no album rating cleared", 3, albumRating("a"))
     }
 
     @Test
@@ -249,7 +296,6 @@ class ListeningCheckTest {
 
         assertEquals("the first page is kept", "4", fact("b-s", "rating"))
         assertEquals("nothing is cleared", "3", fact("a-s", "rating"))
-        assertTrue(ratingsDoneAt.isEmpty())
         assertEquals("the mark covers the plays and loves, which completed", now, listeningMark())
     }
 
@@ -261,7 +307,6 @@ class ListeningCheckTest {
         check().run()
 
         assertTrue(fake.requests("/api/song").none { it.requestUrl!!.queryParameter("has_rating") == "true" })
-        assertTrue(ratingsDoneAt.isEmpty())
     }
 
     @Test

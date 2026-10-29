@@ -67,20 +67,6 @@ class GeneratorRulesTest {
         assertFalse(RulesForm(listOf(tango), Order.RECENTLY_ADDED, 200, Refresh.DEFAULT).usesListening())
     }
 
-    // Only these need the listening check's daily ratings pass (FOLLOWUPS 1.13, 2 review)
-    @Test
-    fun sortingByRatingUsesRatings() {
-        assertTrue(RulesForm(listOf(tango), Order.HIGHEST_RATED, 200, Refresh.DEFAULT).usesRatings())
-        assertFalse(RulesForm(listOf(tango), Order.MOST_PLAYED, 200, Refresh.DEFAULT).usesRatings())
-        assertFalse(RulesForm(listOf(tango), Order.RANDOM, 200, Refresh.DEFAULT).usesRatings())
-    }
-
-    @Test
-    fun aRatingConditionUsesRatings() {
-        assertTrue(RulesForm(listOf(tango, card("rating", Match.AT_LEAST, CardValue.Number(4))), Order.RANDOM, 200, Refresh.DEFAULT).usesRatings())
-        assertFalse(RulesForm(listOf(tango, card("loved", Match.IS, CardValue.Bool(true))), Order.RANDOM, 200, Refresh.DEFAULT).usesRatings())
-    }
-
     @Test
     fun theBuilderStatesRulesAreTheGeneratorsRules() {
         val state = GeneratorBuilderState(null, RulesForm(listOf(tango), Order.RANDOM, null, Refresh.WEEKLY), GeneratorRefresh.START)
