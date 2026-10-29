@@ -129,6 +129,20 @@ class LocalSearchTest {
     }
 
     @Test
+    fun theStartPagesGenresAreThoseOfTheChosenLibrary() {
+        library.seed {
+            album(AlbumRow(id = "other", name = "Other", sortName = "other", libraryId = 2), genres = listOf("g-pop"))
+            song(SongRow(id = "p2", albumId = "other", title = "Elsewhere", sortTitle = "elsewhere", libraryId = 2), genres = listOf("g-pop"))
+            facts("p2") { playCount = 1 }
+        }
+        val dao = library.db.browseDao()
+        // Everywhere: Pop's 31 plays before Tango's 11
+        assertEquals(listOf("Pop", "Tango"), dao.topGenreNames(4, null))
+        // Library 2 has Pop only: Tango's plays are in songs of no library 2 album
+        assertEquals(listOf("Pop"), dao.topGenreNames(4, 2))
+    }
+
+    @Test
     fun insideAnAlbumTheSongsComeInTrackOrder() {
         library.seed {
             song(SongRow(id = "t2", albumId = "solo", title = "Aaa", sortTitle = "aaa", disc = 1, track = 2))

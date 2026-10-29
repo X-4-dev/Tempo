@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.search.Overview;
+import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.RecentItem;
 import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchScope;
@@ -118,7 +119,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
     /** Opens the search from [from]: inside [scope] when given, on [type] when given. */
     public static void open(Fragment from, @Nullable SearchScope scope, @Nullable SearchType type) {
         Bundle args = new Bundle();
-        if (scope != null) args.putSerializable(Constants.SEARCH_SCOPE, scope);
+        // A long list waits in a file: the arguments are saved state, which Android keeps under 1 MB
+        SearchScope slim = ScopeStore.slim(from.requireContext(), scope);
+        if (slim != null) args.putSerializable(Constants.SEARCH_SCOPE, slim);
         if (type != null) args.putString(Constants.SEARCH_TYPE, type.name());
         NavigationUtil.navigate(from, R.id.searchFragment, args);
     }
@@ -177,6 +180,10 @@ public class SearchFragment extends Fragment implements ClickCallback {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        // The adapters outlive the view (a page opened from the results keeps this one on the back
+        // stack): detached, they no longer hold the old list and its views
+        if (bind != null) bind.searchResults.setAdapter(null);
+        releaseParts();
         bind = null;
         shown = null;
         shownTypes = null;
@@ -362,8 +369,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
             // Results or the start page stay until the answer replaces them; a hint or "no results"
             // would say something about words no longer in the box
             if (rendered != Status.RESULTS && rendered != Status.START && rendered != null) {
-                concat = new ConcatAdapter();
-                bind.searchResults.setAdapter(concat);
+                showParts(new ArrayList<>());
                 rendered = null;
             }
             return;
@@ -402,8 +408,30 @@ public class SearchFragment extends Fragment implements ClickCallback {
                 widen(parts, spec);
                 break;
         }
+        showParts(parts);
+    }
+
+    /**
+     * Shows [parts] in a new ConcatAdapter. The old one lets go of its parts first: a ConcatAdapter
+     * observes its parts until they are removed, and the result adapters live as long as the page, so
+     * every search would otherwise leave one more observer (and ConcatAdapter) on each of them.
+     */
+    private void showParts(List<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>> parts) {
+        ConcatAdapter old = concat;
         concat = new ConcatAdapter(parts);
         bind.searchResults.setAdapter(concat);
+        // Once off the list, so its removals redraw nothing
+        release(old);
+    }
+
+    private void releaseParts() {
+        release(concat);
+        concat = null;
+    }
+
+    private static void release(@Nullable ConcatAdapter adapter) {
+        if (adapter == null) return;
+        for (RecyclerView.Adapter<? extends RecyclerView.ViewHolder> part : new ArrayList<>(adapter.getAdapters())) adapter.removeAdapter(part);
     }
 
     private void startPage(List<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>> parts) {

@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.search.SearchSort;
+import com.cappielloantonio.tempo.search.SearchSpec;
+import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.content.Context;
@@ -189,6 +193,21 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
 
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
+        // The starred, downloaded and newest albums are a filter or an order of all of them, not
+        // only of the ones loaded so far
+        String title = albumListPageViewModel.title;
+        if (Constants.ALBUM_STARRED.equals(title)) {
+            SearchFragment.open(this, new SearchSpec("", SearchType.ALBUMS, SearchFilters.starredOnly(), SearchSort.BEST_MATCH, null), false);
+            return;
+        }
+        if (Constants.ALBUM_DOWNLOADED.equals(title)) {
+            SearchFragment.open(this, new SearchSpec("", SearchType.ALBUMS, SearchFilters.downloadedOnly(), SearchSort.BEST_MATCH, null), false);
+            return;
+        }
+        if (Constants.ALBUM_RECENTLY_ADDED.equals(title)) {
+            SearchFragment.open(this, new SearchSpec("", SearchType.ALBUMS, new SearchFilters(), SearchSort.RECENTLY_ADDED, null), false);
+            return;
+        }
         List<String> ids = new ArrayList<>();
         for (AlbumID3 album : albumHorizontalAdapter.getItems()) if (album.getId() != null) ids.add(album.getId());
         SearchFragment.open(this, SearchScope.albums(bind.pageTitleLabel.getText().toString(), ids), null);

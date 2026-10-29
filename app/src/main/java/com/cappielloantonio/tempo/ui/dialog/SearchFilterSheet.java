@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.SheetSearchFiltersBinding;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.db.GenreRow;
+import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
@@ -74,8 +75,10 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         bind = SheetSearchFiltersBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(requireParentFragment()).get(SearchViewModel.class);
-        draft = savedInstanceState != null && savedInstanceState.getSerializable(DRAFT) != null
-                ? (SearchSpec) savedInstanceState.getSerializable(DRAFT) : viewModel.current();
+        SearchSpec saved = savedInstanceState != null ? (SearchSpec) savedInstanceState.getSerializable(DRAFT) : null;
+        // Saved with a long scope list by its file's name: read it back (gone: the page's own scope)
+        draft = saved != null ? saved.withScope(saved.getScope() != null && saved.getScope().getStored() != null
+                ? ScopeStore.resolve(requireContext(), saved.getScope()) : saved.getScope()) : viewModel.current();
 
         bind.filtersReset.setOnClickListener(v -> {
             draft = new SearchSpec(draft.getText(), draft.getType(), new SearchFilters(), SearchSort.BEST_MATCH, draft.getScope());
@@ -158,7 +161,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putSerializable(DRAFT, draft);
+        outState.putSerializable(DRAFT, draft.forState());
     }
 
     @Override

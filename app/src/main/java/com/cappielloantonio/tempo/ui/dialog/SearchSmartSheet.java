@@ -53,7 +53,7 @@ public class SearchSmartSheet extends BottomSheetDialogFragment {
     public static SearchSmartSheet newInstance(SearchSpec spec) {
         SearchSmartSheet sheet = new SearchSmartSheet();
         Bundle args = new Bundle();
-        args.putSerializable(SPEC, spec);
+        args.putSerializable(SPEC, spec.forState());
         sheet.setArguments(args);
         return sheet;
     }

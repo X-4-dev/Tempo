@@ -164,6 +164,8 @@ class SearchViewModelTest {
     fun beforeTheLibraryIsSyncedTheSearchSaysSo() {
         library(ready = setOf(Stage.ARTISTS))
         viewModel.start(null, null, null)
+        // The start page's recent list
+        runSearches()
 
         viewModel.searchNow("queen")
 
@@ -278,10 +280,45 @@ class SearchViewModelTest {
     }
 
     @Test
+    fun thePlaylistsKindWaitsForTheServersPlaylistsInsteadOfFindingNone() {
+        library()
+        viewModel.start(null, SearchType.PLAYLISTS, null)
+        runSearches()
+        // Before the answer: searching, not "no results"
+        assertEquals(Status.SEARCHING, viewModel.status.value)
+
+        server.only("getPlaylists").reply {
+            it.playlists = com.cappielloantonio.tempo.subsonic.models.Playlists(
+                listOf(com.cappielloantonio.tempo.subsonic.models.Playlist("p1").apply { name = "Tango nights" }))
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        runSearches()
+
+        assertEquals(Status.RESULTS, viewModel.status.value)
+        assertEquals(listOf("p1"), viewModel.results.value!!.items.map { (it as com.cappielloantonio.tempo.subsonic.models.Playlist).id })
+    }
+
+    @Test
+    fun aLongScopeListComesBackFromItsFile() {
+        library()
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val ids = List(com.cappielloantonio.tempo.search.ScopeStore.INLINE + 1) { "s$it" }
+        val slim = com.cappielloantonio.tempo.search.ScopeStore.slim(context, SearchScope.songs("Big playlist", ids))!!
+        val withFile = SearchViewModel(context)
+
+        withFile.start(slim, null, null)
+
+        assertEquals(ids, withFile.current().scope!!.ids)
+    }
+
+    @Test
     fun theRecentListKeepsWhatWasOpenedAndBringsOverTheOldSearches() {
         `when`(database.dao(RecentSearchDao::class.java).recent).thenReturn(listOf("abba", "queen"))
         library()
         viewModel.start(null, null, null)
+        // Read off the main thread: nothing until the read has run
+        assertEquals(emptyList<RecentItem>(), viewModel.recents.value)
+        runSearches()
         assertEquals(listOf("abba", "queen"), viewModel.recents.value!!.map { it.title })
 
         viewModel.remember(RecentItem(RecentItem.Kind.ARTIST, "queen", "Queen", "Artist"))

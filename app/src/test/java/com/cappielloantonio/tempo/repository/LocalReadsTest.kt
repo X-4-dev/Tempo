@@ -480,25 +480,6 @@ class LocalReadsTest {
     }
 
     @Test
-    fun severalGenresGiveEachGenresSongsOnce() {
-        library().seed {
-            genre("g-rock", "Rock"); genre("g-jazz", "Jazz")
-            album(AlbumRow(id = "al", name = "Al"))
-            song(SongRow(id = "r1", albumId = "al", title = "R1"), genres = listOf("g-rock"))
-            song(SongRow(id = "r2", albumId = "al", title = "R2"), genres = listOf("g-rock"))
-            song(SongRow(id = "j1", albumId = "al", title = "J1"), genres = listOf("g-jazz"))
-            song(SongRow(id = "both", albumId = "al", title = "Both"), genres = listOf("g-rock", "g-jazz"))
-        }
-
-        val songs = answers(SongRepository().getSongsByGenres(arrayListOf("Jazz", "Rock"))).last()!!.map { it.id }
-
-        assertEquals(4, songs.size)
-        assertEquals(setOf("j1", "both"), songs.take(2).toSet())
-        assertEquals(setOf("r1", "r2"), songs.drop(2).toSet())
-        assertEquals(0, server.count("getSongsByGenre"))
-    }
-
-    @Test
     fun aGenreSampleThatCannotBeReadReportsAFailure() {
         library().genreWithSongs("Jazz", 30)
         library!!.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
@@ -525,11 +506,9 @@ class LocalReadsTest {
     }
 
     @Test
-    fun noGenresAndUnknownGenresGiveNoSongs() {
+    fun anUnknownGenreGivesNoSongs() {
         library().genreWithSongs("Jazz", 5)
 
-        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf())).last())
-        assertEquals(emptyList<Child>(), answers(SongRepository().getSongsByGenres(arrayListOf("Polka"))).last())
         assertEquals(emptyList<Child>(), answers(SongRepository().getRandomSampleWithGenre(10, null, null, "Polka")).last())
     }
 

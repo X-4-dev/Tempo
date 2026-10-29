@@ -54,22 +54,14 @@ class ArtistPagingSourceTest {
         ids
     }
 
-    private fun local(sort: String, query: String? = null, seed: Long = 1_234_567_891, lib: Int? = null) =
-        ArtistPagingSources.local(library.db, sort, query, seed, lib)
+    private fun local(sort: String, seed: Long = 1_234_567_891, lib: Int? = null) =
+        ArtistPagingSources.local(library.db, sort, seed, lib)
 
     @Test
     fun artistsPageInSortNameOrder() {
         artists(*listOf("e", "b", "d", "a", "c").map { ArtistRow(id = "r$it", name = it.uppercase(), sortName = it) }.toTypedArray(), ArtistRow(id = "r0", name = "A", sortName = "a"))
 
         assertEquals(listOf("r0", "ra", "rb", "rc", "rd", "re"), all(local(Constants.ARTIST_ORDER_BY_NAME)))
-    }
-
-    @Test
-    fun theSearchBoxMatchesArtistNamesWithoutAccents() {
-        artists(ArtistRow(id = "r1", name = "Beyoncé", sortName = "beyoncé"), ArtistRow(id = "r2", name = "Björk", sortName = "björk"))
-
-        assertEquals(listOf("r1"), all(local(Constants.ARTIST_ORDER_BY_NAME, query = "beyonce")))
-        assertEquals(listOf("r2"), all(local(Constants.ARTIST_ORDER_BY_RANDOM, query = "BJOR")))
     }
 
     @Test
@@ -92,7 +84,6 @@ class ArtistPagingSourceTest {
 
         assertEquals(listOf("r3", "r2"), all(local(Constants.ARTIST_ORDER_BY_NAME, lib = 2)))
         assertEquals(setOf("r3", "r2"), all(local(Constants.ARTIST_ORDER_BY_RANDOM, lib = 2)).toSet())
-        assertEquals(listOf("r1"), all(local(Constants.ARTIST_ORDER_BY_NAME, query = "one", lib = 1)))
         assertEquals(listOf("r3", "r1", "r2"), all(local(Constants.ARTIST_ORDER_BY_NAME)))
     }
 
@@ -101,7 +92,7 @@ class ArtistPagingSourceTest {
         artists(ArtistRow(id = "r1", name = "One"))
 
         all(local(Constants.ARTIST_ORDER_BY_NAME))
-        all(local(Constants.ARTIST_ORDER_BY_RANDOM, query = "one"))
+        all(local(Constants.ARTIST_ORDER_BY_RANDOM))
 
         assertTrue(server.methods().isEmpty())
     }

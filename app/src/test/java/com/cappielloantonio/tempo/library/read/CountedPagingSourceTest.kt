@@ -32,7 +32,7 @@ class CountedPagingSourceTest {
     @After
     fun tearDown() = library.close()
 
-    private fun source() = AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, null)!!
+    private fun source() = AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, 1, null)!!
 
     private fun load(source: PagingSource<Int, AlbumRow>, params: PagingSource.LoadParams<Int>) =
         runBlocking { source.load(params) as PagingSource.LoadResult.Page }
@@ -40,16 +40,15 @@ class CountedPagingSourceTest {
     @Test
     fun theStoredOrdersAreCountedWithoutTheirSort() {
         assertTrue(source() is CountedPagingSource)
-        assertTrue("with a library too", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, 1) is CountedPagingSource)
-        assertTrue("a search keeps Room's source", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, "a1", 1, null) !is CountedPagingSource)
-        assertTrue(ArtistPagingSources.local(library.db, Constants.ARTIST_ORDER_BY_NAME, null, 1, 1) is CountedPagingSource)
+        assertTrue("with a library too", AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, 1, 1) is CountedPagingSource)
+        assertTrue(ArtistPagingSources.local(library.db, Constants.ARTIST_ORDER_BY_NAME, 1, 1) is CountedPagingSource)
     }
 
     @Test
     fun aLibrarysCountIsItsOwn() {
         library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "b1", name = "B", sortName = "b1", libraryId = 2)))
 
-        val page = load(AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, null, 1, 2)!!, PagingSource.LoadParams.Refresh(null, 3, false))
+        val page = load(AlbumPagingSources.local(library.db, Constants.ALBUM_ORDER_BY_NAME, 1, 2)!!, PagingSource.LoadParams.Refresh(null, 3, false))
 
         assertEquals(listOf("b1"), page.data.map { it.id })
         assertEquals(0, page.itemsAfter)

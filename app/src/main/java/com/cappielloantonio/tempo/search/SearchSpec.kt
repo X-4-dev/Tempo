@@ -52,6 +52,18 @@ data class SearchFilters(
 
     companion object {
         private const val serialVersionUID = 2L
+
+        @JvmStatic
+        fun genre(name: String) = SearchFilters(genres = setOf(name))
+
+        @JvmStatic
+        fun years(from: Int?, to: Int?) = SearchFilters().withYears(from, to)
+
+        @JvmStatic
+        fun starredOnly() = SearchFilters(starred = true)
+
+        @JvmStatic
+        fun downloadedOnly() = SearchFilters(downloaded = true)
     }
 }
 
@@ -60,8 +72,17 @@ data class SearchFilters(
  * album or artist, or the downloads. [title] names it on the chip; [ids] are the items for the list
  * kinds (empty for [Kind.DOWNLOADS], whose songs are read when the search runs).
  */
-data class SearchScope(val kind: Kind, val title: String, val ids: List<String> = emptyList()) : Serializable {
+data class SearchScope(
+    val kind: Kind,
+    val title: String,
+    val ids: List<String> = emptyList(),
+    /** The file ScopeStore keeps a long [ids] list in, when it does; [ids] is then empty in saved state. */
+    val stored: String? = null,
+) : Serializable {
     enum class Kind { SONGS, ALBUMS, ARTISTS, ALBUM, ARTIST, DOWNLOADS }
+
+    /** This scope as saved state holds it: a stored list by its file's name alone (ScopeStore.resolve reads it back). */
+    fun forState(): SearchScope = if (stored != null && ids.isNotEmpty()) copy(ids = emptyList()) else this
 
     /** The kinds of result a search inside this scope can show, in the chips' order. */
     fun types(): List<SearchType> = when (kind) {
@@ -106,12 +127,20 @@ data class SearchSpec(
     /** The kinds the type chips offer: those of the scope, or all of them. */
     fun types(): List<SearchType> = scope?.types() ?: SearchType.values().toList()
 
+    /** This search as saved state holds it: see [SearchScope.forState]. */
+    fun forState(): SearchSpec = if (scope == null) this else copy(scope = scope.forState())
+
+    /** This search in [scope] (null: everywhere). */
+    fun withScope(scope: SearchScope?): SearchSpec = copy(scope = scope)
+
     /** Whether there is anything to look for: words, a filter or a scope. Otherwise the search shows its start page. */
     fun isBlank(): Boolean = text.isBlank() && filters.isEmpty() && scope == null && type == SearchType.ALL && sort == SearchSort.BEST_MATCH
 
     /** The order to use: best match needs words. */
     fun effectiveSort(): SearchSort = when {
         sort == SearchSort.ALBUM_ORDER && scope?.kind != SearchScope.Kind.ALBUM -> SearchSort.NAME
+        // Artists have no year, plays or date added of their own (see sorts): they keep the name
+        type == SearchType.ARTISTS && (sort == SearchSort.YEAR || sort == SearchSort.MOST_PLAYED || sort == SearchSort.RECENTLY_ADDED) -> SearchSort.NAME
         sort == SearchSort.BEST_MATCH && text.isBlank() -> if (scope?.kind == SearchScope.Kind.ALBUM) SearchSort.ALBUM_ORDER else SearchSort.NAME
         else -> sort
     }

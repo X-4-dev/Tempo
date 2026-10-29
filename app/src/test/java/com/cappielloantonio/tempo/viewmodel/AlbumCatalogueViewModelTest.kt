@@ -89,16 +89,14 @@ class AlbumCatalogueViewModelTest {
     }
 
     @Test
-    fun eachSortOrSearchMakesNewPages() {
+    fun eachSortMakesNewPages() {
         open()
         val emitted = mutableListOf<PagingData<AlbumID3>>()
         viewModel.albums.observeForever { emitted += it }
 
         viewModel.setSort(Constants.ALBUM_ORDER_BY_YEAR)
-        viewModel.setQuery("blue")
-        viewModel.setQuery("blue") // the same search again: nothing new
 
-        assertEquals(3, emitted.size)
+        assertEquals(2, emitted.size)
     }
 
     @Test

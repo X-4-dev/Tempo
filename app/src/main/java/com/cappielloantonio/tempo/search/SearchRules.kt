@@ -13,6 +13,9 @@ import com.cappielloantonio.tempo.smartplaylist.SmartFields
  * rules can't say is left out and named, so the sheet can tell the user.
  */
 object SearchRules {
+    // A word as the full-text search splits them: letters, digits and their marks
+    private val WORD = Regex("[\\p{L}\\p{N}\\p{M}]+")
+
     /** A part of the search the rules can't hold. */
     enum class LeftOut {
         /** The Downloaded filter or the Downloads scope: only this phone knows. */
@@ -35,8 +38,9 @@ object SearchRules {
             cards += Card(SmartFields.byKey(key)!!, match, value)
         }
 
-        val text = spec.text.trim()
-        if (text.isNotEmpty()) card("title", Match.CONTAINS, CardValue.Text(text))
+        // A rule per word, as the search matches each word on its own and in any order: "you love"
+        // finds "Love You", which one "contains you love" rule would drop (code review 2026-10-29)
+        for (word in WORD.findAll(spec.text)) card("title", Match.CONTAINS, CardValue.Text(word.value))
         val filters = spec.filters
         if (filters.genres.isNotEmpty()) card("genre", Match.IS_ANY_OF, CardValue.Texts(filters.genres.sorted()))
         val from = filters.yearFrom

@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.search.LocalSearch;
 import com.cappielloantonio.tempo.search.Overview;
 import com.cappielloantonio.tempo.search.RecentItem;
 import com.cappielloantonio.tempo.search.RecentItems;
+import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.search.SearchSort;
@@ -114,7 +115,9 @@ public class SearchViewModel extends AndroidViewModel {
     public void start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
         if (started) return;
         started = true;
-        SearchSpec first = preset != null ? preset : new SearchSpec("", type != null ? type : SearchType.ALL, new SearchFilters(), SearchSort.BEST_MATCH, scope);
+        // A long list comes back from its file; gone (the cache cleared), the search looks everywhere
+        SearchScope resolved = ScopeStore.resolve(getApplication(), preset != null ? preset.getScope() : scope);
+        SearchSpec first = preset != null ? preset.withScope(resolved) : new SearchSpec("", type != null ? type : SearchType.ALL, new SearchFilters(), SearchSort.BEST_MATCH, resolved);
         if (!first.types().contains(first.getType())) first = withType(first, first.types().get(0));
         spec.setValue(first);
         loadStartPage();
@@ -233,6 +236,9 @@ public class SearchViewModel extends AndroidViewModel {
         if (now.getType() == SearchType.PLAYLISTS || now.getType() == SearchType.ALL) askForPlaylists();
 
         status.setValue(Status.SEARCHING);
+        // The playlists kind is the server's list alone: wait for it (onPlaylists searches again)
+        // rather than answer "no results" before it has come
+        if (now.getType() == SearchType.PLAYLISTS && playlists == null) return;
         List<Playlist> known = playlists;
         searchCall = library.search(() -> read(library, now, known, 0), answer -> {
             results.setValue(answer);
@@ -321,11 +327,25 @@ public class SearchViewModel extends AndroidViewModel {
         }
         List<Playlist> known = playlists;
         library.search(() -> {
-            if (candidate.getType() != SearchType.ALL) return read(library, candidate, known, 0).total;
-            // The overview only knows whether there are more: each kind's own count
             LibraryDatabase db = library.database();
             Integer lib = library.libraryFilter();
             List<String> downloaded = SearchSql.needsDownloads(candidate) ? downloadedIds() : null;
+            // One kind: its count alone, without reading a page of its rows
+            switch (candidate.getType()) {
+                case SONGS:
+                    return LocalSearch.songCount(db, candidate, lib, downloaded);
+                case ALBUMS:
+                    return LocalSearch.albumCount(db, candidate, lib, downloaded);
+                case ARTISTS:
+                    return LocalSearch.artistCount(db, candidate, lib, downloaded);
+                case PLAYLISTS:
+                    return LocalSearch.playlists(known, candidate).size();
+                case GENRES:
+                    return LocalSearch.genres(db, candidate, lib).size();
+                default:
+                    break;
+            }
+            // The overview only knows whether there are more: each kind's own count
             int total = 0;
             if (LocalSearch.shows(candidate, SearchType.SONGS)) total += LocalSearch.songCount(db, candidate, lib, downloaded);
             if (LocalSearch.shows(candidate, SearchType.ALBUMS)) total += LocalSearch.albumCount(db, candidate, lib, downloaded);
@@ -366,18 +386,28 @@ public class SearchViewModel extends AndroidViewModel {
         if (playlistsCall != null) playlistsCall.removeObserver(playlistsObserver);
         playlists = answer != null ? answer : Collections.emptyList();
         SearchSpec now = current();
-        // Shown without them so far: search again now they're here
-        if (!now.getText().trim().isEmpty() && (now.getType() == SearchType.ALL || now.getType() == SearchType.PLAYLISTS)) run();
+        // Shown without them so far (or, for the playlists kind, waiting for them): search again now
+        // they're here. "All" shows playlists only for words; the playlists kind lists them all without.
+        boolean words = !now.getText().trim().isEmpty();
+        if (now.getType() == SearchType.PLAYLISTS || (words && now.getType() == SearchType.ALL)) run();
     }
 
     // ---- The start page ----
 
     private void loadStartPage() {
-        if (recentItems.neverKept()) recentItems.adopt(new SearchingRepository().getRecentSearchSuggestion());
         loadRecents();
         LocalLibrary library = LocalLibrary.get();
+        // The old searches, brought over once, from the app database: off the main thread, which
+        // would otherwise wait for any writes queued before
+        if (recentItems.neverKept()) {
+            library.read(() -> {
+                recentItems.adopt(new SearchingRepository().getRecentSearchSuggestion());
+                return recentItems.all();
+            }, recents::setValue, () -> { });
+        }
         if (library.database() == null || !library.isReady(Stage.SONGS)) return;
-        library.search(() -> library.database().browseDao().topGenreNames(4), topGenres::setValue, "search-start", null);
+        Integer lib = library.libraryFilter();
+        library.search(() -> library.database().browseDao().topGenreNames(4, lib), topGenres::setValue, "search-start", null);
     }
 
     private void loadRecents() {

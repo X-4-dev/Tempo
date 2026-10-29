@@ -144,8 +144,10 @@ class LibraryQueryPlanTest {
     fun theRatedAndPlayedSongsAreReadFromTheirOwnIndexes() {
         val rated = plan(SyncDao.RATED_ROWIDS)
         assertTrue(rated, rated.contains("song_facts_rated"))
-        val genres = plan(BrowseDao.PLAYED_GENRE_NAMES, mapOf("limit" to 4))
-        assertTrue(genres, genres.contains("song_facts_counted"))
+        for (lib in listOf(null, 1)) {
+            val genres = plan(BrowseDao.PLAYED_GENRE_NAMES, mapOf("limit" to 4, "lib" to lib))
+            assertTrue("lib $lib: $genres", genres.contains("song_facts_counted"))
+        }
     }
 
     @Test

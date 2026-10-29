@@ -21,24 +21,22 @@ import com.cappielloantonio.tempo.util.Constants;
 import java.util.Objects;
 import java.util.Random;
 
-/** The artist catalogue: pages of artists by name or at random, searched by name (plan Task 3.9). */
+/** The artist catalogue: pages of artists by name or at random (plan Task 3.9; searching it is the unified search's). */
 public class ArtistCatalogueViewModel extends AndroidViewModel {
     private static final class State {
         final String sort;
-        @Nullable final String query;
         final long seed;
 
-        State(String sort, @Nullable String query, long seed) {
+        State(String sort, long seed) {
             this.sort = sort;
-            this.query = query;
             this.seed = seed;
         }
     }
 
     private final Random random = new Random();
-    private final MutableLiveData<State> state = new MutableLiveData<>(new State(Constants.ARTIST_ORDER_BY_NAME, null, newSeed()));
+    private final MutableLiveData<State> state = new MutableLiveData<>(new State(Constants.ARTIST_ORDER_BY_NAME, newSeed()));
     private final LiveData<PagingData<ArtistID3>> artists = Transformations.switchMap(state,
-            current -> ArtistPagingSources.artists(current.sort, current.query, current.seed, ViewModelKt.getViewModelScope(this)));
+            current -> ArtistPagingSources.artists(current.sort, current.seed, ViewModelKt.getViewModelScope(this)));
 
     public ArtistCatalogueViewModel(@NonNull Application application) {
         super(application);
@@ -57,20 +55,13 @@ public class ArtistCatalogueViewModel extends AndroidViewModel {
 
     public void setSort(String order) {
         State current = current();
-        state.setValue(new State(order, current.query, Constants.ARTIST_ORDER_BY_RANDOM.equals(order) ? newSeed() : current.seed));
-    }
-
-    public void setQuery(@Nullable String text) {
-        State current = current();
-        String query = text == null || text.trim().isEmpty() ? null : text;
-        if (Objects.equals(query, current.query)) return;
-        state.setValue(new State(current.sort, query, current.seed));
+        state.setValue(new State(order, Constants.ARTIST_ORDER_BY_RANDOM.equals(order) ? newSeed() : current.seed));
     }
 
     @VisibleForTesting
     PagingSource<Integer, ArtistRow> newSourceForTesting() {
         State current = current();
-        return ArtistPagingSources.sourceFor(current.sort, current.query, current.seed);
+        return ArtistPagingSources.sourceFor(current.sort, current.seed);
     }
 
     @VisibleForTesting

@@ -257,7 +257,6 @@ public abstract class BrowseDao {
     // ---- The album catalogue (AlbumPagingSources): offset pages, each order ending in id ----
 
     static final String LIB = "(:lib IS NULL OR album.library_id = :lib)";
-    static final String MATCH = "JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts MATCH :match AND ";
 
     @Query(ALBUM_COUNT)
     public abstract int albumCount(Integer lib);
@@ -281,26 +280,10 @@ public abstract class BrowseDao {
     @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
     public abstract PagingSource<Integer, AlbumRow> albumsRandom(Integer lib, long seed);
 
-    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.sort_name, album.id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByNameMatching(String match, Integer lib);
-
-    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.album_artist_sort, album.sort_name, album.id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByArtistMatching(String match, Integer lib);
-
-    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.max_year, album.sort_name, album.id")
-    public abstract PagingSource<Integer, AlbumRow> albumsByYearMatching(String match, Integer lib);
-
-    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY album.created_at DESC, album.id DESC")
-    public abstract PagingSource<Integer, AlbumRow> albumsNewestMatching(String match, Integer lib);
-
-    @Query("SELECT album.* FROM album " + MATCH + LIB + " ORDER BY (album.rowid * :seed) % 2147483647, album.id")
-    public abstract PagingSource<Integer, AlbumRow> albumsRandomMatching(String match, Integer lib, long seed);
-
     // ---- The artist catalogue (ArtistPagingSources) ----
 
     static final String ARTIST_LIB = "(:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib))";
-    static final String ARTIST_MATCH = "JOIN artist_fts ON artist_fts.rowid = artist.rowid WHERE artist_fts MATCH :match AND ";
 
     @Query(ARTIST_COUNT)
     public abstract int artistCount(Integer lib);
@@ -310,12 +293,6 @@ public abstract class BrowseDao {
 
     @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
     public abstract PagingSource<Integer, ArtistRow> artistsRandom(Integer lib, long seed);
-
-    @Query("SELECT artist.* FROM artist " + ARTIST_MATCH + ARTIST_LIB + " ORDER BY artist.sort_name, artist.id")
-    public abstract PagingSource<Integer, ArtistRow> artistsByNameMatching(String match, Integer lib);
-
-    @Query("SELECT artist.* FROM artist " + ARTIST_MATCH + ARTIST_LIB + " ORDER BY (artist.rowid * :seed) % 2147483647, artist.id")
-    public abstract PagingSource<Integer, ArtistRow> artistsRandomMatching(String match, Integer lib, long seed);
 
     // ---- What the local copy has (LocalFilter) ----
 
@@ -447,23 +424,25 @@ public abstract class BrowseDao {
     /**
      * The genres played most, for the search's start page, by plays of their songs. From the played
      * songs out, the order forced by CROSS JOIN: left to SQLite it read every genre's songs first,
-     * 60–80 s on 1.7 M songs; this way 0.2 s (emulator pass 2026-10-29).
+     * 60–80 s on 1.7 M songs; this way 0.2 s (emulator pass 2026-10-29). With a library, its songs'
+     * plays only: a genre chip searches within it.
      */
     static final String PLAYED_GENRE_NAMES = "SELECT g.name FROM song_facts f CROSS JOIN song s ON s.rowid = f.song_rowid CROSS JOIN song_genre sg ON sg.song_id = s.id "
-            + "CROSS JOIN genre g ON g.id = sg.genre_id WHERE f.play_count > 0 AND g.name IS NOT NULL AND g.name != '' "
+            + "CROSS JOIN genre g ON g.id = sg.genre_id WHERE f.play_count > 0 AND (:lib IS NULL OR s.library_id = :lib) AND g.name IS NOT NULL AND g.name != '' "
             + "GROUP BY g.id ORDER BY SUM(f.play_count) DESC, g.name LIMIT :limit";
 
     @Query(PLAYED_GENRE_NAMES)
-    public abstract List<String> playedGenreNames(int limit);
+    public abstract List<String> playedGenreNames(int limit, Integer lib);
 
-    /** The largest genres, to fill the start page's genres when few have been played. */
-    @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' ORDER BY song_count DESC, name LIMIT :limit")
-    public abstract List<String> largestGenreNames(int limit);
+    /** The largest genres (with a library, those with albums in it), to fill the start page's genres when few have been played. */
+    @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag "
+            + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")
+    public abstract List<String> largestGenreNames(int limit, Integer lib);
 
-    /** {@link #playedGenreNames}, then the largest genres not among them, up to {@code limit}. */
-    public List<String> topGenreNames(int limit) {
-        List<String> names = new ArrayList<>(playedGenreNames(limit));
-        for (String name : largestGenreNames(limit)) {
+    /** {@link #playedGenreNames}, then the largest genres not among them, up to {@code limit}; in library {@code lib} when given. */
+    public List<String> topGenreNames(int limit, Integer lib) {
+        List<String> names = new ArrayList<>(playedGenreNames(limit, lib));
+        for (String name : largestGenreNames(limit, lib)) {
             if (names.size() >= limit) break;
             if (!names.contains(name)) names.add(name);
         }

@@ -309,6 +309,24 @@ class SearchFragmentTest {
     }
 
     @Test
+    fun aGenrePageSearchesTheWholeGenreNotTheSongsLoaded() {
+        synced()
+        screen.open(R.id.songListPageFragment, Bundle().apply {
+            putString(Constants.MEDIA_BY_GENRE, Constants.MEDIA_BY_GENRE)
+            putParcelable(Constants.GENRE_OBJECT, com.cappielloantonio.tempo.subsonic.models.Genre().apply { genre = "Jazz" })
+        })
+        screen.idle()
+
+        screen.page.onOptionsItemSelected(RoboMenuItem(R.id.action_search))
+        screen.idle()
+
+        assertEquals(R.id.searchFragment, screen.destination)
+        val preset = screen.activity.navController.currentBackStackEntry!!.arguments!!.getSerializable(Constants.SEARCH_PRESET) as com.cappielloantonio.tempo.search.SearchSpec
+        assertEquals(setOf("Jazz"), preset.filters.genres)
+        assertEquals(null, preset.scope)
+    }
+
+    @Test
     fun aPagesSearchIconOpensTheSearchOnItsKind() {
         synced()
         screen.open(R.id.albumCatalogueFragment)

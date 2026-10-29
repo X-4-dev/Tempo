@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.search.SearchSort;
+import com.cappielloantonio.tempo.search.SearchSpec;
+import com.cappielloantonio.tempo.search.SearchFilters;
 import java.util.ArrayList;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
@@ -153,6 +157,13 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
 
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
+        // The starred and downloaded artists are a filter of all of them, not only of those loaded
+        String title = artistListPageViewModel.title;
+        if (Constants.ARTIST_STARRED.equals(title) || Constants.ARTIST_DOWNLOADED.equals(title)) {
+            SearchFilters filters = Constants.ARTIST_STARRED.equals(title) ? SearchFilters.starredOnly() : SearchFilters.downloadedOnly();
+            SearchFragment.open(this, new SearchSpec("", SearchType.ARTISTS, filters, SearchSort.BEST_MATCH, null), false);
+            return;
+        }
         List<String> ids = new ArrayList<>();
         for (ArtistID3 artist : artistHorizontalAdapter.getItems()) if (artist.getId() != null) ids.add(artist.getId());
         SearchFragment.open(this, SearchScope.artists(getString(R.string.artist_list_page_title), ids), null);

@@ -159,6 +159,22 @@ class SearchPartsTest {
     }
 
     @Test
+    fun eachWordBecomesItsOwnTitleRuleAsTheSearchMatchesThem() {
+        // "you love" finds "Love You": one "contains you love" rule would leave it out of the playlist
+        val cards = SearchRules.from(SearchSpec("you, love!"), 100).form.cards
+        assertEquals(listOf(CardValue.Text("you"), CardValue.Text("love")), cards.map { it.value })
+        assertTrue(cards.all { it.field.key == "title" && it.match == Match.CONTAINS })
+        // Punctuation alone is no word, and no rule
+        assertFalse(SearchRules.from(SearchSpec("?!"), 100).canSave())
+    }
+
+    @Test
+    fun artistsKeepTheNameForOrdersTheyHaveNoValueFor() {
+        assertEquals(SearchSort.NAME, SearchSpec(type = SearchType.ARTISTS, sort = SearchSort.MOST_PLAYED).effectiveSort())
+        assertEquals(SearchSort.MOST_PLAYED, SearchSpec(type = SearchType.SONGS, sort = SearchSort.MOST_PLAYED).effectiveSort())
+    }
+
+    @Test
     fun aSearchWithoutRulesCantBeKept() {
         assertFalse(SearchRules.from(SearchSpec(filters = SearchFilters(downloaded = true)), 100).canSave())
         assertTrue(SearchRules.from(SearchSpec("x"), 100).canSave())

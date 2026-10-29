@@ -23,31 +23,27 @@ import kotlinx.coroutines.CoroutineScope
 object ArtistPagingSources {
     private val config = PagingConfig(pageSize = 60, prefetchDistance = 30, enablePlaceholders = false, initialLoadSize = 180, maxSize = 600)
 
-    /** The local source for [sort], searched by [query] when it has words. */
+    /** The local source for [sort]. (Searching the catalogue is the unified search's now.) */
     @JvmStatic
-    fun local(db: LibraryDatabase, sort: String, query: String?, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
+    fun local(db: LibraryDatabase, sort: String, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
         val dao = db.browseDao()
-        val match = query?.let { FtsQuery.matchText(it) }
-        if (sort == Constants.ARTIST_ORDER_BY_RANDOM) {
-            return if (match == null) dao.artistsRandom(lib, seed) else dao.artistsRandomMatching(match, lib, seed)
-        }
-        if (match != null) return dao.artistsByNameMatching(match, lib)
+        if (sort == Constants.ARTIST_ORDER_BY_RANDOM) return dao.artistsRandom(lib, seed)
         // By name: counted without the sort (see CountedPagingSource); an album's artists change with it
         return CountedPagingSource(db, arrayOf("artist", "album_artist", "album"), { dao.artistCount(lib) }) { limit, offset -> dao.artistsByNamePage(lib, limit, offset) }
     }
 
     /** The source a pager starts from now; nothing before the artists are synced. */
     @JvmStatic
-    fun sourceFor(sort: String, query: String?, seed: Long): PagingSource<Int, ArtistRow> {
+    fun sourceFor(sort: String, seed: Long): PagingSource<Int, ArtistRow> {
         val library = LocalLibrary.get()
         val db = library.database()
         if (db == null || !library.isReady(Stage.ARTISTS)) return EmptySource()
-        return local(db, sort, query, seed, library.libraryFilter())
+        return local(db, sort, seed, library.libraryFilter())
     }
 
     @JvmStatic
-    fun artists(sort: String, query: String?, seed: Long, scope: CoroutineScope): LiveData<PagingData<ArtistID3>> =
-        Pager(config) { sourceFor(sort, query, seed) }.liveData
+    fun artists(sort: String, seed: Long, scope: CoroutineScope): LiveData<PagingData<ArtistID3>> =
+        Pager(config) { sourceFor(sort, seed) }.liveData
             .map { data -> data.map { row -> LocalStarred.apply(listOf(LocalMapping.artist(row)), FavoriteRegistry.Kind.ARTIST)[0] } }
             .cachedIn(scope)
 

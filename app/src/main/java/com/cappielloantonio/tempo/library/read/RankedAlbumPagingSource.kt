@@ -11,16 +11,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import java.io.IOException
-import java.util.Locale
 import kotlin.coroutines.resume
 
 /**
  * The album catalogue's Recently played and Most played sorts (plan deviation 5): the server's
  * ranking (`getAlbumList2` "recent" / "frequent", play counts aren't synced), trimmed to the albums
  * the local copy has. A page the trim leaves empty fetches on until it has an album or the server's
- * list ends. [query] filters by name.
+ * list ends.
  */
-class RankedAlbumPagingSource(val type: String, private val query: String?) : PagingSource<Int, AlbumID3>() {
+class RankedAlbumPagingSource(val type: String) : PagingSource<Int, AlbumID3>() {
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, AlbumID3> {
         val start = params.key ?: 0
         val size = params.loadSize.coerceIn(1, MAX_PAGE)
@@ -29,7 +28,7 @@ class RankedAlbumPagingSource(val type: String, private val query: String?) : Pa
             val answer = fetch(offset, size) ?: return LoadResult.Error(IOException("getAlbumList2 $type failed"))
             // The lookup of what the local copy has goes to a database thread; the rest stays here
             val stored = withContext(Dispatchers.IO) { LocalFilter.albums(answer) }
-            val kept = LocalStarred.apply(stored, FavoriteRegistry.Kind.ALBUM).filter { matches(it) }
+            val kept = LocalStarred.apply(stored, FavoriteRegistry.Kind.ALBUM)
             val ended = answer.size < size
             if (kept.isNotEmpty() || ended) {
                 return LoadResult.Page(
@@ -40,12 +39,6 @@ class RankedAlbumPagingSource(val type: String, private val query: String?) : Pa
             }
             offset += answer.size
         }
-    }
-
-    private fun matches(album: AlbumID3): Boolean {
-        val text = query?.trim()?.lowercase(Locale.ROOT)
-        if (text.isNullOrEmpty()) return true
-        return album.name?.lowercase(Locale.ROOT)?.contains(text) == true
     }
 
     /** [size] albums of the ranking from [offset]; null when the request fails. Cancelled with the load. */
