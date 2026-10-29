@@ -25,7 +25,9 @@ object SearchSql {
         fun count() = SimpleSQLiteQuery(countSql, countArgs.toTypedArray())
     }
 
-    private class Query(val from: String) {
+    private class Query(var from: String) {
+        // What the count reads: [from] as built, before a list switches to walking an index
+        private val countFrom = from
         val where = mutableListOf<String>()
         val whereArgs = mutableListOf<Any?>()
         var order = ""
@@ -42,6 +44,11 @@ object SearchSql {
         var lead: Part? = null
         var leadOut: String? = null
         val leadOutArgs = mutableListOf<Any?>()
+        // Most played as two runs: the played rows by their plays, then the rest by [restOrder] from [restFrom] (see mostPlayed)
+        var played: String? = null
+        var restFrom: String? = null
+        // A count quicker than counting the rows the conditions give (see songs)
+        var quickCount: SimpleSQLiteQuery? = null
 
         fun where(condition: String, vararg args: Any?) {
             where += condition
@@ -50,7 +57,7 @@ object SearchSql {
 
         private fun clause(conditions: List<String>) = if (conditions.isEmpty()) "" else " WHERE " + conditions.joinToString(" AND ")
 
-        private fun part(columns: String, conditions: List<String>, args: List<Any?>, order: String, orderArgs: List<Any?>) =
+        private fun part(columns: String, conditions: List<String>, args: List<Any?>, order: String, orderArgs: List<Any?>, from: String = this.from) =
             Part("SELECT $columns FROM $from${clause(conditions)} ORDER BY $order", args + orderArgs, "SELECT COUNT(*) FROM $from${clause(conditions)}", args)
 
         /**
@@ -62,6 +69,13 @@ object SearchSql {
          * never reads the second. (One UNION ALL ran both: 1.03 s.) A [lead] run goes before both.
          */
         fun parts(columns: String): List<Part> {
+            val playedRows = played
+            if (playedRows != null) {
+                return listOf(
+                    part(columns, where + playedRows, whereArgs, order, orderArgs),
+                    part(columns, where + "NOT ($playedRows)", whereArgs, restOrder, emptyList(), restFrom ?: from),
+                )
+            }
             val table = wordsTable
             val name = nameColumn
             if (table == null || name == null || matchAt < 0) return listOf(part(columns, where, whereArgs, order, orderArgs))
@@ -81,9 +95,10 @@ object SearchSql {
          * warm, 21 s cold, emulator pass 2026-10-29).
          */
         fun count(): SimpleSQLiteQuery {
+            quickCount?.let { return it }
             val table = wordsTable
             if (table != null && where.size == 1) return SimpleSQLiteQuery("SELECT COUNT(*) FROM $table WHERE $table MATCH ?", arrayOf(wordsMatch))
-            return SimpleSQLiteQuery("SELECT COUNT(*) FROM $from${clause(where)}", whereArgs.toTypedArray())
+            return SimpleSQLiteQuery("SELECT COUNT(*) FROM $countFrom${clause(where)}", whereArgs.toTypedArray())
         }
     }
 
@@ -140,19 +155,31 @@ object SearchSql {
 
     // ---- Songs ----
 
-    private fun songs(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?): Query {
+    /**
+     * [bigGenre]: the chosen genres hold at least [BIG_GENRE] songs (LocalSearch counts them with
+     * [genreSongCount]), so a list of them by name is read walking the name index, testing each
+     * song, rather than sorting all of them: Pop's first 60 of 220 k songs took 0.86 s warm and 21 s
+     * cold, walking 0.08 s (emulator pass 2026-10-29). A small genre would have the walk read most of
+     * the index for its songs, so it keeps the sort.
+     */
+    private fun songs(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false): Query {
         val text = spec.text.isNotBlank()
         val filters = spec.filters
+        val mostPlayed = spec.effectiveSort() == SearchSort.MOST_PLAYED
         // The facts only when a filter or the order reads them: joining them for every match was a
         // read per song (51 k for "love")
-        val facts = filters.starred || filters.ratedFourPlus || filters.neverPlayed || spec.effectiveSort() == SearchSort.MOST_PLAYED
+        val factsJoin = if (filters.starred || filters.neverPlayed || mostPlayed) " LEFT JOIN song_facts f ON f.song_rowid = song.rowid" else ""
         // With words, from their matches (CROSS JOIN keeps that order): left to SQLite, "tango" in
         // Jazz started from the genre's 181 k songs and took 110 s; this way 0.09 s (emulator pass 2026-10-29)
-        val q = Query((if (text) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + (if (facts) " LEFT JOIN song_facts f ON f.song_rowid = song.rowid" else ""))
+        val q = Query((if (text) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + factsJoin)
         q.words(spec, "song_fts")
         if (lib != null) q.where("song.library_id = ?", lib)
         if (filters.starred) q.where("f.starred = 1")
-        if (filters.ratedFourPlus) q.where("f.rating >= 4")
+        // From the rated songs' index (its "rating != 0" spelled out for the planner): a test per song
+        // walked all 1.7 M songs by name for a few rated ones, 3 s (emulator pass 2026-10-29)
+        if (filters.ratedFourPlus) q.where("song.rowid IN (SELECT r.song_rowid FROM song_facts r WHERE r.rating != 0 AND r.rating >= 4)")
+        // Read per song: most songs pass, and so the order's index can be walked. "Not among the played
+        // songs" had SQLite sort every song instead: by year, 0.04 s became 3.6 s (emulator pass 2026-10-29)
         if (filters.neverPlayed) q.where("COALESCE(f.play_count, 0) = 0")
         // From the genre's rows, as the smart playlists do: a test per song took seconds on 1.6 M songs
         if (filters.genres.isNotEmpty()) q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
@@ -182,13 +209,32 @@ object SearchSql {
             }
         }
         val ties = "song.sort_title, song.id"
+        // Only a genre (and never played, which most songs are) narrows it: anything rarer could have the walk read the whole index
+        val walk = bigGenre && !text && scope == null && filters.genres.isNotEmpty() && !filters.starred && !filters.ratedFourPlus &&
+            !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded
+        val byName = if (walk) "song INDEXED BY index_song_sort_title_id$factsJoin" else q.from
         when (spec.effectiveSort()) {
             SearchSort.BEST_MATCH -> q.bestMatch("song.title", spec, ties, indexed = "title")
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "song.year DESC, $ties"
-            SearchSort.MOST_PLAYED -> q.order = "COALESCE(f.play_count, 0) DESC, $ties"
+            // With words, one sort of their matches: as two runs each read them all again ("l": 0.6 s became 1 s)
+            SearchSort.MOST_PLAYED -> if (text) q.order = "COALESCE(f.play_count, 0) DESC, $ties" else mostPlayed(q, "f.play_count DESC, $ties", PLAYED_SONGS, ties, byName)
             SearchSort.RECENTLY_ADDED -> q.order = "song.created_at DESC, song.id DESC"
             SearchSort.ALBUM_ORDER -> q.order = "song.disc, song.track, $ties"
+        }
+        // By year or date added the walk takes their indexes: Pop by year 0.97 s became 0.10 s, by date 0.99 s 0.07 s
+        val walkIndex = when {
+            !walk -> null
+            q.order == ties -> "index_song_sort_title_id"
+            spec.effectiveSort() == SearchSort.YEAR -> "index_song_year"
+            spec.effectiveSort() == SearchSort.RECENTLY_ADDED -> "index_song_created_at_id"
+            else -> null
+        }
+        if (walkIndex != null) q.from = "song INDEXED BY $walkIndex$factsJoin"
+        // A genre alone is counted from its rows (their foreign key keeps them to stored songs): counting
+        // Pop's songs through the song table took 1 s, its rows 0.08 s (emulator pass 2026-10-29)
+        if (!text && scope == null && lib == null && filters == SearchFilters(genres = filters.genres) && filters.genres.isNotEmpty()) {
+            q.quickCount = SimpleSQLiteQuery("SELECT COUNT(DISTINCT sg.song_id) FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)})", filters.genres.toTypedArray())
         }
         if (spec.effectiveSort() == SearchSort.BEST_MATCH && q.matchAt >= 0 && filters.isEmpty() && scope == null) {
             namesStartingWith(q, spec, lib, "song", "sort_title", ties)
@@ -229,9 +275,40 @@ object SearchSql {
         (FtsQuery.fold(text) ?: "").replace('’', '\'').replace('‘', '\'').replace('“', '"').replace('”', '"').replace("ß", "ss")
             .trim().replace(spaces, " ")
 
-    /** The songs (`song.*`) as runs to page through (LocalSearch.songs). [downloaded]: the downloaded songs' ids, needed by the Downloaded filter and scope. */
+    // The played songs and their albums, from the played songs' index (a few rows among one per song).
+    // The albums leave out a song without one: a NULL would make NOT IN match nothing
+    private const val PLAYED_SONGS = "song.rowid IN (SELECT c.song_rowid FROM song_facts c WHERE c.play_count > 0)"
+    private const val PLAYED_ALBUMS =
+        "album.id IN (SELECT s.album_id FROM song_facts c JOIN song s ON s.rowid = c.song_rowid WHERE c.play_count > 0 AND s.album_id IS NOT NULL)"
+
+    /** Songs in the chosen genres at least, for [bigGenre]: past about √(60 × 1.7 M) the walk reads fewer rows than the sort. */
+    const val BIG_GENRE = 10_000
+
+    /**
+     * Most played as two runs: the played rows ([played]) by [playedOrder], then the rest by
+     * [restOrder] from [restFrom]. Ordering every row by its plays read the plays of each (1–1.4 s for
+     * a genre's songs, 2 s for albums never played); the played rows are a few, and the rest come in
+     * name order, which an index gives (emulator pass 2026-10-29).
+     */
+    private fun mostPlayed(q: Query, playedOrder: String, played: String, restOrder: String, restFrom: String) {
+        q.order = playedOrder
+        q.played = played
+        q.restOrder = restOrder
+        q.restFrom = restFrom
+    }
+
+    /** How many songs [genres] hold (a song in two of them twice), for [songParts]' bigGenre. */
     @JvmStatic
-    fun songParts(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?) = songs(spec, lib, downloaded).parts("song.*")
+    fun genreSongCount(genres: Set<String>) =
+        SimpleSQLiteQuery("SELECT COUNT(*) FROM song_genre sg WHERE sg.genre_id IN (${genreIds(genres)})", genres.toTypedArray())
+
+    /**
+     * The songs (`song.*`) as runs to page through (LocalSearch.songs). [downloaded]: the downloaded
+     * songs' ids, needed by the Downloaded filter and scope; [bigGenre]: see [songs].
+     */
+    @JvmStatic
+    @JvmOverloads
+    fun songParts(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false) = songs(spec, lib, downloaded, bigGenre).parts("song.*")
 
     @JvmStatic
     fun songCount(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?) = songs(spec, lib, downloaded).count()
@@ -245,14 +322,21 @@ object SearchSql {
         if (lib != null) q.where("album.library_id = ?", lib)
         val filters = spec.filters
         if (filters.starred) q.where("album.id IN (SELECT album_id FROM loved_album)")
-        if (filters.ratedFourPlus) q.where("COALESCE(album.rating, 0) >= 4")
-        if (filters.neverPlayed) q.where("NOT EXISTS (SELECT 1 FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id AND f.play_count > 0)")
+        // From the rated albums' index (LibraryDatabase.TRIGGERS): tested per album it read all 181 k for 2, 0.8 s
+        if (filters.ratedFourPlus) q.where("album.id IN (SELECT r.id FROM album r WHERE r.rating != 0 AND r.rating >= 4)")
+        // Not among the played songs' albums: a test of each album's songs took 1 s to count 181 k albums, this 0.04 s (emulator pass 2026-10-29)
+        if (filters.neverPlayed) q.where("NOT ($PLAYED_ALBUMS)")
         if (filters.genres.isNotEmpty()) q.where("album.id IN (SELECT ag.album_id FROM album_genre ag WHERE ag.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
         q.years("album.max_year", filters)
-        // The album's own MusicBrainz type, which may name several ("album; live")
+        // Its songs' album types, as the songs filter reads them: the album row keeps MusicBrainz's
+        // primary type alone ("album"), so a LIKE on it found 23 of the 2,429 live albums, reading all
+        // 181 k albums (0.47 s); this 0.035 s (emulator pass 2026-10-29)
         if (filters.releaseTypes.isNotEmpty()) {
-            val types = filters.releaseTypes.sorted()
-            q.where("(" + types.joinToString(" OR ") { "lower(album.release_type) LIKE ?" } + ")", *types.map { "%$it%" }.toTypedArray())
+            q.where(
+                "album.id IN (SELECT s.album_id FROM song_value v JOIN song s ON s.rowid = v.song_rowid " +
+                    "WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
+                *filters.releaseTypes.toTypedArray(),
+            )
         }
         if (filters.downloaded) q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${literals(downloaded.orEmpty())}))")
         val scope = spec.scope
@@ -271,7 +355,7 @@ object SearchSql {
             SearchSort.BEST_MATCH -> q.bestMatch("album.name", spec, ties, indexed = "name")
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "album.max_year DESC, $ties"
-            SearchSort.MOST_PLAYED -> q.order = "(SELECT COALESCE(SUM(f.play_count), 0) FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id) DESC, $ties"
+            SearchSort.MOST_PLAYED -> mostPlayed(q, "(SELECT SUM(f.play_count) FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id) DESC, $ties", PLAYED_ALBUMS, ties, q.from)
             SearchSort.RECENTLY_ADDED -> q.order = "album.created_at DESC, album.id DESC"
             SearchSort.ALBUM_ORDER -> q.order = ties
         }

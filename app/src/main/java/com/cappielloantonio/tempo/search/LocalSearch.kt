@@ -98,7 +98,10 @@ object LocalSearch {
 
     @JvmStatic
     fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
-        val rows = page(db, SearchSql.songParts(spec, lib, downloaded), limit, offset) { db.browseDao().searchSongsRaw(it) }
+        val genres = spec.filters.genres
+        // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name index
+        val bigGenre = spec.text.isBlank() && genres.isNotEmpty() && db.browseDao().countRaw(SearchSql.genreSongCount(genres)) >= SearchSql.BIG_GENRE
+        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre), limit, offset) { db.browseDao().searchSongsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
     }
 

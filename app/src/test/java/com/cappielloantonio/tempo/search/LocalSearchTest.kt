@@ -293,6 +293,67 @@ class LocalSearchTest {
     }
 
     @Test
+    fun mostPlayedListsThePlayedSongsByPlaysThenTheRestByName() {
+        // Read as two runs (played, then the rest): one long read and every page must agree
+        val spec = SearchSpec(type = SearchType.SONGS, sort = SearchSort.MOST_PLAYED, filters = SearchFilters(genres = setOf("Tango", "Pop")))
+        val all = songIds(spec)
+        assertEquals(listOf("lovers", "romance", "diablo", "hash", "love", "angel").sorted(), all.sorted())
+        assertEquals(listOf("lovers", "romance", "diablo"), all.take(3))
+        // The unplayed by name: "#loveme2", "love", "milonga del angel"
+        assertEquals(listOf("hash", "love", "angel"), all.drop(3))
+        for (offset in 0..6) {
+            assertEquals("offset $offset", all.drop(offset).take(2), LocalSearch.songs(library.db, spec, null, null, 2, offset).map { it.id })
+        }
+        // Never played: nothing played to put first, the rest by name
+        assertEquals(listOf("hash", "love", "angel"), songIds(spec.copy(filters = spec.filters.copy(neverPlayed = true))))
+    }
+
+    @Test
+    fun aPlayedSongWithoutAnAlbumLeavesNeverPlayedAlbumsAlone() {
+        // NOT IN over a list holding NULL matches nothing: the played albums leave such songs out
+        library.seed {
+            song(SongRow(id = "loose", albumId = null, title = "Loose", sortTitle = "loose"))
+            facts("loose") { playCount = 4 }
+        }
+        assertEquals(listOf("tres"), albumIds(SearchSpec(filters = SearchFilters(neverPlayed = true))))
+        assertEquals(1, LocalSearch.albumCount(library.db, SearchSpec(filters = SearchFilters(neverPlayed = true)), null, null))
+    }
+
+    @Test
+    fun aBigGenreWalkedByNameListsWhatTheSortDoes() {
+        val dao = library.db.browseDao()
+        for (sort in listOf(SearchSort.NAME, SearchSort.MOST_PLAYED, SearchSort.YEAR, SearchSort.RECENTLY_ADDED)) {
+            for (never in listOf(false, true)) {
+                val spec = SearchSpec(type = SearchType.SONGS, sort = sort, filters = SearchFilters(genres = setOf("Tango", "Pop"), neverPlayed = never))
+                fun read(big: Boolean) = SearchSql.songParts(spec, null, null, big).flatMap { dao.searchSongsRaw(it.select(50, 0)) }.map { it.id }
+                assertEquals("$sort never=$never", read(false), read(true))
+            }
+        }
+    }
+
+    @Test
+    fun aGenreAloneIsCountedFromItsRowsEachSongOnce() {
+        library.seed { song(SongRow(id = "both", albumId = "tres", title = "Both", sortTitle = "both"), genres = listOf("g-tango", "g-pop")) }
+        val spec = SearchSpec(type = SearchType.SONGS, filters = SearchFilters(genres = setOf("Tango", "Pop")))
+        assertEquals(7, LocalSearch.songCount(library.db, spec, null, null))
+        assertEquals(songIds(spec).size, LocalSearch.songCount(library.db, spec, null, null))
+    }
+
+    @Test
+    fun anAlbumsReleaseTypesAreItsSongsAlbumTypes() {
+        // The album row keeps MusicBrainz's primary type only ("album"); live, compilation and the
+        // other secondary types are on its songs: the filter found 23 of 2,429 live albums
+        library.seed {
+            album(AlbumRow(id = "unplugged", name = "Unplugged", sortName = "unplugged", releaseType = "album"))
+            song(SongRow(id = "u1", albumId = "unplugged", title = "Unplugged one", sortTitle = "unplugged one"))
+            value("u1", SongValueRow.KIND_ALBUM_TYPE, "album")
+            value("u1", SongValueRow.KIND_ALBUM_TYPE, "live")
+        }
+        assertEquals(listOf("concierto", "unplugged"), albumIds(SearchSpec(filters = SearchFilters(releaseTypes = setOf("live")))))
+        assertEquals(2, LocalSearch.albumCount(library.db, SearchSpec(filters = SearchFilters(releaseTypes = setOf("live"))), null, null))
+    }
+
+    @Test
     fun albumsByMostPlayedAddTheirSongsPlays() {
         assertEquals(listOf("love-al", "concierto", "tres"), albumIds(SearchSpec(type = SearchType.ALBUMS, sort = SearchSort.MOST_PLAYED)))
     }

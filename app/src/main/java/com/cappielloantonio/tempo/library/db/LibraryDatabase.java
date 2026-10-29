@@ -54,6 +54,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
             // (the search's top genres): a few rows each, where a scan read one per song
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_rated ON song_facts (song_rowid) WHERE rating != 0");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_counted ON song_facts (song_rowid, play_count) WHERE play_count > 0");
+            // The rated albums (the search's Rated 4+): finding 2 among 181 k albums read them all, 0.8 s
+            db.execSQL("CREATE INDEX IF NOT EXISTS album_rated ON album (id) WHERE rating != 0");
         }
     };
 
@@ -62,6 +64,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL("DROP INDEX IF EXISTS song_facts_played");
         db.execSQL("DROP INDEX IF EXISTS song_facts_rated");
         db.execSQL("DROP INDEX IF EXISTS song_facts_counted");
+        db.execSQL("DROP INDEX IF EXISTS album_rated");
     }
 
     /** Indexes for the pages' first reads (functional pass 2026-10-17): Recently added and New releases

@@ -155,6 +155,7 @@ class LibraryMigrationTest {
 
         Executors.newSingleThreadExecutor().submit {
             assertTrue(indexes("song_facts").containsAll(listOf("song_facts_loved", "song_facts_played", "song_facts_rated", "song_facts_counted")))
+            assertTrue(indexes("album").contains("album_rated"))
         }.get()
     }
 

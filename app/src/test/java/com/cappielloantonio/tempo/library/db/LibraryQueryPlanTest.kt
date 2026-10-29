@@ -191,6 +191,44 @@ class LibraryQueryPlanTest {
     }
 
     @Test
+    fun ratedSongsAreReadFromTheRatedIndex() {
+        // Tested per song, it walked all 1.7 M songs by name for a few rated ones: 3 s (emulator pass 2026-10-29)
+        val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
+            filters = com.cappielloantonio.tempo.search.SearchFilters(ratedFourPlus = true))
+        val plan = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null).single().select(60, 0))
+        assertTrue(plan, plan.contains("song_facts_rated"))
+        val albums = com.cappielloantonio.tempo.search.SearchSql.albumParts(spec.copy(type = com.cappielloantonio.tempo.search.SearchType.ALBUMS), null, null)
+        val albumPlan = plan(albums.single().select(60, 0))
+        assertTrue(albumPlan, albumPlan.contains("album_rated"))
+    }
+
+    @Test
+    fun mostPlayedReadsThePlayedFromTheirIndexAndTheRestByName() {
+        val songs = com.cappielloantonio.tempo.search.SearchSql.songParts(com.cappielloantonio.tempo.search.SearchSpec(
+            type = com.cappielloantonio.tempo.search.SearchType.SONGS, sort = com.cappielloantonio.tempo.search.SearchSort.MOST_PLAYED,
+            filters = com.cappielloantonio.tempo.search.SearchFilters(yearFrom = 1970)), null, null)
+        assertEquals(2, songs.size)
+        val played = plan(songs[0].select(60, 0))
+        assertTrue(played, played.contains("song_facts_counted"))
+        assertNoSort(plan(songs[1].select(60, 0)))
+        // A big genre's list walks the name index
+        val genre = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS,
+            filters = com.cappielloantonio.tempo.search.SearchFilters(genres = setOf("Pop")))
+        val walk = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(genre, null, null, true).single().select(60, 0))
+        assertTrue(walk, walk.contains("index_song_sort_title_id"))
+        assertNoSort(walk)
+        val byYear = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(genre.copy(sort = com.cappielloantonio.tempo.search.SearchSort.YEAR), null, null, true)
+            .single().select(60, 0))
+        assertTrue(byYear, byYear.contains("index_song_year"))
+        // Albums never played: the played songs' albums, from the played index
+        val never = com.cappielloantonio.tempo.search.SearchSql.albumParts(com.cappielloantonio.tempo.search.SearchSpec(
+            type = com.cappielloantonio.tempo.search.SearchType.ALBUMS, filters = com.cappielloantonio.tempo.search.SearchFilters(neverPlayed = true)), null, null)
+        val neverPlan = plan(never.single().select(60, 0))
+        assertTrue(neverPlan, neverPlan.contains("song_facts_counted"))
+        assertNoSort(neverPlan)
+    }
+
+    @Test
     fun songsByNameOrNewestNeedNoSort() {
         for (sort in listOf(com.cappielloantonio.tempo.search.SearchSort.NAME, com.cappielloantonio.tempo.search.SearchSort.RECENTLY_ADDED)) {
             val spec = com.cappielloantonio.tempo.search.SearchSpec(type = com.cappielloantonio.tempo.search.SearchType.SONGS, sort = sort,
