@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.Player;
 
@@ -91,6 +92,9 @@ public class SleepTimerManager {
     // Puts the volume back if the fade is stopped early
     @Nullable
     private Runnable fadeRestore;
+    // Puts the volume back 300 ms after a finished fade has paused
+    @Nullable
+    private Runnable pendingRestore;
     private Runnable endOfTrackPoller;
 
     private long endTimeMs = 0;
@@ -183,6 +187,12 @@ public class SleepTimerManager {
      */
     public void startFadeOutThenPause(Player player) {
         stopFade();
+        // The last fade's volume first, or this one would start from (and put back) zero
+        if (pendingRestore != null) {
+            Runnable restore = pendingRestore;
+            scheduler.remove(restore);
+            restore.run();
+        }
         final float startVolume = player.getVolume();
         final long stepMs = FADE_DURATION_MS / FADE_STEPS;
         final Runnable restore = () -> player.setVolume(startVolume);
@@ -202,7 +212,11 @@ public class SleepTimerManager {
                     fadeRestore = null;
                     cancelTimer();
                     player.pause();
-                    scheduler.postDelayed(restore, 300);
+                    pendingRestore = () -> {
+                        pendingRestore = null;
+                        restore.run();
+                    };
+                    scheduler.postDelayed(pendingRestore, 300);
                 }
             }
         };
@@ -280,8 +294,9 @@ public class SleepTimerManager {
         }
     }
 
-    /** Whether a fade is lowering the volume (the service then leaves the volume alone). */
-    public boolean isFading() {
+    /** Whether a fade is lowering the volume. */
+    @VisibleForTesting
+    boolean isFading() {
         return fadeStep != null;
     }
 

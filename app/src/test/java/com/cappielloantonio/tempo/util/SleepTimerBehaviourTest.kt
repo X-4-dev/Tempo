@@ -232,6 +232,21 @@ class SleepTimerBehaviourTest {
     }
 
     @Test
+    fun aFadeStartedBeforeTheLastOnesVolumeCameBackStillEndsAtTheStartingVolume() {
+        // The finished fade puts the volume back 300 ms after pausing; a new fade in that window
+        // read 0 as its starting volume and left the player silent
+        val player = FakePlayer(volume = 0.8f)
+        val timer = timer()
+        timer.startFadeOutThenPause(player.mock)
+        time.advance(10_000)
+        assertEquals(0f, player.volume, 0f)
+
+        timer.startFadeOutThenPause(player.mock)
+        time.advance(10_300)
+        assertEquals(0.8f, player.volume, 0f)
+    }
+
+    @Test
     fun cancellingDuringTheFadePutsTheVolumeBackAndKeepsPlaying() {
         val player = FakePlayer(volume = 0.8f)
         val timer = timer()
