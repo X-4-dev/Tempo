@@ -26,7 +26,7 @@ import com.cappielloantonio.tempo.library.SyncStatusText;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
-import com.cappielloantonio.tempo.repository.ScanRepository;
+import com.cappielloantonio.tempo.repository.LastScan;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -115,7 +115,7 @@ public class LibrarySyncDialog extends DialogFragment {
         LibraryDatabase db = LocalLibrary.get().databaseFor(serverId, user);
         if (db == null) return;
         LocalLibrary.get().read(() -> db.syncDao().state(), state ->
-                new ScanRepository().getLastScan(
+                LastScan.get().ask(
                         lastScan -> show(activity, state, lastScan),
                         () -> show(activity, state, null)),
                 () -> show(activity, null, null));

@@ -57,6 +57,8 @@ class MainScreen : AutoCloseable {
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(
             com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository({ null }, direct, direct, { 0L })
         )
+        // Navidrome's last scan: not asked (it stays unknown); a test installs a FakeNavidrome-backed one
+        com.cappielloantonio.tempo.repository.LastScan.install(com.cappielloantonio.tempo.repository.LastScan({ null }, {}, direct))
         val context: Context = ApplicationProvider.getApplicationContext()
         app.`when`<Context> { App.getContext() }.thenReturn(context)
 

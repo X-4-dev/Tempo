@@ -28,7 +28,7 @@ import com.cappielloantonio.tempo.library.sync.SyncConstraints;
 import com.cappielloantonio.tempo.library.sync.SyncNotification;
 import com.cappielloantonio.tempo.library.sync.SyncProgress;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
-import com.cappielloantonio.tempo.repository.ScanRepository;
+import com.cappielloantonio.tempo.repository.LastScan;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -70,7 +70,7 @@ public class LibrarySetupFragment extends Fragment {
             });
         }
         // Whether a stopped first sync can resume depends on Navidrome not having scanned since
-        new ScanRepository().getLastScan(lastScan -> {
+        LastScan.get().ask(lastScan -> {
             lastScanNow = lastScan;
             render();
         }, this::render);

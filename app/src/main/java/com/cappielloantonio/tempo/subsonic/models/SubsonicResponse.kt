@@ -5,7 +5,6 @@ import androidx.annotation.Keep
 @Keep
 class SubsonicResponse {
     var error: Error? = null
-    var scanStatus: ScanStatus? = null
     var topSongs: TopSongs? = null
     var similarSongs2: SimilarSongs2? = null
     var similarSongs: SimilarSongs? = null

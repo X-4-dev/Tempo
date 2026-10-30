@@ -15,7 +15,6 @@ import com.cappielloantonio.tempo.repository.DownloadRepository
 import com.cappielloantonio.tempo.repository.GenreRepository
 import com.cappielloantonio.tempo.repository.PlaylistRepository
 import com.cappielloantonio.tempo.repository.RadioRepository
-import com.cappielloantonio.tempo.repository.ScanRepository
 import com.cappielloantonio.tempo.repository.ServerRepository
 import com.cappielloantonio.tempo.repository.SharingRepository
 import com.cappielloantonio.tempo.subsonic.models.Genre
@@ -89,7 +88,6 @@ class SmallViewModelsTest {
         constructions += mockConstruction(ServerRepository::class.java)
         constructions += mockConstruction(RadioRepository::class.java)
         constructions += mockConstruction(SharingRepository::class.java)
-        constructions += mockConstruction(ScanRepository::class.java)
     }
 
     @After

@@ -218,7 +218,6 @@ internal object SubsonicHttpClient {
 
         // BrowsingClient 60
         // MediaAnnotationClient 0
-        // MediaLibraryScanningClient 0
         // MediaRetrievalClient 0
         // PlaylistClient 0
         // PodcastClient 60

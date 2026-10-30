@@ -17,7 +17,6 @@ import com.cappielloantonio.tempo.subsonic.models.PlayQueue
 import com.cappielloantonio.tempo.subsonic.models.PodcastChannel
 import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode
 import com.cappielloantonio.tempo.subsonic.models.Podcasts
-import com.cappielloantonio.tempo.subsonic.models.ScanStatus
 import com.cappielloantonio.tempo.subsonic.models.SearchResult3
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.subsonic.models.Shares
@@ -198,22 +197,6 @@ class LibraryRepositoriesRequestsTest {
     // Search
 
     // Genres
-
-    // Scans
-
-    @Test
-    fun theLastScanOfAServerStillScanningIsntKnownYet() {
-        // Navidrome holds lastScan while it scans: "Sync now" mustn't take it as nothing new and
-        // answer "up to date" (emulator check 2026-10-23); the sync then says Navidrome is scanning
-        val answers = mutableListOf<String?>()
-        ScanRepository().getLastScan({ answers += it }, { answers += "failed" })
-        ScanRepository().getLastScan({ answers += it }, { answers += "failed" })
-
-        server.calls("getScanStatus")[0].reply { it.scanStatus = ScanStatus().apply { isScanning = true; lastScan = "2026-10-23T13:34:03Z" } }
-        server.calls("getScanStatus")[1].reply { it.scanStatus = ScanStatus().apply { isScanning = false; lastScan = "2026-10-23T13:34:03Z" } }
-
-        assertEquals(listOf(null, "2026-10-23T13:34:03Z"), answers)
-    }
 
     // Saved play queue
 
