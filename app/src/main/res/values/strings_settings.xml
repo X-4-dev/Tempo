@@ -55,7 +55,7 @@
     <string name="prefs_artists_az_summary">Show the artist finder and the Artists A–Z card on Library</string>
 
     <!-- Playback -->
-    <string name="prefs_continuous_title">Keep playing when the queue ends</string>
+    <string name="prefs_continuous_title">Keep playing after the queue</string>
     <string name="prefs_continuous_summary">Plays similar songs after the last one</string>
     <string name="prefs_min_rating_title">Skip low-rated songs</string>
     <string name="prefs_min_rating_off">Off</string>
@@ -79,15 +79,15 @@
     <string name="prefs_bitrate_wifi_dialog">Maximum quality on Wi-Fi</string>
     <string name="prefs_format_mobile_dialog">Format on mobile data</string>
     <string name="prefs_bitrate_mobile_dialog">Maximum quality on mobile data</string>
-    <string name="prefs_mobile_alert_title">Ask before streaming on mobile data</string>
+    <string name="prefs_mobile_alert_title">Ask before using mobile data</string>
     <string name="prefs_mobile_alert_summary">Confirm before playing when you\'re not on Wi-Fi</string>
     <string name="prefs_cat_data_saving">Data saving</string>
     <string name="prefs_no_covers_title">Don\'t load covers</string>
     <string name="prefs_no_covers_summary">Saves data on every network; covers show a placeholder</string>
     <string name="prefs_cat_advanced">Advanced</string>
-    <string name="prefs_server_quality_title">Let the server choose the quality</string>
+    <string name="prefs_server_quality_title">Server picks the quality</string>
     <string name="prefs_server_quality_summary">Ignores the settings above</string>
-    <string name="prefs_estimate_title">Show the length of converted songs</string>
+    <string name="prefs_estimate_title">Show converted song lengths</string>
     <string name="prefs_estimate_summary">Ask the server to estimate the length of songs it converts while streaming. Songs may take longer to start.</string>
 
     <!-- Downloads -->

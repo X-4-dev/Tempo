@@ -478,7 +478,7 @@
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>
     </plurals>
-    <string name="artist_albums_artist_page">Artist</string>
+    <string name="artist_albums_artist_page">Artist page</string>
     <string name="artist_index_title">Artists</string>
     <string name="artist_index_filter_hint">Filter artists and albums</string>
     <!-- The filter's hint with the artist count, as the page's header has no count line (2026-10-30) -->

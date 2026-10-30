@@ -93,6 +93,7 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <!-- One line, shrinking the text to fit: "Τυχαία σειρά" wrapped in Greek -->
                     <Button
                         android:id="@+id/artist_page_shuffle_button"
                         android:layout_width="0dp"
@@ -101,11 +102,15 @@
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:padding="@dimen/spacing_md"
+                        android:maxLines="1"
                         android:text="@string/artist_page_shuffle_button"
                         android:textAllCaps="false"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform"
                         app:icon="@drawable/ic_shuffle"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg" />
+                        app:iconPadding="6dp" />
 
                     <Button
                         android:id="@+id/artist_page_mix_button"
@@ -116,11 +121,15 @@
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:padding="@dimen/spacing_md"
+                        android:maxLines="1"
                         android:text="@string/artist_page_mix_button"
                         android:textAllCaps="false"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform"
                         app:icon="@drawable/ic_mix_from_here"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg" />
+                        app:iconPadding="6dp" />
                 </LinearLayout>
 
                 <ToggleButton

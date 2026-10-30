@@ -14,7 +14,7 @@
     <string name="prefs_screen_streaming_summary">Ποιότητα, εξοικονόμηση δεδομένων</string>
     <string name="prefs_screen_downloads">Λήψεις</string>
     <string name="prefs_screen_downloads_summary">Αυτόματη λήψη, ποιότητα, αποθήκευση</string>
-    <string name="prefs_screen_storage">Αποθήκευση &amp; προσωρινή μνήμη</string>
+    <string name="prefs_screen_storage">Χώρος αποθήκευσης</string>
     <string name="prefs_screen_storage_summary">Αποθηκευμένα τραγούδια και εξώφυλλα</string>
     <string name="prefs_screen_about_summary">Έκδοση %1$s</string>
 
@@ -27,7 +27,7 @@
     <string name="prefs_scrobble_title">Καταγραφή όσων ακούτε</string>
     <string name="prefs_scrobble_summary">Για αριθμό αναπαραγωγών, ιστορικό και μείγματα</string>
     <string name="prefs_share_title">Σύνδεσμοι κοινοποίησης</string>
-    <string name="prefs_share_summary">Προσθέτει Κοινοποίηση σε τραγούδια, άλμπουμ και λίστες. Η κοινοποίηση πρέπει να είναι ενεργή στον διακομιστή σας.</string>
+    <string name="prefs_share_summary">Προσθέτει Κοινοποίηση. Πρέπει να είναι ενεργή στον διακομιστή σας.</string>
     <string name="prefs_queue_sync_title">Απομνημόνευση ουράς</string>
     <string name="prefs_queue_sync_summary">Συνεχίστε από εκεί που σταματήσατε σε κάθε συσκευή</string>
     <string name="prefs_queue_sync_interval_title">Συχνότητα αποθήκευσης</string>
@@ -35,7 +35,7 @@
 
     <!-- Library -->
     <string name="prefs_cat_server_library">Στον διακομιστή</string>
-    <string name="prefs_duplicates_title">Διπλότυπα στις λίστες αναπαραγωγής</string>
+    <string name="prefs_duplicates_title">Διπλότυπα στις λίστες</string>
     <string name="prefs_duplicates_summary">Προσθήκη τραγουδιών ακόμα κι αν υπάρχουν ήδη</string>
 
     <!-- Appearance -->
@@ -48,16 +48,16 @@
     <string name="prefs_cat_details">Λεπτομέρειες τραγουδιών</string>
     <string name="prefs_audio_quality_title">Εμφάνιση ποιότητας ήχου</string>
     <string name="prefs_audio_quality_summary">Δείχνει τη μορφή και τον ρυθμό bit κάθε τραγουδιού</string>
-    <string name="prefs_rating_title">Εμφάνιση βαθμολογιών και αστεριών</string>
+    <string name="prefs_rating_title">Βαθμολογίες και αστέρια</string>
     <string name="prefs_rating_summary">Εμφάνιση της βαθμολογίας και του αστεριού κάθε στοιχείου</string>
     <string name="prefs_cat_tabs">Καρτέλες και ενότητες</string>
     <string name="prefs_artists_az_title">Καλλιτέχνες Α–Ω</string>
     <string name="prefs_artists_az_summary">Εμφάνιση της αναζήτησης καλλιτεχνών και της κάρτας Καλλιτέχνες Α–Ω στη βιβλιοθήκη</string>
 
     <!-- Playback -->
-    <string name="prefs_continuous_title">Συνέχεια αναπαραγωγής στο τέλος της ουράς</string>
+    <string name="prefs_continuous_title">Συνέχεια μετά την ουρά</string>
     <string name="prefs_continuous_summary">Παίζει παρόμοια τραγούδια μετά το τελευταίο</string>
-    <string name="prefs_min_rating_title">Παράλειψη τραγουδιών με χαμηλή βαθμολογία</string>
+    <string name="prefs_min_rating_title">Παράλειψη χαμηλής βαθμολογίας</string>
     <string name="prefs_min_rating_off">Ανενεργό</string>
     <string name="prefs_min_rating_on">Τα μείγματα και η τυχαία σειρά παραλείπουν τραγούδια κάτω από %1$d★. Τα αβαθμολόγητα παίζουν κανονικά.</string>
     <string name="prefs_keep_screen_on_title">Οθόνη πάντα αναμμένη</string>
@@ -79,19 +79,19 @@
     <string name="prefs_bitrate_wifi_dialog">Μέγιστη ποιότητα σε Wi-Fi</string>
     <string name="prefs_format_mobile_dialog">Μορφή σε δεδομένα κινητής</string>
     <string name="prefs_bitrate_mobile_dialog">Μέγιστη ποιότητα σε δεδομένα κινητής</string>
-    <string name="prefs_mobile_alert_title">Ερώτηση πριν από ροή με δεδομένα κινητής</string>
+    <string name="prefs_mobile_alert_title">Ερώτηση σε δεδομένα κινητής</string>
     <string name="prefs_mobile_alert_summary">Επιβεβαίωση πριν από την αναπαραγωγή όταν δεν είστε σε Wi-Fi</string>
     <string name="prefs_cat_data_saving">Εξοικονόμηση δεδομένων</string>
     <string name="prefs_no_covers_title">Χωρίς φόρτωση εξωφύλλων</string>
     <string name="prefs_no_covers_summary">Εξοικονομεί δεδομένα σε κάθε δίκτυο· τα εξώφυλλα εμφανίζονται ως κενά</string>
     <string name="prefs_cat_advanced">Για προχωρημένους</string>
-    <string name="prefs_server_quality_title">Η ποιότητα επιλέγεται από τον διακομιστή</string>
+    <string name="prefs_server_quality_title">Ποιότητα από τον διακομιστή</string>
     <string name="prefs_server_quality_summary">Αγνοεί τις παραπάνω ρυθμίσεις</string>
-    <string name="prefs_estimate_title">Εμφάνιση διάρκειας τραγουδιών με μετατροπή</string>
+    <string name="prefs_estimate_title">Διάρκεια κατά τη μετατροπή</string>
     <string name="prefs_estimate_summary">Ζητά από τον διακομιστή να υπολογίζει τη διάρκεια των τραγουδιών που μετατρέπει κατά τη ροή. Τα τραγούδια μπορεί να αργούν λίγο περισσότερο να ξεκινήσουν.</string>
 
     <!-- Downloads -->
-    <string name="prefs_lyrics_title">Αποθήκευση στίχων για εκτός σύνδεσης</string>
+    <string name="prefs_lyrics_title">Στίχοι εκτός σύνδεσης</string>
     <string name="prefs_cat_auto_download">Αυτόματη λήψη όσων έχουν αστέρι</string>
     <string name="prefs_auto_songs_title">Τραγούδια με αστέρι</string>
     <string name="prefs_auto_songs_summary">Κρατά ληφθέν κάθε τραγούδι με αστέρι</string>

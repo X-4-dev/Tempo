@@ -470,12 +470,12 @@
         <item quantity="one">%d λεπτό</item>
         <item quantity="other">%d λεπτά</item>
     </plurals>
-    <string name="artist_albums_artist_page">Καλλιτέχνης</string>
+    <string name="artist_albums_artist_page">Σελίδα καλλιτέχνη</string>
     <string name="artist_index_title">Καλλιτέχνες</string>
     <string name="artist_index_filter_hint">Φιλτράρισμα καλλιτεχνών και άλμπουμ</string>
     <plurals name="artist_index_filter_hint_count">
-        <item quantity="one">Φιλτράρισμα %,d καλλιτέχνη και άλμπουμ</item>
-        <item quantity="other">Φιλτράρισμα %,d καλλιτεχνών και άλμπουμ</item>
+        <item quantity="one">Φίλτρο: %,d καλλιτέχνης, άλμπουμ</item>
+        <item quantity="other">Φίλτρο: %,d καλλιτέχνες, άλμπουμ</item>
     </plurals>
     <string name="artist_index_albums">Άλμπουμ</string>
     <string name="artist_index_no_match">Κανένας καλλιτέχνης ή άλμπουμ δεν ταιριάζει με «%1$s»</string>

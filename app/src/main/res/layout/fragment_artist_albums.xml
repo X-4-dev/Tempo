@@ -86,11 +86,21 @@
                     android:gravity="center_vertical"
                     android:orientation="horizontal">
 
+                    <!-- Play and Shuffle share the row, shrinking their text to fit; the artist page
+                         is an icon, so the row fits in Greek too (three labelled buttons pushed the
+                         third off the screen) -->
                     <Button
                         android:id="@+id/artist_albums_play_button"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginEnd="@dimen/spacing_sm"
+                        android:maxLines="1"
+                        android:paddingHorizontal="16dp"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform"
+                        app:iconPadding="6dp"
                         android:text="@string/album_page_play_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_play"
@@ -99,9 +109,16 @@
                     <Button
                         android:id="@+id/artist_albums_shuffle_button"
                         style="@style/Widget.Material3.Button.TonalButton.Icon"
-                        android:layout_width="wrap_content"
+                        android:layout_width="0dp"
                         android:layout_height="wrap_content"
+                        android:layout_weight="1"
                         android:layout_marginEnd="@dimen/spacing_sm"
+                        android:maxLines="1"
+                        android:paddingHorizontal="16dp"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform"
+                        app:iconPadding="6dp"
                         android:text="@string/album_page_shuffle_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_shuffle"
@@ -109,11 +126,12 @@
 
                     <Button
                         android:id="@+id/artist_albums_artist_page_button"
-                        style="@style/Widget.Material3.Button.TextButton"
+                        style="@style/Widget.Material3.Button.IconButton.Outlined"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
-                        android:text="@string/artist_albums_artist_page"
-                        android:textAllCaps="false" />
+                        android:contentDescription="@string/artist_albums_artist_page"
+                        android:tooltipText="@string/artist_albums_artist_page"
+                        app:icon="@drawable/ic_person" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.appbar.AppBarLayout>

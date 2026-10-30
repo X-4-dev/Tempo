@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- The unified search (2026-10-29): machine Greek, for the owner's review -->
 <resources>
-    <string name="search_bar_hint">Αναζήτηση τραγουδιών, άλμπουμ, καλλιτεχνών…</string>
+    <string name="search_bar_hint">Αναζήτηση στη βιβλιοθήκη…</string>
     <string name="search_bar_hint_downloads">Αναζήτηση στις λήψεις</string>
     <string name="search_back">Πίσω</string>
     <string name="search_clear_text">Καθαρισμός αναζήτησης</string>
@@ -105,8 +105,8 @@
     <string name="search_sheet_smart">Έξυπνη λίστα</string>
     <string name="search_sheet_show_results">Εμφάνιση αποτελεσμάτων</string>
     <plurals name="search_sheet_show">
-        <item quantity="one">Εμφάνιση %d</item>
-        <item quantity="other">Εμφάνιση %d</item>
+        <item quantity="one">Εμφάνιση %,d</item>
+        <item quantity="other">Εμφάνιση %,d</item>
     </plurals>
 
     <string name="search_smart_title">Αποθήκευση ως έξυπνη λίστα</string>

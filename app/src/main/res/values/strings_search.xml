@@ -105,8 +105,8 @@
     <string name="search_sheet_smart">Smart playlist</string>
     <string name="search_sheet_show_results">Show results</string>
     <plurals name="search_sheet_show">
-        <item quantity="one">Show %d</item>
-        <item quantity="other">Show %d</item>
+        <item quantity="one">Show %,d</item>
+        <item quantity="other">Show %,d</item>
     </plurals>
 
     <string name="search_smart_title">Save as smart playlist</string>

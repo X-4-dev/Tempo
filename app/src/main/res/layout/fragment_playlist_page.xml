@@ -179,11 +179,15 @@
                         android:layout_weight="1"
                         android:enabled="false"
                         android:padding="@dimen/spacing_md"
+                        android:maxLines="1"
                         android:text="@string/playlist_page_play_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_play"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg" />
+                        app:iconPadding="6dp"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform" />
 
                     <Button
                         android:id="@+id/playlist_page_shuffle_button"
@@ -195,11 +199,15 @@
                         android:layout_weight="1"
                         android:enabled="false"
                         android:padding="@dimen/spacing_md"
+                        android:maxLines="1"
                         android:text="@string/playlist_page_shuffle_button"
                         android:textAllCaps="false"
                         app:icon="@drawable/ic_shuffle"
                         app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_lg" />
+                        app:iconPadding="6dp"
+                        app:autoSizeMaxTextSize="14sp"
+                        app:autoSizeMinTextSize="12sp"
+                        app:autoSizeTextType="uniform" />
                 </LinearLayout>
             </androidx.constraintlayout.widget.ConstraintLayout>
 
