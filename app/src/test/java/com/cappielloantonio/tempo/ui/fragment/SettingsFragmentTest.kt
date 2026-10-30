@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.Preferences
+import com.google.android.material.appbar.MaterialToolbar
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -75,9 +76,9 @@ class SettingsFragmentTest {
 
     // ---- Settings: topics ----------------------------------------------------------------------
 
-    // The page title sits on its panel; the bar shows it only once the panel has scrolled away
+    // The page title sits beside Back, on the bar's panel
     private fun pageTitle(page: PreferenceFragmentCompat) =
-        page.requireView().findViewById<TextView>(R.id.settings_title_label).text.toString()
+        page.requireView().findViewById<MaterialToolbar>(R.id.settings_toolbar).title.toString()
 
     @Test
     fun settingsOpensOnAListOfTopics() {
