@@ -3,9 +3,10 @@ package com.cappielloantonio.tempo.ui.dialog;
 import android.app.Dialog;
 import android.content.Context;
 import android.os.Bundle;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
+import android.widget.RadioButton;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -21,6 +22,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.SyncNowChoice;
 import com.cappielloantonio.tempo.library.SyncNowOptions;
+import com.cappielloantonio.tempo.library.SyncStatusText;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
@@ -28,26 +30,31 @@ import com.cappielloantonio.tempo.repository.ScanRepository;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * "Sync now" (spec §6.3): Resume when a stopped Full Scan can carry on, Full Scan, and Quick Scan
- * once a Full Scan has finished. Navidrome not having scanned since the last sync makes Quick Scan
- * say so and Full Scan ask first.
+ * "Sync now" (spec §6.3): when the last sync was, then one choice, started by Sync: Resume when a
+ * stopped full sync can carry on, quick sync once a full sync has finished, and full sync. The
+ * first that can run is chosen to begin with, so a stray tap never starts a full sync (owner,
+ * 2026-10-30). Navidrome not having scanned since the last sync makes quick sync say so and full
+ * sync ask first.
  */
 public class LibrarySyncDialog extends DialogFragment {
+    private static final String LAST_SYNC = "last_sync";
     private static final String RESUME = "resume";
     private static final String QUICK_ENABLED = "quick_enabled";
     private static final String QUICK_UP_TO_DATE = "quick_up_to_date";
     private static final String FULL_NEEDS_CONFIRM = "full_needs_confirm";
+    private static final String CHOSEN = "chosen";
 
-    /** One line of the choice: its name and what it does. */
-    public static final class Item {
-        public final String title;
-        public final String summary;
-        final Runnable action;
+    /** One choice: its name, what it does, and what Sync then starts. */
+    private static final class Item {
+        final String title;
+        final String summary;
         final boolean enabled;
+        final Runnable action;
 
         Item(String title, String summary, boolean enabled, Runnable action) {
             this.title = title;
@@ -55,16 +62,15 @@ public class LibrarySyncDialog extends DialogFragment {
             this.enabled = enabled;
             this.action = action;
         }
-
-        @NonNull
-        @Override
-        public String toString() {
-            return title;
-        }
     }
 
-    public static LibrarySyncDialog newInstance(boolean resume, boolean quickEnabled, boolean quickUpToDate, boolean fullNeedsConfirm) {
+    private final List<Item> items = new ArrayList<>();
+    private final List<RadioButton> radios = new ArrayList<>();
+    private int chosen;
+
+    public static LibrarySyncDialog newInstance(@Nullable String lastSync, boolean resume, boolean quickEnabled, boolean quickUpToDate, boolean fullNeedsConfirm) {
         Bundle args = new Bundle();
+        args.putString(LAST_SYNC, lastSync);
         args.putBoolean(RESUME, resume);
         args.putBoolean(QUICK_ENABLED, quickEnabled);
         args.putBoolean(QUICK_UP_TO_DATE, quickUpToDate);
@@ -118,7 +124,7 @@ public class LibrarySyncDialog extends DialogFragment {
     private static void show(FragmentActivity activity, @Nullable SyncStateRow state, @Nullable String lastScan) {
         if (activity.isFinishing() || activity.getSupportFragmentManager().isStateSaved()) return;
         SyncNowOptions options = SyncNowChoice.options(state, lastScan);
-        newInstance(options.getResume(), options.getQuickEnabled(), options.getQuickUpToDate(), options.getFullNeedsConfirm())
+        newInstance(SyncStatusText.lastSyncLine(activity, state, ZoneId.systemDefault()), options.getResume(), options.getQuickEnabled(), options.getQuickUpToDate(), options.getFullNeedsConfirm())
                 .show(activity.getSupportFragmentManager(), "library_sync");
     }
 
@@ -127,46 +133,75 @@ public class LibrarySyncDialog extends DialogFragment {
     public Dialog onCreateDialog(@Nullable Bundle savedInstanceState) {
         Bundle args = requireArguments();
         Context context = requireContext();
-        List<Item> items = new ArrayList<>();
+        items.clear();
+        radios.clear();
         if (args.getBoolean(RESUME)) {
-            items.add(new Item(getString(R.string.library_resume), getString(R.string.library_full_scan), true,
+            items.add(new Item(getString(R.string.library_resume), getString(R.string.library_resume_summary), true,
                     () -> enqueue("full", true)));
         }
-        items.add(new Item(getString(R.string.library_full_scan), getString(R.string.library_full_scan_summary), true,
-                () -> chooseFull(args.getBoolean(FULL_NEEDS_CONFIRM))));
         boolean quickEnabled = args.getBoolean(QUICK_ENABLED);
         items.add(new Item(getString(R.string.library_quick_scan),
                 getString(quickEnabled ? R.string.library_quick_scan_summary : R.string.library_quick_needs_full), quickEnabled,
                 () -> chooseQuick(args.getBoolean(QUICK_UP_TO_DATE))));
+        items.add(new Item(getString(R.string.library_full_scan), getString(R.string.library_full_scan_summary), true,
+                () -> chooseFull(args.getBoolean(FULL_NEEDS_CONFIRM))));
 
-        ArrayAdapter<Item> adapter = new ArrayAdapter<Item>(context, android.R.layout.simple_list_item_2, android.R.id.text1, items) {
-            @NonNull
-            @Override
-            public View getView(int position, @Nullable View convertView, @NonNull ViewGroup parent) {
-                View view = super.getView(position, convertView, parent);
-                Item item = getItem(position);
-                ((TextView) view.findViewById(android.R.id.text1)).setText(item.title);
-                ((TextView) view.findViewById(android.R.id.text2)).setText(item.summary);
-                view.setEnabled(item.enabled);
-                return view;
-            }
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_library_sync, null);
+        TextView lastSync = view.findViewById(R.id.library_sync_last);
+        String lastSyncLine = args.getString(LAST_SYNC);
+        lastSync.setText(lastSyncLine);
+        lastSync.setVisibility(lastSyncLine != null ? View.VISIBLE : View.GONE);
 
-            @Override
-            public boolean areAllItemsEnabled() {
-                return false;
-            }
-
-            @Override
-            public boolean isEnabled(int position) {
-                return getItem(position).enabled;
-            }
-        };
+        ViewGroup choices = view.findViewById(R.id.library_sync_choices);
+        for (int i = 0; i < items.size(); i++) {
+            Item item = items.get(i);
+            View row = LayoutInflater.from(context).inflate(R.layout.item_library_sync_choice, choices, false);
+            ((TextView) row.findViewById(R.id.library_sync_choice_title)).setText(item.title);
+            ((TextView) row.findViewById(R.id.library_sync_choice_summary)).setText(item.summary);
+            RadioButton radio = row.findViewById(R.id.library_sync_choice_radio);
+            radios.add(radio);
+            setEnabled(row, item.enabled);
+            int position = i;
+            // A disabled row takes no touches, but a direct click (accessibility) still lands here
+            row.setOnClickListener(v -> {
+                if (item.enabled) choose(position);
+            });
+            choices.addView(row);
+        }
+        choose(savedInstanceState != null ? savedInstanceState.getInt(CHOSEN) : firstEnabled());
 
         return new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.library_sync_now)
-                .setAdapter(adapter, (dialog, which) -> items.get(which).action.run())
+                .setTitle(R.string.library_sync_title)
+                .setView(view)
+                .setPositiveButton(R.string.library_sync_button, (dialog, which) -> items.get(chosen).action.run())
                 .setNegativeButton(android.R.string.cancel, null)
                 .create();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(CHOSEN, chosen);
+    }
+
+    private int firstEnabled() {
+        for (int i = 0; i < items.size(); i++) {
+            if (items.get(i).enabled) return i;
+        }
+        return 0;
+    }
+
+    private void choose(int position) {
+        chosen = position;
+        for (int i = 0; i < radios.size(); i++) radios.get(i).setChecked(i == position);
+    }
+
+    /** A choice that can't run yet is greyed out, its reason still readable, and can't be chosen. */
+    private static void setEnabled(View row, boolean enabled) {
+        row.setEnabled(enabled);
+        row.findViewById(R.id.library_sync_choice_radio).setEnabled(enabled);
+        row.findViewById(R.id.library_sync_choice_title).setAlpha(enabled ? 1f : 0.38f);
+        row.findViewById(R.id.library_sync_choice_summary).setAlpha(enabled ? 1f : 0.6f);
     }
 
     private void chooseFull(boolean confirm) {

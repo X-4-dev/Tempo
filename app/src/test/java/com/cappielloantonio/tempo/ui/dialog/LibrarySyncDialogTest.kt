@@ -1,9 +1,14 @@
 package com.cappielloantonio.tempo.ui.dialog
 
+import android.view.View
+import android.view.ViewGroup
+import android.widget.RadioButton
+import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
+import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.subsonic.models.ScanStatus
 import com.cappielloantonio.tempo.testing.FakeSubsonic
@@ -23,7 +28,7 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowDialog
 import org.robolectric.shadows.ShadowToast
 
-/** "Sync now": the choice of scans, and what each choice starts. */
+/** "Sync now": the last sync, the choice of syncs, and what Sync starts for each. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class LibrarySyncDialogTest {
@@ -52,52 +57,93 @@ class LibrarySyncDialogTest {
 
     private val work get() = library.work
 
-    private fun show(resume: Boolean = false, quickEnabled: Boolean = true, quickUpToDate: Boolean = false, fullNeedsConfirm: Boolean = false): AlertDialog {
-        LibrarySyncDialog.newInstance(resume, quickEnabled, quickUpToDate, fullNeedsConfirm).show(activity.supportFragmentManager, "sync")
+    private fun show(lastSync: String? = "Last sync: today", resume: Boolean = false, quickEnabled: Boolean = true, quickUpToDate: Boolean = false, fullNeedsConfirm: Boolean = false): AlertDialog {
+        LibrarySyncDialog.newInstance(lastSync, resume, quickEnabled, quickUpToDate, fullNeedsConfirm).show(activity.supportFragmentManager, "sync")
         screens.idle()
         return ShadowDialog.getLatestDialog() as AlertDialog
     }
 
-    private fun items(dialog: AlertDialog): List<LibrarySyncDialog.Item> =
-        (0 until dialog.listView.adapter.count).map { dialog.listView.adapter.getItem(it) as LibrarySyncDialog.Item }
+    private fun rows(dialog: AlertDialog): List<View> {
+        val choices = dialog.findViewById<ViewGroup>(R.id.library_sync_choices)!!
+        return (0 until choices.childCount).map { choices.getChildAt(it) }
+    }
 
+    private fun View.text(id: Int) = findViewById<TextView>(id).text.toString()
+    private fun titles(dialog: AlertDialog) = rows(dialog).map { it.text(R.id.library_sync_choice_title) }
+    private fun summaries(dialog: AlertDialog) = rows(dialog).map { it.text(R.id.library_sync_choice_summary) }
+    private fun checked(dialog: AlertDialog) = titles(dialog).filterIndexed { i, _ -> rows(dialog)[i].findViewById<RadioButton>(R.id.library_sync_choice_radio).isChecked }
+
+    private fun row(dialog: AlertDialog, title: String) = rows(dialog)[titles(dialog).indexOf(title)]
+
+    /** Taps the row (when it can be chosen), then Sync. */
     private fun choose(dialog: AlertDialog, title: String) {
-        val position = items(dialog).indexOfFirst { it.title == title }
-        dialog.listView.performItemClick(dialog.listView.adapter.getView(position, null, dialog.listView), position, position.toLong())
+        row(dialog, title).performClick()
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screens.idle()
     }
 
     @Test
-    fun theDialogNamesBothScansWithWhatTheyDo() {
+    fun theDialogNamesBothSyncsWithWhatTheyDoQuickFirst() {
         val dialog = show()
 
-        assertEquals(listOf("Full Scan", "Quick Scan"), items(dialog).map { it.title })
-        assertEquals("Resync everything; removes what the server no longer has", items(dialog)[0].summary)
-        assertEquals("Only what changed since the last sync; doesn't remove albums purged from the server", items(dialog)[1].summary)
+        assertEquals("Sync", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
+        assertEquals(listOf("Quick sync", "Full sync"), titles(dialog))
+        assertEquals(listOf("Only what changed since the last sync", "Everything again; also removes what's gone from the server"), summaries(dialog))
     }
 
     @Test
-    fun quickScanWaitsForAFullScan() {
+    fun theLastSyncShowsAtTheTopAndGoesWhenUnknown() {
+        assertEquals("Last sync: today", show().findViewById<TextView>(R.id.library_sync_last)!!.text.toString())
+        assertEquals(View.GONE, show(lastSync = null).findViewById<TextView>(R.id.library_sync_last)!!.visibility)
+    }
+
+    @Test
+    fun quickSyncIsChosenToBeginWithSoSyncStartsIt() {
+        val dialog = show()
+        assertEquals(listOf("Quick sync"), checked(dialog))
+
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screens.idle()
+
+        assertEquals("quick", work.enqueued.single().request.workSpec.input.getString("kind"))
+    }
+
+    @Test
+    fun tappingARowOnlyChoosesIt() {
+        val dialog = show()
+
+        row(dialog, "Full sync").performClick()
+
+        assertEquals(listOf("Full sync"), checked(dialog))
+        assertTrue(dialog.isShowing)
+        assertTrue(work.enqueued.isEmpty())
+    }
+
+    @Test
+    fun quickSyncWaitsForAFullSync() {
         val dialog = show(quickEnabled = false)
 
-        assertEquals("Available after a Full Scan", items(dialog)[1].summary)
-        assertFalse(dialog.listView.adapter.isEnabled(1))
-        assertTrue(dialog.listView.adapter.isEnabled(0))
+        assertEquals("Available after a full sync", summaries(dialog)[0])
+        assertFalse(row(dialog, "Quick sync").isEnabled)
+        assertEquals("full sync chosen instead", listOf("Full sync"), checked(dialog))
+
+        row(dialog, "Quick sync").performClick()
+        assertEquals(listOf("Full sync"), checked(dialog))
     }
 
     @Test
-    fun anUpToDateQuickScanSaysSoAndStartsNothing() {
+    fun anUpToDateQuickSyncSaysSoAndStartsNothing() {
         val dialog = show(quickUpToDate = true)
 
-        choose(dialog, "Quick Scan")
+        choose(dialog, "Quick sync")
 
         assertEquals("Up to date: Navidrome hasn't scanned since the last sync", ShadowToast.getTextOfLatestToast())
         assertTrue(work.enqueued.isEmpty())
     }
 
     @Test
-    fun choosingFullScanStartsIt() {
-        choose(show(), "Full Scan")
+    fun choosingFullSyncStartsIt() {
+        choose(show(), "Full sync")
 
         val sent = work.enqueued.single()
         assertEquals("full", sent.request.workSpec.input.getString("kind"))
@@ -106,8 +152,8 @@ class LibrarySyncDialogTest {
     }
 
     @Test
-    fun aFullScanNavidromeDoesNotNeedAsksFirst() {
-        choose(show(fullNeedsConfirm = true), "Full Scan")
+    fun aFullSyncNavidromeDoesNotNeedAsksFirst() {
+        choose(show(fullNeedsConfirm = true), "Full sync")
         assertTrue(work.enqueued.isEmpty())
         val confirm = ShadowDialog.getLatestDialog() as AlertDialog
         assertTrue(confirm.findViewById<android.widget.TextView>(android.R.id.message)!!.text.toString().contains("Sync anyway?"))
@@ -119,10 +165,12 @@ class LibrarySyncDialogTest {
     }
 
     @Test
-    fun resumeComesFirstAndResumes() {
+    fun resumeComesFirstChosenAndResumes() {
         val dialog = show(resume = true)
 
-        assertEquals("Resume", items(dialog)[0].title)
+        assertEquals("Resume", titles(dialog)[0])
+        assertEquals("Carry on the full sync where it stopped", summaries(dialog)[0])
+        assertEquals(listOf("Resume"), checked(dialog))
         choose(dialog, "Resume")
 
         val input = work.enqueued.single().request.workSpec.input
@@ -157,7 +205,8 @@ class LibrarySyncDialogTest {
 
         assertEquals(0, shown)
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
-        assertEquals(listOf("Resume", "Full Scan", "Quick Scan"), items(dialog).map { it.title })
-        assertFalse("no Full Scan yet", dialog.listView.adapter.isEnabled(2))
+        assertEquals(listOf("Resume", "Quick sync", "Full sync"), titles(dialog))
+        assertFalse("no full sync yet", row(dialog, "Quick sync").isEnabled)
+        assertTrue(dialog.findViewById<TextView>(R.id.library_sync_last)!!.text.toString().endsWith(", Full sync, stopped"))
     }
 }

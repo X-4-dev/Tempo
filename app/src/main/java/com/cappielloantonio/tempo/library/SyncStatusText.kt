@@ -60,17 +60,10 @@ object SyncStatusText {
         live.waitingSetting?.let { setting -> SyncConstraints.waitingFor(setting)?.let { lines += context.getString(it) } }
 
         val numbers = NumberFormat.getIntegerInstance()
+        lines += lastSyncLine(context, state, zone)
         when (state?.result) {
-            null -> lines += context.getString(R.string.library_never_synced)
-            "STOPPED", "RUNNING" -> lines += stopped(context, state, zone, numbers)
-            "FAILED" -> {
-                lines += lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
-                lines += failure(context, state, serverVersion)
-            }
-            else -> {
-                lines += lastSync(context, state.lastSuccessKind, state.lastSuccessAt, R.string.library_result_done, zone)
-                if (state.result == "DONE_PARTIAL") lines += context.getString(R.string.library_sweep_skipped)
-            }
+            "FAILED" -> lines += failure(context, state, serverVersion)
+            "DONE_PARTIAL" -> lines += context.getString(R.string.library_sweep_skipped)
         }
         // A sync that waited for Navidrome's scan left the last result as it was: not a failure
         if (state?.waitingForScan == true) lines += context.getString(R.string.library_server_scanning)
@@ -79,6 +72,15 @@ object SyncStatusText {
         }
         if (scannedSince) lines += context.getString(R.string.library_scanned_since)
         return lines.joinToString("\n")
+    }
+
+    /** The status's first line, also atop Sync now: never synced, where a stopped sync got to, or the last sync's time, kind and result. */
+    @JvmStatic
+    fun lastSyncLine(context: Context, state: SyncStateRow?, zone: ZoneId): String = when (state?.result) {
+        null -> context.getString(R.string.library_never_synced)
+        "STOPPED", "RUNNING" -> stopped(context, state, zone, NumberFormat.getIntegerInstance())
+        "FAILED" -> lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
+        else -> lastSync(context, state.lastSuccessKind, state.lastSuccessAt, R.string.library_result_done, zone)
     }
 
     /** A sync that stopped, or that was interrupted and isn't queued: where it got to. */
