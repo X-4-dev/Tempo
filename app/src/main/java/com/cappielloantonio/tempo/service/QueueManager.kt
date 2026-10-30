@@ -128,7 +128,7 @@ class QueueManager(
 
     /**
      * Stores where queue [id] was left. Ignored for a queue that is gone, a song it doesn't hold
-     * (radio, a late track change), or songs a regeneration has since replaced.
+     * (a late track change), or songs a regeneration has since replaced.
      */
     fun saveState(id: String, state: QueueState) {
         val queue = store.get(id) ?: return

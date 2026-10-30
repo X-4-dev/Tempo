@@ -220,7 +220,6 @@ internal object SubsonicHttpClient {
         // MediaAnnotationClient 0
         // MediaRetrievalClient 0
         // PlaylistClient 0
-        // PodcastClient 60
         // SearchClient 60
         // SystemClient 60
         // AlbumSongListClient 60

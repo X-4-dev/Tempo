@@ -206,7 +206,7 @@ public class PlayerCoverFragment extends Fragment {
 
     // Swiping the cover sideways moves through the queue (Tempus #454). The player's own next and
     // previous are used, so a swipe goes where the next and previous buttons would, shuffle and
-    // repeat included; a radio stream or a one-track queue has nowhere to go.
+    // repeat included; a one-track queue has nowhere to go.
     private void initCoverSwipe(MediaBrowser mediaBrowser) {
         if (bind == null) return;
 

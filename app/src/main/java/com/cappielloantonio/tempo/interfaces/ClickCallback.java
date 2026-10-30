@@ -20,13 +20,6 @@ public interface ClickCallback {
     default void onYearClick(Bundle bundle) {}
     default void onServerClick(Bundle bundle) {}
     default void onServerLongClick(Bundle bundle) {}
-    default void onPodcastEpisodeClick(Bundle bundle) {}
-    default void onPodcastEpisodeAltClick(Bundle bundle) {}
-    default void onPodcastEpisodeLongClick(Bundle bundle) {}
-    default void onPodcastChannelClick(Bundle bundle) {}
-    default void onPodcastChannelLongClick(Bundle bundle) {}
-    default void onInternetRadioStationClick(Bundle bundle) {}
-    default void onInternetRadioStationLongClick(Bundle bundle) {}
     default void onDownloadGroupLongClick(Bundle bundle) {}
     default void onShareClick(Bundle bundle) {}
     default void onShareLongClick(Bundle bundle) {}

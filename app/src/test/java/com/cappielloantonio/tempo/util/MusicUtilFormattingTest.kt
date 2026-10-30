@@ -56,12 +56,6 @@ class MusicUtilFormattingTest {
     }
 
     @Test
-    fun podcastDurationsInMinutesOrHours() {
-        assertEquals("1 min", MusicUtil.getReadablePodcastDurationString(119))
-        assertEquals("2 h 05 min", MusicUtil.getReadablePodcastDurationString(7_500))
-    }
-
-    @Test
     fun byteCountsInBinaryUnits() {
         assertEquals("512 B", MusicUtil.getReadableByteCount(512))
         assertEquals("1.5 KiB", MusicUtil.getReadableByteCount(1_536))

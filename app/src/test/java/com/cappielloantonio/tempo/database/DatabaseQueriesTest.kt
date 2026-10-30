@@ -9,7 +9,6 @@ import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.model.LyricsCache
 import com.cappielloantonio.tempo.model.Queue
 import com.cappielloantonio.tempo.model.RecentSearch
-import com.cappielloantonio.tempo.model.SessionMediaItem
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.InMemoryDatabase.Companion.answer
 import org.junit.After
@@ -318,21 +317,6 @@ class DatabaseQueriesTest {
 
         db.recentSearchDao().delete(RecentSearch("bach"))
         assertEquals(listOf("nina simone"), db.recentSearchDao().recent)
-    }
-
-    // ---- Android Auto's session items ----------------------------------------------------------
-
-    private fun sessionItem(id: String, at: Long) = SessionMediaItem().apply { this.id = id; timestamp = at }
-
-    @Test
-    fun sessionItemsAreFoundByIdAndByTheBrowseThatListedThem() {
-        db.sessionMediaItemDao().insertAll(listOf(sessionItem("s1", 100), sessionItem("s2", 100), sessionItem("s3", 200)))
-
-        assertEquals("s2", db.sessionMediaItemDao().get("s2").id)
-        assertEquals(listOf("s1", "s2"), db.sessionMediaItemDao().get(100L).map { it.id })
-
-        db.sessionMediaItemDao().deleteAll()
-        assertNull(db.sessionMediaItemDao().get("s1"))
     }
 
     private companion object {

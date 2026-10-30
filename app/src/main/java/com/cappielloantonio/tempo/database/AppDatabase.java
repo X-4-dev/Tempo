@@ -2,9 +2,12 @@ package com.cappielloantonio.tempo.database;
 
 import androidx.room.AutoMigration;
 import androidx.room.Database;
+import androidx.room.DeleteColumn;
+import androidx.room.DeleteTable;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.room.migration.AutoMigrationSpec;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.converter.DateConverters;
@@ -18,7 +21,6 @@ import com.cappielloantonio.tempo.database.dao.QueueListDao;
 import com.cappielloantonio.tempo.database.dao.GeneratorDao;
 import com.cappielloantonio.tempo.database.dao.RecentSearchDao;
 import com.cappielloantonio.tempo.database.dao.ServerDao;
-import com.cappielloantonio.tempo.database.dao.SessionMediaItemDao;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.Favorite;
@@ -28,16 +30,24 @@ import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.GeneratorRow;
 import com.cappielloantonio.tempo.model.RecentSearch;
 import com.cappielloantonio.tempo.model.Server;
-import com.cappielloantonio.tempo.model.SessionMediaItem;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
 @Database(
-        version = 14,
-        entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, SessionMediaItem.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
-        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12)}
+        version = 15,
+        entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
+        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12),
+                @AutoMigration(from = 14, to = 15, spec = AppDatabase.DropPodcastAndRadioLeftovers.class)}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
+    // Podcast episodes and radio stations played from a stream id or an address of their own; songs
+    // never did. Android Auto's session items went with Android Auto (the tempo flavor). Every other
+    // row stays, so the login and queues survive the update.
+    @DeleteColumn(tableName = "queue", columnName = "stream_id")
+    @DeleteTable(tableName = "session_media_item")
+    static class DropPodcastAndRadioLeftovers implements AutoMigrationSpec {
+    }
+
     private final static String DB_NAME = "tempo_db";
     private static AppDatabase instance;
 
@@ -66,8 +76,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract ChronologyDao chronologyDao();
 
     public abstract FavoriteDao favoriteDao();
-
-    public abstract SessionMediaItemDao sessionMediaItemDao();
 
     public abstract PlaylistDao playlistDao();
 

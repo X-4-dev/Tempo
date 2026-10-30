@@ -221,26 +221,15 @@ class SubsonicRequestsTest {
     }
 
     @Test
-    fun radioStationsAndSharesSendTheirFields() {
-        val station = sent { it.internetRadioClient.createInternetRadioStation("https://radio.example/jazz", "Jazz FM", null) }
-        assertQuery(station, mapOf("streamUrl" to "https://radio.example/jazz", "name" to "Jazz FM"))
-        assertNull(station.queryParameter("homepageUrl"))
-
-        assertQuery(sent { it.internetRadioClient.updateInternetRadioStation("rs-1", "https://radio.example/a", "A", "https://a.example") },
-            mapOf("id" to "rs-1", "streamUrl" to "https://radio.example/a", "name" to "A", "homepageUrl" to "https://a.example"))
-
+    fun sharesSendTheirFields() {
         assertQuery(sent { it.sharingClient.createShare("s1", "For you", 1_800_000_000_000L) },
             mapOf("id" to "s1", "description" to "For you", "expires" to 1_800_000_000_000L))
     }
 
     @Test
-    fun streamsAndPodcastsSendTheirOptions() {
+    fun streamsSendTheirOptions() {
         val stream = sent { it.mediaRetrievalClient.stream("s1", 320, "opus") }
         assertEquals("/rest/stream", stream.encodedPath)
         assertQuery(stream, mapOf("id" to "s1", "maxBitRate" to 320, "format" to "opus"))
-
-        val podcasts = sent { it.podcastClient.getPodcasts(true, null) }
-        assertQuery(podcasts, mapOf("includeEpisodes" to true))
-        assertNull(podcasts.queryParameter("id"))
     }
 }

@@ -38,11 +38,11 @@ public final class PlayerTintApplier {
             R.id.player_sleep_timer_label, R.id.player_lyrics_label, R.id.player_queue_label,
     };
     private static final int[] INK_ICONS = {
-            R.id.exo_shuffle, R.id.exo_rew, R.id.exo_prev, R.id.exo_next, R.id.exo_ffwd, R.id.exo_repeat_toggle,
+            R.id.exo_shuffle, R.id.exo_prev, R.id.exo_next, R.id.exo_repeat_toggle,
             R.id.player_sleep_timer_button, R.id.player_open_lyrics_button, R.id.player_open_queue_button,
     };
     // Toggle buttons draw their icon as a background
-    private static final int[] INK_TOGGLES = {R.id.player_skip_silence_toggle_button, R.id.button_favorite};
+    private static final int[] INK_TOGGLES = {R.id.button_favorite};
 
     private PlayerTintApplier() {
     }
