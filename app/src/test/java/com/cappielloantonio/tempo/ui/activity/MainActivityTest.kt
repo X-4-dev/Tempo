@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.NetworkUtil
+import com.cappielloantonio.tempo.viewmodel.loadSharesWith
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import org.mockito.Mockito.CALLS_REAL_METHODS
@@ -183,6 +184,52 @@ class MainActivityTest {
 
         val source = com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.SERVER, "server", screen.activity.getString(R.string.queue_name_server))
         screen.media.verify { MediaManager.startQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.eq(source)) }
+    }
+
+    /** Opens a share link by hand: the loader's ids, and its answers when the test gives them. */
+    private fun openShareLink(): MutableList<Pair<String, java.util.function.Consumer<com.cappielloantonio.tempo.subsonic.models.Share?>>> {
+        val loads = mutableListOf<Pair<String, java.util.function.Consumer<com.cappielloantonio.tempo.subsonic.models.Share?>>>()
+        screen.signedIn().launch()
+        val viewModel = androidx.lifecycle.ViewModelProvider(screen.activity)[com.cappielloantonio.tempo.viewmodel.MainViewModel::class.java]
+        viewModel.loadSharesWith { id, onDone -> loads += id to onDone }
+        viewModel.openShareLink("sh-link")
+        screen.idle()
+        return loads
+    }
+
+    private fun linkShare(vararg entries: com.cappielloantonio.tempo.subsonic.models.Child) =
+        com.cappielloantonio.tempo.subsonic.models.Share().apply { id = "sh-link"; description = "Linked"; this.entries = entries.toList() }
+
+    private fun startedQueueOf(ids: List<String>) = screen.media.verify {
+        MediaManager.startQueue(org.mockito.ArgumentMatchers.any(),
+            org.mockito.ArgumentMatchers.argThat<List<com.cappielloantonio.tempo.subsonic.models.Child>> { it.map { child -> child.id } == ids },
+            org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.any())
+    }
+
+    // The Shares section sends album shares to the link loader (getShares lists their albums); a
+    // link's own answer still plays as it comes
+    @Test
+    fun aShareLinksSongsPlayAsTheyCome() {
+        val loads = openShareLink()
+
+        loads.single().second.accept(linkShare(
+            com.cappielloantonio.tempo.subsonic.models.Child("song-1"), com.cappielloantonio.tempo.subsonic.models.Child("song-2")))
+        screen.idle()
+
+        startedQueueOf(listOf("song-1", "song-2"))
+        assertEquals(1, loads.size)
+    }
+
+    @Test
+    fun aShareLinksAnswerIsNeverSentBackToTheLoader() {
+        val loads = openShareLink()
+
+        // The page names songs only; were an album ever among them, it mustn't load the share again and again
+        loads.single().second.accept(linkShare(com.cappielloantonio.tempo.subsonic.models.Child("album-1", isDir = true)))
+        screen.idle()
+
+        assertEquals(1, loads.size)
+        startedQueueOf(listOf("album-1"))
     }
 
     @Test

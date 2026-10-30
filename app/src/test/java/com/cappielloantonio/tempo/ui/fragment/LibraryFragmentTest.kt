@@ -28,6 +28,20 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
+import android.os.Bundle
+import androidx.lifecycle.ViewModelProvider
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Share
+import com.cappielloantonio.tempo.viewmodel.MainViewModel
+import com.cappielloantonio.tempo.viewmodel.loadSharesWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyList
+import org.mockito.ArgumentMatchers.argThat
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.never
+import java.util.function.Consumer
 
 /** The Library tab's way into the artist browser (UI refresh §3a), where Music folders was. */
 @RunWith(AndroidJUnit4::class)
@@ -266,6 +280,42 @@ class LibraryFragmentTest {
 
         assertEquals(0, openCountingShares())
         assertNull(binding().sharesRecyclerView.adapter)
+    }
+
+    private fun tapShare(vararg entries: Child): MutableList<Pair<String, Consumer<Share?>>> {
+        val loads = mutableListOf<Pair<String, Consumer<Share?>>>()
+        open()
+        ViewModelProvider(screen.activity)[MainViewModel::class.java].loadSharesWith { id, onDone -> loads += id to onDone }
+        val share = Share().apply { id = "sh-1"; description = "Shared"; this.entries = entries.toList() }
+        screen.page<LibraryFragment>().onShareClick(Bundle().apply { putParcelable(Constants.SHARE_OBJECT, share) })
+        screen.idle()
+        return loads
+    }
+
+    private fun startedQueueOf(ids: List<String>) = screen.media.verify {
+        MediaManager.startQueue(any(), argThat<List<Child>> { it.map(Child::id) == ids }, eq(0), any())
+    }
+
+    // getShares lists an album share's albums, not its songs (Navidrome's buildShare): the album's id
+    // was queued as a song, and the player stopped with "No longer on the server"
+    @Test
+    fun anAlbumShareIsLoadedAsSongsInsteadOfQueueingTheAlbum() {
+        val loads = tapShare(Child("album-1", isDir = true, title = "An album"))
+
+        screen.media.verify({ MediaManager.startQueue(any(), anyList(), anyInt(), any()) }, never())
+        assertEquals(listOf("sh-1"), loads.map { it.first })
+
+        loads.single().second.accept(Share().apply { id = "sh-1"; this.entries = listOf(Child("song-1"), Child("song-2")) })
+        screen.idle()
+        startedQueueOf(listOf("song-1", "song-2"))
+    }
+
+    @Test
+    fun aSongShareStillPlaysItsEntriesAtOnce() {
+        val loads = tapShare(Child("song-1"), Child("song-2"))
+
+        assertTrue(loads.isEmpty())
+        startedQueueOf(listOf("song-1", "song-2"))
     }
 
     @Test
