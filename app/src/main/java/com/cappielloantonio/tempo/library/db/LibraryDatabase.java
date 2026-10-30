@@ -148,34 +148,51 @@ public abstract class LibraryDatabase extends RoomDatabase {
         }
     };
 
-    // The song columns as Room makes them from version 9
-    private static final String SONG_COLUMNS = "`id`, `album_id`, `title`, `sort_title`, `artist`, `artist_id`, `album`, `album_artist_id`, "
-            + "`track`, `disc`, `year`, `duration`, `bit_rate`, `sample_rate`, `bit_depth`, `channels`, `suffix`, `content_type`, "
-            + "`size`, `path`, `cover_art`, `genre`, `created_at`, `library_id`, `seen_scan`";
+    // The song columns and their types as Room makes them from version 9: the table and the copy are both built from this
+    private static final String[][] SONG_COLUMNS = {
+            {"id", "TEXT NOT NULL"}, {"album_id", "TEXT"}, {"title", "TEXT"}, {"sort_title", "TEXT"}, {"artist", "TEXT"},
+            {"artist_id", "TEXT"}, {"album", "TEXT"}, {"album_artist_id", "TEXT"}, {"track", "INTEGER NOT NULL"},
+            {"disc", "INTEGER NOT NULL"}, {"year", "INTEGER NOT NULL"}, {"duration", "INTEGER NOT NULL"},
+            {"bit_rate", "INTEGER NOT NULL"}, {"sample_rate", "INTEGER NOT NULL"}, {"bit_depth", "INTEGER NOT NULL"},
+            {"channels", "INTEGER NOT NULL"}, {"suffix", "TEXT"}, {"content_type", "TEXT"}, {"size", "INTEGER NOT NULL"},
+            {"path", "TEXT"}, {"cover_art", "TEXT"}, {"genre", "TEXT"}, {"created_at", "INTEGER NOT NULL"},
+            {"library_id", "INTEGER"}, {"seen_scan", "INTEGER NOT NULL"},
+    };
 
     /**
      * The song table loses its ReplayGain columns (2026-10-30: the app no longer levels volume). SQLite on
      * Android 11 can't drop a column, so the table is made again and its rows copied with their rowids: the
-     * rule fields and the word index are keyed on them. No resync. Its genre links are kept aside and put
-     * back, since dropping the old table with foreign keys on deletes them by cascade.
+     * rule fields and the word index are keyed on them, so the index keeps its words and only its triggers
+     * are made again. No resync. With foreign keys on, its genre links are kept aside and put back, since
+     * dropping the old table would delete them by cascade.
      */
     static final Migration MIGRATION_8_9 = new Migration(8, 9) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase db) {
             dropOpenIndexes(db);
-            db.execSQL("CREATE TEMP TABLE `song_genre_kept` AS SELECT `song_id`, `genre_id` FROM `song_genre`");
-            db.execSQL("CREATE TABLE `song_new` (`id` TEXT NOT NULL, `album_id` TEXT, `title` TEXT, `sort_title` TEXT, "
-                    + "`artist` TEXT, `artist_id` TEXT, `album` TEXT, `album_artist_id` TEXT, `track` INTEGER NOT NULL, "
-                    + "`disc` INTEGER NOT NULL, `year` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `bit_rate` INTEGER NOT NULL, "
-                    + "`sample_rate` INTEGER NOT NULL, `bit_depth` INTEGER NOT NULL, `channels` INTEGER NOT NULL, `suffix` TEXT, "
-                    + "`content_type` TEXT, `size` INTEGER NOT NULL, `path` TEXT, `cover_art` TEXT, `genre` TEXT, "
-                    + "`created_at` INTEGER NOT NULL, `library_id` INTEGER, `seen_scan` INTEGER NOT NULL, PRIMARY KEY(`id`))");
-            db.execSQL("INSERT INTO `song_new` (`rowid`, " + SONG_COLUMNS + ") SELECT `rowid`, " + SONG_COLUMNS + " FROM `song`");
+            // Room migrates with foreign keys off (its onOpen turns them on): only with them on is there a cascade to undo
+            boolean foreignKeys;
+            try (android.database.Cursor c = db.query("PRAGMA foreign_keys")) {
+                foreignKeys = c.moveToFirst() && c.getInt(0) != 0;
+            }
+            if (foreignKeys) {
+                db.execSQL("CREATE TEMP TABLE `song_genre_kept` AS SELECT `song_id`, `genre_id` FROM `song_genre`");
+            }
+            StringBuilder defs = new StringBuilder();
+            StringBuilder names = new StringBuilder();
+            for (String[] column : SONG_COLUMNS) {
+                defs.append('`').append(column[0]).append("` ").append(column[1]).append(", ");
+                names.append(", `").append(column[0]).append('`');
+            }
+            db.execSQL("CREATE TABLE `song_new` (" + defs + "PRIMARY KEY(`id`))");
+            db.execSQL("INSERT INTO `song_new` (`rowid`" + names + ") SELECT `rowid`" + names + " FROM `song`");
             // Its triggers and indexes go with it; song_facts_gone comes back on open, the word index's below
             db.execSQL("DROP TABLE `song`");
             db.execSQL("ALTER TABLE `song_new` RENAME TO `song`");
-            db.execSQL("INSERT OR IGNORE INTO `song_genre` (`song_id`, `genre_id`) SELECT `song_id`, `genre_id` FROM `song_genre_kept`");
-            db.execSQL("DROP TABLE `song_genre_kept`");
+            if (foreignKeys) {
+                db.execSQL("INSERT OR IGNORE INTO `song_genre` (`song_id`, `genre_id`) SELECT `song_id`, `genre_id` FROM `song_genre_kept`");
+                db.execSQL("DROP TABLE `song_genre_kept`");
+            }
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_id_disc_track` ON `song` (`album_id`, `disc`, `track`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_id` ON `song` (`artist_id`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_year` ON `song` (`year`)");
@@ -184,33 +201,41 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_artist_id` ON `song` (`album_artist_id`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_sort_title_id` ON `song` (`sort_title`, `id`)");
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_created_at_id` ON `song` (`created_at`, `id`)");
-            ftsTable(db, "song_fts", "song", "title", "artist", "album");
+            // The rowids are kept, so the word index still matches its rows: only its triggers went with the table
+            ftsTriggers(db, "song_fts", "song", "title", "artist", "album");
         }
     };
 
     // An FTS4 index over [columns] of [content] as Room makes it, content-sync triggers included, filled from its rows
     private static void ftsTable(SupportSQLiteDatabase db, String fts, String content, String... columns) {
         StringBuilder defs = new StringBuilder();
+        for (String column : columns) {
+            defs.append('`').append(column).append("` TEXT, ");
+        }
+        for (String when : new String[]{"BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT"}) {
+            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_" + fts + "_" + when);
+        }
+        db.execSQL("DROP TABLE IF EXISTS `" + fts + "`");
+        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `" + fts + "` USING FTS4(" + defs + "tokenize=unicode61 `remove_diacritics=2`, content=`" + content + "`)");
+        ftsTriggers(db, fts, content, columns);
+        db.execSQL("INSERT INTO `" + fts + "`(`" + fts + "`) VALUES('rebuild')");
+    }
+
+    // The content-sync triggers of the FTS4 index [fts] over [columns] of [content], as Room makes them
+    private static void ftsTriggers(SupportSQLiteDatabase db, String fts, String content, String... columns) {
         StringBuilder names = new StringBuilder();
         StringBuilder values = new StringBuilder();
         for (String column : columns) {
-            defs.append('`').append(column).append("` TEXT, ");
             names.append(", `").append(column).append('`');
             values.append(", NEW.`").append(column).append('`');
         }
         String trigger = "CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_" + fts + "_";
         String insert = "INSERT INTO `" + fts + "`(`docid`" + names + ") VALUES (NEW.`rowid`" + values + "); END";
         String delete = "DELETE FROM `" + fts + "` WHERE `docid`=OLD.`rowid`; END";
-        for (String when : new String[]{"BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT"}) {
-            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_" + fts + "_" + when);
-        }
-        db.execSQL("DROP TABLE IF EXISTS `" + fts + "`");
-        db.execSQL("CREATE VIRTUAL TABLE IF NOT EXISTS `" + fts + "` USING FTS4(" + defs + "tokenize=unicode61 `remove_diacritics=2`, content=`" + content + "`)");
         db.execSQL(trigger + "BEFORE_UPDATE BEFORE UPDATE ON `" + content + "` BEGIN " + delete);
         db.execSQL(trigger + "BEFORE_DELETE BEFORE DELETE ON `" + content + "` BEGIN " + delete);
         db.execSQL(trigger + "AFTER_UPDATE AFTER UPDATE ON `" + content + "` BEGIN " + insert);
         db.execSQL(trigger + "AFTER_INSERT AFTER INSERT ON `" + content + "` BEGIN " + insert);
-        db.execSQL("INSERT INTO `" + fts + "`(`" + fts + "`) VALUES('rebuild')");
     }
 
     public abstract SyncDao syncDao();

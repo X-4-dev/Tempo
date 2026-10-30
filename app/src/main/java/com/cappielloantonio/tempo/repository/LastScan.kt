@@ -4,8 +4,10 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /**
@@ -42,11 +44,21 @@ class LastScan(
 
         @Volatile private var instance: LastScan? = null
 
+        // The smart playlists' client with the 10 s of the Subsonic call this replaced: a hung server
+        // keeps "Sync now" waiting 10 s, not the 30 s a smart playlist page may take
+        private val client by lazy {
+            SubsonicHttpClient.nativeUiClient.newBuilder()
+                .connectTimeout(10, TimeUnit.SECONDS)
+                .readTimeout(10, TimeUnit.SECONDS)
+                .build()
+        }
+
         @JvmStatic
         fun get(): LastScan = instance ?: synchronized(this) {
             instance ?: LastScan(
-                api = { NativeApi.forCurrentLogin() },
-                background = Executors.newSingleThreadExecutor { Thread(it, "last-scan").apply { isDaemon = true } },
+                api = { NativeApi.forCurrentLogin(client) },
+                // A thread per question: one held by a stalled server (up to a 30 s read) doesn't hold up the next
+                background = Executors.newCachedThreadPool { Thread(it, "last-scan").apply { isDaemon = true } },
                 main = Handler(Looper.getMainLooper()).let { handler -> Executor { handler.post(it) } },
             ).also { instance = it }
         }

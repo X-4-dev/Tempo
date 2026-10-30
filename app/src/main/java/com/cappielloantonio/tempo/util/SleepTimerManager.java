@@ -268,6 +268,11 @@ public class SleepTimerManager {
     public void detachPlayer() {
         stopEndOfTrackPoller();
         stopFade();
+        // A finished fade's volume restore would otherwise reach the released player
+        if (pendingRestore != null) {
+            scheduler.remove(pendingRestore);
+            pendingRestore = null;
+        }
     }
 
     public void stopEndOfTrackPoller() {

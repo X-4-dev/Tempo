@@ -247,6 +247,20 @@ class SleepTimerBehaviourTest {
     }
 
     @Test
+    fun aDetachedPlayerIsntTouchedByTheFinishedFadesRestore() {
+        // The service releases its player right after detaching: the 300 ms restore mustn't reach it
+        val player = FakePlayer(volume = 0.8f)
+        val timer = timer()
+        timer.startFadeOutThenPause(player.mock)
+        time.advance(10_000)
+
+        timer.detachPlayer()
+        time.advance(300)
+
+        assertEquals(0f, player.volume, 0f)
+    }
+
+    @Test
     fun cancellingDuringTheFadePutsTheVolumeBackAndKeepsPlaying() {
         val player = FakePlayer(volume = 0.8f)
         val timer = timer()
