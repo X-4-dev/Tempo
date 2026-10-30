@@ -75,7 +75,7 @@ class LocalMappingTest {
             id = "s1", albumId = "a1", title = "The One 2", sortTitle = "the one 2", artist = "!!!", artistId = "ar1",
             album = "Shake the Shudder", albumArtistId = "ar1", track = 1, disc = 2, year = 2017, duration = 266, bitRate = 320,
             sampleRate = 44100, bitDepth = 16, channels = 2, suffix = "mp3", contentType = "audio/mpeg", size = 10_716_903,
-            path = "!!!/Shake the Shudder (2017)/01-01 The One 2.mp3", coverArt = "dc-a1:2", rgTrackGain = -6.5,
+            path = "!!!/Shake the Shudder (2017)/01-01 The One 2.mp3", coverArt = "dc-a1:2",
             genre = "Dance", createdAt = 1_783_936_285_088, libraryId = 1,
         )
 

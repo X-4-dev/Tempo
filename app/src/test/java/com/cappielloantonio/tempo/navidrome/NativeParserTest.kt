@@ -55,7 +55,6 @@ class NativeParserTest {
         assertEquals("!!!/Shake the Shudder (2017)/01-01 The One 2.mp3", first.row.path)
         assertEquals("Dance", first.row.genre)
         assertEquals(1, first.row.libraryId)
-        assertNull(first.row.rgTrackGain)
         assertEquals(
             listOf(
                 GenreRef("01T2kwzyeJQraLbr1InhLz", "Dance"),
@@ -215,8 +214,6 @@ class NativeParserTest {
         assertEquals(0, row.year)
         assertEquals(0, row.bitDepth)
         assertNull(row.path)
-        assertNull(row.rgTrackGain)
-        assertEquals(0.98, row.rgTrackPeak!!, 0.0)
     }
 
     // ---- Rule fields (smart playlist generators) ------------------------------------------------
