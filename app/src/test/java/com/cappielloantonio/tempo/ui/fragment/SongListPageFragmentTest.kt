@@ -67,17 +67,16 @@ class SongListPageFragmentTest {
 
     private fun toolbarTitle() = screen.activity.findViewById<com.google.android.material.appbar.MaterialToolbar>(R.id.toolbar).title?.toString().orEmpty()
 
-    // The rule itself (when the title moves up) is pinned in HeaderScrollTest: under Robolectric
-    // the app bar reports no offset at rest, so these two check the page's wiring only
+    // The page's name is in the bar from the start, and stays there scrolled (2026-10-30)
     @Test
-    fun whileTheHeaderShowsTheToolbarHasNoTitle() {
+    fun theToolbarNamesThePageAtRest() {
         screen.idle()
 
-        assertEquals("", toolbarTitle())
+        assertEquals("Jazz", toolbarTitle())
     }
 
     @Test
-    fun onceTheHeaderScrollsAwayTheToolbarNamesThePage() {
+    fun theToolbarStillNamesThePageOnceTheHeaderScrollsAway() {
         screen.activity.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.app_bar_layout).setExpanded(false, false)
         screen.idle()
 
@@ -186,7 +185,7 @@ class SongListPageFragmentTest {
     private fun songList() = screen.activity.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.song_list_recycler_view)
 
     private fun longPressTitle() {
-        assertTrue(screen.activity.findViewById<android.view.View>(R.id.page_title_label).performLongClick())
+        assertTrue(screen.activity.findViewById<android.view.View>(R.id.toolbar).performLongClick())
         screen.idle()
         while (library.heldReads > 0) runPageRead()
     }

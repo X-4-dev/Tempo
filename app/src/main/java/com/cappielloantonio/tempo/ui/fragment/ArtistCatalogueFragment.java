@@ -92,22 +92,16 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         });
 
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.artistInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(R.string.artist_catalogue_title);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(R.string.artist_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void initArtistCatalogueView() {
-        bind.artistCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        // Three across (2026-10-30): an artist without a photo is a large grey placeholder at two
+        bind.artistCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 3));
         ListPanelDecoration.apply(bind.artistCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
-        bind.artistCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
+        bind.artistCatalogueRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 3));
         bind.artistCatalogueRecyclerView.setHasFixedSize(true);
 
         artistAdapter = new ArtistCataloguePagingAdapter(this);

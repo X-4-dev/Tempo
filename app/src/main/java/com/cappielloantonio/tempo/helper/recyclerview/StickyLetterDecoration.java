@@ -34,7 +34,8 @@ public class StickyLetterDecoration extends RecyclerView.ItemDecoration {
 
     public StickyLetterDecoration(Context context, Letters letters) {
         this.letters = letters;
-        this.gap = context.getResources().getDimensionPixelSize(R.dimen.spacing_xxl);
+        // 28dp: room for the 18sp letter without a strip of empty background around it (2026-10-30)
+        this.gap = Math.round(28 * context.getResources().getDisplayMetrics().density);
         this.start = context.getResources().getDimensionPixelSize(R.dimen.spacing_lg);
 
         TypedArray attrs = context.obtainStyledAttributes(new int[]{androidx.appcompat.R.attr.colorPrimary, com.google.android.material.R.attr.colorSurface});

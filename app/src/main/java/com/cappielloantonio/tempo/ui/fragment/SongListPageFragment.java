@@ -113,50 +113,40 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         if (args.getString(Constants.MEDIA_RECENTLY_PLAYED) != null) {
             songListPageViewModel.title = Constants.MEDIA_RECENTLY_PLAYED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_played);
-            bind.pageTitleLabel.setText(R.string.song_list_page_recently_played);
         } else if (args.getString(Constants.MEDIA_MOST_PLAYED) != null) {
             songListPageViewModel.title = Constants.MEDIA_MOST_PLAYED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_most_played);
-            bind.pageTitleLabel.setText(R.string.song_list_page_most_played);
         } else if (args.getString(Constants.MEDIA_RECENTLY_ADDED) != null) {
             songListPageViewModel.title = Constants.MEDIA_RECENTLY_ADDED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_added);
-            bind.pageTitleLabel.setText(R.string.song_list_page_recently_added);
         } else if (args.getString(Constants.MEDIA_BY_GENRE) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_GENRE;
             songListPageViewModel.genre = args.getParcelable(Constants.GENRE_OBJECT);
             songListPageViewModel.toolbarTitle = songListPageViewModel.genre.getGenre();
-            bind.pageTitleLabel.setText(songListPageViewModel.genre.getGenre());
         } else if (args.getString(Constants.MEDIA_BY_ARTIST) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_ARTIST;
             songListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_top, songListPageViewModel.artist.getName());
-            bind.pageTitleLabel.setText(getString(R.string.song_list_page_top, songListPageViewModel.artist.getName()));
         } else if (args.getString(Constants.MEDIA_BY_YEAR) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_YEAR;
             songListPageViewModel.year = args.getInt("year_object");
             // The decade, "2000s": the page lists 2000 to 2009
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_decade, songListPageViewModel.year);
-            bind.pageTitleLabel.setText(songListPageViewModel.toolbarTitle);
         } else if (args.getString(Constants.MEDIA_STARRED) != null) {
             songListPageViewModel.title = Constants.MEDIA_STARRED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_starred);
-            bind.pageTitleLabel.setText(R.string.song_list_page_starred);
         } else if (args.getString(Constants.MEDIA_CHRONOLOGY) != null) {
             // Your top songs' See all, for the period Home shows
             songListPageViewModel.title = Constants.MEDIA_CHRONOLOGY;
             songListPageViewModel.chronologyPeriod = args.getInt(Constants.CHRONOLOGY_PERIOD, 0);
             songListPageViewModel.toolbarTitle = getString(R.string.home_title_top_songs);
-            bind.pageTitleLabel.setText(R.string.home_title_top_songs);
         } else if (args.getString(Constants.MEDIA_DOWNLOADED) != null) {
             songListPageViewModel.title = Constants.MEDIA_DOWNLOADED;
             songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_downloaded);
-            bind.pageTitleLabel.setText(getString(R.string.song_list_page_downloaded));
         } else if (args.getParcelable(Constants.ALBUM_OBJECT) != null) {
             songListPageViewModel.album = args.getParcelable(Constants.ALBUM_OBJECT);
             songListPageViewModel.title = Constants.MEDIA_FROM_ALBUM;
             songListPageViewModel.toolbarTitle = songListPageViewModel.album.getName();
-            bind.pageTitleLabel.setText(songListPageViewModel.album.getName());
         }
     }
 
@@ -173,15 +163,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.albumInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(songListPageViewModel.toolbarTitle);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(songListPageViewModel.toolbarTitle);
     }
 
     private static final int MAX_SHUFFLED = 500;
@@ -279,7 +262,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         // top. Scrolled once the batch is in: scrolled before, the list kept its place on an old row
         // wherever the new batch put it, and near the end loaded the next page at once.
         if (isGenreOrDecade()) {
-            bind.pageTitleLabel.setOnLongClickListener(v -> {
+            bind.toolbar.setOnLongClickListener(v -> {
                 if (!songListPageViewModel.reloadSongList()) return true;
                 songHorizontalAdapter.registerAdapterDataObserver(new RecyclerView.AdapterDataObserver() {
                     @Override

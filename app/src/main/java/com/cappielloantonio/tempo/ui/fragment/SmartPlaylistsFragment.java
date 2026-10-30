@@ -36,10 +36,8 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
         bind = FragmentSmartPlaylistsBinding.inflate(inflater, container, false);
 
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-            bind.toolbar.setTitle(UIUtil.isHeaderScrolledAway(bind.smartPlaylistsInfoSector, verticalOffset) ? getString(R.string.smart_section_title) : null);
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(R.string.smart_section_title);
         bind.smartPlaylistsNew.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
 
         SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);

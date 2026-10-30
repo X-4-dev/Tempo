@@ -112,38 +112,39 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- The size of the other pages' names in their bars (owner, 2026-10-30) -->
             <TextView
                 android:id="@+id/downloaded_text_view_refreshable"
-                style="@style/TextDisplay"
+                style="@style/TextAppearance.Material3.TitleLarge"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:text="@string/download_title_section" />
+                android:text="@string/download_title_section"
+                android:textColor="?attr/colorOnSurface" />
         </LinearLayout>
 
-        <TextView
-            android:id="@+id/downloaded_count_label"
-            style="@style/TextBodySecondary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xs"
-            android:visibility="gone" />
-
-        <LinearLayout
+        <!-- The count, with the buttons on its right, as on the See all pages (2026-10-30) -->
+        <com.cappielloantonio.tempo.ui.view.HeaderRow
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_sm"
-            android:gravity="center_vertical"
-            android:orientation="horizontal">
+            android:layout_marginTop="@dimen/spacing_sm">
+
+            <TextView
+                android:id="@+id/downloaded_count_label"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:singleLine="true"
+                android:visibility="gone" />
 
             <Button
                 android:id="@+id/shuffle_downloaded_text_view_clickable"
-                style="@style/Widget.Material3.Button.Icon"
+                style="@style/Widget.Tempo.HeaderButton"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_marginEnd="@dimen/spacing_sm"
                 android:text="@string/album_page_shuffle_button"
                 android:textAllCaps="false"
                 app:icon="@drawable/ic_shuffle" />
@@ -151,12 +152,12 @@
             <!-- Names the grouping chosen ("Album"), as Sort names the order on the See all pages -->
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/downloaded_group_by_image_view"
-                style="@style/Widget.Material3.Button.TonalButton.Icon"
+                style="@style/Widget.Tempo.HeaderButton.Tonal"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:textAllCaps="false"
                 app:icon="@drawable/ic_filter_list" />
-        </LinearLayout>
+        </com.cappielloantonio.tempo.ui.view.HeaderRow>
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

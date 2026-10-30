@@ -46,6 +46,8 @@ import java.util.List;
 @UnstableApi
 public class ArtistListPageFragment extends Fragment implements ClickCallback {
     private FragmentArtistListPageBinding bind;
+    // The page's name, in the bar
+    private String pageTitle = "";
 
     private MainActivity activity;
     private ArtistListPageViewModel artistListPageViewModel;
@@ -88,10 +90,10 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     private void init(Bundle args) {
         if (args.getString(Constants.ARTIST_STARRED) != null) {
             artistListPageViewModel.title = Constants.ARTIST_STARRED;
-            bind.pageTitleLabel.setText(R.string.artist_list_page_starred);
+            pageTitle = getString(R.string.artist_list_page_starred);
         } else if (args.getString(Constants.ARTIST_DOWNLOADED) != null) {
             artistListPageViewModel.title = Constants.ARTIST_DOWNLOADED;
-            bind.pageTitleLabel.setText(R.string.artist_list_page_downloaded);
+            pageTitle = getString(R.string.artist_list_page_downloaded);
         }
     }
 
@@ -108,15 +110,8 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.artistInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(R.string.artist_list_page_title);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(pageTitle);
     }
 
     @SuppressLint("ClickableViewAccessibility")

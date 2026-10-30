@@ -325,7 +325,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     private void initAlbumsView() {
         bind.albumsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        bind.albumsRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
+        bind.albumsRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
         bind.albumsRecyclerView.setHasFixedSize(true);
 
         albumCatalogueAdapter = new AlbumCatalogueAdapter(this, false);
@@ -339,7 +339,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     private void initSimilarArtistsView() {
         bind.similarArtistsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
-        bind.similarArtistsRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
+        bind.similarArtistsRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
         bind.similarArtistsRecyclerView.setHasFixedSize(true);
 
         artistCatalogueAdapter = new ArtistCatalogueAdapter(this);
