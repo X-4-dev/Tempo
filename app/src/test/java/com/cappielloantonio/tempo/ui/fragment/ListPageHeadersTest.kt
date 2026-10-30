@@ -16,7 +16,8 @@ import org.junit.runner.RunWith
 /**
  * The headers of the "See all", Genres, Flashback and folder pages (Robolectric, the layouts
  * alone). They were a 172dp block with the title at its bottom, about 100dp of it empty; now they
- * fit their content, and their actions are labelled buttons rather than bare round icons.
+ * fit their content, and their actions are labelled buttons rather than bare round icons. The
+ * podcast channels page has no header since its name moved to the bar (2026-10-30).
  */
 @RunWith(AndroidJUnit4::class)
 class ListPageHeadersTest {
@@ -39,7 +40,6 @@ class ListPageHeadersTest {
         R.layout.fragment_artist_list_page to R.id.artist_info_sector,
         R.layout.fragment_genre_catalogue to R.id.genre_info_sector,
         R.layout.fragment_playlist_catalogue to R.id.album_info_sector,
-        R.layout.fragment_podcast_channel_catalogue to R.id.podcast_channel_info_sector,
         R.layout.fragment_song_list_page to R.id.album_info_sector,
     )
 

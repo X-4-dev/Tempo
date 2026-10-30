@@ -16,36 +16,23 @@
         android:layout_height="?attr/actionBarSize"
         app:navigationIcon="@drawable/ic_arrow_back" />
 
-    <!-- The See all pages' header on its panel (2026-10-29): the title, then the filter -->
-    <LinearLayout
+    <!-- The page's name is in the bar; its panel holds only the filter, whose hint gives the count
+         (2026-10-30) -->
+    <FrameLayout
         style="@style/Widget.Tempo.HeaderPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginBottom="@dimen/spacing_sm"
-        android:orientation="vertical">
-
-        <TextView
-            style="@style/TextDisplay"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="@string/artist_index_title" />
-
-        <TextView
-            android:id="@+id/artist_index_count_label"
-            style="@style/TextBodySecondary"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="@dimen/spacing_xs"
-            android:visibility="gone" />
+        android:padding="@dimen/spacing_md">
 
         <EditText
             android:id="@+id/artist_index_filter"
             style="@style/TextBody"
             android:layout_width="match_parent"
             android:layout_height="48dp"
-            android:layout_marginTop="@dimen/spacing_md"
             android:background="@drawable/bg_filter_pill"
             android:drawablePadding="@dimen/spacing_md"
+            android:ellipsize="end"
             android:hint="@string/artist_index_filter_hint"
             android:imeOptions="actionSearch"
             android:importantForAutofill="no"
@@ -54,7 +41,7 @@
             android:singleLine="true"
             app:drawableStartCompat="@drawable/ic_search"
             app:drawableTint="?attr/colorOnSurfaceVariant" />
-    </LinearLayout>
+    </FrameLayout>
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"

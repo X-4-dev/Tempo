@@ -5,7 +5,7 @@
     android:clipChildren="false"
     android:orientation="horizontal"
     android:paddingStart="@dimen/spacing_lg"
-    android:paddingEnd="@dimen/spacing_sm">
+    android:paddingEnd="@dimen/spacing_md">
 
     <LinearLayout
         android:id="@+id/divider"
@@ -20,9 +20,12 @@
         <TextView
             android:id="@+id/downloaded_item_pre_text_view"
             style="@style/TextBody"
-            android:layout_width="wrap_content"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="8dp" />
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:ellipsize="end"
+            android:maxLines="1" />
     </LinearLayout>
 
     <ImageView

@@ -109,7 +109,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         if (activity.getSupportActionBar() != null) {
             activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
             activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-            activity.getSupportActionBar().setTitle(R.string.empty_string);
+            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
         }
         bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
     }
@@ -154,7 +154,9 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
         viewModel.getArtists().observe(getViewLifecycleOwner(), artists -> {
             if (bind == null) return;
-            UIUtil.showCount(bind.artistIndexCountLabel, R.plurals.artist_count, artists.size());
+            // The count in the filter's hint: the header has no count line (2026-10-30)
+            bind.artistIndexFilter.setHint(artists.isEmpty() ? getString(R.string.artist_index_filter_hint)
+                    : getResources().getQuantityString(R.plurals.artist_index_filter_hint_count, artists.size(), artists.size()));
         });
 
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {

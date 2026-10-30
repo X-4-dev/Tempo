@@ -520,6 +520,11 @@
     <string name="artist_albums_artist_page">Artist page</string>
     <string name="artist_index_title">Artists</string>
     <string name="artist_index_filter_hint">Filter artists and albums</string>
+    <!-- The filter's hint with the artist count, as the page's header has no count line (2026-10-30) -->
+    <plurals name="artist_index_filter_hint_count">
+        <item quantity="one">Filter %,d artist and albums</item>
+        <item quantity="other">Filter %,d artists and albums</item>
+    </plurals>
     <string name="artist_index_albums">Albums</string>
     <string name="artist_index_no_match">No artists or albums match “%1$s”</string>
     <string name="artist_index_empty_library">No artists synced yet</string>

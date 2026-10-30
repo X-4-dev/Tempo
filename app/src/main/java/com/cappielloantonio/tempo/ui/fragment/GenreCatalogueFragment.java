@@ -93,22 +93,15 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.genreInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(R.string.genre_catalogue_title);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(R.string.genre_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void initGenreCatalogueView() {
         bind.genreCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         ListPanelDecoration.apply(bind.genreCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
-        bind.genreCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 16, false));
+        bind.genreCatalogueRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
         bind.genreCatalogueRecyclerView.setHasFixedSize(true);
 
         genreCatalogueAdapter = new GenreCatalogueAdapter(this);

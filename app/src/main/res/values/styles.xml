@@ -78,6 +78,18 @@
         <item name="android:padding">@dimen/spacing_lg</item>
     </style>
 
+    <!-- A header's buttons, beside its count (2026-10-30): 12dp before the icon and 16dp after the
+         label instead of Material's 16 and 24, so two of them fit beside a count on a phone -->
+    <style name="Widget.Tempo.HeaderButton" parent="Widget.Material3.Button.Icon">
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
+    <style name="Widget.Tempo.HeaderButton.Tonal" parent="Widget.Material3.Button.TonalButton.Icon">
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">16dp</item>
+    </style>
+
     <!-- The back arrow and the page's buttons (search, ⋮) on a panel too, above the header's panel
          (owner, 2026-10-29) -->
     <style name="Widget.Tempo.ToolbarPanel" parent="">

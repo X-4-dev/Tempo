@@ -1,15 +1,26 @@
 package com.cappielloantonio.tempo.helper.recyclerview;
 
+import android.content.Context;
 import android.graphics.Rect;
 import android.view.View;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.R;
+
 public class GridItemDecoration extends RecyclerView.ItemDecoration {
     private final int spanCount;
     private final int spacing;
     private final boolean includeEdge;
+
+    /**
+     * The cover grids' gaps (2026-10-30): 12dp between columns and between rows alike. The tiles
+     * carry no space of their own under their text, so a row's gap is this one alone.
+     */
+    public static GridItemDecoration even(Context context, int spanCount) {
+        return new GridItemDecoration(spanCount, context.getResources().getDimensionPixelSize(R.dimen.spacing_md), false);
+    }
 
     public GridItemDecoration(int spanCount, int spacing, boolean includeEdge) {
         this.spanCount = spanCount;

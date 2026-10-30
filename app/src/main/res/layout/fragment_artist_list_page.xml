@@ -22,65 +22,32 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content">
 
-            <!-- Fits its content: the title and count, with the one button on their right (2026-10-29) -->
-            <LinearLayout
+            <!-- The page's name is in the bar; here the count, with the button on its right (2026-10-30) -->
+            <com.cappielloantonio.tempo.ui.view.HeaderRow
                 android:id="@+id/artist_info_sector"
                 style="@style/Widget.Tempo.HeaderPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
                 app:layout_scrollFlags="scroll|exitUntilCollapsed|snap">
 
-                <androidx.constraintlayout.widget.ConstraintLayout
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="wrap_content">
-
-                    <TextView
-                        android:id="@+id/page_title_label"
-                        style="@style/TextDisplay"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:ellipsize="end"
-                        android:maxLines="2"
-                        android:text="@string/label_placeholder"
-                        app:layout_constrainedWidth="true"
-                        app:layout_constraintHorizontal_bias="0"
-                        app:layout_constraintHorizontal_chainStyle="packed"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toTopOf="parent"
-                        app:layout_constraintEnd_toEndOf="parent" />
-
-                    <TextView
-                        android:id="@+id/page_subtitle_label"
-                        style="@style/TextBodySecondary"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="@dimen/spacing_xs"
-                        android:singleLine="true"
-                        app:layout_constraintStart_toStartOf="parent"
-                        app:layout_constraintTop_toBottomOf="@id/page_title_label" />
-                </androidx.constraintlayout.widget.ConstraintLayout>
-
-                <LinearLayout
+                <TextView
+                    android:id="@+id/page_subtitle_label"
+                    style="@style/TextBodySecondary"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="@dimen/spacing_md"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
+                    android:ellipsize="end"
+                    android:singleLine="true" />
 
-                    <Button
-                        android:id="@+id/artist_list_sort_image_view"
-                        style="@style/Widget.Material3.Button.TonalButton.Icon"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/list_header_sort"
-                        android:textAllCaps="false"
-                        app:icon="@drawable/ic_sort_list"
-                        android:visibility="gone" />
-                </LinearLayout>
-            </LinearLayout>
+                <Button
+                    android:id="@+id/artist_list_sort_image_view"
+                    style="@style/Widget.Tempo.HeaderButton.Tonal"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/list_header_sort"
+                    android:textAllCaps="false"
+                    app:icon="@drawable/ic_sort_list"
+                    android:visibility="gone" />
+            </com.cappielloantonio.tempo.ui.view.HeaderRow>
         </com.google.android.material.appbar.AppBarLayout>
 
         <androidx.recyclerview.widget.RecyclerView

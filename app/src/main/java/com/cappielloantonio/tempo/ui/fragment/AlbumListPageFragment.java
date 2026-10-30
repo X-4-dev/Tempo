@@ -53,6 +53,8 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 public class AlbumListPageFragment extends Fragment implements ClickCallback {
     private FragmentAlbumListPageBinding bind;
+    // The page's name, in the bar
+    private String pageTitle = "";
 
     private MainActivity activity;
     private AlbumListPageViewModel albumListPageViewModel;
@@ -94,26 +96,26 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     private void init(Bundle args) {
         if (args.getString(Constants.ALBUM_RECENTLY_PLAYED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_RECENTLY_PLAYED;
-            bind.pageTitleLabel.setText(R.string.album_list_page_recently_played);
+            pageTitle = getString(R.string.album_list_page_recently_played);
         } else if (args.getString(Constants.ALBUM_MOST_PLAYED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_MOST_PLAYED;
-            bind.pageTitleLabel.setText(R.string.album_list_page_most_played);
+            pageTitle = getString(R.string.album_list_page_most_played);
         } else if (args.getString(Constants.ALBUM_RECENTLY_ADDED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_RECENTLY_ADDED;
-            bind.pageTitleLabel.setText(R.string.album_list_page_recently_added);
+            pageTitle = getString(R.string.album_list_page_recently_added);
         } else if (args.getString(Constants.ALBUM_STARRED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_STARRED;
-            bind.pageTitleLabel.setText(R.string.album_list_page_starred);
+            pageTitle = getString(R.string.album_list_page_starred);
         } else if (args.getString(Constants.ALBUM_NEW_RELEASES) != null) {
             albumListPageViewModel.title = Constants.ALBUM_NEW_RELEASES;
-            bind.pageTitleLabel.setText(R.string.album_list_page_new_releases);
+            pageTitle = getString(R.string.album_list_page_new_releases);
         } else if (args.getString(Constants.ALBUM_DOWNLOADED) != null) {
             albumListPageViewModel.title = Constants.ALBUM_DOWNLOADED;
-            bind.pageTitleLabel.setText(R.string.album_list_page_downloaded);
+            pageTitle = getString(R.string.album_list_page_downloaded);
         } else if (args.getParcelable(Constants.ARTIST_OBJECT) != null) {
             albumListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
             albumListPageViewModel.title = Constants.ALBUM_FROM_ARTIST;
-            bind.pageTitleLabel.setText(albumListPageViewModel.artist.getName());
+            pageTitle = albumListPageViewModel.artist.getName();
         }
     }
 
@@ -130,15 +132,8 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             activity.navController.navigateUp();
         });
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.albumInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(R.string.album_list_page_title);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(pageTitle);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -148,7 +143,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         // Albums show as covers in two columns wherever they're listed, as on the Albums page (UI polish, 2026-10-28)
         bind.albumListRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         ListPanelDecoration.apply(bind.albumListRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
-        bind.albumListRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
+        bind.albumListRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
         bind.albumListRecyclerView.setHasFixedSize(true);
 
         albumHorizontalAdapter = new AlbumHorizontalAdapter(
@@ -212,7 +207,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         }
         List<String> ids = new ArrayList<>();
         for (AlbumID3 album : albumHorizontalAdapter.getItems()) if (album.getId() != null) ids.add(album.getId());
-        SearchFragment.open(this, SearchScope.albums(bind.pageTitleLabel.getText().toString(), ids), null);
+        SearchFragment.open(this, SearchScope.albums(String.valueOf(pageTitle), ids), null);
     }
 
     private void hideKeyboard(View view) {
@@ -305,7 +300,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     private void shuffleAlbums() {
         List<AlbumID3> albums = new ArrayList<>();
         for (int i = 0; i < albumHorizontalAdapter.getItemCount(); i++) albums.add(albumHorizontalAdapter.getItem(i));
-        String name = bind.pageTitleLabel.getText().toString();
+        String name = String.valueOf(pageTitle);
         new AlbumRepository().getTracksOfAlbums(albums, songs -> {
             if (bind == null || songs.isEmpty()) return;
             List<Child> shuffled = new ArrayList<>(songs);

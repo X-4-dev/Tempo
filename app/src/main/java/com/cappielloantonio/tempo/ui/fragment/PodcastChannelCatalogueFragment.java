@@ -83,22 +83,15 @@ public class PodcastChannelCatalogueFragment extends Fragment implements ClickCa
         });
 
 
-        bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
-            if (bind == null) return;
-
-            if (UIUtil.isHeaderScrolledAway(bind.podcastChannelInfoSector, verticalOffset)) {
-                bind.toolbar.setTitle(R.string.podcast_channel_catalogue_title);
-            } else {
-                bind.toolbar.setTitle(R.string.empty_string);
-            }
-        });
+        // The page's name stays in the bar, scrolled or not (2026-10-30)
+        bind.toolbar.setTitle(R.string.podcast_channel_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
     private void initPodcastChannelCatalogueView() {
         bind.podcastChannelCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         ListPanelDecoration.apply(bind.podcastChannelCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
-        bind.podcastChannelCatalogueRecyclerView.addItemDecoration(new GridItemDecoration(2, 20, false));
+        bind.podcastChannelCatalogueRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
         bind.podcastChannelCatalogueRecyclerView.setHasFixedSize(true);
 
         podcastChannelCatalogueAdapter = new PodcastChannelCatalogueAdapter(this);
