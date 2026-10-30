@@ -14,8 +14,6 @@ import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.cappielloantonio.tempo.glide.CustomGlideRequest
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.Preferences.getImageSize
@@ -121,12 +119,6 @@ class SessionMediaItem() {
     @ColumnInfo(name = "original_height")
     var originalHeight: Int? = null
 
-    @ColumnInfo(name = "stream_id")
-    var streamId: String? = null
-
-    @ColumnInfo(name = "stream_url")
-    var streamUrl: String? = null
-
     @ColumnInfo(name = "timestamp")
     var timestamp: Long? = null
 
@@ -164,42 +156,12 @@ class SessionMediaItem() {
         originalHeight = child.originalHeight
     }
 
-    constructor(podcastEpisode: PodcastEpisode) : this() {
-        id = podcastEpisode.id
-        parentId = podcastEpisode.parentId
-        isDir = podcastEpisode.isDir
-        title = podcastEpisode.title
-        album = podcastEpisode.album
-        artist = podcastEpisode.artist
-        year = podcastEpisode.year
-        genre = podcastEpisode.genre
-        coverArtId = podcastEpisode.coverArtId
-        size = podcastEpisode.size
-        contentType = podcastEpisode.contentType
-        suffix = podcastEpisode.suffix
-        duration = podcastEpisode.duration
-        bitrate = podcastEpisode.bitrate
-        path = podcastEpisode.path
-        isVideo = podcastEpisode.isVideo
-        created = podcastEpisode.created
-        artistId = podcastEpisode.artistId
-        streamId = podcastEpisode.streamId
-        type = Constants.MEDIA_TYPE_PODCAST
-    }
-
-    constructor(internetRadioStation: InternetRadioStation) : this() {
-        id = internetRadioStation.id
-        title = internetRadioStation.name
-        streamUrl = internetRadioStation.streamUrl
-        type = Constants.MEDIA_TYPE_RADIO
-    }
-
     // MimeTypes.BASE_TYPE_AUDIO is unstable media3 API; opting in here keeps the entity, and the
     // database that lists it, out of the opt-in requirement
     @OptIn(UnstableApi::class)
     fun getMediaItem(): MediaItem {
-        val uri: Uri = getStreamUri()
-        val artworkUri = Uri.parse(CustomGlideRequest.createUrl(coverArtId, getImageSize(), type != Constants.MEDIA_TYPE_RADIO))
+        val uri: Uri = MusicUtil.getStreamUri(id)
+        val artworkUri = Uri.parse(CustomGlideRequest.createUrl(coverArtId, getImageSize(), true))
 
         val bundle = Bundle()
         bundle.putString("id", id)
@@ -260,25 +222,5 @@ class SessionMediaItem() {
             .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
             .setUri(uri)
             .build()
-    }
-
-    private fun getStreamUri(): Uri {
-        return when (type) {
-            Constants.MEDIA_TYPE_MUSIC -> {
-                MusicUtil.getStreamUri(id)
-            }
-
-            Constants.MEDIA_TYPE_PODCAST -> {
-                MusicUtil.getStreamUri(streamId)
-            }
-
-            Constants.MEDIA_TYPE_RADIO -> {
-                Uri.parse(streamUrl)
-            }
-
-            else -> {
-                MusicUtil.getStreamUri(id)
-            }
-        }
     }
 }

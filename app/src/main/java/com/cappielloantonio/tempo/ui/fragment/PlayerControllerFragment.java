@@ -18,7 +18,6 @@ import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
-import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.RepeatModeUtil;
@@ -67,7 +66,6 @@ public class PlayerControllerFragment extends Fragment {
     private TextView playerArtistNameLabel;
     private TextView playerAlbumNameLabel;
     private TextView playerAlbumYearGenresLabel;
-    private ToggleButton skipSilenceToggleButton;
     private TextView playerMediaInfoLine;
     private Button playbackSpeedButton;
     private ImageButton playerTrackInfo;
@@ -152,7 +150,6 @@ public class PlayerControllerFragment extends Fragment {
         playerArtistNameLabel = bind.getRoot().findViewById(R.id.player_artist_name_label);
         playerAlbumNameLabel = bind.getRoot().findViewById(R.id.player_album_name_label);
         playerAlbumYearGenresLabel = bind.getRoot().findViewById(R.id.player_album_year_genres_label);
-        skipSilenceToggleButton = bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button);
         playerMediaInfoLine = bind.getRoot().findViewById(R.id.player_media_info_line);
         playbackSpeedButton = bind.getRoot().findViewById(R.id.player_playback_speed_button);
         playerTrackInfo = bind.getRoot().findViewById(R.id.player_info_track);
@@ -276,9 +273,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMetadata(MediaMetadata mediaMetadata) {
         playerMediaTitleLabel.setText(String.valueOf(mediaMetadata.title));
-        playerArtistNameLabel.setText(MusicUtil.getArtistLine(requireContext(), mediaMetadata));
-
-        // Podcasts and radio have no album title, and the line goes
+        playerArtistNameLabel.setText(MusicUtil.getArtistLine(mediaMetadata));
         playerAlbumNameLabel.setText(mediaMetadata.albumTitle != null ? mediaMetadata.albumTitle : "");
 
         playerMediaTitleLabel.setSelected(true);
@@ -287,17 +282,13 @@ public class PlayerControllerFragment extends Fragment {
         playerAlbumNameLabel.setVisibility(mediaMetadata.albumTitle != null && !Objects.equals(mediaMetadata.albumTitle, "") ? View.VISIBLE : View.GONE);
 
         playerMediaTitleLabel.setVisibility(mediaMetadata.title != null && !Objects.equals(mediaMetadata.title, "") ? View.VISIBLE : View.GONE);
-        playerArtistNameLabel.setVisibility(
-                (mediaMetadata.artist != null && !Objects.equals(mediaMetadata.artist, ""))
-                        || MusicUtil.isRadioWithAddress(mediaMetadata)
-                        ? View.VISIBLE
-                        : View.GONE);
+        playerArtistNameLabel.setVisibility(mediaMetadata.artist != null && !Objects.equals(mediaMetadata.artist, "") ? View.VISIBLE : View.GONE);
 
         currentAlbumId = mediaMetadata.extras != null ? mediaMetadata.extras.getString("albumId") : null;
         renderAlbumYearGenres();
     }
 
-    /** The album's year and genres under its name ("1959 • Jazz, Blues"); gone for podcasts, radio, or nothing known. */
+    /** The album's year and genres under its name ("1959 • Jazz, Blues"); gone when nothing is known. */
     private void renderAlbumYearGenres() {
         if (bind == null) return;
         String text = loadedAlbum != null && currentAlbumId != null && currentAlbumId.equals(loadedAlbum.getId())
@@ -377,9 +368,8 @@ public class PlayerControllerFragment extends Fragment {
             infoTranscodedLabel = transcoded ? getString(R.string.player_transcoding) : null;
         }
 
-        boolean isRadio = MusicUtil.isRadio(browser.getMediaMetadata());
         boolean decoderKnowsBitrate = format.bitrate != Format.NO_VALUE && format.bitrate > 0;
-        if (isRadio || transcoded) {
+        if (transcoded) {
             // The source's bitrate, sample rate and bit depth no longer apply
             infoBitDepth = 0;
             infoSampleRateHz = 0;
@@ -406,46 +396,13 @@ public class PlayerControllerFragment extends Fragment {
         initPlaybackSpeedButton();
 
         if (mediaBrowser.getMediaMetadata().extras != null) {
-            switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
-                case Constants.MEDIA_TYPE_PODCAST:
-                    bind.getRoot().setShowShuffleButton(false);
-                    bind.getRoot().setShowRewindButton(true);
-                    bind.getRoot().setShowPreviousButton(false);
-                    bind.getRoot().setShowNextButton(false);
-                    bind.getRoot().setShowFastForwardButton(true);
-                    bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    playbackSpeedButton.setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
-                    setPlaybackParameters(mediaBrowser);
-                    break;
-                case Constants.MEDIA_TYPE_RADIO:
-                    bind.getRoot().setShowShuffleButton(false);
-                    bind.getRoot().setShowRewindButton(false);
-                    bind.getRoot().setShowPreviousButton(false);
-                    bind.getRoot().setShowNextButton(false);
-                    bind.getRoot().setShowFastForwardButton(false);
-                    bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_NONE);
-                    // Radio plays at normal speed: no speed choice, the row keeps its height
-                    playbackSpeedButton.setVisibility(View.INVISIBLE);
-                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
-                    bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.GONE);
-                    resetPlaybackParameters(mediaBrowser);
-                    break;
-                case Constants.MEDIA_TYPE_MUSIC:
-                default:
-                    bind.getRoot().setShowShuffleButton(true);
-                    bind.getRoot().setShowRewindButton(false);
-                    bind.getRoot().setShowPreviousButton(true);
-                    bind.getRoot().setShowNextButton(true);
-                    bind.getRoot().setShowFastForwardButton(false);
-                    bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-                    playbackSpeedButton.setVisibility(View.VISIBLE);
-                    bind.getRoot().findViewById(R.id.player_skip_silence_toggle_button).setVisibility(View.GONE);
-                    bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
-                    setPlaybackParameters(mediaBrowser);
-                    break;
-            }
+            bind.getRoot().setShowShuffleButton(true);
+            bind.getRoot().setShowPreviousButton(true);
+            bind.getRoot().setShowNextButton(true);
+            bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
+            playbackSpeedButton.setVisibility(View.VISIBLE);
+            bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
+            setPlaybackParameters(mediaBrowser);
         }
     }
 
@@ -543,10 +500,6 @@ public class PlayerControllerFragment extends Fragment {
         playerTrackInfo.setOnClickListener(view -> {
             if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(activity.getSupportFragmentManager(), null);
         });
-
-        skipSilenceToggleButton.setOnClickListener(view -> {
-            Preferences.setSkipSilenceMode(!skipSilenceToggleButton.isChecked());
-        });
     }
 
     public void goToControllerPage() {
@@ -559,13 +512,9 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setPlaybackParameters(MediaBrowser mediaBrowser) {
         float currentSpeed = Preferences.getPlaybackSpeed();
-        boolean skipSilence = Preferences.isSkipSilenceMode();
 
         mediaBrowser.setPlaybackParameters(PlaybackSpeed.parameters(currentSpeed));
         playbackSpeedButton.setText(getString(R.string.player_playback_speed, currentSpeed));
-
-        // TODO Skippare il silenzio
-        skipSilenceToggleButton.setChecked(skipSilence);
     }
 
     /** Applies the saved speed and pitch (just changed in the speed dialog) to the connected player. */
@@ -573,16 +522,9 @@ public class PlayerControllerFragment extends Fragment {
         if (bind == null || mediaBrowserListenableFuture == null || !mediaBrowserListenableFuture.isDone()) return;
         try {
             MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-            // Radio stays at normal speed (as the service keeps it), even if the dialog outlived the song
-            if (MusicUtil.isRadio(mediaBrowser.getMediaMetadata())) return;
             setPlaybackParameters(mediaBrowser);
         } catch (Exception e) {
             e.printStackTrace();
         }
-    }
-
-    private void resetPlaybackParameters(MediaBrowser mediaBrowser) {
-        mediaBrowser.setPlaybackParameters(PlaybackParameters.DEFAULT);
-        // TODO Resettare lo skip del silenzio
     }
 }

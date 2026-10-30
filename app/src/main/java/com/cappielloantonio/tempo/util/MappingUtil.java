@@ -16,8 +16,6 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -182,99 +180,10 @@ public class MappingUtil {
                 .build();
     }
 
-    public static MediaItem mapInternetRadioStation(InternetRadioStation internetRadioStation) {
-        // Uri.parse threw on a station saved without an address; the player reports that one instead
-        Uri uri = Uri.parse(internetRadioStation.getStreamUrl() != null ? internetRadioStation.getStreamUrl() : "");
-
-        Bundle bundle = new Bundle();
-        bundle.putString("id", internetRadioStation.getId());
-        bundle.putString("title", internetRadioStation.getName());
-        bundle.putString("uri", uri.toString());
-        bundle.putString("type", Constants.MEDIA_TYPE_RADIO);
-
-        return new MediaItem.Builder()
-                .setMediaId(internetRadioStation.getId())
-                .setMediaMetadata(
-                        new MediaMetadata.Builder()
-                                .setTitle(internetRadioStation.getName())
-                                .setExtras(bundle)
-                                .setIsBrowsable(false)
-                                .setIsPlayable(true)
-                                .build()
-                )
-                .setRequestMetadata(
-                        new MediaItem.RequestMetadata.Builder()
-                                .setMediaUri(uri)
-                                .setExtras(bundle)
-                                .build()
-                )
-                // .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-                .setUri(uri)
-                .build();
-    }
-
-    public static MediaItem mapMediaItem(PodcastEpisode podcastEpisode) {
-        Uri uri = getUri(podcastEpisode);
-        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(podcastEpisode.getCoverArtId(), Preferences.getImageSize(), true));
-
-        Bundle bundle = new Bundle();
-        bundle.putString("id", podcastEpisode.getId());
-        bundle.putString("parentId", podcastEpisode.getParentId());
-        bundle.putBoolean("isDir", podcastEpisode.isDir());
-        bundle.putString("title", podcastEpisode.getTitle());
-        bundle.putString("album", podcastEpisode.getAlbum());
-        bundle.putString("artist", podcastEpisode.getArtist());
-        bundle.putInt("year", podcastEpisode.getYear() != null ? podcastEpisode.getYear() : 0);
-        bundle.putString("coverArtId", podcastEpisode.getCoverArtId());
-        bundle.putLong("size", podcastEpisode.getSize() != null ? podcastEpisode.getSize() : 0);
-        bundle.putString("contentType", podcastEpisode.getContentType());
-        bundle.putString("suffix", podcastEpisode.getSuffix());
-        bundle.putInt("duration", podcastEpisode.getDuration() != null ? podcastEpisode.getDuration() : 0);
-        bundle.putInt("bitrate", podcastEpisode.getBitrate() != null ? podcastEpisode.getBitrate() : 0);
-        bundle.putBoolean("isVideo", podcastEpisode.isVideo());
-        bundle.putLong("created", podcastEpisode.getCreated() != null ? podcastEpisode.getCreated().getTime() : 0);
-        bundle.putString("artistId", podcastEpisode.getArtistId());
-        bundle.putString("description", podcastEpisode.getDescription());
-        bundle.putString("type", Constants.MEDIA_TYPE_PODCAST);
-        bundle.putString("uri", uri.toString());
-
-        MediaItem item = new MediaItem.Builder()
-                .setMediaId(podcastEpisode.getId())
-                .setMediaMetadata(
-                        new MediaMetadata.Builder()
-                                .setTitle(podcastEpisode.getTitle())
-                                .setReleaseYear(podcastEpisode.getYear() != null ? podcastEpisode.getYear() : 0)
-                                .setAlbumTitle(podcastEpisode.getAlbum())
-                                .setArtist(podcastEpisode.getArtist())
-                                .setArtworkUri(artworkUri)
-                                .setExtras(bundle)
-                                .setIsBrowsable(false)
-                                .setIsPlayable(true)
-                                .build()
-                )
-                .setRequestMetadata(
-                        new MediaItem.RequestMetadata.Builder()
-                                .setMediaUri(uri)
-                                .setExtras(bundle)
-                                .build()
-                )
-                .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
-                .setUri(uri)
-                .build();
-
-        return item;
-    }
-
     private static Uri getUri(Child media) {
         return DownloadUtil.getDownloadTracker(App.getContext()).isDownloaded(media.getId())
                 ? getDownloadUri(media.getId())
                 : MusicUtil.getStreamUri(media.getId());
-    }
-
-    private static Uri getUri(PodcastEpisode podcastEpisode) {
-        return DownloadUtil.getDownloadTracker(App.getContext()).isDownloaded(podcastEpisode.getStreamId())
-                ? getDownloadUri(podcastEpisode.getStreamId())
-                : MusicUtil.getStreamUri(podcastEpisode.getStreamId());
     }
 
     // One second memo of the download table's uris, so mapping a queue of downloaded songs runs

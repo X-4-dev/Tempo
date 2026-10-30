@@ -51,10 +51,6 @@
     <string name="prefs_rating_title">Show ratings and favorites</string>
     <string name="prefs_rating_summary">Show each item\'s rating and whether it is a favorite</string>
     <string name="prefs_cat_tabs">Tabs and sections</string>
-    <string name="prefs_podcast_title">Podcast tab</string>
-    <string name="prefs_podcast_summary">Show podcasts on Home. Applies after a restart.</string>
-    <string name="prefs_radio_title">Radio tab</string>
-    <string name="prefs_radio_summary">Show internet radio on Home. Applies after a restart.</string>
     <string name="prefs_artists_az_title">Artists A–Z</string>
     <string name="prefs_artists_az_summary">Show the artist finder and the Artists A–Z card on Library</string>
 

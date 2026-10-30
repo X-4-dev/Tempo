@@ -56,9 +56,9 @@ class PlayerTintApplierTest {
         assertEquals(colors.inkSecondary, root.findViewById<TextView>(R.id.player_artist_name_label).currentTextColor)
         assertEquals(colors.inkSecondary, root.findViewById<TextView>(R.id.player_media_info_line).currentTextColor)
         assertEquals(colors.inkSecondary, root.findViewById<TextView>(R.id.player_queue_label).currentTextColor)
-        assertEquals(colors.ink, root.findViewById<ImageButton>(R.id.exo_ffwd).imageTintList!!.defaultColor)
+        assertEquals(colors.ink, root.findViewById<ImageButton>(R.id.exo_next).imageTintList!!.defaultColor)
         assertEquals(colors.ink, root.findViewById<ImageButton>(R.id.player_open_queue_button).imageTintList!!.defaultColor)
-        assertEquals(colors.ink, root.findViewById<View>(R.id.player_skip_silence_toggle_button).backgroundTintList!!.defaultColor)
+        assertEquals(colors.ink, root.findViewById<View>(R.id.button_favorite).backgroundTintList!!.defaultColor)
         // Media3's play/pause icon is a filled disc with the symbol cut out: the disc takes the
         // button colour and the wash shows through the symbol. A disc of our own under it drew a
         // ring around a white disc (emulator, 2026-10-20).

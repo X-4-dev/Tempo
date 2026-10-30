@@ -23,9 +23,6 @@ class Queue(override val id: String) : Child(id) {
     @ColumnInfo(name = "playing_changed")
     var playingChanged: Long = 0
 
-    @ColumnInfo(name = "stream_id")
-    var streamId: String? = null
-
     constructor(child: Child) : this(child.id) {
         parentId = child.parentId
         isDir = child.isDir

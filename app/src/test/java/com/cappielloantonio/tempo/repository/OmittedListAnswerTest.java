@@ -5,9 +5,6 @@ import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
-import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.anyBoolean;
-import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.verify;
@@ -18,16 +15,8 @@ import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
-import com.cappielloantonio.tempo.subsonic.api.internetradio.InternetRadioClient;
-import com.cappielloantonio.tempo.subsonic.api.podcast.PodcastClient;
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingClient;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStations;
-import com.cappielloantonio.tempo.subsonic.models.NewestPodcasts;
-import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
-import com.cappielloantonio.tempo.subsonic.models.Podcasts;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.Shares;
@@ -49,8 +38,8 @@ import retrofit2.Response;
 
 /**
  * Servers leave a list element out when it is empty ({@code "shares": {}}). That is an answer, an
- * empty list, not a failure: the refreshes take only answers, so a deleted last share, station or
- * channel stayed on screen, and the podcast tab hid its empty state.
+ * empty list, not a failure: the refreshes take only answers, so a deleted last share stayed on
+ * screen.
  */
 public class OmittedListAnswerTest {
     @Rule
@@ -64,16 +53,9 @@ public class OmittedListAnswerTest {
     public void setUp() {
         call = mock(Call.class);
         Subsonic subsonic = mock(Subsonic.class);
-        InternetRadioClient radio = mock(InternetRadioClient.class);
         SharingClient sharing = mock(SharingClient.class);
-        PodcastClient podcasts = mock(PodcastClient.class);
-        when(subsonic.getInternetRadioClient()).thenReturn(radio);
         when(subsonic.getSharingClient()).thenReturn(sharing);
-        when(subsonic.getPodcastClient()).thenReturn(podcasts);
-        when(radio.getInternetRadioStations()).thenReturn(call);
         when(sharing.getShares()).thenReturn(call);
-        when(podcasts.getPodcasts(anyBoolean(), any())).thenReturn(call);
-        when(podcasts.getNewestPodcasts(anyInt())).thenReturn(call);
 
         app = mockStatic(App.class);
         app.when(() -> App.getSubsonicClientInstance(false)).thenReturn(subsonic);
@@ -106,41 +88,11 @@ public class OmittedListAnswerTest {
     }
 
     @Test
-    public void noStationsAnswersAnEmptyList() {
-        LiveData<List<InternetRadioStation>> request = new RadioRepository().getInternetRadioStations();
-        List<InternetRadioStation> placeholder = request.getValue();
-
-        answer(response -> response.setInternetRadioStations(new InternetRadioStations()));
-
-        assertEmptyAnswer(request, placeholder);
-    }
-
-    @Test
     public void noSharesAnswersAnEmptyList() {
         LiveData<List<Share>> request = new SharingRepository().getShares();
         List<Share> placeholder = request.getValue();
 
         answer(response -> response.setShares(new Shares()));
-
-        assertEmptyAnswer(request, placeholder);
-    }
-
-    @Test
-    public void noChannelsAnswersAnEmptyList() {
-        LiveData<List<PodcastChannel>> request = new PodcastRepository().getPodcastChannels(false, null);
-        List<PodcastChannel> placeholder = request.getValue();
-
-        answer(response -> response.setPodcasts(new Podcasts()));
-
-        assertEmptyAnswer(request, placeholder);
-    }
-
-    @Test
-    public void noNewEpisodesAnswersAnEmptyList() {
-        LiveData<List<PodcastEpisode>> request = new PodcastRepository().getNewestPodcastEpisodes(20);
-        List<PodcastEpisode> placeholder = request.getValue();
-
-        answer(response -> response.setNewestPodcasts(new NewestPodcasts()));
 
         assertEmptyAnswer(request, placeholder);
     }
@@ -158,8 +110,8 @@ public class OmittedListAnswerTest {
 
     @Test
     public void aBodyWithoutASubsonicResponseIsIgnored() {
-        LiveData<List<InternetRadioStation>> request = new RadioRepository().getInternetRadioStations();
-        List<InternetRadioStation> placeholder = request.getValue();
+        LiveData<List<Share>> request = new SharingRepository().getShares();
+        List<Share> placeholder = request.getValue();
 
         // A 200 whose JSON has no "subsonic-response", as from a proxy or captive portal
         callback().onResponse(call, Response.success(new ApiResponse()));

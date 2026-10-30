@@ -7,7 +7,6 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.model.Download
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.MappingUtil
@@ -100,20 +99,6 @@ class TrackInfoDialogTest {
 
         assertEquals("320 kbps", field(R.id.bitrate_value_sector))
         assertEquals("--", field(R.id.bit_depth_value_sector))
-    }
-
-    @Test
-    fun aRadioStationShowsItsAddressAndPlaceholdersForTheRest() {
-        val station = InternetRadioStation().apply { id = "rs-1"; name = "Jazz FM"; streamUrl = "https://radio.example/jazz" }
-
-        val field = open(MappingUtil.mapInternetRadioStation(station).mediaMetadata)
-
-        assertEquals("Jazz FM", field(R.id.trak_title_info_text_view))
-        assertEquals("the address in place of an artist", "https://radio.example/jazz", field(R.id.trak_artist_info_text_view))
-        assertEquals("--", field(R.id.sampling_rate_value_sector))
-        assertEquals("--", field(R.id.bit_depth_value_sector))
-        assertEquals("--", field(R.id.bitrate_value_sector))
-        assertEquals("--", field(R.id.year_value_sector))
     }
 
     @Test

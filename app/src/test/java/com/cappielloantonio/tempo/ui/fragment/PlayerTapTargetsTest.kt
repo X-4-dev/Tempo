@@ -48,7 +48,6 @@ class PlayerTapTargetsTest {
             "favourite" to R.id.button_favorite,
             "shuffle" to R.id.exo_shuffle,
             "repeat" to R.id.exo_repeat_toggle,
-            "skip silence" to R.id.player_skip_silence_toggle_button,
         ).mapValues { player.findViewById<View>(it.value) }
             .filter { (_, v) -> v.width < min || v.height < min }
             .map { (name, v) -> "$name ${v.width}x${v.height}px" }

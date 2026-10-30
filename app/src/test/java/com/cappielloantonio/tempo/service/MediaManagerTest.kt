@@ -245,9 +245,8 @@ class MediaManagerTest {
         .setMediaMetadata(MediaMetadata.Builder().setExtras(bundleOf("type" to Constants.MEDIA_TYPE_MUSIC)).build())
         .build()
 
-    private fun radioItem(id: String) = MediaItem.Builder().setMediaId(id)
-        .setMediaMetadata(MediaMetadata.Builder().setExtras(bundleOf("type" to Constants.MEDIA_TYPE_RADIO)).build())
-        .build()
+    // Something the player holds that isn't one of the server's songs
+    private fun otherItem(id: String) = MediaItem.Builder().setMediaId(id).build()
 
     private fun queueInfo(id: String, song: String? = null, positionMs: Long = 0, shuffle: Boolean = false, repeatMode: Int = 0, order: String? = null, version: Long = 0) =
         QueueInfo(id).apply {
@@ -851,9 +850,9 @@ class MediaManagerTest {
     }
 
     @Test
-    fun radioInThePlayerSavesNoQueueState() {
+    fun somethingOtherThanASongInThePlayerSavesNoQueueState() {
         MediaManager.shownQueueId = "Q"
-        nowPlaying = radioItem("station")
+        nowPlaying = otherItem("other")
         `when`(queues.makeCurrent("T")).thenReturn(queueInfo("T"))
         stored("T", "x")
 

@@ -11,7 +11,6 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import com.cappielloantonio.tempo.util.DownloadUtil
-import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
 import com.cappielloantonio.tempo.util.StreamingCacheKeyUsers
@@ -24,7 +23,7 @@ import java.util.concurrent.atomic.AtomicInteger
  * keys (StreamingCacheKeyFactory), so what is written here is used without anything else knowing.
  *
  * Only when turned on in Settings (off by default), only on unmetered networks unless the user
- * allows otherwise, and never for radio or downloaded songs. Cached audio lands in the
+ * allows otherwise, and never for downloaded songs. Cached audio lands in the
  * size-limited streaming cache, not in downloads.
  */
 @UnstableApi
@@ -117,7 +116,6 @@ object QueuePreloader {
 
             val mediaItem = player.getMediaItemAt(index)
 
-            if (MusicUtil.isRadio(mediaItem.mediaMetadata)) continue
             if (DownloadUtil.getDownloadTracker(context).isDownloaded(mediaItem.mediaId)) continue
 
             val uri = mediaItem.localConfiguration?.uri

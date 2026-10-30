@@ -35,8 +35,6 @@ import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
@@ -652,24 +650,6 @@ public class MediaManager {
                     }
                 });
             });
-        });
-    }
-
-    public static void startRadio(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, InternetRadioStation internetRadioStation) {
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            browser.clearMediaItems();
-            browser.setMediaItem(MappingUtil.mapInternetRadioStation(internetRadioStation));
-            browser.prepare();
-            browser.play();
-        });
-    }
-
-    public static void startPodcast(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, PodcastEpisode podcastEpisode) {
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            browser.clearMediaItems();
-            browser.setMediaItem(MappingUtil.mapMediaItem(podcastEpisode));
-            browser.prepare();
-            browser.play();
         });
     }
 

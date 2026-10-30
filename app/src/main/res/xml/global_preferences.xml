@@ -156,18 +156,6 @@
 
         <PreferenceCategory app:title="@string/prefs_cat_tabs">
             <SwitchPreferenceCompat
-                android:title="@string/prefs_podcast_title"
-                android:summary="@string/prefs_podcast_summary"
-                android:defaultValue="true"
-                android:key="podcast_section_visibility" />
-
-            <SwitchPreferenceCompat
-                android:title="@string/prefs_radio_title"
-                android:summary="@string/prefs_radio_summary"
-                android:defaultValue="true"
-                android:key="radio_section_visibility" />
-
-            <SwitchPreferenceCompat
                 android:title="@string/prefs_artists_az_title"
                 android:summary="@string/prefs_artists_az_summary"
                 android:defaultValue="true"

@@ -14,11 +14,9 @@ import com.cappielloantonio.tempo.repository.DirectoryRepository
 import com.cappielloantonio.tempo.repository.DownloadRepository
 import com.cappielloantonio.tempo.repository.GenreRepository
 import com.cappielloantonio.tempo.repository.PlaylistRepository
-import com.cappielloantonio.tempo.repository.RadioRepository
 import com.cappielloantonio.tempo.repository.ServerRepository
 import com.cappielloantonio.tempo.repository.SharingRepository
 import com.cappielloantonio.tempo.subsonic.models.Genre
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.Share
@@ -43,7 +41,6 @@ import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
-import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.Mockito.`when`
 
 /**
@@ -86,7 +83,6 @@ class SmallViewModelsTest {
             `when`(repository.liveDownload).thenReturn(downloads)
         }
         constructions += mockConstruction(ServerRepository::class.java)
-        constructions += mockConstruction(RadioRepository::class.java)
         constructions += mockConstruction(SharingRepository::class.java)
     }
 
@@ -200,33 +196,6 @@ class SmallViewModelsTest {
         LoginViewModel(application).deleteServer(null)
 
         verify(constructed(ServerRepository::class.java), never()).delete(any())
-    }
-
-    // ---- Radio station editor ------------------------------------------------------------------
-
-    private fun station(id: String) = InternetRadioStation().apply { this.id = id }
-
-    @Test
-    fun editingAStationChangesThatStation() {
-        val viewModel = RadioEditorViewModel(application)
-        viewModel.radioToEdit = station("rs-4")
-
-        viewModel.updateRadio("Jazz FM", "https://radio.example/jazz", "https://jazz.example")
-        viewModel.deleteRadio()
-
-        val radio = constructed(RadioRepository::class.java)
-        verify(radio).updateInternetRadioStation("rs-4", "Jazz FM", "https://radio.example/jazz", "https://jazz.example")
-        verify(radio).deleteInternetRadioStation("rs-4")
-    }
-
-    @Test
-    fun withoutAStationToEditUpdateAndDeleteDoNothing() {
-        val viewModel = RadioEditorViewModel(application)
-
-        viewModel.updateRadio("Jazz FM", "https://radio.example/jazz", null)
-        viewModel.deleteRadio()
-
-        verifyNoInteractions(constructed(RadioRepository::class.java))
     }
 
     // ---- Share sheet ---------------------------------------------------------------------------

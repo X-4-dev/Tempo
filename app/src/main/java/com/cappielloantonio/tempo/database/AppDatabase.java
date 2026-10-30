@@ -2,9 +2,11 @@ package com.cappielloantonio.tempo.database;
 
 import androidx.room.AutoMigration;
 import androidx.room.Database;
+import androidx.room.DeleteColumn;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.room.migration.AutoMigrationSpec;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.converter.DateConverters;
@@ -32,12 +34,21 @@ import com.cappielloantonio.tempo.model.SessionMediaItem;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
 @Database(
-        version = 14,
+        version = 15,
         entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, SessionMediaItem.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
-        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12)}
+        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12),
+                @AutoMigration(from = 14, to = 15, spec = AppDatabase.DropStreamColumns.class)}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
+    // Podcast episodes and radio stations played from a stream id or an address of their own; songs
+    // never did. Dropped with them, keeping every row (the login and queues stay).
+    @DeleteColumn(tableName = "queue", columnName = "stream_id")
+    @DeleteColumn(tableName = "session_media_item", columnName = "stream_id")
+    @DeleteColumn(tableName = "session_media_item", columnName = "stream_url")
+    static class DropStreamColumns implements AutoMigrationSpec {
+    }
+
     private final static String DB_NAME = "tempo_db";
     private static AppDatabase instance;
 

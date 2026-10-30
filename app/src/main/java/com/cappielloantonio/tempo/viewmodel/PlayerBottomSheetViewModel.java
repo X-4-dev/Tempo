@@ -53,7 +53,6 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final MutableLiveData<String> lyricsLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<LyricsList> lyricsListLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> lyricsCachedLiveData = new MutableLiveData<>(false);
-    private final MutableLiveData<String> descriptionLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Child> liveMedia = new MutableLiveData<>(null);
     private final MutableLiveData<AlbumID3> liveAlbum = new MutableLiveData<>(null);
     private final MutableLiveData<ArtistID3> liveArtist = new MutableLiveData<>(null);
@@ -242,18 +241,10 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (key.equals(liveMediaKey)) return;
         liveMediaKey = key;
 
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    LiveDataUtils.observeAnswer(songRepository.getSong(mediaId), song -> {
-                        if (key.equals(liveMediaKey)) liveMedia.postValue(song);
-                    });
-                    descriptionLiveData.postValue(null);
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveMedia.postValue(null);
-                    break;
-            }
+        if (Constants.MEDIA_TYPE_MUSIC.equals(mediaType)) {
+            LiveDataUtils.observeAnswer(songRepository.getSong(mediaId), song -> {
+                if (key.equals(liveMediaKey)) liveMedia.postValue(song);
+            });
         }
     }
 
@@ -266,17 +257,10 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (key.equals(liveAlbumKey)) return;
         liveAlbumKey = key;
 
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    LiveDataUtils.observeAnswer(albumRepository.getAlbum(AlbumId), album -> {
-                        if (key.equals(liveAlbumKey)) liveAlbum.postValue(album);
-                    });
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveAlbum.postValue(null);
-                    break;
-            }
+        if (Constants.MEDIA_TYPE_MUSIC.equals(mediaType)) {
+            LiveDataUtils.observeAnswer(albumRepository.getAlbum(AlbumId), album -> {
+                if (key.equals(liveAlbumKey)) liveAlbum.postValue(album);
+            });
         }
     }
 
@@ -289,26 +273,11 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         if (key.equals(liveArtistKey)) return;
         liveArtistKey = key;
 
-        if (mediaType != null) {
-            switch (mediaType) {
-                case Constants.MEDIA_TYPE_MUSIC:
-                    LiveDataUtils.observeAnswer(artistRepository.getArtist(ArtistId), artist -> {
-                        if (key.equals(liveArtistKey)) liveArtist.postValue(artist);
-                    });
-                    break;
-                case Constants.MEDIA_TYPE_PODCAST:
-                    liveArtist.postValue(null);
-                    break;
-            }
+        if (Constants.MEDIA_TYPE_MUSIC.equals(mediaType)) {
+            LiveDataUtils.observeAnswer(artistRepository.getArtist(ArtistId), artist -> {
+                if (key.equals(liveArtistKey)) liveArtist.postValue(artist);
+            });
         }
-    }
-
-    public void setLiveDescription(String description) {
-        descriptionLiveData.postValue(description);
-    }
-
-    public LiveData<String> getLiveDescription() {
-        return descriptionLiveData;
     }
 
     /**

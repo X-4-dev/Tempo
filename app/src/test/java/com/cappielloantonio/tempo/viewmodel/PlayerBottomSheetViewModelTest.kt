@@ -182,20 +182,6 @@ class PlayerBottomSheetViewModelTest {
         assertEquals("al-2", viewModel.liveAlbum.value!!.id)
     }
 
-    @Test
-    fun aPodcastEpisodeClearsTheSongWithoutAskingForOne() {
-        play("s1")
-        songRequests.single().second.value = song("s1")
-
-        play("ep-1", Constants.MEDIA_TYPE_PODCAST)
-        viewModel.setLiveAlbum(owner, Constants.MEDIA_TYPE_PODCAST, "ch-1")
-
-        assertNull(viewModel.liveMedia.value)
-        assertNull(viewModel.liveAlbum.value)
-        assertEquals(1, songRequests.size)
-        assertTrue(albumRequests.isEmpty())
-    }
-
     // ---- Lyrics --------------------------------------------------------------------------------
 
     @Test

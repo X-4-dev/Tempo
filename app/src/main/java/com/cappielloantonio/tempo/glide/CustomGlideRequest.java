@@ -42,8 +42,6 @@ public class CustomGlideRequest {
         Folder,
         Directory,
         Playlist,
-        Podcast,
-        Radio,
         Song,
     }
 
@@ -71,13 +69,11 @@ public class CustomGlideRequest {
     }
 
     /**
-     * Album, song, playlist and podcast art is square (see {@link CoverArtSize#SQUARE}; podcast
-     * directories require square art, and the player shows an episode as a song); artist photos
-     * and folder images may not be.
+     * Album, song and playlist art is square (see {@link CoverArtSize#SQUARE}); artist photos and
+     * folder images may not be.
      */
     static boolean isSquare(ResourceType type) {
-        return type == ResourceType.Album || type == ResourceType.Song || type == ResourceType.Playlist
-                || type == ResourceType.Podcast;
+        return type == ResourceType.Album || type == ResourceType.Song || type == ResourceType.Playlist;
     }
 
     @DrawableRes
@@ -93,10 +89,6 @@ public class CustomGlideRequest {
                 return R.drawable.ic_placeholder_directory;
             case Playlist:
                 return R.drawable.ic_placeholder_playlist;
-            case Podcast:
-                return R.drawable.ic_placeholder_podcast;
-            case Radio:
-                return R.drawable.ic_placeholder_radio;
             case Song:
                 return R.drawable.ic_placeholder_song;
             default:

@@ -8,15 +8,9 @@ import com.cappielloantonio.tempo.subsonic.models.Directory
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.subsonic.models.Genres
 import com.cappielloantonio.tempo.subsonic.models.Indexes
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStations
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder
 import com.cappielloantonio.tempo.subsonic.models.MusicFolders
-import com.cappielloantonio.tempo.subsonic.models.NewestPodcasts
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue
-import com.cappielloantonio.tempo.subsonic.models.PodcastChannel
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode
-import com.cappielloantonio.tempo.subsonic.models.Podcasts
 import com.cappielloantonio.tempo.subsonic.models.SearchResult3
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.subsonic.models.Shares
@@ -32,7 +26,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 
-/** The request handling of the repositories behind the Library, Podcast, Radio and Search screens. */
+/** The request handling of the repositories behind the Library and Search screens. */
 class LibraryRepositoriesRequestsTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
@@ -52,100 +46,11 @@ class LibraryRepositoriesRequestsTest {
         server.close()
     }
 
-    private fun channel(id: String) = PodcastChannel().apply { this.id = id }
-
-    private fun station(id: String) = InternetRadioStation().apply { this.id = id }
-
     private fun genre(name: String?) = Genre().apply { genre = name }
 
     private fun folder(id: String, title: String) = Child(id = id, isDir = true, title = title)
 
     private fun file(id: String, track: Int = 0) = Child(id = id, track = track)
-
-    // Podcasts
-
-    @Test
-    fun podcastChannelsAnswerTheChannels() {
-        val channels = PodcastRepository().getPodcastChannels(true, "c")
-
-        val call = server.only("getPodcasts")
-        assertEquals(true, call.arg<Boolean>(0))
-        assertEquals("c", call.arg<String>(1))
-        call.reply { it.podcasts = Podcasts().apply { this.channels = listOf(channel("c")) } }
-
-        assertEquals(listOf("c"), channels.value?.map { it.id })
-    }
-
-    @Test
-    fun aFailedPodcastRequestKeepsThePlaceholder() {
-        val channels = PodcastRepository().getPodcastChannels(false, null)
-        val episodes = PodcastRepository().getNewestPodcastEpisodes(5)
-        val channelsPlaceholder = channels.value
-        val episodesPlaceholder = episodes.value
-
-        server.only("getPodcasts").fail()
-        server.only("getNewestPodcasts").httpError(501)
-
-        assertSame(channelsPlaceholder, channels.value)
-        assertSame(episodesPlaceholder, episodes.value)
-    }
-
-    @Test
-    fun newestEpisodesAnswerTheEpisodes() {
-        val episodes = PodcastRepository().getNewestPodcastEpisodes(5)
-
-        assertEquals(5, server.only("getNewestPodcasts").arg<Int>(0))
-        server.only("getNewestPodcasts").reply {
-            it.newestPodcasts = NewestPodcasts().apply { this.episodes = listOf(PodcastEpisode().apply { id = "e" }) }
-        }
-
-        assertEquals(listOf("e"), episodes.value?.map { it.id })
-    }
-
-    @Test
-    fun podcastEditsAreSent() {
-        val podcasts = PodcastRepository()
-        podcasts.refreshPodcasts()
-        podcasts.createPodcastChannel("http://feed")
-        podcasts.deletePodcastChannel("c")
-        podcasts.deletePodcastEpisode("e")
-        podcasts.downloadPodcastEpisode("d")
-
-        assertEquals(
-            listOf("refreshPodcasts", "createPodcastChannel", "deletePodcastChannel", "deletePodcastEpisode", "downloadPodcastEpisode"),
-            server.methods()
-        )
-        assertEquals("http://feed", server.only("createPodcastChannel").arg<String>(0))
-        assertTrue(server.only("downloadPodcastEpisode").isSent)
-        server.only("deletePodcastEpisode").fail()
-    }
-
-    // Radio
-
-    @Test
-    fun radioStationsAnswerTheStations() {
-        val stations = RadioRepository().getInternetRadioStations()
-
-        server.only("getInternetRadioStations").reply {
-            it.internetRadioStations = InternetRadioStations().apply { internetRadioStations = listOf(station("r")) }
-        }
-
-        assertEquals(listOf("r"), stations.value?.map { it.id })
-    }
-
-    @Test
-    fun radioEditsPassTheStreamFirst() {
-        val radio = RadioRepository()
-        radio.createInternetRadioStation("Name", "http://stream", "http://home")
-        radio.updateInternetRadioStation("id", "Name", "http://stream", "http://home")
-        radio.deleteInternetRadioStation("id")
-
-        val create = server.only("createInternetRadioStation")
-        assertEquals(listOf("http://stream", "Name", "http://home"), listOf(create.arg<String>(0), create.arg<String>(1), create.arg<String>(2)))
-        val update = server.only("updateInternetRadioStation")
-        assertEquals(listOf("id", "http://stream", "Name", "http://home"), (0..3).map { update.arg<String>(it) })
-        assertEquals("id", server.only("deleteInternetRadioStation").arg<String>(0))
-    }
 
     // Shares
 
