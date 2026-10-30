@@ -7,9 +7,12 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.repository.SystemRepository
 import com.cappielloantonio.tempo.subsonic.Subsonic
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
+import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
+import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.ServerAddressCheck
 import org.junit.After
@@ -153,6 +156,80 @@ class MainViewModelTest {
 
         Preferences.setUser("bob")
         shareLoads.single().second.accept(Share())
+
+        assertNull(viewModel.shareLinkAnswer.value)
+    }
+
+    // ---- A Shares-section share that lists albums (getShares) ---------------------------------
+
+    private fun album(id: String) = Child(id, isDir = true)
+
+    private fun albumShare(vararg entries: Child) = Share().apply { id = "sh"; description = "Shared"; this.entries = entries.toList() }
+
+    private fun FakeSubsonic.answerAlbum(id: String, vararg songs: String) =
+        calls("getAlbum").single { it.arg<String>(0) == id }.reply { it.album = AlbumWithSongsID3().apply { this.songs = songs.map { song -> Child(song) } } }
+
+    @Test
+    fun anAlbumSharesAlbumsOpenWithTheUsersLoginInTheSharesOrder() {
+        val server = FakeSubsonic(app)
+        viewModel.openShare(albumShare(album("a1"), Child("loose"), album("a2")))
+
+        assertEquals(listOf("a1", "a2"), server.calls("getAlbum").map { it.arg<String>(0) })
+        assertNull("nothing until every album answered", viewModel.shareLinkAnswer.value)
+        // Answered out of order
+        server.answerAlbum("a2", "s3")
+        server.answerAlbum("a1", "s1", "s2")
+
+        val share = viewModel.shareLinkAnswer.value!!.share!!
+        assertEquals(listOf("s1", "s2", "loose", "s3"), share.entries!!.map { it.id })
+        assertEquals("sh", share.id)
+        assertEquals("Shared", share.description)
+    }
+
+    @Test
+    fun anAlbumThatCantBeHadIsLeftOut() {
+        val server = FakeSubsonic(app)
+        viewModel.openShare(albumShare(album("a1"), album("a2")))
+
+        server.calls("getAlbum").single { it.arg<String>(0) == "a1" }.fail()
+        server.answerAlbum("a2", "s3")
+
+        assertEquals(listOf("s3"), viewModel.shareLinkAnswer.value!!.share!!.entries!!.map { it.id })
+    }
+
+    @Test
+    fun anAlbumShareWithNothingToPlayIsAnAnswerWithoutAShare() {
+        val server = FakeSubsonic(app)
+        viewModel.openShare(albumShare(album("a1")))
+
+        server.calls("getAlbum").single().fail()
+
+        assertNull(viewModel.shareLinkAnswer.value!!.share)
+    }
+
+    // A second tap while it loaded started the queue twice, the player jumping back to the first song
+    @Test
+    fun aSecondTapWhileTheAlbumsLoadIsIgnored() {
+        val server = FakeSubsonic(app)
+        viewModel.openShare(albumShare(album("a1")))
+        viewModel.openShare(albumShare(album("a1")))
+        assertEquals(1, server.count("getAlbum"))
+
+        server.answerAlbum("a1", "s1")
+        viewModel.shareLinkHandled()
+        viewModel.openShare(albumShare(album("a1")))
+
+        assertEquals("tapped again once played", 2, server.count("getAlbum"))
+    }
+
+    @Test
+    fun anAlbumShareAnsweredForAnotherLoginIsDropped() {
+        val server = FakeSubsonic(app)
+        Preferences.setUser("alice")
+        viewModel.openShare(albumShare(album("a1")))
+
+        Preferences.setUser("bob")
+        server.answerAlbum("a1", "s1")
 
         assertNull(viewModel.shareLinkAnswer.value)
     }

@@ -1,24 +1,32 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
 import android.widget.CheckBox
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.model.HomeSector
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.viewmodel.MainViewModel
+import com.cappielloantonio.tempo.viewmodel.loadSharesWith
 import org.junit.After
-import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -27,20 +35,13 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
-import org.robolectric.annotation.SQLiteMode
-import android.os.Bundle
-import androidx.lifecycle.ViewModelProvider
-import com.cappielloantonio.tempo.service.MediaManager
-import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.Share
-import com.cappielloantonio.tempo.viewmodel.MainViewModel
-import com.cappielloantonio.tempo.viewmodel.loadSharesWith
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.argThat
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.never
+import org.robolectric.annotation.SQLiteMode
 import java.util.function.Consumer
 
 /** The Library tab's way into the artist browser (UI refresh §3a), where Music folders was. */
@@ -299,15 +300,16 @@ class LibraryFragmentTest {
     // getShares lists an album share's albums, not its songs (Navidrome's buildShare): the album's id
     // was queued as a song, and the player stopped with "No longer on the server"
     @Test
-    fun anAlbumShareIsLoadedAsSongsInsteadOfQueueingTheAlbum() {
+    fun anAlbumSharePlaysTheAlbumsSongsInsteadOfTheAlbum() {
         val loads = tapShare(Child("album-1", isDir = true, title = "An album"))
 
         screen.media.verify({ MediaManager.startQueue(any(), anyList(), anyInt(), any()) }, never())
-        assertEquals(listOf("sh-1"), loads.map { it.first })
-
-        loads.single().second.accept(Share().apply { id = "sh-1"; this.entries = listOf(Child("song-1"), Child("song-2")) })
+        screen.server.only("getAlbum").reply { it.album = AlbumWithSongsID3().apply { songs = listOf(Child("song-1"), Child("song-2")) } }
         screen.idle()
+
         startedQueueOf(listOf("song-1", "song-2"))
+        // With the user's login: not the share's public page, which refuses an expired share
+        assertTrue(loads.isEmpty())
     }
 
     @Test

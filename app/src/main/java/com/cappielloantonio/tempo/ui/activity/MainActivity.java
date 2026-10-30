@@ -175,18 +175,18 @@ public class MainActivity extends BaseActivity {
                 Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
                 return;
             }
-            // The page's songs as they are: never sent back to the loader
+            // The answer's songs as they are: never sent back to a loader
             startShareQueue(answer.share);
         });
     }
 
     /** Plays a share from the Shares section (getShares) from its first song, as its own queue. */
     public void playShare(@NonNull Share share) {
-        if (share.getEntries() == null || share.getEntries().isEmpty()) return;
+        if (share.getEntries() == null) return;
         // getShares lists an album share's albums, not their songs, and an album's id can't be
-        // streamed: its songs come as a share link's do, from the share's page
-        if (share.getId() != null && share.getEntries().stream().anyMatch(Child::isDir)) {
-            mainViewModel.openShareLink(share.getId());
+        // streamed: their songs come from the server, then play as a share link's answer does
+        if (share.getEntries().stream().anyMatch(Child::isDir)) {
+            mainViewModel.openShare(share);
             return;
         }
         startShareQueue(share);

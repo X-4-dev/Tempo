@@ -12,6 +12,7 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SharePageLoader;
+import com.cappielloantonio.tempo.repository.ShareSongs;
 import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
 import com.cappielloantonio.tempo.subsonic.models.Share;
@@ -19,7 +20,9 @@ import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
@@ -38,6 +41,9 @@ public class MainViewModel extends AndroidViewModel {
     // Tests answer in their own time, and keep their own clock
     ShareLoader shareLoader = SharePageLoader::load;
     LongSupplier clock = SystemClock::elapsedRealtime;
+
+    // The Shares section's shares whose songs are on their way (openShare)
+    private final Set<String> openingShares = new HashSet<>();
 
     public MainViewModel(@NonNull Application application) {
         super(application);
@@ -79,10 +85,11 @@ public class MainViewModel extends AndroidViewModel {
     }
 
     /**
-     * A share link's load (SharePageLoader). It lives here, not in the activity, so an answer that
-     * comes after a rotation reaches the new activity instead of the destroyed one. Observers handle
-     * the answer and then call {@link #shareLinkHandled()}, so it is handled once, and leave it alone
-     * when {@link #isStale} (the user went elsewhere while it loaded).
+     * A share link's load (SharePageLoader), or a Shares-section share's (openShare). It lives here,
+     * not in the activity, so an answer that comes after a rotation reaches the new activity instead
+     * of the destroyed one. Observers handle the answer and then call {@link #shareLinkHandled()}, so
+     * it is handled once, and leave it alone when {@link #isStale} (the user went elsewhere while it
+     * loaded).
      */
     public LiveData<ShareLinkAnswer> getShareLinkAnswer() {
         return shareLinkAnswer;
@@ -94,6 +101,31 @@ public class MainViewModel extends AndroidViewModel {
             // Logged out or onto another server meanwhile: the songs aren't this login's to play
             if (!login.equals(currentLogin())) return;
             shareLinkAnswer.setValue(new ShareLinkAnswer(share, clock.getAsLong()));
+        });
+    }
+
+    /**
+     * A share from the Shares section that lists albums (ShareSongs): their songs come with the
+     * user's login, and reach the activity as a share link's answer does. A second tap on it while
+     * it loads is ignored, so its queue isn't started twice.
+     */
+    public void openShare(@NonNull Share share) {
+        String id = share.getId();
+        if (id == null || share.getEntries() == null || !openingShares.add(id)) return;
+
+        String login = currentLogin();
+        ShareSongs.of(share.getEntries(), songs -> {
+            openingShares.remove(id);
+            // Logged out or onto another server meanwhile: the songs aren't this login's to play
+            if (!login.equals(currentLogin())) return;
+            Share opened = null;
+            if (!songs.isEmpty()) {
+                opened = new Share();
+                opened.setId(id);
+                opened.setDescription(share.getDescription());
+                opened.setEntries(songs);
+            }
+            shareLinkAnswer.setValue(new ShareLinkAnswer(opened, clock.getAsLong()));
         });
     }
 
