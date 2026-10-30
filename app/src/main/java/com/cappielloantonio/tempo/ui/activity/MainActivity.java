@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
@@ -174,12 +175,24 @@ public class MainActivity extends BaseActivity {
                 Toast.makeText(this, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
                 return;
             }
-            playShare(answer.share);
+            // The answer's songs as they are: never sent back to a loader
+            startShareQueue(answer.share);
         });
     }
 
-    /** Plays a server share's songs from the first, as its own queue. */
+    /** Plays a share from the Shares section (getShares) from its first song, as its own queue. */
     public void playShare(@NonNull Share share) {
+        if (share.getEntries() == null) return;
+        // getShares lists an album share's albums, not their songs, and an album's id can't be
+        // streamed: their songs come from the server, then play as a share link's answer does
+        if (share.getEntries().stream().anyMatch(Child::isDir)) {
+            mainViewModel.openShare(share);
+            return;
+        }
+        startShareQueue(share);
+    }
+
+    private void startShareQueue(@NonNull Share share) {
         if (share.getEntries() == null || share.getEntries().isEmpty()) return;
         String name = share.getDescription() != null && !share.getDescription().trim().isEmpty()
                 ? share.getDescription()

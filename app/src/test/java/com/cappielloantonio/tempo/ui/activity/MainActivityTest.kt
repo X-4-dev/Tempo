@@ -3,10 +3,19 @@ package com.cappielloantonio.tempo.ui.activity
 import android.view.View
 import com.cappielloantonio.tempo.service.MediaManager
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.lifecycle.ViewModelProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.util.NetworkUtil
+import com.cappielloantonio.tempo.viewmodel.MainViewModel
+import com.cappielloantonio.tempo.viewmodel.loadSharesWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.argThat
+import org.mockito.ArgumentMatchers.eq
+import java.util.function.Consumer
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_COLLAPSED
 import com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
 import org.mockito.Mockito.CALLS_REAL_METHODS
@@ -183,6 +192,44 @@ class MainActivityTest {
 
         val source = com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.SERVER, "server", screen.activity.getString(R.string.queue_name_server))
         screen.media.verify { MediaManager.startQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(1), org.mockito.ArgumentMatchers.eq(source)) }
+    }
+
+    /** Opens a share link by hand: the loader's ids, and its answers when the test gives them. */
+    private fun openShareLink(): MutableList<Pair<String, Consumer<Share?>>> {
+        val loads = mutableListOf<Pair<String, Consumer<Share?>>>()
+        screen.signedIn().launch()
+        val viewModel = ViewModelProvider(screen.activity)[MainViewModel::class.java]
+        viewModel.loadSharesWith { id, onDone -> loads += id to onDone }
+        viewModel.openShareLink("sh-link")
+        screen.idle()
+        return loads
+    }
+
+    private fun linkShare(vararg entries: Child) = Share().apply { id = "sh-link"; description = "Linked"; this.entries = entries.toList() }
+
+    // The Shares section opens an album share's albums itself (getShares lists their albums, not
+    // their songs); a link's own answer still plays as it comes
+    @Test
+    fun aShareLinksSongsPlayAsTheyCome() {
+        val loads = openShareLink()
+
+        loads.single().second.accept(linkShare(Child("song-1"), Child("song-2")))
+        screen.idle()
+
+        screen.media.verify { MediaManager.startQueue(any(), argThat<List<Child>> { it.map(Child::id) == listOf("song-1", "song-2") }, eq(0), any()) }
+        assertEquals(1, loads.size)
+    }
+
+    @Test
+    fun aShareLinksAnswerIsNeverSentBackToALoader() {
+        val loads = openShareLink()
+
+        // The page names songs only; were an album ever among them, it mustn't load the share again
+        loads.single().second.accept(linkShare(Child("album-1", isDir = true)))
+        screen.idle()
+
+        assertEquals(1, loads.size)
+        assertEquals(0, screen.server.count("getAlbum"))
     }
 
     @Test
