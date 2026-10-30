@@ -8,12 +8,10 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.LibraryRow;
-import com.cappielloantonio.tempo.repository.ScanRepository;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 
 import java.util.ArrayList;
@@ -22,7 +20,6 @@ import java.util.List;
 public class SettingViewModel extends AndroidViewModel {
     private static final String TAG = "SettingViewModel";
 
-    private final ScanRepository scanRepository;
     private final DirectoryRepository directoryRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
@@ -30,7 +27,6 @@ public class SettingViewModel extends AndroidViewModel {
     public SettingViewModel(@NonNull Application application) {
         super(application);
 
-        scanRepository = new ScanRepository();
         directoryRepository = new DirectoryRepository();
     }
 
@@ -50,33 +46,5 @@ public class SettingViewModel extends AndroidViewModel {
         }
 
         return musicFolders;
-    }
-
-    public void launchScan(ScanCallback callback) {
-        scanRepository.startScan(new ScanCallback() {
-            @Override
-            public void onError(Exception exception) {
-                callback.onError(exception);
-            }
-
-            @Override
-            public void onSuccess(boolean isScanning, long count) {
-                callback.onSuccess(isScanning, count);
-            }
-        });
-    }
-
-    public void getScanStatus(ScanCallback callback) {
-        scanRepository.getScanStatus(new ScanCallback() {
-            @Override
-            public void onError(Exception exception) {
-                callback.onError(exception);
-            }
-
-            @Override
-            public void onSuccess(boolean isScanning, long count) {
-                callback.onSuccess(isScanning, count);
-            }
-        });
     }
 }

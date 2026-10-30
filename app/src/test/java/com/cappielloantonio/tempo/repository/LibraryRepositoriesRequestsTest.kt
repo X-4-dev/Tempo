@@ -21,7 +21,6 @@ import com.cappielloantonio.tempo.subsonic.models.ScanStatus
 import com.cappielloantonio.tempo.subsonic.models.SearchResult3
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.subsonic.models.Shares
-import com.cappielloantonio.tempo.interfaces.ScanCallback
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import org.junit.After
@@ -203,29 +202,6 @@ class LibraryRepositoriesRequestsTest {
     // Scans
 
     @Test
-    fun scanReportsItsStatusOrTheError() {
-        val results = mutableListOf<String>()
-        val callback = object : ScanCallback {
-            override fun onError(exception: Exception) {
-                results.add("error " + exception.message)
-            }
-
-            override fun onSuccess(isScanning: Boolean, count: Long) {
-                results.add("scanning $isScanning $count")
-            }
-        }
-        ScanRepository().startScan(callback)
-        ScanRepository().getScanStatus(callback)
-        ScanRepository().getScanStatus(callback)
-
-        server.only("startScan").reply { it.scanStatus = ScanStatus().apply { isScanning = true; count = 3 } }
-        server.calls("getScanStatus")[0].refuse(50, "admin only")
-        server.calls("getScanStatus")[1].fail()
-
-        assertEquals(listOf("scanning true 3", "error admin only", "error no network"), results)
-    }
-
-    @Test
     fun theLastScanOfAServerStillScanningIsntKnownYet() {
         // Navidrome holds lastScan while it scans: "Sync now" mustn't take it as nothing new and
         // answer "up to date" (emulator check 2026-10-23); the sync then says Navidrome is scanning
@@ -237,20 +213,6 @@ class LibraryRepositoriesRequestsTest {
         server.calls("getScanStatus")[1].reply { it.scanStatus = ScanStatus().apply { isScanning = false; lastScan = "2026-10-23T13:34:03Z" } }
 
         assertEquals(listOf(null, "2026-10-23T13:34:03Z"), answers)
-    }
-
-    @Test
-    fun aScanStatusWithoutACountCountsZero() {
-        val results = mutableListOf<String>()
-        ScanRepository().getScanStatus(object : ScanCallback {
-            override fun onSuccess(isScanning: Boolean, count: Long) {
-                results.add("scanning $isScanning $count")
-            }
-        })
-
-        server.only("getScanStatus").reply { it.scanStatus = ScanStatus().apply { isScanning = true } }
-
-        assertEquals(listOf("scanning true 0"), results)
     }
 
     // Saved play queue

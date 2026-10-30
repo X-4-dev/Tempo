@@ -72,11 +72,6 @@
                 app:key="active_music_folder_id"
                 app:title="@string/settings_music_library" />
 
-            <Preference
-                android:key="scan_library"
-                android:title="@string/prefs_scan_title"
-                android:summary="@string/prefs_scan_summary" />
-
             <SwitchPreferenceCompat
                 android:title="@string/prefs_duplicates_title"
                 android:summary="@string/prefs_duplicates_summary"
@@ -186,14 +181,6 @@
         android:icon="@drawable/ic_play"
         android:title="@string/prefs_screen_playback"
         android:summary="@string/prefs_screen_playback_summary">
-
-        <ListPreference
-            app:defaultValue="disabled"
-            app:dialogTitle="@string/prefs_replay_gain_title"
-            app:entries="@array/replay_gain_titles"
-            app:entryValues="@array/replay_gain_values"
-            app:key="replay_gain_mode"
-            app:title="@string/prefs_replay_gain_title" />
 
         <ListPreference
             android:summary="@string/prefs_queue_cap_summary"

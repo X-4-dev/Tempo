@@ -4,8 +4,6 @@ import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
 import android.text.InputFilter;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -40,7 +38,6 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
-import com.cappielloantonio.tempo.interfaces.ScanCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
@@ -159,7 +156,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setValueSummaries();
 
         actionLogout();
-        actionScan();
         actionDebugFullScan();
         if (localLibrarySettings == null && findPreference("local_library_status") != null) {
             localLibrarySettings = new LocalLibrarySettings(this);
@@ -195,7 +191,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // The flag means "this view already has the observer"
         musicFoldersObserved = false;
         localLibrarySettings = null;
-        scanStatusHandler.removeCallbacksAndMessages(null);
     }
 
     @Override
@@ -253,9 +248,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         ListPreference buffering = findPreference("buffering_strategy");
         if (buffering != null) buffering.setSummaryProvider(entryThen(R.string.prefs_buffering_summary));
-
-        ListPreference replayGain = findPreference("replay_gain_mode");
-        if (replayGain != null) replayGain.setSummaryProvider(entryThen(R.string.prefs_replay_gain_summary));
 
         EditTextPreference timeout = findPreference("network_ping_timeout_base");
         if (timeout != null) {
@@ -513,29 +505,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
-    private void actionScan() {
-        if (findPreference("scan_library") == null) return;
-        findPreference("scan_library").setOnPreferenceClickListener(preference -> {
-            settingViewModel.launchScan(new ScanCallback() {
-                @Override
-                public void onError(Exception exception) {
-                    if (isViewGone()) return;
-                    findPreference("scan_library").setSummary(exception.getMessage());
-                }
-
-                @Override
-                public void onSuccess(boolean isScanning, long count) {
-                    // As in getScanStatus: polling must not start for a page that has gone.
-                    if (isViewGone()) return;
-                    findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                    if (isScanning) scheduleScanStatus();
-                }
-            });
-
-            return true;
-        });
-    }
-
     // B18 (Tempus 0a80e9ed): running and queued downloads follow the switch at once. The value is
     // saved by the switch itself; the download service gets it here, and DownloadUtil at start
     private void actionDownloadWifiOnly() {
@@ -647,41 +616,12 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
-    // While a scan runs, its status is checked this often. The next check used to go out as soon
-    // as the last answered, back to back for the whole scan.
-    private static final long SCAN_STATUS_INTERVAL_MS = 2000;
-    private final Handler scanStatusHandler = new Handler(Looper.getMainLooper());
-
     /**
      * True once the page is gone. isAdded alone stays true while Settings sits on the back stack
-     * without a view, so an answer arriving then would schedule the next check after
-     * onDestroyView had stopped the polling.
+     * without a view.
      */
     private boolean isViewGone() {
         return !isAdded() || getView() == null;
-    }
-
-    private void scheduleScanStatus() {
-        scanStatusHandler.removeCallbacksAndMessages(null);
-        scanStatusHandler.postDelayed(this::getScanStatus, SCAN_STATUS_INTERVAL_MS);
-    }
-
-    private void getScanStatus() {
-        settingViewModel.getScanStatus(new ScanCallback() {
-            @Override
-            public void onError(Exception exception) {
-                if (isViewGone()) return;
-                findPreference("scan_library").setSummary(exception.getMessage());
-            }
-
-            @Override
-            public void onSuccess(boolean isScanning, long count) {
-                // Stops once the page is gone; reopening Settings shows the last count.
-                if (isViewGone()) return;
-                findPreference("scan_library").setSummary(getString(R.string.settings_scan_result, count));
-                if (isScanning) scheduleScanStatus();
-            }
-        });
     }
 
     private void actionKeepScreenOn() {

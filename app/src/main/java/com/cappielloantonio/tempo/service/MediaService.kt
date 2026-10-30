@@ -44,7 +44,6 @@ import com.cappielloantonio.tempo.util.MediaSubtitle
 import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
-import com.cappielloantonio.tempo.util.ReplayGainUtil
 import com.cappielloantonio.tempo.util.SleepTimerManager
 import androidx.media3.common.MimeTypes
 import androidx.media3.session.CommandButton
@@ -332,8 +331,6 @@ class MediaService : MediaLibraryService() {
             }
 
             override fun onTracksChanged(tracks: Tracks) {
-                // Not while the sleep timer fades: it would jump back up; the fade re-applies it at the end
-                if (!SleepTimerManager.getInstance().isFading) ReplayGainUtil.setReplayGain(player, tracks)
                 // Not for a paused player: restoring the queue at start-up, or after the service was
                 // stopped, told the server a song was playing that wasn't. onIsPlayingChanged reports
                 // it when it starts.
@@ -415,21 +412,16 @@ class MediaService : MediaLibraryService() {
         val sleepTimer = SleepTimerManager.getInstance()
         sleepTimer.setServiceActionListener(object : SleepTimerManager.ServiceActionListener {
             override fun onExpired() {
-                sleepTimer.startFadeOutThenPause(player, restoreVolumeAfterFade())
+                sleepTimer.startFadeOutThenPause(player)
             }
 
             override fun onEndOfTrackArmed() {
-                sleepTimer.armEndOfTrackFadePoller(player, restoreVolumeAfterFade())
+                sleepTimer.armEndOfTrackFadePoller(player)
             }
         })
         // Armed before the service (re)started, e.g. restored after the process was killed
-        if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(player, restoreVolumeAfterFade())
+        if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(player)
     }
-
-    // After a fade the player gets the ReplayGain of the song now current (the song may have changed
-    // during the fade)
-    private fun restoreVolumeAfterFade(): Runnable =
-        Runnable { ReplayGainUtil.setReplayGain(player, player.currentTracks) }
 
     // Pre-cache of the next queue tracks (Tempus #866)
     private fun preloadQueue() {

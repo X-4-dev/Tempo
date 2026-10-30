@@ -19,11 +19,6 @@ public class MediaLibraryScanningClient {
         this.mediaLibraryScanningService = new RetrofitClient(subsonic).getRetrofit().create(MediaLibraryScanningService.class);
     }
 
-    public Call<ApiResponse> startScan() {
-        Log.d(TAG, "startScan()");
-        return mediaLibraryScanningService.startScan(subsonic.getParams());
-    }
-
     public Call<ApiResponse> getScanStatus() {
         Log.d(TAG, "getScanStatus()");
         return mediaLibraryScanningService.getScanStatus(subsonic.getParams());

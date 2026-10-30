@@ -206,7 +206,7 @@ class SleepTimerBehaviourTest {
         timer.startTimer(1)
         time.advance(60_000)
 
-        timer.startFadeOutThenPause(player.mock, null)
+        timer.startFadeOutThenPause(player.mock)
         assertTrue(timer.isFading)
         time.advance(5_000)
         // Step 1 runs at once, then one every 250 ms: step 21 of 40 at 5 s
@@ -223,7 +223,7 @@ class SleepTimerBehaviourTest {
     @Test
     fun afterTheFadeTheStartingVolumeComesBack() {
         val player = FakePlayer(volume = 0.8f)
-        timer().startFadeOutThenPause(player.mock, null)
+        timer().startFadeOutThenPause(player.mock)
         time.advance(10_000)
         assertEquals(0f, player.volume, 0f)
 
@@ -232,22 +232,10 @@ class SleepTimerBehaviourTest {
     }
 
     @Test
-    fun afterTheFadeTheServiceCanSetTheVolumeItself() {
-        // The service re-applies ReplayGain for the song now playing, which may differ from the start
-        val player = FakePlayer(volume = 0.8f)
-        var restored = 0
-        timer().startFadeOutThenPause(player.mock) { restored++ }
-        time.advance(10_300)
-
-        assertEquals(1, restored)
-        assertEquals("not put back to the starting volume", 0f, player.volume, 0f)
-    }
-
-    @Test
     fun cancellingDuringTheFadePutsTheVolumeBackAndKeepsPlaying() {
         val player = FakePlayer(volume = 0.8f)
         val timer = timer()
-        timer.startFadeOutThenPause(player.mock, null)
+        timer.startFadeOutThenPause(player.mock)
         time.advance(5_000)
 
         timer.cancelTimer()
@@ -262,7 +250,7 @@ class SleepTimerBehaviourTest {
         val player = FakePlayer(volume = 0.6f)
         val timer = timer()
         timer.startTimer(30)
-        timer.startFadeOutThenPause(player.mock, null)
+        timer.startFadeOutThenPause(player.mock)
         time.advance(2_000)
 
         timer.detachPlayer()
@@ -279,7 +267,7 @@ class SleepTimerBehaviourTest {
         val player = FakePlayer(volume = 1f, durationMs = 200_000, positionAt = { now -> 180_000 + (now - time.start) })
         val timer = timer()
         timer.startEndOfTrack()
-        timer.armEndOfTrackFadePoller(player.mock, null)
+        timer.armEndOfTrackFadePoller(player.mock)
 
         time.advance(9_500)
         assertEquals("10.5 s left: not yet", 1f, player.volume, 0f)
@@ -296,7 +284,7 @@ class SleepTimerBehaviourTest {
             positionAt = { now -> 180_000 + ((now - time.start) * 3 / 2) })
         val timer = timer()
         timer.startEndOfTrack()
-        timer.armEndOfTrackFadePoller(player.mock, null)
+        timer.armEndOfTrackFadePoller(player.mock)
 
         time.advance(3_000)
         assertFalse("15.5 s of song left, 10.3 s real", timer.isFading)
@@ -309,7 +297,7 @@ class SleepTimerBehaviourTest {
         val player = FakePlayer(volume = 1f, durationMs = C.TIME_UNSET, positionAt = { 0 })
         val timer = timer()
         timer.startEndOfTrack()
-        timer.armEndOfTrackFadePoller(player.mock, null)
+        timer.armEndOfTrackFadePoller(player.mock)
         time.advance(60_000)
         assertFalse(timer.isFading)
 
@@ -323,7 +311,7 @@ class SleepTimerBehaviourTest {
         val player = FakePlayer(volume = 1f, durationMs = 200_000, positionAt = { now -> 180_000 + (now - time.start) })
         val timer = timer()
         timer.startEndOfTrack()
-        timer.armEndOfTrackFadePoller(player.mock, null)
+        timer.armEndOfTrackFadePoller(player.mock)
         time.advance(2_000)
 
         timer.cancelTimer()

@@ -111,7 +111,8 @@ class SettingsFragmentTest {
         assertEquals(R.id.settingsFragment, screen.destination)
         assertEquals("settings_playback", playback.preferenceScreen.key)
         assertEquals("Playback", pageTitle(playback))
-        assertTrue(playback.findPreference<Preference>("replay_gain_mode") != null)
+        assertTrue(playback.findPreference<Preference>("queue_cap") != null)
+        assertNull("no volume leveling", playback.findPreference<Preference>("replay_gain_mode"))
         assertNull("Tempo has no equalizer row", playback.findPreference<Preference>("equalizer"))
         assertNull("rows of other topics aren't on it", playback.findPreference<Preference>("logout"))
 
@@ -158,7 +159,6 @@ class SettingsFragmentTest {
 
         assertTrue(playback.findPreference<ListPreference>("precache_tracks_count")!!.summary.toString().startsWith("Disabled. "))
         assertTrue(playback.findPreference<ListPreference>("buffering_strategy")!!.summary.toString().startsWith("Moderate. "))
-        assertTrue(playback.findPreference<ListPreference>("replay_gain_mode")!!.summary.toString().startsWith("Disabled. "))
         assertTrue(playback.findPreference<Preference>("min_star_rating")!!.summary.toString().startsWith("Off. "))
 
         screen.activity.navController.navigateUp()

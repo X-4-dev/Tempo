@@ -179,15 +179,13 @@ public class SleepTimerManager {
 
     /**
      * Lowers the volume to zero over {@link #FADE_DURATION_MS}, then cancels the timer, pauses and
-     * puts the volume back. Starts from the player's current volume (ReplayGain sets it). The volume
-     * is put back by [restoreVolume] (the service re-applies ReplayGain for the song then playing,
-     * which may have changed during the fade), or else to the starting volume.
+     * puts the starting volume back.
      */
-    public void startFadeOutThenPause(Player player, @Nullable Runnable restoreVolume) {
+    public void startFadeOutThenPause(Player player) {
         stopFade();
         final float startVolume = player.getVolume();
         final long stepMs = FADE_DURATION_MS / FADE_STEPS;
-        final Runnable restore = restoreVolume != null ? restoreVolume : () -> player.setVolume(startVolume);
+        final Runnable restore = () -> player.setVolume(startVolume);
 
         fadeRestore = restore;
         fadeStep = new Runnable() {
@@ -220,7 +218,7 @@ public class SleepTimerManager {
      * While end of track is armed, checks the position every 500 ms and starts the fade when
      * {@link #FADE_DURATION_MS} or less of the song is left, in real time at the current speed.
      */
-    public void armEndOfTrackFadePoller(Player player, @Nullable Runnable restoreVolume) {
+    public void armEndOfTrackFadePoller(Player player) {
         stopEndOfTrackPoller();
 
         endOfTrackPoller = new Runnable() {
@@ -233,7 +231,7 @@ public class SleepTimerManager {
                     long remaining = realTimeLeftMs(duration, player.getCurrentPosition(), player.getPlaybackParameters().speed);
                     if (remaining >= 1 && remaining <= FADE_DURATION_MS) {
                         endOfTrackPoller = null;
-                        startFadeOutThenPause(player, restoreVolume);
+                        startFadeOutThenPause(player);
                         return;
                     }
                 }

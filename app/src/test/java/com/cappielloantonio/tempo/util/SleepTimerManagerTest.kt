@@ -28,7 +28,7 @@ class SleepTimerManagerTest {
     }
 
     @Test
-    fun fadeFromAReplayGainVolumeNeverGetsLouder() {
+    fun fadeFromALowerVolumeNeverGetsLouder() {
         val steps = SleepTimerManager.FADE_STEPS
         var previous = 0.7f
         for (step in 1..steps) {
