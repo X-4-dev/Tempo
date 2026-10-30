@@ -59,10 +59,9 @@ public class SystemRepository {
                                     return;
                                 }
                                 Preferences.setServerVersion(answer.getServerVersion());
-                                String password = response.raw().request().url().queryParameter("p");
                                 String token = response.raw().request().url().queryParameter("t");
                                 String salt = response.raw().request().url().queryParameter("s");
-                                callback.onSuccess(password, token, salt);
+                                callback.onSuccess(token, salt);
                             } else {
                                 callback.onError(new Exception("Empty response"));
                             }

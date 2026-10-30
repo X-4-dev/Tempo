@@ -38,9 +38,9 @@ public class SubsonicPreferences {
         this.clientName = clientName;
     }
 
-    public void setAuthentication(String password, String token, String salt, boolean isLowSecurity) {
+    public void setAuthentication(String password, String token, String salt) {
         if (password != null) {
-            this.authentication = new SubsonicAuthentication(password, isLowSecurity);
+            this.authentication = new SubsonicAuthentication(password);
         }
 
         if (token != null && salt != null) {
@@ -49,25 +49,16 @@ public class SubsonicPreferences {
     }
 
     public static class SubsonicAuthentication {
-        private String password;
         private String salt;
         private String token;
 
-        public SubsonicAuthentication(String password, boolean isLowSecurity) {
-            if (isLowSecurity) {
-                this.password = password;
-            } else {
-                update(password);
-            }
+        public SubsonicAuthentication(String password) {
+            update(password);
         }
 
         public SubsonicAuthentication(String token, String salt) {
             this.token = token;
             this.salt = salt;
-        }
-
-        public String getPassword() {
-            return password;
         }
 
         public String getSalt() {

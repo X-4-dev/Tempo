@@ -159,7 +159,7 @@ class SmallViewModelsTest {
 
     // ---- Login: server rows --------------------------------------------------------------------
 
-    private fun server(id: String) = Server(id, "Home", "user", "pass", "https://music.example", null, 0L, false)
+    private fun server(id: String) = Server(id, "Home", "user", "pass", "https://music.example", null, 0L)
 
     @Test
     fun deletingAServerRowDeletesThatRow() {

@@ -34,9 +34,9 @@ class MusicUtilFormattingTest {
 
     @Test
     fun onlyTheUserNameIsEncoded() {
-        val params = mapOf("u" to "a b&c", "p" to "enc:7061")
+        val params = mapOf("u" to "a b&c", "t" to "a+b")
 
-        assertEquals("http://host/rest/download?u=a+b%26c&p=enc:7061", MusicUtil.authenticatedUrl("http://host/rest/", "download", params))
+        assertEquals("http://host/rest/download?u=a+b%26c&t=a+b", MusicUtil.authenticatedUrl("http://host/rest/", "download", params))
     }
 
     @Test

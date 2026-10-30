@@ -123,7 +123,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     @Override
     public void onServerClick(Bundle bundle) {
         Server server = bundle.getParcelable("server_object");
-        saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), server.getPassword(), server.isLowSecurity());
+        saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), server.getPassword());
 
         SystemRepository systemRepository = new SystemRepository();
         systemRepository.checkUserCredential(new SystemCallback() {
@@ -133,7 +133,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
             }
 
             @Override
-            public void onSuccess(String password, String token, String salt) {
+            public void onSuccess(String token, String salt) {
                 // Then Navidrome's own API, for the library sync: a refusal there blocks the login too
                 NavidromeLogin.signIn(server.getServerId(), server.getUsername(), server.getPassword(), Preferences.getInUseServerAddress(), failure -> {
                     if (failure == null) {
@@ -162,7 +162,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
         dialog.show(activity.getSupportFragmentManager(), null);
     }
 
-    private void saveServerPreference(String serverId, String server, String localAddress, String user, String password, boolean isLowSecurity) {
+    private void saveServerPreference(String serverId, String server, String localAddress, String user, String password) {
         // Logout leaves the in-use address behind, so a login to another server would talk to the
         // previous one. Written only when the stored address belongs to another server: tapping
         // the same one again has to keep the flip onError made, which is how a second attempt
@@ -177,7 +177,6 @@ public class LoginFragment extends Fragment implements ClickCallback {
         if (!addressIsThisServers) Preferences.setInUseServerAddress(server);
         Preferences.setUser(user);
         Preferences.setPassword(password);
-        Preferences.setLowSecurity(isLowSecurity);
 
         App.getSubsonicClientInstance(true);
     }
@@ -189,7 +188,6 @@ public class LoginFragment extends Fragment implements ClickCallback {
         Preferences.setPassword(null);
         Preferences.setToken(null);
         Preferences.setSalt(null);
-        Preferences.setLowSecurity(false);
 
         App.getSubsonicClientInstance(true);
     }

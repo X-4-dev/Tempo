@@ -58,7 +58,7 @@ class MappingUtilMediaItemTest {
         val subsonic = Subsonic(SubsonicPreferences().apply {
             serverUrl = "https://music.example"
             username = "anna"
-            setAuthentication("sesame", null, null, false)
+            setAuthentication("sesame", null, null)
         })
         app.`when`<Subsonic> { App.getSubsonicClientInstance(anyBoolean()) }.thenReturn(subsonic)
         app.`when`<Context> { App.getContext() }.thenReturn(ApplicationProvider.getApplicationContext())

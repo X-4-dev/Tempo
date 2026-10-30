@@ -137,8 +137,6 @@ public class CustomGlideRequest {
 
         if (params.containsKey("u") && params.get("u") != null)
             uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("p") && params.get("p") != null)
-            uri.append("&p=").append(params.get("p"));
         if (params.containsKey("s") && params.get("s") != null)
             uri.append("&s=").append(params.get("s"));
         if (params.containsKey("t") && params.get("t") != null)

@@ -4,7 +4,7 @@
     <string name="search_bar_hint">Αναζήτηση τραγουδιών, άλμπουμ, καλλιτεχνών…</string>
     <string name="search_bar_hint_downloads">Αναζήτηση στις λήψεις</string>
     <string name="search_back">Πίσω</string>
-    <string name="search_clear_text">Διαγραφή των λέξεων</string>
+    <string name="search_clear_text">Καθαρισμός αναζήτησης</string>
     <string name="search_scope_remove">Αναζήτηση σε: %1$s. Αφαιρέστε το για αναζήτηση παντού</string>
 
     <string name="search_type_all">Όλα</string>
@@ -86,8 +86,8 @@
     </plurals>
 
     <string name="search_hint_songs">Πληκτρολογήστε λίγα γράμματα ή διαλέξτε ένα φίλτρο για να δείτε τραγούδια.</string>
-    <string name="search_not_synced">Η αναζήτηση διαβάζει το αντίγραφο της βιβλιοθήκης σε αυτό το τηλέφωνο, που δεν είναι ακόμη έτοιμο. Δείτε την πρόοδο στις Ρυθμίσεις › Βιβλιοθήκη.</string>
-    <string name="search_no_results_filtered">Τίποτα δεν ταιριάζει με αυτές τις λέξεις και τα φίλτρα.</string>
+    <string name="search_not_synced">Η αναζήτηση λειτουργεί όταν συγχρονιστεί η βιβλιοθήκη σας. Δείτε Ρυθμίσεις › Βιβλιοθήκη.</string>
+    <string name="search_no_results_filtered">Κανένα αποτέλεσμα. Δοκιμάστε λιγότερα φίλτρα.</string>
     <string name="search_widen">Αναζήτηση «%1$s» σε όλη τη βιβλιοθήκη</string>
     <string name="search_widen_no_words">Αναζήτηση σε όλη τη βιβλιοθήκη</string>
     <string name="search_clear_filters">Καθαρισμός φίλτρων</string>
@@ -105,19 +105,19 @@
     <string name="search_sheet_smart">Έξυπνη λίστα</string>
     <string name="search_sheet_show_results">Εμφάνιση αποτελεσμάτων</string>
     <plurals name="search_sheet_show">
-        <item quantity="one">Εμφάνιση %d αποτελέσματος</item>
-        <item quantity="other">Εμφάνιση %d αποτελεσμάτων</item>
+        <item quantity="one">Εμφάνιση %d</item>
+        <item quantity="other">Εμφάνιση %d</item>
     </plurals>
 
-    <string name="search_smart_title">Κρατήστε αυτή την αναζήτηση</string>
-    <string name="search_smart_body">Μια έξυπνη λίστα σε αυτό το τηλέφωνο. Γεμίζει μόνη της από τη βιβλιοθήκη σας καθώς αλλάζει.</string>
+    <string name="search_smart_title">Αποθήκευση ως έξυπνη λίστα</string>
+    <string name="search_smart_body">Ενημερώνεται μόνη της καθώς αλλάζει η βιβλιοθήκη σας.</string>
     <string name="search_smart_name">Όνομα</string>
     <string name="search_smart_default_name">Αναζήτηση</string>
     <string name="search_smart_limit">Έως</string>
     <string name="search_smart_save">Αποθήκευση λίστας</string>
     <string name="search_smart_saved">Αποθηκεύτηκε: «%1$s»</string>
-    <string name="search_smart_left_downloaded">Το «Ληφθέντα» το ξέρει μόνο αυτό το τηλέφωνο, οπότε παραλείπεται.</string>
-    <string name="search_smart_left_scope">Οι κανόνες δεν μπορούν να πουν «μέσα σε %1$s», οπότε η λίστα αντλεί από όλη τη βιβλιοθήκη.</string>
+    <string name="search_smart_left_downloaded">Το φίλτρο «Λήψεις» δεν περιλαμβάνεται.</string>
+    <string name="search_smart_left_scope">Χρησιμοποιεί όλη τη βιβλιοθήκη, όχι μόνο %1$s.</string>
     <string name="search_smart_order">Ταξινόμηση: %1$s</string>
-    <string name="search_smart_nothing">Προσθέστε πρώτα λέξεις ή ένα φίλτρο: μια λίστα χωρίς κανόνες θα περιείχε όλη τη βιβλιοθήκη.</string>
+    <string name="search_smart_nothing">Προσθέστε πρώτα μια λέξη ή ένα φίλτρο.</string>
 </resources>

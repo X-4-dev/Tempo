@@ -30,14 +30,14 @@
     <string name="smart_builder_save">Αποθήκευση</string>
     <string name="smart_builder_close">Κλείσιμο</string>
     <string name="smart_builder_name">Όνομα</string>
-    <string name="smart_builder_all_of">Τραγούδια για τα οποία ισχύουν όλα αυτά</string>
+    <string name="smart_builder_all_of">Τραγούδια που ταιριάζουν σε όλα αυτά</string>
     <string name="smart_builder_add_condition">＋ Προσθήκη συνθήκης</string>
     <string name="smart_builder_order_and_size">Σειρά και μέγεθος</string>
     <string name="smart_builder_order">Σειρά</string>
     <string name="smart_builder_limit">Όριο</string>
     <string name="smart_builder_refresh">Ανανέωση</string>
     <string name="smart_locked_owner">Ιδιοκτήτης: %1$s</string>
-    <string name="smart_locked_file">Δημιουργήθηκε από αρχείο στον διακομιστή· επεξεργαστείτε το εκεί</string>
+    <string name="smart_locked_file">Επεξεργάζεται μόνο στον διακομιστή</string>
     <string name="smart_locked_rules">Χρησιμοποιεί κανόνες που το Tempo δεν μπορεί να επεξεργαστεί</string>
     <string name="smart_discard_title">Απόρριψη αλλαγών;</string>
     <string name="smart_discard">Απόρριψη</string>
@@ -75,7 +75,7 @@
     <string name="smart_order_highest_rated">Υψηλότερη βαθμολογία</string>
     <string name="smart_order_recently_played">Παίχτηκαν πρόσφατα</string>
     <string name="smart_order_title">Τίτλος Α–Ω</string>
-    <string name="smart_order_server">Σειρά του διακομιστή</string>
+    <string name="smart_order_server">Προεπιλεγμένη σειρά</string>
 
     <string name="smart_limit_none">Χωρίς όριο</string>
     <plurals name="smart_limit_songs">
@@ -101,12 +101,12 @@
     <string name="smart_field_originalyear">Αρχικό έτος</string>
     <string name="smart_field_dateadded">Ημερομηνία προσθήκης</string>
     <string name="smart_field_rating">Βαθμολογία</string>
-    <string name="smart_field_loved">Αγαπημένο</string>
+    <string name="smart_field_loved">Με αστέρι</string>
     <string name="smart_field_playcount">Αριθμός αναπαραγωγών</string>
     <string name="smart_field_lastplayed">Τελευταία αναπαραγωγή</string>
-    <string name="smart_field_dateloved">Ημερομηνία αγαπημένου</string>
+    <string name="smart_field_dateloved">Ημερομηνία αστεριού</string>
     <string name="smart_field_albumrating">Βαθμολογία άλμπουμ</string>
-    <string name="smart_field_artistloved">Αγαπημένος καλλιτέχνης</string>
+    <string name="smart_field_artistloved">Καλλιτέχνης με αστέρι</string>
     <string name="smart_field_duration">Διάρκεια</string>
     <string name="smart_field_bpm">BPM</string>
 
@@ -138,7 +138,7 @@
     <string name="smart_outline_any">Οποιοδήποτε από:</string>
     <string name="generator_no_songs">Κανένα τραγούδι δεν ταιριάζει με αυτούς τους κανόνες</string>
     <string name="generator_waiting">Αναμονή για να ολοκληρωθεί ο συγχρονισμός της βιβλιοθήκης</string>
-    <string name="generator_queue_busy">Η ουρά που παίζει δεν αντικαταστάθηκε. Δημιουργήστε ξανά για να την αντικαταστήσετε.</string>
+    <string name="generator_queue_busy">Η ουρά που παίζει κρατήθηκε. Πατήστε ξανά Νέα δημιουργία για να την αντικαταστήσετε.</string>
     <string name="smart_menu_regenerate">Νέα δημιουργία</string>
     <string name="smart_menu_save">Αποθήκευση ως λίστα αναπαραγωγής…</string>
     <string name="generator_row_not_generated">δεν έχει δημιουργηθεί ακόμα</string>
@@ -154,5 +154,5 @@
     <string name="generator_refresh_start">Κάθε φορά που ξεκινά το Tempo</string>
     <string name="generator_refresh_daily">Μία φορά την ημέρα</string>
     <string name="generator_refresh_weekly">Μία φορά την εβδομάδα</string>
-    <string name="smart_locked_other_app">Δημιουργήθηκε σε άλλη εφαρμογή· το Tempo τη δείχνει μόνο για ανάγνωση</string>
+    <string name="smart_locked_other_app">Δημιουργήθηκε σε άλλη εφαρμογή. Μόνο προβολή.</string>
 </resources>

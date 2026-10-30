@@ -4,7 +4,7 @@
     <string name="search_bar_hint">Search songs, albums, artists…</string>
     <string name="search_bar_hint_downloads">Search downloads</string>
     <string name="search_back">Back</string>
-    <string name="search_clear_text">Clear the words</string>
+    <string name="search_clear_text">Clear search</string>
     <string name="search_scope_remove">Searching in %1$s. Remove to search everywhere</string>
 
     <string name="search_type_all">All</string>
@@ -86,8 +86,8 @@
     </plurals>
 
     <string name="search_hint_songs">Type a few letters or pick a filter to list songs.</string>
-    <string name="search_not_synced">Search reads the copy of your library on this phone, and it isn\'t ready yet. Settings › Library shows how the sync is going.</string>
-    <string name="search_no_results_filtered">Nothing matches these words and filters.</string>
+    <string name="search_not_synced">Search works once your library has synced. See Settings › Library.</string>
+    <string name="search_no_results_filtered">No results. Try fewer filters.</string>
     <string name="search_widen">Search “%1$s” in the whole library</string>
     <string name="search_widen_no_words">Search the whole library</string>
     <string name="search_clear_filters">Clear the filters</string>
@@ -105,19 +105,19 @@
     <string name="search_sheet_smart">Smart playlist</string>
     <string name="search_sheet_show_results">Show results</string>
     <plurals name="search_sheet_show">
-        <item quantity="one">Show %d result</item>
-        <item quantity="other">Show %d results</item>
+        <item quantity="one">Show %d</item>
+        <item quantity="other">Show %d</item>
     </plurals>
 
-    <string name="search_smart_title">Keep this search</string>
-    <string name="search_smart_body">A smart playlist on this phone. It fills itself from your library as the library changes.</string>
+    <string name="search_smart_title">Save as smart playlist</string>
+    <string name="search_smart_body">Updates itself as your library changes.</string>
     <string name="search_smart_name">Name</string>
     <string name="search_smart_default_name">Search</string>
     <string name="search_smart_limit">Up to</string>
     <string name="search_smart_save">Save playlist</string>
     <string name="search_smart_saved">Saved “%1$s”</string>
-    <string name="search_smart_left_downloaded">“Downloaded” is only known to this phone, so it\'s left out.</string>
-    <string name="search_smart_left_scope">The rules can\'t say “in %1$s”, so the playlist draws on the whole library.</string>
+    <string name="search_smart_left_downloaded">The Downloaded filter isn\'t included.</string>
+    <string name="search_smart_left_scope">Uses the whole library, not just %1$s.</string>
     <string name="search_smart_order">Sorted by: %1$s</string>
-    <string name="search_smart_nothing">Add words or a filter first: a playlist without rules would hold the whole library.</string>
+    <string name="search_smart_nothing">Add a word or a filter first.</string>
 </resources>

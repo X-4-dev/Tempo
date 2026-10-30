@@ -202,13 +202,11 @@ class PreferencesTest {
         Preferences.setPassword("secret")
         Preferences.setToken("tok")
         Preferences.setSalt("salt")
-        Preferences.setLowSecurity(true)
 
         assertEquals("me", Preferences.getUser())
         assertEquals("secret", Preferences.getPassword())
         assertEquals("tok", Preferences.getToken())
         assertEquals("salt", Preferences.getSalt())
-        assertTrue(Preferences.isLowScurity())
     }
 
     @Test

@@ -17,7 +17,6 @@ object Preferences {
     private const val PASSWORD = "password"
     private const val TOKEN = "token"
     private const val SALT = "salt"
-    private const val LOW_SECURITY = "low_security"
     private const val BATTERY_OPTIMIZATION = "battery_optimization"
     private const val SERVER_ID = "server_id"
     private const val OPEN_SUBSONIC = "open_subsonic"
@@ -243,16 +242,6 @@ object Preferences {
     @JvmStatic
     fun setSalt(salt: String?) {
         App.getInstance().preferences.edit().putString(SALT, salt).apply()
-    }
-
-    @JvmStatic
-    fun isLowScurity(): Boolean {
-        return App.getInstance().preferences.getBoolean(LOW_SECURITY, false)
-    }
-
-    @JvmStatic
-    fun setLowSecurity(isLowSecurity: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(LOW_SECURITY, isLowSecurity).apply()
     }
 
     @JvmStatic

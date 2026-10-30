@@ -32,8 +32,5 @@ data class Server(
     val localAddress: String?,
 
     @ColumnInfo(name = "timestamp")
-    val timestamp: Long,
-
-    @ColumnInfo(name = "low_security", defaultValue = "false")
-    val isLowSecurity: Boolean
+    val timestamp: Long
 ) : Parcelable

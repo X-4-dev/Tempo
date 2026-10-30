@@ -13,7 +13,6 @@ import androidx.lifecycle.ViewModelProvider;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogServerSignupBinding;
 import com.cappielloantonio.tempo.model.Server;
-import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.viewmodel.LoginViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -31,7 +30,6 @@ public class ServerSignupDialog extends DialogFragment {
     private String password;
     private String server;
     private String localAddress;
-    private boolean lowSecurity = false;
 
     @NonNull
     @Override
@@ -73,7 +71,6 @@ public class ServerSignupDialog extends DialogFragment {
                 bind.passwordTextView.setText("");
                 bind.serverTextView.setText(loginViewModel.getServerToEdit().getAddress());
                 bind.localAddressTextView.setText(loginViewModel.getServerToEdit().getLocalAddress());
-                bind.lowSecurityCheckbox.setChecked(loginViewModel.getServerToEdit().isLowSecurity());
             }
         } else {
             loginViewModel.setServerToEdit(null);
@@ -108,11 +105,10 @@ public class ServerSignupDialog extends DialogFragment {
             // password stays. Saving a rename used to store an empty one.
             password = loginViewModel.getServerToEdit().getPassword();
         } else {
-            password = bind.lowSecurityCheckbox.isChecked() ? MusicUtil.passwordHexEncoding(typedPassword) : typedPassword;
+            password = typedPassword;
         }
         server = bind.serverTextView.getText() != null && !bind.serverTextView.getText().toString().trim().isBlank() ? bind.serverTextView.getText().toString().trim() : null;
         localAddress = bind.localAddressTextView.getText() != null && !bind.localAddressTextView.getText().toString().trim().isBlank() ? bind.localAddressTextView.getText().toString().trim() : null;
-        lowSecurity = bind.lowSecurityCheckbox.isChecked();
 
         if (TextUtils.isEmpty(serverName)) {
             bind.serverNameTextView.setError(getString(R.string.error_required));
@@ -144,6 +140,6 @@ public class ServerSignupDialog extends DialogFragment {
 
     private void saveServerPreference() {
         String serverID = loginViewModel.getServerToEdit() != null ? loginViewModel.getServerToEdit().getServerId() : UUID.randomUUID().toString();
-        loginViewModel.addServer(new Server(serverID, this.serverName, this.username, this.password, this.server, this.localAddress, System.currentTimeMillis(), this.lowSecurity));
+        loginViewModel.addServer(new Server(serverID, this.serverName, this.username, this.password, this.server, this.localAddress, System.currentTimeMillis()));
     }
 }

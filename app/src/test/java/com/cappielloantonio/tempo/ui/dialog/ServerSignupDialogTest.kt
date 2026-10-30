@@ -150,7 +150,6 @@ class ServerSignupDialogTest {
         assertEquals("sesame", saved.password)
         assertEquals("https://music.example", saved.address)
         assertEquals("http://192.168.1.10:4533", saved.localAddress)
-        assertFalse(saved.isLowSecurity)
         assertFalse(isOpen())
     }
 
@@ -163,21 +162,9 @@ class ServerSignupDialogTest {
         assertNull(servers().single().localAddress)
     }
 
-    @Test
-    fun lowSecuritySavesThePasswordHexEncoded() {
-        open()
-        fillIn(password = "pw")
-        dialog.requireDialog().findViewById<CheckBox>(R.id.low_security_checkbox).isChecked = true
-        save()
-
-        val saved = servers().single()
-        assertEquals("enc:7077", saved.password)
-        assertTrue(saved.isLowSecurity)
-    }
-
     // ---- Editing and deleting ------------------------------------------------------------------
 
-    private val saved = Server("srv-1", "Home", "anna", "sesame", "https://music.example", "http://192.168.1.10:4533", 1L, false)
+    private val saved = Server("srv-1", "Home", "anna", "sesame", "https://music.example", "http://192.168.1.10:4533", 1L)
 
     @Test
     fun editingFillsInTheServerButNotItsPassword() {

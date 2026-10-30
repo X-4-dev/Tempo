@@ -2,9 +2,11 @@ package com.cappielloantonio.tempo.database;
 
 import androidx.room.AutoMigration;
 import androidx.room.Database;
+import androidx.room.DeleteColumn;
 import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
+import androidx.room.migration.AutoMigrationSpec;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.converter.DateConverters;
@@ -32,13 +34,19 @@ import com.cappielloantonio.tempo.model.SessionMediaItem;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
 @Database(
-        version = 14,
+        version = 16,
         entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, SessionMediaItem.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
-        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12)}
+        autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12),
+                @AutoMigration(from = 15, to = 16, spec = AppDatabase.DropLowSecurity.class)}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
     private final static String DB_NAME = "tempo_db";
+
+    // The "Low security" login option is gone (plain-password logins, never needed on Navidrome)
+    @DeleteColumn(tableName = "server", columnName = "low_security")
+    static class DropLowSecurity implements AutoMigrationSpec {
+    }
     private static AppDatabase instance;
 
     public static synchronized AppDatabase getInstance() {
