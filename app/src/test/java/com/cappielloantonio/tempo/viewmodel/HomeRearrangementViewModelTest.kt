@@ -56,6 +56,16 @@ class HomeRearrangementViewModelTest {
     }
 
     @Test
+    fun aSavedArrangementShowsTodaysTitlesNotTheSavedOnes() {
+        // Saved before "Starred tracks" became "Starred songs", or in another language
+        Preferences.setHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_STARRED_TRACKS, "★ Starred tracks", true, 1)))
+
+        val sectors = HomeRearrangementViewModel(application()).homeSectorList
+
+        assertEquals(listOf("title"), sectors.map { it.sectorTitle })
+    }
+
+    @Test
     fun sharesSavedBeforeTheyMovedToLibraryAreLeftOut() {
         Preferences.setHomeSectorList(listOf(
             HomeSector("HOME_SECTOR_SHARED", "Shares", true, 1),

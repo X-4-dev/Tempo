@@ -14,7 +14,7 @@ import com.google.gson.Gson;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Set;
+import java.util.Map;
 import java.util.stream.Collectors;
 
 public class HomeRearrangementViewModel extends AndroidViewModel {
@@ -33,9 +33,13 @@ public class HomeRearrangementViewModel extends AndroidViewModel {
                     new TypeToken<List<HomeSector>>() {
                     }.getType()
             );
-            // A section Home no longer has (Shares, now on Library) is left out
-            Set<String> known = fillStandardHomeSectorList().stream().map(HomeSector::getId).collect(Collectors.toSet());
-            sectors = saved.stream().filter(sector -> known.contains(sector.getId())).collect(Collectors.toList());
+            // A section Home no longer has (Shares, now on Library) is left out. Titles follow the
+            // current strings and language, not the ones saved with the order.
+            Map<String, String> titles = fillStandardHomeSectorList().stream().collect(Collectors.toMap(HomeSector::getId, HomeSector::getSectorTitle));
+            sectors = saved.stream()
+                    .filter(sector -> titles.containsKey(sector.getId()))
+                    .map(sector -> new HomeSector(sector.getId(), titles.get(sector.getId()), sector.isVisible(), sector.getOrder()))
+                    .collect(Collectors.toList());
         } else {
             sectors = fillStandardHomeSectorList();
         }

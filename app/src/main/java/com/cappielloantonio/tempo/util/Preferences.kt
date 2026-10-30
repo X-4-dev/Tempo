@@ -28,7 +28,6 @@ object Preferences {
     private const val PLAYBACK_SPEED_PITCH = "playback_speed_pitch"
     private const val PLAYBACK_SPEED_MANUAL_PITCH = "playback_speed_manual_pitch"
     private const val PLAYBACK_SPEED_MANUAL_PITCH_VALUE = "playback_speed_manual_pitch_value"
-    private const val SKIP_SILENCE = "skip_silence"
     private const val SHUFFLE_MODE = "shuffle_mode"
     private const val REPEAT_MODE = "repeat_mode"
     private const val CURRENT_QUEUE_ID = "current_queue_id"
@@ -56,8 +55,6 @@ object Preferences {
     private const val QUEUE_SYNCING_COUNTDOWN = "queue_syncing_countdown"
     private const val ROUNDED_CORNER = "rounded_corner"
     private const val ROUNDED_CORNER_SIZE = "rounded_corner_size"
-    private const val PODCAST_SECTION_VISIBILITY = "podcast_section_visibility"
-    private const val RADIO_SECTION_VISIBILITY = "radio_section_visibility"
     private const val MUSIC_DIRECTORY_SECTION_VISIBILITY = "music_directory_section_visibility"
     private const val AUDIO_TRANSCODE_PRIORITY = "audio_transcode_priority"
     private const val STREAMING_CACHE_STORAGE = "streaming_cache_storage"
@@ -321,6 +318,19 @@ object Preferences {
             .apply()
     }
 
+    // Settings of features that are gone (the Podcast and Radio tabs, skip silence)
+    private val RETIRED_KEYS = listOf("podcast_section_visibility", "radio_section_visibility", "skip_silence")
+
+    /** Drops the settings of removed features from an install that still has them. */
+    @JvmStatic
+    fun removeRetiredKeys() {
+        val preferences = App.getInstance().preferences
+        if (RETIRED_KEYS.none(preferences::contains)) return
+        val editor = preferences.edit()
+        RETIRED_KEYS.forEach(editor::remove)
+        editor.apply()
+    }
+
     @JvmStatic
     fun isServerSwitchable(): Boolean {
         return App.getInstance().preferences.getLong(
@@ -382,16 +392,6 @@ object Preferences {
     @JvmStatic
     fun setPlaybackSpeedManualPitch(pitch: Float) {
         App.getInstance().preferences.edit().putFloat(PLAYBACK_SPEED_MANUAL_PITCH_VALUE, pitch).apply()
-    }
-
-    @JvmStatic
-    fun isSkipSilenceMode(): Boolean {
-        return App.getInstance().preferences.getBoolean(SKIP_SILENCE, false)
-    }
-
-    @JvmStatic
-    fun setSkipSilenceMode(isSkipSilenceMode: Boolean) {
-        App.getInstance().preferences.edit().putBoolean(SKIP_SILENCE, isSkipSilenceMode).apply()
     }
 
     @JvmStatic
@@ -606,26 +606,6 @@ object Preferences {
         val editor = App.getInstance().preferences.edit().putBoolean(ROUNDED_CORNER, size != null)
         if (size != null) editor.putString(ROUNDED_CORNER_SIZE, size.toString())
         editor.apply()
-    }
-
-    @JvmStatic
-    fun isPodcastSectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(PODCAST_SECTION_VISIBILITY, true)
-    }
-
-    @JvmStatic
-    fun setPodcastSectionHidden() {
-        App.getInstance().preferences.edit().putBoolean(PODCAST_SECTION_VISIBILITY, false).apply()
-    }
-
-    @JvmStatic
-    fun isRadioSectionVisible(): Boolean {
-        return App.getInstance().preferences.getBoolean(RADIO_SECTION_VISIBILITY, true)
-    }
-
-    @JvmStatic
-    fun setRadioSectionHidden() {
-        App.getInstance().preferences.edit().putBoolean(RADIO_SECTION_VISIBILITY, false).apply()
     }
 
     @JvmStatic

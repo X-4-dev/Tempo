@@ -38,8 +38,8 @@ class SystemRepositoryRequestsTest {
             results.add("error " + exception.message)
         }
 
-        override fun onSuccess(password: String?, token: String?, salt: String?) {
-            results.add("ok $password $token $salt")
+        override fun onSuccess(token: String?, salt: String?) {
+            results.add("ok $token $salt")
         }
     }
 
@@ -63,7 +63,7 @@ class SystemRepositoryRequestsTest {
 
         server.only("ping").reply({ it.type = "navidrome" }, "http://localhost/rest/ping?u=me&t=token&s=salt")
 
-        assertEquals(listOf("ok null token salt"), results)
+        assertEquals(listOf("ok token salt"), results)
     }
 
     @Test
@@ -90,7 +90,7 @@ class SystemRepositoryRequestsTest {
 
         server.only("ping").reply({ it.type = "Navidrome"; it.serverVersion = "0.58.0" }, "http://localhost/rest/ping?u=me&t=token&s=salt")
 
-        assertEquals(listOf("ok null token salt"), results)
+        assertEquals(listOf("ok token salt"), results)
         preferences.verify { Preferences.setServerVersion("0.58.0") }
     }
 

@@ -16,7 +16,6 @@ import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import androidx.media3.common.Tracks
@@ -222,7 +221,7 @@ class MediaService : MediaLibraryService() {
         player.shuffleModeEnabled = Preferences.isShuffleModeEnabled()
         player.repeatMode = Preferences.getRepeatMode()
         // The saved speed and pitch, for playback started without the app's player screen (e.g. from
-        // the notification); each item then gets them, or normal speed for radio, in onMediaItemTransition
+        // the notification)
         player.playbackParameters = PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
 
         announceAudioSession(player.audioSessionId)
@@ -293,12 +292,6 @@ class MediaService : MediaLibraryService() {
         }
     }
 
-    // The saved speed for music and podcasts; radio always at normal speed (a live stream can't go faster)
-    private fun applyPlaybackParameters(mediaItem: MediaItem) {
-        player.playbackParameters =
-            if (MusicUtil.isRadio(mediaItem.mediaMetadata)) PlaybackParameters.DEFAULT else PlaybackSpeed.parameters(Preferences.getPlaybackSpeed())
-    }
-
     private fun initializePlayerListener() {
         player.addListener(playerModesListener)
         player.addListener(object : Player.Listener {
@@ -316,7 +309,6 @@ class MediaService : MediaLibraryService() {
                 }
                 MediaManager.saveQueueState(player)
                 preloadQueue()
-                applyPlaybackParameters(mediaItem)
 
                 // End of track: the song ended before the fade finished (or its length was unknown), so
                 // stop here, at the start of the next one, or of the same one again with repeat one.

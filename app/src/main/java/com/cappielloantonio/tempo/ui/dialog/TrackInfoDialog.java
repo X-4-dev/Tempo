@@ -78,7 +78,7 @@ public class TrackInfoDialog extends DialogFragment {
 
     private void setTrackInfo() {
         bind.trakTitleInfoTextView.setText(mediaMetadata.title);
-        bind.trakArtistInfoTextView.setText(MusicUtil.getArtistLine(requireContext(), mediaMetadata));
+        bind.trakArtistInfoTextView.setText(MusicUtil.getArtistLine(mediaMetadata));
 
         if (mediaMetadata.extras != null) {
             CustomGlideRequest.Builder

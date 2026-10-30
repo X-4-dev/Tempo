@@ -17,7 +17,7 @@ data class QueueState(
     val shuffleOrder: String?,
 ) {
     companion object {
-        /** What the player shows, for the songs at [contentsVersion]; null with nothing on it, or radio or a podcast. */
+        /** What the player shows, for the songs at [contentsVersion]; null with nothing on it, or something other than a song. */
         @JvmStatic
         fun of(player: Player, contentsVersion: Long): QueueState? {
             if (player.mediaItemCount == 0 || !MusicUtil.isMusic(player.mediaMetadata)) return null

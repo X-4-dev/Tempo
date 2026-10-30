@@ -40,6 +40,7 @@ public class App extends Application {
 
         // Before any request: no screen or service may start on an untested local address
         Preferences.startOnPublicAddress();
+        Preferences.removeRetiredKeys();
 
         // Generations that waited for the library run when its songs are ready, without starting playback.
         // Set before the library opens: reading its state runs them too when the songs are ready already
@@ -118,8 +119,6 @@ public class App extends Application {
         SubsonicPreferences preferences = getSubsonicPreferences();
 
         if (preferences.getAuthentication() != null) {
-            if (preferences.getAuthentication().getPassword() != null)
-                Preferences.setPassword(preferences.getAuthentication().getPassword());
             if (preferences.getAuthentication().getToken() != null)
                 Preferences.setToken(preferences.getAuthentication().getToken());
             if (preferences.getAuthentication().getSalt() != null)

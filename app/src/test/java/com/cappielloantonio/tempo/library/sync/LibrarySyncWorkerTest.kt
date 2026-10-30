@@ -58,8 +58,8 @@ class LibrarySyncWorkerTest {
 
     @Test
     fun theNotificationSaysWhereTheSyncIs() {
-        assertEquals("Syncing library: songs 412,000 of 1,441,246", SyncNotification.text(context, SyncProgress(Stage.SONGS, 412_000, 1_441_246)))
-        assertEquals("Syncing library: artists 2,000 of 35,187", SyncNotification.text(context, SyncProgress(Stage.ARTISTS, 2_000, 35_187)))
+        assertEquals("Syncing songs: 412,000 of 1,441,246", SyncNotification.text(context, SyncProgress(Stage.SONGS, 412_000, 1_441_246)))
+        assertEquals("Syncing artists: 2,000 of 35,187", SyncNotification.text(context, SyncProgress(Stage.ARTISTS, 2_000, 35_187)))
         assertEquals("Library sync", SyncNotification.text(context, null))
     }
 

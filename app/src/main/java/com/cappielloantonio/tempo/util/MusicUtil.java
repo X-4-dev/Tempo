@@ -169,18 +169,6 @@ public class MusicUtil {
                 detail;
     }
 
-    public static String getReadablePodcastDurationString(long duration) {
-        long minutes = duration / 60;
-
-        if (minutes < 60) {
-            return String.format(Locale.getDefault(), "%01d min", minutes);
-        } else {
-            long hours = minutes / 60;
-            minutes = minutes % 60;
-            return String.format(Locale.getDefault(), "%d h %02d min", hours, minutes);
-        }
-    }
-
     public static String getReadableTrackNumber(Context context, Integer trackNumber) {
         if (trackNumber != null) {
             return String.valueOf(trackNumber);
@@ -361,32 +349,14 @@ public class MusicUtil {
         }
     }
 
-    /** Whether a queue item is a song (not a podcast episode or a radio station). */
+    /** Whether a queue item is a song from the server. */
     public static boolean isMusic(@Nullable MediaMetadata metadata) {
-        return isOfType(metadata, Constants.MEDIA_TYPE_MUSIC);
+        return metadata != null && metadata.extras != null && Constants.MEDIA_TYPE_MUSIC.equals(metadata.extras.getString("type"));
     }
 
-    /** Whether a queue item is an internet radio station. */
-    public static boolean isRadio(@Nullable MediaMetadata metadata) {
-        return isOfType(metadata, Constants.MEDIA_TYPE_RADIO);
-    }
-
-    private static boolean isOfType(@Nullable MediaMetadata metadata, String type) {
-        return metadata != null && metadata.extras != null && type.equals(metadata.extras.getString("type"));
-    }
-
-    /**
-     * The line under a playing item's title. A radio station has no artist, so it shows the
-     * station's address rather than "null" (batch 1, Tempus 6e070dfe).
-     */
-    public static CharSequence getArtistLine(Context context, MediaMetadata metadata) {
-        if (metadata.artist != null) return metadata.artist;
-        return isRadio(metadata) ? metadata.extras.getString("uri", context.getString(R.string.label_placeholder)) : "";
-    }
-
-    /** Whether a radio station has an address to show in place of the artist. */
-    public static boolean isRadioWithAddress(MediaMetadata metadata) {
-        return isRadio(metadata) && metadata.extras.getString("uri") != null;
+    /** The line under a playing item's title: its artist, or nothing rather than "null". */
+    public static CharSequence getArtistLine(MediaMetadata metadata) {
+        return metadata.artist != null ? metadata.artist : "";
     }
 
     /** Whether the current item plays from a content: or file: uri on the device, not from the server. */

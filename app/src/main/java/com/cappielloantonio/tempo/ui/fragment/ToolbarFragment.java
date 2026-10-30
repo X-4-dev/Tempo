@@ -15,8 +15,6 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentToolbarBinding;
-import com.cappielloantonio.tempo.model.Server;
-import com.cappielloantonio.tempo.repository.ServerRepository;
 import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
@@ -44,8 +42,6 @@ public class ToolbarFragment extends Fragment {
 
     private final List<MusicFolder> musicFolders = new ArrayList<>();
 
-    private String serverName;
-
     public ToolbarFragment() {
         // Required empty public constructor
     }
@@ -70,13 +66,6 @@ public class ToolbarFragment extends Fragment {
         initSettingsButton();
         initMusicLibrarySwitcher();
         initSearchBar();
-    }
-
-    @Override
-    public void onResume() {
-        super.onResume();
-        // Catches a restore that put the pager back on Podcast or Radio.
-        updateMusicLibraryIndicator();
     }
 
     @Override
@@ -113,38 +102,6 @@ public class ToolbarFragment extends Fragment {
         });
 
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId -> updateMusicLibraryIndicator());
-
-        // The name lives in the server table, not in Preferences, so it takes a read of every
-        // row and a match on the stored id.
-        new ServerRepository().getLiveServer().observe(getViewLifecycleOwner(), servers -> {
-            String serverId = Preferences.getServerId();
-
-            serverName = null;
-            if (servers != null && serverId != null) {
-                for (Server server : servers) {
-                    if (serverId.equals(server.getServerId())) serverName = server.getServerName();
-                }
-            }
-
-            updateMusicLibraryIndicator();
-        });
-    }
-
-    /**
-     * Home calls this when its pager changes page.
-     */
-    public void refreshMusicLibraryIndicator() {
-        updateMusicLibraryIndicator();
-    }
-
-    /**
-     * Podcasts and internet radio are no more library scoped than downloads are, and they are
-     * pages of Home's pager, so the nav destination cannot tell them apart. Asked of Home on every
-     * update instead of being pushed once.
-     */
-    private boolean isLibraryScopedTab() {
-        Fragment parent = getParentFragment();
-        return !(parent instanceof HomeFragment) || ((HomeFragment) parent).isLibraryScopedTab();
     }
 
     /**
@@ -166,23 +123,12 @@ public class ToolbarFragment extends Fragment {
         // list says, because this is the only way to clear one from outside Settings, and the list
         // is empty for as long as the server has not answered.
         boolean canChoose = musicFolders.size() > 1 || Preferences.getActiveMusicFolderId() != null;
-        boolean visible = canChoose && isLibraryScopedScreen() && isLibraryScopedTab();
-
-        // Podcast and Radio are the tabs the library never reaches, so the line carries the
-        // server instead of nothing. No caret there, since nothing is tappable.
-        boolean showServerName = !visible && serverName != null && isLibraryScopedScreen() && !isLibraryScopedTab();
+        boolean visible = canChoose && isLibraryScopedScreen();
 
         bind.toolbarTitleContainer.setClickable(visible);
         // The line keeps its space when empty, on every page: the logo and name then sit at the same
-        // height on Home, Library and Downloads and between Home's tabs (UI polish, 2026-10-28)
-        bind.toolbarMusicLibraryTextView.setVisibility(visible || showServerName ? View.VISIBLE : View.INVISIBLE);
-        bind.toolbarMusicLibraryTextView.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                0, 0, visible ? R.drawable.ic_expand_more_small : 0, 0);
-
-        if (showServerName) {
-            bind.toolbarMusicLibraryTextView.setText(serverName);
-            return;
-        }
+        // height on Home, Library and Downloads (UI polish, 2026-10-28)
+        bind.toolbarMusicLibraryTextView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
 
         if (!visible) return;
 

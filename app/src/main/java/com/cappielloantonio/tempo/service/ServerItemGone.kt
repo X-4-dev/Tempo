@@ -23,7 +23,7 @@ object ServerItemGone {
         "No longer on the server", dataSpec, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, TYPE_OPEN,
     )
 
-    // The answers worth reading: a Subsonic document, not audio, nor a radio's XML playlist
+    // The answers worth reading: a Subsonic document, not audio
     private val DOCUMENT_TYPES = setOf("text/xml", "application/xml", "application/json", "text/json")
 
     // Subsonic's "data not found", as XML or JSON

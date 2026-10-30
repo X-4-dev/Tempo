@@ -89,7 +89,7 @@ class LibrarySyncDialogTest {
 
         assertEquals("Sync", dialog.getButton(AlertDialog.BUTTON_POSITIVE).text.toString())
         assertEquals(listOf("Quick sync", "Full sync"), titles(dialog))
-        assertEquals(listOf("Only what changed since the last sync", "Everything again; also removes what's gone from the server"), summaries(dialog))
+        assertEquals(listOf("Only what's new or changed", "Reload everything"), summaries(dialog))
     }
 
     @Test
@@ -138,7 +138,7 @@ class LibrarySyncDialogTest {
 
         choose(dialog, "Quick sync")
 
-        assertEquals("Up to date: Navidrome hasn't scanned since the last sync", ShadowToast.getTextOfLatestToast())
+        assertEquals("Already up to date", ShadowToast.getTextOfLatestToast())
         assertTrue(work.enqueued.isEmpty())
     }
 
@@ -170,7 +170,7 @@ class LibrarySyncDialogTest {
         val dialog = show(resume = true)
 
         assertEquals("Resume", titles(dialog)[0])
-        assertEquals("Carry on the full sync where it stopped", summaries(dialog)[0])
+        assertEquals("Continue where it stopped", summaries(dialog)[0])
         assertEquals(listOf("Resume"), checked(dialog))
         choose(dialog, "Resume")
 

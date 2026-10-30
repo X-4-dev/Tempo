@@ -51,10 +51,6 @@
     <string name="prefs_rating_title">Εμφάνιση βαθμολογιών και αστεριών</string>
     <string name="prefs_rating_summary">Εμφάνιση της βαθμολογίας και του αστεριού κάθε στοιχείου</string>
     <string name="prefs_cat_tabs">Καρτέλες και ενότητες</string>
-    <string name="prefs_podcast_title">Καρτέλα podcast</string>
-    <string name="prefs_podcast_summary">Εμφάνιση των podcast στην αρχική. Εφαρμόζεται μετά από επανεκκίνηση.</string>
-    <string name="prefs_radio_title">Καρτέλα ραδιοφώνου</string>
-    <string name="prefs_radio_summary">Εμφάνιση του διαδικτυακού ραδιοφώνου στην αρχική. Εφαρμόζεται μετά από επανεκκίνηση.</string>
     <string name="prefs_artists_az_title">Καλλιτέχνες Α–Ω</string>
     <string name="prefs_artists_az_summary">Εμφάνιση της αναζήτησης καλλιτεχνών και της κάρτας Καλλιτέχνες Α–Ω στη βιβλιοθήκη</string>
 

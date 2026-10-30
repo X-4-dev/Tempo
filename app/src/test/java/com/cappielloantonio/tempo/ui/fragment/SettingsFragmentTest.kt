@@ -160,12 +160,12 @@ class SettingsFragmentTest {
 
         assertTrue(playback.findPreference<ListPreference>("precache_tracks_count")!!.summary.toString().startsWith("Disabled. "))
         assertTrue(playback.findPreference<ListPreference>("buffering_strategy")!!.summary.toString().startsWith("Moderate. "))
-        assertTrue(playback.findPreference<Preference>("min_star_rating")!!.summary.toString().startsWith("Off. "))
+        assertTrue(playback.findPreference<Preference>("min_star_rating")!!.summary.toString() == "Off")
 
         screen.activity.navController.navigateUp()
         screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_SERVER))
         val timeout = screen.page<PreferenceFragmentCompat>().findPreference<Preference>("network_ping_timeout_base")!!
-        assertTrue(timeout.summary.toString().startsWith("2 s "))
+        assertTrue(timeout.summary.toString().startsWith("Wait 2 s "))
     }
 
     // ---- Settings: Log out ---------------------------------------------------------------------
@@ -294,7 +294,7 @@ class SettingsFragmentTest {
             screen.idle()
             val confirm = ShadowDialog.getLatestDialog() as AlertDialog
             assertEquals(
-                "Delete the local library? Your library won't be available until it is synced again.",
+                "Delete the local library? You'll need to sync again to browse.",
                 confirm.findViewById<TextView>(android.R.id.message)!!.text.toString()
             )
             assertEquals("jwt", Preferences.getNativeToken("srv-1", "test"))

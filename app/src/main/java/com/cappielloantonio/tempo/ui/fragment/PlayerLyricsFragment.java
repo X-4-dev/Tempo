@@ -59,7 +59,6 @@ public class PlayerLyricsFragment extends Fragment {
     private PlayerColors tint;
     private String currentLyrics;
     private LyricsList currentLyricsList;
-    private String currentDescription;
     private Runnable syncLyricsRunnable;
 
     @Override
@@ -225,11 +224,6 @@ public class PlayerLyricsFragment extends Fragment {
             updatePanelContent();
         });
 
-        playerBottomSheetViewModel.getLiveDescription().observe(getViewLifecycleOwner(), description -> {
-            currentDescription = description;
-            updatePanelContent();
-        });
-
         // B17: the download button shows a tick once this song's lyrics are saved
         playerBottomSheetViewModel.getLyricsCachedState().observe(getViewLifecycleOwner(), cached -> {
             if (bind == null) return;
@@ -258,13 +252,6 @@ public class PlayerLyricsFragment extends Fragment {
             bind.titleEmptyDescriptionLabel.setVisibility(View.GONE);
             bind.syncLyricsTapButton.setVisibility(View.VISIBLE);
             bind.downloadLyricsButton.setVisibility(View.VISIBLE);
-        } else if (currentDescription != null && !currentDescription.trim().equals("")) {
-            bind.nowPlayingSongLyricsTextView.setText(MusicUtil.getReadableLyrics(currentDescription));
-            bind.nowPlayingSongLyricsTextView.setVisibility(View.VISIBLE);
-            bind.emptyDescriptionImageView.setVisibility(View.GONE);
-            bind.titleEmptyDescriptionLabel.setVisibility(View.GONE);
-            bind.syncLyricsTapButton.setVisibility(View.GONE);
-            bind.downloadLyricsButton.setVisibility(View.GONE);
         } else {
             bind.nowPlayingSongLyricsTextView.setVisibility(View.GONE);
             bind.emptyDescriptionImageView.setVisibility(View.VISIBLE);

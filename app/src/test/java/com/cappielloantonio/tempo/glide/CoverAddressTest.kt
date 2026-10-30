@@ -62,11 +62,11 @@ class CoverAddressTest {
     }
 
     @Test
-    fun albumSongPlaylistAndPodcastArtIsSquareArtistPhotosAndFoldersAreNot() {
-        for (type in listOf(CustomGlideRequest.ResourceType.Album, CustomGlideRequest.ResourceType.Song, CustomGlideRequest.ResourceType.Playlist, CustomGlideRequest.ResourceType.Podcast)) {
+    fun albumSongAndPlaylistArtIsSquareArtistPhotosAndFoldersAreNot() {
+        for (type in listOf(CustomGlideRequest.ResourceType.Album, CustomGlideRequest.ResourceType.Song, CustomGlideRequest.ResourceType.Playlist)) {
             assertTrue("$type", CustomGlideRequest.isSquare(type))
         }
-        for (type in listOf(CustomGlideRequest.ResourceType.Artist, CustomGlideRequest.ResourceType.Folder, CustomGlideRequest.ResourceType.Directory, CustomGlideRequest.ResourceType.Radio, CustomGlideRequest.ResourceType.Unknown)) {
+        for (type in listOf(CustomGlideRequest.ResourceType.Artist, CustomGlideRequest.ResourceType.Folder, CustomGlideRequest.ResourceType.Directory, CustomGlideRequest.ResourceType.Unknown)) {
             assertFalse("$type", CustomGlideRequest.isSquare(type))
         }
     }

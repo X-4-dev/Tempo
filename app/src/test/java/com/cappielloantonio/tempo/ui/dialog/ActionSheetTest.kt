@@ -60,7 +60,7 @@ class ActionSheetTest {
     fun onlyVisibleItemsShowEachWithItsIcon() {
         val labels = rows(open(pinned = true)).filterIsInstance<TextView>()
 
-        assertEquals(listOf("Play", "Shuffle", "Add to queue", "Download", "Remove from home screen", "Rename or make public", "Delete playlist"),
+        assertEquals(listOf("Play", "Shuffle", "Add to queue", "Download", "Unpin from Home", "Rename or make public", "Delete playlist"),
             labels.map { it.text.toString() })
         assertEquals(emptyList<String>(), labels.filter { it.compoundDrawablesRelative[0] == null }.map { it.text.toString() })
     }

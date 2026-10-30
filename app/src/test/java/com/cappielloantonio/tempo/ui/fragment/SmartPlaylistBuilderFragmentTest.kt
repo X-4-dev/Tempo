@@ -419,7 +419,7 @@ class SmartPlaylistBuilderFragmentTest {
         openServer("p1")
 
         assertEquals("Smart playlist", view<TextView>(R.id.builder_title).text.toString())
-        assertEquals("Made in another app; Tempo shows it read-only", view<TextView>(R.id.builder_locked_reason).text.toString())
+        assertEquals("Made in another app. View only.", view<TextView>(R.id.builder_locked_reason).text.toString())
         assertEquals("Tango", view<TextView>(R.id.builder_name_input).text.toString())
         assertFalse(view<View>(R.id.builder_name_input).isEnabled)
         assertFalse(view<View>(R.id.builder_add_condition).isEnabled)
@@ -442,7 +442,7 @@ class SmartPlaylistBuilderFragmentTest {
         mine(path = "/music/playlists/tango.nsp")
         openServer("p1")
 
-        assertEquals("Made from a file on the server; edit it there", view<TextView>(R.id.builder_locked_reason).text.toString())
+        assertEquals("Can only be edited on the server", view<TextView>(R.id.builder_locked_reason).text.toString())
         assertFalse(view<View>(R.id.builder_name_input).isEnabled)
     }
 

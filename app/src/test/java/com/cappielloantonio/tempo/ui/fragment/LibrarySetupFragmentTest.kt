@@ -130,7 +130,7 @@ class LibrarySetupFragmentTest {
         )
         library.idle()
 
-        assertEquals("Syncing library: albums 2,000 of 149,208", text(R.id.library_setup_status_text_view))
+        assertEquals("Syncing albums: 2,000 of 149,208", text(R.id.library_setup_status_text_view))
         assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.library_setup_progress).visibility)
         assertEquals(View.GONE, screen.activity.findViewById<View>(R.id.library_setup_button).visibility)
     }

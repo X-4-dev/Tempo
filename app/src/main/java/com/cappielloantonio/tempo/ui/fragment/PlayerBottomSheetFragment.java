@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPager;
-import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -138,7 +137,6 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     private void setMediaControllerListener(MediaBrowser mediaBrowser) {
         defineProgressBarHandler(mediaBrowser);
-        setMediaControllerUI(mediaBrowser);
         setMetadata(mediaBrowser.getMediaMetadata());
         setContentDuration(mediaBrowser.getContentDuration());
         setPlayingState(mediaBrowser.isPlaying());
@@ -148,7 +146,6 @@ public class PlayerBottomSheetFragment extends Fragment {
         mediaBrowser.addListener(new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
-                setMediaControllerUI(mediaBrowser);
                 setMetadata(mediaMetadata);
                 setContentDuration(mediaBrowser.getContentDuration());
             }
@@ -156,11 +153,6 @@ public class PlayerBottomSheetFragment extends Fragment {
             @Override
             public void onIsPlayingChanged(boolean isPlaying) {
                 setPlayingState(isPlaying);
-            }
-
-            @Override
-            public void onSkipSilenceEnabledChanged(boolean skipSilenceEnabled) {
-                Player.Listener.super.onSkipSilenceEnabledChanged(skipSilenceEnabled);
             }
 
             @Override
@@ -175,10 +167,9 @@ public class PlayerBottomSheetFragment extends Fragment {
             playerBottomSheetViewModel.setLiveMedia(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("id"));
             playerBottomSheetViewModel.setLiveAlbum(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("albumId"));
             playerBottomSheetViewModel.setLiveArtist(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("artistId"));
-            playerBottomSheetViewModel.setLiveDescription(mediaMetadata.extras.getString("description", null));
 
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(mediaMetadata.extras.getString("title"));
-            bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(MusicUtil.getArtistLine(requireContext(), mediaMetadata));
+            bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(MusicUtil.getArtistLine(mediaMetadata));
 
             CustomGlideRequest.Builder
                     .from(requireContext(), mediaMetadata.extras.getString("coverArtId"), CustomGlideRequest.ResourceType.Song)
@@ -191,28 +182,9 @@ public class PlayerBottomSheetFragment extends Fragment {
 
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setVisibility(mediaMetadata.extras.getString("title") != null && !Objects.equals(mediaMetadata.extras.getString("title"), "") ? View.VISIBLE : View.GONE);
             bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setVisibility(
-                    (mediaMetadata.extras.getString("artist") != null && !Objects.equals(mediaMetadata.extras.getString("artist"), ""))
-                            || MusicUtil.isRadioWithAddress(mediaMetadata)
+                    mediaMetadata.extras.getString("artist") != null && !Objects.equals(mediaMetadata.extras.getString("artist"), "")
                             ? View.VISIBLE
                             : View.GONE);
-        }
-    }
-
-    private void setMediaControllerUI(MediaBrowser mediaBrowser) {
-        if (mediaBrowser.getMediaMetadata().extras != null) {
-            switch (mediaBrowser.getMediaMetadata().extras.getString("type", Constants.MEDIA_TYPE_MUSIC)) {
-                case Constants.MEDIA_TYPE_PODCAST:
-                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.VISIBLE);
-                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.VISIBLE);
-                    bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.GONE);
-                    break;
-                case Constants.MEDIA_TYPE_MUSIC:
-                default:
-                    bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setVisibility(View.GONE);
-                    bind.playerHeaderLayout.playerHeaderRewindMediaButton.setVisibility(View.GONE);
-                    bind.playerHeaderLayout.playerHeaderNextMediaButton.setVisibility(View.VISIBLE);
-                    break;
-            }
         }
     }
 
@@ -233,8 +205,6 @@ public class PlayerBottomSheetFragment extends Fragment {
     private void setHeaderMediaController() {
         bind.playerHeaderLayout.playerHeaderButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_play_pause).performClick());
         bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_next).performClick());
-        bind.playerHeaderLayout.playerHeaderRewindMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_rew).performClick());
-        bind.playerHeaderLayout.playerHeaderFastForwardMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_ffwd).performClick());
     }
 
     private void setHeaderNextButtonState(boolean isEnabled) {

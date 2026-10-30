@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.service.DownloaderManager
 import com.cappielloantonio.tempo.subsonic.Subsonic
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import org.junit.After
@@ -34,7 +33,7 @@ import org.mockito.Mockito.`when`
 import java.util.Date
 
 /**
- * Songs, downloads and podcast episodes handed to the player (Robolectric, with the app's real
+ * Songs and downloads handed to the player (Robolectric, with the app's real
  * database in memory): where each plays from, and the extras the player screens, track info,
  * Android Auto and the play history read back. The URLs' own format is MusicUtil's (its tests).
  */
@@ -262,33 +261,5 @@ class MappingUtilMediaItemTest {
 
         assertEquals("/rest/stream", uri.path)
         assertEquals("s1", uri.getQueryParameter("id"))
-    }
-
-    // ---- Podcast episodes ----------------------------------------------------------------------
-
-    private fun episode() = PodcastEpisode().apply {
-        id = "ep-1"
-        streamId = "st-1"
-        title = "Episode 1"
-        description = "About jazz"
-        coverArtId = "pod-1"
-    }
-
-    @Test
-    fun anEpisodeStreamsItsStreamIdAndCarriesItsDescription() {
-        val item = MappingUtil.mapMediaItem(episode())
-
-        assertEquals("ep-1", item.mediaId)
-        assertEquals("st-1", item.localConfiguration!!.uri.getQueryParameter("id"))
-        assertEquals("podcast", item.extras().getString("type"))
-        assertEquals("About jazz", item.extras().getString("description"))
-    }
-
-    @Test
-    fun aDownloadedEpisodePlaysFromItsFile() {
-        downloaded += "st-1"
-        downloadRow("st-1", "content://media/external/audio/9")
-
-        assertEquals(Uri.parse("content://media/external/audio/9"), MappingUtil.mapMediaItem(episode()).localConfiguration!!.uri)
     }
 }

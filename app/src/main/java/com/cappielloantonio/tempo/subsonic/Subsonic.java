@@ -3,12 +3,10 @@ package com.cappielloantonio.tempo.subsonic;
 import com.cappielloantonio.tempo.subsonic.api.albumsonglist.AlbumSongListClient;
 import com.cappielloantonio.tempo.subsonic.api.bookmarks.BookmarksClient;
 import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingClient;
-import com.cappielloantonio.tempo.subsonic.api.internetradio.InternetRadioClient;
 import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationClient;
 import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalClient;
 import com.cappielloantonio.tempo.subsonic.api.open.OpenClient;
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistClient;
-import com.cappielloantonio.tempo.subsonic.api.podcast.PodcastClient;
 import com.cappielloantonio.tempo.subsonic.api.searching.SearchingClient;
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingClient;
 import com.cappielloantonio.tempo.subsonic.api.system.SystemClient;
@@ -30,9 +28,7 @@ public class Subsonic {
     private SearchingClient searchingClient;
     private AlbumSongListClient albumSongListClient;
     private MediaAnnotationClient mediaAnnotationClient;
-    private PodcastClient podcastClient;
     private BookmarksClient bookmarksClient;
-    private InternetRadioClient internetRadioClient;
     private SharingClient sharingClient;
     private OpenClient openClient;
 
@@ -93,25 +89,11 @@ public class Subsonic {
         return mediaAnnotationClient;
     }
 
-    public PodcastClient getPodcastClient() {
-        if (podcastClient == null) {
-            podcastClient = new PodcastClient(this);
-        }
-        return podcastClient;
-    }
-
     public BookmarksClient getBookmarksClient() {
         if (bookmarksClient == null) {
             bookmarksClient = new BookmarksClient(this);
         }
         return bookmarksClient;
-    }
-
-    public InternetRadioClient getInternetRadioClient() {
-        if (internetRadioClient == null) {
-            internetRadioClient = new InternetRadioClient(this);
-        }
-        return internetRadioClient;
     }
 
     public SharingClient getSharingClient() {

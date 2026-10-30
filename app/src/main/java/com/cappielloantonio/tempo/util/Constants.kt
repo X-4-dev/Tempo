@@ -32,9 +32,6 @@ object Constants {
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_INDEX = "PLAYLIST_INDEX"
-    const val PODCAST_OBJECT = "PODCAST_OBJECT"
-    const val PODCAST_CHANNEL_OBJECT = "PODCAST_CHANNEL_OBJECT"
-    const val INTERNET_RADIO_STATION_OBJECT = "INTERNET_RADIO_STATION_OBJECT"
     const val MUSIC_FOLDER_OBJECT = "MUSIC_FOLDER_OBJECT"
     const val MUSIC_DIRECTORY_OBJECT = "MUSIC_DIRECTORY_OBJECT"
     const val MUSIC_INDEX_OBJECT = "MUSIC_DIRECTORY_OBJECT"
@@ -72,14 +69,9 @@ object Constants {
     const val PLAYLIST_ORDER_BY_NAME = "ORDER_BY_NAME"
     const val PLAYLIST_ORDER_BY_RANDOM = "ORDER_BY_RANDOM"
 
-    const val PODCAST_FILTER_BY_DOWNLOAD = "PODCAST_FILTER_BY_DOWNLOAD"
-    const val PODCAST_FILTER_BY_ALL = "PODCAST_FILTER_BY_ALL"
-
     const val MEDIA_TYPE_MUSIC = "music"
-    const val MEDIA_TYPE_PODCAST = "podcast"
     const val MEDIA_TYPE_AUDIOBOOK = "audiobook"
     const val MEDIA_TYPE_VIDEO = "video"
-    const val MEDIA_TYPE_RADIO = "radio"
 
     const val MEDIA_RECENTLY_PLAYED = "MEDIA_RECENTLY_PLAYED"
     const val MEDIA_MOST_PLAYED = "MEDIA_MOST_PLAYED"

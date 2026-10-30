@@ -42,7 +42,7 @@ class SyncStatusTextTest {
     fun aRunningSyncShowsItsProgressLine() {
         val text = describe(done(), LiveStatus(syncing = true, progress = SyncProgress(com.cappielloantonio.tempo.library.Stage.SONGS, 412_000, 1_441_246), waitingSetting = null))
 
-        assertEquals("Syncing library: songs 412,000 of 1,441,246", text)
+        assertEquals("Syncing songs: 412,000 of 1,441,246", text)
     }
 
     @Test
@@ -61,7 +61,7 @@ class SyncStatusTextTest {
     fun aSweepSkippedSyncSaysToRunFullScanAgain() {
         val text = describe(done(result = "DONE_PARTIAL"))
 
-        assertTrue(text, text.contains("Some removals weren't applied because the library changed during the sync. Run a full sync again."))
+        assertTrue(text, text.contains("Your library changed during the sync. Run a full sync to finish."))
         assertTrue(text.startsWith("Last sync: ${date(at)}, Full sync\n"))
     }
 
@@ -70,10 +70,10 @@ class SyncStatusTextTest {
         fun failed(reason: SyncOutcome.Reason, error: String? = null) =
             describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = reason.name, error = error, finishedAt = at), version = "0.58.0")
 
-        assertTrue(failed(SyncOutcome.Reason.RESPONSE_CHANGED).endsWith("Navidrome's response changed (server version 0.58.0). Sync stopped."))
+        assertTrue(failed(SyncOutcome.Reason.RESPONSE_CHANGED).endsWith("Sync stopped: server version 0.58.0 isn't supported yet."))
         assertTrue(failed(SyncOutcome.Reason.SIGN_IN_AGAIN).endsWith("Sign in again."))
         assertTrue(failed(SyncOutcome.Reason.TOO_MANY_CHANGES, "25000").endsWith("Too many changes for a quick sync (25000 albums). Run a full sync."))
-        assertTrue(failed(SyncOutcome.Reason.DISK_FULL).endsWith("Not enough storage for the local library."))
+        assertTrue(failed(SyncOutcome.Reason.DISK_FULL).endsWith("Not enough space on this phone."))
         assertTrue(failed(SyncOutcome.Reason.NEEDS_FULL_SCAN).endsWith("Run a full sync first."))
         assertTrue(failed(SyncOutcome.Reason.DISK_FULL).startsWith("Last sync: ${date(at)}, Full sync, failed"))
     }
@@ -83,9 +83,9 @@ class SyncStatusTextTest {
         // Navidrome scans for hours after big imports (handoff/OFFLINE_ARTIST_DATA.md 5.6): not an error
         val waited = done().apply { waitingForScan = true }
 
-        assertEquals("Last sync: ${date(at)}, Full sync\nNavidrome is still scanning. Sync again when it has finished.", describe(waited))
+        assertEquals("Last sync: ${date(at)}, Full sync\nYour server is still updating. Sync again later.", describe(waited))
         val never = SyncStateRow(waitingForScan = true)
-        assertEquals("Not synced yet\nNavidrome is still scanning. Sync again when it has finished.", describe(never))
+        assertEquals("Not synced yet\nYour server is still updating. Sync again later.", describe(never))
     }
 
     @Test
@@ -93,14 +93,14 @@ class SyncStatusTextTest {
         // Waiting for the scan mustn't hide what the user has to do about the failure
         val failed = SyncStateRow(kind = "full", result = "FAILED", failureReason = SyncOutcome.Reason.SIGN_IN_AGAIN.name, finishedAt = at, waitingForScan = true)
 
-        assertEquals("Last sync: ${date(at)}, Full sync, failed\nSign in again.\nNavidrome is still scanning. Sync again when it has finished.", describe(failed))
+        assertEquals("Last sync: ${date(at)}, Full sync, failed\nSign in again.\nYour server is still updating. Sync again later.", describe(failed))
     }
 
     @Test
     fun anUnknownServerVersionIsSaidSo() {
         val text = describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = "RESPONSE_CHANGED", finishedAt = at))
 
-        assertTrue(text, text.endsWith("Navidrome's response changed (server version unknown). Sync stopped."))
+        assertTrue(text, text.endsWith("Sync stopped: server version unknown isn't supported yet."))
     }
 
     @Test

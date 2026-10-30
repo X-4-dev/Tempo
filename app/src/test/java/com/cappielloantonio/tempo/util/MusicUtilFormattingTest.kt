@@ -56,22 +56,11 @@ class MusicUtilFormattingTest {
     }
 
     @Test
-    fun podcastDurationsInMinutesOrHours() {
-        assertEquals("1 min", MusicUtil.getReadablePodcastDurationString(119))
-        assertEquals("2 h 05 min", MusicUtil.getReadablePodcastDurationString(7_500))
-    }
-
-    @Test
     fun byteCountsInBinaryUnits() {
         assertEquals("512 B", MusicUtil.getReadableByteCount(512))
         assertEquals("1.5 KiB", MusicUtil.getReadableByteCount(1_536))
         assertEquals("3.0 MiB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
         assertEquals("-2.0 KiB", MusicUtil.getReadableByteCount(-2_048))
-    }
-
-    @Test
-    fun aPasswordIsHexEncoded() {
-        assertEquals("enc:616263", MusicUtil.passwordHexEncoding("abc"))
     }
 
     @Test

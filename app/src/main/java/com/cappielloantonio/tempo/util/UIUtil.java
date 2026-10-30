@@ -23,11 +23,8 @@ import com.cappielloantonio.tempo.subsonic.models.Artist;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Directory;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
-import com.cappielloantonio.tempo.subsonic.models.InternetRadioStation;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.subsonic.models.PodcastChannel;
-import com.cappielloantonio.tempo.subsonic.models.PodcastEpisode;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 
 import org.xmlpull.v1.XmlPullParser;
@@ -71,13 +68,10 @@ public class UIUtil {
         if (value instanceof ArtistID3) return ((ArtistID3) value).getId() == null;
         if (value instanceof Artist) return ((Artist) value).getId() == null;
         if (value instanceof Playlist) return ((Playlist) value).getName() == null; // id survives, name does not
-        if (value instanceof PodcastChannel) return ((PodcastChannel) value).getId() == null;
-        if (value instanceof PodcastEpisode) return ((PodcastEpisode) value).getId() == null;
         if (value instanceof Share) return ((Share) value).getId() == null;
         if (value instanceof Genre) return ((Genre) value).getGenre() == null;
         if (value instanceof MusicFolder) return ((MusicFolder) value).getId() == null;
         if (value instanceof Directory) return ((Directory) value).getId() == null;
-        if (value instanceof InternetRadioStation) return ((InternetRadioStation) value).getId() == null;
         return false;
     }
 

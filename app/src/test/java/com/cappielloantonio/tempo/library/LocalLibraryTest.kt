@@ -353,7 +353,7 @@ class LocalLibraryTest {
             }
             library.activate("s1", "bob")
 
-            LoginViewModel(context as Application).deleteServer(Server("s1", "Home", "bob", "p", "https://music.example", null, 0L, false))
+            LoginViewModel(context as Application).deleteServer(Server("s1", "Home", "bob", "p", "https://music.example", null, 0L))
             DatabaseWorker.read({ null }, null)
 
             assertNull("the deleted server's library is closed", library.database())

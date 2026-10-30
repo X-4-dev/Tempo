@@ -53,6 +53,16 @@ class PreferencesTest {
     }
 
     @Test
+    fun theSettingsOfRemovedFeaturesGoAndTheRestStay() {
+        store.edit().putBoolean("podcast_section_visibility", false).putBoolean("radio_section_visibility", true)
+            .putBoolean("skip_silence", true).putString("image_cache_size", "750").apply()
+
+        Preferences.removeRetiredKeys()
+
+        assertEquals(setOf("image_cache_size"), store.all.keys)
+    }
+
+    @Test
     fun aNumberStoredWithAnotherTypeReadsAsTheDefault() {
         store.edit().putInt("image_cache_size", 750).apply()
 

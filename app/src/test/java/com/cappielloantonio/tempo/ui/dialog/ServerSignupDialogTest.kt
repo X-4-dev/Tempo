@@ -112,7 +112,7 @@ class ServerSignupDialogTest {
         fillIn(address = "music.example")
         save()
 
-        assertEquals("http or https prefix required", field(R.id.server_text_view).error.toString())
+        assertEquals("Start with http:// or https://", field(R.id.server_text_view).error.toString())
         assertTrue(servers().isEmpty())
     }
 
@@ -132,7 +132,7 @@ class ServerSignupDialogTest {
         fillIn(local = "192.168.1.10:4533")
         save()
 
-        assertEquals("http or https prefix required", field(R.id.local_address_text_view).error.toString())
+        assertEquals("Start with http:// or https://", field(R.id.local_address_text_view).error.toString())
         assertTrue(servers().isEmpty())
     }
 
