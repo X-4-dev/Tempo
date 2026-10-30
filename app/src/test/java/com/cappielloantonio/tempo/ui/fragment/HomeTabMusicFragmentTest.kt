@@ -107,27 +107,18 @@ class HomeTabMusicFragmentTest {
         assertEquals(listOf("frequent", "recent"), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.take(2))
     }
 
-    // Shares refreshes itself each time Home resumes, and used to whether shown or not
+    // Shares moved to Library (owner, 2026-10-30), even for an arrangement saved with it shown
     @Test
-    fun anUntickedSharesSectionIsNotRefreshedOnResume() {
+    fun homeAsksForNoShares() {
         screen.store.edit().putBoolean("share", true).apply()
         Preferences.setHomeSectorList(listOf(
             HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 0),
-            HomeSector(Constants.HOME_SECTOR_SHARED, "Shares", false, 1),
+            HomeSector("HOME_SECTOR_SHARED", "Shares", true, 1),
         ))
         screen.launch()
         screen.idleFor(500)
 
         assertEquals(0, screen.server.count("getShares"))
-    }
-
-    @Test
-    fun aSharesSectionShownIsRefreshedOnResume() {
-        screen.store.edit().putBoolean("share", true).apply()
-        screen.launch()
-        screen.idleFor(500)
-
-        assertTrue(screen.server.count("getShares") >= 1)
     }
 
     @Test

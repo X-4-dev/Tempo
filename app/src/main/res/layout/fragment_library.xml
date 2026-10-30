@@ -369,6 +369,33 @@
                     android:clipToPadding="false" />
             </LinearLayout>
 
+            <!--  Shares, moved from Home  -->
+            <LinearLayout
+                android:id="@+id/library_shares_sector"
+                style="@style/Widget.Tempo.SectionPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    android:id="@+id/shares_text_view_refreshable"
+                    style="@style/TextTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:text="@string/home_title_shares" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/shares_recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_md"
+                    android:clipToPadding="false" />
+            </LinearLayout>
+
             <Button
                 android:id="@+id/library_sector_rearrangement_button"
                 style="@style/Widget.Tempo.SectionPanelButton"

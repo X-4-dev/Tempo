@@ -105,6 +105,8 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
         // Above Playlists on a fresh install (smart playlists spec §1); a saved arrangement gets it at the end
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, application.getString(R.string.smart_section_title), true, 5));
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, application.getString(R.string.library_title_playlist), true, 6));
+        // Moved from Home (owner, 2026-10-30); a saved arrangement gets it at the end, below Playlists unless moved
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SHARES, application.getString(R.string.home_title_shares), true, 7));
 
         return sectors;
     }

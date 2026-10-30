@@ -18,11 +18,14 @@ import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
+import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.PagerSnapHelper;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentLibraryBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
+import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -34,11 +37,13 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.adapter.ShareHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
@@ -52,10 +57,12 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
+import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
@@ -81,6 +88,9 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private static final String SECTION_ARTISTS = "LIBRARY_ARTISTS";
     private static final String SECTION_GENRES = "LIBRARY_GENRES";
     private static final String SECTION_PLAYLISTS = "LIBRARY_PLAYLISTS";
+    private static final String SECTION_SHARES = "LIBRARY_SHARES";
+    // The rows the Shares grid pages through, as on Home
+    private static final int SHARE_ROWS = 10;
     // The artist browser card's counts last time, shown until the library answers
     static final String LAST_ARTIST_COUNT = "LIBRARY_ARTIST_COUNT";
     static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
@@ -94,6 +104,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private ArtistAdapter artistAdapter;
     private GenreAdapter genreAdapter;
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
+    private ShareHorizontalAdapter shareHorizontalAdapter;
 
     private MaterialToolbar materialToolbar;
 
@@ -148,6 +159,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
         if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
+        if (setUp.contains(Constants.LIBRARY_SECTOR_SHARES)) refreshSharesView();
     }
 
     @Override
@@ -182,6 +194,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
         sections.put(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, this::initSmartPlaylistView);
         sections.put(Constants.LIBRARY_SECTOR_PLAYLISTS, this::initPlaylistView);
+        sections.put(Constants.LIBRARY_SECTOR_SHARES, this::initSharesView);
 
         for (HomeSector sector : arrangement) {
             Runnable init = sections.get(sector.getId());
@@ -213,6 +226,10 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         });
         bind.playlistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
             libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
+            return true;
+        });
+        bind.sharesTextViewRefreshable.setOnLongClickListener(view -> {
+            libraryViewModel.refreshShares(getViewLifecycleOwner());
             return true;
         });
     }
@@ -385,6 +402,37 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         });
     }
 
+    /** The user's shares, moved from Home (owner, 2026-10-30): a paged grid of up to ten rows, as there. */
+    private void initSharesView() {
+        bind.sharesRecyclerView.setHasFixedSize(true);
+
+        shareHorizontalAdapter = new ShareHorizontalAdapter(this);
+        bind.sharesRecyclerView.setAdapter(shareHorizontalAdapter);
+        if (Preferences.isSharingEnabled()) {
+            OutlineFrames.frame(bind.librarySharesSector, bind.sharesRecyclerView, R.layout.item_horizontal_share, SECTION_SHARES, 0);
+            libraryViewModel.getShares(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), shares -> {
+                int rows = shares != null ? UIUtil.getSpanCount(shares.size(), SHARE_ROWS) : 0;
+                if (!OutlineFrames.show(bind.librarySharesSector, bind.sharesRecyclerView, SECTION_SHARES, shares, rows)) return;
+
+                bind.sharesRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), rows, GridLayoutManager.HORIZONTAL, false));
+                shareHorizontalAdapter.setItems(shares);
+            });
+        }
+
+        new PagerSnapHelper().attachToRecyclerView(bind.sharesRecyclerView);
+        int radius = getResources().getDimensionPixelSize(R.dimen.radius);
+        int color = requireContext().getResources().getColor(R.color.titleTextColor, null);
+        bind.sharesRecyclerView.addItemDecoration(new DotsIndicatorDecoration(
+                radius, radius * 4, getResources().getDimensionPixelSize(R.dimen.dots_height), color, color));
+    }
+
+    private void refreshSharesView() {
+        new Handler().postDelayed(() -> {
+            if (getView() != null && bind != null && Preferences.isSharingEnabled())
+                libraryViewModel.refreshShares(getViewLifecycleOwner());
+        }, 100);
+    }
+
     /** Smart playlists (smart playlists spec §1): the first rows by name, "+" for a new one, "See all". */
     private void initSmartPlaylistView() {
         SmartPlaylistAdapter adapter = new SmartPlaylistAdapter(this);
@@ -458,6 +506,9 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
                 case Constants.LIBRARY_SECTOR_PLAYLISTS:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryPlaylistSector);
                     break;
+                case Constants.LIBRARY_SECTOR_SHARES:
+                    bind.libraryLinearLayoutContainer.addView(bind.librarySharesSector);
+                    break;
             }
         }
         bind.libraryLinearLayoutContainer.addView(bind.librarySectorRearrangementButton);
@@ -525,4 +576,17 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         });
     }
 
+    @Override
+    public void onShareClick(Bundle bundle) {
+        // Plays here: the share's link opens Tempo anyway (MainActivity.openShareLink)
+        Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
+        if (share == null) return;
+        if (share.getEntries() != null && !share.getEntries().isEmpty()) activity.playShare(share);
+        else IntentUtil.openUrl(requireContext(), share.getUrl());
+    }
+
+    @Override
+    public void onShareLongClick(Bundle bundle) {
+        NavigationUtil.navigate(this, R.id.shareBottomSheetDialog, bundle);
+    }
 }

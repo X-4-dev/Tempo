@@ -210,7 +210,8 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_album_sector, R.id.library_artist_sector,
-            R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
+            R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_shares_sector,
+            R.id.library_sector_rearrangement_button), shownSections())
     }
 
     @Test
@@ -222,9 +223,49 @@ class LibraryFragmentTest {
         ))
         open()
 
-        // The three left out of the saved list (saved before they existed) follow, shown
+        // The four left out of the saved list (saved before they existed) follow, shown
         assertEquals(listOf(R.id.library_playlist_sector, R.id.library_album_sector, R.id.library_music_folder_sector,
-            R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_sector_rearrangement_button), shownSections())
+            R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_shares_sector,
+            R.id.library_sector_rearrangement_button), shownSections())
+    }
+
+    @Test
+    fun sharesComeBelowPlaylistsInAnArrangementSavedBeforeTheyMoved() {
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", true, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS, "Artists", true, 3),
+            HomeSector(Constants.LIBRARY_SECTOR_GENRES, "Genres", true, 4),
+            HomeSector(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, "Smart playlists", true, 5),
+            HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, "Playlists", true, 6),
+        ))
+        open()
+
+        assertEquals(listOf(R.id.library_playlist_sector, R.id.library_shares_sector, R.id.library_sector_rearrangement_button),
+            shownSections().takeLast(3))
+    }
+
+    private fun openCountingShares(): Int {
+        screen.store.edit().putBoolean("share", true).apply()
+        open()
+        // Its onResume refresh is posted 100 ms on
+        screen.idleFor(500)
+        return screen.server.count("getShares")
+    }
+
+    @Test
+    fun aShownSharesSectionAsksForTheShares() {
+        assertTrue(openCountingShares() >= 1)
+        assertNotNull(binding().sharesRecyclerView.adapter)
+    }
+
+    // Shares refreshes itself each time the page resumes, and on Home used to whether shown or not
+    @Test
+    fun aHiddenSharesSectionAsksTheServerForNothing() {
+        hidden(Constants.LIBRARY_SECTOR_SHARES)
+
+        assertEquals(0, openCountingShares())
+        assertNull(binding().sharesRecyclerView.adapter)
     }
 
     @Test
@@ -326,7 +367,7 @@ class LibraryFragmentTest {
         (dialog.dialog as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
         screen.idle()
 
-        assertEquals(7, shownSections().size)
+        assertEquals(8, shownSections().size)
         assertEquals(R.id.library_album_sector, shownSections()[1])
     }
 }

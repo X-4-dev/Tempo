@@ -39,31 +39,43 @@ class HomeRearrangementViewModelTest {
     fun withNothingSavedHomeHasEverySectionInTheStandardOrder() {
         val sectors = HomeRearrangementViewModel(application()).homeSectorList
 
-        assertEquals(15, sectors.size)
+        assertEquals(14, sectors.size)
         assertEquals(Constants.HOME_SECTOR_DISCOVERY, sectors.first().id)
-        assertEquals(Constants.HOME_SECTOR_SHARED, sectors.last().id)
-        assertEquals((1..15).toList(), sectors.map { it.order })
+        assertEquals(Constants.HOME_SECTOR_PINNED_PLAYLISTS, sectors.last().id)
+        assertEquals((1..14).toList(), sectors.map { it.order })
     }
 
     @Test
     fun aSavedArrangementIsReadBack() {
-        Preferences.setHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_SHARED, "Shares", false, 1)))
+        Preferences.setHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", false, 1)))
 
         val sectors = HomeRearrangementViewModel(application()).homeSectorList
 
-        assertEquals(listOf(Constants.HOME_SECTOR_SHARED), sectors.map { it.id })
+        assertEquals(listOf(Constants.HOME_SECTOR_PINNED_PLAYLISTS), sectors.map { it.id })
         assertEquals(false, sectors[0].isVisible)
+    }
+
+    @Test
+    fun sharesSavedBeforeTheyMovedToLibraryAreLeftOut() {
+        Preferences.setHomeSectorList(listOf(
+            HomeSector("HOME_SECTOR_SHARED", "Shares", true, 1),
+            HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", true, 2),
+        ))
+
+        val sectors = HomeRearrangementViewModel(application()).homeSectorList
+
+        assertEquals(listOf(Constants.HOME_SECTOR_PINNED_PLAYLISTS), sectors.map { it.id })
     }
 
     @Test
     fun aResetGoesBackToTheStandardArrangement() {
         val viewModel = HomeRearrangementViewModel(application())
-        viewModel.saveHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_SHARED, "Shares", true, 1)))
+        viewModel.saveHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", true, 1)))
 
         viewModel.resetHomeSectorList()
         viewModel.closeDialog()
 
-        assertEquals(15, viewModel.homeSectorList.size)
+        assertEquals(14, viewModel.homeSectorList.size)
     }
 
     @Test
@@ -75,6 +87,6 @@ class HomeRearrangementViewModelTest {
         assertSame(reordered, viewModel.homeSectorList)
 
         viewModel.closeDialog()
-        assertEquals(15, viewModel.homeSectorList.size)
+        assertEquals(14, viewModel.homeSectorList.size)
     }
 }

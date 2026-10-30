@@ -14,6 +14,8 @@ import com.google.gson.Gson;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 
 public class HomeRearrangementViewModel extends AndroidViewModel {
     private List<HomeSector> sectors = new ArrayList<>();
@@ -26,11 +28,14 @@ public class HomeRearrangementViewModel extends AndroidViewModel {
         if (sectors != null && !sectors.isEmpty()) return sectors;
 
         if (Preferences.getHomeSectorList() != null && !Preferences.getHomeSectorList().equals("null")) {
-            sectors = new Gson().fromJson(
+            List<HomeSector> saved = new Gson().fromJson(
                     Preferences.getHomeSectorList(),
                     new TypeToken<List<HomeSector>>() {
                     }.getType()
             );
+            // A section Home no longer has (Shares, now on Library) is left out
+            Set<String> known = fillStandardHomeSectorList().stream().map(HomeSector::getId).collect(Collectors.toSet());
+            sectors = saved.stream().filter(sector -> known.contains(sector.getId())).collect(Collectors.toList());
         } else {
             sectors = fillStandardHomeSectorList();
         }
@@ -71,7 +76,6 @@ public class HomeRearrangementViewModel extends AndroidViewModel {
         sectors.add(new HomeSector(Constants.HOME_SECTOR_LAST_PLAYED, getApplication().getString(R.string.home_title_last_played), true, 12));
         sectors.add(new HomeSector(Constants.HOME_SECTOR_RECENTLY_ADDED, getApplication().getString(R.string.home_title_recently_added), true, 13));
         sectors.add(new HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, getApplication().getString(R.string.home_title_pinned_playlists), true, 14));
-        sectors.add(new HomeSector(Constants.HOME_SECTOR_SHARED, getApplication().getString(R.string.home_title_shares), true, 15));
 
         return sectors;
     }
