@@ -47,34 +47,24 @@ class SubsonicBasicsTest {
 
     @Test
     fun aPasswordIsSentAsATokenWithAFreshSalt() {
-        val first = SubsonicPreferences().apply { setAuthentication("sesame", null, null, false) }.authentication
-        val second = SubsonicPreferences().apply { setAuthentication("sesame", null, null, false) }.authentication
+        val first = SubsonicPreferences().apply { setAuthentication("sesame", null, null) }.authentication
+        val second = SubsonicPreferences().apply { setAuthentication("sesame", null, null) }.authentication
 
-        assertNull(first.password)
         assertEquals(StringUtil.tokenize("sesame" + first.salt), first.token)
         assertNotEquals(first.salt, second.salt)
     }
 
     @Test
-    fun lowSecuritySendsThePasswordItself() {
-        val authentication = SubsonicPreferences().apply { setAuthentication("sesame", null, null, true) }.authentication
-
-        assertEquals("sesame", authentication.password)
-        assertNull(authentication.token)
-    }
-
-    @Test
     fun aStoredTokenAndSaltWinOverThePassword() {
-        val authentication = SubsonicPreferences().apply { setAuthentication("sesame", "tok", "salt", false) }.authentication
+        val authentication = SubsonicPreferences().apply { setAuthentication("sesame", "tok", "salt") }.authentication
 
         assertEquals("tok", authentication.token)
         assertEquals("salt", authentication.salt)
-        assertNull(authentication.password)
     }
 
     @Test
     fun aTokenWithoutItsSaltIsNotUsed() {
-        val preferences = SubsonicPreferences().apply { setAuthentication(null, "tok", null, false) }
+        val preferences = SubsonicPreferences().apply { setAuthentication(null, "tok", null) }
 
         assertNull(preferences.authentication)
         assertEquals("Tempo", preferences.clientName)

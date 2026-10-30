@@ -9,34 +9,34 @@
     <string name="prefs_screen_appearance">Appearance</string>
     <string name="prefs_screen_appearance_summary">Theme, language, covers, tabs</string>
     <string name="prefs_screen_playback">Playback</string>
-    <string name="prefs_screen_playback_summary">Queue, buffering</string>
+    <string name="prefs_screen_playback_summary">Queue, loading</string>
     <string name="prefs_screen_streaming">Streaming &amp; data</string>
-    <string name="prefs_screen_streaming_summary">Quality on Wi-Fi and mobile data, data saving</string>
+    <string name="prefs_screen_streaming_summary">Quality, data saving</string>
     <string name="prefs_screen_downloads">Downloads</string>
     <string name="prefs_screen_downloads_summary">Auto-download, quality, storage</string>
     <string name="prefs_screen_storage">Storage &amp; cache</string>
-    <string name="prefs_screen_storage_summary">Streaming and artwork caches</string>
+    <string name="prefs_screen_storage_summary">Cached songs and covers</string>
     <string name="prefs_screen_about_summary">Version %1$s</string>
 
     <!-- Server & account -->
     <string name="prefs_cat_connection">Connection</string>
     <string name="prefs_timeout_title">Connection timeout</string>
-    <string name="prefs_timeout_summary">%1$s s to wait for the server to answer. The public address gets twice as long, up to 10 s.</string>
+    <string name="prefs_timeout_summary">Wait %1$s s for the server to answer</string>
     <string name="prefs_timeout_dialog">Seconds to wait for the server (default 2)</string>
     <string name="prefs_cat_server_features">Server features</string>
-    <string name="prefs_scrobble_title">Scrobble plays</string>
-    <string name="prefs_scrobble_summary">Tell the server what you play, for play counts, history and recommendations</string>
+    <string name="prefs_scrobble_title">Record what you play</string>
+    <string name="prefs_scrobble_summary">For play counts, history and mixes</string>
     <string name="prefs_share_title">Share links</string>
-    <string name="prefs_share_summary">Adds Share to songs, albums and playlists. Sharing must be turned on in Navidrome.</string>
-    <string name="prefs_queue_sync_title">Save play queue on the server</string>
-    <string name="prefs_queue_sync_summary">Pick up where you left off, on this phone or another device</string>
+    <string name="prefs_share_summary">Adds Share to songs, albums and playlists. Sharing must be on in your server.</string>
+    <string name="prefs_queue_sync_title">Remember the queue</string>
+    <string name="prefs_queue_sync_summary">Pick up where you left off on any device</string>
     <string name="prefs_queue_sync_interval_title">Save interval</string>
     <string name="prefs_cat_account">Account</string>
 
     <!-- Library -->
     <string name="prefs_cat_server_library">On the server</string>
     <string name="prefs_duplicates_title">Allow duplicates in playlists</string>
-    <string name="prefs_duplicates_summary">Songs already in a playlist are added again instead of skipped</string>
+    <string name="prefs_duplicates_summary">Add songs even if they\'re already in it</string>
 
     <!-- Appearance -->
     <string name="prefs_corners_title">Cover corners</string>
@@ -48,46 +48,46 @@
     <string name="prefs_cat_details">Song details</string>
     <string name="prefs_audio_quality_title">Show audio quality</string>
     <string name="prefs_audio_quality_summary">Show each song\'s format and bitrate</string>
-    <string name="prefs_rating_title">Show ratings and favorites</string>
-    <string name="prefs_rating_summary">Show each item\'s rating and whether it is a favorite</string>
+    <string name="prefs_rating_title">Show ratings and stars</string>
+    <string name="prefs_rating_summary">Show each item\'s rating and star</string>
     <string name="prefs_cat_tabs">Tabs and sections</string>
     <string name="prefs_artists_az_title">Artists A–Z</string>
     <string name="prefs_artists_az_summary">Show the artist finder and the Artists A–Z card on Library</string>
 
     <!-- Playback -->
-    <string name="prefs_continuous_title">Keep playing when the queue ends</string>
+    <string name="prefs_continuous_title">Keep playing after the queue</string>
     <string name="prefs_continuous_summary">Plays similar songs after the last one</string>
     <string name="prefs_min_rating_title">Skip low-rated songs</string>
-    <string name="prefs_min_rating_off">Off. Mixes, radio and shuffle play songs of any rating.</string>
-    <string name="prefs_min_rating_on">Mixes, radio and shuffle skip songs rated below %1$d★. Unrated songs still play.</string>
+    <string name="prefs_min_rating_off">Off</string>
+    <string name="prefs_min_rating_on">Mixes and shuffle skip songs under %1$d★. Unrated songs still play.</string>
     <string name="prefs_keep_screen_on_title">Keep screen on</string>
     <string name="prefs_keep_screen_on_summary">While Tempo is open</string>
-    <string name="prefs_cat_buffering">Buffering</string>
-    <string name="prefs_precache_title">Pre-cache upcoming songs</string>
-    <string name="prefs_precache_summary">%1$s. Loads the next songs in the background, so skips start at once and short signal drops don\'t stop playback. Experimental.</string>
-    <string name="prefs_precache_wifi_title">Pre-cache on Wi-Fi only</string>
-    <string name="prefs_precache_wifi_summary">Pause pre-caching on metered connections</string>
-    <string name="prefs_buffering_title">Buffer size</string>
+    <string name="prefs_cat_buffering">Loading</string>
+    <string name="prefs_precache_title">Load upcoming songs early</string>
+    <string name="prefs_precache_summary">%1$s. Skips start at once and a weak signal won\'t stop the music.</string>
+    <string name="prefs_precache_wifi_title">Only on Wi-Fi</string>
+    <string name="prefs_precache_wifi_summary">Not on mobile data</string>
+    <string name="prefs_buffering_title">Load ahead</string>
     <string name="prefs_buffering_summary">%1$s. Applies after a restart.</string>
 
     <!-- Streaming & data -->
     <string name="prefs_cat_wifi">On Wi-Fi</string>
     <string name="prefs_cat_mobile">On mobile data</string>
     <string name="prefs_format_title">Format</string>
-    <string name="prefs_bitrate_title">Maximum bitrate</string>
+    <string name="prefs_bitrate_title">Maximum quality</string>
     <string name="prefs_format_wifi_dialog">Format on Wi-Fi</string>
-    <string name="prefs_bitrate_wifi_dialog">Maximum bitrate on Wi-Fi</string>
+    <string name="prefs_bitrate_wifi_dialog">Maximum quality on Wi-Fi</string>
     <string name="prefs_format_mobile_dialog">Format on mobile data</string>
-    <string name="prefs_bitrate_mobile_dialog">Maximum bitrate on mobile data</string>
-    <string name="prefs_mobile_alert_title">Ask before streaming on mobile data</string>
+    <string name="prefs_bitrate_mobile_dialog">Maximum quality on mobile data</string>
+    <string name="prefs_mobile_alert_title">Ask before using mobile data</string>
     <string name="prefs_mobile_alert_summary">Confirm before playing when you\'re not on Wi-Fi</string>
     <string name="prefs_cat_data_saving">Data saving</string>
     <string name="prefs_no_covers_title">Don\'t load covers</string>
     <string name="prefs_no_covers_summary">Saves data on every network; covers show a placeholder</string>
     <string name="prefs_cat_advanced">Advanced</string>
-    <string name="prefs_server_quality_title">Let the server choose the quality</string>
-    <string name="prefs_server_quality_summary">Ignore the format and bitrate above and use the server\'s transcoding settings</string>
-    <string name="prefs_estimate_title">Show the length of converted songs</string>
+    <string name="prefs_server_quality_title">Server picks the quality</string>
+    <string name="prefs_server_quality_summary">Ignores the settings above</string>
+    <string name="prefs_estimate_title">Show converted song lengths</string>
     <string name="prefs_estimate_summary">Ask the server to estimate the length of songs it converts while streaming. Songs may take longer to start.</string>
 
     <!-- Downloads -->
@@ -102,20 +102,20 @@
     <string name="prefs_cat_download_quality">Download quality</string>
     <string name="prefs_convert_title">Convert downloads</string>
     <string name="prefs_convert_summary">Download a converted copy instead of the original file</string>
-    <string name="prefs_download_server_summary">Ignore the format and bitrate below and use the server\'s transcoding settings</string>
+    <string name="prefs_download_server_summary">Ignores the settings below</string>
     <string name="prefs_format_download_dialog">Download format</string>
-    <string name="prefs_bitrate_download_dialog">Maximum bitrate for downloads</string>
+    <string name="prefs_bitrate_download_dialog">Maximum quality for downloads</string>
     <string name="prefs_cat_storage">Storage</string>
     <string name="prefs_delete_downloads_title">Delete all downloads</string>
     <string name="prefs_delete_downloads_summary">Removes every downloaded song from this phone. This can\'t be undone.</string>
 
     <!-- Storage & cache -->
-    <string name="prefs_stream_cache_title">Streaming cache</string>
-    <string name="prefs_artwork_cache_title">Artwork cache</string>
-    <string name="prefs_artwork_resolution_title">Artwork resolution</string>
+    <string name="prefs_stream_cache_title">Cached songs</string>
+    <string name="prefs_artwork_cache_title">Cached covers</string>
+    <string name="prefs_artwork_resolution_title">Cover quality</string>
 
     <!-- About -->
-    <string name="prefs_about_text">Tempo is an open source, lightweight music client for Navidrome, built natively for Android.</string>
+    <string name="prefs_about_text">Tempo is a free, open-source music player for Navidrome.</string>
     <string name="prefs_queue_cap_title">Number of queues kept</string>
-    <string name="prefs_queue_cap_summary">When there are more, the least recently used queue goes. Pinned queues are kept.</string>
+    <string name="prefs_queue_cap_summary">Older queues are removed. Pinned ones stay.</string>
 </resources>

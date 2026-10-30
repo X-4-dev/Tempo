@@ -41,8 +41,8 @@ class LoginFragmentTest {
     private val savedWorker = NavidromeLogin.worker
     private val savedMainThread = NavidromeLogin.mainThread
 
-    private val home = Server("srv-1", "Home", "anna", "sesame", "https://music.example", null, 1L, false)
-    private val office = Server("srv-2", "Office", "anna", "secret", "https://office.example", null, 2L, false)
+    private val home = Server("srv-1", "Home", "anna", "sesame", "https://music.example", null, 1L)
+    private val office = Server("srv-2", "Office", "anna", "secret", "https://office.example", null, 2L)
 
     @Before
     fun setUp() {

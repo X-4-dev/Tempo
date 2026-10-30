@@ -34,9 +34,9 @@ class MusicUtilFormattingTest {
 
     @Test
     fun onlyTheUserNameIsEncoded() {
-        val params = mapOf("u" to "a b&c", "p" to "enc:7061")
+        val params = mapOf("u" to "a b&c", "t" to "a+b")
 
-        assertEquals("http://host/rest/download?u=a+b%26c&p=enc:7061", MusicUtil.authenticatedUrl("http://host/rest/", "download", params))
+        assertEquals("http://host/rest/download?u=a+b%26c&t=a+b", MusicUtil.authenticatedUrl("http://host/rest/", "download", params))
     }
 
     @Test
@@ -58,14 +58,9 @@ class MusicUtilFormattingTest {
     @Test
     fun byteCountsInBinaryUnits() {
         assertEquals("512 B", MusicUtil.getReadableByteCount(512))
-        assertEquals("1.5 KiB", MusicUtil.getReadableByteCount(1_536))
-        assertEquals("3.0 MiB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
-        assertEquals("-2.0 KiB", MusicUtil.getReadableByteCount(-2_048))
-    }
-
-    @Test
-    fun aPasswordIsHexEncoded() {
-        assertEquals("enc:616263", MusicUtil.passwordHexEncoding("abc"))
+        assertEquals("1.5 KB", MusicUtil.getReadableByteCount(1_536))
+        assertEquals("3.0 MB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
+        assertEquals("-2.0 KB", MusicUtil.getReadableByteCount(-2_048))
     }
 
     @Test

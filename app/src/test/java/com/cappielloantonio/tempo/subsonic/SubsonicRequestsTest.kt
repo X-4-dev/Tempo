@@ -58,12 +58,11 @@ class SubsonicRequestsTest {
     private fun subsonic(
         path: String = "",
         password: String = "sesame",
-        lowSecurity: Boolean = false,
     ) = Subsonic(SubsonicPreferences().apply {
         // As typed on the login screen: "http://host:port", or with the path the server is behind
         serverUrl = if (path.isEmpty()) server.url("/").toString().removeSuffix("/") else server.url(path).toString()
         username = "anna"
-        setAuthentication(password, null, null, lowSecurity)
+        setAuthentication(password, null, null)
     })
 
     /** Sends the request built by [build] and answers it; returns the address the server saw. */
@@ -95,15 +94,6 @@ class SubsonicRequestsTest {
         assertEquals(32, url.queryParameter("t")!!.length)
         assertEquals(false, url.queryParameter("s").isNullOrEmpty())
         assertNull("the password itself isn't sent", url.queryParameter("p"))
-    }
-
-    @Test
-    fun lowSecuritySendsThePasswordInsteadOfAToken() {
-        val url = sent(subsonic(lowSecurity = true)) { it.systemClient.ping() }
-
-        assertEquals("sesame", url.queryParameter("p"))
-        assertNull(url.queryParameter("t"))
-        assertNull(url.queryParameter("s"))
     }
 
     @Test

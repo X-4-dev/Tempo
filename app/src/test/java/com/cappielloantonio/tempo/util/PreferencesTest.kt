@@ -212,13 +212,19 @@ class PreferencesTest {
         Preferences.setPassword("secret")
         Preferences.setToken("tok")
         Preferences.setSalt("salt")
-        Preferences.setLowSecurity(true)
 
         assertEquals("me", Preferences.getUser())
         assertEquals("secret", Preferences.getPassword())
         assertEquals("tok", Preferences.getToken())
         assertEquals("salt", Preferences.getSalt())
-        assertTrue(Preferences.isLowScurity())
+    }
+
+    @Test
+    fun aLowSecurityPasswordReadsBackPlain() {
+        // Saved by the removed "Low security" option; a token login needs the plain password
+        Preferences.setPassword("enc:736573616d65")
+
+        assertEquals("sesame", Preferences.getPassword())
     }
 
     @Test

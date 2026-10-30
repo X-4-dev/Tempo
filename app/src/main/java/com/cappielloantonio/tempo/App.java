@@ -119,8 +119,6 @@ public class App extends Application {
         SubsonicPreferences preferences = getSubsonicPreferences();
 
         if (preferences.getAuthentication() != null) {
-            if (preferences.getAuthentication().getPassword() != null)
-                Preferences.setPassword(preferences.getAuthentication().getPassword());
             if (preferences.getAuthentication().getToken() != null)
                 Preferences.setToken(preferences.getAuthentication().getToken());
             if (preferences.getAuthentication().getSalt() != null)
@@ -137,12 +135,11 @@ public class App extends Application {
         String password = Preferences.getPassword();
         String token = Preferences.getToken();
         String salt = Preferences.getSalt();
-        boolean isLowSecurity = Preferences.isLowScurity();
 
         SubsonicPreferences preferences = new SubsonicPreferences();
         preferences.setServerUrl(server);
         preferences.setUsername(username);
-        preferences.setAuthentication(password, token, salt, isLowSecurity);
+        preferences.setAuthentication(password, token, salt);
 
         return preferences;
     }

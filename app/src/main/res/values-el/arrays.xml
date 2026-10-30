@@ -8,10 +8,10 @@
     </string-array>
 
     <string-array name="pref_cache_size_titles">
-        <item>Υψηλό</item>
-        <item>Μεσαίο</item>
-        <item>Χαμηλό</item>
-        <item>Πολύ υψηλό (1 GiB)</item>
+        <item>500 MB</item>
+        <item>250 MB</item>
+        <item>125 MB</item>
+        <item>1 GB</item>
     </string-array>
 
     <string-array name="pref_image_size_titles">
@@ -22,12 +22,12 @@
 
     <string-array name="streaming_cache_size_titles">
         <item>Ανενεργή</item>
-        <item>128 MiB</item>
-        <item>256 MiB</item>
-        <item>512 MiB</item>
-        <item>1024 MiB</item>
-        <item>2048 MiB</item>
-        <item>4096 MiB</item>
+        <item>128 MB</item>
+        <item>256 MB</item>
+        <item>512 MB</item>
+        <item>1024 MB</item>
+        <item>2048 MB</item>
+        <item>4096 MB</item>
     </string-array>
 
     <string-array name="max_bitrate_wifi_list_titles">
@@ -119,10 +119,10 @@
     </string-array>
 
     <string-array name="buffering_strategy_titles">
-        <item>Ελάχιστο</item>
-        <item>Μέτριο</item>
-        <item>Μεγάλο</item>
-        <item>Πολύ μεγάλο</item>
+        <item>Λιγότερο</item>
+        <item>Κανονικό</item>
+        <item>Περισσότερο</item>
+        <item>Πολύ περισσότερο</item>
     </string-array>
 
     <string-array name="skip_min_star_rating_titles">

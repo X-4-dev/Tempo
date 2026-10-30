@@ -92,7 +92,7 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
-        assertEquals("3 artists · 5 albums", (view(R.id.library_artists_caption) as TextView).text.toString())
+        assertEquals("3\u00A0artists\u00A0· 5\u00A0albums", (view(R.id.library_artists_caption) as TextView).text.toString())
     }
 
     @Test
@@ -113,7 +113,7 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
-        assertEquals("3 artists · 5 albums", (view(R.id.library_artists_caption) as TextView).text.toString())
+        assertEquals("3\u00A0artists\u00A0· 5\u00A0albums", (view(R.id.library_artists_caption) as TextView).text.toString())
     }
 
     private fun dp(value: Int) = Math.round(value * screen.activity.resources.displayMetrics.density)

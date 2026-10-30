@@ -121,8 +121,6 @@ public class Subsonic {
 
         SubsonicPreferences.SubsonicAuthentication auth = preferences.getAuthentication();
         if (auth != null) {
-            if (auth.getPassword() != null)
-                params.put("p", auth.getPassword());
             if (auth.getSalt() != null)
                 params.put("s", auth.getSalt());
             if (auth.getToken() != null)

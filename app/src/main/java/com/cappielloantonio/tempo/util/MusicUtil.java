@@ -91,7 +91,7 @@ public class MusicUtil {
     }
 
     /**
-     * {@code baseUrl + endpoint} with the Subsonic credentials and client parameters (u, p, s, t, v,
+     * {@code baseUrl + endpoint} with the Subsonic credentials and client parameters (u, s, t, v,
      * c) that are set, in that order. Only the user name is encoded; the rest are already safe.
      */
     @VisibleForTesting
@@ -99,7 +99,7 @@ public class MusicUtil {
         StringBuilder uri = new StringBuilder(baseUrl).append(endpoint);
 
         if (params.get("u") != null) uri.append("?u=").append(Util.encode(params.get("u")));
-        for (String key : new String[]{"p", "s", "t", "v", "c"}) {
+        for (String key : new String[]{"s", "t", "v", "c"}) {
             if (params.get(key) != null) uri.append('&').append(key).append('=').append(params.get(key));
         }
 
@@ -227,11 +227,8 @@ public class MusicUtil {
 
         value *= Long.signum(bytes);
 
-        return String.format("%.1f %ciB", value / 1024.0, ci.current());
-    }
-
-    public static String passwordHexEncoding(String plainPassword) {
-        return "enc:" + plainPassword.chars().mapToObj(Integer::toHexString).collect(Collectors.joining());
+        // MB, GB as people read them, though counted in 1024s like the rest of the app (2026-10-30)
+        return String.format("%.1f %cB", value / 1024.0, ci.current());
     }
 
     // One second memo of the active network transport. Every stream URL asks for the bitrate
