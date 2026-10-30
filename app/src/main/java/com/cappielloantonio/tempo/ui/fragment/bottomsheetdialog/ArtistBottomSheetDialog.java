@@ -103,7 +103,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
             Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
             MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artist,
                     () -> activity.setBottomSheetInPeek(true),
-                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
+                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
             dismissBottomSheet();
         });
 

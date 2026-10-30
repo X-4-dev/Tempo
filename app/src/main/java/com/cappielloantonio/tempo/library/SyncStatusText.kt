@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.library
 import android.content.Context
 import androidx.work.WorkInfo
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.library.db.LibraryCounts
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.library.sync.LibrarySyncWorker
 import com.cappielloantonio.tempo.library.sync.SyncConstraints
@@ -44,13 +43,16 @@ object SyncStatusText {
         return SyncProgress(stage, state.stageReceived, state.stageFirstTotal)
     }
 
+    /**
+     * The last sync on one line; a second only when something needs doing (waiting for its network,
+     * why it failed, removals skipped, Navidrome still scanning). The counts live behind Size
+     * (owner, 2026-10-30).
+     */
     @JvmStatic
     fun describe(
         context: Context,
         state: SyncStateRow?,
         live: LiveStatus,
-        scannedSince: Boolean,
-        counts: LibraryCounts?,
         zone: ZoneId,
         serverVersion: String?,
     ): String {
@@ -59,26 +61,26 @@ object SyncStatusText {
         val lines = mutableListOf<String>()
         live.waitingSetting?.let { setting -> SyncConstraints.waitingFor(setting)?.let { lines += context.getString(it) } }
 
-        val numbers = NumberFormat.getIntegerInstance()
+        lines += lastSyncLine(context, state, zone)
         when (state?.result) {
-            null -> lines += context.getString(R.string.library_never_synced)
-            "STOPPED", "RUNNING" -> lines += stopped(context, state, zone, numbers)
-            "FAILED" -> {
-                lines += lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
-                lines += failure(context, state, serverVersion)
-            }
-            else -> {
-                lines += lastSync(context, state.lastSuccessKind, state.lastSuccessAt, R.string.library_result_done, zone)
-                if (state.result == "DONE_PARTIAL") lines += context.getString(R.string.library_sweep_skipped)
-            }
+            "FAILED" -> lines += failure(context, state, serverVersion)
+            "DONE_PARTIAL" -> lines += context.getString(R.string.library_sweep_skipped)
         }
         // A sync that waited for Navidrome's scan left the last result as it was: not a failure
         if (state?.waitingForScan == true) lines += context.getString(R.string.library_server_scanning)
-        if (counts != null && state?.fullScanDone == true) {
-            lines += context.getString(R.string.library_counts, numbers.format(counts.artists), numbers.format(counts.albums), numbers.format(counts.songs))
-        }
-        if (scannedSince) lines += context.getString(R.string.library_scanned_since)
         return lines.joinToString("\n")
+    }
+
+    /**
+     * The status's first line, also atop Sync now: never synced, where a stopped sync got to, or
+     * the last sync's time and kind, with "failed" or "stopped" when it didn't finish.
+     */
+    @JvmStatic
+    fun lastSyncLine(context: Context, state: SyncStateRow?, zone: ZoneId): String = when (state?.result) {
+        null -> context.getString(R.string.library_never_synced)
+        "STOPPED", "RUNNING" -> stopped(context, state, zone, NumberFormat.getIntegerInstance())
+        "FAILED" -> lastSync(context, state.kind, state.finishedAt, R.string.library_result_failed, zone)
+        else -> lastSync(context, state.lastSuccessKind, state.lastSuccessAt, null, zone)
     }
 
     /** A sync that stopped, or that was interrupted and isn't queued: where it got to. */
@@ -88,9 +90,11 @@ object SyncStatusText {
         return context.getString(R.string.library_stopped_at, SyncNotification.stageName(context, stage), numbers.format(state.stageReceived), numbers.format(state.stageFirstTotal))
     }
 
-    private fun lastSync(context: Context, kind: String?, at: Long, result: Int, zone: ZoneId): String {
+    /** A null [result] is a finished sync, which says nothing more. */
+    private fun lastSync(context: Context, kind: String?, at: Long, result: Int?, zone: ZoneId): String {
         val format = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply { timeZone = TimeZone.getTimeZone(zone) }
         val kindName = context.getString(if (kind == "quick") R.string.library_quick_scan else R.string.library_full_scan)
+        if (result == null) return context.getString(R.string.library_last_sync_done, format.format(Date(at)), kindName)
         return context.getString(R.string.library_last_sync, format.format(Date(at)), kindName, context.getString(result))
     }
 

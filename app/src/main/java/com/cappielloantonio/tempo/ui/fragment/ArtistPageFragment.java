@@ -279,14 +279,14 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             });
         });
 
-        bind.artistPageRadioButton.setOnClickListener(v -> {
+        bind.artistPageMixButton.setOnClickListener(v -> {
             // The mix outlives this page (the rest arrives later), so it uses the activity's
             // browser, as this page's own is released when it closes, and its toast must not
             // touch the page.
             Context appContext = requireContext().getApplicationContext();
             MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
                     () -> activity.setBottomSheetInPeek(true),
-                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_radio, Toast.LENGTH_SHORT).show());
+                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
         });
     }
 

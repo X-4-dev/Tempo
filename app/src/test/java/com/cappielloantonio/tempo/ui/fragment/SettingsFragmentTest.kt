@@ -212,6 +212,47 @@ class SettingsFragmentTest {
         }
     }
 
+    private fun details(dialog: AlertDialog): List<Pair<String, String>> {
+        val rows = dialog.findViewById<ViewGroup>(R.id.library_details_rows)!!
+        return (0 until rows.childCount).map { rows.getChildAt(it) }.map {
+            it.findViewById<TextView>(R.id.library_detail_label).text.toString() to it.findViewById<TextView>(R.id.library_detail_value).text.toString()
+        }
+    }
+
+    @Test
+    fun theStatusIsOneLineAndSizeShowsTheCounts() {
+        InMemoryLibrary().use { library ->
+            library.seed { album(AlbumRow(id = "a1", name = "A")) }
+            library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
+                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+            val settings = openSettingsWith(library)
+
+            val status = settings.findPreference<Preference>("local_library_status")!!.summary.toString()
+            assertTrue(status, status.startsWith("Last sync: ") && status.endsWith(", Full sync") && !status.contains("\n"))
+
+            val size = settings.findPreference<Preference>("local_library_size")!!
+            size.onPreferenceClickListener!!.onPreferenceClick(size)
+            screen.idle()
+            val dialog = ShadowDialog.getLatestDialog() as AlertDialog
+
+            assertEquals(listOf("Artists", "Albums", "Songs", "Size"), details(dialog).map { it.first })
+            assertEquals("1", details(dialog)[1].second)
+        }
+    }
+
+    @Test
+    fun beforeAFullSyncSizeShowsOnlyTheSize() {
+        InMemoryLibrary().use { library ->
+            val settings = openSettingsWith(library)
+            val size = settings.findPreference<Preference>("local_library_size")!!
+
+            size.onPreferenceClickListener!!.onPreferenceClick(size)
+            screen.idle()
+
+            assertEquals(listOf("Size"), details(ShadowDialog.getLatestDialog() as AlertDialog).map { it.first })
+        }
+    }
+
     @Test
     fun theLibraryPickerOffersOnlySyncedLibraries() {
         InMemoryLibrary().use { library ->
