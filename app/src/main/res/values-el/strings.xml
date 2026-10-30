@@ -3,7 +3,7 @@
 <resources>
     <string name="activity_battery_optimizations_conclusion">Σταματά ακόμα; Το dontkillmyapp.com έχει οδηγίες για το τηλέφωνό σας.</string>
     <string name="activity_battery_optimizations_summary">Αφήστε το Tempo να λειτουργεί στο παρασκήνιο, ώστε η μουσική να μη σταματά όταν σβήνει η οθόνη.</string>
-    <string name="activity_battery_optimizations_title">Εξοικονόμηση μπαταρίας</string>
+    <string name="activity_battery_optimizations_title">Η μουσική να συνεχίζει</string>
     <string name="activity_info_offline_mode">Λειτουργία εκτός σύνδεσης</string>
     <string name="album_bottom_sheet_add_to_queue">Προσθήκη στην ουρά</string>
     <string name="album_bottom_sheet_download_all">Λήψη όλων</string>
@@ -62,7 +62,7 @@
     <string name="connection_alert_dialog_title">Χωρίς σύνδεση Wi-Fi</string>
     <string name="content_description_shuffle_button">Τυχαία σειρά</string>
     <string name="delete_download_storage_dialog_negative_button">Άκυρο</string>
-    <string name="delete_download_storage_dialog_positive_button">Συνέχεια</string>
+    <string name="delete_download_storage_dialog_positive_button">Διαγραφή</string>
     <string name="delete_download_storage_dialog_summary">Διαγράφει κάθε τραγούδι που κατεβάσατε σε αυτό το τηλέφωνο. Δεν αναιρείται.</string>
     <string name="delete_download_storage_dialog_title">Διαγραφή όλων των λήψεων</string>
     <string name="disc_titlefull">Δίσκος %1$s - %2$s</string>
@@ -326,7 +326,7 @@
     <string name="track_info_summary_transcoding_codec">Ροή ως %1$s, αν ο διακομιστής σας μπορεί να το μετατρέψει.</string>
     <string name="track_info_title">Τίτλος</string>
     <string name="track_info_track_number">Αριθμός κομματιού</string>
-    <string name="track_info_transcoded_content_type">Τύπος αρχείου ροής</string>
+    <string name="track_info_transcoded_content_type">Τύπος ροής</string>
     <string name="track_info_transcoded_suffix">Ροή ως</string>
     <string name="track_info_year">Έτος</string>
     <string name="undraw_page">unDraw</string>

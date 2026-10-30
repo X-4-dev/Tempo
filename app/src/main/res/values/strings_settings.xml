@@ -62,12 +62,12 @@
     <string name="prefs_min_rating_on">Mixes and shuffle skip songs under %1$d★. Unrated songs still play.</string>
     <string name="prefs_keep_screen_on_title">Keep screen on</string>
     <string name="prefs_keep_screen_on_summary">While Tempo is open</string>
-    <string name="prefs_cat_buffering">Buffering</string>
+    <string name="prefs_cat_buffering">Loading</string>
     <string name="prefs_precache_title">Load upcoming songs early</string>
     <string name="prefs_precache_summary">%1$s. Skips start at once and a weak signal won\'t stop the music.</string>
     <string name="prefs_precache_wifi_title">Only on Wi-Fi</string>
     <string name="prefs_precache_wifi_summary">Not on mobile data</string>
-    <string name="prefs_buffering_title">Buffer size</string>
+    <string name="prefs_buffering_title">Load ahead</string>
     <string name="prefs_buffering_summary">%1$s. Applies after a restart.</string>
 
     <!-- Streaming & data -->

@@ -11,10 +11,10 @@
     </string-array>
 
     <string-array name="pref_cache_size_titles">
-        <item>High</item>
-        <item>Medium</item>
-        <item>Low</item>
-        <item>Extra high (1 GB)</item>
+        <item>500 MB</item>
+        <item>250 MB</item>
+        <item>125 MB</item>
+        <item>1 GB</item>
     </string-array>
     <string-array name="pref_cache_size_values">
         <item>500</item>
@@ -221,10 +221,10 @@
     </string-array>
 
     <string-array name="buffering_strategy_titles">
-        <item>Minimum</item>
-        <item>Moderate</item>
-        <item>Aggressive</item>
-        <item>Extreme</item>
+        <item>Least</item>
+        <item>Normal</item>
+        <item>More</item>
+        <item>Most</item>
     </string-array>
     <string-array name="buffering_strategy_values">
         <item>.1</item>

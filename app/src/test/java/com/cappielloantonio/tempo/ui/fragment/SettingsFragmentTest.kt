@@ -159,7 +159,7 @@ class SettingsFragmentTest {
         val playback = screen.page<PreferenceFragmentCompat>()
 
         assertTrue(playback.findPreference<ListPreference>("precache_tracks_count")!!.summary.toString().startsWith("Disabled. "))
-        assertTrue(playback.findPreference<ListPreference>("buffering_strategy")!!.summary.toString().startsWith("Moderate. "))
+        assertTrue(playback.findPreference<ListPreference>("buffering_strategy")!!.summary.toString().startsWith("Normal. "))
         assertTrue(playback.findPreference<Preference>("min_star_rating")!!.summary.toString() == "Off")
 
         screen.activity.navController.navigateUp()

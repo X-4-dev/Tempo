@@ -58,9 +58,9 @@ class MusicUtilFormattingTest {
     @Test
     fun byteCountsInBinaryUnits() {
         assertEquals("512 B", MusicUtil.getReadableByteCount(512))
-        assertEquals("1.5 KiB", MusicUtil.getReadableByteCount(1_536))
-        assertEquals("3.0 MiB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
-        assertEquals("-2.0 KiB", MusicUtil.getReadableByteCount(-2_048))
+        assertEquals("1.5 KB", MusicUtil.getReadableByteCount(1_536))
+        assertEquals("3.0 MB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
+        assertEquals("-2.0 KB", MusicUtil.getReadableByteCount(-2_048))
     }
 
     @Test

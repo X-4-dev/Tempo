@@ -1,7 +1,7 @@
 <resources>
     <string name="activity_battery_optimizations_conclusion">Still stopping? dontkillmyapp.com has steps for your phone.</string>
     <string name="activity_battery_optimizations_summary">Let Tempo run in the background so music doesn\'t stop when the screen is off.</string>
-    <string name="activity_battery_optimizations_title">Battery saver</string>
+    <string name="activity_battery_optimizations_title">Keep music playing</string>
     <string name="activity_info_offline_mode">Offline mode</string>
     <string name="album_bottom_sheet_add_to_queue">Add to queue</string>
     <string name="album_bottom_sheet_download_all">Download all</string>
@@ -61,7 +61,7 @@
     <string name="connection_alert_dialog_title">Wi-Fi not connected</string>
     <string name="content_description_shuffle_button">Shuffle</string>
     <string name="delete_download_storage_dialog_negative_button">Cancel</string>
-    <string name="delete_download_storage_dialog_positive_button">Continue</string>
+    <string name="delete_download_storage_dialog_positive_button">Delete</string>
     <string name="delete_download_storage_dialog_summary">Deletes every downloaded song from this phone. This can\'t be undone.</string>
     <string name="delete_download_storage_dialog_title">Delete all downloads</string>
     <string name="disc_titlefull">Disc %1$s - %2$s</string>
@@ -220,7 +220,7 @@
     <string name="search_title_song">Songs</string>
     <string name="server_signup_dialog_action_delete_toast">Long press to delete</string>
     <string name="server_signup_dialog_hint_local_address">Home network address (optional)</string>
-    <string name="server_signup_dialog_hint_name">Server Name</string>
+    <string name="server_signup_dialog_hint_name">Server name</string>
     <string name="server_signup_dialog_hint_password">Password</string>
     <string name="server_signup_dialog_hint_url">Server address</string>
     <string name="server_signup_dialog_hint_username">Username</string>
@@ -332,7 +332,7 @@
     <string name="track_info_summary_transcoding_codec">Streams as %1$s, if your server can convert it.</string>
     <string name="track_info_title">Title</string>
     <string name="track_info_track_number">Track number</string>
-    <string name="track_info_transcoded_content_type">Streamed file type</string>
+    <string name="track_info_transcoded_content_type">Stream type</string>
     <string name="track_info_transcoded_suffix">Streamed as</string>
     <string name="track_info_year">Year</string>
     <string name="undraw_page">unDraw</string>

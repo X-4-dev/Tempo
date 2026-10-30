@@ -227,7 +227,8 @@ public class MusicUtil {
 
         value *= Long.signum(bytes);
 
-        return String.format("%.1f %ciB", value / 1024.0, ci.current());
+        // MB, GB as people read them, though counted in 1024s like the rest of the app (2026-10-30)
+        return String.format("%.1f %cB", value / 1024.0, ci.current());
     }
 
     // One second memo of the active network transport. Every stream URL asks for the bitrate

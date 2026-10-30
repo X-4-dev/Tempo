@@ -62,12 +62,12 @@
     <string name="prefs_min_rating_on">Τα μείγματα και η τυχαία σειρά παραλείπουν τραγούδια κάτω από %1$d★. Τα αβαθμολόγητα παίζουν κανονικά.</string>
     <string name="prefs_keep_screen_on_title">Οθόνη πάντα αναμμένη</string>
     <string name="prefs_keep_screen_on_summary">Όσο το Tempo είναι ανοιχτό</string>
-    <string name="prefs_cat_buffering">Προσωρινή αποθήκευση</string>
+    <string name="prefs_cat_buffering">Φόρτωση</string>
     <string name="prefs_precache_title">Φόρτωση επόμενων τραγουδιών νωρίτερα</string>
     <string name="prefs_precache_summary">%1$s. Οι παραλείψεις ξεκινούν αμέσως και το αδύναμο σήμα δεν σταματά τη μουσική.</string>
     <string name="prefs_precache_wifi_title">Μόνο σε Wi-Fi</string>
     <string name="prefs_precache_wifi_summary">Όχι με δεδομένα κινητής</string>
-    <string name="prefs_buffering_title">Μέγεθος buffer</string>
+    <string name="prefs_buffering_title">Φόρτωση από πριν</string>
     <string name="prefs_buffering_summary">%1$s. Εφαρμόζεται μετά από επανεκκίνηση.</string>
 
     <!-- Streaming & data -->
