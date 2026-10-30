@@ -70,7 +70,7 @@ class SyncStatusTextTest {
         fun failed(reason: SyncOutcome.Reason, error: String? = null) =
             describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = reason.name, error = error, finishedAt = at), version = "0.58.0")
 
-        assertTrue(failed(SyncOutcome.Reason.RESPONSE_CHANGED).endsWith("Sync stopped: server version 0.58.0 isn't supported yet."))
+        assertTrue(failed(SyncOutcome.Reason.RESPONSE_CHANGED).endsWith("Sync stopped: this server version (0.58.0) needs a newer Tempo."))
         assertTrue(failed(SyncOutcome.Reason.SIGN_IN_AGAIN).endsWith("Sign in again."))
         assertTrue(failed(SyncOutcome.Reason.TOO_MANY_CHANGES, "25000").endsWith("Too many changes for a quick sync (25000 albums). Run a full sync."))
         assertTrue(failed(SyncOutcome.Reason.DISK_FULL).endsWith("Not enough space on this phone."))
@@ -100,7 +100,7 @@ class SyncStatusTextTest {
     fun anUnknownServerVersionIsSaidSo() {
         val text = describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = "RESPONSE_CHANGED", finishedAt = at))
 
-        assertTrue(text, text.endsWith("Sync stopped: server version unknown isn't supported yet."))
+        assertTrue(text, text.endsWith("Sync stopped: this server version (unknown) needs a newer Tempo."))
     }
 
     @Test

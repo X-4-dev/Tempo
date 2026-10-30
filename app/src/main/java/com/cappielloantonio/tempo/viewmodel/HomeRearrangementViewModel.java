@@ -15,6 +15,7 @@ import com.google.gson.Gson;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 public class HomeRearrangementViewModel extends AndroidViewModel {
@@ -34,12 +35,21 @@ public class HomeRearrangementViewModel extends AndroidViewModel {
                     }.getType()
             );
             // A section Home no longer has (Shares, now on Library) is left out. Titles follow the
-            // current strings and language, not the ones saved with the order.
-            Map<String, String> titles = fillStandardHomeSectorList().stream().collect(Collectors.toMap(HomeSector::getId, HomeSector::getSectorTitle));
+            // current strings and language, not the ones saved with the order. A section the saved
+            // order lacks is hidden on Home (HomeViewModel), so it is listed unticked at the end,
+            // where it can be turned on.
+            List<HomeSector> standard = fillStandardHomeSectorList();
+            Map<String, String> titles = standard.stream().collect(Collectors.toMap(HomeSector::getId, HomeSector::getSectorTitle));
             sectors = saved.stream()
                     .filter(sector -> titles.containsKey(sector.getId()))
                     .map(sector -> new HomeSector(sector.getId(), titles.get(sector.getId()), sector.isVisible(), sector.getOrder()))
-                    .collect(Collectors.toList());
+                    .collect(Collectors.toCollection(ArrayList::new));
+            Set<String> listed = sectors.stream().map(HomeSector::getId).collect(Collectors.toSet());
+            for (HomeSector known : standard) {
+                if (!listed.contains(known.getId())) {
+                    sectors.add(new HomeSector(known.getId(), known.getSectorTitle(), false, sectors.size() + 1));
+                }
+            }
         } else {
             sectors = fillStandardHomeSectorList();
         }

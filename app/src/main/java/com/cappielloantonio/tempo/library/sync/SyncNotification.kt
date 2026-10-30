@@ -32,7 +32,7 @@ object SyncNotification {
         return ForegroundInfo(NOTIFICATION_ID, builder.build(), ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
     }
 
-    /** "Syncing library: songs 412,000 of 1,441,246"; the channel's name before the first page. */
+    /** "Syncing songs: 412,000 of 1,441,246"; the channel's name before the first page. */
     @JvmStatic
     fun text(context: Context, progress: SyncProgress?): String {
         if (progress == null) return context.getString(R.string.library_notification_channel)

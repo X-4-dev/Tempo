@@ -220,6 +220,14 @@ class PreferencesTest {
     }
 
     @Test
+    fun aLowSecurityPasswordReadsBackPlain() {
+        // Saved by the removed "Low security" option; a token login needs the plain password
+        Preferences.setPassword("enc:736573616d65")
+
+        assertEquals("sesame", Preferences.getPassword())
+    }
+
+    @Test
     fun defaultsBeforeAnythingIsSet() {
         assertEquals(1f, Preferences.getPlaybackSpeed())
         assertFalse(Preferences.isShuffleModeEnabled())

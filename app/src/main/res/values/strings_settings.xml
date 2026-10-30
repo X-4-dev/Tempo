@@ -9,7 +9,7 @@
     <string name="prefs_screen_appearance">Appearance</string>
     <string name="prefs_screen_appearance_summary">Theme, language, covers, tabs</string>
     <string name="prefs_screen_playback">Playback</string>
-    <string name="prefs_screen_playback_summary">Queue, buffering</string>
+    <string name="prefs_screen_playback_summary">Queue, loading</string>
     <string name="prefs_screen_streaming">Streaming &amp; data</string>
     <string name="prefs_screen_streaming_summary">Quality, data saving</string>
     <string name="prefs_screen_downloads">Downloads</string>

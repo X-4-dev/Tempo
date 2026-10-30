@@ -51,8 +51,21 @@ class HomeRearrangementViewModelTest {
 
         val sectors = HomeRearrangementViewModel(application()).homeSectorList
 
-        assertEquals(listOf(Constants.HOME_SECTOR_PINNED_PLAYLISTS), sectors.map { it.id })
+        assertEquals(Constants.HOME_SECTOR_PINNED_PLAYLISTS, sectors.first().id)
         assertEquals(false, sectors[0].isVisible)
+    }
+
+    @Test
+    fun sectionsMissingFromASavedArrangementAreListedUntickedAtTheEnd() {
+        // Home hides a section the saved order lacks; listed, it can be turned back on
+        Preferences.setHomeSectorList(listOf(HomeSector(Constants.HOME_SECTOR_PINNED_PLAYLISTS, "Pinned", true, 1)))
+
+        val sectors = HomeRearrangementViewModel(application()).homeSectorList
+
+        assertEquals(14, sectors.size)
+        assertEquals(Constants.HOME_SECTOR_DISCOVERY, sectors[1].id)
+        assertEquals(listOf(true) + List(13) { false }, sectors.map { it.isVisible })
+        assertEquals((1..14).toList(), sectors.map { it.order })
     }
 
     @Test
@@ -62,7 +75,7 @@ class HomeRearrangementViewModelTest {
 
         val sectors = HomeRearrangementViewModel(application()).homeSectorList
 
-        assertEquals(listOf("title"), sectors.map { it.sectorTitle })
+        assertEquals("title", sectors.first().sectorTitle)
     }
 
     @Test
@@ -74,7 +87,8 @@ class HomeRearrangementViewModelTest {
 
         val sectors = HomeRearrangementViewModel(application()).homeSectorList
 
-        assertEquals(listOf(Constants.HOME_SECTOR_PINNED_PLAYLISTS), sectors.map { it.id })
+        assertEquals(Constants.HOME_SECTOR_PINNED_PLAYLISTS, sectors.first().id)
+        assertEquals(false, "HOME_SECTOR_SHARED" in sectors.map { it.id })
     }
 
     @Test

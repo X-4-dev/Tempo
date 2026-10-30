@@ -53,7 +53,7 @@
     <string name="artist_page_title_most_streamed_song_see_all_button">See all</string>
     <string name="battery_optimization_negative_button">Not now</string>
     <string name="battery_optimization_neutral_button">Don\'t ask again</string>
-    <string name="battery_optimization_positive_button">Allow</string>
+    <string name="battery_optimization_positive_button">Open settings</string>
     <string name="connection_alert_dialog_negative_button">Cancel</string>
     <string name="connection_alert_dialog_neutral_button">Enable data saver</string>
     <string name="connection_alert_dialog_positive_button">OK</string>
@@ -454,7 +454,7 @@
     <string name="library_details_songs">Songs</string>
     <string name="library_stopped_at">Stopped at %1$s %2$s of %3$s</string>
     <string name="library_sweep_skipped">Your library changed during the sync. Run a full sync to finish.</string>
-    <string name="library_response_changed">Sync stopped: server version %1$s isn\'t supported yet.</string>
+    <string name="library_response_changed">Sync stopped: this server version (%1$s) needs a newer Tempo.</string>
     <string name="library_sign_in_again">Sign in again.</string>
     <string name="library_too_many_changes">Too many changes for a quick sync (%1$s albums). Run a full sync.</string>
     <string name="library_disk_full">Not enough space on this phone.</string>

@@ -299,17 +299,17 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         if (bind == null || libraryCounts == null) return;
 
         String caption = unbroken(getResources().getQuantityString(R.plurals.artist_count, libraryCounts.getArtists(), libraryCounts.getArtists()))
-                + " · " + unbroken(getResources().getQuantityString(R.plurals.album_count, libraryCounts.getAlbums(), libraryCounts.getAlbums()));
+                + "\u00A0· " + unbroken(getResources().getQuantityString(R.plurals.album_count, libraryCounts.getAlbums(), libraryCounts.getAlbums()));
         String activeId = Preferences.getActiveMusicFolderId();
         if (musicFolders != null && musicFolders.size() > 1 && activeId != null) {
             String name = MusicFolderUtil.resolveMusicFolderName(musicFolders, activeId);
-            if (name != null) caption += " · " + name;
+            if (name != null) caption += "\u00A0· " + name;
         }
         bind.libraryArtistsCaption.setText(caption);
     }
 
     private static String unbroken(String text) {
-        return text.replace(' ', ' ');
+        return text.replace(' ', '\u00A0');
     }
 
     /** Up to three overlapping round photos from the artist sample, pastel initials for those without. */

@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.database;
 
+import android.database.Cursor;
+
+import androidx.annotation.NonNull;
 import androidx.room.AutoMigration;
 import androidx.room.Database;
 import androidx.room.DeleteColumn;
@@ -8,6 +11,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 import androidx.room.migration.AutoMigrationSpec;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.converter.DateConverters;
@@ -31,6 +35,7 @@ import com.cappielloantonio.tempo.model.GeneratorRow;
 import com.cappielloantonio.tempo.model.RecentSearch;
 import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.LegacyPassword;
 
 @Database(
         version = 16,
@@ -49,12 +54,25 @@ public abstract class AppDatabase extends RoomDatabase {
     static class DropPodcastAndRadioLeftovers implements AutoMigrationSpec {
     }
 
-    private final static String DB_NAME = "tempo_db";
-
-    // The "Low security" login option is gone (plain-password logins, never needed on Navidrome)
+    // The "Low security" login option is gone (plain-password logins, never needed on Navidrome).
+    // Servers saved with it keep their password in its "enc:" form, which a token login can't use.
     @DeleteColumn(tableName = "server", columnName = "low_security")
     static class DropLowSecurity implements AutoMigrationSpec {
+        @Override
+        public void onPostMigrate(@NonNull SupportSQLiteDatabase db) {
+            try (Cursor rows = db.query("SELECT id, password FROM server WHERE password LIKE 'enc:%'")) {
+                while (rows.moveToNext()) {
+                    String saved = rows.getString(1);
+                    String plain = LegacyPassword.plain(saved);
+                    if (plain != null && !plain.equals(saved)) {
+                        db.execSQL("UPDATE server SET password = ? WHERE id = ?", new Object[]{plain, rows.getString(0)});
+                    }
+                }
+            }
+        }
     }
+
+    private final static String DB_NAME = "tempo_db";
     private static AppDatabase instance;
 
     public static synchronized AppDatabase getInstance() {

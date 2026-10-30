@@ -147,9 +147,10 @@ object Preferences {
         App.getInstance().preferences.edit().putString(USER, user).apply()
     }
 
+    /** Plain text, also for a login saved by the removed "Low security" option ([LegacyPassword]). */
     @JvmStatic
     fun getPassword(): String? {
-        return App.getInstance().preferences.getString(PASSWORD, null)
+        return LegacyPassword.plain(App.getInstance().preferences.getString(PASSWORD, null))
     }
 
     /** Settings › Local library › "Sync on": "wifi_charging" (the default), "wifi" or "any". */

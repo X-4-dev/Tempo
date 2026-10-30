@@ -54,7 +54,7 @@
     <string name="artist_page_title_most_streamed_song_see_all_button">Όλα</string>
     <string name="battery_optimization_negative_button">Όχι τώρα</string>
     <string name="battery_optimization_neutral_button">Να μην ξαναρωτηθώ</string>
-    <string name="battery_optimization_positive_button">Αποδοχή</string>
+    <string name="battery_optimization_positive_button">Άνοιγμα ρυθμίσεων</string>
     <string name="connection_alert_dialog_negative_button">Άκυρο</string>
     <string name="connection_alert_dialog_neutral_button">Ενεργοποίηση εξοικονόμησης δεδομένων</string>
     <string name="connection_alert_dialog_positive_button">OK</string>
@@ -410,7 +410,7 @@
     <string name="library_waiting_wifi">Αναμονή για Wi-Fi</string>
     <string name="library_notification_channel">Συγχρονισμός βιβλιοθήκης</string>
     <string name="library_stop">Διακοπή</string>
-    <string name="library_progress">Συγχρονισμός %1$s: %2$s από %3$s</string>
+    <string name="library_progress">Συγχρονισμός – %1$s: %2$s από %3$s</string>
     <string name="library_stage_genres">είδη</string>
     <string name="library_stage_artists">καλλιτέχνες</string>
     <string name="library_stage_albums">άλμπουμ</string>
@@ -447,7 +447,7 @@
     <string name="library_details_songs">Τραγούδια</string>
     <string name="library_stopped_at">Διακόπηκε στα %1$s: %2$s από %3$s</string>
     <string name="library_sweep_skipped">Η βιβλιοθήκη σας άλλαξε κατά τον συγχρονισμό. Κάντε πλήρη συγχρονισμό για να ολοκληρωθεί.</string>
-    <string name="library_response_changed">Ο συγχρονισμός σταμάτησε: η έκδοση διακομιστή %1$s δεν υποστηρίζεται ακόμα.</string>
+    <string name="library_response_changed">Ο συγχρονισμός σταμάτησε: αυτή η έκδοση διακομιστή (%1$s) χρειάζεται νεότερο Tempo.</string>
     <string name="library_sign_in_again">Συνδεθείτε ξανά.</string>
     <string name="library_too_many_changes">Πάρα πολλές αλλαγές για γρήγορο συγχρονισμό (%1$s άλμπουμ). Κάντε πλήρη συγχρονισμό.</string>
     <string name="library_disk_full">Δεν υπάρχει αρκετός χώρος σε αυτό το τηλέφωνο.</string>

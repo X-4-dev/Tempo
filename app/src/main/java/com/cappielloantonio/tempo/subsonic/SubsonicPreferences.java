@@ -38,13 +38,12 @@ public class SubsonicPreferences {
         this.clientName = clientName;
     }
 
+    /** A stored token and salt win; otherwise a fresh token is made from the password. */
     public void setAuthentication(String password, String token, String salt) {
-        if (password != null) {
-            this.authentication = new SubsonicAuthentication(password);
-        }
-
         if (token != null && salt != null) {
             this.authentication = new SubsonicAuthentication(token, salt);
+        } else if (password != null) {
+            this.authentication = new SubsonicAuthentication(password);
         }
     }
 

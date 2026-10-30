@@ -9,7 +9,7 @@
     <string name="prefs_screen_appearance">Εμφάνιση</string>
     <string name="prefs_screen_appearance_summary">Θέμα, γλώσσα, εξώφυλλα, καρτέλες</string>
     <string name="prefs_screen_playback">Αναπαραγωγή</string>
-    <string name="prefs_screen_playback_summary">Ουρά, προσωρινή αποθήκευση</string>
+    <string name="prefs_screen_playback_summary">Ουρά, φόρτωση</string>
     <string name="prefs_screen_streaming">Ροή &amp; δεδομένα</string>
     <string name="prefs_screen_streaming_summary">Ποιότητα, εξοικονόμηση δεδομένων</string>
     <string name="prefs_screen_downloads">Λήψεις</string>
