@@ -129,8 +129,6 @@ public class ToolbarFragment extends Fragment {
         // The line keeps its space when empty, on every page: the logo and name then sit at the same
         // height on Home, Library and Downloads (UI polish, 2026-10-28)
         bind.toolbarMusicLibraryTextView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
-        bind.toolbarMusicLibraryTextView.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                0, 0, R.drawable.ic_expand_more_small, 0);
 
         if (!visible) return;
 

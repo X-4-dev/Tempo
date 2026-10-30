@@ -37,7 +37,6 @@ public class HomeFragment extends Fragment {
         super.onViewCreated(view, savedInstanceState);
 
         initAppBar();
-        initMusic();
     }
 
     @Override
@@ -59,14 +58,5 @@ public class HomeFragment extends Fragment {
 
         activity.setSupportActionBar(materialToolbar);
         Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
-    }
-
-    // The container keeps the page across a restore, so it is only added the first time
-    private void initMusic() {
-        if (getChildFragmentManager().findFragmentById(R.id.home_music_container) != null) return;
-
-        getChildFragmentManager().beginTransaction()
-                .replace(R.id.home_music_container, new HomeTabMusicFragment())
-                .commit();
     }
 }

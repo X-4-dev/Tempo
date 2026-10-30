@@ -245,14 +245,13 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void setMediaControllerListener(MediaBrowser mediaBrowser) {
-        setMediaControllerUI(mediaBrowser);
+        initMediaControls(mediaBrowser);
         setMetadata(mediaBrowser.getMediaMetadata());
         setMediaInfo(mediaBrowser.getMediaMetadata());
 
         mediaBrowser.addListener(new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
-                setMediaControllerUI(mediaBrowser);
                 setMetadata(mediaMetadata);
                 setMediaInfo(mediaMetadata);
             }
@@ -392,18 +391,15 @@ public class PlayerControllerFragment extends Fragment {
         }
     }
 
-    private void setMediaControllerUI(MediaBrowser mediaBrowser) {
+    // Every item is a song, so the controls are set once, when the player connects
+    private void initMediaControls(MediaBrowser mediaBrowser) {
         initPlaybackSpeedButton();
 
-        if (mediaBrowser.getMediaMetadata().extras != null) {
-            bind.getRoot().setShowShuffleButton(true);
-            bind.getRoot().setShowPreviousButton(true);
-            bind.getRoot().setShowNextButton(true);
-            bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
-            playbackSpeedButton.setVisibility(View.VISIBLE);
-            bind.getRoot().findViewById(R.id.button_favorite).setVisibility(View.VISIBLE);
-            setPlaybackParameters(mediaBrowser);
-        }
+        bind.getRoot().setShowShuffleButton(true);
+        bind.getRoot().setShowPreviousButton(true);
+        bind.getRoot().setShowNextButton(true);
+        bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
+        setPlaybackParameters(mediaBrowser);
     }
 
     private void initCoverLyricsSlideView() {

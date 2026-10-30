@@ -245,6 +245,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
             LiveDataUtils.observeAnswer(songRepository.getSong(mediaId), song -> {
                 if (key.equals(liveMediaKey)) liveMedia.postValue(song);
             });
+        } else {
+            // Not a song from the server: the last song's details must not stay on show
+            liveMedia.postValue(null);
         }
     }
 
@@ -261,6 +264,8 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
             LiveDataUtils.observeAnswer(albumRepository.getAlbum(AlbumId), album -> {
                 if (key.equals(liveAlbumKey)) liveAlbum.postValue(album);
             });
+        } else {
+            liveAlbum.postValue(null);
         }
     }
 
@@ -277,6 +282,8 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
             LiveDataUtils.observeAnswer(artistRepository.getArtist(ArtistId), artist -> {
                 if (key.equals(liveArtistKey)) liveArtist.postValue(artist);
             });
+        } else {
+            liveArtist.postValue(null);
         }
     }
 

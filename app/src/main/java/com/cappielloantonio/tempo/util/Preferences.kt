@@ -329,6 +329,19 @@ object Preferences {
             .apply()
     }
 
+    // Settings of features that are gone (the Podcast and Radio tabs, skip silence)
+    private val RETIRED_KEYS = listOf("podcast_section_visibility", "radio_section_visibility", "skip_silence")
+
+    /** Drops the settings of removed features from an install that still has them. */
+    @JvmStatic
+    fun removeRetiredKeys() {
+        val preferences = App.getInstance().preferences
+        if (RETIRED_KEYS.none(preferences::contains)) return
+        val editor = preferences.edit()
+        RETIRED_KEYS.forEach(editor::remove)
+        editor.apply()
+    }
+
     @JvmStatic
     fun isServerSwitchable(): Boolean {
         return App.getInstance().preferences.getLong(
