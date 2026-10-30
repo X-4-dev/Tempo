@@ -283,7 +283,6 @@
     <string name="settings_logout_title">Αποσύνδεση</string>
     <string name="settings_media_cache">Μέγεθος προσωρινής μνήμης πολυμέσων</string>
     <string name="settings_rounded_corner_size_summary">Ορίζει πόσο στρογγυλεμένες είναι οι γωνίες.</string>
-    <string name="settings_scan_result">Σάρωση: καταμέτρηση %1$d κομματιών</string>
     <string name="settings_music_library">Μουσική βιβλιοθήκη</string>
     <string name="settings_music_library_all">Όλες οι βιβλιοθήκες</string>
     <string name="settings_system_language">Γλώσσα συστήματος</string>

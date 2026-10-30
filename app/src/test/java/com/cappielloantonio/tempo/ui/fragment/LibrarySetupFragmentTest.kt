@@ -15,7 +15,8 @@ import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.library.sync.LibrarySyncWorker
 import com.cappielloantonio.tempo.library.sync.SyncProgress
-import com.cappielloantonio.tempo.subsonic.models.ScanStatus
+import com.cappielloantonio.tempo.repository.LastScan
+import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.testing.RecordingWorkOps
@@ -41,6 +42,7 @@ class LibrarySetupFragmentTest {
 
     private lateinit var screen: MainScreen
     private var library: InMemoryLibrary? = null
+    private var navidrome: FakeNavidrome? = null
 
     @Before
     fun setUp() {
@@ -50,6 +52,7 @@ class LibrarySetupFragmentTest {
     @After
     fun tearDown() {
         library?.close()
+        navidrome?.close()
         screen.close()
     }
 
@@ -64,6 +67,14 @@ class LibrarySetupFragmentTest {
         library.idle()
         screen.idle()
         return library
+    }
+
+    /** Navidrome answers [lastScan] as its last finished scan. */
+    private fun navidromeLastScanned(lastScan: String) {
+        val fake = FakeNavidrome().also { navidrome = it }
+        fake.lastScan = lastScan
+        val direct = Executor { it.run() }
+        LastScan.install(LastScan({ fake.nativeApi() }, direct, direct))
     }
 
     private fun text(id: Int) = screen.activity.findViewById<TextView>(id).text.toString()
@@ -126,10 +137,8 @@ class LibrarySetupFragmentTest {
 
     @Test
     fun aStoppedFirstSyncOffersResume() {
+        navidromeLastScanned("2026-10-11T21:50:03Z")
         val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
-
-        screen.server.last("getScanStatus").reply { it.scanStatus = ScanStatus().apply { lastScan = "2026-10-11T21:50:03Z" } }
-        library.idle()
 
         assertEquals("Stopped at songs 2 of 5", text(R.id.library_setup_status_text_view))
         assertEquals("Resume", text(R.id.library_setup_button))
@@ -139,10 +148,8 @@ class LibrarySetupFragmentTest {
 
     @Test
     fun aStoppedFirstSyncAfterANavidromeScanStartsAgain() {
+        navidromeLastScanned("2026-10-12T08:00:00Z")
         val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
-
-        screen.server.last("getScanStatus").reply { it.scanStatus = ScanStatus().apply { lastScan = "2026-10-12T08:00:00Z" } }
-        library.idle()
 
         assertEquals("Sync now", text(R.id.library_setup_button))
         tap(R.id.library_setup_button)

@@ -5,7 +5,6 @@ import com.cappielloantonio.tempo.subsonic.api.bookmarks.BookmarksClient;
 import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingClient;
 import com.cappielloantonio.tempo.subsonic.api.internetradio.InternetRadioClient;
 import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationClient;
-import com.cappielloantonio.tempo.subsonic.api.medialibraryscanning.MediaLibraryScanningClient;
 import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalClient;
 import com.cappielloantonio.tempo.subsonic.api.open.OpenClient;
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistClient;
@@ -32,7 +31,6 @@ public class Subsonic {
     private AlbumSongListClient albumSongListClient;
     private MediaAnnotationClient mediaAnnotationClient;
     private PodcastClient podcastClient;
-    private MediaLibraryScanningClient mediaLibraryScanningClient;
     private BookmarksClient bookmarksClient;
     private InternetRadioClient internetRadioClient;
     private SharingClient sharingClient;
@@ -100,13 +98,6 @@ public class Subsonic {
             podcastClient = new PodcastClient(this);
         }
         return podcastClient;
-    }
-
-    public MediaLibraryScanningClient getMediaLibraryScanningClient() {
-        if (mediaLibraryScanningClient == null) {
-            mediaLibraryScanningClient = new MediaLibraryScanningClient(this);
-        }
-        return mediaLibraryScanningClient;
     }
 
     public BookmarksClient getBookmarksClient() {

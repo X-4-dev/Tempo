@@ -27,9 +27,9 @@ import java.net.SocketTimeoutException
 class Credentials(val user: String, val password: String)
 
 /**
- * Navidrome's native API (`/auth/login`, `/api/...`), used by the library sync only, plus the two
- * Subsonic calls the sync needs (`getScanStatus`, `getMusicFolders`). Blocking: call it off the
- * main thread.
+ * Navidrome's native API (`/auth/login`, `/api/...`), used by the library sync, smart playlists and
+ * [com.cappielloantonio.tempo.repository.LastScan], plus the two Subsonic calls the sync needs
+ * (`getScanStatus`, `getMusicFolders`). Blocking: call it off the main thread.
  *
  * Every `/api` request carries the token, and every answer's renewed token is kept. A `401` logs
  * in again and retries once; requests refused together log in once. Failures come as
@@ -333,11 +333,12 @@ class NativeApi(
          * not in the background lane, since someone is waiting on it. Null without a login.
          */
         @JvmStatic
-        fun forCurrentLogin(): NativeApi? {
+        @JvmOverloads
+        fun forCurrentLogin(client: OkHttpClient = SubsonicHttpClient.nativeUiClient): NativeApi? {
             val serverId = Preferences.getServerId() ?: return null
             val user = Preferences.getUser() ?: return null
             return NativeApi(
-                client = SubsonicHttpClient.nativeUiClient,
+                client = client,
                 baseUrl = { Preferences.getInUseServerAddress() },
                 credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
                 tokens = PreferencesTokenStore(serverId, user),

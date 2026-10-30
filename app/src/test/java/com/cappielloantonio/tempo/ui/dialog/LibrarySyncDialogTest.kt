@@ -10,7 +10,8 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.library.db.SyncStateRow
-import com.cappielloantonio.tempo.subsonic.models.ScanStatus
+import com.cappielloantonio.tempo.repository.LastScan
+import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.RecordingWorkOps
@@ -197,11 +198,13 @@ class LibrarySyncDialogTest {
         screens.store.edit().putString("server_id", "test").putString("user", "test").apply()
         library.db.syncDao().saveState(SyncStateRow(kind = "full", result = "STOPPED", lastScanAtStart = "2026-10-11T21:50:03Z"))
         var shown = 0
+        val navidrome = FakeNavidrome().apply { lastScan = "2026-10-11T21:50:03Z" }
+        val direct = java.util.concurrent.Executor { it.run() }
+        LastScan.install(LastScan({ navidrome.nativeApi() }, direct, direct))
 
         LibrarySyncDialog.start(activity) { shown++ }
         screens.idle()
-        server.only("getScanStatus").reply { it.scanStatus = ScanStatus().apply { lastScan = "2026-10-11T21:50:03Z" } }
-        screens.idle()
+        navidrome.close()
 
         assertEquals(0, shown)
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog

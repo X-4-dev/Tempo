@@ -287,7 +287,6 @@
     <string name="settings_logout_title">Log out</string>
     <string name="settings_media_cache">Size of media file cache</string>
     <string name="settings_rounded_corner_size_summary">Sets the magnitude of the curvature angle.</string>
-    <string name="settings_scan_result">Scanning: counting %1$d tracks</string>
     <string name="settings_music_library">Music library</string>
     <string name="settings_music_library_all">All libraries</string>
     <string name="settings_system_language">System language</string>

@@ -216,7 +216,6 @@ class PreferencesTest {
         assertEquals(1f, Preferences.getPlaybackSpeed())
         assertFalse(Preferences.isShuffleModeEnabled())
         assertTrue(Preferences.isScrobblingEnabled())
-        assertEquals("disabled", Preferences.getReplayGainMode())
         assertEquals(0, Preferences.getMinStarRatingAccepted())
         assertEquals("raw", Preferences.getAudioTranscodeFormatTranscodedDownload())
     }

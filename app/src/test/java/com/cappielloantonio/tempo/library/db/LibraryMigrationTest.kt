@@ -3,9 +3,13 @@ package com.cappielloantonio.tempo.library.db
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import androidx.test.core.app.ApplicationProvider
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -16,8 +20,8 @@ import java.util.concurrent.Executors
  * An older library opened by this version. Version 2 to 3 (indexes) has a migration; version 4 adds the
  * smart playlist rule fields, which only a sync can fill, so a version 2 or 3 library is rebuilt and
  * synced again (plan 2026-10-21 Task B1; the update resets the app anyway, Task A0). Version 4 to 5 (album
- * loves, the listening check's flag) has a migration, and so have version 5 to 6 (synced artist data) and 6 to 7
- * (indexes for the unified search).
+ * loves, the listening check's flag) has a migration, and so have version 5 to 6 (synced artist data), 6 to 7
+ * (indexes for the unified search), 7 to 8 (word indexes) and 8 to 9 (no ReplayGain columns).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -60,7 +64,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(8, db!!.openHelper.readableDatabase.version)
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -98,7 +102,7 @@ class LibraryMigrationTest {
             // Not known until the listening check has read them from the server
             assertEquals(false, db!!.syncDao().state()?.listeningChecked)
             assertEquals(true, db!!.syncDao().state()?.fullScanDone)
-            assertEquals(8, db!!.openHelper.readableDatabase.version)
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -125,12 +129,12 @@ class LibraryMigrationTest {
     }
 
     @Test
-    fun migratesFiveToEightKeepingSongs() {
+    fun migratesFiveToNineKeepingSongs() {
         versionFive()
 
         // No destructive fallback: a migration that leaves the schema wrong fails Room's check instead of wiping
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8)
+            .addMigrations(LibraryDatabase.MIGRATION_5_6, LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8, LibraryDatabase.MIGRATION_8_9)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -143,7 +147,7 @@ class LibraryMigrationTest {
             assertEquals(false, state.readyArtistData)
             assertEquals(null, db!!.syncDao().maxArtistDataChangedAt())
             assertEquals(emptyList<String>(), db!!.browseDao().topSongIds("ar1"))
-            assertEquals(8, db!!.openHelper.readableDatabase.version)
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -176,12 +180,12 @@ class LibraryMigrationTest {
     }
 
     @Test
-    fun migratesSixToEightKeepingSongsAndAddingTheIndexes() {
+    fun migratesSixToNineKeepingSongsAndAddingTheIndexes() {
         versionSix()
 
         // No destructive fallback: an index the entities declare but the migration forgot fails Room's check
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8)
+            .addMigrations(LibraryDatabase.MIGRATION_6_7, LibraryDatabase.MIGRATION_7_8, LibraryDatabase.MIGRATION_8_9)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -194,7 +198,7 @@ class LibraryMigrationTest {
             assertTrue(song.toString(), "index_song_album_id" !in song)
             assertTrue(indexes("song_artist").contains("index_song_artist_artist_id"))
             assertTrue(indexes("song_facts").containsAll(listOf("song_facts_rated", "song_facts_counted")))
-            assertEquals(8, db!!.openHelper.readableDatabase.version)
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -222,12 +226,12 @@ class LibraryMigrationTest {
         db!!.openHelper.readableDatabase.query("SELECT COUNT(*) FROM `$fts` WHERE `$fts` MATCH ?", arrayOf(words)).use { it.moveToFirst(); it.getInt(0) }
 
     @Test
-    fun migratesSevenToEightIndexingArtistsAndAlbums() {
+    fun migratesSevenToNineIndexingArtistsAndAlbums() {
         versionSeven()
 
         // No destructive fallback: an index or trigger unlike Room's fails its check instead of wiping
         db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_7_8)
+            .addMigrations(LibraryDatabase.MIGRATION_7_8, LibraryDatabase.MIGRATION_8_9)
             .addCallback(LibraryDatabase.TRIGGERS)
             .build()
 
@@ -240,7 +244,98 @@ class LibraryMigrationTest {
             db!!.syncDao().upsertSongs(listOf(SongRow(id = "s2", albumId = "a1", title = "Gasoline", artist = "Halsey", album = "Badlands")))
             assertEquals(1, matches("song_fts", "gasoline halsey"))
             assertEquals(2, matches("song_fts", "halsey"))
-            assertEquals(8, db!!.openHelper.readableDatabase.version)
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
         }.get()
+    }
+
+    /**
+     * A version 8 file: two songs with ReplayGain values, rowids 7 and 9 (a gap, as deletes leave), a genre
+     * link, and the rule fields of the second song (keyed on its rowid).
+     */
+    private fun versionEight() {
+        LibraryDatabase.open(context, name).apply { openHelper.writableDatabase; close() }
+        SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
+            val columns = old.rawQuery("PRAGMA table_info(`song`)", null).use { c ->
+                buildSet { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) }
+            }
+            REPLAY_GAIN.filter { it !in columns }.forEach { old.execSQL("ALTER TABLE `song` ADD COLUMN `$it` REAL") }
+            old.execSQL("INSERT INTO genre (id, name, song_count, album_count, seen_scan) VALUES ('g1', 'Pop', 2, 1, 1)")
+            old.execSQL("INSERT INTO song (rowid, id, album_id, title, artist, album, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan, rg_track_gain) "
+                + "VALUES (7, 's1', 'a1', 'Nightmare', 'Halsey', 'Badlands', 1, 1, 2015, 60, 320, 44100, 16, 2, 0, 5, 1, -6.5)")
+            old.execSQL("INSERT INTO song (rowid, id, album_id, title, artist, album, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan, rg_album_peak) "
+                + "VALUES (9, 's2', 'a1', 'Gasoline', 'Halsey', 'Badlands', 2, 1, 2015, 60, 320, 44100, 16, 2, 0, 5, 1, 0.98)")
+            old.execSQL("INSERT INTO song_genre (song_id, genre_id) VALUES ('s1', 'g1'), ('s2', 'g1')")
+            old.execSQL("INSERT INTO song_facts (song_rowid, original_year, compilation, play_count, play_date, rating, starred, starred_at) VALUES (9, 0, 0, 3, 0, 5, 0, 0)")
+            old.execSQL("INSERT INTO `song_fts`(`song_fts`) VALUES('rebuild')")
+            old.version = 8
+        }
+    }
+
+    private fun count(sql: String): Int =
+        db!!.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
+
+    @Test
+    fun migratesEightToNineDroppingReplayGainAndKeepingRowids() {
+        versionEight()
+
+        // No destructive fallback: a table unlike the entity's fails Room's check instead of wiping
+        db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
+            .addMigrations(LibraryDatabase.MIGRATION_8_9)
+            .addCallback(LibraryDatabase.TRIGGERS)
+            .build()
+
+        Executors.newSingleThreadExecutor().submit {
+            assertEquals(listOf("Gasoline", "Nightmare"), db!!.browseDao().songsByIds(listOf("s1", "s2")).mapNotNull { it.title }.sorted())
+            val columns = db!!.openHelper.readableDatabase.query("PRAGMA table_info(`song`)").use { c ->
+                buildSet { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("name"))) }
+            }
+            assertTrue(columns.toString(), REPLAY_GAIN.none { it in columns })
+            // The rule fields and the word index are keyed on the rowid: kept, not renumbered
+            assertEquals(7, count("SELECT rowid FROM song WHERE id = 's1'"))
+            assertEquals(9, count("SELECT rowid FROM song WHERE id = 's2'"))
+            assertEquals(5, count("SELECT rating FROM song_facts WHERE song_rowid = (SELECT rowid FROM song WHERE id = 's2')"))
+            assertEquals(2, count("SELECT COUNT(*) FROM song_genre"))
+            assertEquals(1, matches("song_fts", "gasoline halsey"))
+            assertTrue(indexes("song").containsAll(listOf("index_song_album_id_disc_track", "index_song_artist_id", "index_song_year",
+                "index_song_seen_scan", "index_song_library_id", "index_song_album_artist_id", "index_song_sort_title_id", "index_song_created_at_id")))
+            assertTrue(indexes("song_facts").contains("song_facts_loved"))
+
+            // The triggers work on the new table: a new song is indexed, a deleted one takes its rule fields along
+            db!!.syncDao().upsertSongs(listOf(SongRow(id = "s3", albumId = "a1", title = "Colors", artist = "Halsey", album = "Badlands")))
+            assertEquals(1, matches("song_fts", "colors halsey"))
+            assertTrue(count("SELECT rowid FROM song WHERE id = 's3'") > 9)
+            db!!.openHelper.writableDatabase.execSQL("DELETE FROM song WHERE id = 's2'")
+            assertEquals(0, count("SELECT COUNT(*) FROM song_facts"))
+            assertEquals(0, matches("song_fts", "gasoline"))
+            assertEquals(9, db!!.openHelper.readableDatabase.version)
+        }.get()
+    }
+
+    @Test
+    fun eightToNineKeepsTheGenreLinksWithForeignKeysOn() {
+        // Dropping the old song table with foreign keys on deletes song_genre's rows by cascade
+        versionEight()
+        val helper = FrameworkSQLiteOpenHelperFactory().create(
+            SupportSQLiteOpenHelper.Configuration.builder(context).name(name).callback(object : SupportSQLiteOpenHelper.Callback(8) {
+                override fun onCreate(db: SupportSQLiteDatabase) {}
+                override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {}
+            }).build()
+        )
+        helper.writableDatabase.use { raw ->
+            raw.execSQL("PRAGMA foreign_keys = ON")
+            raw.beginTransaction()
+            try {
+                LibraryDatabase.MIGRATION_8_9.migrate(raw)
+                raw.setTransactionSuccessful()
+            } finally {
+                raw.endTransaction()
+            }
+            assertEquals(2, raw.query("SELECT COUNT(*) FROM song_genre").use { it.moveToFirst(); it.getInt(0) })
+            assertFalse(raw.query("PRAGMA foreign_key_check").use { it.moveToFirst() })
+        }
+    }
+
+    private companion object {
+        val REPLAY_GAIN = listOf("rg_track_gain", "rg_track_peak", "rg_album_gain", "rg_album_peak")
     }
 }

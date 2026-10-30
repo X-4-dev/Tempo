@@ -5,11 +5,11 @@
     <string name="prefs_screen_server">Server &amp; account</string>
     <string name="prefs_screen_server_summary">%1$s on %2$s</string>
     <string name="prefs_screen_library">Library</string>
-    <string name="prefs_screen_library_summary">Music library, server scan, local copy</string>
+    <string name="prefs_screen_library_summary">Music library, local copy</string>
     <string name="prefs_screen_appearance">Appearance</string>
     <string name="prefs_screen_appearance_summary">Theme, language, covers, tabs</string>
     <string name="prefs_screen_playback">Playback</string>
-    <string name="prefs_screen_playback_summary">Volume leveling, buffering</string>
+    <string name="prefs_screen_playback_summary">Queue, buffering</string>
     <string name="prefs_screen_streaming">Streaming &amp; data</string>
     <string name="prefs_screen_streaming_summary">Quality on Wi-Fi and mobile data, data saving</string>
     <string name="prefs_screen_downloads">Downloads</string>
@@ -35,8 +35,6 @@
 
     <!-- Library -->
     <string name="prefs_cat_server_library">On the server</string>
-    <string name="prefs_scan_title">Scan for changes</string>
-    <string name="prefs_scan_summary">Ask the server to look for new and changed files now</string>
     <string name="prefs_duplicates_title">Allow duplicates in playlists</string>
     <string name="prefs_duplicates_summary">Songs already in a playlist are added again instead of skipped</string>
 
@@ -61,8 +59,6 @@
     <string name="prefs_artists_az_summary">Show the artist finder and the Artists A–Z card on Library</string>
 
     <!-- Playback -->
-    <string name="prefs_replay_gain_title">Volume leveling</string>
-    <string name="prefs_replay_gain_summary">%1$s. Evens out loudness using the songs\' ReplayGain tags.</string>
     <string name="prefs_continuous_title">Keep playing when the queue ends</string>
     <string name="prefs_continuous_summary">Plays similar songs after the last one</string>
     <string name="prefs_min_rating_title">Skip low-rated songs</string>

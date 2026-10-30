@@ -111,13 +111,6 @@
         <item>Μικρές</item>
     </string-array>
 
-    <string-array name="replay_gain_titles">
-        <item>Ανενεργή</item>
-        <item>Κομμάτι</item>
-        <item>Άλμπουμ</item>
-        <item>Αυτόματη</item>
-    </string-array>
-
     <string-array name="transcoded_download_option_list_titles">
         <item>Χωρίς μετατροπή</item>
         <item>Ρυθμίσεις διακομιστή</item>

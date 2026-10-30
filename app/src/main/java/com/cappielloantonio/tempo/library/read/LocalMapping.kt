@@ -16,7 +16,7 @@ import java.util.Date
 
 /**
  * Local rows as the models the Subsonic answers gave, so the pages read them unchanged. Stars come
- * from [LocalStarred]; ReplayGain isn't mapped (the player reads it from the file).
+ * from [LocalStarred].
  */
 object LocalMapping {
     @JvmStatic

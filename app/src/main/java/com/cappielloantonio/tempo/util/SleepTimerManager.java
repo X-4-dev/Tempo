@@ -5,6 +5,7 @@ import android.os.Handler;
 import android.os.Looper;
 
 import androidx.annotation.Nullable;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.Player;
 
@@ -91,6 +92,9 @@ public class SleepTimerManager {
     // Puts the volume back if the fade is stopped early
     @Nullable
     private Runnable fadeRestore;
+    // Puts the volume back 300 ms after a finished fade has paused
+    @Nullable
+    private Runnable pendingRestore;
     private Runnable endOfTrackPoller;
 
     private long endTimeMs = 0;
@@ -179,15 +183,19 @@ public class SleepTimerManager {
 
     /**
      * Lowers the volume to zero over {@link #FADE_DURATION_MS}, then cancels the timer, pauses and
-     * puts the volume back. Starts from the player's current volume (ReplayGain sets it). The volume
-     * is put back by [restoreVolume] (the service re-applies ReplayGain for the song then playing,
-     * which may have changed during the fade), or else to the starting volume.
+     * puts the starting volume back.
      */
-    public void startFadeOutThenPause(Player player, @Nullable Runnable restoreVolume) {
+    public void startFadeOutThenPause(Player player) {
         stopFade();
+        // The last fade's volume first, or this one would start from (and put back) zero
+        if (pendingRestore != null) {
+            Runnable restore = pendingRestore;
+            scheduler.remove(restore);
+            restore.run();
+        }
         final float startVolume = player.getVolume();
         final long stepMs = FADE_DURATION_MS / FADE_STEPS;
-        final Runnable restore = restoreVolume != null ? restoreVolume : () -> player.setVolume(startVolume);
+        final Runnable restore = () -> player.setVolume(startVolume);
 
         fadeRestore = restore;
         fadeStep = new Runnable() {
@@ -204,7 +212,11 @@ public class SleepTimerManager {
                     fadeRestore = null;
                     cancelTimer();
                     player.pause();
-                    scheduler.postDelayed(restore, 300);
+                    pendingRestore = () -> {
+                        pendingRestore = null;
+                        restore.run();
+                    };
+                    scheduler.postDelayed(pendingRestore, 300);
                 }
             }
         };
@@ -220,7 +232,7 @@ public class SleepTimerManager {
      * While end of track is armed, checks the position every 500 ms and starts the fade when
      * {@link #FADE_DURATION_MS} or less of the song is left, in real time at the current speed.
      */
-    public void armEndOfTrackFadePoller(Player player, @Nullable Runnable restoreVolume) {
+    public void armEndOfTrackFadePoller(Player player) {
         stopEndOfTrackPoller();
 
         endOfTrackPoller = new Runnable() {
@@ -233,7 +245,7 @@ public class SleepTimerManager {
                     long remaining = realTimeLeftMs(duration, player.getCurrentPosition(), player.getPlaybackParameters().speed);
                     if (remaining >= 1 && remaining <= FADE_DURATION_MS) {
                         endOfTrackPoller = null;
-                        startFadeOutThenPause(player, restoreVolume);
+                        startFadeOutThenPause(player);
                         return;
                     }
                 }
@@ -256,6 +268,11 @@ public class SleepTimerManager {
     public void detachPlayer() {
         stopEndOfTrackPoller();
         stopFade();
+        // A finished fade's volume restore would otherwise reach the released player
+        if (pendingRestore != null) {
+            scheduler.remove(pendingRestore);
+            pendingRestore = null;
+        }
     }
 
     public void stopEndOfTrackPoller() {
@@ -282,8 +299,9 @@ public class SleepTimerManager {
         }
     }
 
-    /** Whether a fade is lowering the volume (the service then leaves the volume alone). */
-    public boolean isFading() {
+    /** Whether a fade is lowering the volume. */
+    @VisibleForTesting
+    boolean isFading() {
         return fadeStep != null;
     }
 
