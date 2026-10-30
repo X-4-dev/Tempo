@@ -37,12 +37,12 @@
     <string name="artist_bottom_sheet_shuffle">Shuffle</string>
     <string name="artist_catalogue_title">Artists</string>
     <string name="artist_catalogue_title_expanded">Artists</string>
-    <string name="artist_error_retrieving_radio">Error retrieving artist\'s radio</string>
+    <string name="artist_error_retrieving_mix">Couldn\'t make a mix for this artist</string>
     <string name="artist_error_retrieving_tracks">Error retrieving artist\'s tracks</string>
     <string name="artist_list_page_downloaded">Downloaded artists</string>
     <string name="artist_list_page_starred">Starred artists</string>
     <string name="artist_list_page_title">Artists</string>
-    <string name="artist_page_radio_button">Radio</string>
+    <string name="artist_page_mix_button">Mix</string>
     <string name="artist_page_shuffle_button">Shuffle</string>
     <string name="artist_page_switch_layout_button">Switch layout</string>
     <string name="artist_page_title_album_more_like_this_button">More like this</string>

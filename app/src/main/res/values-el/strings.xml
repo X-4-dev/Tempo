@@ -38,12 +38,12 @@
     <string name="artist_bottom_sheet_shuffle">Τυχαία σειρά</string>
     <string name="artist_catalogue_title">Καλλιτέχνες</string>
     <string name="artist_catalogue_title_expanded">Καλλιτέχνες</string>
-    <string name="artist_error_retrieving_radio">Σφάλμα κατά τη φόρτωση του ραδιοφώνου του καλλιτέχνη</string>
+    <string name="artist_error_retrieving_mix">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτόν τον καλλιτέχνη</string>
     <string name="artist_error_retrieving_tracks">Σφάλμα κατά τη φόρτωση των κομματιών του καλλιτέχνη</string>
     <string name="artist_list_page_downloaded">Καλλιτέχνες που έχουν ληφθεί</string>
     <string name="artist_list_page_starred">Καλλιτέχνες με αστέρι</string>
     <string name="artist_list_page_title">Καλλιτέχνες</string>
-    <string name="artist_page_radio_button">Ραδιόφωνο</string>
+    <string name="artist_page_mix_button">Μείγμα</string>
     <string name="artist_page_shuffle_button">Τυχαία σειρά</string>
     <string name="artist_page_switch_layout_button">Αλλαγή διάταξης</string>
     <string name="artist_page_title_album_more_like_this_button">Παρόμοια</string>

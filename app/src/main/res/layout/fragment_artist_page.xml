@@ -108,7 +108,7 @@
                         app:iconPadding="@dimen/spacing_lg" />
 
                     <Button
-                        android:id="@+id/artist_page_radio_button"
+                        android:id="@+id/artist_page_mix_button"
                         style="@style/Widget.Material3.Button.TonalButton.Icon"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
@@ -116,9 +116,9 @@
                         android:layout_marginEnd="4dp"
                         android:layout_weight="1"
                         android:padding="@dimen/spacing_md"
-                        android:text="@string/artist_page_radio_button"
+                        android:text="@string/artist_page_mix_button"
                         android:textAllCaps="false"
-                        app:icon="@drawable/ic_feed"
+                        app:icon="@drawable/ic_mix_from_here"
                         app:iconGravity="textStart"
                         app:iconPadding="@dimen/spacing_lg" />
                 </LinearLayout>
