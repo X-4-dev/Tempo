@@ -489,11 +489,13 @@
     <string name="library_metered_warning">A full sync uses about 0.8 GB of data.</string>
     <string name="library_never_synced">Not synced yet</string>
     <string name="library_last_sync">Last sync: %1$s, %2$s, %3$s</string>
-    <string name="library_result_done">done</string>
+    <string name="library_last_sync_done">Last sync: %1$s, %2$s</string>
     <string name="library_result_stopped">stopped</string>
     <string name="library_result_failed">failed</string>
-    <string name="library_counts">%1$s artists, %2$s albums, %3$s songs</string>
-    <string name="library_scanned_since">Navidrome has scanned since</string>
+    <string name="library_details_title">Library details</string>
+    <string name="library_details_artists">Artists</string>
+    <string name="library_details_albums">Albums</string>
+    <string name="library_details_songs">Songs</string>
     <string name="library_stopped_at">Stopped at %1$s %2$s of %3$s</string>
     <string name="library_sweep_skipped">Some removals weren\'t applied because the library changed during the sync. Run a full sync again.</string>
     <string name="library_response_changed">Navidrome\'s response changed (server version %1$s). Sync stopped.</string>

@@ -482,11 +482,13 @@
     <string name="library_metered_warning">Ένας πλήρης συγχρονισμός χρησιμοποιεί περίπου 0,8 GB δεδομένων.</string>
     <string name="library_never_synced">Δεν έχει συγχρονιστεί ακόμα</string>
     <string name="library_last_sync">Τελευταίος συγχρονισμός: %1$s, %2$s, %3$s</string>
-    <string name="library_result_done">ολοκληρώθηκε</string>
+    <string name="library_last_sync_done">Τελευταίος συγχρονισμός: %1$s, %2$s</string>
     <string name="library_result_stopped">διακόπηκε</string>
     <string name="library_result_failed">απέτυχε</string>
-    <string name="library_counts">%1$s καλλιτέχνες, %2$s άλμπουμ, %3$s τραγούδια</string>
-    <string name="library_scanned_since">Το Navidrome έχει σαρώσει από τότε</string>
+    <string name="library_details_title">Στοιχεία βιβλιοθήκης</string>
+    <string name="library_details_artists">Καλλιτέχνες</string>
+    <string name="library_details_albums">Άλμπουμ</string>
+    <string name="library_details_songs">Τραγούδια</string>
     <string name="library_stopped_at">Διακόπηκε στα %1$s: %2$s από %3$s</string>
     <string name="library_sweep_skipped">Ορισμένες αφαιρέσεις δεν εφαρμόστηκαν επειδή η βιβλιοθήκη άλλαξε κατά τον συγχρονισμό. Κάντε ξανά πλήρη συγχρονισμό.</string>
     <string name="library_response_changed">Η απάντηση του Navidrome άλλαξε (έκδοση διακομιστή %1$s). Ο συγχρονισμός διακόπηκε.</string>

@@ -134,7 +134,7 @@ public class LibrarySetupFragment extends Fragment {
             button(R.string.library_sync_anyway, this::syncNowAnyway);
         } else if (setup instanceof SetupState.Interrupted) {
             SyncStateRow interrupted = ((SetupState.Interrupted) setup).getState();
-            status(SyncStatusText.describe(context, interrupted, new LiveStatus(false, null, null), false, null, ZoneId.systemDefault(), Preferences.getServerVersion()));
+            status(SyncStatusText.describe(context, interrupted, new LiveStatus(false, null, null), ZoneId.systemDefault(), Preferences.getServerVersion()));
             if (SyncNowChoice.options(interrupted, lastScanNow).getResume()) {
                 button(R.string.library_resume, () -> SyncScheduler.enqueue(context, "full", true, false));
             } else {

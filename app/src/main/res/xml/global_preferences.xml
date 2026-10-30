@@ -103,10 +103,10 @@
                 android:title="@string/library_sync_on"
                 app:useSimpleSummaryProvider="true" />
 
+            <!-- A tap shows the library details: its artists, albums and songs -->
             <Preference
                 android:key="local_library_size"
-                android:title="@string/library_size"
-                app:selectable="false" />
+                android:title="@string/library_size" />
 
             <Preference
                 android:key="local_library_delete"

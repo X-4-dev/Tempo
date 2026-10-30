@@ -4,7 +4,6 @@ import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.work.WorkInfo
-import com.cappielloantonio.tempo.library.db.LibraryCounts
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.library.sync.LibrarySyncWorker
 import com.cappielloantonio.tempo.library.sync.SyncOutcome
@@ -33,8 +32,8 @@ class SyncStatusTextTest {
     private fun date(millis: Long): String =
         DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).apply { timeZone = TimeZone.getTimeZone(zone) }.format(Date(millis))
 
-    private fun describe(state: SyncStateRow?, live: LiveStatus = idle, scannedSince: Boolean = false, counts: LibraryCounts? = null, version: String? = null) =
-        SyncStatusText.describe(context, state, live, scannedSince, counts, zone, version)
+    private fun describe(state: SyncStateRow?, live: LiveStatus = idle, version: String? = null) =
+        SyncStatusText.describe(context, state, live, zone, version)
 
     private fun done(result: String = "DONE", kind: String = "full") =
         SyncStateRow(kind = kind, result = result, lastSuccessKind = kind, lastSuccessAt = at, finishedAt = at, fullScanDone = true)
@@ -47,10 +46,10 @@ class SyncStatusTextTest {
     }
 
     @Test
-    fun aFinishedSyncShowsWhenWhatAndCounts() {
-        val text = describe(done(), counts = LibraryCounts(35_187, 149_208, 1_441_236))
-
-        assertEquals("Last sync: ${date(at)}, Full sync, done\n35,187 artists, 149,208 albums, 1,441,236 songs", text)
+    fun aFinishedSyncIsOneLineOfWhenAndWhat() {
+        // The counts moved behind Size (owner, 2026-10-30)
+        assertEquals("Last sync: ${date(at)}, Full sync", describe(done()))
+        assertEquals("Last sync: ${date(at)}, Quick sync", describe(done(kind = "quick")))
     }
 
     @Test
@@ -63,7 +62,7 @@ class SyncStatusTextTest {
         val text = describe(done(result = "DONE_PARTIAL"))
 
         assertTrue(text, text.contains("Some removals weren't applied because the library changed during the sync. Run a full sync again."))
-        assertTrue(text.startsWith("Last sync: ${date(at)}, Full sync, done"))
+        assertTrue(text.startsWith("Last sync: ${date(at)}, Full sync\n"))
     }
 
     @Test
@@ -84,7 +83,7 @@ class SyncStatusTextTest {
         // Navidrome scans for hours after big imports (handoff/OFFLINE_ARTIST_DATA.md 5.6): not an error
         val waited = done().apply { waitingForScan = true }
 
-        assertEquals("Last sync: ${date(at)}, Full sync, done\nNavidrome is still scanning. Sync again when it has finished.", describe(waited))
+        assertEquals("Last sync: ${date(at)}, Full sync\nNavidrome is still scanning. Sync again when it has finished.", describe(waited))
         val never = SyncStateRow(waitingForScan = true)
         assertEquals("Not synced yet\nNavidrome is still scanning. Sync again when it has finished.", describe(never))
     }
@@ -131,12 +130,6 @@ class SyncStatusTextTest {
         assertEquals("Not synced yet", describe(null))
     }
 
-    @Test
-    fun aNewServerScanIsMentioned() {
-        val text = describe(done(), scannedSince = true)
-
-        assertTrue(text, text.endsWith("\nNavidrome has scanned since"))
-    }
 
     // ---- The job's state -----------------------------------------------------------------------
 

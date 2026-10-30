@@ -3,6 +3,10 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.text.format.Formatter;
+import android.view.LayoutInflater;
+import android.view.View;
+import android.view.ViewGroup;
+import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.preference.Preference;
@@ -18,18 +22,18 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncConstraints;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
-import com.cappielloantonio.tempo.repository.ScanRepository;
 import com.cappielloantonio.tempo.ui.dialog.LibrarySyncDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
+import java.text.NumberFormat;
 import java.time.ZoneId;
 import java.util.List;
 
 /**
  * Settings › Local library (spec §11): the status line (running, waiting, last sync, why it failed),
- * Sync now (or "Sync now anyway" while a sync waits for its network), Sync on, the size, and
- * deleting the local copy.
+ * Sync now (or "Sync now anyway" while a sync waits for its network), Sync on, the size (a tap
+ * shows the library's counts), and deleting the local copy.
  */
 public final class LocalLibrarySettings {
     private static final String STATUS = "local_library_status";
@@ -39,7 +43,7 @@ public final class LocalLibrarySettings {
 
     private final PreferenceFragmentCompat fragment;
     @Nullable private List<WorkInfo> infos;
-    @Nullable private String lastScanNow;
+    @Nullable private Snapshot shown;
     private LiveStatus live = new LiveStatus(false, null, null);
 
     private static final class Snapshot {
@@ -77,6 +81,12 @@ public final class LocalLibrarySettings {
             return true;
         });
 
+        Preference size = fragment.findPreference(SIZE);
+        if (size != null) size.setOnPreferenceClickListener(preference -> {
+            showDetails();
+            return true;
+        });
+
         Preference delete = fragment.findPreference(DELETE);
         if (delete != null) delete.setOnPreferenceClickListener(preference -> {
             new MaterialAlertDialogBuilder(fragment.requireContext())
@@ -93,14 +103,36 @@ public final class LocalLibrarySettings {
         });
     }
 
-    /** On every return to Settings: whether Navidrome has scanned since, and the line again. */
+    /** On every return to Settings: the line again. */
     public void onResume() {
         refresh();
-        new ScanRepository().getLastScan(lastScan -> {
-            lastScanNow = lastScan;
-            refresh();
-        }, () -> {
-        });
+    }
+
+    /** Library details: artists, albums and songs once a full sync has finished, and the size. */
+    private void showDetails() {
+        Context context = fragment.requireContext();
+        View view = LayoutInflater.from(context).inflate(R.layout.dialog_library_details, null);
+        ViewGroup rows = view.findViewById(R.id.library_details_rows);
+        if (shown != null && shown.counts != null && shown.state != null && shown.state.getFullScanDone()) {
+            NumberFormat numbers = NumberFormat.getIntegerInstance();
+            addDetail(rows, R.string.library_details_artists, numbers.format(shown.counts.getArtists()));
+            addDetail(rows, R.string.library_details_albums, numbers.format(shown.counts.getAlbums()));
+            addDetail(rows, R.string.library_details_songs, numbers.format(shown.counts.getSongs()));
+        }
+        addDetail(rows, R.string.library_size, Formatter.formatShortFileSize(context, LocalLibrary.get().sizeBytes()));
+
+        new MaterialAlertDialogBuilder(context)
+                .setTitle(R.string.library_details_title)
+                .setView(view)
+                .setPositiveButton(android.R.string.ok, null)
+                .show();
+    }
+
+    private static void addDetail(ViewGroup rows, int label, String value) {
+        View row = LayoutInflater.from(rows.getContext()).inflate(R.layout.item_library_detail, rows, false);
+        ((TextView) row.findViewById(R.id.library_detail_label)).setText(label);
+        ((TextView) row.findViewById(R.id.library_detail_value)).setText(value);
+        rows.addView(row);
     }
 
     private boolean isWaiting() {
@@ -135,13 +167,12 @@ public final class LocalLibrarySettings {
         if (!fragment.isAdded()) return;
         Context context = fragment.requireContext();
         SyncStateRow state = snapshot != null ? snapshot.state : null;
+        shown = snapshot;
         live = SyncStatusText.liveStatus(infos, state, Preferences.getLibrarySyncWaitingSetting());
-        boolean scannedSince = lastScanNow != null && state != null && state.getFullScanDone() && !lastScanNow.equals(state.getLastSuccessLastScan());
 
         Preference status = fragment.findPreference(STATUS);
         if (status != null) {
-            status.setSummary(SyncStatusText.describe(context, state, live, scannedSince,
-                    snapshot != null ? snapshot.counts : null, ZoneId.systemDefault(), Preferences.getServerVersion()));
+            status.setSummary(SyncStatusText.describe(context, state, live, ZoneId.systemDefault(), Preferences.getServerVersion()));
         }
         Preference syncNow = fragment.findPreference(SYNC_NOW);
         if (syncNow != null) syncNow.setSummary(isWaiting() ? context.getString(R.string.library_sync_anyway) : null);
