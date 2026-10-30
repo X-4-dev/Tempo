@@ -4,6 +4,7 @@ import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertNull;
 import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -23,6 +24,7 @@ import androidx.annotation.NonNull;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
 import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.lifecycle.LiveData;
 import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.MutableLiveData;
 
@@ -31,9 +33,11 @@ import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -61,6 +65,8 @@ public class LibraryViewModelTest {
     private MockedConstruction<DirectoryRepository> directoryRepositories;
     private MockedConstruction<GenreRepository> genreRepositories;
     private MockedConstruction<PlaylistRepository> playlistRepositories;
+    private MockedConstruction<SharingRepository> sharingRepositories;
+    private final List<MutableLiveData<List<Share>>> shareRequests = new ArrayList<>();
 
     // Unanswered requests: the repositories hand these back and the test decides when they answer.
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
@@ -114,11 +120,20 @@ public class LibraryViewModelTest {
                     return new MutableLiveData<>();
                 }));
 
+        sharingRepositories = mockConstruction(SharingRepository.class, (repository, context) ->
+                // The repository's LiveData starts with an empty placeholder before the answer
+                when(repository.getShares()).thenAnswer(i -> {
+                    MutableLiveData<List<Share>> request = new MutableLiveData<>(new ArrayList<>());
+                    shareRequests.add(request);
+                    return request;
+                }));
+
         viewModel = new LibraryViewModel(mock(Application.class), () -> now);
     }
 
     @After
     public void tearDown() {
+        sharingRepositories.close();
         playlistRepositories.close();
         genreRepositories.close();
         directoryRepositories.close();
@@ -286,6 +301,36 @@ public class LibraryViewModelTest {
         viewModel.prefetch(owner);
 
         verify(playlistRepositories.constructed().get(0), never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
+    }
+
+    // ---- Shares, moved here from Home ----------------------------------------------------------
+
+    private static List<Share> share(String id) {
+        Share share = new Share();
+        share.setId(id);
+        return List.of(share);
+    }
+
+    @Test
+    public void sharesTakeTheAnswerNotThePlaceholder() {
+        // The empty placeholder used to hide the section on every resume until the answer
+        LiveData<List<Share>> shares = viewModel.getShares(owner);
+        assertNull(shares.getValue());
+
+        shareRequests.get(0).setValue(share("sh-1"));
+        assertEquals("sh-1", shares.getValue().get(0).getId());
+    }
+
+    @Test
+    public void aRefreshKeepsTheSharesShownUntilItsAnswer() {
+        LiveData<List<Share>> shares = viewModel.getShares(owner);
+        shareRequests.get(0).setValue(share("sh-1"));
+
+        viewModel.refreshShares(owner);
+        assertEquals("sh-1", shares.getValue().get(0).getId());
+
+        shareRequests.get(1).setValue(share("sh-2"));
+        assertEquals("sh-2", shares.getValue().get(0).getId());
     }
 
     private static class TestOwner implements LifecycleOwner {

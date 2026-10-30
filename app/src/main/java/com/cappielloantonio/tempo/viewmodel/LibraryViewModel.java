@@ -18,13 +18,16 @@ import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
+import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -43,6 +46,7 @@ public class LibraryViewModel extends AndroidViewModel {
     private final ArtistRepository artistRepository;
     private final GenreRepository genreRepository;
     private final PlaylistRepository playlistRepository;
+    private final SharingRepository sharingRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
     private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>(null);
@@ -50,6 +54,7 @@ public class LibraryViewModel extends AndroidViewModel {
     private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
     private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>(null);
     private final MutableLiveData<LibraryCounts> libraryCounts = new MutableLiveData<>();
+    private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
 
     private final MusicFolderScope musicFolder = new MusicFolderScope();
 
@@ -72,6 +77,7 @@ public class LibraryViewModel extends AndroidViewModel {
         artistRepository = new ArtistRepository();
         genreRepository = new GenreRepository();
         playlistRepository = new PlaylistRepository();
+        sharingRepository = new SharingRepository();
     }
 
     /**
@@ -227,6 +233,20 @@ public class LibraryViewModel extends AndroidViewModel {
 
     public void refreshPlaylistSample(LifecycleOwner owner) {
         playlistRepository.getOrdinaryPlaylists(true, 10, false).observe(owner, playlistSample::postValue);
+    }
+
+    // getShares starts with an empty placeholder, which hid the section until the answer on every
+    // resume; only the answer is taken
+    public LiveData<List<Share>> getShares(LifecycleOwner owner) {
+        if (shares.getValue() == null) {
+            LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
+        }
+
+        return shares;
+    }
+
+    public void refreshShares(LifecycleOwner owner) {
+        LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
     }
 
     private Integer seenPlaylistsVersion;

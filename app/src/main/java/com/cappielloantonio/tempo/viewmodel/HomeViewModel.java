@@ -20,7 +20,6 @@ import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
-import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.library.LocalListening;
@@ -28,7 +27,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
@@ -58,7 +56,6 @@ public class HomeViewModel extends AndroidViewModel {
     private final ChronologyRepository chronologyRepository;
     private final FavoriteRepository favoriteRepository;
     private final PlaylistRepository playlistRepository;
-    private final SharingRepository sharingRepository;
     private final StarredSyncRepository starredSyncRepository;
 
     private final EnumMap<StarredSync.Kind, LiveData<List<StarredSync.Group>>> starredToSync = new EnumMap<>(StarredSync.Kind.class);
@@ -86,7 +83,6 @@ public class HomeViewModel extends AndroidViewModel {
     private boolean followingPins;
     private List<Playlist> serverPlaylists;
     private List<Playlist> pins;
-    private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
 
     private List<HomeSector> sectors;
 
@@ -103,7 +99,6 @@ public class HomeViewModel extends AndroidViewModel {
         chronologyRepository = new ChronologyRepository();
         favoriteRepository = new FavoriteRepository();
         playlistRepository = new PlaylistRepository();
-        sharingRepository = new SharingRepository();
         starredSyncRepository = new StarredSyncRepository();
 
         setOfflineFavorite();
@@ -303,16 +298,6 @@ public class HomeViewModel extends AndroidViewModel {
         pinnedPlaylists.setValue(serverPlaylists.stream()
                 .filter(playlist -> pinned.contains(playlist.getId()))
                 .collect(Collectors.toList()));
-    }
-
-    // getShares starts with an empty placeholder, which hid the section until the answer on every
-    // resume; only the answer is taken
-    public LiveData<List<Share>> getShares(LifecycleOwner owner) {
-        if (shares.getValue() == null) {
-            LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
-        }
-
-        return shares;
     }
 
     /**
@@ -557,10 +542,6 @@ public class HomeViewModel extends AndroidViewModel {
 
     public void refreshYearList(LifecycleOwner owner) {
         albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
-    }
-
-    public void refreshShares(LifecycleOwner owner) {
-        LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
     }
 
     private void setHomeSectorList() {

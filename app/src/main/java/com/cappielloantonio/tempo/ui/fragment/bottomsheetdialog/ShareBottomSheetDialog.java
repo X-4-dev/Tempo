@@ -21,7 +21,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.dialog.ShareUpdateDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
-import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.ShareBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
@@ -30,7 +30,7 @@ import java.util.List;
 @UnstableApi
 public class ShareBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
 
-    private HomeViewModel homeViewModel;
+    private LibraryViewModel libraryViewModel;
     private ShareBottomSheetViewModel shareBottomSheetViewModel;
     private Share share;
 
@@ -45,7 +45,7 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment implements
             return view;
         }
 
-        homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
+        libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
         shareBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(ShareBottomSheetViewModel.class);
         shareBottomSheetViewModel.setShare(share);
 
@@ -115,7 +115,7 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment implements
     }
 
     private void refreshShares() {
-        homeViewModel.refreshShares(getParentFragment());
+        libraryViewModel.refreshShares(getParentFragment());
     }
 
     private void deleteShare() {

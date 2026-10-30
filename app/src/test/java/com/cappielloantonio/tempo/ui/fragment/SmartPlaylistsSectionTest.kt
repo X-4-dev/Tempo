@@ -386,7 +386,8 @@ class SmartPlaylistsSectionTest {
 
         val ids = LibraryRearrangementViewModel.arrangement(ApplicationProvider.getApplicationContext<Application>()).map { it.id }
 
-        assertEquals(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, ids.last())
+        // Shares, newer still, follows it
+        assertEquals(listOf(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, Constants.LIBRARY_SECTOR_SHARES), ids.takeLast(2))
     }
 
     @Test

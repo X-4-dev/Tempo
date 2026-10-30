@@ -16,11 +16,9 @@ import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.ChronologyRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
 import com.cappielloantonio.tempo.repository.PlaylistRepository
-import com.cappielloantonio.tempo.repository.SharingRepository
 import com.cappielloantonio.tempo.repository.SongRepository
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
-import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.Preferences
@@ -76,7 +74,6 @@ class HomeViewModelSectionsTest {
     private val albumRequests = mutableListOf<Pair<String, MutableLiveData<List<AlbumID3>>>>()
     private val decadeRequests = mutableListOf<MutableLiveData<List<Int>>>()
     private val randomSampleRequests = mutableListOf<MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>>()
-    private val shareRequests = mutableListOf<MutableLiveData<List<Share>>>()
     private var queuedStars = listOf<Favorite>()
 
     private val owner = object : LifecycleOwner {
@@ -111,10 +108,6 @@ class HomeViewModelSectionsTest {
             `when`(repository.getStarredSongs(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>() }
             `when`(repository.getRandomSample(anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType)))
                 .thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>().also(randomSampleRequests::add) }
-        }
-        constructions += mockConstruction(SharingRepository::class.java) { repository, _ ->
-            // The repository's LiveData starts with an empty placeholder before the answer
-            `when`(repository.shares).thenAnswer { MutableLiveData<List<Share>>(emptyList()).also(shareRequests::add) }
         }
         constructions += mockConstruction(FavoriteRepository::class.java) { repository, _ ->
             `when`(repository.favorites).thenAnswer { queuedStars }
@@ -382,31 +375,6 @@ class HomeViewModelSectionsTest {
         assertFalse(viewModel.lovesChanged(loves + 1))
         assertFalse(viewModel.playsChanged(plays))
         assertTrue(viewModel.playsChanged(plays + 1))
-    }
-
-    // ---- Shares --------------------------------------------------------------------------------
-
-    @Test
-    fun sharesTakeTheAnswerNotThePlaceholder() {
-        // The empty placeholder used to hide the section on every resume until the answer
-        val shares = viewModel().getShares(owner)
-        assertNull(shares.value)
-
-        shareRequests.single().value = listOf(Share().apply { id = "sh-1" })
-        assertEquals("sh-1", shares.value!!.single().id)
-    }
-
-    @Test
-    fun aRefreshKeepsTheSharesShownUntilItsAnswer() {
-        val viewModel = viewModel()
-        val shares = viewModel.getShares(owner)
-        shareRequests.single().value = listOf(Share().apply { id = "sh-1" })
-
-        viewModel.refreshShares(owner)
-        assertEquals("sh-1", shares.value!!.single().id)
-
-        shareRequests.last().value = listOf(Share().apply { id = "sh-2" })
-        assertEquals("sh-2", shares.value!!.single().id)
     }
 
     // ---- Offline star queue: albums and artists ------------------------------------------------

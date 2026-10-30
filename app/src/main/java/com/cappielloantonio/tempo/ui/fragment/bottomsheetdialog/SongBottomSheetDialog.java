@@ -32,7 +32,7 @@ import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
-import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.cappielloantonio.tempo.viewmodel.SongBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -43,7 +43,7 @@ import java.util.Collections;
 
 @UnstableApi
 public class SongBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
-    private HomeViewModel homeViewModel;
+    private LibraryViewModel libraryViewModel;
     private SongBottomSheetViewModel songBottomSheetViewModel;
     private Child song;
 
@@ -60,7 +60,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             return view;
         }
 
-        homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
+        libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
         songBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(SongBottomSheetViewModel.class);
         songBottomSheetViewModel.setSong(song);
 
@@ -278,6 +278,6 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     }
 
     private void refreshShares() {
-        homeViewModel.refreshShares(requireActivity());
+        libraryViewModel.refreshShares(requireActivity());
     }
 }

@@ -12,7 +12,7 @@ import androidx.lifecycle.ViewModelProvider;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogShareUpdateBinding;
 import com.cappielloantonio.tempo.util.UIUtil;
-import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.ShareBottomSheetViewModel;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
@@ -24,7 +24,7 @@ import java.util.Objects;
 
 public class ShareUpdateDialog extends DialogFragment {
     private DialogShareUpdateBinding bind;
-    private HomeViewModel homeViewModel;
+    private LibraryViewModel libraryViewModel;
     private ShareBottomSheetViewModel shareBottomSheetViewModel;
 
     private MaterialDatePicker<Long> datePicker;
@@ -36,7 +36,7 @@ public class ShareUpdateDialog extends DialogFragment {
     @NonNull
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
-        homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
+        libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
 
         shareBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(ShareBottomSheetViewModel.class);
 
@@ -128,6 +128,6 @@ public class ShareUpdateDialog extends DialogFragment {
 
     private void updateShare() {
         shareBottomSheetViewModel.updateShare(descriptionTextView, expiration);
-        homeViewModel.refreshShares(requireActivity());
+        libraryViewModel.refreshShares(requireActivity());
     }
 }

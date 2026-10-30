@@ -38,7 +38,7 @@ import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumBottomSheetViewModel;
-import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
+import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -50,7 +50,7 @@ import java.util.stream.Collectors;
 
 @UnstableApi
 public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
-    private HomeViewModel homeViewModel;
+    private LibraryViewModel libraryViewModel;
     private AlbumBottomSheetViewModel albumBottomSheetViewModel;
     private AlbumID3 album;
 
@@ -67,7 +67,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
             return view;
         }
 
-        homeViewModel = new ViewModelProvider(requireActivity()).get(HomeViewModel.class);
+        libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
         albumBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(AlbumBottomSheetViewModel.class);
         albumBottomSheetViewModel.setAlbum(album);
 
@@ -270,6 +270,6 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
     }
 
     private void refreshShares() {
-        homeViewModel.refreshShares(requireActivity());
+        libraryViewModel.refreshShares(requireActivity());
     }
 }
