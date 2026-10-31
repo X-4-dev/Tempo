@@ -1,0 +1,108 @@
+package com.cappielloantonio.tempo.service
+
+import android.content.Context
+import android.net.Uri
+import androidx.annotation.OptIn
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSource
+import androidx.media3.exoplayer.offline.Download
+import androidx.media3.exoplayer.offline.DownloadCursor
+import androidx.media3.exoplayer.offline.DownloadIndex
+import androidx.media3.exoplayer.offline.DownloadManager
+import androidx.media3.exoplayer.offline.DownloadRequest
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.testing.AppRule
+import com.cappielloantonio.tempo.testing.FakeDatabase
+import org.junit.After
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
+
+/**
+ * What the download tracker reports as downloaded (code health PB-10): the downloads Media3 knows
+ * of, kept in one map shared by every manager and read from several threads.
+ */
+@RunWith(AndroidJUnit4::class)
+@OptIn(markerClass = [UnstableApi::class])
+class DownloaderManagerTest {
+    @get:Rule
+    val app = AppRule()
+
+    private val context: Context = ApplicationProvider.getApplicationContext()
+    private lateinit var database: FakeDatabase
+
+    @Before
+    fun setUp() {
+        database = FakeDatabase()
+    }
+
+    @After
+    fun tearDown() {
+        database.close()
+    }
+
+    private fun download(id: String, state: Int = Download.STATE_COMPLETED) =
+        Download(DownloadRequest.Builder(id, Uri.parse("https://music.example/rest/download?id=$id")).build(), state, 0, 0, 100, 0,
+            if (state == Download.STATE_FAILED) Download.FAILURE_REASON_UNKNOWN else Download.FAILURE_REASON_NONE)
+
+    /** A manager whose Media3 index holds [stored]. */
+    private fun manager(vararg stored: Download): DownloaderManager {
+        val rows = stored.toList()
+        val cursor = object : DownloadCursor {
+            private var position = -1
+            override fun getDownload() = rows[position]
+            override fun getCount() = rows.size
+            override fun getPosition() = position
+            override fun moveToPosition(position: Int): Boolean {
+                this.position = position
+                return position in rows.indices
+            }
+            override fun isClosed() = false
+            override fun close() {}
+        }
+        val index = mock(DownloadIndex::class.java)
+        `when`(index.getDownloads()).thenReturn(cursor)
+        val downloadManager = mock(DownloadManager::class.java)
+        `when`(downloadManager.downloadIndex).thenReturn(index)
+        return DownloaderManager(context, mock(DataSource.Factory::class.java), downloadManager)
+    }
+
+    @Test
+    fun aSongWithoutAnIdOrUnknownIsNotDownloaded() {
+        // HashMap answered null for a null key; the concurrent map would throw instead
+        val tracker = manager()
+        assertFalse(tracker.isDownloaded(null as String?))
+        assertFalse(tracker.isDownloaded("unknown"))
+    }
+
+    @Test
+    fun theDownloadsInMedia3sIndexAreDownloadedExceptFailedOnes() {
+        val tracker = manager(download("s1"), download("s2", Download.STATE_FAILED))
+        assertTrue(tracker.isDownloaded("s1"))
+        assertFalse(tracker.isDownloaded("s2"))
+    }
+
+    @Test
+    fun aDownloadTheServiceFinishesShowsUntilTheServiceRemovesIt() {
+        val tracker = manager()
+        DownloaderManager.updateRequestDownload(download("s3"))
+        assertTrue(tracker.isDownloaded("s3"))
+
+        DownloaderManager.removeRequestDownload(download("s3"))
+        assertFalse(tracker.isDownloaded("s3"))
+    }
+
+    @Test
+    fun aNewManagerStartsFromTheIndexAlone() {
+        manager(download("old"))
+        val tracker = manager(download("new"))
+        assertTrue(tracker.isDownloaded("new"))
+        assertFalse(tracker.isDownloaded("old"))
+    }
+}
