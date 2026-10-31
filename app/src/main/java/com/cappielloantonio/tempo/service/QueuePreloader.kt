@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -14,6 +15,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
 import com.cappielloantonio.tempo.util.StreamingCacheKeyUsers
+import java.util.concurrent.Executor
 import java.util.concurrent.Executors
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -30,7 +32,9 @@ import java.util.concurrent.atomic.AtomicInteger
 object QueuePreloader {
     private const val TAG = "QueuePreloader"
 
-    private val executor = Executors.newSingleThreadExecutor { runnable ->
+    // Replaced by tests, which run or hold the work themselves
+    @VisibleForTesting
+    internal var executor: Executor = Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "queue-preloader").apply { priority = Thread.MIN_PRIORITY }
     }
     private val generation = AtomicInteger(0)
@@ -40,7 +44,8 @@ object QueuePreloader {
 
     /** What the queued or running task is caching; empty when idle. */
     @Volatile
-    private var runningUris: List<Uri> = emptyList()
+    @VisibleForTesting
+    internal var runningUris: List<Uri> = emptyList()
 
     /**
      * Brings the pre-cache in line with the queue, the settings and the network. Cheap to call
@@ -97,7 +102,8 @@ object QueuePreloader {
         }
     }
 
-    private fun collectUpcomingStreamUris(context: Context, player: Player, count: Int): List<Uri> {
+    @VisibleForTesting
+    internal fun collectUpcomingStreamUris(context: Context, player: Player, count: Int): List<Uri> {
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return emptyList()
 
