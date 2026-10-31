@@ -76,13 +76,11 @@ android {
         }
     }
 
+    // Java 17 and Kotlin 2 (code health BLD-2a, 2026-10-31): the language level AGP 8 expects, and
+    // the Kotlin that current AndroidX releases are built with
     compileOptions {
-        sourceCompatibility JavaVersion.VERSION_1_8
-        targetCompatibility JavaVersion.VERSION_1_8
-    }
-
-    kotlinOptions {
-        jvmTarget = "1.8"
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
     }
 
     buildFeatures {
@@ -103,8 +101,8 @@ dependencies {
     implementation 'androidx.navigation:navigation-fragment-ktx:2.8.6'
     implementation 'androidx.navigation:navigation-ui-ktx:2.8.6'
     implementation 'androidx.recyclerview:recyclerview:1.4.0'
-    implementation 'androidx.room:room-runtime:2.6.1'
-    implementation 'androidx.room:room-paging:2.6.1'
+    implementation 'androidx.room:room-runtime:2.7.2'
+    implementation 'androidx.room:room-paging:2.7.2'
     implementation 'androidx.paging:paging-runtime:3.2.1'
     implementation 'androidx.work:work-runtime:2.10.1'
     implementation 'androidx.core:core-splashscreen:1.0.1'
@@ -127,7 +125,7 @@ dependencies {
     implementation 'androidx.media3:media3-datasource-okhttp:1.5.1'
 
     annotationProcessor 'com.github.bumptech.glide:compiler:4.16.0'
-    annotationProcessor 'androidx.room:room-compiler:2.6.1'
+    annotationProcessor 'androidx.room:room-compiler:2.7.2'
 
     // Retrofit
     implementation 'com.squareup.retrofit2:retrofit:2.11.0'
@@ -144,4 +142,9 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'androidx.test.ext:junit:1.2.1'
+}
+kotlin {
+    compilerOptions {
+        jvmTarget = org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17
+    }
 }

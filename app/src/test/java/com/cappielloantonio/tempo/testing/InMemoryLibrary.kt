@@ -129,7 +129,7 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         /** Opens library files that allow queries on the main thread, for tests whose executors run in place. */
         @JvmStatic
         val fileOpener: (Context, String) -> LibraryDatabase = { context, name ->
-            Room.databaseBuilder(context, LibraryDatabase::class.java, name).allowMainThreadQueries().fallbackToDestructiveMigration().addCallback(LibraryDatabase.TRIGGERS).build()
+            Room.databaseBuilder(context, LibraryDatabase::class.java, name).allowMainThreadQueries().fallbackToDestructiveMigration(false).addCallback(LibraryDatabase.TRIGGERS).build()
         }
     }
 }
