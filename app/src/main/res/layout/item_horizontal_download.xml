@@ -81,9 +81,24 @@
         app:layout_constraintTop_toTopOf="@+id/item_cover_image_view" >
 
         <ImageView
+            android:id="@+id/downloaded_item_more_icon"
             android:layout_width="18dp"
             android:layout_height="18dp"
+            android:layout_gravity="center"
             android:background="@drawable/ic_more_vert"
             android:foreground="?android:attr/selectableItemBackgroundBorderless" />
+
+        <!-- While selecting: a ring, filled with the row's place in the selection once picked -->
+        <TextView
+            android:id="@+id/downloaded_item_selection_badge"
+            style="@style/TextCaption"
+            android:layout_width="24dp"
+            android:layout_height="24dp"
+            android:layout_gravity="center"
+            android:background="@drawable/bg_selection_badge_off"
+            android:gravity="center"
+            android:importantForAccessibility="no"
+            android:textColor="?attr/colorOnPrimary"
+            android:visibility="gone" />
     </FrameLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

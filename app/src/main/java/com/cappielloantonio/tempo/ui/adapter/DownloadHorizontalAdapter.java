@@ -20,8 +20,13 @@ import com.cappielloantonio.tempo.util.Util;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @UnstableApi
@@ -35,6 +40,15 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     private List<Child> songs;
     private List<Child> shuffling;
     private List<Child> grouped;
+
+    // Selecting several rows for one action (Play next, Add to playlist, Remove): the rows' keys
+    // in the order they were picked, which is the order their songs are played or added in
+    private boolean selecting;
+    private final LinkedHashSet<String> selected = new LinkedHashSet<>();
+    private Runnable onSelectionChanged;
+    private static final Object SELECTION = new Object();
+    // getSelectedSongs' answer until the picks or the downloads change (the header asks on every pick)
+    private List<Child> selectedSongs;
 
     public DownloadHorizontalAdapter(ClickCallback click) {
         this.click = click;
@@ -69,6 +83,32 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
                 initYearLayout(holder, position);
                 break;
         }
+
+        bindSelection(holder, grouped.get(position));
+    }
+
+    // A pick, an unpick or the selection ending only redraws the rings, not the rows (no covers reloaded)
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(SELECTION::equals)) {
+            bindSelection(holder, grouped.get(position));
+        } else {
+            onBindViewHolder(holder, position);
+        }
+    }
+
+    // While selecting, a ring takes the place of ⋮, filled with the row's number once picked
+    private void bindSelection(ViewHolder holder, Child row) {
+        int number = selecting ? selectionNumber(row) : 0;
+
+        holder.item.downloadedItemMoreIcon.setVisibility(selecting ? View.GONE : View.VISIBLE);
+        holder.item.downloadedItemSelectionBadge.setVisibility(selecting ? View.VISIBLE : View.GONE);
+        holder.item.downloadedItemSelectionBadge.setText(number > 0 ? String.valueOf(number) : null);
+        holder.item.downloadedItemSelectionBadge.setBackgroundResource(number > 0 ? R.drawable.bg_selection_badge_on : R.drawable.bg_selection_badge_off);
+        holder.itemView.setActivated(number > 0);
+        holder.item.downloadedItemMoreButton.setContentDescription(selecting
+                ? holder.itemView.getContext().getString(number > 0 ? R.string.download_select_unpick : R.string.download_select_pick)
+                : null);
     }
 
     @Override
@@ -77,7 +117,10 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     }
 
     public void setItems(String view, String filterKey, String filterValue, List<Child> songs) {
-        this.view = filterValue != null ? view : filterKey;
+        String shownView = filterValue != null ? view : filterKey;
+        boolean samePage = Objects.equals(this.view, shownView) && Objects.equals(this.filterKey, filterKey) && Objects.equals(this.filterValue, filterValue);
+
+        this.view = shownView;
         this.filterKey = filterKey;
         this.filterValue = filterValue;
 
@@ -86,8 +129,154 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         this.songs = songs;
         this.grouped = groupSong(songs);
         this.shuffling = shufflingSong(new ArrayList<>(songs));
+        this.selectedSongs = null;
+
+        // Another page (a grouping, a group opened) ends the selection; the same page's rows
+        // changing (a download removed) only drops the rows that are gone
+        boolean selectionChanged;
+        if (samePage) {
+            Set<String> shown = grouped.stream().map(this::keyOf).collect(Collectors.toSet());
+            selectionChanged = selected.retainAll(shown);
+        } else {
+            selectionChanged = selecting;
+            selecting = false;
+            selected.clear();
+        }
 
         notifyDataSetChanged();
+        if (selectionChanged) selectionChanged();
+    }
+
+    public boolean isSelecting() {
+        return selecting;
+    }
+
+    public int getSelectedCount() {
+        return selected.size();
+    }
+
+    public void setOnSelectionChanged(Runnable onSelectionChanged) {
+        this.onSelectionChanged = onSelectionChanged;
+    }
+
+    /** Starts selecting, with this row picked first. */
+    public void startSelecting(int position) {
+        if (position < 0 || position >= grouped.size()) return;
+        selecting = true;
+        selected.clear();
+        selected.add(keyOf(grouped.get(position)));
+        notifySelectionShown();
+        selectionChanged();
+    }
+
+    /** Picks the row, or unpicks it if it was picked (the rows picked after it move up one). */
+    public void toggleSelected(int position) {
+        if (!selecting || position < 0 || position >= grouped.size()) return;
+        String key = keyOf(grouped.get(position));
+        if (!selected.remove(key)) selected.add(key);
+        notifySelectionShown();
+        selectionChanged();
+    }
+
+    public void stopSelecting() {
+        if (!selecting) return;
+        selecting = false;
+        selected.clear();
+        notifySelectionShown();
+        selectionChanged();
+    }
+
+    private void notifySelectionShown() {
+        notifyItemRangeChanged(0, getItemCount(), SELECTION);
+    }
+
+    /** The picked rows' keys in the order picked, to keep the selection across a rotation. */
+    public ArrayList<String> getSelectedKeys() {
+        return new ArrayList<>(selected);
+    }
+
+    /** Selects again the rows of {@link #getSelectedKeys()} still shown, in their order. */
+    public void restoreSelection(List<String> keys) {
+        Set<String> shown = grouped.stream().map(this::keyOf).collect(Collectors.toSet());
+        selecting = true;
+        selected.clear();
+        for (String key : keys) {
+            if (shown.contains(key)) selected.add(key);
+        }
+        notifySelectionShown();
+        selectionChanged();
+    }
+
+    /**
+     * The picked rows' songs, row by row in the order they were picked (a group's songs in the
+     * list's order), each song once.
+     */
+    public List<Child> getSelectedSongs() {
+        if (selectedSongs == null) selectedSongs = Collections.unmodifiableList(pickedSongs());
+        return selectedSongs;
+    }
+
+    private List<Child> pickedSongs() {
+        Map<String, Child> rows = new HashMap<>();
+        for (Child row : grouped) rows.putIfAbsent(keyOf(row), row);
+
+        LinkedHashMap<String, Child> picked = new LinkedHashMap<>();
+        for (String key : selected) {
+            Child row = rows.get(key);
+            if (row == null) continue;
+            for (Child song : songsOf(row)) {
+                if (song.getId() != null) picked.putIfAbsent(song.getId(), song);
+            }
+        }
+        return new ArrayList<>(picked.values());
+    }
+
+    /** Where the row is in the selection, from 1, or 0 when it isn't picked. */
+    private int selectionNumber(Child row) {
+        String key = keyOf(row);
+        int number = 1;
+        for (String each : selected) {
+            if (each.equals(key)) return number;
+            number++;
+        }
+        return 0;
+    }
+
+    private void selectionChanged() {
+        selectedSongs = null;
+        if (onSelectionChanged != null) onSelectionChanged.run();
+    }
+
+    /** What a row stands for on this page: the song, or the album, artist, genre or year. */
+    private String keyOf(Child row) {
+        switch (view) {
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+                return String.valueOf(row.getAlbumId());
+            case Constants.DOWNLOAD_TYPE_ARTIST:
+                return String.valueOf(row.getArtistId());
+            case Constants.DOWNLOAD_TYPE_GENRE:
+                return String.valueOf(row.getGenre());
+            case Constants.DOWNLOAD_TYPE_YEAR:
+                return String.valueOf(row.getYear());
+            default:
+                return String.valueOf(row.getId());
+        }
+    }
+
+    /** The downloaded songs a row stands for: the song itself, or all of its group's. */
+    private List<Child> songsOf(Child row) {
+        switch (view) {
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+                return filterSong(Constants.DOWNLOAD_TYPE_ALBUM, row.getAlbumId(), songs);
+            case Constants.DOWNLOAD_TYPE_ARTIST:
+                return filterSong(Constants.DOWNLOAD_TYPE_ARTIST, row.getArtistId(), songs);
+            case Constants.DOWNLOAD_TYPE_GENRE:
+                return filterSong(Constants.DOWNLOAD_TYPE_GENRE, row.getGenre(), songs);
+            case Constants.DOWNLOAD_TYPE_YEAR:
+                return filterSong(Constants.DOWNLOAD_TYPE_YEAR, row.getYear().toString(), songs);
+            default:
+                return Collections.singletonList(row);
+        }
     }
 
     public Child getItem(int id) {
@@ -301,10 +490,14 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             item.downloadedItemTitleTextView.setSelected(true);
             item.downloadedItemSubtitleTextView.setSelected(true);
 
+            // A long press starts selecting several rows; ⋮ keeps the row's own actions
             itemView.setOnClickListener(v -> onClick());
             itemView.setOnLongClickListener(v -> onLongClick());
 
-            item.downloadedItemMoreButton.setOnClickListener(v -> onLongClick());
+            item.downloadedItemMoreButton.setOnClickListener(v -> {
+                if (selecting) onClick();
+                else openActions();
+            });
         }
 
         public void onClick() {
@@ -312,6 +505,11 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             // position then, and the list lookup below threw
             int position = getBindingAdapterPosition();
             if (position == RecyclerView.NO_POSITION) return;
+
+            if (selecting) {
+                toggleSelected(position);
+                return;
+            }
 
             Bundle bundle = new Bundle();
 
@@ -346,36 +544,24 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             int position = getBindingAdapterPosition();
             if (position == RecyclerView.NO_POSITION) return false;
 
-            ArrayList<Child> filteredSongs = new ArrayList<>();
+            if (selecting) toggleSelected(position);
+            else startSelecting(position);
+            return true;
+        }
+
+        private void openActions() {
+            int position = getBindingAdapterPosition();
+            if (position == RecyclerView.NO_POSITION) return;
+
+            ArrayList<Child> filteredSongs = new ArrayList<>(songsOf(grouped.get(position)));
+            if (filteredSongs.isEmpty()) return;
 
             Bundle bundle = new Bundle();
-
-            switch (view) {
-                case Constants.DOWNLOAD_TYPE_TRACK:
-                    filteredSongs.add(grouped.get(position));
-                    break;
-                case Constants.DOWNLOAD_TYPE_ALBUM:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ALBUM, grouped.get(position).getAlbumId(), songs));
-                    break;
-                case Constants.DOWNLOAD_TYPE_ARTIST:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_ARTIST, grouped.get(position).getArtistId(), songs));
-                    break;
-                case Constants.DOWNLOAD_TYPE_GENRE:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_GENRE, grouped.get(position).getGenre(), songs));
-                    break;
-                case Constants.DOWNLOAD_TYPE_YEAR:
-                    filteredSongs.addAll(filterSong(Constants.DOWNLOAD_TYPE_YEAR, grouped.get(position).getYear().toString(), songs));
-                    break;
-            }
-
-            if (filteredSongs.isEmpty()) return false;
 
             bundle.putParcelableArrayList(Constants.DOWNLOAD_GROUP, new ArrayList<>(filteredSongs));
             bundle.putString(Constants.DOWNLOAD_GROUP_TITLE, item.downloadedItemTitleTextView.getText().toString());
             bundle.putString(Constants.DOWNLOAD_GROUP_SUBTITLE, item.downloadedItemSubtitleTextView.getText().toString());
             click.onDownloadGroupLongClick(bundle);
-
-            return true;
         }
     }
 }

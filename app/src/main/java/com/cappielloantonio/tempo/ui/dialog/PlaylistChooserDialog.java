@@ -49,11 +49,23 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
         return song.getArtist() != null ? song.getTitle() + " · " + song.getArtist() : song.getTitle();
     }
 
+    // Set on the fragment manager once a playlist (or New playlist) is picked, not when cancelled
+    private static final String CHOSEN_RESULT = "playlist_chooser_chosen_result";
+
     /** Opens the chooser for these songs. */
     public static void open(FragmentManager fragmentManager, List<Child> songs) {
+        open(fragmentManager, songs, null);
+    }
+
+    /**
+     * Opens the chooser for these songs; once a playlist is picked, sets the result
+     * {@code chosenResult} on {@code fragmentManager} (Downloads ends its selection then).
+     */
+    public static void open(FragmentManager fragmentManager, List<Child> songs, @Nullable String chosenResult) {
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, songs);
         putLabel(bundle, songs);
+        if (chosenResult != null) bundle.putString(CHOSEN_RESULT, chosenResult);
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
@@ -125,7 +137,13 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
         dialog.setArguments(bundle);
         dialog.show(requireActivity().getSupportFragmentManager(), null);
 
+        sendChosen();
         dismiss();
+    }
+
+    private void sendChosen() {
+        String chosenResult = requireArguments().getString(CHOSEN_RESULT);
+        if (chosenResult != null) getParentFragmentManager().setFragmentResult(chosenResult, Bundle.EMPTY);
     }
 
     private void initPlaylistView() {
@@ -166,6 +184,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
                     .show();
         } else {
             playlistChooserViewModel.addSongsToPlaylist(playlist);
+            sendChosen();
         }
         dismiss();
     }

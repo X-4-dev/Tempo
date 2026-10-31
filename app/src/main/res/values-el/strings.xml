@@ -463,6 +463,17 @@
     <string name="library_setup_change">Αλλαγή</string>
     <string name="download_browse_albums">Άλμπουμ</string>
     <string name="download_go_back">Πίσω</string>
+    <string name="download_select_stop">Τέλος επιλογής</string>
+    <string name="download_select_pick">Επιλογή</string>
+    <string name="download_select_unpick">Αποεπιλογή</string>
+    <plurals name="download_select_count">
+        <item quantity="one">%d επιλεγμένο</item>
+        <item quantity="other">%d επιλεγμένα</item>
+    </plurals>
+    <plurals name="download_select_remove_confirm">
+        <item quantity="one">Αφαίρεση %d τραγουδιού από αυτή τη συσκευή;</item>
+        <item quantity="other">Αφαίρεση %d τραγουδιών από αυτή τη συσκευή;</item>
+    </plurals>
     <plurals name="album_count">
         <item quantity="one">%,d άλμπουμ</item>
         <item quantity="other">%,d άλμπουμ</item>

@@ -470,6 +470,17 @@
     <string name="library_setup_change">Change</string>
     <string name="download_browse_albums">Browse albums</string>
     <string name="download_go_back">Back</string>
+    <string name="download_select_stop">Stop selecting</string>
+    <string name="download_select_pick">Select</string>
+    <string name="download_select_unpick">Deselect</string>
+    <plurals name="download_select_count">
+        <item quantity="one">%d selected</item>
+        <item quantity="other">%d selected</item>
+    </plurals>
+    <plurals name="download_select_remove_confirm">
+        <item quantity="one">Remove %d song from this device?</item>
+        <item quantity="other">Remove %d songs from this device?</item>
+    </plurals>
     <!-- %,d groups thousands the locale's way (43,829 / 43.829) -->
     <plurals name="album_count">
         <item quantity="one">%,d album</item>
