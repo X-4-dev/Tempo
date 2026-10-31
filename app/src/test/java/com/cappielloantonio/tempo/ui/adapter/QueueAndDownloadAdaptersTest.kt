@@ -111,6 +111,32 @@ class QueueAndDownloadAdaptersTest {
     private fun DownloadHorizontalAdapter.subtitle(position: Int): String =
         with(screens) { list(this@subtitle).row<DownloadHorizontalAdapter.ViewHolder>(position) }.item.downloadedItemSubtitleTextView.text.toString()
 
+    // Code health UI-1: each row had a view type of its own (its position), so nothing was ever
+    // reused and a long Downloads list inflated a row per download, as SongHorizontalAdapter once did
+    @Test
+    fun everyRowSharesOneViewTypeSoRowsAreReused() {
+        val many = (1..200).map { song("s$it", album = "Album ${it / 10}") }
+        for (view in listOf(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, Constants.DOWNLOAD_TYPE_ARTIST)) {
+            val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, view, null, many) }
+            assertEquals(view, 1, (0 until adapter.itemCount).map { adapter.getItemViewType(it) }.toSet().size)
+        }
+    }
+
+    @Test
+    fun aRowReusedByAnotherViewKeepsNothingOfTheOldOne() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null)
+        val rows = with(screens) { list(adapter) }
+        val first = { with(screens) { rows.row<DownloadHorizontalAdapter.ViewHolder>(0) }.item }
+        assertEquals("Miles Davis", first().downloadedItemPreTextView.text.toString())
+
+        // The same rows, now grouped by genre: the album row's artist line must not stay behind
+        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library)
+        with(screens) { rows.layOut() }
+
+        assertEquals("Jazz", first().downloadedItemTitleTextView.text.toString())
+        assertEquals("", first().downloadedItemPreTextView.text.toString())
+    }
+
     @Test
     fun theTracksViewListsEveryDownload() {
         val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)

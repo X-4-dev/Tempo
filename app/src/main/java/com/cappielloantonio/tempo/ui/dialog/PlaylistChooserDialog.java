@@ -36,6 +36,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
     private PlaylistChooserViewModel playlistChooserViewModel;
 
     private PlaylistDialogHorizontalAdapter playlistDialogHorizontalAdapter;
+    private boolean viewSetUp;
 
     // "Title · Artist" of a single song, kept apart: the arguments hold only song ids
     private static final String SONG_LABEL = "playlist_chooser_song_label";
@@ -115,12 +116,17 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        viewSetUp = false;
     }
 
     @Override
     public void onStart() {
         super.onStart();
 
+        // Once per view: onStart runs again on every return to the app, which built a new list and
+        // added another observer (code health UI-C2)
+        if (viewSetUp) return;
+        viewSetUp = true;
         initPlaylistView();
         setSongInfo();
     }

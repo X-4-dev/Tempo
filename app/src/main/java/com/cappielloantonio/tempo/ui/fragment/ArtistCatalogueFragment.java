@@ -93,7 +93,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
 
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        bind.toolbar.setTitle(R.string.artist_catalogue_title_expanded);
+        UIUtil.setPageTitle(activity, bind.toolbar, R.string.artist_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")

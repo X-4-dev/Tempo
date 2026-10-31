@@ -7,6 +7,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -28,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 @UnstableApi
@@ -41,6 +43,9 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     private List<Child> songs;
     private List<Child> shuffling;
     private List<Child> grouped;
+    // Songs per album, artist, genre or year in the shown view, counted once per setItems: each row
+    // counted its group by walking every download (code health UI-1)
+    private Map<Object, Long> groupCounts = Collections.emptyMap();
 
     // Selecting several rows for one action (Play next, Add to playlist, Remove): the rows' keys
     // in the order they were picked, which is the order their songs are played or added in
@@ -132,6 +137,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         this.grouped = groupSong(songs);
+        this.groupCounts = countByGroup(this.view, songs);
         this.shuffling = shufflingSong(new ArrayList<>(songs));
         this.selectedSongs = null;
 
@@ -345,11 +351,6 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     }
 
     @Override
-    public int getItemViewType(int position) {
-        return position;
-    }
-
-    @Override
     public long getItemId(int position) {
         return position;
     }
@@ -411,23 +412,30 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         }
     }
 
-    private String countSong(String filterKey, String filterValue, List<Child> songs) {
-        if (filterValue != null) {
-            switch (filterKey) {
-                case Constants.DOWNLOAD_TYPE_TRACK:
-                    return String.valueOf(songs.stream().filter(child -> child.getId().equals(filterValue)).count());
-                case Constants.DOWNLOAD_TYPE_ALBUM:
-                    return String.valueOf(songs.stream().filter(child -> Objects.equals(child.getAlbumId(), filterValue)).count());
-                case Constants.DOWNLOAD_TYPE_GENRE:
-                    return String.valueOf(songs.stream().filter(child -> Objects.equals(child.getGenre(), filterValue)).count());
-                case Constants.DOWNLOAD_TYPE_YEAR:
-                    return String.valueOf(songs.stream().filter(child -> Objects.equals(child.getYear(), Integer.valueOf(filterValue))).count());
-                case Constants.DOWNLOAD_TYPE_ARTIST:
-                    return String.valueOf(songs.stream().filter(child -> Objects.equals(child.getArtistId(), filterValue)).count());
-            }
-        }
+    private static Map<Object, Long> countByGroup(String view, List<Child> songs) {
+        Function<Child, Object> key = groupKey(view);
+        if (key == null) return Collections.emptyMap();
+        return songs.stream().filter(song -> key.apply(song) != null).collect(Collectors.groupingBy(key, Collectors.counting()));
+    }
 
-        return "0";
+    @Nullable
+    private static Function<Child, Object> groupKey(String view) {
+        switch (view) {
+            case Constants.DOWNLOAD_TYPE_ALBUM:
+                return Child::getAlbumId;
+            case Constants.DOWNLOAD_TYPE_ARTIST:
+                return Child::getArtistId;
+            case Constants.DOWNLOAD_TYPE_GENRE:
+                return Child::getGenre;
+            case Constants.DOWNLOAD_TYPE_YEAR:
+                return Child::getYear;
+            default:
+                return null;
+        }
+    }
+
+    private String groupCount(Object group) {
+        return String.valueOf(groupCounts.getOrDefault(group, 0L));
     }
 
     private void initTrackLayout(ViewHolder holder, int position) {
@@ -466,7 +474,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         Child song = grouped.get(position);
 
         holder.item.downloadedItemTitleTextView.setText(song.getAlbum());
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, countSong(Constants.DOWNLOAD_TYPE_ALBUM, song.getAlbumId(), songs)));
+        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(song.getAlbumId())));
         holder.item.downloadedItemPreTextView.setText(song.getArtist());
 
         CustomGlideRequest.Builder
@@ -486,7 +494,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         Child song = grouped.get(position);
 
         holder.item.downloadedItemTitleTextView.setText(song.getArtist());
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, countSong(Constants.DOWNLOAD_TYPE_ARTIST, song.getArtistId(), songs)));
+        holder.item.downloadedItemPreTextView.setText(null);
+        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(song.getArtistId())));
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
@@ -502,7 +511,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         Child song = grouped.get(position);
 
         holder.item.downloadedItemTitleTextView.setText(song.getGenre());
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, countSong(Constants.DOWNLOAD_TYPE_GENRE, song.getGenre(), songs)));
+        holder.item.downloadedItemPreTextView.setText(null);
+        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(song.getGenre())));
 
         holder.item.itemCoverImageView.setVisibility(View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
@@ -513,7 +523,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         Child song = grouped.get(position);
 
         holder.item.downloadedItemTitleTextView.setText(String.valueOf(song.getYear()));
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, countSong(Constants.DOWNLOAD_TYPE_YEAR, song.getYear().toString(), songs)));
+        holder.item.downloadedItemPreTextView.setText(null);
+        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(song.getYear())));
 
         holder.item.itemCoverImageView.setVisibility(View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);

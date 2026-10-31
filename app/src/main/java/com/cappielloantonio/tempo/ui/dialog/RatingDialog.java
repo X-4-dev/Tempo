@@ -18,6 +18,7 @@ public class RatingDialog extends DialogFragment {
 
     private DialogRatingBinding bind;
     private RatingViewModel ratingViewModel;
+    private boolean viewSetUp;
 
     @NonNull
     @Override
@@ -37,6 +38,10 @@ public class RatingDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
 
+        // Once per view: onStart runs again on every return to the app, which asked the server for
+        // the song again and added another observer (code health UI-C2)
+        if (viewSetUp) return;
+        viewSetUp = true;
         setElementInfo();
         setRating();
     }
@@ -45,6 +50,7 @@ public class RatingDialog extends DialogFragment {
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        viewSetUp = false;
     }
 
     private void setElementInfo() {
@@ -60,12 +66,14 @@ public class RatingDialog extends DialogFragment {
     private void setRating() {
         if (ratingViewModel.getSong() != null) {
             ratingViewModel.getLiveSong().observe(this, song -> {
+                // An answer can come after the view is gone, and a refused request answers null
+                if (bind == null || song == null) return;
                 bind.ratingBar.setRating(song.getUserRating() != null ? song.getUserRating() : 0);
             });
         } else if (ratingViewModel.getAlbum() != null) {
-            ratingViewModel.getLiveAlbum().observe(this, album -> bind.ratingBar.setRating(/*album.getRating()*/ 0));
+            ratingViewModel.getLiveAlbum().observe(this, album -> { if (bind != null) bind.ratingBar.setRating(/*album.getRating()*/ 0); });
         } else if (ratingViewModel.getArtist() != null) {
-            ratingViewModel.getLiveArtist().observe(this, artist -> bind.ratingBar.setRating(/*artist.getRating()*/ 0));
+            ratingViewModel.getLiveArtist().observe(this, artist -> { if (bind != null) bind.ratingBar.setRating(/*artist.getRating()*/ 0); });
         }
     }
 }

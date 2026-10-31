@@ -40,7 +40,6 @@
     <string name="artist_catalogue_title_expanded">Καλλιτέχνες</string>
     <string name="artist_error_retrieving_mix">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτόν τον καλλιτέχνη</string>
     <string name="artist_error_retrieving_tracks">Δεν φορτώθηκαν τα τραγούδια αυτού του καλλιτέχνη</string>
-    <string name="artist_list_page_downloaded">Καλλιτέχνες που έχουν ληφθεί</string>
     <string name="artist_list_page_starred">Καλλιτέχνες με αστέρι</string>
     <string name="artist_list_page_title">Καλλιτέχνες</string>
     <string name="artist_page_mix_button">Μείγμα</string>

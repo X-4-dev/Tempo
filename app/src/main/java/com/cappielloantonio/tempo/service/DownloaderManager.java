@@ -24,8 +24,9 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
 import java.io.IOException;
-import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 @UnstableApi
 public class DownloaderManager {
@@ -35,13 +36,16 @@ public class DownloaderManager {
     private final DataSource.Factory dataSourceFactory;
     private final DownloadIndex downloadIndex;
 
-    private static HashMap<String, Download> downloads;
+    // The downloads Media3 knows of, by song id. Read from the main thread, the queue thread
+    // (mapping songs) and the download service's callbacks, so a concurrent map, made once: it was a
+    // HashMap replaced by every new manager (code health PB-10)
+    private static final Map<String, Download> downloads = new ConcurrentHashMap<>();
 
     public DownloaderManager(Context context, DataSource.Factory dataSourceFactory, DownloadManager downloadManager) {
         this.context = context.getApplicationContext();
         this.dataSourceFactory = dataSourceFactory;
 
-        downloads = new HashMap<>();
+        downloads.clear();
         downloadIndex = downloadManager.getDownloadIndex();
 
         loadDownloads();
@@ -59,6 +63,7 @@ public class DownloaderManager {
     }
 
     public boolean isDownloaded(String mediaId) {
+        if (mediaId == null) return false;
         @Nullable Download download = downloads.get(mediaId);
         return download != null && download.state != Download.STATE_FAILED;
     }
@@ -89,7 +94,7 @@ public class DownloaderManager {
     public void remove(MediaItem mediaItem, com.cappielloantonio.tempo.model.Download download) {
         DownloadService.sendRemoveDownload(context, DownloaderService.class, buildDownloadRequest(mediaItem).id, false);
         deleteDatabase(download.getId());
-        downloads.remove(download.getId());
+        if (download.getId() != null) downloads.remove(download.getId());
     }
 
     public void remove(List<MediaItem> mediaItems, List<com.cappielloantonio.tempo.model.Download> downloads) {

@@ -321,7 +321,8 @@ public class AlbumRepository {
             for (AlbumRow row : new RandomSample(db.browseDao(), new Random()).albums(count, lib, fromYear, toYear, shown)) {
                 albums.add(LocalMapping.album(row));
             }
-            return albums;
+            // With their stars, as the same sample for Library and Home (code health DATA-6)
+            return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
         }, onAlbums::onAlbums, onFailure);
     }
 

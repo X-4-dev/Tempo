@@ -164,7 +164,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         });
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        bind.toolbar.setTitle(songListPageViewModel.toolbarTitle);
+        UIUtil.setPageTitle(activity, bind.toolbar, songListPageViewModel.toolbarTitle);
     }
 
     private static final int MAX_SHUFFLED = 500;

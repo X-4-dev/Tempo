@@ -46,8 +46,10 @@ public class SystemRepository {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
                         if (response.body() != null) {
-                            // A status-less reply (a JSON 200 from something that isn't a Subsonic server) threw here
-                            String status = response.body().getSubsonicResponse().getStatus();
+                            // A status-less reply (a JSON 200 from something that isn't a Subsonic server) threw here,
+                            // and so did one with "subsonic-response": null (code health DATA-5)
+                            SubsonicResponse reply = response.body().getSubsonicResponse();
+                            String status = reply != null ? reply.getStatus() : null;
                             if (ResponseStatus.FAILED.equals(status)) {
                                 com.cappielloantonio.tempo.subsonic.models.Error apiError = response.body().getSubsonicResponse().getError();
                                 callback.onError(new Exception(apiError != null ? apiError.getCode() + " - " + apiError.getMessage() : "Unknown server error"));

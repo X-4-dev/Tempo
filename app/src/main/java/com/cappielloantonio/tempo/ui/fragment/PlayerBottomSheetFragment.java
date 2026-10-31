@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.content.res.Configuration;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -30,6 +31,7 @@ import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPage
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.ProgressTicker;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.elevation.SurfaceColors;
@@ -46,8 +48,10 @@ public class PlayerBottomSheetFragment extends Fragment {
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    private Handler progressBarHandler;
-    private Runnable progressBarRunnable;
+    // The header's seek bar follows the player while it plays and the sheet is started (UI-C1)
+    private final ProgressTicker progressTicker = new ProgressTicker(new Handler(Looper.getMainLooper()), 1000, this::tickProgress);
+    // The connected browser the ticker reads, until onStop releases it
+    private MediaBrowser connectedBrowser;
 
     @Nullable
     @Override
@@ -75,6 +79,9 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     @Override
     public void onStop() {
+        // No ticks on a released browser while the app is in the background
+        progressTicker.stop();
+        connectedBrowser = null;
         releaseMediaBrowser();
         super.onStop();
     }
@@ -82,13 +89,9 @@ public class PlayerBottomSheetFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        // #777: cancel the self-reposting progress updater. Otherwise its pending
-        // Handler message keeps this destroyed fragment alive — and, via the
-        // MediaBrowser the runnable captures, the whole MainActivity and its
-        // cover-art bitmaps — leaking ~3MB per Activity recreation until OOM.
-        if (progressBarHandler != null) {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+        // #777: no tick may keep this destroyed fragment (and through it MainActivity and its
+        // covers) alive
+        progressTicker.stop();
         bind = null;
     }
 
@@ -136,7 +139,7 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void setMediaControllerListener(MediaBrowser mediaBrowser) {
-        defineProgressBarHandler(mediaBrowser);
+        connectedBrowser = mediaBrowser;
         setMetadata(mediaBrowser.getMediaMetadata());
         setContentDuration(mediaBrowser.getContentDuration());
         setPlayingState(mediaBrowser.isPlaying());
@@ -199,7 +202,7 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     private void setPlayingState(boolean isPlaying) {
         bind.playerHeaderLayout.playerHeaderButton.setChecked(isPlaying);
-        runProgressBarHandler(isPlaying);
+        progressTicker.playing(isPlaying);
     }
 
     private void setHeaderMediaController() {
@@ -254,20 +257,8 @@ public class PlayerBottomSheetFragment extends Fragment {
         playerControllerVerticalPager.setUserInputEnabled(isDraggable);
     }
 
-    private void defineProgressBarHandler(MediaBrowser mediaBrowser) {
-        progressBarHandler = new Handler();
-        progressBarRunnable = () -> {
-            setProgress(mediaBrowser);
-            progressBarHandler.postDelayed(progressBarRunnable, 1000);
-        };
-    }
-
-    private void runProgressBarHandler(boolean isPlaying) {
-        if (isPlaying) {
-            progressBarHandler.postDelayed(progressBarRunnable, 1000);
-        } else {
-            progressBarHandler.removeCallbacks(progressBarRunnable);
-        }
+    private void tickProgress() {
+        if (connectedBrowser != null) setProgress(connectedBrowser);
     }
 
     private void setHeaderBookmarksButton() {

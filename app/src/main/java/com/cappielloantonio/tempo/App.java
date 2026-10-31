@@ -38,7 +38,9 @@ public class App extends Application {
         String themePref = sharedPreferences.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE);
         ThemeHelper.applyTheme(themePref);
 
-        instance = new App();
+        // This application, not a new App() that was never attached: harmless only while every
+        // caller of getInstance() reads its static preferences (code health ARCH-5)
+        instance = this;
         context = getApplicationContext();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
 
