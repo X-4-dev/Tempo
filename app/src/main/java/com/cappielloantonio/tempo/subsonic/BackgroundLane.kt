@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.subsonic
 
+import androidx.annotation.VisibleForTesting
 import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.Interceptor
@@ -27,6 +28,8 @@ internal class BackgroundLane(
     // When the last foreground call ended; long enough ago at first that nothing waits for it
     private var lastForegroundEnd = now() - quietMillis
     private var promoted = false
+    // Calls inside awaitTurn, for tests that need a call to be waiting before they act
+    private var waitingForTurn = 0
 
     val dispatcher = Dispatcher().apply {
         maxRequests = MAX_RUNNING
@@ -53,6 +56,14 @@ internal class BackgroundLane(
         awaitTurn(chain.call())
         chain.proceed(chain.request())
     }
+
+    /** Calls waiting for their turn now (tests). */
+    @VisibleForTesting
+    internal fun waitingForTurn(): Int = synchronized(lock) { waitingForTurn }
+
+    /** Whether the lane sends its calls at once (tests). */
+    @VisibleForTesting
+    internal fun isPromoted(): Boolean = synchronized(lock) { promoted }
 
     /** Whether a foreground call is in flight, or a background one waits or runs: start-up work waits it out. */
     fun busy(): Boolean = synchronized(lock) { foreground > 0 || inLane() > 0 }
@@ -87,23 +98,28 @@ internal class BackgroundLane(
 
     private fun awaitTurn(call: Call) {
         synchronized(lock) {
-            val start = now()
-            while (!promoted) {
-                if (call.isCanceled()) throw IOException("Canceled")
-                val time = now()
-                val waitLeft = maxWaitMillis - (time - start)
-                if (waitLeft <= 0) return
-                val quietLeft = quietMillis - (time - lastForegroundEnd)
-                if (foreground == 0 && quietLeft <= 0) return
+            waitingForTurn++
+            try {
+                val start = now()
+                while (!promoted) {
+                    if (call.isCanceled()) throw IOException("Canceled")
+                    val time = now()
+                    val waitLeft = maxWaitMillis - (time - start)
+                    if (waitLeft <= 0) return
+                    val quietLeft = quietMillis - (time - lastForegroundEnd)
+                    if (foreground == 0 && quietLeft <= 0) return
 
-                val wait = if (foreground == 0) minOf(quietLeft, waitLeft) else waitLeft
-                try {
-                    // In short waits, so a call cancelled while waiting stops
-                    lock.wait(minOf(wait, 100L).coerceAtLeast(1L))
-                } catch (e: InterruptedException) {
-                    Thread.currentThread().interrupt()
-                    throw InterruptedIOException("Interrupted while waiting in the background lane")
+                    val wait = if (foreground == 0) minOf(quietLeft, waitLeft) else waitLeft
+                    try {
+                        // In short waits, so a call cancelled while waiting stops
+                        lock.wait(minOf(wait, 100L).coerceAtLeast(1L))
+                    } catch (e: InterruptedException) {
+                        Thread.currentThread().interrupt()
+                        throw InterruptedIOException("Interrupted while waiting in the background lane")
+                    }
                 }
+            } finally {
+                waitingForTurn--
             }
         }
     }

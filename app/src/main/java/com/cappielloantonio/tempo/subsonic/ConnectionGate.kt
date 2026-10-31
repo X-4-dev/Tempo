@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.subsonic
 
+import androidx.annotation.VisibleForTesting
 import okhttp3.Call
 import okhttp3.HttpUrl
 import okhttp3.Interceptor
@@ -34,9 +35,15 @@ internal class ConnectionGate {
     private val holder = ThreadLocal<String>()
     // Addresses last seen answering on HTTP/1.1
     private val http1 = ConcurrentHashMap.newKeySet<String>()
+    // Calls waiting at a held gate, for tests that need one to be waiting before they act
+    private var waiting = 0
 
     /** Whether calls to [url]'s address share a connection, so the gate applies to them. */
     fun isMultiplexed(url: HttpUrl): Boolean = addressOf(url) !in http1
+
+    /** Calls waiting at a held gate now (tests). */
+    @VisibleForTesting
+    internal fun waiting(): Int = synchronized(lock) { waiting }
 
     /** First among the application interceptors: waits for the gate. */
     val interceptor = Interceptor { chain ->
@@ -66,19 +73,24 @@ internal class ConnectionGate {
     private fun enter(address: String, call: Call, timeoutMillis: Int): Boolean {
         synchronized(lock) {
             val deadline = if (timeoutMillis > 0) System.nanoTime() + timeoutMillis * 1_000_000L else Long.MAX_VALUE
-            while (address in held) {
-                if (call.isCanceled()) throw IOException("Canceled")
-                val left = (deadline - System.nanoTime()) / 1_000_000L
-                if (left <= 0) return false
-                try {
-                    // In short waits, so a call cancelled while waiting (a cover scrolled away) stops
-                    lock.wait(minOf(left, 100L))
-                } catch (e: InterruptedException) {
-                    // As an IOException, as OkHttp reports an interrupted call: anything else ended
-                    // the dispatcher's thread, or got past a synchronous caller's catch
-                    Thread.currentThread().interrupt()
-                    throw InterruptedIOException("Interrupted while waiting for a connection")
+            waiting++
+            try {
+                while (address in held) {
+                    if (call.isCanceled()) throw IOException("Canceled")
+                    val left = (deadline - System.nanoTime()) / 1_000_000L
+                    if (left <= 0) return false
+                    try {
+                        // In short waits, so a call cancelled while waiting (a cover scrolled away) stops
+                        lock.wait(minOf(left, 100L))
+                    } catch (e: InterruptedException) {
+                        // As an IOException, as OkHttp reports an interrupted call: anything else ended
+                        // the dispatcher's thread, or got past a synchronous caller's catch
+                        Thread.currentThread().interrupt()
+                        throw InterruptedIOException("Interrupted while waiting for a connection")
+                    }
                 }
+            } finally {
+                waiting--
             }
             held.add(address)
             holder.set(address)

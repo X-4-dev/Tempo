@@ -16,6 +16,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.cappielloantonio.tempo.testing.eventually
 import java.io.IOException
 import java.util.Collections
 import java.util.concurrent.CountDownLatch
@@ -73,14 +74,15 @@ class BackgroundLaneTest {
         return call
     }
 
-    private fun awaitReceived(count: Int, millis: Long = 5000): Boolean {
-        val until = System.currentTimeMillis() + millis
-        while (System.currentTimeMillis() < until) {
-            if (received.size >= count) return true
-            Thread.sleep(10)
-        }
-        return received.size >= count
+    private fun awaitReceived(count: Int, millis: Long = 5000): Boolean = try {
+        eventually("$count received", millis) { received.size >= count }
+        true
+    } catch (e: AssertionError) {
+        false
     }
+
+    /** Waits until [count] background calls are held in the lane, so none of them can have been sent. */
+    private fun awaitWaiting(lane: BackgroundLane, count: Int = 1) = eventually("$count waiting in the lane") { lane.waitingForTurn() == count }
 
     @Test
     fun backgroundCallWaitsUntilForegroundCallsAreAnswered() {
@@ -89,7 +91,7 @@ class BackgroundLaneTest {
         assertTrue(awaitReceived(1))
 
         send(backgroundClient(lane), "/bg")
-        Thread.sleep(400)
+        awaitWaiting(lane)
         assertEquals(listOf("/fg/hold"), received.toList())
 
         release.countDown()
@@ -127,7 +129,7 @@ class BackgroundLaneTest {
         send(foregroundClient(lane), "/fg/hold")
         assertTrue(awaitReceived(1))
         send(backgroundClient(lane), "/bg")
-        Thread.sleep(200)
+        awaitWaiting(lane)
         assertEquals(1, received.size)
 
         lane.promote()
@@ -143,7 +145,8 @@ class BackgroundLaneTest {
         repeat(4) { send(background, "/bg/hold/$it") }
 
         assertTrue(awaitReceived(2))
-        Thread.sleep(300)
+        // The other two wait in the dispatcher, behind the two running
+        assertEquals(2, lane.dispatcher.queuedCallsCount())
         assertEquals(2, received.size)
     }
 
@@ -167,13 +170,13 @@ class BackgroundLaneTest {
         send(background, "/bg/first", done)
         lane.promote()
         assertTrue(done.await(5, TimeUnit.SECONDS))
-        Thread.sleep(100)
+        eventually("the promotion ends once the lane is idle") { !lane.isPromoted() }
 
         // A later background call waits for the foreground again
         send(foregroundClient(lane), "/fg/hold")
         assertTrue(awaitReceived(2))
         send(background, "/bg/later")
-        Thread.sleep(400)
+        awaitWaiting(lane)
 
         assertEquals(listOf("/bg/first", "/fg/hold"), received.toList())
     }
@@ -186,7 +189,7 @@ class BackgroundLaneTest {
         send(foregroundClient(lane), "/fg/hold")
         assertTrue(awaitReceived(1))
         send(backgroundClient(lane), "/bg")
-        Thread.sleep(400)
+        awaitWaiting(lane)
 
         assertEquals(listOf("/fg/hold"), received.toList())
     }
@@ -198,13 +201,14 @@ class BackgroundLaneTest {
         assertTrue(awaitReceived(1))
         val done = CountDownLatch(1)
         val call = send(backgroundClient(lane), "/bg", done)
-        Thread.sleep(100)
+        awaitWaiting(lane)
 
         call.cancel()
 
         assertTrue("the waiting call ends", done.await(2, TimeUnit.SECONDS))
         release.countDown()
-        Thread.sleep(200)
+        // The foreground call answered and the lane empty: a call still going would be in it
+        eventually("the lane is idle") { !lane.busy() }
         assertFalse(received.contains("/bg"))
     }
 
@@ -240,9 +244,6 @@ class BackgroundLaneTest {
         send(backgroundClient(lane), "/bg", done)
         release.countDown()
         assertTrue(done.await(5, TimeUnit.SECONDS))
-        val until = System.currentTimeMillis() + 2000
-        while (lane.busy() && System.currentTimeMillis() < until) Thread.sleep(10)
-
-        assertFalse("everything answered", lane.busy())
+        eventually("everything answered") { !lane.busy() }
     }
 }

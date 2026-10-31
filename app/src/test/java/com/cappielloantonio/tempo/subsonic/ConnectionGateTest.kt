@@ -15,6 +15,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
+import com.cappielloantonio.tempo.testing.eventually
 import java.io.IOException
 import java.io.InterruptedIOException
 import java.net.InetAddress
@@ -33,6 +34,8 @@ class ConnectionGateTest {
     // Counts the connections the client opens, and makes each take a while, as a TCP and TLS
     // handshake to a real server does, so calls sent together are all still connecting at once
     private val connects = AtomicInteger()
+    // Set when the unreachable address's probe starts connecting
+    private val probing = java.util.concurrent.atomic.AtomicBoolean()
     private val slowSockets = object : SocketFactory() {
         override fun createSocket(): Socket = object : Socket() {
             override fun connect(endpoint: SocketAddress, timeout: Int) {
@@ -153,7 +156,7 @@ class ConnectionGateTest {
                 firstDone.countDown()
             }
         })
-        Thread.sleep(100)
+        eventually("the first call holds the gate, connecting") { connects.get() == 1 }
 
         val waiting = client.newCall(Request.Builder().url(server.url("/rest/b")).build())
         val failure = CountDownLatch(1)
@@ -161,7 +164,7 @@ class ConnectionGateTest {
             override fun onFailure(call: Call, e: IOException) = failure.countDown()
             override fun onResponse(call: Call, response: Response) = response.close()
         })
-        Thread.sleep(50)
+        eventually("the second call waits at the gate") { gate.waiting() == 1 }
         waiting.cancel()
 
         assertTrue("the cancelled call stopped waiting", failure.await(1, TimeUnit.SECONDS))
@@ -184,7 +187,7 @@ class ConnectionGateTest {
                 firstDone.countDown()
             }
         })
-        Thread.sleep(100)
+        eventually("the first call holds the gate, connecting") { connects.get() == 1 }
 
         // A synchronous caller catching IOException, as the repositories do
         var thrown: Throwable? = null
@@ -198,7 +201,7 @@ class ConnectionGateTest {
             }
         }
         waiter.start()
-        Thread.sleep(50)
+        eventually("the caller waits at the gate") { gate.waiting() == 1 }
         waiter.interrupt()
         waiter.join(2_000)
 
@@ -223,6 +226,7 @@ class ConnectionGateTest {
             .socketFactory(object : SocketFactory() {
                 override fun createSocket(): Socket = object : Socket() {
                     override fun connect(endpoint: SocketAddress, timeout: Int) {
+                        probing.set(true)
                         Thread.sleep(1_500)
                         throw IOException("no route")
                     }
@@ -242,7 +246,7 @@ class ConnectionGateTest {
                 probeDone.countDown()
             }
         })
-        Thread.sleep(100)
+        eventually("the probe holds its address's gate") { probing.get() }
 
         val started = System.nanoTime()
         client.newCall(Request.Builder().url(server.url("/rest/a")).build()).execute().use {
@@ -270,7 +274,7 @@ class ConnectionGateTest {
                 first.countDown()
             }
         })
-        Thread.sleep(50)
+        eventually("the first call holds the gate, connecting") { connects.get() == 1 }
 
         // Gives up waiting at 100 ms and connects itself, as it would without the gate
         impatient.newCall(Request.Builder().url(server.url("/rest/b")).build()).execute().use {

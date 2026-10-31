@@ -25,6 +25,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import com.cappielloantonio.tempo.testing.eventually
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
@@ -243,7 +244,7 @@ class AlbumPageFragmentTest {
 
         library.runHeldRead()
         // The adapter's filter answers through the main thread
-        repeat(20) { screen.idle(); Thread.sleep(5) }
+        eventually("the list grows past its empty height") { screen.idle(); list.height > empty }
 
         assertTrue("the list grew past its empty height (${list.height}px)", list.height > empty)
     }
