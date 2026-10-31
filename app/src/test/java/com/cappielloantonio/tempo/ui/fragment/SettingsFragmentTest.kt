@@ -90,10 +90,10 @@ class SettingsFragmentTest {
         val topics = (0 until root.preferenceCount).map { root.getPreference(it) }
         assertEquals(
             listOf("settings_server", "settings_library", "settings_appearance", "settings_playback",
-                "settings_streaming", "settings_downloads", "settings_storage", "settings_about"),
+                "settings_streaming", "settings_downloads", "settings_storage", "local_library_size", "settings_about"),
             topics.map { it.key }
         )
-        assertTrue("every topic opens a screen", topics.all { it is PreferenceScreen })
+        assertTrue("every topic opens a screen", topics.filter { it.key != "local_library_size" }.all { it is PreferenceScreen })
         assertEquals("Settings", pageTitle(settings))
         assertEquals("test on music.example", topics[0].summary.toString())
     }
@@ -203,14 +203,25 @@ class SettingsFragmentTest {
         InMemoryLibrary().use { library ->
             val settings = openSettingsWith(library)
 
-            for (key in listOf("local_library_status", "local_library_sync_now", "library_sync_network", "local_library_size", "local_library_delete")) {
+            for (key in listOf("local_library_status", "local_library_sync_now", "library_sync_network", "local_library_delete")) {
                 assertTrue(key, settings.findPreference<Preference>(key) != null)
             }
+            // Library statistics is on the topic list, above About (owner, 2026-10-31)
+            assertNull(settings.findPreference<Preference>("local_library_size"))
             val network = settings.findPreference<ListPreference>("library_sync_network")!!
             assertEquals("wifi_charging", network.value)
             assertEquals("Wi-Fi and charging", network.entry.toString())
             assertEquals("Not synced yet", settings.findPreference<Preference>("local_library_status")!!.summary.toString())
         }
+    }
+
+    // The topic list, where Library statistics is
+    private fun openTopicListWith(library: InMemoryLibrary): PreferenceFragmentCompat {
+        screen.launch()
+        screen.open(R.id.settingsFragment)
+        library.idle()
+        screen.idle()
+        return screen.page()
     }
 
     private fun details(dialog: AlertDialog): List<Pair<String, String>> {
@@ -221,17 +232,27 @@ class SettingsFragmentTest {
     }
 
     @Test
-    fun theStatusIsOneLineAndSizeShowsTheCounts() {
+    fun theStatusIsOneLine() {
         InMemoryLibrary().use { library ->
-            library.seed { album(AlbumRow(id = "a1", name = "A")) }
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
                 kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
             val settings = openSettingsWith(library)
 
             val status = settings.findPreference<Preference>("local_library_status")!!.summary.toString()
             assertTrue(status, status.startsWith("Last sync: ") && status.endsWith(", Full sync") && !status.contains("\n"))
+        }
+    }
 
-            val size = settings.findPreference<Preference>("local_library_size")!!
+    @Test
+    fun libraryStatisticsOnTheTopicListShowsTheCounts() {
+        InMemoryLibrary().use { library ->
+            library.seed { album(AlbumRow(id = "a1", name = "A")) }
+            library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
+                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+            // Library statistics is on the topic list, above About (owner, 2026-10-31)
+            val list = openTopicListWith(library)
+            assertEquals("settings_root", list.preferenceScreen.key)
+            val size = list.findPreference<Preference>("local_library_size")!!
             size.onPreferenceClickListener!!.onPreferenceClick(size)
             screen.idle()
             val dialog = ShadowDialog.getLatestDialog() as AlertDialog
@@ -244,7 +265,7 @@ class SettingsFragmentTest {
     @Test
     fun beforeAFullSyncSizeShowsOnlyTheSize() {
         InMemoryLibrary().use { library ->
-            val settings = openSettingsWith(library)
+            val settings = openTopicListWith(library)
             val size = settings.findPreference<Preference>("local_library_size")!!
             // The entry is "Library statistics", so the size under it says what it is
             assertTrue(size.summary.toString(), size.summary.toString().startsWith("Size: "))

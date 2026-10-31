@@ -11,7 +11,6 @@ import androidx.annotation.NonNull;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceCategory;
 import androidx.preference.PreferenceGroup;
-import androidx.preference.PreferenceScreen;
 import androidx.preference.SwitchPreferenceCompat;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -36,7 +35,8 @@ final class SettingsLook {
     static void apply(PreferenceGroup group, boolean topicList) {
         for (int i = 0; i < group.getPreferenceCount(); i++) {
             Preference preference = group.getPreference(i);
-            if (topicList && preference instanceof PreferenceScreen) {
+            // The topic list's rows: its topics, and Library statistics among them
+            if (topicList && !(preference instanceof PreferenceCategory)) {
                 preference.setLayoutResource(R.layout.preference_topic);
                 continue;
             }

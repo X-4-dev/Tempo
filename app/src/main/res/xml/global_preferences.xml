@@ -98,11 +98,6 @@
                 android:title="@string/library_sync_on"
                 app:useSimpleSummaryProvider="true" />
 
-            <!-- A tap shows the library statistics: its artists, albums, songs and size -->
-            <Preference
-                android:key="local_library_size"
-                android:title="@string/library_statistics" />
-
             <Preference
                 android:key="local_library_delete"
                 android:title="@string/library_delete" />
@@ -432,6 +427,13 @@
             app:title="@string/prefs_artwork_resolution_title"
             app:useSimpleSummaryProvider="true" />
     </PreferenceScreen>
+
+    <!-- Library statistics on the topic list, above About (owner, 2026-10-31; it was on the Library
+         page): its size under it, and a tap shows the library's artists, albums, songs and size -->
+    <Preference
+        android:key="local_library_size"
+        android:icon="@drawable/ic_bar_chart"
+        android:title="@string/library_statistics" />
 
     <!-- About -->
     <PreferenceScreen

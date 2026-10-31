@@ -141,6 +141,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // The topic list holds every screen's rows too, so the list itself only fills in its summaries
         if (isTopicList()) {
             setTopicSummaries();
+            // Library statistics is a row of the list itself, above About (owner, 2026-10-31)
+            bindLocalLibrary();
             return;
         }
 
@@ -154,11 +156,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         actionLogout();
         actionDebugFullScan();
-        if (localLibrarySettings == null && findPreference("local_library_status") != null) {
-            localLibrarySettings = new LocalLibrarySettings(this);
-            localLibrarySettings.bind();
-        }
-        if (localLibrarySettings != null) localLibrarySettings.onResume();
+        bindLocalLibrary();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
         actionSyncStarred("sync_starred_tracks_for_offline_use", StarredSync.Kind.TRACKS);
@@ -214,6 +212,16 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     private boolean isTopicList() {
         return getArguments() == null || getArguments().getString(ARG_PREFERENCE_ROOT) == null;
+    }
+
+    // The local library's rows (the Library page) and Library statistics (the topic list): wired once
+    // per view, refreshed on every return
+    private void bindLocalLibrary() {
+        if (localLibrarySettings == null && (findPreference("local_library_status") != null || findPreference("local_library_size") != null)) {
+            localLibrarySettings = new LocalLibrarySettings(this);
+            localLibrarySettings.bind();
+        }
+        if (localLibrarySettings != null) localLibrarySettings.onResume();
     }
 
     // The topics whose summary says what is set rather than what is inside
