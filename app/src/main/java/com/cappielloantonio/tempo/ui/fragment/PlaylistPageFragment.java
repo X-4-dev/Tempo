@@ -195,14 +195,14 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
         // The header already shows the playlist's name, as the album page's; the toolbar takes it
         // over only once the header has scrolled out of sight
-        bind.animToolbar.setTitle(R.string.empty_string);
+        UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
             if ((bind.playlistInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
-                bind.animToolbar.setTitle(bind.playlistNameLabel.getText());
+                UIUtil.setPageTitle(activity, bind.animToolbar, bind.playlistNameLabel.getText());
             } else {
-                bind.animToolbar.setTitle(R.string.empty_string);
+                UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
             }
         });
 

@@ -154,7 +154,7 @@ class BackStackTest {
     }
 
     @Test
-    fun aGenrePageKeepsItsSongsButLosesItsTitleAcrossARotationToday() {
+    fun aGenrePageKeepsItsSongsAndTitleAcrossARotation() {
         openGenre("Soul")
         assertEquals("Soul", toolbarTitle())
 
@@ -163,9 +163,7 @@ class BackStackTest {
 
         assertEquals(R.id.songListPageFragment, screen.destination)
         assertEquals(3, list(R.id.song_list_recycler_view).adapter!!.itemCount)
-        // Found 2026-10-31: the page sets its title right after setSupportActionBar, and on a
-        // re-creation the activity's own title ("Tempo") wins. To confirm on a device, then fix
-        // with PageChrome (UI-B5); this assertion becomes "Soul".
-        assertEquals("Tempo", toolbarTitle())
+        // It used to become the activity's "Tempo" (UI-B5a, found 2026-10-31)
+        assertEquals("Soul", toolbarTitle())
     }
 }

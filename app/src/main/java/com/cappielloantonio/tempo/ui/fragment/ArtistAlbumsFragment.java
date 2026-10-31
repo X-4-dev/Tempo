@@ -99,7 +99,7 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
 
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
-            bind.toolbar.setTitle(UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
+            UIUtil.setPageTitle(activity, bind.toolbar, UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
         });
     }
 

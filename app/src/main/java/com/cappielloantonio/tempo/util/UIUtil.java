@@ -11,6 +11,10 @@ import android.widget.TextView;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.PluralsRes;
+import androidx.annotation.StringRes;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
@@ -41,6 +45,23 @@ import java.util.Locale;
 import java.util.Map;
 
 public class UIUtil {
+    /**
+     * Shows {@code title} in a page's toolbar that {@link AppCompatActivity#setSupportActionBar} made
+     * the activity's action bar. Set on the toolbar alone, the title gave way to the activity's own
+     * ("Tempo") when the activity was re-created, and on some pages at once (code health UI-B5a):
+     * the action bar takes the window title unless its own title was set, which this does.
+     */
+    public static void setPageTitle(AppCompatActivity activity, Toolbar toolbar, @Nullable CharSequence title) {
+        toolbar.setTitle(title);
+        ActionBar bar = activity.getSupportActionBar();
+        if (bar != null) bar.setTitle(title);
+    }
+
+    /** As {@link #setPageTitle(AppCompatActivity, Toolbar, CharSequence)}, from a string resource. */
+    public static void setPageTitle(AppCompatActivity activity, Toolbar toolbar, @StringRes int title) {
+        setPageTitle(activity, toolbar, activity.getString(title));
+    }
+
     /**
      * True if a navigation argument came back empty after the process was killed and the screen
      * restored. Most of Tempo's Subsonic models are @Parcelize classes whose properties live in the

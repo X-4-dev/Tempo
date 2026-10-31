@@ -231,14 +231,16 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         });
 
         // The header already shows the album's name; the toolbar takes it over only once the header
-        // has scrolled out of sight
+        // has scrolled out of sight. Nothing at rest, as on the playlist page, rather than the
+        // activity's "Tempo" until the first scroll
+        UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
             if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
-                bind.animToolbar.setTitle(bind.albumNameLabel.getText());
+                UIUtil.setPageTitle(activity, bind.animToolbar, bind.albumNameLabel.getText());
             } else {
-                bind.animToolbar.setTitle(R.string.empty_string);
+                UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
             }
         });
 
