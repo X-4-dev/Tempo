@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
+import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.StickyLetterDecoration;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
@@ -41,6 +42,7 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.util.Collections;
 import java.util.List;
 
 /**
@@ -49,6 +51,9 @@ import java.util.List;
  */
 @UnstableApi
 public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.Listener {
+    private static final String OUTLINE_KEY = "artist_index";
+    private static final int OUTLINE_ROWS = 10;
+
     private FragmentArtistIndexBinding bind;
     private MainActivity activity;
     private ArtistIndexViewModel viewModel;
@@ -159,8 +164,15 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
                     : getResources().getQuantityString(R.plurals.artist_index_filter_hint_count, artists.size(), artists.size()));
         });
 
+        // Outlines of artist rows while the index loads (a few seconds on a big library), instead of
+        // an empty page (owner, 2026-10-31)
+        OutlineFrames.frame(bind.artistIndexRecyclerView, bind.artistIndexRecyclerView, R.layout.item_artist_index, OUTLINE_KEY, OUTLINE_ROWS);
+
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {
             if (bind == null) return;
+            boolean any = !results.getArtists().isEmpty() || !results.getAlbums().isEmpty();
+            OutlineFrames.show(bind.artistIndexRecyclerView, bind.artistIndexRecyclerView, OUTLINE_KEY,
+                    any ? Collections.singletonList(results) : Collections.emptyList(), OUTLINE_ROWS);
             adapter.setItems(results.getArtists(), results.getAlbums());
             showEmpty(results);
 

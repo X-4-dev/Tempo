@@ -6,10 +6,14 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.bumptech.glide.Glide;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.ItemSmartPlaylistBinding;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
+import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.smartplaylist.Access;
 import com.cappielloantonio.tempo.smartplaylist.RulesReader;
 import com.cappielloantonio.tempo.smartplaylist.RulesSummary;
@@ -66,6 +70,7 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
             holder.item.smartPlaylistName.setText(row.getName());
             holder.item.smartPlaylistSummary.setText(summary(context, row));
         }
+        showCover(holder, coverArtId(item));
         holder.itemView.setOnClickListener(v -> listener.onSmartItemClick(item));
         holder.itemView.setOnLongClickListener(v -> {
             listener.onSmartItemLongClick(item);
@@ -77,6 +82,31 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
     @Override
     public int getItemCount() {
         return items.size();
+    }
+
+    /**
+     * The row's cover, as the playlists beside it (owner, 2026-10-31): Navidrome's own mosaic for its
+     * smart playlists ("pl-" and the id, as its playlists' coverArt), the current song's cover for a
+     * generator, none before a generator first generated.
+     */
+    @Nullable
+    static String coverArtId(SmartListItem item) {
+        if (item instanceof SmartListItem.Server) return "pl-" + ((SmartListItem.Server) item).getRow().getId();
+        QueueSummary queue = ((SmartListItem.Gen) item).getQueue();
+        return queue == null ? null : queue.getCoverArtId();
+    }
+
+    private static void showCover(ViewHolder holder, @Nullable String coverArtId) {
+        if (coverArtId == null) {
+            Glide.with(holder.itemView.getContext()).clear(holder.item.smartPlaylistCover);
+            holder.item.smartPlaylistCover.setVisibility(View.GONE);
+            return;
+        }
+        holder.item.smartPlaylistCover.setVisibility(View.VISIBLE);
+        CustomGlideRequest.Builder
+                .from(holder, coverArtId, CustomGlideRequest.ResourceType.Playlist)
+                .build()
+                .into(holder.item.smartPlaylistCover);
     }
 
     /** "Genre · 2 exclusions · 200 songs", or "· not generated yet", or "· waiting for the library" (spec §10.2). */

@@ -88,6 +88,7 @@
         style="@style/Widget.Tempo.HeaderPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_lg"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
@@ -125,10 +126,10 @@
                 android:src="@drawable/ic_close"
                 android:visibility="gone" />
 
-            <!-- The size of the other pages' names in their bars (owner, 2026-10-30) -->
+            <!-- The style of every other panel's title, as Home's and Library's sections (owner, 2026-10-31) -->
             <TextView
                 android:id="@+id/downloaded_text_view_refreshable"
-                style="@style/TextAppearance.Material3.TitleLarge"
+                style="@style/TextTitle"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"

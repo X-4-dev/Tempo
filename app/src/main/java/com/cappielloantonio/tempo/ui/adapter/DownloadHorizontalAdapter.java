@@ -66,6 +66,9 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
     @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
+        // Only the songs grouped by album show track numbers and a cover at the group's head
+        holder.item.trackNumberTextView.setVisibility(View.GONE);
+        holder.item.groupCoverImageView.setVisibility(View.GONE);
         switch (view) {
             case Constants.DOWNLOAD_TYPE_TRACK:
                 initTrackLayout(holder, position);
@@ -408,17 +411,21 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         holder.item.downloadedItemPreTextView.setText(song.getAlbum());
 
-        CustomGlideRequest.Builder
-                .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
-                .build()
-                .into(holder.item.itemCoverImageView);
-
-        holder.item.itemCoverImageView.setVisibility(View.VISIBLE);
+        // The album's cover once, at the head of its group, and each song's track number in the
+        // cover's place, as on the album page (owner, 2026-10-31)
+        holder.item.itemCoverImageView.setVisibility(View.INVISIBLE);
+        holder.item.trackNumberTextView.setVisibility(View.VISIBLE);
+        holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
-        holder.item.divider.setVisibility(View.VISIBLE);
 
         // The group's label opens its panel; the panels keep the groups apart
-        if (!startsGroup(position)) holder.item.divider.setVisibility(View.GONE);
+        boolean head = startsGroup(position);
+        holder.item.divider.setVisibility(head ? View.VISIBLE : View.GONE);
+        holder.item.groupCoverImageView.setVisibility(head ? View.VISIBLE : View.GONE);
+        if (head) CustomGlideRequest.Builder
+                .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .build()
+                .into(holder.item.groupCoverImageView);
     }
 
     private void initAlbumLayout(ViewHolder holder, int position) {

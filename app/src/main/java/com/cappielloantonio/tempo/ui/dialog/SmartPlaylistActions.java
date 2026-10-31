@@ -141,7 +141,7 @@ public final class SmartPlaylistActions {
                 return true;
             };
         }
-        ActionSheet.show(context, name, summary, ActionSheet.tile(R.drawable.ic_smart_playlist), menu, onItem);
+        ActionSheet.show(context, name, summary, ActionSheet.tile(R.drawable.ic_tune), menu, onItem);
     }
 
     // ---- Generators ----------------------------------------------------------------------------

@@ -95,13 +95,13 @@ public final class ActionSheet {
         return dialog;
     }
 
-    /** Header art for things without a cover: their icon on the Indigo tile the smart playlist rows use. */
+    /** Header art for things without a cover: their icon on the quiet tile the smart playlist rows use. */
     public static Consumer<ImageView> tile(@DrawableRes int icon) {
         return art -> {
             art.setBackgroundResource(R.drawable.bg_smart_tile);
             art.setScaleType(ImageView.ScaleType.CENTER);
             art.setImageResource(icon);
-            art.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(art, com.google.android.material.R.attr.colorOnPrimary)));
+            art.setImageTintList(ColorStateList.valueOf(MaterialColors.getColor(art, com.google.android.material.R.attr.colorOnSurfaceVariant)));
         };
     }
 

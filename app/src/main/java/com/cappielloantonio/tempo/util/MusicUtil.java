@@ -142,7 +142,7 @@ public class MusicUtil {
     }
 
     /**
-     * The quality badge, e.g. "• 1411kbps • 16/44 flac" or "• 320kbps • 44.1kHz mp3": the bitrate,
+     * The quality badge, e.g. "· 1411kbps · 16/44 flac" or "· 320kbps · 44.1kHz mp3": the bitrate,
      * then bit depth/sample rate (or either alone) and the format, each part left out when
      * unknown (B21, Tempus 181af686 and be9576fc). A transcode with no bitrate ceiling still shows
      * its format. Empty when neither the bitrate nor the format is known.
@@ -163,9 +163,9 @@ public class MusicUtil {
             detail = detail.isEmpty() ? suffix : detail + " " + suffix;
         }
 
-        return "• " +
+        return "· " +
                 (hasBitrate ? bitrate + "kbps" : "") +
-                (hasBitrate && !detail.isEmpty() ? " • " : "") +
+                (hasBitrate && !detail.isEmpty() ? " · " : "") +
                 detail;
     }
 

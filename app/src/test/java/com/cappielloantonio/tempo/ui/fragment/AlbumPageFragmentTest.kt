@@ -148,7 +148,7 @@ class AlbumPageFragmentTest {
     fun theYearAndGenreShareOneLine() {
         openAlbum(year = 1959, genre = "Jazz")
 
-        assertEquals("1959 • Jazz", text(R.id.album_release_year_label))
+        assertEquals("1959 · Jazz", text(R.id.album_release_year_label))
         assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.album_release_year_label).visibility)
     }
 
@@ -165,7 +165,7 @@ class AlbumPageFragmentTest {
     fun upToFiveGenresShowTheAlbumsOwnFirst() {
         openAlbum(year = 1959, genre = "Jazz", genres = listOf("Soul", "Jazz", "Rock", "Funk", "Blues", "Pop"))
 
-        assertEquals("1959 • Jazz, Blues, Funk, Pop, Rock", text(R.id.album_release_year_label))
+        assertEquals("1959 · Jazz, Blues, Funk, Pop, Rock", text(R.id.album_release_year_label))
     }
 
     @Test

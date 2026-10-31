@@ -287,7 +287,7 @@ public class PlayerControllerFragment extends Fragment {
         renderAlbumYearGenres();
     }
 
-    /** The album's year and genres under its name ("1959 • Jazz, Blues"); gone when nothing is known. */
+    /** The album's year and genres under its name ("1959 · Jazz, Blues"); gone when nothing is known. */
     private void renderAlbumYearGenres() {
         if (bind == null) return;
         String text = loadedAlbum != null && currentAlbumId != null && currentAlbumId.equals(loadedAlbum.getId())
@@ -299,7 +299,7 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     // B21 (Tempus 181af686, 98a45b60, 29c9d79b, dec72868): the format and quality from the item's
-    // metadata (bitrate • bit depth • sample rate), then, for a stream, what the decoder actually
+    // metadata (bitrate · bit depth · sample rate), then, for a stream, what the decoder actually
     // plays. It used to show "Transcoding requested" whenever a transcode was set, whether or not
     // the server transcoded.
     private void setMediaInfo(MediaMetadata mediaMetadata) {

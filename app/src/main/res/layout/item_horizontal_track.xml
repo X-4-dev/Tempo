@@ -47,14 +47,31 @@
             app:layout_constraintTop_toTopOf="@+id/disc_title_text_view"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
+    <!-- A ranking's place (Your top songs, owner 2026-10-31), gone everywhere else -->
+    <TextView
+        android:id="@+id/rank_text_view"
+        style="@style/TextBodySecondary"
+        android:layout_width="20dp"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/song_cover_image_view"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toTopOf="@+id/song_cover_image_view"
+        tools:text="1"
+        tools:visibility="visible" />
+
     <ImageView
         android:id="@+id/song_cover_image_view"
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:layout_gravity="center"
-        android:layout_marginStart="16dp"
+        android:layout_marginStart="12dp"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintStart_toEndOf="@+id/rank_text_view"
+        app:layout_goneMarginStart="16dp"
         app:layout_constraintTop_toBottomOf="@+id/different_disk_divider_sector" />
 
     <TextView

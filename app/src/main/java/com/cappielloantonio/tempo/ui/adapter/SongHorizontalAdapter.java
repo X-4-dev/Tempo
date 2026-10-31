@@ -40,6 +40,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private final boolean showCoverArt;
     private final boolean showAlbum;
     private AlbumID3 album;
+    // Each row's place in the list before its cover (Your top songs, owner 2026-10-31)
+    private boolean showRanks;
 
     private List<Child> songsFull;
     private List<Child> songs;
@@ -103,7 +105,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 @Override
                 public boolean areContentsTheSame(int oldPosition, int newPosition) {
                     return sameRow(old.get(oldPosition), fresh.get(newPosition))
-                            && showsDiscLabel(old, oldPosition) == showsDiscLabel(fresh, newPosition);
+                            && showsDiscLabel(old, oldPosition) == showsDiscLabel(fresh, newPosition)
+                            && (!showRanks || oldPosition == newPosition);
                 }
             }, false);
             songs = fresh;
@@ -175,6 +178,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         this.album = album;
     }
 
+    /** Numbers the rows 1, 2, 3… before their covers, for a list that is a ranking. */
+    public void setShowRanks(boolean showRanks) {
+        this.showRanks = showRanks;
+    }
+
     @NonNull
     @Override
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
@@ -195,7 +203,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         holder.item.trackDurationTextView.setVisibility(byTheAlbumsArtist ? View.VISIBLE : View.GONE);
         if (byTheAlbumsArtist) {
             String quality = MusicUtil.getReadableAudioQualityString(song).trim();
-            if (quality.startsWith("•")) quality = quality.substring(1).trim();
+            if (quality.startsWith("·")) quality = quality.substring(1).trim();
             holder.item.trackDurationTextView.setText(MusicUtil.getReadableDurationString(song.getDuration(), false));
             holder.item.searchResultSongSubtitleTextView.setText(quality);
             holder.item.searchResultSongSubtitleTextView.setVisibility(quality.isEmpty() ? View.GONE : View.VISIBLE);
@@ -214,6 +222,9 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
+
+        holder.item.rankTextView.setVisibility(showRanks ? View.VISIBLE : View.GONE);
+        if (showRanks) holder.item.rankTextView.setText(String.valueOf(position + 1));
 
         if (DownloadUtil.getDownloadTracker(holder.itemView.getContext()).isDownloaded(song.getId())) {
             holder.item.searchResultDownloadIndicatorImageView.setVisibility(View.VISIBLE);

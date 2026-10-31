@@ -85,7 +85,7 @@ class SongHorizontalAdapterTest {
         val row = list(adapter).at(0)
 
         assertEquals("So What", row.item.searchResultSongTitleTextView.text.toString())
-        assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals("Miles Davis · 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
         assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
 
@@ -93,7 +93,7 @@ class SongHorizontalAdapterTest {
     fun anArtistsSongsNameTheirAlbumInstead() {
         val adapter = SongHorizontalAdapter(click, true, true, null).apply { show(listOf(song("s1"))) }
 
-        assertEquals("Kind of Blue • 9:22 ", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals("Kind of Blue · 9:22 ", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
     }
 
     @Test
@@ -102,7 +102,7 @@ class SongHorizontalAdapterTest {
         val flac = song("s1").apply { bitrate = 1411; bitDepth = 16; samplingRate = 44_100; suffix = "flac" }
         val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(flac)) }
 
-        assertEquals("Miles Davis • 9:22 • 1411kbps • 16/44 flac", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals("Miles Davis · 9:22 · 1411kbps · 16/44 flac", list(adapter).at(0).item.searchResultSongSubtitleTextView.text.toString())
     }
 
     @Test
@@ -124,7 +124,7 @@ class SongHorizontalAdapterTest {
 
         val row = list(adapter).at(0)
 
-        assertEquals("Miles Davis • 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals("Miles Davis · 9:22 ", row.item.searchResultSongSubtitleTextView.text.toString())
         assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
         assertEquals(View.GONE, row.item.trackDurationTextView.visibility)
     }
@@ -139,7 +139,7 @@ class SongHorizontalAdapterTest {
         val row = list(adapter).at(0)
 
         assertEquals("9:22", row.item.trackDurationTextView.text.toString())
-        assertEquals("1411kbps • 16/44 flac", row.item.searchResultSongSubtitleTextView.text.toString())
+        assertEquals("1411kbps · 16/44 flac", row.item.searchResultSongSubtitleTextView.text.toString())
         assertEquals(View.VISIBLE, row.item.searchResultSongSubtitleTextView.visibility)
     }
 

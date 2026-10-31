@@ -11,5 +11,5 @@
     <item
         android:id="@+id/downloadFragment"
         android:icon="@drawable/ic_play_for_work"
-        android:title="@string/menu_download_label" />
+        android:title="@string/download_title_section" />
 </menu>

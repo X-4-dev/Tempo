@@ -200,7 +200,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (bind != null && album != null) {
                 bind.albumNameLabel.setText(album.getName());
                 bind.albumArtistLabel.setText(album.getArtist());
-                // Year and genre share one line ("1959 • Jazz"), either alone when the other is missing
+                // Year and genre share one line ("1959 · Jazz"), either alone when the other is missing
                 String yearAndGenres = AlbumYearGenresLine.text(album);
                 bind.albumReleaseYearLabel.setText(yearAndGenres);
                 bind.albumReleaseYearLabel.setVisibility(yearAndGenres.isEmpty() ? View.GONE : View.VISIBLE);
