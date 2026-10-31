@@ -1,7 +1,14 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import android.os.Bundle
 import android.view.View
 import android.widget.TextView
+import androidx.lifecycle.ViewModelProvider
+import com.cappielloantonio.tempo.model.DownloadStack
+import com.cappielloantonio.tempo.subsonic.models.Playlist
+import com.cappielloantonio.tempo.ui.dialog.RemoveDownloadsDialog
+import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.viewmodel.DownloadViewModel
 import androidx.appcompat.app.AlertDialog
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.media3.common.MediaItem
@@ -168,6 +175,77 @@ class DownloadFragmentTest {
         screen.idle()
 
         verify(tracker).remove(anyList<MediaItem>(), argThat<List<Download>> { downloads -> downloads.map { it.id } == listOf("s1", "s3") })
+    }
+
+    private fun chooser() = screen.activity.supportFragmentManager.fragments.filterIsInstance<PlaylistChooserDialog>().single()
+
+    // Review 2026-10-31: the picks ended as the chooser opened, so cancelling it lost them
+    @Test
+    fun aCancelledPlaylistChooserKeepsThePicks() {
+        val page = openDownloads("s1", "s2", "s3")
+        page.row(1).performLongClick()
+        page.row(0).performClick()
+        page.findViewById<View>(R.id.downloaded_selection_add_to_playlist_button).performClick()
+        screen.idle()
+
+        chooser().dismiss()
+        screen.idle()
+
+        assertEquals("2 selected", page.findViewById<TextView>(R.id.downloaded_text_view_refreshable).text.toString())
+    }
+
+    @Test
+    fun pickingAPlaylistEndsTheSelection() {
+        val page = openDownloads("s1", "s2", "s3")
+        page.row(1).performLongClick()
+        page.findViewById<View>(R.id.downloaded_selection_add_to_playlist_button).performClick()
+        screen.idle()
+
+        chooser().onPlaylistClick(Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, Playlist("p1")) })
+        screen.idle()
+
+        assertEquals("Downloads", page.findViewById<TextView>(R.id.downloaded_text_view_refreshable).text.toString())
+        assertTrue(page.visible(R.id.shuffle_downloaded_text_view_clickable))
+    }
+
+    // Review 2026-10-31: the question and the picks were both lost on a rotation
+    @Test
+    fun thePicksAndTheRemoveQuestionOutliveARotation() {
+        var page = openDownloads("s1", "s2", "s3")
+        val tracker = DownloadUtil.getDownloadTracker(screen.activity)
+        page.row(2).performLongClick()
+        page.row(0).performClick()
+        page.findViewById<View>(R.id.downloaded_selection_remove_button).performClick()
+        screen.idle()
+
+        screen.recreate()
+        page = screen.page.requireView()
+
+        assertEquals("2 selected", page.findViewById<TextView>(R.id.downloaded_text_view_refreshable).text.toString())
+        val dialog = (screen.page.childFragmentManager.fragments.filterIsInstance<RemoveDownloadsDialog>().single().dialog as AlertDialog)
+        assertEquals("Remove 2 songs from this device?", dialog.findViewById<TextView>(android.R.id.message)!!.text.toString())
+        dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        verify(tracker).remove(anyList<MediaItem>(), argThat<List<Download>> { downloads -> downloads.map { it.id } == listOf("s3", "s1") })
+    }
+
+    // Review 2026-10-31: with every download gone inside a group, Back popped the last level, then crashed
+    @Test
+    fun backNeverEmptiesTheLevelsWhenTheDownloadsAreGone() {
+        openDownloads("s1", "s2")
+        val levels = ViewModelProvider(screen.activity)[DownloadViewModel::class.java]
+        levels.pushViewStack(DownloadStack(Constants.DOWNLOAD_TYPE_ALBUM, "al-1"))
+        screen.idle()
+
+        screen.database.db.downloadDao().deleteAll()
+        screen.idle()
+        repeat(3) {
+            screen.activity.onBackPressedDispatcher.onBackPressed()
+            screen.idle()
+        }
+
+        assertEquals(1, levels.viewStack.value!!.size)
     }
 
     @Test

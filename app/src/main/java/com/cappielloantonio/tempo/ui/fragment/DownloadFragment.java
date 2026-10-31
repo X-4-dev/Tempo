@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.DownloadHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
+import com.cappielloantonio.tempo.ui.dialog.RemoveDownloadsDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
@@ -38,7 +39,6 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.DownloadViewModel;
 import com.google.android.material.appbar.MaterialToolbar;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
@@ -59,6 +59,13 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     private List<Child> downloadedSongs;
     private OnBackPressedCallback backCallback;
 
+    // The picks kept over a rotation, selected again once the downloads have loaded
+    private static final String SELECTED_KEYS = "download_selected_keys";
+    private static final String PLAYLIST_CHOSEN = "download_selection_playlist_chosen";
+    private ArrayList<String> restoredSelection;
+    // Remove answered (perhaps after a rotation, before the picks are back): removed once they are
+    private boolean removeConfirmed;
+
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private MaterialToolbar materialToolbar;
@@ -78,6 +85,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     @Override
     public void onViewCreated(@NonNull View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
+
+        if (savedInstanceState != null) restoredSelection = savedInstanceState.getStringArrayList(SELECTED_KEYS);
 
         initAppBar();
         initBackPressing();
@@ -100,6 +109,17 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     public void onStop() {
         releaseMediaBrowser();
         super.onStop();
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        if (bind == null) return;
+        if (restoredSelection != null) {
+            outState.putStringArrayList(SELECTED_KEYS, restoredSelection);
+        } else if (downloadHorizontalAdapter != null && downloadHorizontalAdapter.isSelecting()) {
+            outState.putStringArrayList(SELECTED_KEYS, downloadHorizontalAdapter.getSelectedKeys());
+        }
     }
 
     @Override
@@ -144,6 +164,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
                 if (songs.isEmpty()) {
                     if (bind != null) {
+                        restoredSelection = null;
+                        removeConfirmed = false;
                         downloadHorizontalAdapter.stopSelecting();
                         bind.emptyDownloadLayout.setVisibility(View.VISIBLE);
                         bind.downloadDownloadedSector.setVisibility(View.GONE);
@@ -165,7 +187,11 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         // Observed once: observing it from the songs' observer added one more observer, and one
         // more back callback, every time the downloads changed
-        downloadViewModel.getViewStack().observe(getViewLifecycleOwner(), stack -> showLevel(true));
+        // Back follows the levels even while there is nothing to show (no downloads yet, or none left)
+        downloadViewModel.getViewStack().observe(getViewLifecycleOwner(), stack -> {
+            updateBack();
+            showLevel(true);
+        });
 
         bind.downloadedGroupByImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.download_popup_menu));
         bind.downloadedGoBackImageView.setOnClickListener(view -> downloadViewModel.popViewStack());
@@ -179,27 +205,20 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         DownloadStack lastLevel = stack.get(stack.size() - 1);
 
-        switch (lastLevel.getId()) {
-            case Constants.DOWNLOAD_TYPE_TRACK:
-                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
-                break;
-            case Constants.DOWNLOAD_TYPE_ALBUM:
-                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
-                break;
-            case Constants.DOWNLOAD_TYPE_ARTIST:
-                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_ALBUM, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
-                break;
-            case Constants.DOWNLOAD_TYPE_GENRE:
-                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
-                break;
-            case Constants.DOWNLOAD_TYPE_YEAR:
-                downloadHorizontalAdapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
-                break;
+        // An artist opened shows its albums; every other group opened shows its songs
+        String rows = Constants.DOWNLOAD_TYPE_ARTIST.equals(lastLevel.getId()) ? Constants.DOWNLOAD_TYPE_ALBUM : Constants.DOWNLOAD_TYPE_TRACK;
+        downloadHorizontalAdapter.setItems(rows, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
+
+        if (restoredSelection != null) {
+            ArrayList<String> keys = restoredSelection;
+            restoredSelection = null;
+            downloadHorizontalAdapter.restoreSelection(keys);
         }
 
         if (levelChanged) bind.downloadedRecyclerView.scrollToPosition(0);
         bind.downloadedGroupByImageView.setText(groupLabel(stack.get(0).getId()));
         showHeader();
+        removeIfConfirmed();
     }
 
     /**
@@ -229,7 +248,14 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             action.setEnabled(picked > 0);
         }
 
-        if (backCallback != null) backCallback.setEnabled(selecting || levels > 1);
+        updateBack();
+    }
+
+    /** Back is Downloads' own while selecting or below the first level; otherwise it is the app's. */
+    private void updateBack() {
+        if (backCallback == null || downloadHorizontalAdapter == null) return;
+        ArrayList<DownloadStack> stack = downloadViewModel.getViewStack().getValue();
+        backCallback.setEnabled(downloadHorizontalAdapter.isSelecting() || (stack != null && stack.size() > 1));
     }
 
     private void initSelection() {
@@ -246,10 +272,14 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             downloadHorizontalAdapter.stopSelecting();
         });
 
+        // The picks stay until a playlist is picked: a cancelled chooser leaves them to use again
         bind.downloadedSelectionAddToPlaylistButton.setOnClickListener(v -> {
             List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
             if (songs.isEmpty()) return;
-            PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
+            PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs, PLAYLIST_CHOSEN);
+        });
+        requireActivity().getSupportFragmentManager().setFragmentResultListener(PLAYLIST_CHOSEN, getViewLifecycleOwner(), (key, result) -> {
+            restoredSelection = null;
             downloadHorizontalAdapter.stopSelecting();
         });
 
@@ -257,17 +287,26 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         bind.downloadedSelectionRemoveButton.setOnClickListener(v -> {
             List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
             if (songs.isEmpty()) return;
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setMessage(getResources().getQuantityString(R.plurals.download_select_remove_confirm, songs.size(), songs.size()))
-                    .setPositiveButton(R.string.downloaded_bottom_sheet_remove, (dialog, which) -> {
-                        List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
-                        List<Download> downloads = songs.stream().map(Download::new).collect(Collectors.toList());
-                        DownloadUtil.getDownloadTracker(requireContext()).remove(mediaItems, downloads);
-                        downloadHorizontalAdapter.stopSelecting();
-                    })
-                    .setNegativeButton(android.R.string.cancel, null)
-                    .show();
+            RemoveDownloadsDialog.newInstance(songs.size()).show(getChildFragmentManager(), null);
         });
+        getChildFragmentManager().setFragmentResultListener(RemoveDownloadsDialog.RESULT, getViewLifecycleOwner(), (key, result) -> {
+            removeConfirmed = true;
+            removeIfConfirmed();
+        });
+    }
+
+    /** Removes the picked downloads once Remove was answered and the picks are shown. */
+    private void removeIfConfirmed() {
+        if (!removeConfirmed || restoredSelection != null || downloadedSongs == null) return;
+        removeConfirmed = false;
+
+        List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
+        if (!songs.isEmpty()) {
+            List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
+            List<Download> downloads = songs.stream().map(Download::new).collect(Collectors.toList());
+            DownloadUtil.getDownloadTracker(requireContext()).remove(mediaItems, downloads);
+        }
+        downloadHorizontalAdapter.stopSelecting();
     }
 
     private void shuffle() {
@@ -285,10 +324,15 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         backCallback = new OnBackPressedCallback(false) {
             @Override
             public void handleOnBackPressed() {
+                ArrayList<DownloadStack> stack = downloadViewModel.getViewStack().getValue();
                 if (downloadHorizontalAdapter.isSelecting()) {
                     downloadHorizontalAdapter.stopSelecting();
-                } else {
+                } else if (stack != null && stack.size() > 1) {
                     downloadViewModel.popViewStack();
+                } else {
+                    // Never pops the first level: the page would be left with nothing to show
+                    setEnabled(false);
+                    requireActivity().getOnBackPressedDispatcher().onBackPressed();
                 }
             }
         };

@@ -46,6 +46,9 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     private boolean selecting;
     private final LinkedHashSet<String> selected = new LinkedHashSet<>();
     private Runnable onSelectionChanged;
+    private static final Object SELECTION = new Object();
+    // getSelectedSongs' answer until the picks or the downloads change (the header asks on every pick)
+    private List<Child> selectedSongs;
 
     public DownloadHorizontalAdapter(ClickCallback click) {
         this.click = click;
@@ -84,6 +87,16 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         bindSelection(holder, grouped.get(position));
     }
 
+    // A pick, an unpick or the selection ending only redraws the rings, not the rows (no covers reloaded)
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(SELECTION::equals)) {
+            bindSelection(holder, grouped.get(position));
+        } else {
+            onBindViewHolder(holder, position);
+        }
+    }
+
     // While selecting, a ring takes the place of ⋮, filled with the row's number once picked
     private void bindSelection(ViewHolder holder, Child row) {
         int number = selecting ? selectionNumber(row) : 0;
@@ -116,6 +129,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         this.songs = songs;
         this.grouped = groupSong(songs);
         this.shuffling = shufflingSong(new ArrayList<>(songs));
+        this.selectedSongs = null;
 
         // Another page (a grouping, a group opened) ends the selection; the same page's rows
         // changing (a download removed) only drops the rows that are gone
@@ -151,7 +165,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         selecting = true;
         selected.clear();
         selected.add(keyOf(grouped.get(position)));
-        notifyDataSetChanged();
+        notifySelectionShown();
         selectionChanged();
     }
 
@@ -160,7 +174,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         if (!selecting || position < 0 || position >= grouped.size()) return;
         String key = keyOf(grouped.get(position));
         if (!selected.remove(key)) selected.add(key);
-        notifyDataSetChanged();
+        notifySelectionShown();
         selectionChanged();
     }
 
@@ -168,7 +182,28 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         if (!selecting) return;
         selecting = false;
         selected.clear();
-        notifyDataSetChanged();
+        notifySelectionShown();
+        selectionChanged();
+    }
+
+    private void notifySelectionShown() {
+        notifyItemRangeChanged(0, getItemCount(), SELECTION);
+    }
+
+    /** The picked rows' keys in the order picked, to keep the selection across a rotation. */
+    public ArrayList<String> getSelectedKeys() {
+        return new ArrayList<>(selected);
+    }
+
+    /** Selects again the rows of {@link #getSelectedKeys()} still shown, in their order. */
+    public void restoreSelection(List<String> keys) {
+        Set<String> shown = grouped.stream().map(this::keyOf).collect(Collectors.toSet());
+        selecting = true;
+        selected.clear();
+        for (String key : keys) {
+            if (shown.contains(key)) selected.add(key);
+        }
+        notifySelectionShown();
         selectionChanged();
     }
 
@@ -177,6 +212,11 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
      * list's order), each song once.
      */
     public List<Child> getSelectedSongs() {
+        if (selectedSongs == null) selectedSongs = Collections.unmodifiableList(pickedSongs());
+        return selectedSongs;
+    }
+
+    private List<Child> pickedSongs() {
         Map<String, Child> rows = new HashMap<>();
         for (Child row : grouped) rows.putIfAbsent(keyOf(row), row);
 
@@ -203,6 +243,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     }
 
     private void selectionChanged() {
+        selectedSongs = null;
         if (onSelectionChanged != null) onSelectionChanged.run();
     }
 

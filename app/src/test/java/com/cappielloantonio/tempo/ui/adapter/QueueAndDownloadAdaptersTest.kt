@@ -329,6 +329,28 @@ class QueueAndDownloadAdaptersTest {
     }
 
     @Test
+    fun aPickedGroupLosingASongGivesTheSongsLeft() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null)
+        adapter.press(0, long = true)
+        assertEquals(listOf("a1", "a2"), adapter.selectedSongs.map { it.id })
+
+        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library.filter { it.id != "a2" })
+
+        assertEquals(listOf("a1"), adapter.selectedSongs.map { it.id })
+    }
+
+    @Test
+    fun aSelectionRestoredKeepsItsOrderAndSkipsRowsGone() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+
+        adapter.restoreSelection(listOf("c1", "gone", "a2"))
+
+        assertTrue(adapter.isSelecting)
+        assertEquals(listOf("c1", "a2"), adapter.selectedSongs.map { it.id })
+        assertEquals(listOf("", "2", "", "1"), adapter.badges())
+    }
+
+    @Test
     fun stoppingSelectingBringsBackTheMoreButtons() {
         val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
         adapter.press(1, long = true)
