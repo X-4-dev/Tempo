@@ -54,6 +54,14 @@ import kotlin.random.Random
 
 private const val TAG = "MediaService"
 
+// How far the player's back and on buttons move, as in video players
+internal const val SEEK_INCREMENT_MS = 10_000L
+
+/** The player's back and on buttons (exo_rew, exo_ffwd) move by SEEK_INCREMENT_MS; Media3's own are 5 s back, 15 s on. */
+@UnstableApi
+internal fun ExoPlayer.Builder.withSeekIncrements(): ExoPlayer.Builder =
+    setSeekBackIncrementMs(SEEK_INCREMENT_MS).setSeekForwardIncrementMs(SEEK_INCREMENT_MS)
+
 /**
  * The playback service: the ExoPlayer, its listener (scrobbling, continuous play, resume point,
  * shuffle/repeat), error recovery, and the media session with shuffle and repeat buttons in its
@@ -214,6 +222,7 @@ class MediaService : MediaLibraryService() {
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(initializeLoadControl())
+            .withSeekIncrements()
             .build()
 
         // Restored here, where every change is also saved (the player listener), so a mode set
