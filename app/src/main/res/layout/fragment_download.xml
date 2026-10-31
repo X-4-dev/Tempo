@@ -112,6 +112,19 @@
                 android:visibility="gone"
                 tools:visibility="visible" />
 
+            <!-- While selecting, in the back arrow's place: stops selecting -->
+            <ImageView
+                android:id="@+id/downloaded_selection_close_image_view"
+                android:layout_width="48dp"
+                android:layout_height="48dp"
+                android:layout_marginStart="-12dp"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:background="?android:attr/selectableItemBackgroundBorderless"
+                android:contentDescription="@string/download_select_stop"
+                android:padding="12dp"
+                android:src="@drawable/ic_close"
+                android:visibility="gone" />
+
             <!-- The size of the other pages' names in their bars (owner, 2026-10-30) -->
             <TextView
                 android:id="@+id/downloaded_text_view_refreshable"
@@ -157,6 +170,35 @@
                 android:layout_height="wrap_content"
                 android:textAllCaps="false"
                 app:icon="@drawable/ic_filter_list" />
+
+            <!-- While selecting, in place of Shuffle and the grouping: what to do with the rows
+                 picked, in the order they were picked -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/downloaded_selection_play_next_button"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/downloaded_bottom_sheet_play_next"
+                android:visibility="gone"
+                app:icon="@drawable/ic_skip_next" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/downloaded_selection_add_to_playlist_button"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/menu_add_to_playlist_button"
+                android:visibility="gone"
+                app:icon="@drawable/ic_playlist_add" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/downloaded_selection_remove_button"
+                style="@style/Widget.Material3.Button.IconButton.Filled.Tonal"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:contentDescription="@string/downloaded_bottom_sheet_remove"
+                android:visibility="gone"
+                app:icon="@drawable/ic_delete" />
         </com.cappielloantonio.tempo.ui.view.HeaderRow>
     </LinearLayout>
 

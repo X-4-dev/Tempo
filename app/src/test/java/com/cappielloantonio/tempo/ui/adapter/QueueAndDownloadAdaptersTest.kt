@@ -224,15 +224,122 @@ class QueueAndDownloadAdaptersTest {
     }
 
     @Test
-    fun aLongPressOnAGroupOffersItsSongs() {
+    fun theMoreButtonOnAGroupOffersItsSongs() {
         val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null)
 
-        with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(0) }.itemView.performLongClick()
+        with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(0) }.item.downloadedItemMoreButton.performClick()
 
         val (kind, bundle) = events.single()
         assertEquals("group menu", kind)
         assertEquals(listOf("a1", "a2"), bundle.getParcelableArrayList<Child>(Constants.DOWNLOAD_GROUP)!!.map { it.id })
         assertEquals("Kind of Blue", bundle.getString(Constants.DOWNLOAD_GROUP_TITLE))
+    }
+
+    // ---- Downloads: selecting several rows -----------------------------------------------------
+
+    private fun DownloadHorizontalAdapter.badges(): List<String?> {
+        val rows = with(screens) { list(this@badges) }
+        return (0 until itemCount).map {
+            val badge = with(screens) { rows.row<DownloadHorizontalAdapter.ViewHolder>(it) }.item.downloadedItemSelectionBadge
+            if (badge.visibility == View.VISIBLE) badge.text.toString() else null
+        }
+    }
+
+    private fun DownloadHorizontalAdapter.press(position: Int, long: Boolean = false) {
+        val row = with(screens) { list(this@press).row<DownloadHorizontalAdapter.ViewHolder>(position) }
+        if (long) row.itemView.performLongClick() else row.itemView.performClick()
+    }
+
+    @Test
+    fun aLongPressStartsSelectingAndTheSongsComeInTheOrderPicked() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+
+        adapter.press(3, long = true)
+        adapter.press(0)
+        adapter.press(2)
+
+        assertTrue(adapter.isSelecting)
+        assertEquals(listOf("c1", "a1", "b1"), adapter.selectedSongs.map { it.id })
+        // Each row shows its place in the order; a row not picked shows an empty ring
+        assertEquals(listOf("2", "", "3", "1"), adapter.badges())
+        // Taps pick rows while selecting; nothing plays, and no row menu opens
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun pickedGroupsGiveTheirSongsGroupByGroup() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null)
+
+        adapter.press(2, long = true)  // Head Hunters
+        adapter.press(0)               // Kind of Blue
+
+        assertEquals(listOf("c1", "a1", "a2"), adapter.selectedSongs.map { it.id })
+        assertEquals(2, adapter.selectedCount)
+    }
+
+    @Test
+    fun unpickingARowMovesTheRowsPickedAfterItUp() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+
+        adapter.press(0, long = true)
+        adapter.press(1)
+        adapter.press(2)
+        adapter.press(0)
+
+        assertEquals(listOf("a2", "b1"), adapter.selectedSongs.map { it.id })
+        assertEquals(listOf("", "1", "2", ""), adapter.badges())
+    }
+
+    @Test
+    fun theMoreButtonPicksTheRowWhileSelecting() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+        adapter.press(0, long = true)
+
+        with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(1) }.item.downloadedItemMoreButton.performClick()
+
+        assertEquals(listOf("a1", "a2"), adapter.selectedSongs.map { it.id })
+        assertTrue(events.isEmpty())
+    }
+
+    @Test
+    fun aRemovedDownloadLeavesTheSelectionButAnotherPageEndsIt() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+        var changes = 0
+        adapter.setOnSelectionChanged { changes++ }
+        adapter.press(2, long = true)
+        adapter.press(0)
+        adapter.press(3)
+        changes = 0
+
+        // b1 removed (from another sheet): the others stay picked, in their order
+        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" })
+        assertTrue(adapter.isSelecting)
+        assertEquals(listOf("a1", "c1"), adapter.selectedSongs.map { it.id })
+        assertEquals(1, changes)
+
+        // The downloads changing without touching the selection says nothing
+        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" })
+        assertEquals(1, changes)
+
+        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library)
+        assertTrue(!adapter.isSelecting)
+        assertTrue(adapter.selectedSongs.isEmpty())
+        assertEquals(listOf<String?>(null, null, null), adapter.badges())
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun stoppingSelectingBringsBackTheMoreButtons() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+        adapter.press(1, long = true)
+
+        adapter.stopSelecting()
+
+        val row = with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(1) }
+        assertEquals(View.VISIBLE, row.item.downloadedItemMoreIcon.visibility)
+        assertEquals(View.GONE, row.item.downloadedItemSelectionBadge.visibility)
+        adapter.press(1)
+        assertEquals("play", events.single().first)
     }
 
     @Test
