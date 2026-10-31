@@ -91,9 +91,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         if (args.getString(Constants.ARTIST_STARRED) != null) {
             artistListPageViewModel.title = Constants.ARTIST_STARRED;
             pageTitle = getString(R.string.artist_list_page_starred);
-        } else if (args.getString(Constants.ARTIST_DOWNLOADED) != null) {
-            artistListPageViewModel.title = Constants.ARTIST_DOWNLOADED;
-            pageTitle = getString(R.string.artist_list_page_downloaded);
         }
     }
 
@@ -154,11 +151,9 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
 
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
-        // The starred and downloaded artists are a filter of all of them, not only of those loaded
-        String title = artistListPageViewModel.title;
-        if (Constants.ARTIST_STARRED.equals(title) || Constants.ARTIST_DOWNLOADED.equals(title)) {
-            SearchFilters filters = Constants.ARTIST_STARRED.equals(title) ? SearchFilters.starredOnly() : SearchFilters.downloadedOnly();
-            SearchFragment.open(this, new SearchSpec("", SearchType.ARTISTS, filters, SearchSort.BEST_MATCH, null), false);
+        // The starred artists are a filter of all of them, not only of those loaded
+        if (Constants.ARTIST_STARRED.equals(artistListPageViewModel.title)) {
+            SearchFragment.open(this, new SearchSpec("", SearchType.ARTISTS, SearchFilters.starredOnly(), SearchSort.BEST_MATCH, null), false);
             return;
         }
         List<String> ids = new ArrayList<>();
@@ -198,7 +193,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     private void setArtistListPageSubtitle(List<ArtistID3> artists) {
         switch (artistListPageViewModel.title) {
             case Constants.ARTIST_STARRED:
-            case Constants.ARTIST_DOWNLOADED:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));
                 break;
         }
@@ -207,7 +201,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     private void setArtistListPageSorter() {
         switch (artistListPageViewModel.title) {
             case Constants.ARTIST_STARRED:
-            case Constants.ARTIST_DOWNLOADED:
                 bind.artistListSortImageView.setVisibility(View.VISIBLE);
                 break;
         }

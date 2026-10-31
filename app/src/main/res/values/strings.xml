@@ -39,7 +39,6 @@
     <string name="artist_catalogue_title_expanded">Artists</string>
     <string name="artist_error_retrieving_mix">Couldn\'t make a mix for this artist</string>
     <string name="artist_error_retrieving_tracks">Couldn\'t load this artist\'s songs</string>
-    <string name="artist_list_page_downloaded">Downloaded artists</string>
     <string name="artist_list_page_starred">Starred artists</string>
     <string name="artist_list_page_title">Artists</string>
     <string name="artist_page_mix_button">Mix</string>
