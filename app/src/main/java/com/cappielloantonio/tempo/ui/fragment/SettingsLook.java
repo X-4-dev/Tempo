@@ -3,7 +3,9 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.view.View;
+import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.preference.Preference;
@@ -76,9 +78,8 @@ final class SettingsLook {
     static final class Panels extends PanelDecoration {
         private final PreferenceGroup screen;
         private final boolean lines;
-        private final int lineStart;
-        private final int lineEnd;
         private final Paint linePaint = new Paint();
+        private final Rect text = new Rect();
 
         Panels(Context context, PreferenceGroup screen, boolean topicList) {
             super(context, context.getResources().getDimensionPixelSize(R.dimen.spacing_xs), context.getResources().getDimensionPixelSize(R.dimen.spacing_xs),
@@ -86,10 +87,6 @@ final class SettingsLook {
             this.screen = screen;
             this.lines = topicList;
             float density = context.getResources().getDisplayMetrics().density;
-            int margin = context.getResources().getDimensionPixelSize(R.dimen.spacing_lg);
-            // From the topic's text (its 24dp icon and 20dp after it) to the panel's padding
-            this.lineStart = margin + Math.round((16 + 24 + 20) * density);
-            this.lineEnd = margin + Math.round(16 * density);
             linePaint.setStrokeWidth(Math.max(1f, density / 2));
         }
 
@@ -101,8 +98,13 @@ final class SettingsLook {
             for (int i = 0; i < parent.getChildCount(); i++) {
                 View child = parent.getChildAt(i);
                 if (parent.getChildAdapterPosition(child) <= 0) continue;
+                // From the topic's text to the row's end padding, wherever the row's layout puts them
+                View title = child.findViewById(android.R.id.title);
+                if (!(child instanceof ViewGroup) || title == null) continue;
+                title.getDrawingRect(text);
+                ((ViewGroup) child).offsetDescendantRectToMyCoords(title, text);
                 float y = child.getTop() + child.getTranslationY();
-                canvas.drawLine(lineStart, y, parent.getWidth() - lineEnd, y, linePaint);
+                canvas.drawLine(child.getLeft() + text.left, y, child.getRight() - child.getPaddingRight(), y, linePaint);
             }
         }
 

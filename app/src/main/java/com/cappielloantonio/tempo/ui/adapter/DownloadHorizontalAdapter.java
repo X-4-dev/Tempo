@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.adapter;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -302,12 +303,45 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         if (previous == null || current == null) return false;
         switch (view) {
             case Constants.DOWNLOAD_TYPE_TRACK:
-                return !Objects.equals(previous.getAlbum(), current.getAlbum());
+                // By album, not its name: two "Greatest Hits" side by side are two groups, each with
+                // its own cover at its head (finesse review, 2026-10-31)
+                return !sameAlbum(previous, current);
             case Constants.DOWNLOAD_TYPE_ALBUM:
                 return !Objects.equals(previous.getArtist(), current.getArtist());
             default:
                 return false;
         }
+    }
+
+    /** The same album: by its id when both have one, else by its name. */
+    private static boolean sameAlbum(Child a, Child b) {
+        if (a.getAlbumId() != null && b.getAlbumId() != null) return a.getAlbumId().equals(b.getAlbumId());
+        return Objects.equals(a.getAlbum(), b.getAlbum());
+    }
+
+    /**
+     * A song's number in its album group: its track ("3"), or its disc and track ("2-3") when the
+     * group holds songs of more than one disc, where the bare tracks would repeat.
+     */
+    String trackLabel(Context context, int position) {
+        Child song = grouped.get(position);
+        String track = MusicUtil.getReadableTrackNumber(context, song.getTrack());
+        if (song.getDiscNumber() == null || !severalDiscs(position)) return track;
+        return song.getDiscNumber() + "-" + track;
+    }
+
+    // Whether the album group around this row holds more than one disc
+    private boolean severalDiscs(int position) {
+        int start = position;
+        while (start > 0 && !startsGroup(start)) start--;
+        Integer disc = null;
+        for (int i = start; i < grouped.size() && (i == start || !startsGroup(i)); i++) {
+            Integer current = grouped.get(i).getDiscNumber();
+            if (current == null) continue;
+            if (disc == null) disc = current;
+            else if (!disc.equals(current)) return true;
+        }
+        return false;
     }
 
     @Override
@@ -415,7 +449,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         // cover's place, as on the album page (owner, 2026-10-31)
         holder.item.itemCoverImageView.setVisibility(View.INVISIBLE);
         holder.item.trackNumberTextView.setVisibility(View.VISIBLE);
-        holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
+        holder.item.trackNumberTextView.setText(trackLabel(holder.itemView.getContext(), position));
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
 
         // The group's label opens its panel; the panels keep the groups apart

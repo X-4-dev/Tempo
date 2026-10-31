@@ -130,6 +130,41 @@ class QueueAndDownloadAdaptersTest {
     }
 
     @Test
+    fun twoAlbumsOfOneNameSideBySideAreTwoGroups() {
+        val hits = listOf(
+            song("h1", album = "Greatest Hits", artist = "Queen").apply { albumId = "al-queen" },
+            song("h2", album = "Greatest Hits", artist = "ABBA").apply { albumId = "al-abba" },
+        )
+        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, hits) }
+
+        assertEquals(listOf(true, true), (0 until adapter.itemCount).map { adapter.startsGroup(it) })
+    }
+
+    @Test
+    fun anAlbumGroupShowsItsCoverOnceAndTrackNumbersInTheRows() {
+        val songs = listOf(song("a1").apply { track = 1 }, song("a2").apply { track = 2 })
+        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs) }
+        val rows = with(screens) { list(adapter) }
+        val row = { i: Int -> with(screens) { rows.row<DownloadHorizontalAdapter.ViewHolder>(i) }.item }
+
+        assertEquals(listOf("1", "2"), (0..1).map { row(it).trackNumberTextView.text.toString() })
+        assertEquals(listOf(View.VISIBLE, View.GONE), (0..1).map { row(it).groupCoverImageView.visibility })
+        assertEquals(listOf(View.INVISIBLE, View.INVISIBLE), (0..1).map { row(it).itemCoverImageView.visibility })
+    }
+
+    @Test
+    fun anAlbumOfSeveralDiscsNumbersItsSongsByDiscAndTrack() {
+        val songs = listOf(
+            song("d1").apply { discNumber = 1; track = 1 }, song("d2").apply { discNumber = 2; track = 1 },
+            song("o1", album = "Blue Train").apply { discNumber = 1; track = 1 },
+        )
+        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs) }
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
+
+        assertEquals(listOf("1-1", "2-1", "1"), (0..2).map { adapter.trackLabel(context, it) })
+    }
+
+    @Test
     fun theArtistsViewIsOneGroup() {
         val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ARTIST, null)
 

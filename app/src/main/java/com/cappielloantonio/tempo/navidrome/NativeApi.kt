@@ -125,6 +125,7 @@ class NativeApi(
             path = text("path"),
             songCount = row["songCount"]?.takeUnless { it.isJsonNull }?.asInt ?: 0,
             rules = row["rules"] as? JsonObject,
+            coverVersion = text("imageHash") ?: text("updatedAt"),
         )
     }
 

@@ -78,6 +78,23 @@ class SongHorizontalAdapterTest {
 
     // ---- What a row shows ----------------------------------------------------------------------
 
+    // Your top songs: a long-press shows the next 20, numbered on from the page before
+    @Test
+    fun aRankingsLaterPageGoesOnFromTheOneBefore() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply {
+            setShowRanks(true)
+            show(listOf(song("s1"), song("s2")))
+        }
+        assertEquals("1", list(adapter).at(0).item.rankTextView.text.toString())
+
+        adapter.setFirstRank(21)
+        adapter.show(listOf(song("s21"), song("s22")))
+        val rows = list(adapter)
+
+        assertEquals("21", rows.at(0).item.rankTextView.text.toString())
+        assertEquals("22", rows.at(1).item.rankTextView.text.toString())
+    }
+
     @Test
     fun aRowShowsTitleArtistAndDuration() {
         val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1", "So What"))) }

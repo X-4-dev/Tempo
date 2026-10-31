@@ -86,18 +86,23 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
 
     /**
      * The row's cover, as the playlists beside it (owner, 2026-10-31): Navidrome's own mosaic for its
-     * smart playlists ("pl-" and the id, as its playlists' coverArt), the current song's cover for a
-     * generator, none before a generator first generated.
+     * smart playlists ("pl-" and the id, then its cover's version so a changed mosaic isn't taken from
+     * the image cache), the current song's cover for a generator, none before a generator first
+     * generated.
      */
     @Nullable
     static String coverArtId(SmartListItem item) {
-        if (item instanceof SmartListItem.Server) return "pl-" + ((SmartListItem.Server) item).getRow().getId();
+        if (item instanceof SmartListItem.Server) {
+            SmartPlaylistRow row = ((SmartListItem.Server) item).getRow();
+            return row.getCoverVersion() == null ? "pl-" + row.getId() : "pl-" + row.getId() + "_" + row.getCoverVersion();
+        }
         QueueSummary queue = ((SmartListItem.Gen) item).getQueue();
         return queue == null ? null : queue.getCoverArtId();
     }
 
     private static void showCover(ViewHolder holder, @Nullable String coverArtId) {
-        if (coverArtId == null) {
+        // With data saving on no cover is fetched: the rules icon stays rather than a placeholder
+        if (coverArtId == null || Preferences.isDataSavingMode()) {
             Glide.with(holder.itemView.getContext()).clear(holder.item.smartPlaylistCover);
             holder.item.smartPlaylistCover.setVisibility(View.GONE);
             return;

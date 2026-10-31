@@ -170,9 +170,10 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {
             if (bind == null) return;
-            boolean any = !results.getArtists().isEmpty() || !results.getAlbums().isEmpty();
+            // Any answer ends the outlines, even a filter that found nothing or a failed read: those
+            // keep the list shown and the outlines for the next opening (the empty line says why)
             OutlineFrames.show(bind.artistIndexRecyclerView, bind.artistIndexRecyclerView, OUTLINE_KEY,
-                    any ? Collections.singletonList(results) : Collections.emptyList(), OUTLINE_ROWS);
+                    Collections.singletonList(results), OUTLINE_ROWS);
             adapter.setItems(results.getArtists(), results.getAlbums());
             showEmpty(results);
 

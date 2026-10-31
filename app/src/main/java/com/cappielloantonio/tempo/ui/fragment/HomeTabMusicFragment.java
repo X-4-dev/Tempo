@@ -425,6 +425,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                     .map(cronologia -> (Child) cronologia)
                     .collect(Collectors.toList());
 
+            topSongAdapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
             topSongAdapter.setItems(topSongs);
         });
 
