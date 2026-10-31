@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.models.LyricsList;
 
 import retrofit2.Call;
@@ -21,8 +22,10 @@ public class OpenRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getLyricsList() != null) {
-                            lyricsList.setValue(response.body().getSubsonicResponse().getLyricsList());
+                        // A reply with "subsonic-response": null parses to null (code health DATA-5)
+                        SubsonicResponse answer = response.isSuccessful() && response.body() != null ? response.body().getSubsonicResponse() : null;
+                        if (answer != null && answer.getLyricsList() != null) {
+                            lyricsList.setValue(answer.getLyricsList());
                         }
                     }
 

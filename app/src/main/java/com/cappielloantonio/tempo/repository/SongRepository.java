@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
@@ -208,8 +209,10 @@ public class SongRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        if (response.isSuccessful() && response.body() != null && response.body().getSubsonicResponse().getLyrics() != null) {
-                            lyrics.setValue(response.body().getSubsonicResponse().getLyrics().getValue());
+                        // A reply with "subsonic-response": null parses to null (code health DATA-5)
+                        SubsonicResponse answer = response.isSuccessful() && response.body() != null ? response.body().getSubsonicResponse() : null;
+                        if (answer != null && answer.getLyrics() != null) {
+                            lyrics.setValue(answer.getLyrics().getValue());
                         }
                     }
 
