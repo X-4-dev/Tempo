@@ -26,9 +26,9 @@ data class PlayerColors(
  * wash in light mode, a deep tint in dark mode.
  */
 object CoverTint {
-    /** Indigo, the signature colour, for no cover or a cover without a usable colour (greys). */
+    /** Slate, the signature colour, for no cover or a cover without a usable colour (greys). */
     @JvmField
-    val FALLBACK: Int = 0xFF4554A8.toInt()
+    val FALLBACK: Int = 0xFF4D6378.toInt()
 
     /** The cover's most suitable colour, or [FALLBACK] when it has none (greyscale, too dull). */
     @JvmStatic
