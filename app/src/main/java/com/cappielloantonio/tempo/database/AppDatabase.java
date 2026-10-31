@@ -38,11 +38,12 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.LegacyPassword;
 
 @Database(
-        version = 16,
+        version = 17,
         entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
         autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12),
                 @AutoMigration(from = 14, to = 15, spec = AppDatabase.DropPodcastAndRadioLeftovers.class),
-                @AutoMigration(from = 15, to = 16, spec = AppDatabase.DropLowSecurity.class)}
+                @AutoMigration(from = 15, to = 16, spec = AppDatabase.DropLowSecurity.class),
+                @AutoMigration(from = 16, to = 17, spec = AppDatabase.ClearUnsetStars.class)}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
@@ -68,6 +69,18 @@ public abstract class AppDatabase extends RoomDatabase {
                         db.execSQL("UPDATE server SET password = ? WHERE id = ?", new Object[]{plain, rows.getString(0)});
                     }
                 }
+            }
+        }
+    }
+
+    // The play history saved an unstarred, unrated song as starred 0 and rating 0, which read as starred
+    // on 1 January 1970; queues and downloads made from the history copied them. Unset is NULL.
+    static class ClearUnsetStars implements AutoMigrationSpec {
+        @Override
+        public void onPostMigrate(@NonNull SupportSQLiteDatabase db) {
+            for (String table : new String[]{"chronology", "queue", "download"}) {
+                db.execSQL("UPDATE " + table + " SET starred = NULL WHERE starred = 0");
+                db.execSQL("UPDATE " + table + " SET user_rating = NULL WHERE user_rating = 0");
             }
         }
     }

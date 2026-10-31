@@ -122,7 +122,7 @@ public final class LocalLibrarySettings {
         addDetail(rows, R.string.library_size, Formatter.formatShortFileSize(context, LocalLibrary.get().sizeBytes()));
 
         new MaterialAlertDialogBuilder(context)
-                .setTitle(R.string.library_details_title)
+                .setTitle(R.string.library_statistics)
                 .setView(view)
                 .setPositiveButton(android.R.string.ok, null)
                 .show();
@@ -177,6 +177,7 @@ public final class LocalLibrarySettings {
         Preference syncNow = fragment.findPreference(SYNC_NOW);
         if (syncNow != null) syncNow.setSummary(isWaiting() ? context.getString(R.string.library_sync_anyway) : null);
         Preference size = fragment.findPreference(SIZE);
-        if (size != null) size.setSummary(Formatter.formatShortFileSize(context, LocalLibrary.get().sizeBytes()));
+        if (size != null) size.setSummary(context.getString(R.string.library_statistics_summary,
+                Formatter.formatShortFileSize(context, LocalLibrary.get().sizeBytes())));
     }
 }

@@ -269,6 +269,11 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     @Override
+    public void deleteAll() {
+        deleteEverything();
+    }
+
+    @Override
     public boolean hasSong(String id, String songId) {
         return DatabaseWorker.read(() -> queueDao.hasSong(id, songId), false);
     }

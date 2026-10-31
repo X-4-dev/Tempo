@@ -237,7 +237,7 @@ class SongHorizontalAdapterTest {
         shadowOf(this.drawable).createdFromResId == drawable
 
     @Test
-    fun withRatingsOnAStarredRatedSongShowsTheHeartAndItsStars() {
+    fun withRatingsOnAStarredRatedSongShowsTheStarAndItsRating() {
         screens.store.edit().putBoolean("rating_per_item", true).apply()
         val rated = song("s1").apply { starred = Date(); userRating = 3 }
         val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(rated)) }

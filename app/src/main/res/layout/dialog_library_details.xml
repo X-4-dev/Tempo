@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Library details (Settings › Library › Size): one label and value per row -->
+<!-- Library statistics (Settings › Library › Library statistics): one label and value per row -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/library_details_rows"
     android:layout_width="match_parent"

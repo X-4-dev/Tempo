@@ -376,15 +376,7 @@ public class MediaManager {
                 mainThread.execute(() -> applyQueue(browser, next.getId(), next.getContentsVersion(), loaded.items,
                         loaded.index, loaded.positionMs, next, loaded.order, false));
             } else {
-                mainThread.execute(() -> {
-                    if (browser.isConnected()) {
-                        browser.stop();
-                        browser.clearMediaItems();
-                    }
-                    shownQueueId = null;
-                    shownVersion = 0;
-                    onNoneLeft.run();
-                });
+                mainThread.execute(() -> stopWithNoQueue(browser, onNoneLeft));
             }
         }));
     }
@@ -392,6 +384,25 @@ public class MediaManager {
     /** Deletes every queue but {@code keepId}, pinned and generator queues too. */
     public static void deleteOtherQueues(String keepId) {
         backgroundExecutor.execute(() -> queues().deleteAllExcept(keepId));
+    }
+
+    /** Deletes every queue, the current one too: the player stops and {@code onNoneLeft} runs on the main thread. */
+    public static void deleteAllQueues(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Runnable onNoneLeft) {
+        withBrowser(mediaBrowserListenableFuture, browser -> backgroundExecutor.execute(() -> {
+            queues().deleteAll();
+            mainThread.execute(() -> stopWithNoQueue(browser, onNoneLeft));
+        }));
+    }
+
+    // Main thread
+    private static void stopWithNoQueue(MediaBrowser browser, Runnable onNoneLeft) {
+        if (browser.isConnected()) {
+            browser.stop();
+            browser.clearMediaItems();
+        }
+        shownQueueId = null;
+        shownVersion = 0;
+        onNoneLeft.run();
     }
 
     public static void renameQueue(String queueId, String name) {

@@ -27,6 +27,7 @@ class QueueManagerTest {
         override fun insert(queue: QueueInfo) { check(queues.put(queue.id, queue) == null) }
         override fun update(queue: QueueInfo) { updates++; queues[queue.id] = queue }
         override fun delete(id: String) { queues.remove(id); songs.remove(id) }
+        override fun deleteAll() { queues.clear(); songs.clear() }
         override fun replaceSongs(id: String, songs: List<Child>) { this.songs[id] = songs.toList() }
         override fun hasSong(id: String, songId: String) = songs[id].orEmpty().any { it.id == songId }
         override fun evictable(currentId: String) = queues.values
@@ -345,6 +346,19 @@ class QueueManagerTest {
         manager.deleteAllExcept(c)
 
         assertEquals(listOf(c), manager.all().map { it.id })
+    }
+
+    @Test
+    fun deleteAllLeavesNoQueueAndNoneCurrent() {
+        now = 1
+        manager.start(album("A"), songs("a")).queue.id.also { manager.setPinned(it, true) }
+        now = 2
+        manager.start(album("B"), songs("b"))
+
+        manager.deleteAll()
+
+        assertTrue(manager.all().isEmpty())
+        assertEquals(null, prefs.currentQueueId)
     }
 
     @Test

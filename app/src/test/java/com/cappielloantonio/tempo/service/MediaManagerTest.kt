@@ -923,6 +923,20 @@ class MediaManagerTest {
     }
 
     @Test
+    fun deletingAllQueuesStopsThePlayerAndSaysSo() {
+        MediaManager.shownQueueId = "C"
+        var noneLeft = 0
+
+        MediaManager.deleteAllQueues(future) { noneLeft++ }
+        runThreads()
+
+        verify(queues).deleteAll()
+        assertEquals(listOf("stop", "clear"), events)
+        assertEquals(1, noneLeft)
+        assertNull(MediaManager.shownQueueId)
+    }
+
+    @Test
     fun deletingAnotherQueueLeavesThePlayerAlone() {
         `when`(queues.delete("X")).thenReturn(QueueManager.Deleted(false, null))
 

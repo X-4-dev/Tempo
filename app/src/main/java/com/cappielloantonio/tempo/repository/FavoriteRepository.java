@@ -57,7 +57,7 @@ public class FavoriteRepository {
     private static long lastQueuedAt;
 
     /**
-     * The heart buttons: stars the song if the user now sees it unstarred, unstars it otherwise,
+     * The star buttons: stars the song if the user now sees it unstarred, unstars it otherwise,
      * and records the new state on the song. Offline, or when the request fails, the change waits
      * in the retry queue (starLater).
      *
@@ -132,9 +132,23 @@ public class FavoriteRepository {
     // Smart playlist rules and Home's starred sections read loves from the local copy
     private static void toLocalCopy(String id, String albumId, String artistId, boolean loved) {
         long now = System.currentTimeMillis();
-        if (id != null) LocalListening.songLoved(id, loved, now);
+        if (id != null) {
+            LocalListening.songLoved(id, loved, now);
+            toSavedSongs(id, loved ? new Date(now) : null);
+        }
         if (albumId != null) LocalListening.albumLoved(albumId, loved, now);
         if (artistId != null) LocalListening.artistLoved(artistId, loved, now);
+    }
+
+    // Queues, the play history and downloads each keep their own copy of a song, which the queue
+    // and Home's lists show after a restart
+    private static void toSavedSongs(String id, Date starred) {
+        AppDatabase database = AppDatabase.getInstance();
+        DatabaseWorker.write(() -> {
+            database.queueDao().setStarred(id, starred);
+            database.chronologyDao().setStarred(id, starred);
+            database.downloadDao().setStarred(id, starred);
+        });
     }
 
     // A star and an unstar are answered alike; a refusal undoes the local copy's change (Home's
@@ -175,6 +189,7 @@ public class FavoriteRepository {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ALBUM, albumId, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ARTIST, artistId, toStar);
         remember(id, albumId, artistId, toStar);
+        if (id != null) toSavedSongs(id, toStar ? new Date() : null);
         lastQueuedAt = Math.max(System.currentTimeMillis(), lastQueuedAt + 1);
 
         Favorite favorite = new Favorite(lastQueuedAt, id, albumId, artistId, toStar);

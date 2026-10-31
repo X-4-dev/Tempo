@@ -9,6 +9,7 @@ import androidx.room.Transaction;
 
 import com.cappielloantonio.tempo.model.Chronology;
 
+import java.util.Date;
 import java.util.List;
 
 /** The play history: a row per play (see {@link Chronology}). */
@@ -43,4 +44,8 @@ public interface ChronologyDao {
         insert(play);
         prune(pruneBefore);
     }
+
+    /** A song starred or unstarred elsewhere: every copy of it here follows (null when unstarred). */
+    @Query("UPDATE chronology SET starred = :starred WHERE id = :songId")
+    void setStarred(String songId, Date starred);
 }
