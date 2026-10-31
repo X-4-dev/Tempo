@@ -39,6 +39,7 @@ public class PlaylistEditorDialog extends DialogFragment {
     private final PlaylistCallback playlistCallback;
 
     private String playlistName;
+    private boolean viewSetUp;
     private PlaylistDialogSongHorizontalAdapter playlistDialogSongHorizontalAdapter;
 
     // For the fragment manager, which re-creates a dialog left open across a rotation or a theme
@@ -70,15 +71,21 @@ public class PlaylistEditorDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
 
-        setParameterInfo();
+        // Once per view: onStart runs again on every return to the app, which typed the saved name
+        // back over the user's and attached another swipe handler (code health UI-C2)
+        if (!viewSetUp) {
+            viewSetUp = true;
+            setParameterInfo();
+            initSongsView();
+        }
         setButtonAction();
-        initSongsView();
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        viewSetUp = false;
     }
 
     private void setParameterInfo() {
