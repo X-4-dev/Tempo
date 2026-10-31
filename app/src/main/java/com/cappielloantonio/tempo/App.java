@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
+import com.cappielloantonio.tempo.util.DebugChecks;
 import com.cappielloantonio.tempo.util.FreshStart;
 import com.cappielloantonio.tempo.util.Preferences;
 
@@ -26,6 +27,9 @@ public class App extends Application {
     @Override
     public void onCreate() {
         super.onCreate();
+
+        // Debug builds log main-thread disk and network use, and leaks (T-8); first, so start-up's own is counted
+        if (BuildConfig.DEBUG) DebugChecks.install();
 
         // First: an update that resets the app must do so before anything reads a preference or opens a database
         FreshStart.runIfDue(getApplicationContext());
