@@ -13,6 +13,7 @@ import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
+import androidx.annotation.VisibleForTesting
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -271,7 +272,7 @@ class MediaService : MediaLibraryService() {
             }
 
         mediaLibrarySession =
-            MediaLibrarySession.Builder(this, player, SessionCallback())
+            MediaLibrarySession.Builder(this, player, sessionCallback)
                 .setSessionActivity(sessionActivityPendingIntent)
                 // Media3's own loader, as the session builds it, but on the API's connections: the
                 // notification's cover went through HttpURLConnection, a connection of its own
@@ -303,109 +304,113 @@ class MediaService : MediaLibraryService() {
 
     private fun initializePlayerListener() {
         player.addListener(playerModesListener)
-        player.addListener(object : Player.Listener {
-            override fun onTimelineChanged(timeline: Timeline, reason: Int) {
-                tryApplyPlayNextFixup()
-                tryApplyShuffleOrder()
-                preloadQueue()
+        player.addListener(queueListener)
+    }
+
+    /** Scrobbles, history, the queue's saved state, continuous play, pre-cache and the sleep timer's end of track. */
+    @VisibleForTesting
+    internal val queueListener = object : Player.Listener {
+        override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+            tryApplyPlayNextFixup()
+            tryApplyShuffleOrder()
+            preloadQueue()
+        }
+
+        override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+            if (mediaItem == null) return
+
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+                MediaManager.setLastPlayedTimestamp(mediaItem)
             }
+            MediaManager.saveQueueState(player)
+            preloadQueue()
 
-            override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-                if (mediaItem == null) return
+            // End of track: the song ended before the fade finished (or its length was unknown), so
+            // stop here, at the start of the next one, or of the same one again with repeat one.
+            // Paused first: cancelling puts back the volume of a fade in progress, which would
+            // otherwise play the next song loud for a moment.
+            val songEnded = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
+            if (songEnded && SleepTimerManager.getInstance().isEndOfTrack) {
+                player.pause()
+                SleepTimerManager.getInstance().cancelTimer()
+            }
+        }
 
-                if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
-                    MediaManager.setLastPlayedTimestamp(mediaItem)
-                }
+        override fun onTracksChanged(tracks: Tracks) {
+            // Not for a paused player: restoring the queue at start-up, or after the service was
+            // stopped, told the server a song was playing that wasn't. onIsPlayingChanged reports
+            // it when it starts.
+            if (player.playWhenReady) MediaManager.scrobble(player.currentMediaItem, false)
+
+            MediaManager.continuousPlayIfQueueEnds(player)
+        }
+
+        // Turning repeat all off (or shuffle on or off) on the last track to play leaves nothing
+        // after it, so the queue is topped up then too
+        override fun onRepeatModeChanged(repeatMode: Int) {
+            MediaManager.continuousPlayIfQueueEnds(player)
+        }
+
+        override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
+            MediaManager.continuousPlayIfQueueEnds(player)
+        }
+
+        override fun onAudioSessionIdChanged(audioSessionId: Int) {
+            announceAudioSession(audioSessionId)
+        }
+
+        override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (!isPlaying) {
+                MediaManager.setResumePoint(
+                    player.currentMediaItem,
+                    player.currentPosition
+                )
                 MediaManager.saveQueueState(player)
-                preloadQueue()
-
-                // End of track: the song ended before the fade finished (or its length was unknown), so
-                // stop here, at the start of the next one, or of the same one again with repeat one.
-                // Paused first: cancelling puts back the volume of a fade in progress, which would
-                // otherwise play the next song loud for a moment.
-                val songEnded = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
-                    reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
-                if (songEnded && SleepTimerManager.getInstance().isEndOfTrack) {
-                    player.pause()
-                    SleepTimerManager.getInstance().cancelTimer()
-                }
+            } else {
+                MediaManager.scrobble(player.currentMediaItem, false)
             }
+        }
 
-            override fun onTracksChanged(tracks: Tracks) {
-                // Not for a paused player: restoring the queue at start-up, or after the service was
-                // stopped, told the server a song was playing that wasn't. onIsPlayingChanged reports
-                // it when it starts.
-                if (player.playWhenReady) MediaManager.scrobble(player.currentMediaItem, false)
+        override fun onPlaybackStateChanged(playbackState: Int) {
+            super.onPlaybackStateChanged(playbackState)
 
-                MediaManager.continuousPlayIfQueueEnds(player)
-            }
-
-            // Turning repeat all off (or shuffle on or off) on the last track to play leaves nothing
-            // after it, so the queue is topped up then too
-            override fun onRepeatModeChanged(repeatMode: Int) {
-                MediaManager.continuousPlayIfQueueEnds(player)
-            }
-
-            override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
-                MediaManager.continuousPlayIfQueueEnds(player)
-            }
-
-            override fun onAudioSessionIdChanged(audioSessionId: Int) {
-                announceAudioSession(audioSessionId)
-            }
-
-            override fun onIsPlayingChanged(isPlaying: Boolean) {
-                if (!isPlaying) {
-                    MediaManager.setResumePoint(
-                        player.currentMediaItem,
-                        player.currentPosition
-                    )
-                    MediaManager.saveQueueState(player)
-                } else {
-                    MediaManager.scrobble(player.currentMediaItem, false)
-                }
-            }
-
-            override fun onPlaybackStateChanged(playbackState: Int) {
-                super.onPlaybackStateChanged(playbackState)
-
-                if (!player.hasNextMediaItem() &&
-                    playbackState == Player.STATE_ENDED &&
-                    MusicUtil.isMusic(player.mediaMetadata)
-                ) {
-                    MediaManager.scrobble(player.currentMediaItem, true)
-                    MediaManager.saveChronology(player.currentMediaItem)
-                }
-            }
-
-            override fun onPositionDiscontinuity(
-                oldPosition: Player.PositionInfo,
-                newPosition: Player.PositionInfo,
-                reason: Int
+            if (!player.hasNextMediaItem() &&
+                playbackState == Player.STATE_ENDED &&
+                MusicUtil.isMusic(player.mediaMetadata)
             ) {
-                super.onPositionDiscontinuity(oldPosition, newPosition, reason)
+                MediaManager.scrobble(player.currentMediaItem, true)
+                MediaManager.saveChronology(player.currentMediaItem)
+            }
+        }
 
-                if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
-                    if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
+        override fun onPositionDiscontinuity(
+            oldPosition: Player.PositionInfo,
+            newPosition: Player.PositionInfo,
+            reason: Int
+        ) {
+            super.onPositionDiscontinuity(oldPosition, newPosition, reason)
+
+            if (reason == Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
+                    MediaManager.scrobble(oldPosition.mediaItem, true)
+                    MediaManager.saveChronology(oldPosition.mediaItem)
+                }
+
+                if (MusicUtil.isMusic(newPosition.mediaItem?.mediaMetadata)) {
+                    MediaManager.setLastPlayedTimestamp(newPosition.mediaItem)
+                }
+            } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
+                // A skip to another track: scrobble the one being left if enough of it was played
+                if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
+                    val durationMs = (oldPosition.mediaItem?.mediaMetadata?.extras?.getInt("duration") ?: 0).toLong() * 1000L
+                    if (MediaManager.meetsScrobbleThreshold(oldPosition.positionMs, durationMs)) {
                         MediaManager.scrobble(oldPosition.mediaItem, true)
                         MediaManager.saveChronology(oldPosition.mediaItem)
                     }
-
-                    if (MusicUtil.isMusic(newPosition.mediaItem?.mediaMetadata)) {
-                        MediaManager.setLastPlayedTimestamp(newPosition.mediaItem)
-                    }
-                } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
-                    // A skip to another track: scrobble the one being left if enough of it was played
-                    if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
-                        val durationMs = (oldPosition.mediaItem?.mediaMetadata?.extras?.getInt("duration") ?: 0).toLong() * 1000L
-                        if (MediaManager.meetsScrobbleThreshold(oldPosition.positionMs, durationMs)) {
-                            MediaManager.scrobble(oldPosition.mediaItem, true)
-                            MediaManager.saveChronology(oldPosition.mediaItem)
-                        }
-                    }
                 }
             }
-        })
+        }
     }
 
     // The sleep timer's fade and pause happen here, with or without the player screen (Tempus #730)
@@ -428,6 +433,10 @@ class MediaService : MediaLibraryService() {
     private fun preloadQueue() {
         QueuePreloader.preload(this, player)
     }
+
+    /** The session's callback, which tests call as a controller would. */
+    @VisibleForTesting
+    internal val sessionCallback: MediaLibrarySession.Callback by lazy { SessionCallback() }
 
     private inner class SessionCallback : MediaLibrarySession.Callback {
 

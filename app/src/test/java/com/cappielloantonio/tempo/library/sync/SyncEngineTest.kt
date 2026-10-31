@@ -24,6 +24,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
 import org.junit.Test
+import com.cappielloantonio.tempo.testing.eventually
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 import java.util.concurrent.atomic.AtomicInteger
@@ -179,9 +180,7 @@ class SyncEngineTest {
 
         engine().songStage(write = { page, state ->
             if (state.nextOffset == 0) {
-                val deadline = System.currentTimeMillis() + 5_000
-                while (2 !in starts() && System.currentTimeMillis() < deadline) Thread.sleep(10)
-                sawNext = 2 in starts()
+                sawNext = runCatching { eventually("the next page starts downloading") { 2 in starts() } }.isSuccess
             }
             storeSongs(page, state)
         })

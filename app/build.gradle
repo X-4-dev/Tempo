@@ -44,7 +44,12 @@ android {
         // Gradle's default 512 MB ran out near the end of the suite, in the Robolectric screen tests;
         // 2 GB did too once the smart playlist screen tests came (2026-10-21: the CPU went to garbage
         // collection). The build box has RAM to spare but few cores, so the heap is generous.
-        unitTests.all { maxHeapSize = "6g" }
+        // Two test JVMs (code health T-7, 2026-10-31): the box has 4 cores and 16 GB, and each JVM
+        // holds about half the Robolectric classes, so 4 GB each.
+        unitTests.all {
+            maxHeapSize = "4g"
+            maxParallelForks = 2
+        }
     }
 
     flavorDimensions += "default"

@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import com.cappielloantonio.tempo.testing.eventually
 import org.junit.runner.RunWith
 import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
@@ -219,7 +220,7 @@ class SongListPageFragmentTest {
         assertEquals(40, layout.findFirstVisibleItemPosition())
 
         longPressTitle()
-        repeat(20) { screen.idle(); Thread.sleep(5) }
+        eventually("the new batch shows from the top") { screen.idle(); layout.findFirstVisibleItemPosition() == 0 }
 
         assertEquals(0, layout.findFirstVisibleItemPosition())
     }

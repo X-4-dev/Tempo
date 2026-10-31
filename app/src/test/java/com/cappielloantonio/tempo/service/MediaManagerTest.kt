@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.repository.SongRepository
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.FakeDatabase
+import com.cappielloantonio.tempo.testing.FakeMediaBrowser
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.MappingUtil
 import com.google.common.util.concurrent.Futures
@@ -73,10 +74,19 @@ class MediaManagerTest {
     private lateinit var controllers: MockedStatic<MediaController>
     private lateinit var database: FakeDatabase
 
+    // The player behind the browser (testing/FakeMediaBrowser); its songs are music items
+    private val fake = FakeMediaBrowser(::item)
+
     // What reached the browser, in order: "add <ids>", "set <ids>", "release"
-    private val events = mutableListOf<String>()
-    private var released = false
-    private var queueSize = 3
+    private val events get() = fake.events
+    private var released: Boolean
+        get() = !fake.connected
+        set(value) { fake.connected = !value }
+
+    // The player's queue length; see usePlayingQueue for the tests where it follows [playing]
+    private var queueSize: Int?
+        get() = fake.itemCount
+        set(value) { fake.itemCount = value }
 
     private lateinit var app: MockedStatic<App>
     private lateinit var prefs: FakePreferences
@@ -93,19 +103,28 @@ class MediaManagerTest {
     private val artistMixes = mutableListOf<ArtistRepository.ArtistMixCallbacks>()
 
     // The player's queue by media id, for the mix tests (see usePlayingQueue)
-    private val playing = mutableListOf<String>()
+    private val playing get() = fake.playing
 
-    private lateinit var browser: MediaBrowser
-    private lateinit var future: ListenableFuture<MediaBrowser>
+    private val browser: MediaBrowser get() = fake.browser
+    private val future: ListenableFuture<MediaBrowser> get() = fake.future
     private lateinit var queues: QueueManager
 
     // The player's state, as the browser reports it
-    private var nowPlaying: MediaItem? = null
-    private var position = 0L
-    private var shuffleOn = false
-    private var repeat = 0
-    private var timeline: Timeline = Timeline.EMPTY
-    private var isPlaying = false
+    private var nowPlaying: MediaItem?
+        get() = fake.nowPlaying
+        set(value) { fake.nowPlaying = value }
+    private var position: Long
+        get() = fake.position
+        set(value) { fake.position = value }
+    private var shuffleOn: Boolean
+        get() = fake.shuffleOn
+        set(value) { fake.shuffleOn = value }
+    private var timeline: Timeline
+        get() = fake.timeline
+        set(value) { fake.timeline = value }
+    private var isPlaying: Boolean
+        get() = fake.isPlaying
+        set(value) { fake.isPlaying = value }
 
     @Before
     fun setUp() {
@@ -132,48 +151,14 @@ class MediaManagerTest {
             null
         }
 
-        browser = mock(MediaBrowser::class.java)
-        `when`(browser.isConnected).thenAnswer { !released }
-        `when`(browser.mediaItemCount).thenAnswer { queueSize }
-        `when`(browser.currentMediaItemIndex).thenReturn(0)
-        doAnswer {
-            events.add("add " + ids(it.getArgument(0)))
-            null
-        }.`when`(browser).addMediaItems(anyList())
-        doAnswer {
-            events.add("set " + ids(it.getArgument(0)))
-            null
-        }.`when`(browser).setMediaItems(anyList())
-        future = Futures.immediateFuture(browser)
-
-        // What the player shows, read by QueueState.of when a queue's state is saved
-        `when`(browser.currentMediaItem).thenAnswer { nowPlaying }
-        `when`(browser.mediaMetadata).thenAnswer { nowPlaying?.mediaMetadata ?: MediaMetadata.EMPTY }
-        `when`(browser.currentPosition).thenAnswer { position }
-        `when`(browser.shuffleModeEnabled).thenAnswer { shuffleOn }
-        `when`(browser.repeatMode).thenAnswer { repeat }
-        `when`(browser.currentTimeline).thenAnswer { timeline }
-        `when`(browser.isPlaying).thenAnswer { isPlaying }
-        doAnswer {
-            val items = it.getArgument<List<MediaItem>>(0)
-            playing.clear()
-            playing.addAll(items.map { item -> item.mediaId })
-            events.add("set " + ids(items) + " @" + it.getArgument<Int>(1) + " " + it.getArgument<Long>(2))
-            null
-        }.`when`(browser).setMediaItems(anyList(), anyInt(), anyLong())
-        doAnswer { events.add("shuffle " + it.getArgument<Boolean>(0)); null }.`when`(browser).setShuffleModeEnabled(ArgumentMatchers.anyBoolean())
-        doAnswer { events.add("repeat " + it.getArgument<Int>(0)); null }.`when`(browser).repeatMode = anyInt()
-        doAnswer { events.add("play"); null }.`when`(browser).play()
-        doAnswer { events.add("stop"); null }.`when`(browser).stop()
-        doAnswer { events.add("clear"); null }.`when`(browser).clearMediaItems()
-        `when`(browser.sendCustomCommand(any(SessionCommand::class.java), any(android.os.Bundle::class.java))).thenAnswer {
-            val command = it.getArgument<SessionCommand>(0)
+        // Three songs on the player unless a test says otherwise; the custom command checks the
+        // shuffle order goes with the songs on the player
+        queueSize = 3
+        fake.onCustomCommand = { command, args ->
             if (command.customAction == Constants.CUSTOM_COMMAND_SET_SHUFFLE_ORDER) {
-                val args = it.getArgument<android.os.Bundle>(1)
                 events.add("order " + args.getIntArray(Constants.SHUFFLE_ORDER)!!.joinToString(","))
                 assertEquals(playing, args.getStringArrayList(Constants.SHUFFLE_ORDER_IDS))
             }
-            Futures.immediateFuture(SessionResult(SessionResult.RESULT_SUCCESS))
         }
 
         queues = mock(QueueManager::class.java)
@@ -206,22 +191,6 @@ class MediaManagerTest {
                 null
             }.`when`(repository).getArtistMix(any(), any())
         }
-        doAnswer {
-            val id = it.getArgument<MediaItem>(0).mediaId
-            playing.clear()
-            playing.add(id)
-            events.add("set $id")
-            null
-        }.`when`(browser).setMediaItem(any(MediaItem::class.java))
-        doAnswer {
-            val index = it.getArgument<Int>(0)
-            val items = it.getArgument<List<MediaItem>>(1)
-            playing.addAll(index, items.map { item -> item.mediaId })
-            events.add("insert $index " + ids(items))
-            null
-        }.`when`(browser).addMediaItems(anyInt(), anyList())
-        // Null past the queue's end: a test that stubs getMediaItemAt itself calls this one once
-        `when`(browser.getMediaItemAt(anyInt())).thenAnswer { playing.getOrNull(it.getArgument(0))?.let(::item) }
     }
 
     @After
@@ -294,7 +263,7 @@ class MediaManagerTest {
 
     /** The browser's queue length follows [playing], as the mix code reads it back. */
     private fun usePlayingQueue() {
-        `when`(browser.mediaItemCount).thenAnswer { playing.size }
+        queueSize = null
     }
 
     private fun rated(id: String, rating: Int) = Child(id = id).apply { userRating = rating }
