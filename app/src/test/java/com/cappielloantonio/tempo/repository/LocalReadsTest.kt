@@ -247,6 +247,28 @@ class LocalReadsTest {
         assertTrue(artistAlbums.all { it.id!!.removePrefix("a").toInt() % 2 == 0 })
     }
 
+    // Code health DATA-6: the decade page's albums came without their stars, unlike the same sample
+    // read for Library and Home
+    @Test
+    fun aDecadesAlbumsCarryTheirStarsAsTheRandomSampleDoes() {
+        val library = library()
+        library.albums(AlbumRow(id = "y1", name = "Starred one", albumArtistId = "ar1", maxYear = 1994),
+            AlbumRow(id = "y2", name = "Other", albumArtistId = "ar1", maxYear = 1995))
+        com.cappielloantonio.tempo.library.read.LocalStarred.remember(
+            com.cappielloantonio.tempo.subsonic.models.Starred2().apply {
+                albums = listOf(com.cappielloantonio.tempo.subsonic.models.AlbumID3().apply { id = "y1"; starred = java.util.Date(2_000) })
+            })
+
+        var decade: List<com.cappielloantonio.tempo.subsonic.models.AlbumID3>? = null
+        AlbumRepository().getRandomAlbumsOfYears(1990, 1999, 10, emptySet(), { decade = it }, {})
+        library.idle()
+        val random = answers(AlbumRepository().getAlbums("random", 10, null, null)).last()!!
+
+        assertEquals(java.util.Date(2_000), random.single { it.id == "y1" }.starred)
+        assertEquals(java.util.Date(2_000), decade!!.single { it.id == "y1" }.starred)
+        assertEquals(null, decade!!.single { it.id == "y2" }.starred)
+    }
+
     @Test
     fun aFailedLocalReadFailsWithoutAskingTheServer() {
         val library = library()
