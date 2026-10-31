@@ -31,7 +31,7 @@ import java.util.Date;
 import retrofit2.Call;
 
 /**
- * The heart buttons' return value decides starred sync: it runs only after a star sent online, as
+ * The star buttons' return value decides starred sync: it runs only after a star sent online, as
  * before the refactor, not after one queued offline (which would download, or ask the server for
  * an album's tracks, with no network).
  */

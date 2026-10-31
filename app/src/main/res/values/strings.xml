@@ -448,7 +448,8 @@
     <string name="library_last_sync_done">Last sync: %1$s, %2$s</string>
     <string name="library_result_stopped">stopped</string>
     <string name="library_result_failed">failed</string>
-    <string name="library_details_title">Library details</string>
+    <string name="library_statistics">Library statistics</string>
+    <string name="library_statistics_summary">Size: %1$s</string>
     <string name="library_details_artists">Artists</string>
     <string name="library_details_albums">Albums</string>
     <string name="library_details_songs">Songs</string>
@@ -523,7 +524,10 @@
     <string name="queue_unpin">Unpin</string>
     <string name="queue_delete">Delete queue</string>
     <string name="player_queue_delete_this">Delete this queue</string>
-    <string name="queue_delete_others">Delete others</string>
+    <string name="queue_delete_others">Delete all play queues but current</string>
+    <string name="queue_delete_queues">Delete queues</string>
+    <string name="queue_delete_all">Delete all play queues</string>
+    <string name="queue_delete_all_confirm">Delete every queue, the current and pinned ones too? Smart playlists stay.</string>
     <string name="queue_delete_confirm">Delete %1$s and its %2$d songs?</string>
     <string name="queue_delete_others_confirm">Delete every other queue, pinned ones too? Smart playlists stay.</string>
     <string name="queue_chip">%1$s · %2$d</string>

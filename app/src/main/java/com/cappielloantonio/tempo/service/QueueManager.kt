@@ -25,6 +25,7 @@ class QueueManager(
         fun insert(queue: QueueInfo)
         fun update(queue: QueueInfo)
         fun delete(id: String)
+        fun deleteAll()
         fun replaceSongs(id: String, songs: @JvmSuppressWildcards List<Child>)
         fun hasSong(id: String, songId: String): Boolean
         fun evictable(currentId: String): QueueInfo?
@@ -169,6 +170,12 @@ class QueueManager(
     /** Every other queue, pinned and generator queues too. */
     fun deleteAllExcept(id: String) {
         store.all().filter { it.id != id }.forEach { store.delete(it.id) }
+    }
+
+    /** Every queue, the current one too; none is current after. */
+    fun deleteAll() {
+        store.deleteAll()
+        prefs.currentQueueId = null
     }
 
     fun clearCurrent() {

@@ -31,7 +31,7 @@
                 app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
                 <!-- The page in panels, as Home and Library (owner, 2026-10-28): the artwork with its title and
-                     info on one, Play, Shuffle and the heart on the next; drawn behind the views they hold -->
+                     info on one, Play, Shuffle and the star on the next; drawn behind the views they hold -->
                 <View
                     android:id="@+id/album_info_panel"
                     android:layout_width="0dp"

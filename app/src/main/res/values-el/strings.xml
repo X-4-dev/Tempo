@@ -441,7 +441,8 @@
     <string name="library_last_sync_done">Τελευταίος συγχρονισμός: %1$s, %2$s</string>
     <string name="library_result_stopped">διακόπηκε</string>
     <string name="library_result_failed">απέτυχε</string>
-    <string name="library_details_title">Στοιχεία βιβλιοθήκης</string>
+    <string name="library_statistics">Στατιστικά βιβλιοθήκης</string>
+    <string name="library_statistics_summary">Μέγεθος: %1$s</string>
     <string name="library_details_artists">Καλλιτέχνες</string>
     <string name="library_details_albums">Άλμπουμ</string>
     <string name="library_details_songs">Τραγούδια</string>
@@ -514,7 +515,10 @@
     <string name="queue_unpin">Ξεκαρφίτσωμα</string>
     <string name="queue_delete">Διαγραφή ουράς</string>
     <string name="player_queue_delete_this">Διαγραφή αυτής της ουράς</string>
-    <string name="queue_delete_others">Διαγραφή άλλων</string>
+    <string name="queue_delete_others">Διαγραφή όλων πλην της τρέχουσας ουράς</string>
+    <string name="queue_delete_queues">Διαγραφή ουρών</string>
+    <string name="queue_delete_all">Διαγραφή όλων των ουρών</string>
+    <string name="queue_delete_all_confirm">Διαγραφή όλων των ουρών, και της τρέχουσας και των καρφιτσωμένων; Οι έξυπνες λίστες μένουν.</string>
     <string name="queue_delete_confirm">Διαγραφή της %1$s και των %2$d τραγουδιών της;</string>
     <string name="queue_delete_others_confirm">Διαγραφή όλων των άλλων ουρών, και των καρφιτσωμένων; Οι έξυπνες λίστες μένουν.</string>
     <string name="queue_chip">%1$s · %2$d</string>

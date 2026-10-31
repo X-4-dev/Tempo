@@ -240,6 +240,24 @@ class MappingUtilMediaItemTest {
         assertNull("not 0 bits", history.bitDepth)
     }
 
+    @Test
+    fun thePlayHistoryKeepsAnUnstarredUnratedSongThatWay() {
+        val history = Chronology(MappingUtil.mapMediaItem(Child("s1")))
+
+        assertNull("not starred on 1 January 1970", history.starred)
+        assertNull("not rated 0", history.userRating)
+    }
+
+    @Test
+    fun thePlayHistoryKeepsTheStarAndRating() {
+        val starred = Child("s1").apply { this.starred = Date(1_700_000_000_000); userRating = 4 }
+
+        val history = Chronology(MappingUtil.mapMediaItem(starred))
+
+        assertEquals(Date(1_700_000_000_000), history.starred)
+        assertEquals(4, history.userRating)
+    }
+
     // ---- Downloads list ------------------------------------------------------------------------
 
     @Test

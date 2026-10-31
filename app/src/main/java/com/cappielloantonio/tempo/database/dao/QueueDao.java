@@ -9,6 +9,7 @@ import androidx.room.Transaction;
 
 import com.cappielloantonio.tempo.model.Queue;
 
+import java.util.Date;
 import java.util.List;
 
 /** The songs of each queue, by queue id. */
@@ -74,4 +75,8 @@ public interface QueueDao {
         deleteAllSongs();
         deleteAllListRows();
     }
+
+    /** A song starred or unstarred elsewhere: every copy of it here follows (null when unstarred). */
+    @Query("UPDATE queue SET starred = :starred WHERE id = :songId")
+    void setStarred(String songId, Date starred);
 }

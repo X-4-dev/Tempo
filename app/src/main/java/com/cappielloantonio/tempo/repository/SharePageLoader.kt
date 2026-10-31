@@ -112,7 +112,7 @@ class SharePageLoader(
             }
         }
 
-        // With the user's star and rating, as getSong gives them (the player's heart and stars)
+        // With the user's star and rating, as getSong gives them (the player's star and rating)
         private fun song(item: SongItem): Child = LocalMapping.song(item.row).apply {
             val serverStarred = item.facts.starred
             starred = if (FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, id, serverStarred)) {

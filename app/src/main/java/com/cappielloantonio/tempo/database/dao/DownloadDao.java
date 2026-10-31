@@ -8,6 +8,7 @@ import androidx.room.Query;
 
 import com.cappielloantonio.tempo.model.Download;
 
+import java.util.Date;
 import java.util.List;
 
 @Dao
@@ -35,4 +36,8 @@ public interface DownloadDao {
 
     @Query("DELETE FROM download")
     void deleteAll();
+
+    /** A song starred or unstarred elsewhere: every copy of it here follows (null when unstarred). */
+    @Query("UPDATE download SET starred = :starred WHERE id = :songId")
+    void setStarred(String songId, Date starred);
 }

@@ -21,7 +21,7 @@ import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-/** Every queue: tap switches to it, the overflow has the chip's actions; the footer keeps only the current one. */
+/** Every queue: tap switches to it, the overflow has the chip's actions; the footer deletes them all, or keeps only the current one. */
 @UnstableApi
 public class ManageQueuesBottomSheet extends BottomSheetDialogFragment {
     public static final String TAG = "ManageQueuesBottomSheet";
@@ -47,12 +47,25 @@ public class ManageQueuesBottomSheet extends BottomSheetDialogFragment {
         bind.manageQueuesList.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.manageQueuesList.setAdapter(adapter);
 
-        viewModel.getQueues().observe(getViewLifecycleOwner(), adapter::submitList);
+        viewModel.getQueues().observe(getViewLifecycleOwner(), queues -> {
+            adapter.submitList(queues);
+            bind.manageQueuesDeleteAll.setEnabled(queues != null && !queues.isEmpty());
+        });
         viewModel.getCurrentQueueId().observe(getViewLifecycleOwner(), id -> {
             currentId = id;
             adapter.setCurrentId(id);
             bind.manageQueuesDeleteOthers.setEnabled(id != null);
         });
+
+        bind.manageQueuesDeleteAll.setOnClickListener(v -> new MaterialAlertDialogBuilder(activity)
+                .setTitle(R.string.queue_delete_all)
+                .setMessage(R.string.queue_delete_all_confirm)
+                .setPositiveButton(R.string.queue_delete_queues, (dialog, which) -> {
+                    MediaManager.deleteAllQueues(activity.getMediaBrowserListenableFuture(), () -> activity.setBottomSheetInPeek(false));
+                    if (isAdded()) dismiss();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show());
 
         bind.manageQueuesDeleteOthers.setOnClickListener(v -> {
             String keep = currentId;
@@ -60,7 +73,7 @@ public class ManageQueuesBottomSheet extends BottomSheetDialogFragment {
             new MaterialAlertDialogBuilder(activity)
                     .setTitle(R.string.queue_delete_others)
                     .setMessage(R.string.queue_delete_others_confirm)
-                    .setPositiveButton(R.string.queue_delete_others, (dialog, which) -> MediaManager.deleteOtherQueues(keep))
+                    .setPositiveButton(R.string.queue_delete_queues, (dialog, which) -> MediaManager.deleteOtherQueues(keep))
                     .setNegativeButton(android.R.string.cancel, null)
                     .show();
         });

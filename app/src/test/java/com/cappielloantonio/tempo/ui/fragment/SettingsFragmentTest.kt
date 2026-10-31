@@ -246,6 +246,8 @@ class SettingsFragmentTest {
         InMemoryLibrary().use { library ->
             val settings = openSettingsWith(library)
             val size = settings.findPreference<Preference>("local_library_size")!!
+            // The entry is "Library statistics", so the size under it says what it is
+            assertTrue(size.summary.toString(), size.summary.toString().startsWith("Size: "))
 
             size.onPreferenceClickListener!!.onPreferenceClick(size)
             screen.idle()

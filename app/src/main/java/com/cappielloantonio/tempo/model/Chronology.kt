@@ -50,12 +50,13 @@ class Chronology(override val id: String) : Child(id) {
         bitDepth = mediaItem.mediaMetadata.extras!!.getInt("bitDepth").takeIf { it != 0 }
         path = mediaItem.mediaMetadata.extras!!.getString("path")
         isVideo = mediaItem.mediaMetadata.extras!!.getBoolean("isVideo")
-        userRating = mediaItem.mediaMetadata.extras!!.getInt("userRating")
+        userRating = mediaItem.mediaMetadata.extras!!.getInt("userRating").takeIf { it != 0 }
         averageRating = mediaItem.mediaMetadata.extras!!.getDouble("averageRating")
         playCount = mediaItem.mediaMetadata.extras!!.getLong("playCount")
         discNumber = mediaItem.mediaMetadata.extras!!.getInt("discNumber")
         created = Date(mediaItem.mediaMetadata.extras!!.getLong("created"))
-        starred = Date(mediaItem.mediaMetadata.extras!!.getLong("starred"))
+        // 0 is how the extras say unstarred; Date(0) would read as starred
+        starred = mediaItem.mediaMetadata.extras!!.getLong("starred").takeIf { it != 0L }?.let { Date(it) }
         albumId = mediaItem.mediaMetadata.extras!!.getString("albumId")
         artistId = mediaItem.mediaMetadata.extras!!.getString("artistId")
         type = mediaItem.mediaMetadata.extras!!.getString("type")

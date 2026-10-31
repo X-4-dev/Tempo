@@ -1,6 +1,9 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.database.dao.ChronologyDao
+import com.cappielloantonio.tempo.database.dao.DownloadDao
 import com.cappielloantonio.tempo.database.dao.FavoriteDao
+import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.interfaces.StarCallback
 import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.subsonic.models.Child
@@ -18,13 +21,17 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
+import java.util.Date
 
-/** A star or unstar's answer, the retry queue it falls back to, and what the heart then shows. */
+/** A star or unstar's answer, the retry queue it falls back to, and what the star then shows. */
 class FavoriteRepositoryStarTest {
     private lateinit var server: FakeSubsonic
     private lateinit var database: FakeDatabase
@@ -198,5 +205,55 @@ class FavoriteRepositoryStarTest {
             local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "albumLoved", org.mockito.ArgumentMatchers.eq("al"), org.mockito.ArgumentMatchers.eq(true), org.mockito.ArgumentMatchers.anyLong()) }
             local.verify { com.cappielloantonio.tempo.testing.callStatic(com.cappielloantonio.tempo.library.LocalListening::class.java, "albumLoved", org.mockito.ArgumentMatchers.eq("al2"), org.mockito.ArgumentMatchers.eq(false), org.mockito.ArgumentMatchers.anyLong()) }
         }
+    }
+
+    // The star each saved copy of the song was last given: queue, play history, downloads
+    private fun savedStars(id: String, times: Int = 1): List<List<Date?>> =
+        listOf(QueueDao::class.java, ChronologyDao::class.java, DownloadDao::class.java).map { type ->
+            val stars = ArgumentCaptor.forClass(Date::class.java)
+            val dao = database.dao(type)
+            when (dao) {
+                is QueueDao -> verify(dao, times(times)).setStarred(eq(id), stars.capture())
+                is ChronologyDao -> verify(dao, times(times)).setStarred(eq(id), stars.capture())
+                is DownloadDao -> verify(dao, times(times)).setStarred(eq(id), stars.capture())
+            }
+            stars.allValues
+        }
+
+    @Test
+    fun aStarAndAnUnstarReachTheSavedCopiesOfTheSong() {
+        repository.star("s", null, null, callback)
+        repository.unstar("s2", null, null, callback)
+
+        savedStars("s").forEach { assertNotNull(it.single()) }
+        savedStars("s2").forEach { assertNull(it.single()) }
+    }
+
+    @Test
+    fun aRefusedStarIsTakenBackFromTheSavedCopies() {
+        repository.star("s", null, null, callback)
+
+        server.only("star").refuse(50, "not allowed")
+
+        savedStars("s", times = 2).forEach { stars ->
+            assertNotNull(stars[0])
+            assertNull(stars[1])
+        }
+    }
+
+    @Test
+    fun offlineAnUnstarStillReachesTheSavedCopies() {
+        offline = true
+
+        repository.toggleSong(Child(id = "s", starred = Date(1)))
+
+        savedStars("s").forEach { assertNull(it.single()) }
+    }
+
+    @Test
+    fun anAlbumStarLeavesTheSavedSongsAlone() {
+        repository.star(null, "al", null, callback)
+
+        verify(database.dao(QueueDao::class.java), never()).setStarred(any(), any())
     }
 }
