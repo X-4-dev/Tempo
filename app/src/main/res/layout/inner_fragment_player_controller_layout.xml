@@ -180,67 +180,32 @@
         app:layout_constraintStart_toEndOf="@+id/exo_position"
         app:layout_constraintTop_toBottomOf="@+id/exo_progress" />
 
-    <View
-        android:id="@+id/placeholder_view_left"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginStart="24dp"
-        app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_left"
-        app:layout_constraintEnd_toStartOf="@+id/placeholder_view_middle_left"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_left" />
-
-    <View
-        android:id="@+id/placeholder_view_middle_left"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintEnd_toStartOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
-        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view" />
-
+    <!-- Fixes the row's height; the buttons line up on it -->
     <View
         android:id="@+id/player_play_pause_placeholder_view"
-        android:layout_width="72dp"
-        android:layout_height="72dp"
-        android:layout_marginTop="0dp"
+        android:layout_width="80dp"
+        android:layout_height="80dp"
+        app:layout_constraintTop_toBottomOf="@+id/player_media_info_line"
+        app:layout_constraintVertical_bias=".45"
         app:layout_constraintBottom_toTopOf="@+id/player_quick_action_view"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_info_line"
-        app:layout_constraintVertical_bias=".45" />
+        app:layout_constraintStart_toStartOf="parent" />
 
-    <View
-        android:id="@+id/placeholder_view_middle_right"
-        android:layout_width="48dp"
-        android:layout_height="48dp"
-        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintEnd_toStartOf="@id/placeholder_view_right"
-        app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view" />
-
-    <View
-        android:id="@+id/placeholder_view_right"
-        android:layout_width="32dp"
-        android:layout_height="32dp"
-        android:layout_marginEnd="24dp"
-        app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_right"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
-        app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right" />
-
+    <!-- shuffle · previous · back 10 s · play · on 10 s · next · repeat, spread across the row; the seek
+         buttons flank play, as in video players. Media3 wires exo_rew and exo_ffwd to the player's
+         seek back and forward (10 s, set in MediaService). Play takes what the six 48dp buttons
+         leave, 48 to 80dp (without Media3's 5dp margins), so the row fits narrow screens -->
     <ImageButton
         android:id="@+id/exo_shuffle"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginStart="24dp"
         android:padding="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
-        app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_left"
-        app:layout_constraintEnd_toStartOf="@+id/placeholder_view_middle_left"
+        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
+        app:layout_constraintEnd_toStartOf="@+id/exo_prev"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_left"
+        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_shuffle"
         app:tint="?attr/colorOnPrimaryContainer" />
 
@@ -251,23 +216,54 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintEnd_toStartOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintStart_toEndOf="@id/placeholder_view_left"
+        app:layout_constraintEnd_toStartOf="@+id/exo_rew"
+        app:layout_constraintStart_toEndOf="@+id/exo_shuffle"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_previous"
         app:tint="?attr/colorOnPrimaryContainer" />
 
     <ImageButton
+        android:id="@id/exo_rew"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="fitCenter"
+        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
+        app:layout_constraintEnd_toStartOf="@id/exo_play_pause"
+        app:layout_constraintStart_toEndOf="@+id/exo_prev"
+        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
+        app:srcCompat="@drawable/ic_replay_10"
+        app:tint="?attr/colorOnPrimaryContainer" />
+
+    <ImageButton
         android:id="@id/exo_play_pause"
         style="@style/ExoStyledControls.Button.Center.PlayPause"
-        android:layout_width="80dp"
-        android:layout_height="80dp"
-        android:layout_marginTop="0dp"
-        app:layout_constraintBottom_toTopOf="@+id/player_quick_action_view"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@+id/player_media_info_line"
-        app:layout_constraintVertical_bias=".45"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        app:layout_constraintDimensionRatio="H,1:1"
+        app:layout_constraintWidth_max="80dp"
+        app:layout_constraintWidth_min="48dp"
+        android:layout_marginStart="0dp"
+        android:layout_marginEnd="0dp"
+        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
+        app:layout_constraintEnd_toStartOf="@id/exo_ffwd"
+        app:layout_constraintStart_toEndOf="@id/exo_rew"
+        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
+        app:tint="?attr/colorOnPrimaryContainer" />
+
+    <ImageButton
+        android:id="@id/exo_ffwd"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
+        android:padding="4dp"
+        android:background="?attr/selectableItemBackgroundBorderless"
+        android:scaleType="fitCenter"
+        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
+        app:layout_constraintEnd_toStartOf="@+id/exo_next"
+        app:layout_constraintStart_toEndOf="@id/exo_play_pause"
+        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
+        app:srcCompat="@drawable/ic_forward_10"
         app:tint="?attr/colorOnPrimaryContainer" />
 
     <ImageButton
@@ -277,8 +273,8 @@
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
         app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
-        app:layout_constraintEnd_toStartOf="@id/placeholder_view_right"
-        app:layout_constraintStart_toEndOf="@+id/player_play_pause_placeholder_view"
+        app:layout_constraintEnd_toStartOf="@+id/exo_repeat_toggle"
+        app:layout_constraintStart_toEndOf="@id/exo_ffwd"
         app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_skip_next"
         app:tint="?attr/colorOnPrimaryContainer" />
@@ -287,14 +283,13 @@
         android:id="@+id/exo_repeat_toggle"
         android:layout_width="48dp"
         android:layout_height="48dp"
-        android:layout_marginEnd="24dp"
         android:padding="8dp"
         android:background="?attr/selectableItemBackgroundBorderless"
         android:scaleType="fitCenter"
-        app:layout_constraintBottom_toBottomOf="@+id/placeholder_view_middle_right"
+        app:layout_constraintBottom_toBottomOf="@+id/player_play_pause_placeholder_view"
         app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toEndOf="@+id/placeholder_view_middle_right"
-        app:layout_constraintTop_toTopOf="@+id/placeholder_view_middle_right"
+        app:layout_constraintStart_toEndOf="@+id/exo_next"
+        app:layout_constraintTop_toTopOf="@+id/player_play_pause_placeholder_view"
         app:srcCompat="@drawable/ic_repeat"
         app:tint="?attr/colorOnPrimaryContainer" />
 

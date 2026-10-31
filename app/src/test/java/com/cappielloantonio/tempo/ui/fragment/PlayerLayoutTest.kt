@@ -91,7 +91,7 @@ class PlayerLayoutTest {
         }
 
         // Every control stays
-        for (id in listOf(R.id.exo_shuffle, R.id.exo_prev, R.id.exo_next, R.id.exo_repeat_toggle)) {
+        for (id in listOf(R.id.exo_shuffle, R.id.exo_prev, R.id.exo_rew, R.id.exo_ffwd, R.id.exo_next, R.id.exo_repeat_toggle)) {
             assertNotNull(player.findViewById<View>(id))
         }
     }

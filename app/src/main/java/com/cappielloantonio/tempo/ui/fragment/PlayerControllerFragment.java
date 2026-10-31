@@ -398,6 +398,8 @@ public class PlayerControllerFragment extends Fragment {
         bind.getRoot().setShowShuffleButton(true);
         bind.getRoot().setShowPreviousButton(true);
         bind.getRoot().setShowNextButton(true);
+        bind.getRoot().setShowRewindButton(true);
+        bind.getRoot().setShowFastForwardButton(true);
         bind.getRoot().setRepeatToggleModes(RepeatModeUtil.REPEAT_TOGGLE_MODE_ALL | RepeatModeUtil.REPEAT_TOGGLE_MODE_ONE);
         setPlaybackParameters(mediaBrowser);
     }
