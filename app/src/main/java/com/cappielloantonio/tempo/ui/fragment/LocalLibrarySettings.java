@@ -82,10 +82,14 @@ public final class LocalLibrarySettings {
         });
 
         Preference size = fragment.findPreference(SIZE);
-        if (size != null) size.setOnPreferenceClickListener(preference -> {
-            showDetails();
-            return true;
-        });
+        if (size != null) {
+            // The size needs no read of the library, so it shows at once rather than after one
+            showSize(size);
+            size.setOnPreferenceClickListener(preference -> {
+                showDetails();
+                return true;
+            });
+        }
 
         Preference delete = fragment.findPreference(DELETE);
         if (delete != null) delete.setOnPreferenceClickListener(preference -> {
@@ -177,7 +181,12 @@ public final class LocalLibrarySettings {
         Preference syncNow = fragment.findPreference(SYNC_NOW);
         if (syncNow != null) syncNow.setSummary(isWaiting() ? context.getString(R.string.library_sync_anyway) : null);
         Preference size = fragment.findPreference(SIZE);
-        if (size != null) size.setSummary(context.getString(R.string.library_statistics_summary,
+        if (size != null) showSize(size);
+    }
+
+    private void showSize(Preference size) {
+        Context context = fragment.requireContext();
+        size.setSummary(context.getString(R.string.library_statistics_summary,
                 Formatter.formatShortFileSize(context, LocalLibrary.get().sizeBytes())));
     }
 }
