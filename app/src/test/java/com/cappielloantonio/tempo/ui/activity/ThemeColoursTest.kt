@@ -12,7 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.Config
 
-/** The signature colour (UI refresh §1): a soft Indigo in both modes, never the wallpaper's colours. */
+/** The signature colour (UI refresh §1): Slate in both modes (was Indigo until 2026-10-31), never the wallpaper's colours. */
 @RunWith(AndroidJUnit4::class)
 @org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
 class ThemeColoursTest {
@@ -38,17 +38,17 @@ class ThemeColoursTest {
     }
 
     @Test
-    fun thePrimaryIsIndigo() {
+    fun thePrimaryIsSlate() {
         screen.signedIn().launch()
 
-        assertEquals(Integer.toHexString(0xFF58629D.toInt()), Integer.toHexString(primary()))
+        assertEquals(Integer.toHexString(0xFF4D6378.toInt()), Integer.toHexString(primary()))
     }
 
     @Test
     @Config(qualifiers = "night")
-    fun theDarkPrimaryIsLightIndigo() {
+    fun theDarkPrimaryIsLightSlate() {
         screen.signedIn().launch()
 
-        assertEquals(Integer.toHexString(0xFFC0C5E7.toInt()), Integer.toHexString(primary()))
+        assertEquals(Integer.toHexString(0xFFB3C7DA.toInt()), Integer.toHexString(primary()))
     }
 }

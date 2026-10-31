@@ -30,7 +30,7 @@
     <string name="list_header_sort">Sort</string>
     <string name="list_header_filter">Filter</string>
     <string name="list_header_done">Done</string>
-    <string name="album_page_tracks_count_and_duration" translatable="false">%1$s  •  %2$s</string>
+    <string name="album_page_tracks_count_and_duration" translatable="false">%1$s · %2$s</string>
     <string name="app_name">Tempo</string>
     <string name="artist_adapter_radio_station_starting">Searching…</string>
     <string name="artist_bottom_sheet_instant_mix">Instant mix</string>
@@ -68,7 +68,7 @@
     <string name="disc_titleless">Disc %1$s</string>
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet</string>
-    <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s items</string>
+    <string name="download_item_multiple_subtitle_formatter">%1$s · %2$s items</string>
     <string name="download_item_single_subtitle_formatter">%1$s items</string>
     <string name="download_shuffle_all_subtitle">Shuffle all</string>
     <string name="download_storage_dialog_sub_summary">Applies after a restart.</string>
@@ -133,7 +133,7 @@
     <string name="top_songs_period_count" translatable="false">%1$s · %2$s</string>
     <string name="home_option_reorganize">Reorganize</string>
     <string name="library_rearrangement_dialog_title">Reorganize Library</string>
-    <string name="label_dot_separator" translatable="false">•</string>
+    <string name="label_dot_separator" translatable="false">·</string>
     <string name="label_placeholder" translatable="false">--</string>
     <string name="library_title_album">Albums</string>
     <string name="library_title_album_see_all_button">See all</string>
@@ -200,8 +200,8 @@
     <string name="playlist_chooser_dialog_empty">No playlists yet</string>
     <string name="playlist_chooser_dialog_new">New playlist</string>
     <string name="playlist_chooser_dialog_title">Add to playlist</string>
-    <string name="playlist_counted_tracks">%1$d songs •  %2$s</string>
-    <string name="playlist_duration">Duration  •  %1$s</string>
+    <string name="playlist_counted_tracks">%1$d songs · %2$s</string>
+    <string name="playlist_duration">Duration · %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Name</string>
     <string name="playlist_editor_dialog_negative_button">Cancel</string>
     <string name="playlist_editor_dialog_positive_button">Save</string>
@@ -209,7 +209,7 @@
     <string name="playlist_page_empty">No songs in this playlist</string>
     <string name="playlist_page_play_button">Play</string>
     <string name="playlist_page_shuffle_button">Shuffle</string>
-    <string name="playlist_song_count">Playlist  •  %1$s</string>
+    <string name="playlist_song_count">Playlist · %1$s</string>
     <string name="rating_dialog_negative_button">Cancel</string>
     <string name="rating_dialog_positive_button">Save</string>
     <string name="rating_dialog_title">Rate</string>
@@ -294,7 +294,7 @@
     <string name="song_list_page_starred">Starred songs</string>
     <string name="song_list_page_top">%1$s\'s top songs</string>
     <string name="song_list_page_decade">%1$ds</string>
-    <string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
+    <string name="song_subtitle_formatter">%1$s · %2$s %3$s</string>
     <string name="starred_sync_dialog_negative_button">Cancel</string>
     <string name="starred_sync_dialog_neutral_button">Later</string>
     <string name="starred_sync_dialog_positive_button">Download now</string>

@@ -69,7 +69,7 @@
     <string name="disc_titleless">Δίσκος %1$s</string>
     <string name="download_info_empty_subtitle">Τα τραγούδια που κατεβάζετε θα εμφανίζονται εδώ</string>
     <string name="download_info_empty_title">Καμία λήψη ακόμα</string>
-    <string name="download_item_multiple_subtitle_formatter">%1$s  •  %2$s στοιχεία</string>
+    <string name="download_item_multiple_subtitle_formatter">%1$s · %2$s στοιχεία</string>
     <string name="download_item_single_subtitle_formatter">%1$s στοιχεία</string>
     <string name="download_shuffle_all_subtitle">Όλα σε τυχαία σειρά</string>
     <string name="download_storage_dialog_sub_summary">Ισχύει μετά από επανεκκίνηση.</string>
@@ -196,8 +196,8 @@
     <string name="playlist_chooser_dialog_empty">Δεν υπάρχουν λίστες ακόμα</string>
     <string name="playlist_chooser_dialog_new">Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_title">Προσθήκη σε λίστα αναπαραγωγής</string>
-    <string name="playlist_counted_tracks">%1$d τραγούδια •  %2$s</string>
-    <string name="playlist_duration">Διάρκεια  •  %1$s</string>
+    <string name="playlist_counted_tracks">%1$d τραγούδια · %2$s</string>
+    <string name="playlist_duration">Διάρκεια · %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Όνομα</string>
     <string name="playlist_editor_dialog_negative_button">Άκυρο</string>
     <string name="playlist_editor_dialog_positive_button">Αποθήκευση</string>
@@ -205,7 +205,7 @@
     <string name="playlist_page_empty">Δεν υπάρχουν τραγούδια σε αυτή τη λίστα</string>
     <string name="playlist_page_play_button">Αναπαραγωγή</string>
     <string name="playlist_page_shuffle_button">Τυχαία σειρά</string>
-    <string name="playlist_song_count">Λίστα αναπαραγωγής  •  %1$s</string>
+    <string name="playlist_song_count">Λίστα αναπαραγωγής · %1$s</string>
     <string name="rating_dialog_negative_button">Άκυρο</string>
     <string name="rating_dialog_positive_button">Αποθήκευση</string>
     <string name="rating_dialog_title">Βαθμολογία</string>
@@ -289,7 +289,7 @@
     <string name="song_list_page_starred">Τραγούδια με αστέρι</string>
     <string name="song_list_page_top">Κορυφαία τραγούδια: %1$s</string>
     <string name="song_list_page_decade">Δεκαετία %1$d</string>
-    <string name="song_subtitle_formatter">%1$s  •  %2$s  %3$s</string>
+    <string name="song_subtitle_formatter">%1$s · %2$s %3$s</string>
     <string name="starred_sync_dialog_negative_button">Άκυρο</string>
     <string name="starred_sync_dialog_neutral_button">Αργότερα</string>
     <string name="starred_sync_dialog_positive_button">Λήψη τώρα</string>

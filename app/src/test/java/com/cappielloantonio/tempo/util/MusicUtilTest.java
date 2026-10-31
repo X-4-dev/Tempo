@@ -83,33 +83,33 @@ public class MusicUtilTest {
 
     @Test
     public void formatAudioQuality_losslessShowsDepthAndRate() {
-        assertEquals("• 1411kbps • 16/44 flac", MusicUtil.formatAudioQuality(1411, 16, 44100, "flac"));
-        assertEquals("• 4608kbps • 24/96 flac", MusicUtil.formatAudioQuality(4608, 24, 96000, "flac"));
+        assertEquals("· 1411kbps · 16/44 flac", MusicUtil.formatAudioQuality(1411, 16, 44100, "flac"));
+        assertEquals("· 4608kbps · 24/96 flac", MusicUtil.formatAudioQuality(4608, 24, 96000, "flac"));
     }
 
     @Test
     public void formatAudioQuality_sampleRateAloneInKhz() {
-        assertEquals("• 320kbps • 44.1kHz mp3", MusicUtil.formatAudioQuality(320, null, 44100, "mp3"));
-        assertEquals("• 320kbps • 48kHz mp3", MusicUtil.formatAudioQuality(320, 0, 48000, "mp3"));
+        assertEquals("· 320kbps · 44.1kHz mp3", MusicUtil.formatAudioQuality(320, null, 44100, "mp3"));
+        assertEquals("· 320kbps · 48kHz mp3", MusicUtil.formatAudioQuality(320, 0, 48000, "mp3"));
     }
 
     @Test
     public void formatAudioQuality_leavesOutUnknownParts() {
-        assertEquals("• 320kbps • mp3", MusicUtil.formatAudioQuality(320, null, null, "mp3"));
-        assertEquals("• 320kbps • mp3", MusicUtil.formatAudioQuality(320, 0, 0, "mp3"));
-        assertEquals("• 320kbps", MusicUtil.formatAudioQuality(320, null, null, null));
+        assertEquals("· 320kbps · mp3", MusicUtil.formatAudioQuality(320, null, null, "mp3"));
+        assertEquals("· 320kbps · mp3", MusicUtil.formatAudioQuality(320, 0, 0, "mp3"));
+        assertEquals("· 320kbps", MusicUtil.formatAudioQuality(320, null, null, null));
     }
 
     @Test
     public void formatAudioQuality_bitDepthWithoutSampleRate() {
-        assertEquals("• 1411kbps • 16b flac", MusicUtil.formatAudioQuality(1411, 16, null, "flac"));
+        assertEquals("· 1411kbps · 16b flac", MusicUtil.formatAudioQuality(1411, 16, null, "flac"));
     }
 
     // A transcoded download with no bitrate ceiling has no bitrate, but its format is known
     @Test
     public void formatAudioQuality_formatWithoutBitrate() {
-        assertEquals("• opus", MusicUtil.formatAudioQuality(null, null, null, "opus"));
-        assertEquals("• opus", MusicUtil.formatAudioQuality(0, null, null, "opus"));
+        assertEquals("· opus", MusicUtil.formatAudioQuality(null, null, null, "opus"));
+        assertEquals("· opus", MusicUtil.formatAudioQuality(0, null, null, "opus"));
     }
 
     @Test

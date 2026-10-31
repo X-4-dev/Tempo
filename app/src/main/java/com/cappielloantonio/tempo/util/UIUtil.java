@@ -202,7 +202,7 @@ public class UIUtil {
         if (date == null) {
             return App.getContext().getString(R.string.share_no_expiration); 
         }
-        SimpleDateFormat formatter = new SimpleDateFormat("dd MMM, yyyy", Locale.getDefault());
+        SimpleDateFormat formatter = new SimpleDateFormat("d MMM yyyy", Locale.getDefault());
         return formatter.format(date);
     }
 

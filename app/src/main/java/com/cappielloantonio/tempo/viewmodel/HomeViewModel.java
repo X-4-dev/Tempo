@@ -332,6 +332,11 @@ public class HomeViewModel extends AndroidViewModel {
         loadTopSongs(owner);
     }
 
+    /** The rank of the first top song shown: 1, or on from the pages before it (SamplePages). */
+    public int getTopSongsFirstRank() {
+        return SamplePages.PAGE * samplePages.current(PAGES_TOP_SONGS) + 1;
+    }
+
     public int getChronologyPeriod() {
         return chronologyPeriod;
     }

@@ -12,7 +12,10 @@
     android:paddingTop="@dimen/spacing_xs"
     android:paddingBottom="@dimen/spacing_xs">
 
+    <!-- Its cover, as the playlists beside it (owner, 2026-10-31): Navidrome's mosaic for its smart
+         playlists, the current song's cover for a generator; the rules icon until there is one -->
     <FrameLayout
+        android:id="@+id/smart_playlist_tile"
         android:layout_width="52dp"
         android:layout_height="52dp"
         android:background="@drawable/bg_smart_tile">
@@ -22,8 +25,16 @@
             android:layout_height="24dp"
             android:layout_gravity="center"
             android:importantForAccessibility="no"
-            android:src="@drawable/ic_smart_playlist"
-            app:tint="?attr/colorOnPrimary" />
+            android:src="@drawable/ic_tune"
+            app:tint="?attr/colorOnSurfaceVariant" />
+
+        <ImageView
+            android:id="@+id/smart_playlist_cover"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            android:visibility="gone" />
     </FrameLayout>
 
     <LinearLayout
@@ -41,13 +52,30 @@
             android:ellipsize="end"
             android:maxLines="1" />
 
-        <TextView
-            android:id="@+id/smart_playlist_summary"
-            style="@style/TextCaption"
+        <!-- A small rules icon marks it as a smart playlist beside the rules in brief -->
+        <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:ellipsize="end"
-            android:maxLines="1" />
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <ImageView
+                android:layout_width="16dp"
+                android:layout_height="16dp"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                android:importantForAccessibility="no"
+                android:src="@drawable/ic_tune"
+                app:tint="?attr/colorOnSurfaceVariant" />
+
+            <TextView
+                android:id="@+id/smart_playlist_summary"
+                style="@style/TextCaption"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:ellipsize="end"
+                android:maxLines="1" />
+        </LinearLayout>
     </LinearLayout>
 
     <ImageButton

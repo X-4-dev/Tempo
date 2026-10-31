@@ -12,10 +12,21 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:paddingTop="@dimen/spacing_sm"
+        android:gravity="center_vertical"
         android:orientation="horizontal"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent">
+
+        <!-- An album group's cover, once at its head; its songs show their track numbers instead
+             (owner, 2026-10-31) -->
+        <ImageView
+            android:id="@+id/group_cover_image_view"
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:layout_marginEnd="12dp"
+            android:importantForAccessibility="no"
+            android:visibility="gone" />
 
         <TextView
             android:id="@+id/downloaded_item_pre_text_view"
@@ -39,6 +50,20 @@
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@+id/divider" />
+
+    <!-- A song's track number in its album group, in the cover's place -->
+    <TextView
+        android:id="@+id/track_number_text_view"
+        style="@style/TextBodySecondary"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:fontFeatureSettings="tnum"
+        android:gravity="center"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/item_cover_image_view"
+        app:layout_constraintEnd_toEndOf="@+id/item_cover_image_view"
+        app:layout_constraintStart_toStartOf="@+id/item_cover_image_view"
+        app:layout_constraintTop_toTopOf="@+id/item_cover_image_view" />
 
     <TextView
         android:id="@+id/downloaded_item_title_text_view"

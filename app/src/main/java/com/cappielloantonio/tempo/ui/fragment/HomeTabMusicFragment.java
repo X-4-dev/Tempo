@@ -412,6 +412,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                 home.onMediaLongClick(bundle);
             }
         }, true, false, null);
+        // A ranking, so its rows are numbered (owner, 2026-10-31)
+        topSongAdapter.setShowRanks(true);
         bind.topSongsRecyclerView.setAdapter(topSongAdapter);
         OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0);
         homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
@@ -423,6 +425,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                     .map(cronologia -> (Child) cronologia)
                     .collect(Collectors.toList());
 
+            topSongAdapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
             topSongAdapter.setItems(topSongs);
         });
 

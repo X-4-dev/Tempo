@@ -74,126 +74,134 @@
             android:paddingBottom="@dimen/global_padding_bottom"
             android:tag="end_above_bottom_bars">
 
-            <!-- Shuffle, Radio and the star on a panel, as Play and Shuffle on the album page -->
+            <!-- Shuffle, Mix and the star, then the biography, on one panel, as the album page's
+                 header (owner, 2026-10-31; each had a panel of its own) -->
             <LinearLayout
-                android:id="@+id/album_page_button_layout"
+                android:id="@+id/artist_page_header_panel"
                 style="@style/Widget.Tempo.SectionPanel"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="0dp"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingStart="12dp"
-                android:paddingEnd="12dp">
+                android:orientation="vertical">
 
                 <LinearLayout
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_weight="1"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <!-- One line, shrinking the text to fit: "Τυχαία σειρά" wrapped in Greek -->
-                    <Button
-                        android:id="@+id/artist_page_shuffle_button"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1"
-                        android:padding="@dimen/spacing_md"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/artist_page_shuffle_button"
-                        android:textAllCaps="false"
-                        app:autoSizeMaxTextSize="14sp"
-                        app:autoSizeMinTextSize="12sp"
-                        app:autoSizeTextType="uniform"
-                        app:icon="@drawable/ic_shuffle"
-                        app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_sm" />
-
-                    <Button
-                        android:id="@+id/artist_page_mix_button"
-                        style="@style/Widget.Material3.Button.TonalButton.Icon"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_marginStart="4dp"
-                        android:layout_marginEnd="4dp"
-                        android:layout_weight="1"
-                        android:padding="@dimen/spacing_md"
-                        android:ellipsize="end"
-                        android:maxLines="1"
-                        android:text="@string/artist_page_mix_button"
-                        android:textAllCaps="false"
-                        app:autoSizeMaxTextSize="14sp"
-                        app:autoSizeMinTextSize="12sp"
-                        app:autoSizeTextType="uniform"
-                        app:icon="@drawable/ic_mix_from_here"
-                        app:iconGravity="textStart"
-                        app:iconPadding="@dimen/spacing_sm" />
-                </LinearLayout>
-
-                <ToggleButton
-                    android:id="@+id/button_favorite"
-                    android:layout_width="48dp"
-                    android:layout_height="48dp"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginEnd="0dp"
-                    android:background="@drawable/button_favorite_selector_header"
-                    android:checked="false"
-                    android:foreground="?android:attr/selectableItemBackgroundBorderless"
-                    android:gravity="center"
-                    android:text=""
-                    android:textOff=""
-                    android:textOn="" />
-            </LinearLayout>
-
-            <!-- Each section on a panel, as on Home and Library -->
-            <LinearLayout
-                android:id="@+id/artist_page_bio_sector"
-                style="@style/Widget.Tempo.SectionPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:visibility="gone"
-                tools:visibility="visible">
-
-                <LinearLayout
+                    android:id="@+id/album_page_button_layout"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingStart="@dimen/spacing_lg"
-                    android:paddingEnd="@dimen/spacing_lg">
+                    android:paddingStart="12dp"
+                    android:paddingEnd="12dp">
 
-                    <TextView
-                        style="@style/TextTitle"
+                    <LinearLayout
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
                         android:layout_weight="1"
-                        android:text="@string/artist_page_title_biography_section" />
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal">
 
-                    <TextView
-                        android:id="@+id/bio_more_text_view_clickable"
-                        style="@style/TextLink"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/artist_page_title_biography_more_button" />
+                        <!-- One line, shrinking the text to fit: "Τυχαία σειρά" wrapped in Greek -->
+                        <Button
+                            android:id="@+id/artist_page_shuffle_button"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:padding="@dimen/spacing_md"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/artist_page_shuffle_button"
+                            android:textAllCaps="false"
+                            app:autoSizeMaxTextSize="14sp"
+                            app:autoSizeMinTextSize="12sp"
+                            app:autoSizeTextType="uniform"
+                            app:icon="@drawable/ic_shuffle"
+                            app:iconGravity="textStart"
+                            app:iconPadding="@dimen/spacing_sm" />
+
+                        <Button
+                            android:id="@+id/artist_page_mix_button"
+                            style="@style/Widget.Material3.Button.TonalButton.Icon"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="4dp"
+                            android:layout_marginEnd="4dp"
+                            android:layout_weight="1"
+                            android:padding="@dimen/spacing_md"
+                            android:ellipsize="end"
+                            android:maxLines="1"
+                            android:text="@string/artist_page_mix_button"
+                            android:textAllCaps="false"
+                            app:autoSizeMaxTextSize="14sp"
+                            app:autoSizeMinTextSize="12sp"
+                            app:autoSizeTextType="uniform"
+                            app:icon="@drawable/ic_mix_from_here"
+                            app:iconGravity="textStart"
+                            app:iconPadding="@dimen/spacing_sm" />
+                    </LinearLayout>
+
+                    <ToggleButton
+                        android:id="@+id/button_favorite"
+                        android:layout_width="48dp"
+                        android:layout_height="48dp"
+                        android:layout_marginStart="4dp"
+                        android:layout_marginEnd="0dp"
+                        android:background="@drawable/button_favorite_selector_header"
+                        android:checked="false"
+                        android:foreground="?android:attr/selectableItemBackgroundBorderless"
+                        android:gravity="center"
+                        android:text=""
+                        android:textOff=""
+                        android:textOn="" />
                 </LinearLayout>
 
-                <TextView
-                    android:id="@+id/bio_text_view"
-                    style="@style/TextBodySecondary"
+                <LinearLayout
+                    android:id="@+id/artist_page_bio_sector"
+                    android:layout_marginTop="@dimen/spacing_lg"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_md"
-                    android:ellipsize="end"
-                    android:maxLines="3"
-                    android:paddingStart="@dimen/spacing_lg"
-                    android:paddingEnd="@dimen/spacing_lg" />
+                    android:orientation="vertical"
+                    android:visibility="gone"
+                    tools:visibility="visible">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:paddingStart="@dimen/spacing_lg"
+                        android:paddingEnd="@dimen/spacing_lg">
+
+                        <TextView
+                            style="@style/TextTitle"
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="@string/artist_page_title_biography_section" />
+
+                        <TextView
+                            android:id="@+id/bio_more_text_view_clickable"
+                            style="@style/TextLink"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="@string/artist_page_title_biography_more_button" />
+                    </LinearLayout>
+
+                    <TextView
+                        android:id="@+id/bio_text_view"
+                        style="@style/TextBodySecondary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="@dimen/spacing_md"
+                        android:ellipsize="end"
+                        android:maxLines="3"
+                        android:paddingStart="@dimen/spacing_lg"
+                        android:paddingEnd="@dimen/spacing_lg" />
+                </LinearLayout>
             </LinearLayout>
 
+            <!-- Each further section on a panel, as on Home and Library -->
             <LinearLayout
                 android:id="@+id/artist_page_top_songs_sector"
                 style="@style/Widget.Tempo.SectionPanel"

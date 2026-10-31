@@ -14,7 +14,7 @@ class AlbumYearGenresLineTest {
     }
 
     @Test
-    fun yearAndGenres() = assertEquals("1959 • Jazz, Blues", AlbumYearGenresLine.text(album(1959, "Jazz", "Jazz", "Blues")))
+    fun yearAndGenres() = assertEquals("1959 · Jazz, Blues", AlbumYearGenresLine.text(album(1959, "Jazz", "Jazz", "Blues")))
 
     @Test
     fun yearAlone() = assertEquals("1959", AlbumYearGenresLine.text(album(1959)))
@@ -24,12 +24,12 @@ class AlbumYearGenresLineTest {
 
     @Test
     fun noRepeatsInAnotherCaseOrEmptyNames() =
-            assertEquals("1970 • Funk, Soul, Jazz", AlbumYearGenresLine.text(album(1970, "Funk", "funk", "Soul", "", "Jazz")))
+            assertEquals("1970 · Funk, Soul, Jazz", AlbumYearGenresLine.text(album(1970, "Funk", "funk", "Soul", "", "Jazz")))
 
     // Tags carry up to five genres; the line shows them all and stops there
     @Test
     fun atMostFiveGenres() =
-            assertEquals("1959 • Jazz, Latin, Pop, Salsa, Tango",
+            assertEquals("1959 · Jazz, Latin, Pop, Salsa, Tango",
                     AlbumYearGenresLine.text(album(1959, "Jazz", "Jazz", "Latin", "Pop", "Salsa", "Tango", "Bolero")))
 
     @Test
