@@ -34,7 +34,8 @@ public class ArtistPageViewModel extends AndroidViewModel {
     // Each kept per artist, for redrawing the page and returning to it. The info is shared by the
     // bio and Similar artists, the albums by the list and Shuffle. One that couldn't load (null) is
     // asked for again on the next read.
-    private final KeyedRequest<ArtistInfo2> artistInfo = new KeyedRequest<>();
+    // The bio is optional: null ("none", or couldn't load) is kept too, as for an album's notes
+    private final KeyedRequest<ArtistInfo2> artistInfo = new KeyedRequest<>(answer -> true);
     private final KeyedRequest<List<AlbumID3>> artistAlbums = new KeyedRequest<>();
     private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>();
 

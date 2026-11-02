@@ -29,7 +29,6 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.model.QueueSource;
@@ -570,8 +569,9 @@ public class MainActivity extends BaseActivity {
             if (queueLoaded && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) return;
             setBottomSheetInPeek(queueLoaded);
         });
-        // Star changes made offline, sent once per start (they were Home's view model's job)
-        new FavoriteRepository().replayQueued();
+        // Star changes made offline, sent once (they were Home's view model's job): init() runs again
+        // on every rotation, and a replay still on its way would be sent twice
+        mainViewModel.replayQueuedFavoritesOnce();
         if (LocalLibrary.get().isSetUp()) {
             goToHome();
         } else if (Boolean.FALSE.equals(LocalLibrary.get().setUp().getValue())) {

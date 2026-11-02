@@ -32,7 +32,9 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private String albumId;
 
     // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking again.
-    private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>();
+    // Notes are optional: null ("none", or couldn't load) is kept too, or every redraw of an album
+    // without notes asked again. Another album asks afresh.
+    private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>(answer -> true);
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;

@@ -135,7 +135,9 @@ public class LibraryViewModel extends AndroidViewModel {
         Long sentAt = requests.trySend(target);
         if (sentAt == null) return;
 
-        request.get().observe(owner, value -> {
+        // Observed until it answers, not with the view: an answer dropped with a view destroyed first
+        // would leave the request in flight for good, and the section never asked for again
+        LiveDataUtils.observeAnswer(request.get(), value -> {
             requests.answered(target, sentAt);
             onAnswer.onChanged(value);
         });
@@ -188,7 +190,8 @@ public class LibraryViewModel extends AndroidViewModel {
         Observer<List<ArtistID3>> setArtists = musicFolder.setIfCurrent(sampleArtist);
         // Answered once the artists are in too: the album sample alone left the artist sample to be
         // asked for again, with another random album list
-        albumRepository.getAlbums("random", SAMPLE_SIZE * 2, null, null).observe(owner, albums ->
+        // Observed until answered, as in requestIfNeeded
+        LiveDataUtils.observeAnswer(albumRepository.getAlbums("random", SAMPLE_SIZE * 2, null, null), albums ->
                 showSamples(owner, albums, setAlbums, artists -> {
                     requests.answered(randomAlbums, sentAt);
                     setArtists.onChanged(artists);
@@ -207,7 +210,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
         List<AlbumID3> forArtists = new ArrayList<>(albums.subList(split, albums.size()));
         forArtists.addAll(albums.subList(0, split));
-        artistRepository.getArtistsOfAlbums(forArtists, SAMPLE_SIZE).observe(owner, setArtists);
+        LiveDataUtils.observeAnswer(artistRepository.getArtistsOfAlbums(forArtists, SAMPLE_SIZE), setArtists::onChanged);
     }
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {

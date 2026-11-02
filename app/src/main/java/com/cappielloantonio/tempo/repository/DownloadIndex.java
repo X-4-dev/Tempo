@@ -39,8 +39,12 @@ public final class DownloadIndex {
     private static final Map<String, Download> rows = new ConcurrentHashMap<>();
     // Ids changed before the first read finished: the read must not put back what they replaced
     private static final Set<String> touched = ConcurrentHashMap.newKeySet();
+    // Ids whose download finished before the first read finished: the read has their old state
+    private static final Set<String> finishedBeforeRead = ConcurrentHashMap.newKeySet();
     private static volatile boolean clearedBeforeRead;
     private static volatile CountDownLatch read;
+    // A lookup already waited the full time for the first read: the next ones don't wait again
+    private static volatile boolean gaveUpWaiting;
 
     /** Reads the table, once; called at start-up so the first lookup doesn't wait. */
     public static void load() {
@@ -51,10 +55,17 @@ public final class DownloadIndex {
         }
         DatabaseWorker.write(() -> {
             try {
-                if (!clearedBeforeRead) {
-                    for (Download row : AppDatabase.getInstance().downloadDao().getEvery()) {
-                        if (row.getId() != null && !touched.contains(row.getId())) rows.putIfAbsent(row.getId(), row);
+                List<Download> stored = clearedBeforeRead ? null : AppDatabase.getInstance().downloadDao().getEvery();
+                // Applied in one go, under the lock the changes take, so none lands between a check and a put
+                synchronized (DownloadIndex.class) {
+                    if (stored != null && !clearedBeforeRead) {
+                        for (Download row : stored) {
+                            if (row.getId() == null || touched.contains(row.getId())) continue;
+                            if (finishedBeforeRead.contains(row.getId())) row.setDownloadState(1);
+                            rows.putIfAbsent(row.getId(), row);
+                        }
                     }
+                    finishedBeforeRead.clear();
                 }
             } finally {
                 started.countDown();
@@ -65,9 +76,13 @@ public final class DownloadIndex {
     private static void ensureLoaded() {
         load();
         CountDownLatch done = read;
-        if (done.getCount() == 0) return;
+        if (done.getCount() == 0 || gaveUpWaiting) return;
         try {
-            if (!done.await(FIRST_READ_WAIT_MS, TimeUnit.MILLISECONDS)) Log.w(TAG, "The downloads weren't read in time");
+            if (!done.await(FIRST_READ_WAIT_MS, TimeUnit.MILLISECONDS)) {
+                // Once: each lookup waiting its own two seconds would hold a whole queue's mapping up
+                gaveUpWaiting = true;
+                Log.w(TAG, "The downloads weren't read in time");
+            }
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
         }
@@ -99,7 +114,7 @@ public final class DownloadIndex {
 
     // ---- Kept current by DownloadRepository, as each write is asked for --------------------------
 
-    static void put(Download row) {
+    static synchronized void put(Download row) {
         if (row.getId() == null) return;
         touched.add(row.getId());
         rows.put(row.getId(), row);
@@ -109,17 +124,19 @@ public final class DownloadIndex {
         for (Download row : added) put(row);
     }
 
-    static void finished(String id) {
+    static synchronized void finished(String id) {
         Download row = rows.get(id);
         if (row != null) row.setDownloadState(1);
+        // Not read yet: the first read must not bring back its unfinished state
+        if (read == null || read.getCount() > 0) finishedBeforeRead.add(id);
     }
 
-    static void remove(String id) {
+    static synchronized void remove(String id) {
         touched.add(id);
         rows.remove(id);
     }
 
-    static void clear() {
+    static synchronized void clear() {
         clearedBeforeRead = true;
         rows.clear();
     }
@@ -130,7 +147,9 @@ public final class DownloadIndex {
         synchronized (DownloadIndex.class) {
             rows.clear();
             touched.clear();
+            finishedBeforeRead.clear();
             clearedBeforeRead = false;
+            gaveUpWaiting = false;
             read = null;
         }
     }

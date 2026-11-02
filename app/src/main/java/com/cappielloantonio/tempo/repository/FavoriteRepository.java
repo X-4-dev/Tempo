@@ -174,7 +174,8 @@ public class FavoriteRepository {
                 if (kept == null || favorite.getTimestamp() > kept.getTimestamp()) latest.put(favorite.toString(), favorite);
             }
             for (Favorite favorite : queued) {
-                if (!latest.containsValue(favorite)) delete(favorite);
+                // The kept one for its item is this very row, or it is superseded
+                if (latest.get(favorite.toString()) != favorite) delete(favorite);
             }
             for (Favorite favorite : latest.values()) {
                 StarCallback dropWhenAnswered = new StarCallback() {

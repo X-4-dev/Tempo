@@ -234,7 +234,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
         // A genre or decade list that failed to load says so, rather than staying blank for ever
         songListPageViewModel.getSongListFailed().observe(getViewLifecycleOwner(), failed -> {
-            boolean show = Boolean.TRUE.equals(failed);
+            // Nor hidden for a list that answered null: redrawn (a rotation), this runs after it
+            boolean show = Boolean.TRUE.equals(failed) || listCouldNotLoad;
             bind.songListErrorTextView.setVisibility(show ? View.VISIBLE : View.GONE);
             if (show) bind.pageSubtitleLabel.setText(null);
         });
@@ -368,7 +369,11 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         popup.show();
     }
 
+    // The page's list answered null (a starred list that couldn't load)
+    private boolean listCouldNotLoad;
+
     private void setSongListPageSubtitle(List<Child> children) {
+        listCouldNotLoad = children == null;
         if (children == null) {
             // Couldn't load (a starred list): the page's error line says so, as for a genre
             bind.pageSubtitleLabel.setText(null);

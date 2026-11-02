@@ -161,8 +161,9 @@ public class HomeViewModel extends AndroidViewModel {
         Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
 
         albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
-            // Already newest first (sorted with the read, off the main thread)
-            if (albums != null && isLatestPageRequest(PAGES_NEW_RELEASES, request)) {
+            // Already newest first (sorted with the read, off the main thread). A failed read answers
+            // null, which is passed on (page() keeps it): the section hides instead of loading for good
+            if (isLatestPageRequest(PAGES_NEW_RELEASES, request)) {
                 setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, albums));
             }
         });
@@ -414,12 +415,18 @@ public class HomeViewModel extends AndroidViewModel {
         // Guarded the same way the init methods in HomeTabMusicFragment are, so reload asks for a
         // sector exactly when that sector was set up. The predicate reports the opposite of its
         // name: true means the sector is hidden (left out of the saved list, or unticked in it).
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) refreshDiscoverySongSample(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) refreshRecentlyReleasedAlbums(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) refreshMostPlayedAlbums(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) refreshRecentlyPlayedAlbumList(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) refreshMostRecentlyAddedAlbums(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) refreshYearList(owner);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) reload(owner, dicoverSongSample, this::refreshDiscoverySongSample);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) reload(owner, newReleasedAlbum, this::refreshRecentlyReleasedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) reload(owner, mostPlayedAlbumSample, this::refreshMostPlayedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) reload(owner, recentlyPlayedAlbumSample, this::refreshRecentlyPlayedAlbumList);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) reload(owner, recentlyAddedAlbumSample, this::refreshMostRecentlyAddedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) reload(owner, years, this::refreshYearList);
+    }
+
+    // A section read again in place is no longer stale: the next visit doesn't read it a second time
+    private void reload(LifecycleOwner owner, LiveData<?> section, java.util.function.Consumer<LifecycleOwner> refresh) {
+        stale.remove(section);
+        refresh.accept(owner);
     }
 
     private static long versionOf(LiveData<Long> changes) {

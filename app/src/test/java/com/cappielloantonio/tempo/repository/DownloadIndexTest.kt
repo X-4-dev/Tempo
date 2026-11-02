@@ -64,4 +64,14 @@ class DownloadIndexTest {
 
         assertNull(DownloadIndex.row("a"))
     }
+
+    // Review of Phases 2-3: the first read, holding the row's old state, brought the download back unfinished
+    @Test
+    fun aDownloadThatFinishesBeforeTheFirstReadStaysFinished() {
+        `when`(dao.every).thenReturn(listOf(row("a", "content://a", state = 0)))
+
+        DownloadRepository().update("a")
+
+        assertEquals(listOf("a"), DownloadIndex.finishedIds())
+    }
 }

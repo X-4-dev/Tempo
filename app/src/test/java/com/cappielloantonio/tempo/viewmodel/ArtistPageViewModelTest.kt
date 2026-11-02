@@ -99,6 +99,17 @@ class ArtistPageViewModelTest {
         verify(albums.constructed()[0], times(1)).getArtistAlbums("b")
     }
 
+    // The bio is optional: an artist without one isn't asked for again on every redraw (review of Phases 2-3)
+    @Test
+    fun anArtistWithoutInfoIsNotAskedForAgain() {
+        @Suppress("UNCHECKED_CAST")
+        (viewModel.getArtistInfo("a") as MutableLiveData<Any?>).value = null
+
+        viewModel.getArtistInfo("a")
+
+        verify(artistRepository(), times(1)).getArtistFullInfo("a")
+    }
+
     @Test
     fun theInfoIsSharedByTheBioAndSimilarArtists() {
         assertSame(viewModel.getArtistInfo("a"), viewModel.getArtistInfo("a"))

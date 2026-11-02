@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.database;
 import android.database.SQLException;
 import android.os.Looper;
 import android.util.Log;
-import androidx.annotation.VisibleForTesting;
 
 import androidx.annotation.VisibleForTesting;
 

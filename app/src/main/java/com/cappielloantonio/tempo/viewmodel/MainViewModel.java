@@ -170,6 +170,16 @@ public class MainViewModel extends AndroidViewModel {
         new QueueRepository().hasSongs(onAnswer);
     }
 
+    // The offline star changes were sent for this activity (a rotation re-creates it, not this)
+    private boolean favoritesReplayed;
+
+    /** Sends the star changes made offline, once while this activity lives: not again on a rotation. */
+    public void replayQueuedFavoritesOnce() {
+        if (favoritesReplayed) return;
+        favoritesReplayed = true;
+        new com.cappielloantonio.tempo.repository.FavoriteRepository().replayQueued();
+    }
+
     public LiveData<SubsonicResponse> ping() {
         return systemRepository.ping();
     }

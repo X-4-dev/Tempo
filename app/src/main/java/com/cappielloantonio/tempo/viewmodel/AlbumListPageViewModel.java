@@ -16,7 +16,6 @@ import com.cappielloantonio.tempo.util.Constants;
 
 import java.util.ArrayList;
 import java.util.Calendar;
-import java.util.Comparator;
 import java.util.List;
 
 public class AlbumListPageViewModel extends AndroidViewModel {
@@ -57,15 +56,9 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                 int currentYear = Calendar.getInstance().get(Calendar.YEAR);
                 // All of this year's releases, newest first (B16: Home shows the first 20 and links
                 // here, so this page no longer stops at the same 20); albums without a date last
-                albumRepository.getAlbums("byYear", maxNumber, currentYear, currentYear).observe(owner, albums -> {
-                    if (albums == null) {
-                        // Couldn't load: the page says so (DATA-1)
-                        albumList.postValue(null);
-                        return;
-                    }
-                    // Already newest first (sorted with the read, off the main thread)
-                    albumList.postValue(albums);
-                });
+                // Already newest first (sorted with the read, off the main thread); null when it
+                // couldn't load, which the page says (DATA-1)
+                albumRepository.getAlbums("byYear", maxNumber, currentYear, currentYear).observe(owner, albums -> albumList.postValue(albums));
                 break;
         }
 
