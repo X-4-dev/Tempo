@@ -191,6 +191,26 @@ public class QueueRepository implements QueueManager.Store {
         DatabaseWorker.write(queueDao::deleteEverything);
     }
 
+    /** Whether the current queue has songs, answered on the main thread (code health DATA-2). */
+    public void hasSongs(java.util.function.Consumer<Boolean> onAnswer) {
+        String id = currentQueueId();
+        if (id == null) {
+            onAnswer.accept(false);
+            return;
+        }
+        DatabaseWorker.read(() -> queueDao.count(id) != 0, false, onAnswer);
+    }
+
+    /** The current queue's songs in track order, answered on the main thread. */
+    public void getMedia(java.util.function.Consumer<List<Child>> onAnswer) {
+        String id = currentQueueId();
+        if (id == null) {
+            onAnswer.accept(new ArrayList<>());
+            return;
+        }
+        DatabaseWorker.read(() -> new ArrayList<Child>(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
+    }
+
     public int count() {
         String id = currentQueueId();
         if (id == null) return 0;

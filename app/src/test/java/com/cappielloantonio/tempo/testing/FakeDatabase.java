@@ -20,6 +20,8 @@ import java.util.concurrent.ExecutorService;
  * {@link DatabaseWorker} runs the work inside each call. Close it in {@code @After}.
  */
 public final class FakeDatabase implements AutoCloseable {
+    private final java.util.concurrent.Executor mainThread;
+    private final boolean failOnMainThread;
     private final Map<Class<?>, Object> daos = new HashMap<>();
     private final MockedStatic<AppDatabase> database;
     private final ExecutorService databaseThread;
@@ -33,6 +35,9 @@ public final class FakeDatabase implements AutoCloseable {
         database = mockStatic(AppDatabase.class);
         database.when(AppDatabase::getInstance).thenReturn(instance);
         databaseThread = DatabaseWorker.replaceExecutorForTesting(MoreExecutors.newDirectExecutorService());
+        // Reads answer in place too, and from the test's thread, which may be the main one
+        mainThread = DatabaseWorker.replaceMainThreadForTesting(MoreExecutors.directExecutor());
+        failOnMainThread = DatabaseWorker.failOnMainThreadForTesting(false);
     }
 
     /** The mock behind {@code AppDatabase.getInstance().xDao()}, to stub or verify. */
@@ -44,6 +49,8 @@ public final class FakeDatabase implements AutoCloseable {
     @Override
     public void close() {
         DatabaseWorker.replaceExecutorForTesting(databaseThread);
+        DatabaseWorker.replaceMainThreadForTesting(mainThread);
+        DatabaseWorker.failOnMainThreadForTesting(failOnMainThread);
         database.close();
     }
 }

@@ -104,6 +104,8 @@ class PlayerBottomSheetViewModelTest {
         }
         constructions += mockConstruction(QueueRepository::class.java) { repository, _ ->
             `when`(repository.media).thenAnswer { queueMedia }
+            org.mockito.Mockito.doAnswer { it.getArgument<java.util.function.Consumer<List<Child>>>(0).accept(queueMedia); null }
+                .`when`(repository).getMedia(any<java.util.function.Consumer<List<Child>>>())
         }
         constructions += mockConstruction(FavoriteRepository::class.java) { repository, _ ->
             `when`(repository.toggleSong(any())).thenAnswer { starredNow }

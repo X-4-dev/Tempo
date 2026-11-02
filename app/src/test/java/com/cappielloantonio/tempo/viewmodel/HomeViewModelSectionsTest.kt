@@ -376,21 +376,4 @@ class HomeViewModelSectionsTest {
         assertFalse(viewModel.playsChanged(plays))
         assertTrue(viewModel.playsChanged(plays + 1))
     }
-
-    // ---- Offline star queue: albums and artists ------------------------------------------------
-
-    @Test
-    fun aQueuedAlbumUnstarAndArtistStarGoToTheirItems() {
-        queuedStars = listOf(
-            Favorite(1_000, null, "al-1", null, false),
-            Favorite(1_001, null, null, "ar-1", true),
-        )
-
-        viewModel()
-
-        val favorites = repository(FavoriteRepository::class.java)
-        verify(favorites).unstar(isNull(), org.mockito.ArgumentMatchers.eq("al-1"), isNull(), any(StarCallback::class.java))
-        verify(favorites).star(isNull(), isNull(), org.mockito.ArgumentMatchers.eq("ar-1"), any(StarCallback::class.java))
-        verify(favorites, never()).delete(any())
-    }
 }

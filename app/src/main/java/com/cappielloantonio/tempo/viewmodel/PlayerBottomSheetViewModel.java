@@ -299,17 +299,17 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return queueRepository.getPlayQueue();
     }
 
+    /** Saves the queue on the server, playing song first; false (nothing sent) without one. */
     public boolean savePlayQueue() {
         Child media = getLiveMedia().getValue();
-        List<Child> queue = queueRepository.getMedia();
-        List<String> ids = queue.stream().map(Child::getId).collect(Collectors.toList());
+        if (media == null) return false;
 
-        if (media != null) {
+        // The queue is read off the main thread (code health DATA-2), then sent
+        queueRepository.getMedia(queue -> {
+            List<String> ids = queue.stream().map(Child::getId).collect(Collectors.toList());
             queueRepository.savePlayQueue(ids, media.getId(), 0);
-            return true;
-        }
-
-        return false;
+        });
+        return true;
     }
 
     public void changeSyncLyricsState() {

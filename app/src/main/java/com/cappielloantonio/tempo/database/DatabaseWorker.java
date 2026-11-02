@@ -1,15 +1,21 @@
 package com.cappielloantonio.tempo.database;
 
-import com.cappielloantonio.tempo.util.AppExecutors;
 import android.database.SQLException;
+import android.os.Looper;
 import android.util.Log;
+import androidx.annotation.VisibleForTesting;
 
 import androidx.annotation.VisibleForTesting;
 
+import com.cappielloantonio.tempo.BuildConfig;
+import com.cappielloantonio.tempo.util.AppExecutors;
+
 import java.util.concurrent.Callable;
 import java.util.concurrent.ExecutionException;
+import java.util.concurrent.Executor;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.function.Consumer;
 
 /**
  * Where the repositories run their Room calls: one thread, so writes land in the order they were
@@ -23,6 +29,22 @@ public final class DatabaseWorker {
     private DatabaseWorker() {}
 
     private static volatile Thread worker;
+
+    // Debug builds report a blocking read on the main thread. Off under Robolectric, where tests
+    // read from their own thread, which is the main one, on purpose
+    private static volatile boolean failOnMainThread = BuildConfig.DEBUG && !"robolectric".equals(android.os.Build.FINGERPRINT);
+
+    private static boolean onMainThread() {
+        Looper main = Looper.getMainLooper();
+        return main != null && main.isCurrentThread();
+    }
+
+    @VisibleForTesting
+    public static boolean failOnMainThreadForTesting(boolean fail) {
+        boolean was = failOnMainThread;
+        failOnMainThread = fail;
+        return was;
+    }
 
     private static volatile ExecutorService executor = AppExecutors.serial("tempo-database", thread -> worker = thread);
 
@@ -51,12 +73,62 @@ public final class DatabaseWorker {
         });
     }
 
+    // Where read answers; replaced by tests that run everything in place
+    private static volatile Executor mainThread = AppExecutors.main();
+
+    @VisibleForTesting
+    public static Executor replaceMainThreadForTesting(Executor replacement) {
+        Executor replaced = mainThread;
+        mainThread = replacement;
+        return replaced;
+    }
+
+    /**
+     * Runs {@code read} on the database thread after the work already asked for, and hands its
+     * answer to {@code onAnswer} on the main thread; {@code fallback} when SQLite fails (a full disk,
+     * a corrupt or locked file). The form for the main thread (code health DATA-2).
+     */
+    public static <T> void read(Callable<T> read, T fallback, Consumer<T> onAnswer) {
+        executor.execute(() -> {
+            T answer;
+            try {
+                answer = read.call();
+            } catch (Exception e) {
+                RuntimeException bug;
+                try {
+                    answer = failed(e, fallback);
+                    bug = null;
+                } catch (RuntimeException thrown) {
+                    answer = fallback;
+                    bug = thrown;
+                }
+                if (bug != null) {
+                    // A bug, not a database failure: thrown where the caller would see it
+                    RuntimeException toThrow = bug;
+                    mainThread.execute(() -> {
+                        throw toThrow;
+                    });
+                    return;
+                }
+            }
+            T result = answer;
+            mainThread.execute(() -> onAnswer.accept(result));
+        });
+    }
+
     /**
      * Runs {@code read} on the database thread after the work already asked for, and waits for its
      * answer; {@code fallback} if the wait is interrupted. On the database thread itself it runs at
-     * once, since waiting there would wait for itself.
+     * once, since waiting there would wait for itself. Not on the main thread: debug builds report it
+     * there (use {@link #read(Callable, Object, Consumer)}), since the wait is behind every write
+     * queued before it.
      */
     public static <T> T read(Callable<T> read, T fallback) {
+        if (failOnMainThread && onMainThread()) {
+            // Logged, not thrown, until the download lookups stop reading on the main thread (DATA-8)
+            Log.e(TAG, "A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)",
+                    new IllegalStateException());
+        }
         try {
             if (Thread.currentThread() == worker) return read.call();
             return executor.submit(read).get();

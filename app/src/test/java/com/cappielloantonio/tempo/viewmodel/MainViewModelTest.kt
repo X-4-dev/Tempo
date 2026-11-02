@@ -82,9 +82,12 @@ class MainViewModelTest {
         val queue = database.dao(QueueDao::class.java)
         store.edit().putString("current_queue_id", "Q").apply()
 
-        assertFalse(viewModel.isQueueLoaded)
+        val answers = mutableListOf<Boolean>()
+        viewModel.isQueueLoaded { answers += it }
         `when`(queue.count("Q")).thenReturn(4)
-        assertTrue(viewModel.isQueueLoaded)
+        viewModel.isQueueLoaded { answers += it }
+
+        assertEquals(listOf(false, true), answers)
     }
 
     @Test

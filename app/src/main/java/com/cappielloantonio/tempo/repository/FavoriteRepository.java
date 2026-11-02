@@ -17,6 +17,8 @@ import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 
 import java.util.ArrayList;
+import java.util.Map;
+import java.util.HashMap;
 import java.util.Date;
 import java.util.List;
 
@@ -156,6 +158,44 @@ public class FavoriteRepository {
             if (current) undoLocal.run();
             starCallback.onRefused();
         }, () -> retryOrWithdraw(record, starCallback));
+    }
+
+    /**
+     * Sends the star changes made offline (the retry queue), the latest per item, and drops the rest.
+     * A change the server answers, or refuses, is dropped too: retrying a refusal would be refused
+     * again (Tempus d2d8da7b). Run once at start-up (MainActivity); Home's view model did it, on the
+     * main thread, blocking on the read (code health DATA-2).
+     */
+    public void replayQueued() {
+        DatabaseWorker.read(favoriteDao::getAll, new ArrayList<Favorite>(), queued -> {
+            Map<String, Favorite> latest = new HashMap<>();
+            for (Favorite favorite : queued) {
+                Favorite kept = latest.get(favorite.toString());
+                if (kept == null || favorite.getTimestamp() > kept.getTimestamp()) latest.put(favorite.toString(), favorite);
+            }
+            for (Favorite favorite : queued) {
+                if (!latest.containsValue(favorite)) delete(favorite);
+            }
+            for (Favorite favorite : latest.values()) {
+                StarCallback dropWhenAnswered = new StarCallback() {
+                    @Override
+                    public void onSuccess() {
+                        delete(favorite);
+                    }
+
+                    @Override
+                    public void onRefused() {
+                        delete(favorite);
+                    }
+                };
+                String song = favorite.getSongId();
+                String album = song == null ? favorite.getAlbumId() : null;
+                String artist = song == null && album == null ? favorite.getArtistId() : null;
+                if (song == null && album == null && artist == null) continue;
+                if (favorite.getToStar()) star(song, album, artist, dropWhenAnswered);
+                else unstar(song, album, artist, dropWhenAnswered);
+            }
+        });
     }
 
     /** The queued star changes. Blocks until the writes asked for before have landed. */

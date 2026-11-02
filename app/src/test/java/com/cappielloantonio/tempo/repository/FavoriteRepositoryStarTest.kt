@@ -137,6 +137,43 @@ class FavoriteRepositoryStarTest {
         assertTrue(shownStarred("s", false))
     }
 
+    // ---- The offline queue, replayed once at start-up (it was Home's view model's job: DATA-2) ----
+
+    private fun queue(vararg favorites: Favorite) {
+        `when`(database.dao(com.cappielloantonio.tempo.database.dao.FavoriteDao::class.java).all).thenReturn(favorites.toList())
+    }
+
+    @Test
+    fun onlyTheLatestQueuedChangePerItemIsSentAndTheRestDropped() {
+        val starA = Favorite(1, "a", null, null, true)
+        val unstarA = Favorite(2, "a", null, null, false)
+        queue(starA, unstarA, Favorite(3, null, "al", null, true), Favorite(4, null, null, "ar", false))
+
+        repository.replayQueued()
+
+        // The song's latest change (an unstar), the album's star and the artist's unstar
+        assertEquals(setOf("a", "ar"), server.calls("unstar").map { it.arg<String>(0) ?: it.arg<String>(2) }.toSet())
+        assertEquals(listOf("al"), server.calls("star").map { it.arg<String>(1) })
+        val dao = database.dao(com.cappielloantonio.tempo.database.dao.FavoriteDao::class.java)
+        verify(dao).delete(starA)
+        verify(dao, never()).delete(unstarA)
+    }
+
+    @Test
+    fun aReplayedChangeIsDroppedOnceAnsweredOrRefused() {
+        val star = Favorite(1, "a", null, null, true)
+        val unstar = Favorite(2, null, "al", null, false)
+        queue(star, unstar)
+
+        repository.replayQueued()
+        server.only("star").reply { }
+        server.only("unstar").refuse(50, "not allowed")
+
+        val dao = database.dao(com.cappielloantonio.tempo.database.dao.FavoriteDao::class.java)
+        verify(dao).delete(star)
+        verify(dao).delete(unstar)
+    }
+
     @Test
     fun aFailureOvertakenByANewerChangeIsDropped() {
         repository.star("s", null, null, callback)

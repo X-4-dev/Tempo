@@ -165,9 +165,9 @@ public class MainViewModel extends AndroidViewModel {
         void load(String shareId, Consumer<Share> onDone);
     }
 
-    public boolean isQueueLoaded() {
-        QueueRepository queueRepository = new QueueRepository();
-        return queueRepository.count() != 0;
+    /** Whether a queue is loaded, answered on the main thread (the read waits behind queued writes). */
+    public void isQueueLoaded(java.util.function.Consumer<Boolean> onAnswer) {
+        new QueueRepository().hasSongs(onAnswer);
     }
 
     public LiveData<SubsonicResponse> ping() {

@@ -29,6 +29,7 @@ import androidx.navigation.ui.NavigationUI;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.model.QueueSource;
@@ -301,8 +302,8 @@ public class MainActivity extends BaseActivity {
 
     private void checkBottomSheetAfterStateChanged() {
         final Handler handler = new Handler();
-        final Runnable runnable = () -> {
-            boolean queueLoaded = mainViewModel.isQueueLoaded();
+        final Runnable runnable = () -> mainViewModel.isQueueLoaded(queueLoaded -> {
+            if (isFinishing() || isDestroyed()) return;
             // After a rotation the sheet comes back open: it stays open, with what opening it does
             // (the bars tinted, the mini-player and the bottom navigation out of the way)
             if (queueLoaded && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) {
@@ -313,7 +314,7 @@ public class MainActivity extends BaseActivity {
             } else {
                 setBottomSheetInPeek(queueLoaded);
             }
-        };
+        });
         handler.postDelayed(runnable, 100);
     }
 
@@ -562,7 +563,15 @@ public class MainActivity extends BaseActivity {
     }
 
     public void goFromLogin() {
-        setBottomSheetInPeek(mainViewModel.isQueueLoaded());
+        mainViewModel.isQueueLoaded(queueLoaded -> {
+            if (isFinishing() || isDestroyed()) return;
+            // The answer comes after the activity is drawn: a player opened by then (or reopened by a
+            // rotation) stays open
+            if (queueLoaded && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) return;
+            setBottomSheetInPeek(queueLoaded);
+        });
+        // Star changes made offline, sent once per start (they were Home's view model's job)
+        new FavoriteRepository().replayQueued();
         if (LocalLibrary.get().isSetUp()) {
             goToHome();
         } else if (Boolean.FALSE.equals(LocalLibrary.get().setUp().getValue())) {

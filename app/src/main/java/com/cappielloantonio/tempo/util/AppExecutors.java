@@ -48,7 +48,6 @@ public final class AppExecutors {
     private static volatile ExecutorService io;
     private static volatile ExecutorService lowPriority;
     private static volatile ExecutorService downloads;
-    private static volatile Executor main;
     private static final Map<String, ExecutorService> serial = new HashMap<>();
 
     /** Short blocking work, at most {@value #IO_THREADS} at once; idle threads end after a while. */
@@ -97,13 +96,19 @@ public final class AppExecutors {
         return downloads;
     }
 
+    /** Posts to the main thread. The handler follows the main looper (tests get a new one each). */
     public static Executor main() {
-        if (main == null) {
-            Handler handler = new Handler(Looper.getMainLooper());
-            main = handler::post;
-        }
-        return main;
+        return MAIN;
     }
+
+    private static volatile Handler mainHandler;
+
+    private static final Executor MAIN = task -> {
+        Handler handler = mainHandler;
+        Looper looper = Looper.getMainLooper();
+        if (handler == null || handler.getLooper() != looper) mainHandler = handler = new Handler(looper);
+        handler.post(task);
+    };
 
     /**
      * A pool of its own for work that must be shut down with its owner (a library sync's prefetch,

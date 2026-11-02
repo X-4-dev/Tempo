@@ -190,27 +190,6 @@ public class HomeViewModelTest {
         assertEquals(1, serverPlaylistRequests.size());
     }
 
-    // Offline stars replayed when Home opens
-
-    @Test
-    public void onlyTheLatestQueuedChangePerItemIsSentAndTheRestDropped() {
-        Favorite starA = new Favorite(1, "a", null, null, true);
-        Favorite unstarA = new Favorite(2, "a", null, null, false);
-        Favorite starAlbum = new Favorite(3, null, "al", null, true);
-        Favorite unstarArtist = new Favorite(4, null, null, "ar", false);
-        queuedStars = Arrays.asList(starA, unstarA, starAlbum, unstarArtist);
-
-        viewModel();
-
-        FavoriteRepository favorites = favoriteRepositories.constructed().get(0);
-        verify(favorites).unstar(eq("a"), isNull(), isNull(), any());
-        verify(favorites, never()).star(eq("a"), any(), any(), any());
-        verify(favorites).star(isNull(), eq("al"), isNull(), any());
-        verify(favorites).unstar(isNull(), isNull(), eq("ar"), any());
-        verify(favorites).delete(starA);
-        verify(favorites, never()).delete(unstarA);
-    }
-
     // Music library changes
 
     @Test

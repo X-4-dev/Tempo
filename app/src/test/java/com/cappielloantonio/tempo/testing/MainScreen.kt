@@ -110,7 +110,21 @@ class MainScreen : AutoCloseable {
     fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     /** Runs what is queued over the next [millis], delayed posts included (the app's 100 ms bottom-sheet checks). */
-    fun idleFor(millis: Long) = shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis))
+    fun idleFor(millis: Long) {
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(millis))
+        settleDatabase()
+    }
+
+    /**
+     * Lets the database thread finish what the main thread asked of it, and delivers its answers
+     * (reads that answer on the main thread: DatabaseWorker.read with a callback, code health DATA-2).
+     */
+    fun settleDatabase() {
+        repeat(3) {
+            com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
+            idle()
+        }
+    }
 
     /** Recreates MainActivity with its saved state, as a rotation does. */
     fun recreate(): MainScreen = apply {

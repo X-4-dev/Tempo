@@ -131,4 +131,51 @@ public class DatabaseWorkerTest {
         } catch (InterruptedException ignored) {
         }
     }
+
+    // ---- The read for the main thread: answers there, never blocks (code health DATA-2) ----------
+
+    @Test
+    public void anAsyncReadSeesEveryWriteBeforeItAndAnswersThroughTheMainThread() throws InterruptedException {
+        List<String> table = Collections.synchronizedList(new ArrayList<>());
+        List<Runnable> posted = Collections.synchronizedList(new ArrayList<>());
+        java.util.concurrent.Executor main = DatabaseWorker.replaceMainThreadForTesting(posted::add);
+        try {
+            DatabaseWorker.write(() -> {
+                sleep();
+                table.add("stored");
+            });
+            List<List<String>> answers = new ArrayList<>();
+            DatabaseWorker.read(() -> new ArrayList<>(table), null, answers::add);
+
+            CountDownLatch done = new CountDownLatch(1);
+            DatabaseWorker.write(done::countDown);
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            assertTrue("answered only on the main thread", answers.isEmpty());
+
+            posted.forEach(Runnable::run);
+            assertEquals(Collections.singletonList(Collections.singletonList("stored")), answers);
+        } finally {
+            DatabaseWorker.replaceMainThreadForTesting(main);
+        }
+    }
+
+    @Test
+    public void anAsyncReadThatSQLiteFailsAnswersTheFallback() throws InterruptedException {
+        java.util.concurrent.Executor main = DatabaseWorker.replaceMainThreadForTesting(Runnable::run);
+        try {
+            List<String> answers = Collections.synchronizedList(new ArrayList<>());
+            CountDownLatch answered = new CountDownLatch(1);
+            DatabaseWorker.read(() -> {
+                throw new android.database.SQLException("disk full");
+            }, "fallback", answer -> {
+                answers.add(answer);
+                answered.countDown();
+            });
+
+            assertTrue(answered.await(5, TimeUnit.SECONDS));
+            assertEquals(Collections.singletonList("fallback"), answers);
+        } finally {
+            DatabaseWorker.replaceMainThreadForTesting(main);
+        }
+    }
 }
