@@ -40,9 +40,6 @@ class QueueInfo(
     @ColumnInfo(name = "current_song_id")
     var currentSongId: String? = null
 
-    @ColumnInfo(name = "position_ms")
-    var positionMs: Long = 0
-
     @ColumnInfo(name = "shuffle")
     var shuffle: Boolean = false
 

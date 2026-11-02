@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 
 /**
  * An older app database opened by this version: version 16 to 17 clears the history's unset stars and ratings,
- * 17 to 18 adds indexes, and 18 to 19 rekeys the queue (code health PB-2, DB-1), keeping every row.
+ * 17 to 18 adds indexes, and 18 to 19 rekeys the queue and moves the resume positions (code health PB-2, DB-1), keeping every row.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -106,12 +106,16 @@ class AppDatabaseMigrationTest {
         olderVersion(18) {
             execSQL("INSERT INTO queue (id, queue_id, track_order, last_play, playing_changed, is_dir, is_video) VALUES ('s1', 'q', 0, 9, 700, 0, 0)")
             execSQL("INSERT INTO queue (id, queue_id, track_order, last_play, playing_changed, is_dir, is_video) VALUES ('s2', 'q', 1, 0, 0, 0, 0)")
+            execSQL("INSERT INTO queue_list (id, name, renamed, source_type, pinned, created, last_used, current_song_id, position_ms, shuffle, repeat_mode, contents_version) " +
+                "VALUES ('q', 'Q', 0, 'ALBUM', 1, 1, 50, 's2', 4200, 0, 0, 3)")
         }
 
         open()
 
         assertEquals(listOf("s1|q|0", "s2|q|1"), read("SELECT id, queue_id, track_order FROM queue ORDER BY track_order"))
         assertEquals(2, read("SELECT DISTINCT row_id FROM queue").size)
-        assertEquals(listOf("0"), read("SELECT COUNT(*) FROM queue_resume"))
+        // The queue keeps its row and where it was left; the old per-song marks go
+        assertEquals(listOf("q|Q|1|s2|3"), read("SELECT id, name, pinned, current_song_id, contents_version FROM queue_list"))
+        assertEquals(listOf("q|s2|50|4200"), read("SELECT queue_id, song_id, last_play, position_ms FROM queue_resume"))
     }
 }

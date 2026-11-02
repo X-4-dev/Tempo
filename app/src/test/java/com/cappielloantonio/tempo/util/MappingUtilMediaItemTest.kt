@@ -177,9 +177,9 @@ class MappingUtilMediaItemTest {
         assertEquals("s1", uri.getQueryParameter("id"))
     }
 
-    @Test
+    // Reads through SongUri.resolving, recording the address each one opened
     @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
-    fun theReadOpensTheResolvedAddressAndLeavesOthersAlone() {
+    private fun resolvingReads(): Pair<androidx.media3.datasource.DataSource.Factory, List<Uri>> {
         val opened = mutableListOf<Uri>()
         val upstream = androidx.media3.datasource.DataSource.Factory {
             object : androidx.media3.datasource.DataSource {
@@ -195,14 +195,39 @@ class MappingUtilMediaItemTest {
                 override fun close() {}
             }
         }
-        val factory = SongUri.resolving(ApplicationProvider.getApplicationContext(), upstream)
+        return SongUri.resolving(ApplicationProvider.getApplicationContext(), upstream) to opened
+    }
 
-        factory.createDataSource().open(androidx.media3.datasource.DataSpec(Uri.parse("tempo://song/s1")))
-        factory.createDataSource().open(androidx.media3.datasource.DataSpec(Uri.parse("https://radio.example/live")))
+    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+    private fun androidx.media3.datasource.DataSource.Factory.openAt(uri: String, position: Long = 0) {
+        createDataSource().open(androidx.media3.datasource.DataSpec.Builder().setUri(Uri.parse(uri)).setPosition(position).build())
+    }
+
+    @Test
+    fun theReadOpensTheResolvedAddressAndLeavesOthersAlone() {
+        val (factory, opened) = resolvingReads()
+
+        factory.openAt("tempo://song/s1")
+        factory.openAt("https://radio.example/live")
 
         assertEquals("/rest/stream", opened[0].path)
         assertEquals("s1", opened[0].getQueryParameter("id"))
         assertEquals(Uri.parse("https://radio.example/live"), opened[1])
+    }
+
+    @Test
+    fun aSeekKeepsWhatTheSongStartedWithAndANewStartChoosesAgain() {
+        // A seek re-opens part-way: the bytes have to be the ones the song started with
+        val (factory, opened) = resolvingReads()
+        factory.openAt("tempo://song/s1")
+
+        downloaded += "s1"
+        downloadRow("s1", "content://media/external/audio/5")
+        factory.openAt("tempo://song/s1", position = 500_000)
+        factory.openAt("tempo://song/s1")
+
+        assertEquals("/rest/stream", opened[1].path)
+        assertEquals(Uri.parse("content://media/external/audio/5"), opened[2])
     }
 
     @Test

@@ -25,22 +25,56 @@ object SongUri {
     fun idOf(uri: Uri?): String? =
         if (uri != null && uri.scheme == SCHEME && uri.authority == AUTHORITY) uri.lastPathSegment else null
 
-    /** The address to read for [uri] now; any other address as it is. */
+    // What a song's stream was opened with: its download or a stream, and the stream's transcode.
+    // Kept per song so that a seek, which opens the stream again part-way, reads the same bytes
+    // even if the settings or the network type changed since it started. The server address and
+    // credentials are not kept: each open builds them afresh (PB-4).
+    private class Choice(val download: Boolean, val streamParameters: String)
+
+    private const val CHOICES_KEPT = 32
+    private val choices = object : LinkedHashMap<String, Choice>(CHOICES_KEPT, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Choice>) = size > CHOICES_KEPT
+    }
+
     @OptIn(UnstableApi::class)
+    private fun choiceNow(context: Context, id: String) =
+        Choice(DownloadUtil.getDownloadTracker(context).isDownloaded(id), MusicUtil.streamParameters())
+
+    private fun choice(context: Context, id: String): Choice = synchronized(choices) { choices[id] } ?: choiceNow(context, id)
+
+    /** Whether song [id] plays (or would play) from its download. */
+    @JvmStatic
+    fun playsDownload(context: Context, id: String): Boolean = choice(context, id).download
+
+    /**
+     * The address to read for [uri]: as its stream was last opened from the start, else as it would
+     * be opened now. Any other address as it is.
+     */
     @JvmStatic
     fun resolve(context: Context, uri: Uri): Uri {
         val id = idOf(uri) ?: return uri
-        return if (DownloadUtil.getDownloadTracker(context).isDownloaded(id)) MusicUtil.getDownloadUri(id)
-        else MusicUtil.getStreamUri(id)
+        return address(id, choice(context, id))
     }
 
-    /** [upstream], with `tempo://song/` addresses resolved as each read opens. */
+    private fun address(id: String, choice: Choice): Uri =
+        if (choice.download) MusicUtil.getDownloadUri(id) else MusicUtil.getStreamUri(id, choice.streamParameters)
+
+    /**
+     * [upstream], with `tempo://song/` addresses resolved as each read opens. A read from the start
+     * chooses afresh; a read part-way (a seek, a retry) keeps the choice the song started with.
+     */
     @UnstableApi
     @JvmStatic
     fun resolving(context: Context, upstream: DataSource.Factory): DataSource.Factory {
         val appContext = context.applicationContext
         return ResolvingDataSource.Factory(upstream) { dataSpec ->
-            if (idOf(dataSpec.uri) == null) dataSpec else dataSpec.withUri(resolve(appContext, dataSpec.uri))
+            val id = idOf(dataSpec.uri) ?: return@Factory dataSpec
+            val choice = if (dataSpec.position == 0L) {
+                choiceNow(appContext, id).also { synchronized(choices) { choices[id] = it } }
+            } else {
+                choice(appContext, id)
+            }
+            dataSpec.withUri(address(id, choice))
         }
     }
 }

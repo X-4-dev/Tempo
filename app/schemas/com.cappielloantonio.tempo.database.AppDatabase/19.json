@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 19,
-    "identityHash": "b479009ac907aff8a52bfa9bf04ddd93",
+    "identityHash": "1392810b5926a63b58dff74c651a2048",
     "entities": [
       {
         "tableName": "queue",
@@ -840,7 +840,7 @@
       },
       {
         "tableName": "queue_list",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `renamed` INTEGER NOT NULL, `source_type` TEXT NOT NULL, `source_id` TEXT, `pinned` INTEGER NOT NULL, `created` INTEGER NOT NULL, `last_used` INTEGER NOT NULL, `current_song_id` TEXT, `position_ms` INTEGER NOT NULL, `shuffle` INTEGER NOT NULL, `repeat_mode` INTEGER NOT NULL, `shuffle_order` TEXT, `contents_version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `renamed` INTEGER NOT NULL, `source_type` TEXT NOT NULL, `source_id` TEXT, `pinned` INTEGER NOT NULL, `created` INTEGER NOT NULL, `last_used` INTEGER NOT NULL, `current_song_id` TEXT, `shuffle` INTEGER NOT NULL, `repeat_mode` INTEGER NOT NULL, `shuffle_order` TEXT, `contents_version` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -893,12 +893,6 @@
             "fieldPath": "currentSongId",
             "columnName": "current_song_id",
             "affinity": "TEXT"
-          },
-          {
-            "fieldPath": "positionMs",
-            "columnName": "position_ms",
-            "affinity": "INTEGER",
-            "notNull": true
           },
           {
             "fieldPath": "shuffle",
@@ -1043,7 +1037,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b479009ac907aff8a52bfa9bf04ddd93')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '1392810b5926a63b58dff74c651a2048')"
     ]
   }
 }

@@ -194,7 +194,7 @@ class MediaServiceTest {
 
         service.queueListener.onIsPlayingChanged(false)
 
-        media.verify { MediaManager.setResumePoint(player.currentMediaItem, 42_000) }
+        // The state carries the song and its position (QueueManager.saveState stores both)
         media.verify { MediaManager.saveQueueState(player) }
     }
 
@@ -518,7 +518,6 @@ class MediaServiceTest {
         media.clearInvocations()
 
         shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(POSITION_SAVE_MS))
-        media.verify { MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition) }
         media.verify { MediaManager.saveQueueState(player) }
 
         // Paused: saved once more, then no longer on a timer
@@ -541,7 +540,6 @@ class MediaServiceTest {
         idle()
 
         media.verify { MediaManager.saveQueueState(any()) }
-        media.verify { MediaManager.setResumePoint(any(), anyLong()) }
     }
 
     @Test

@@ -124,6 +124,9 @@ public interface QueueDao {
         updateResumePoint(queueId, id, timestamp, positionMs);
     }
 
+    @Query("SELECT position_ms FROM queue_resume WHERE queue_id = :queueId AND song_id = :id")
+    Long position(String queueId, String id);
+
     /** The most recently played song still in the queue, or null when none has been played. */
     @Query("SELECT * FROM queue_resume WHERE queue_id = :queueId AND song_id IN (SELECT id FROM queue WHERE queue_id = :queueId) "
             + "AND last_play > 0 ORDER BY last_play DESC LIMIT 1")

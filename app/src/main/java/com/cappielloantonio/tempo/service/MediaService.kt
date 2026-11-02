@@ -250,7 +250,7 @@ class MediaService : MediaLibraryService() {
         preloadHandler.removeCallbacks(preloadNow)
         // Where the queue was left, also when the service goes while playing (code health PB-8)
         positionSaver.removeCallbacks(savePosition)
-        if (player.mediaItemCount > 0) saveResumePoint()
+        if (player.mediaItemCount > 0) MediaManager.saveQueueState(player)
         QueuePreloader.cancel()
         unregisterNetworkCallback()
         SleepTimerManager.getInstance().detachPlayer()
@@ -344,19 +344,16 @@ class MediaService : MediaLibraryService() {
     }
 
     // While playing, where the queue is gets saved every POSITION_SAVE_MS: a process killed mid-song
-    // came back at the last pause or track change, minutes earlier (code health PB-8)
+    // came back at the last pause or track change, minutes earlier (code health PB-8). A position
+    // alone goes to queue_resume, which no screen observes (QueueManager.saveState)
     private val positionSaver = Handler(Looper.getMainLooper())
     private val savePosition = object : Runnable {
         override fun run() {
-            saveResumePoint()
+            MediaManager.saveQueueState(player)
             positionSaver.postDelayed(this, POSITION_SAVE_MS)
         }
     }
 
-    private fun saveResumePoint() {
-        MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
-        MediaManager.saveQueueState(player)
-    }
 
     /** Saves shuffle and repeat (restored on start) and refreshes the notification's buttons. */
     private val playerModesListener = object : Player.Listener {
@@ -434,7 +431,7 @@ class MediaService : MediaLibraryService() {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
             positionSaver.removeCallbacks(savePosition)
             if (!isPlaying) {
-                saveResumePoint()
+                MediaManager.saveQueueState(player)
             } else {
                 MediaManager.scrobble(player.currentMediaItem, false)
                 positionSaver.postDelayed(savePosition, POSITION_SAVE_MS)

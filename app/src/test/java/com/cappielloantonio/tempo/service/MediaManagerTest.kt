@@ -163,6 +163,8 @@ class MediaManagerTest {
 
         queues = mock(QueueManager::class.java)
         `when`(queues.prepareStart(anything())).thenAnswer { QueueManager.Started(QueueInfo("m"), false) }
+        positions.clear()
+        `when`(queues.position(anyString(), anyString())).thenAnswer { positions[it.getArgument<String>(0) to it.getArgument<String>(1)] ?: 0L }
         MediaManager.queueManager = queues
         MediaManager.shownQueueId = null
         MediaManager.shownVersion = 0
@@ -217,10 +219,13 @@ class MediaManagerTest {
     // Something the player holds that isn't one of the server's songs
     private fun otherItem(id: String) = MediaItem.Builder().setMediaId(id).build()
 
+    private val positions = HashMap<Pair<String, String>, Long>()
+
     private fun queueInfo(id: String, song: String? = null, positionMs: Long = 0, shuffle: Boolean = false, repeatMode: Int = 0, order: String? = null, version: Long = 0) =
         QueueInfo(id).apply {
             currentSongId = song
-            this.positionMs = positionMs
+            // Where its song was left, as the queue rules answer it (queue_resume)
+            if (song != null) positions[id to song] = positionMs
             this.shuffle = shuffle
             this.repeatMode = repeatMode
             shuffleOrder = order
@@ -596,6 +601,7 @@ class MediaManagerTest {
         `when`(queues.current()).thenReturn(queueInfo("Q"))
         stored("Q", "a", "b", "c")
         `when`(database.dao(QueueDao::class.java).getLastPlayed("Q")).thenReturn(com.cappielloantonio.tempo.model.QueueResume("Q", "c", 1, 900))
+        positions["Q" to "c"] = 900
 
         MediaManager.check(future)
         runThreads()
@@ -989,23 +995,22 @@ class MediaManagerTest {
     }
 
     @Test
-    fun aResumePointGoesToTheShownQueue() {
+    fun aLastPlayedMarkGoesToTheShownQueue() {
+        // The position goes with the queue's state (saveQueueState), to the shown queue too
         MediaManager.shownQueueId = "S"
         prefs.edit().putString("current_queue_id", "T").apply()
 
-        MediaManager.setResumePoint(item("x"), 500)
+        MediaManager.setLastPlayedTimestamp(item("x"))
 
-        verify(database.dao(QueueDao::class.java)).setResumePoint(eq("S"), eq("x"), anyLong(), eq(500L))
+        verify(database.dao(QueueDao::class.java)).setLastPlay(eq("S"), eq("x"), anyLong())
     }
 
     @Test
-    fun withNoShownQueueNoResumePointIsWritten() {
+    fun withNoShownQueueNoLastPlayedMarkIsWritten() {
         prefs.edit().putString("current_queue_id", "T").apply()
 
-        MediaManager.setResumePoint(item("x"), 500)
         MediaManager.setLastPlayedTimestamp(item("x"))
 
-        verify(database.dao(QueueDao::class.java), never()).setResumePoint(anyString(), anyString(), anyLong(), anyLong())
         verify(database.dao(QueueDao::class.java), never()).setLastPlay(anyString(), anyString(), anyLong())
     }
 

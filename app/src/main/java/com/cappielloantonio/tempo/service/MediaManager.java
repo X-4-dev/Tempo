@@ -273,14 +273,11 @@ public class MediaManager {
         List<Child> media = getQueueRepository().getMedia(queue.getId());
         List<MediaItem> items = MappingUtil.mapMediaItems(MappingUtil.playable(media));
         String songId = queue.getCurrentSongId();
-        long position = queue.getPositionMs();
         if (songId == null && lastPlayedFallback) {
             QueueResume lastPlayed = getQueueRepository().getLastPlayedMedia(queue.getId());
-            if (lastPlayed != null) {
-                songId = lastPlayed.getSongId();
-                position = lastPlayed.getPositionMs();
-            }
+            if (lastPlayed != null) songId = lastPlayed.getSongId();
         }
+        long position = songId != null ? queues().position(queue.getId(), songId) : 0;
         int found = songId != null ? MappingUtil.indexOfMediaId(items, songId) : -1;
         int[] order = items.size() == media.size() ? ShuffleOrders.decode(queue.getShuffleOrder(), items.size()) : null;
         return new Loaded(queue, items, Math.max(found, 0), found >= 0 ? Math.max(0, position) : 0, order);
@@ -856,11 +853,6 @@ public class MediaManager {
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
         String queueId = shownQueueId;
         if (mediaItem != null && queueId != null) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
-    }
-
-    public static void setResumePoint(MediaItem mediaItem, long ms) {
-        String queueId = shownQueueId;
-        if (mediaItem != null && queueId != null) getQueueRepository().setResumePoint(queueId, mediaItem.mediaId, ms);
     }
 
     // Several player events fire when a track starts (tracks changed, playback started), each

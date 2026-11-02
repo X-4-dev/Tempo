@@ -90,8 +90,10 @@ public abstract class AppDatabase extends RoomDatabase {
 
     // Code health PB-2 and DB-1: the queue's rows are keyed by row_id, so edits shift track_order in
     // place, and the per-song resume marks move to queue_resume, so a track change doesn't rewrite a
-    // queue row. The songs stay; the old marks go (queue_list.current_song_id is the resume point,
-    // they were only its fallback). By hand: an auto migration can't number a new key.
+    // queue row. queue_list's position_ms goes there too: one place for where a song was left, and
+    // the position saves while playing touch no observed table. The songs and each queue's resume
+    // point stay; the old per-song marks go (a fallback only). By hand: an auto migration can't
+    // number a new key.
     static final Migration MIGRATION_18_19 = new Migration(18, 19) {
         @Override
         public void migrate(@NonNull SupportSQLiteDatabase db) {
@@ -116,6 +118,19 @@ public abstract class AppDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS `index_queue_queue_id_track_order` ON `queue` (`queue_id`, `track_order`)");
             db.execSQL("CREATE TABLE IF NOT EXISTS `queue_resume` (`queue_id` TEXT NOT NULL, `song_id` TEXT NOT NULL, "
                     + "`last_play` INTEGER NOT NULL, `position_ms` INTEGER NOT NULL, PRIMARY KEY(`queue_id`, `song_id`))");
+
+            // Where each queue was left moves with it: its song's position is now in queue_resume
+            db.execSQL("INSERT INTO `queue_resume` (`queue_id`, `song_id`, `last_play`, `position_ms`) "
+                    + "SELECT `id`, `current_song_id`, `last_used`, `position_ms` FROM `queue_list` WHERE `current_song_id` IS NOT NULL");
+            String listColumns = "`id`, `name`, `renamed`, `source_type`, `source_id`, `pinned`, `created`, `last_used`, "
+                    + "`current_song_id`, `shuffle`, `repeat_mode`, `shuffle_order`, `contents_version`";
+            db.execSQL("CREATE TABLE `_new_queue_list` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `renamed` INTEGER NOT NULL, "
+                    + "`source_type` TEXT NOT NULL, `source_id` TEXT, `pinned` INTEGER NOT NULL, `created` INTEGER NOT NULL, "
+                    + "`last_used` INTEGER NOT NULL, `current_song_id` TEXT, `shuffle` INTEGER NOT NULL, `repeat_mode` INTEGER NOT NULL, "
+                    + "`shuffle_order` TEXT, `contents_version` INTEGER NOT NULL, PRIMARY KEY(`id`))");
+            db.execSQL("INSERT INTO `_new_queue_list` (" + listColumns + ") SELECT " + listColumns + " FROM `queue_list`");
+            db.execSQL("DROP TABLE `queue_list`");
+            db.execSQL("ALTER TABLE `_new_queue_list` RENAME TO `queue_list`");
         }
     };
 

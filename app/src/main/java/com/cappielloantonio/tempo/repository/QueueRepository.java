@@ -260,19 +260,19 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /**
-     * Marks a song as the one to come back to, and stores how far into it playback had got.
-     * This write moves both columns together, so a pause cannot leave the pointer on one row
-     * and the position on another. setLastPlayedTimestamp moves last_play on its own, so a
-     * song reached by a track change can still carry a position from an earlier pause.
+     * Stores how far into a song playback had got, and marks it as the one to come back to; both
+     * together, so the pointer and the position can't land on different songs.
      */
-    public void setResumePoint(String id, long positionMs) {
-        String queueId = currentQueueId();
-        if (queueId != null) setResumePoint(queueId, id, positionMs);
-    }
-
-    public void setResumePoint(String queueId, String id, long positionMs) {
+    @Override
+    public void savePosition(String queueId, String id, long positionMs) {
         long now = System.currentTimeMillis();
         DB.write(() -> queueDao.setResumePoint(queueId, id, now, positionMs));
+    }
+
+    @Override
+    public long position(String queueId, String id) {
+        Long position = DB.read(() -> queueDao.position(queueId, id), null);
+        return position != null ? position : 0;
     }
 
     /** The current queue's song to resume, or null when there is none. */

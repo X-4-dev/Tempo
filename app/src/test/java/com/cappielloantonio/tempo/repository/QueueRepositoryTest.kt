@@ -191,10 +191,8 @@ class QueueRepositoryTest {
     @Test
     fun resumePointsAreWrittenToTheCurrentQueue() {
         repository.setLastPlayedTimestamp("a")
-        repository.setResumePoint("b", 1_500)
 
-                verify(dao).setLastPlay(eq("Q"), eq("a"), anyLong())
-        verify(dao).setResumePoint(eq("Q"), eq("b"), anyLong(), eq(1_500L))
+        verify(dao).setLastPlay(eq("Q"), eq("a"), anyLong())
     }
 
     /** An executor that holds every task until the test runs them. */
@@ -245,9 +243,12 @@ class QueueRepositoryTest {
     }
 
     @Test
-    fun theResumePointCanNameItsQueue() {
-        repository.setResumePoint("R", "x", 900)
-
+    fun aPositionIsSavedToTheNamedQueueAndReadBack() {
+        repository.savePosition("R", "x", 900)
         verify(dao).setResumePoint(eq("R"), eq("x"), anyLong(), eq(900L))
+
+        `when`(dao.position("R", "x")).thenReturn(900L)
+        assertEquals(900L, repository.position("R", "x"))
+        assertEquals(0L, repository.position("R", "never"))
     }
 }

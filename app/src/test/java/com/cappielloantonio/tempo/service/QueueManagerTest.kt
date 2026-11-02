@@ -26,9 +26,14 @@ class QueueManagerTest {
         override fun findBySource(type: String, id: String) = queues.values.firstOrNull { it.sourceType == type && it.sourceId == id }
         override fun insert(queue: QueueInfo) { check(queues.put(queue.id, queue) == null) }
         override fun update(queue: QueueInfo) { updates++; queues[queue.id] = queue }
-        override fun delete(id: String) { queues.remove(id); songs.remove(id) }
-        override fun deleteAll() { queues.clear(); songs.clear() }
-        override fun replaceSongs(id: String, songs: List<Child>) { this.songs[id] = songs.toList() }
+        val positions = HashMap<Pair<String, String>, Long>()
+
+        override fun delete(id: String) { queues.remove(id); songs.remove(id); positions.keys.removeIf { it.first == id } }
+        override fun deleteAll() { queues.clear(); songs.clear(); positions.clear() }
+        // New songs: the old ones' positions go, as replaceAllFresh does
+        override fun replaceSongs(id: String, songs: List<Child>) { this.songs[id] = songs.toList(); positions.keys.removeIf { it.first == id } }
+        override fun savePosition(id: String, songId: String, positionMs: Long) { positions[id to songId] = positionMs }
+        override fun position(id: String, songId: String) = positions[id to songId] ?: 0L
         override fun hasSong(id: String, songId: String) = songs[id].orEmpty().any { it.id == songId }
         override fun evictable(currentId: String) = queues.values
             .filter { !it.pinned && it.sourceType != "GENERATOR" && it.id != currentId }
@@ -53,6 +58,9 @@ class QueueManagerTest {
     private fun album(id: String, name: String = "Album $id") = QueueSource(ALBUM, id, name)
     private fun gen(id: String, name: String = "Gen $id") = QueueSource(GENERATOR, id, name)
     private fun songsOf(id: String) = store.songs[id].orEmpty().map { it.id }
+    // Where the queue's current song was left
+    private fun positionOf(id: String) = store.get(id)!!.currentSongId?.let { manager.position(id, it) } ?: 0L
+
     private fun state(version: Long, song: String?, position: Long, shuffle: Boolean = false, repeat: Int = 0, order: String? = null) =
         QueueState(version, song, position, shuffle, repeat, order)
 
@@ -72,14 +80,17 @@ class QueueManagerTest {
         val id = manager.start(album("1"), songs("a")).queue.id
         val updatesBefore = store.updates
 
+        prefs.currentQueueId = "other"
         val started = manager.prepareStart(album("1"))
         assertTrue(started.reused)
-        assertEquals(id, prefs.currentQueueId)
+        // Not current until its songs are stored
+        assertEquals("other", prefs.currentQueueId)
         assertEquals(updatesBefore, store.updates)
         assertEquals(listOf("a"), songsOf(id))
 
         manager.commitStart(started, songs("b", "c"))
         assertEquals(listOf("b", "c"), songsOf(id))
+        assertEquals(id, prefs.currentQueueId)
         assertEquals(updatesBefore + 1, store.updates)
     }
 
@@ -87,10 +98,11 @@ class QueueManagerTest {
     fun aNewQueueIsOnlyStoredBySecondHalf() {
         val started = manager.prepareStart(album("1"))
         assertTrue(store.queues.isEmpty())
-        assertEquals(started.queue.id, prefs.currentQueueId)
+        assertNull(prefs.currentQueueId)
 
         manager.commitStart(started, songs("a"))
         assertEquals(started.queue, store.queues[started.queue.id])
+        assertEquals(started.queue.id, prefs.currentQueueId)
     }
 
     @Test
@@ -284,17 +296,33 @@ class QueueManagerTest {
     }
 
     @Test
-    fun saveStateTouchesLastUsedAtMostOnceAMinute() {
+    fun aPositionAloneIsSavedWithoutWritingTheQueuesRow() {
+        // PB-8's saves while playing: the queue's row is observed by the queue list and Library
+        now = 0
+        val id = manager.start(album("1"), songs("a", "b")).queue.id
+        manager.saveState(id, state(0, "b", 12))
+        val writes = store.updates
+
+        now = 90_000
+        manager.saveState(id, state(0, "b", 30_000))
+        manager.saveState(id, state(0, "b", 60_000))
+
+        assertEquals(writes, store.updates)
+        assertEquals(60_000L, positionOf(id))
+    }
+
+    @Test
+    fun aChangeTouchesLastUsedAtMostOnceAMinute() {
         now = 0
         val id = manager.start(album("1"), songs("a", "b")).queue.id
 
         now = 30_000
         manager.saveState(id, state(0, "b", 12))
         assertEquals(0L, store.get(id)!!.lastUsed)
-        assertEquals(12L, store.get(id)!!.positionMs)
+        assertEquals(12L, positionOf(id))
 
         now = 60_000
-        manager.saveState(id, state(0, "b", 13))
+        manager.saveState(id, state(0, "a", 13))
         assertEquals(60_000L, store.get(id)!!.lastUsed)
     }
 
@@ -305,20 +333,16 @@ class QueueManagerTest {
         manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "1,0"))
         val writes = store.updates
 
-        // A pause and a track-change event report the same state
+        // A pause and a track-change event report the same state; a minute on, still nothing
         now = 30_000
+        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "1,0"))
+        now = 90_000
         manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "1,0"))
         assertEquals(writes, store.updates)
 
         manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "0,1"))
         assertEquals(writes + 1, store.updates)
         assertEquals("0,1", store.get(id)!!.shuffleOrder)
-
-        // Unchanged but a minute on: written for its last-used time
-        now = 90_000
-        manager.saveState(id, state(0, "b", 12, shuffle = true, repeat = 1, order = "0,1"))
-        assertEquals(writes + 2, store.updates)
-        assertEquals(90_000L, store.get(id)!!.lastUsed)
     }
 
     @Test
@@ -330,7 +354,7 @@ class QueueManagerTest {
         manager.saveState(id, state(0, null, 99))
 
         assertEquals("a", store.get(id)!!.currentSongId)
-        assertEquals(7L, store.get(id)!!.positionMs)
+        assertEquals(7L, positionOf(id))
     }
 
     @Test
@@ -340,11 +364,11 @@ class QueueManagerTest {
 
         manager.saveState(id, state(2, "c", 50))
         assertEquals("a", store.get(id)!!.currentSongId)
-        assertEquals(0L, store.get(id)!!.positionMs)
+        assertEquals(0L, positionOf(id))
 
         manager.saveState(id, state(3, "c", 50))
         assertEquals("c", store.get(id)!!.currentSongId)
-        assertEquals(50L, store.get(id)!!.positionMs)
+        assertEquals(50L, positionOf(id))
     }
 
     @Test
@@ -436,7 +460,7 @@ class QueueManagerTest {
         val made = manager.regenerate(gen("g1"), songs("a", "b"))
         assertEquals(listOf("a", "b"), songsOf(made.id))
         assertEquals("a", made.currentSongId)
-        assertEquals(0L, made.positionMs)
+        assertEquals(0L, positionOf(made.id))
         assertEquals("GENERATOR", made.sourceType)
         assertEquals("g1", made.sourceId)
         assertEquals(x, prefs.currentQueueId)
@@ -448,7 +472,7 @@ class QueueManagerTest {
         assertEquals(made.id, again.id)
         assertEquals(listOf("c"), songsOf(made.id))
         assertEquals("c", again.currentSongId)
-        assertEquals(0L, again.positionMs)
+        assertEquals(0L, positionOf(made.id))
         assertNull(again.shuffleOrder)
         assertTrue("keeps its shuffle", again.shuffle)
         assertEquals(version + 1, again.contentsVersion)

@@ -30,6 +30,12 @@ class QueueManager(
         fun hasSong(id: String, songId: String): Boolean
         fun evictable(currentId: String): QueueInfo?
         fun countCapped(): Int
+
+        /** Where [songId] was left in queue [id] (`queue_resume`, which nothing observes). */
+        fun savePosition(id: String, songId: String, positionMs: Long)
+
+        /** Where [songId] was left in queue [id]; 0 when it never was. */
+        fun position(id: String, songId: String): Long
     }
 
     interface Prefs {
@@ -59,8 +65,8 @@ class QueueManager(
 
     /**
      * The first half of [start], reads only: picks the queue (reused or new, with its fields set as
-     * [start] leaves them) and makes it current, so the player can be given the songs before they
-     * are stored. [commitStart] stores it; nothing else may run on the queue thread in between.
+     * [start] leaves them), so the player can be given the songs before they are stored.
+     * [commitStart] stores it and makes it current; nothing else may run on the queue thread in between.
      */
     fun prepareStart(source: QueueSource): Started {
         val existing = forSource(source)
@@ -70,22 +76,25 @@ class QueueManager(
             if (!queue.renamed) queue.name = source.name
             queue.shuffleOrder = null
             queue.currentSongId = null
-            queue.positionMs = 0
             queue.contentsVersion += 1
         } else {
             queue = newQueue(source)
         }
         queue.lastUsed = clock()
-        prefs.currentQueueId = queue.id
         return Started(queue, existing != null)
     }
 
-    /** The second half of [start]: stores the queue [prepareStart] picked, with [songs], and applies the cap. */
+    /**
+     * The second half of [start]: stores the queue [prepareStart] picked, with [songs], applies the
+     * cap, and only then makes it current, so nothing reads the current queue before its songs are
+     * there (the cap's count waits for the writes).
+     */
     fun commitStart(started: Started, songs: List<Child>) {
         val queue = started.queue
         if (started.reused) store.update(queue) else store.insert(queue)
         store.replaceSongs(queue.id, songs)
         applyCap(queue.id)
+        prefs.currentQueueId = queue.id
     }
 
     /**
@@ -100,7 +109,6 @@ class QueueManager(
         val queue = existing ?: newQueue(source)
         if (!queue.renamed) queue.name = source.name
         queue.currentSongId = songs[0].id
-        queue.positionMs = 0
         queue.shuffleOrder = null
         queue.contentsVersion += 1
         queue.lastUsed = clock()
@@ -142,25 +150,31 @@ class QueueManager(
     /**
      * Stores where queue [id] was left. Ignored for a queue that is gone, a song it doesn't hold
      * (a late track change), or songs a regeneration has since replaced.
+     *
+     * The position goes to `queue_resume`, which nothing observes, so saving it while playing costs
+     * no screen a re-query; the queue's row (song, modes, order) is written only when one of those
+     * changed, since each write re-runs every queue summary observer.
      */
     fun saveState(id: String, state: QueueState) {
         val queue = store.get(id) ?: return
         if (state.contentsVersion != queue.contentsVersion) return
         val song = state.currentSongId ?: return
         if (!store.hasSong(id, song)) return
+        store.savePosition(id, song, state.positionMs)
+        val unchanged = queue.currentSongId == song && queue.shuffle == state.shuffle &&
+            queue.repeatMode == state.repeatMode && queue.shuffleOrder == state.shuffleOrder
+        if (unchanged) return
         val now = clock()
-        // Several player events report the same state; each write re-runs every queue summary observer
-        val unchanged = queue.currentSongId == song && queue.positionMs == state.positionMs &&
-            queue.shuffle == state.shuffle && queue.repeatMode == state.repeatMode && queue.shuffleOrder == state.shuffleOrder
-        if (unchanged && now - queue.lastUsed < MINUTE_MS) return
         queue.currentSongId = song
-        queue.positionMs = state.positionMs
         queue.shuffle = state.shuffle
         queue.repeatMode = state.repeatMode
         queue.shuffleOrder = state.shuffleOrder
         if (now - queue.lastUsed >= MINUTE_MS) queue.lastUsed = now
         store.update(queue)
     }
+
+    /** Where [songId] was left in queue [id]; 0 when it never was. */
+    fun position(id: String, songId: String): Long = store.position(id, songId)
 
     fun makeCurrent(id: String): QueueInfo? {
         val queue = store.get(id) ?: return null

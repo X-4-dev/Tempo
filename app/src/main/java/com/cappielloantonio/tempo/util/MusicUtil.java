@@ -40,15 +40,25 @@ public class MusicUtil {
     private static final String TAG = "MusicUtil";
 
     public static Uri getStreamUri(String id) {
-        StringBuilder uri = authenticatedUrl("stream");
+        return getStreamUri(id, streamParameters());
+    }
 
-        if (!Preferences.isServerPrioritized())
-            uri.append("&maxBitRate=").append(getBitratePreference());
-        if (!Preferences.isServerPrioritized())
-            uri.append("&format=").append(getTranscodingFormatPreference());
+    /** What a stream asks the server for now (bitrate, format, length estimate), from the settings and the network. */
+    public static String streamParameters() {
+        StringBuilder parameters = new StringBuilder();
+        if (!Preferences.isServerPrioritized()) {
+            parameters.append("&maxBitRate=").append(getBitratePreference());
+            parameters.append("&format=").append(getTranscodingFormatPreference());
+        }
         if (Preferences.askForEstimateContentLength())
-            uri.append("&estimateContentLength=true");
+            parameters.append("&estimateContentLength=true");
+        return parameters.toString();
+    }
 
+    /** A stream of song {@code id} from the server in use, with {@code parameters} ({@link #streamParameters()}). */
+    public static Uri getStreamUri(String id, String parameters) {
+        StringBuilder uri = authenticatedUrl("stream");
+        uri.append(parameters);
         uri.append("&id=").append(id);
 
         if (BuildConfig.DEBUG) Log.d(TAG, "getStreamUri: " + Util.redactCredentials(uri.toString()));
@@ -373,7 +383,7 @@ public class MusicUtil {
         // a song that isn't one needs no stream URL built to say so
         String id = SongUri.idOf(currentUri);
         if (id != null) {
-            if (!DownloadUtil.getDownloadTracker(App.getContext()).isDownloaded(id)) return false;
+            if (!SongUri.playsDownload(App.getContext(), id)) return false;
             currentUri = getDownloadUri(id);
         }
         String scheme = currentUri.getScheme();
