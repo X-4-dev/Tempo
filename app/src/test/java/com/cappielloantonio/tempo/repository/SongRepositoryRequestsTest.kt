@@ -98,12 +98,13 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
-    fun songAnswersNothingWhenTheRequestFails() {
+    fun songAnswersNullWhenTheRequestFails() {
         val song = repository.getSong("a")
 
         server.only("getSong").fail()
 
-        assertFalse(song.isInitialized)
+        assertTrue(song.isInitialized)
+        assertNull(song.value)
     }
 
     @Test

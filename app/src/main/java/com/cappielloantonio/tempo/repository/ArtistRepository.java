@@ -52,6 +52,10 @@ public class ArtistRepository {
         MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
+            if (starred == null) {
+                starredArtists.setValue(null);
+                return;
+            }
             // A copy: the other starred sections share these lists. The starred answer already has
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist. None starred is an empty list.

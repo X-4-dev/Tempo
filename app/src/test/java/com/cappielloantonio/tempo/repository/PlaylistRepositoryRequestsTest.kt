@@ -173,8 +173,10 @@ class PlaylistRepositoryRequestsTest {
         server.calls("getPlaylist")[0].reply { it.playlist = PlaylistWithSongs("p") }
         server.calls("getPlaylist")[1].fail()
 
+        // An empty playlist is an empty list; one that couldn't be loaded is null
         assertEquals(emptyList<Child>(), songs.value)
-        assertFalse(failed.isInitialized)
+        assertTrue(failed.isInitialized)
+        assertNull(failed.value)
     }
 
     @Test

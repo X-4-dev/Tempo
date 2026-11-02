@@ -135,7 +135,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         }
         if (item.getItemId() == R.id.action_download_playlist) {
             playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-                if (isVisible() && getActivity() != null) {
+                if (songs != null && isVisible() && getActivity() != null) {
                     DownloadUtil.getDownloadTracker(requireContext()).download(
                             MappingUtil.mapDownloads(songs),
                             songs.stream().map(child -> {
@@ -226,7 +226,17 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void initMusicButton() {
         playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind == null || songs == null) return;
+            if (bind == null) return;
+            if (songs == null) {
+                // Couldn't load: said in place of the empty playlist's line, not loading for good
+                bind.playlistPagePlayButton.setEnabled(false);
+                bind.playlistPageShuffleButton.setEnabled(false);
+                bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
+                bind.emptyPlaylistLabel.setText(R.string.song_list_page_load_error);
+                bind.emptyPlaylistLabel.setVisibility(View.VISIBLE);
+                return;
+            }
+            bind.emptyPlaylistLabel.setText(R.string.playlist_page_empty);
 
             // Buttons stay disabled (and the placeholder visible) until the songs have loaded
             bind.playlistPagePlayButton.setEnabled(!songs.isEmpty());

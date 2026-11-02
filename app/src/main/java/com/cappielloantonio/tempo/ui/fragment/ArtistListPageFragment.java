@@ -191,6 +191,10 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void setArtistListPageSubtitle(List<ArtistID3> artists) {
+        if (artists == null) {
+            bind.pageSubtitleLabel.setText(R.string.list_page_load_error);
+            return;
+        }
         switch (artistListPageViewModel.title) {
             case Constants.ARTIST_STARRED:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.artist_count, artists.size(), artists.size()));

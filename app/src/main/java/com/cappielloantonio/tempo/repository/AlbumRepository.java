@@ -106,6 +106,10 @@ public class AlbumRepository {
         MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
+            if (starred == null) {
+                starredAlbums.setValue(null);
+                return;
+            }
             // The synced ones (a new list: the other starred sections share the answer), sampled after
             // filtering so a sample isn't short of synced albums. None starred is an empty list.
             LocalFilter.albumsThen(starred.getAlbums(), albums -> {
@@ -250,16 +254,14 @@ public class AlbumRepository {
         return album;
     }
 
-    /** The album's notes and links; nothing when the request fails. */
+    /** The album's notes and links; null when there are none or the request fails. */
     public MutableLiveData<AlbumInfo> getAlbumInfo(String id) {
         MutableLiveData<AlbumInfo> albumInfo = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getAlbumInfo2(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getAlbumInfo() != null) albumInfo.setValue(response.getAlbumInfo());
-                }));
+                .enqueue(SubsonicCallbacks.onAnswer(response -> albumInfo.setValue(response != null ? response.getAlbumInfo() : null)));
 
         return albumInfo;
     }

@@ -246,6 +246,10 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void setAlbumListPageSubtitle(List<AlbumID3> albums) {
+        if (albums == null) {
+            bind.pageSubtitleLabel.setText(R.string.list_page_load_error);
+            return;
+        }
         switch (albumListPageViewModel.title) {
             case Constants.ALBUM_RECENTLY_PLAYED:
             case Constants.ALBUM_MOST_PLAYED:

@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertNotNull;
 import static org.junit.Assert.assertNotSame;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertTrue;
 import static org.mockito.Mockito.mock;
@@ -98,25 +99,22 @@ public class OmittedListAnswerTest {
     }
 
     @Test
-    public void anAnswerWithoutTheElementIsNotAnAnswer() {
+    public void anAnswerWithoutTheElementAnswersNull() {
         LiveData<List<Share>> request = new SharingRepository().getShares();
-        List<Share> placeholder = request.getValue();
 
-        // A failed reply ("sharing is off") carries no "shares" at all
+        // A failed reply ("sharing is off") carries no "shares" at all: couldn't load, not "none"
         answer(response -> response.setStatus(ResponseStatus.FAILED));
 
-        assertSame(placeholder, request.getValue());
+        assertNull(request.getValue());
     }
 
     @Test
-    public void aBodyWithoutASubsonicResponseIsIgnored() {
+    public void aBodyWithoutASubsonicResponseAnswersNull() {
         LiveData<List<Share>> request = new SharingRepository().getShares();
-        List<Share> placeholder = request.getValue();
 
         // A 200 whose JSON has no "subsonic-response", as from a proxy or captive portal
         callback().onResponse(call, Response.success(new ApiResponse()));
 
-        assertSame(placeholder, request.getValue());
-        assertEquals(0, placeholder.size());
+        assertNull(request.getValue());
     }
 }

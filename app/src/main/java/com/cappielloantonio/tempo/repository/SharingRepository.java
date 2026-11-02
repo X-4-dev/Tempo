@@ -16,14 +16,17 @@ public class SharingRepository {
         App.getSubsonicClientInstance(false)
                 .getSharingClient()
                 .getShares()
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getShares() != null) {
-                        // Servers leave "share" out when there are none. That is an answer (an
-                        // empty list), not a failure: callers take only the answer, so a refresh
-                        // after deleting the last share would otherwise keep showing it.
-                        List<Share> answer = response.getShares().getShares();
-                        shares.setValue(answer != null ? answer : new ArrayList<>());
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getShares() == null) {
+                        // Couldn't load (the empty placeholder isn't an answer: callers skip it)
+                        shares.setValue(null);
+                        return;
                     }
+                    // Servers leave "share" out when there are none. That is an answer (an
+                    // empty list), not a failure: callers take only the answer, so a refresh
+                    // after deleting the last share would otherwise keep showing it.
+                    List<Share> answer = response.getShares().getShares();
+                    shares.setValue(answer != null ? answer : new ArrayList<>());
                 }));
 
         return shares;

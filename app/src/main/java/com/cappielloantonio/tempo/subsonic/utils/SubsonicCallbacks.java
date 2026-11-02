@@ -14,6 +14,13 @@ import retrofit2.Response;
  * Retrofit callbacks for Subsonic requests. Each repository request used to spell out its own
  * anonymous callback and its own "successful, has a body, has a subsonic-response" test, with
  * slightly different null checks; a missed one crashed on a reply that left an element out.
+ *
+ * <p><b>Every read answers</b> (code health DATA-1): a repository read sets its LiveData, or calls
+ * back, exactly once, whatever happens. Its data when the server answered (an empty list when it
+ * answered "none"), and null when it didn't: no reply, an HTTP error or a refusal. So a LiveData not
+ * yet set means "still loading", null means "couldn't load", and a screen never waits for good.
+ * There is no one-argument {@code onReply}: a callback always says what a request with no reply does,
+ * usually through {@link #onAnswer}.
  */
 public final class SubsonicCallbacks {
     private SubsonicCallbacks() {}
@@ -42,11 +49,6 @@ public final class SubsonicCallbacks {
     public static SubsonicResponse responseOf(@NonNull Response<ApiResponse> response) {
         ApiResponse body = response.isSuccessful() ? response.body() : null;
         return body != null ? body.getSubsonicResponse() : null;
-    }
-
-    /** Hands every reply to {@code onReply}; a request that got none (no network) is dropped. */
-    public static Callback<ApiResponse> onReply(Reply onReply) {
-        return onReply(onReply, () -> {});
     }
 
     /** Hands every reply to {@code onReply}, and runs {@code onFailure} when there was none. */

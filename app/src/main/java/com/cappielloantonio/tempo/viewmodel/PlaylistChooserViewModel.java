@@ -57,9 +57,13 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
             return;
         }
 
-        // Not tied to the dialog: it closes as soon as a playlist is picked. A failed load never
-        // answers, and the LiveData is then dropped together with this observer
+        // Not tied to the dialog: it closes as soon as a playlist is picked
         LiveDataUtils.observeAnswer(playlistRepository.getPlaylistSongs(playlist.getId()), playlistSongs -> {
+            if (playlistSongs == null) {
+                // Without the playlist's songs the duplicates can't be told, so nothing is added
+                Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
+                return;
+            }
             List<String> existing = playlistSongs.stream().map(Child::getId).collect(Collectors.toList());
             List<String> fresh = PlaylistSongIds.withoutDuplicates(songIds, existing);
             if (fresh.isEmpty()) {

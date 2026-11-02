@@ -41,6 +41,10 @@ public class SongRepository {
         MutableLiveData<List<Child>> starredSongs = new MutableLiveData<>();
 
         StarredLoader.getInstance().load(starred -> {
+            if (starred == null) {
+                starredSongs.setValue(null);
+                return;
+            }
             // The synced ones (a new list: the other starred sections share the answer), sampled after
             // filtering (plan deviation 22). None starred is an empty list.
             LocalFilter.songsThen(starred.getSongs(), songs -> {
@@ -186,16 +190,14 @@ public class SongRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    /** The song (null when the reply has none); nothing when the request fails. */
+    /** The song; null when the reply has none or the request fails. */
     public MutableLiveData<Child> getSong(String id) {
         MutableLiveData<Child> song = new MutableLiveData<>();
 
         App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
                 .getSong(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null) song.setValue(response.getSong());
-                }));
+                .enqueue(SubsonicCallbacks.onAnswer(response -> song.setValue(response != null ? response.getSong() : null)));
 
         return song;
     }

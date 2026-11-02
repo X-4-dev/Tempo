@@ -86,8 +86,11 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         if (playlist != null) {
             LiveData<ShownPlaylist> loading = playlistRepository.getShownPlaylistSongs(toEdit.getId());
             this.shown = loading;
-            // A copy the editor can change: remove and reorder act on the shown songs
-            songs.addSource(loading, playlistShown -> songs.setValue(new ArrayList<>(playlistShown.getSongs())));
+            // A copy the editor can change: remove and reorder act on the shown songs. Songs that
+            // couldn't be loaded stay unset, so nothing can be saved over the playlist
+            songs.addSource(loading, playlistShown -> {
+                if (playlistShown != null) songs.setValue(new ArrayList<>(playlistShown.getSongs()));
+            });
         } else {
             this.shown = null;
         }

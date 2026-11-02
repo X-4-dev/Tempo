@@ -96,6 +96,17 @@ class PlaylistChooserViewModelTest {
         assertEquals(listOf(R.string.playlist_chooser_dialog_toast_all_skipped), shown)
     }
 
+    /** A playlist whose songs couldn't be loaded (DATA-1: null) can't be checked for duplicates. */
+    @Test
+    fun whenThePlaylistCantBeLoadedNothingIsAddedAndTheUserIsTold() {
+        viewModel.addSongsToPlaylist(playlist())
+
+        playlistSongs.value = null
+
+        verify(repository(), never()).addSongsToPlaylist(anyString(), any(), anyList())
+        assertEquals(listOf(R.string.playlist_chooser_dialog_toast_add_failure), shown)
+    }
+
     @Test
     fun withDuplicatesAllowedEverySongIsAddedWithoutLookingAtThePlaylist() {
         store.edit().putBoolean("allow_playlist_duplicates", true).apply()

@@ -201,7 +201,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
     private void initButtons() {
         songListPageViewModel.getSongList().observe(getViewLifecycleOwner(), songs -> {
-            if (bind != null) {
+            // A list that couldn't be loaded has nothing to shuffle
+            if (bind != null && songs != null) {
                 setSongListPageSorter();
 
                 bind.songListShuffleImageView.setOnClickListener(v -> {
@@ -368,6 +369,12 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void setSongListPageSubtitle(List<Child> children) {
+        if (children == null) {
+            // Couldn't load (a starred list): the page's error line says so, as for a genre
+            bind.pageSubtitleLabel.setText(null);
+            bind.songListErrorTextView.setVisibility(View.VISIBLE);
+            return;
+        }
         switch (songListPageViewModel.title) {
             case Constants.MEDIA_BY_GENRE:
             case Constants.MEDIA_BY_YEAR:

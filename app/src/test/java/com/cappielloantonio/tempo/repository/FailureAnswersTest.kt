@@ -24,10 +24,10 @@ import org.mockito.Mockito.`when`
 import java.util.concurrent.Executor
 
 /**
- * What each read answers when it fails, today: the inventory for handoff/CODE_HEALTH_ROADMAP.md
- * DATA-1 and DATA-1b ("every request answers"). A screen waiting on a LiveData that is never set
- * stays loading for good, so each "answers nothing" below is a stuck screen in waiting; Phase 2
- * changes them one by one, and changes the assertion here with each.
+ * What each read answers when it fails: the inventory for handoff/CODE_HEALTH_ROADMAP.md DATA-1 and
+ * DATA-1b ("every request answers", the rule in SubsonicCallbacks). A screen waiting on a LiveData
+ * that is never set stays loading for good, so each "answers nothing" below is a stuck screen in
+ * waiting; Phase 2 changes them one by one, and changes the assertion here with each.
  *
  * Three ways a server request fails: no reply at all (no network), an HTTP error, and Subsonic's
  * refusal (HTTP 200, status "failed"). A local read fails when its query throws (a disk I/O error,
@@ -81,41 +81,58 @@ class FailureAnswersTest {
         for (failure in failures) assertFalse("$failure answered ${answers[failure]?.value}", answers.getValue(failure).isInitialized)
     }
 
-    // ---- Server requests that answer nothing on failure (DATA-1) ----------------------------------
+    private fun <T> assertAnswersNull(answers: Map<Failure, LiveData<T>>) {
+        for ((failure, answer) in answers) {
+            assertTrue("$failure answered nothing", answer.isInitialized)
+            assertNull("$failure answered ${answer.value}", answer.value)
+        }
+    }
+
+    // ---- Server requests that answered nothing on failure, and now answer null (DATA-1) -----------
 
     @Test
-    fun albumInfoAnswersNothingOnAnyFailureToday() {
-        // The album page's notes: never shown, and the page doesn't know it failed
-        val answers = eachFailure("getAlbumInfo2") { AlbumRepository().getAlbumInfo("a") }
-        assertAnswersNothing(answers, *Failure.values())
+    fun albumInfoAnswersNullOnAnyFailure() {
+        assertAnswersNull(eachFailure("getAlbumInfo2") { AlbumRepository().getAlbumInfo("a") })
     }
 
     @Test
-    fun aPlaylistsSongsAnswerNothingOnAnyFailureToday() {
-        val answers = eachFailure("getPlaylist") { PlaylistRepository().getPlaylistSongs("p") }
-        assertAnswersNothing(answers, *Failure.values())
+    fun aPlaylistsSongsAnswerNullOnAnyFailure() {
+        assertAnswersNull(eachFailure("getPlaylist") { PlaylistRepository().getPlaylistSongs("p") })
     }
 
     @Test
-    fun thePlaylistEditorsSongsAnswerNothingOnAnyFailureToday() {
-        val answers = eachFailure("getPlaylist") { PlaylistRepository().getShownPlaylistSongs("p") }
-        assertAnswersNothing(answers, *Failure.values())
+    fun thePlaylistEditorsSongsAnswerNullOnAnyFailure() {
+        assertAnswersNull(eachFailure("getPlaylist") { PlaylistRepository().getShownPlaylistSongs("p") })
     }
 
     @Test
-    fun aSongAnswersNothingWithoutAReplyButNullWhenRefusedToday() {
-        val answers = eachFailure("getSong") { SongRepository().getSong("s") }
-        assertAnswersNothing(answers, Failure.NO_REPLY, Failure.HTTP_ERROR)
-        assertTrue(answers.getValue(Failure.REFUSED).isInitialized)
-        assertNull(answers.getValue(Failure.REFUSED).value)
+    fun thePlaylistPagesSongsAnswerNullOnAnyFailureWithNoneKept() {
+        assertAnswersNull(eachFailure("getPlaylist") { PlaylistRepository().getShownPlaylistSongsKeptFirst("p") {} })
     }
 
     @Test
-    fun sharesKeepTheirEmptyPlaceholderOnAnyFailureToday() {
-        // Callers take only the answer (observeAnswer skips the placeholder), so to them this is
-        // "answers nothing" too
-        val answers = eachFailure("getShares") { SharingRepository().getShares() }
-        for (failure in Failure.values()) assertEquals(failure.name, emptyList<Any>(), answers.getValue(failure).value)
+    fun aSongAnswersNullOnAnyFailure() {
+        assertAnswersNull(eachFailure("getSong") { SongRepository().getSong("s") })
+    }
+
+    @Test
+    fun sharesAnswerNullOnAnyFailure() {
+        // Not the empty placeholder, which callers skip (observeAnswer): null is an answer
+        assertAnswersNull(eachFailure("getShares") { SharingRepository().getShares() })
+    }
+
+    @Test
+    fun theStarredListsAnswerNullWhenTheStarredRequestFails() {
+        val songs = SongRepository().getStarredSongs(false, -1)
+        val albums = AlbumRepository().getStarredAlbums(false, -1)
+        val artists = ArtistRepository().getStarredArtists(false, -1)
+        // One shared request for all three (StarredLoader)
+        server.only("getStarred2").fail()
+
+        for ((name, answer) in mapOf("songs" to songs, "albums" to albums, "artists" to artists)) {
+            assertTrue("$name answered nothing", answer.isInitialized)
+            assertNull(name, answer.value)
+        }
     }
 
     // ---- Server requests that already answer on failure (the rule Phase 2 extends) ----------------

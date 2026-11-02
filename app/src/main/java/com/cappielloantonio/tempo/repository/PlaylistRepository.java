@@ -135,13 +135,15 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response != null && response.getPlaylist() != null) {
-                        List<Child> songs = response.getPlaylist().getEntries();
-                        // Servers (e.g. Navidrome) omit "entry" for an empty playlist; that is a loaded,
-                        // empty playlist, not a failed load, so report it as an empty list
-                        listLivePlaylistSongs.setValue(songs != null ? songs : new ArrayList<>());
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getPlaylist() == null) {
+                        listLivePlaylistSongs.setValue(null);
+                        return;
                     }
+                    List<Child> songs = response.getPlaylist().getEntries();
+                    // Servers (e.g. Navidrome) omit "entry" for an empty playlist; that is a loaded,
+                    // empty playlist, not a failed load, so report it as an empty list
+                    listLivePlaylistSongs.setValue(songs != null ? songs : new ArrayList<>());
                 }));
 
         return listLivePlaylistSongs;
@@ -149,7 +151,7 @@ public class PlaylistRepository {
 
     /**
      * The playlist as the editor shows it: the server's songs, the synced ones shown (plan deviation
-     * 22). Nothing when the request fails. Never from a kept copy: the editor saves what it has back
+     * 22). Null when the request fails. Never from a kept copy: the editor saves what it has back
      * to the server.
      */
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongs(String id) {
@@ -158,8 +160,11 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null || response.getPlaylist() == null) return;
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getPlaylist() == null) {
+                        shown.setValue(null);
+                        return;
+                    }
                     // As getPlaylistSongs: no "entry" is an empty playlist
                     List<Child> entries = response.getPlaylist().getEntries();
                     showSynced(entries != null ? entries : new ArrayList<>(), shown::setValue);
@@ -171,8 +176,9 @@ public class PlaylistRepository {
     /**
      * As {@link #getShownPlaylistSongs}, for the playlist page: the songs kept from the last load
      * first, at once if there are any (PlaylistSongsCache), then the server's, which are kept for
-     * next time. {@code onCurrent} runs just before the server's songs are set. Only for showing a
-     * playlist: the editor must never start from a stale copy.
+     * next time. {@code onCurrent} runs just before the server's songs are set. When the request fails
+     * the kept songs stay; with none shown, it answers null. Only for showing a playlist: the editor
+     * must never start from a stale copy.
      */
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
@@ -188,8 +194,11 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(id)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (response == null || response.getPlaylist() == null) return;
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getPlaylist() == null) {
+                        if (shown.getValue() == null) shown.setValue(null);
+                        return;
+                    }
 
                     // As getPlaylistSongs: no "entry" is an empty playlist
                     List<Child> entries = response.getPlaylist().getEntries();

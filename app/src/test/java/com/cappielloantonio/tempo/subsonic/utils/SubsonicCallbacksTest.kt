@@ -50,17 +50,6 @@ class SubsonicCallbacksTest {
     }
 
     @Test
-    fun onReplyDropsAMissingReply() {
-        val callback = SubsonicCallbacks.onReply { events.add("reply ${it?.status}") }
-
-        callback.onResponse(call, Response.success(ok().first))
-        callback.onResponse(call, httpError())
-        callback.onFailure(call, IOException("offline"))
-
-        assertEquals(listOf("reply ok", "reply null"), events)
-    }
-
-    @Test
     fun onReplyWithAFailureRunsIt() {
         val callback = SubsonicCallbacks.onReply({ events.add("reply") }, Runnable { events.add("no reply") })
 

@@ -125,7 +125,8 @@ class AlbumRepositoryRequestsTest {
         server.calls("getAlbumInfo2")[1].fail()
 
         assertEquals("notes", info.value?.notes)
-        assertFalse(failed.isInitialized)
+        assertTrue(failed.isInitialized)
+        assertNull(failed.value)
     }
 
     @Test

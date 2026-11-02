@@ -12,6 +12,7 @@ import org.junit.Test;
 
 import java.io.IOException;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 import retrofit2.Callback;
@@ -158,13 +159,14 @@ public class StarredLoaderTest {
     }
 
     @Test
-    public void failureIsNotKept() {
+    public void aFailureAnswersNullAndIsNotKept() {
         loader.load(answers::add);
         requests.get(0).onFailure(null, new IOException("offline"));
 
         loader.load(answers::add);
 
-        assertTrue(answers.isEmpty());
+        // Every read answers (DATA-1): the waiting caller hears of the failure, and the next one asks again
+        assertEquals(Collections.singletonList(null), answers);
         assertEquals(2, requests.size());
     }
 

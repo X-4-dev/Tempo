@@ -286,6 +286,8 @@
     <string name="song_bottom_sheet_share">Share</string>
     <string name="song_list_page_downloaded">Downloaded</string>
     <string name="song_list_page_load_error">Couldn\'t load these songs. Check your connection and try again.</string>
+    <!-- A list page whose list couldn't be loaded, in place of its count (code health DATA-1) -->
+    <string name="list_page_load_error">Couldn\'t load. Check your connection and try again.</string>
     <string name="song_list_page_most_played">Most played songs</string>
     <string name="song_list_page_recently_added">Recently added songs</string>
     <string name="song_list_page_recently_played">Recently played songs</string>

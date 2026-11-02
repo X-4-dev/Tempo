@@ -99,7 +99,7 @@ public final class StarredLoader {
         this.mainThread = mainThread;
     }
 
-    /** Calls onLoaded with the starred items, unless the request fails. */
+    /** Calls onLoaded once: with the starred items, or with null when the request fails. */
     public void load(Consumer<Starred2> onLoaded) {
         Starred2 shared;
         synchronized (this) {
@@ -161,7 +161,7 @@ public final class StarredLoader {
             }
         }
 
-        if (starred == null) return;
+        // A failure answers null to everyone waiting: they ask again next time
         for (Consumer<Starred2> onLoaded : answered) onLoaded.accept(starred);
     }
 
