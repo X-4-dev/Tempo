@@ -47,7 +47,8 @@ class ChangedUpsert<T>(
                 binder.at = 0
                 binder.bind(row)
                 check(binder.at == columns.size) { "$table: bound ${binder.at} of ${columns.size} columns" }
-                upsert.executeInsert()
+                // Nothing written: the row was there, unchanged; only then does it need its stamp
+                if (upsert.executeUpdateDelete() > 0) continue
                 val scanId = scan(row)
                 stamp.bindLong(1, scanId)
                 stamp.bindString(2, id(row))

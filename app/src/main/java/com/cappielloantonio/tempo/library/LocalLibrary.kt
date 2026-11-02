@@ -129,11 +129,18 @@ object LocalLibrary {
         val state: SyncStateRow?
         val synced: Set<Int>
         // Whether the search can bind a scope's ids as JSON (LIB-P7); else literals, capped
-        com.cappielloantonio.tempo.search.SearchSql.jsonIds = try {
+        try {
             opened.openHelper.readableDatabase.query("SELECT json_each.value FROM json_each('[1]')").use { it.moveToFirst() }
+            com.cappielloantonio.tempo.search.SearchSql.jsonIds = true
+        } catch (e: android.database.sqlite.SQLiteException) {
+            // Only SQLite's own "no such function/table" says it has no JSON; a file that won't
+            // open fails again below, where it is reported (LibraryHealth)
+            if (e.message?.contains("json", ignoreCase = true) == true) {
+                Log.w(TAG, "This SQLite has no JSON: a search scope keeps its first ${com.cappielloantonio.tempo.search.SearchSql.MAX_IDS} ids", e)
+                com.cappielloantonio.tempo.search.SearchSql.jsonIds = false
+            }
         } catch (e: Exception) {
-            Log.w(TAG, "This SQLite has no JSON: a search scope keeps its first ${com.cappielloantonio.tempo.search.SearchSql.MAX_IDS} ids", e)
-            false
+            // Not a JSON question: the state read below meets the same problem and reports it
         }
         try {
             state = opened.syncDao().state()

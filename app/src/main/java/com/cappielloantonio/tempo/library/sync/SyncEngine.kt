@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.util.AppExecutors
 import android.database.sqlite.SQLiteFullException
+import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SyncStateRow
@@ -113,6 +114,8 @@ class SyncEngine(
      * other exception (a bug) propagates, writing nothing.
      */
     fun run(block: () -> SyncOutcome): SyncOutcome {
+        // Lists follow the writes every few seconds while any scan runs (LIB-P11)
+        LocalLibrary.syncing = true
         return try {
             block()
         } catch (e: StopRequested) {
@@ -127,6 +130,8 @@ class SyncEngine(
             fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e.message ?: e.toString())
         } catch (e: SQLiteFullException) {
             fail(SyncOutcome.Reason.DISK_FULL, null, e.message ?: e.toString())
+        } finally {
+            LocalLibrary.syncing = false
         }
     }
 
