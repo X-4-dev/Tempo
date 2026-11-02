@@ -79,4 +79,13 @@ class ApiRetryTest {
         }
         assertEquals(0, server.requestCount)
     }
+
+    @Test
+    fun aReadCutOffMidAnswerIsAskedOnceMore() {
+        server.enqueue(MockResponse(socketPolicy = mockwebserver3.SocketPolicy.DisconnectAfterRequest))
+        server.enqueue(MockResponse(body = "ok"))
+
+        get("getAlbum").use { assertEquals(200, it.code) }
+        assertEquals(2, server.requestCount)
+    }
 }

@@ -76,7 +76,8 @@ object NetworkMonitor {
     private val main by lazy { Handler(Looper.getMainLooper()) }
     private var callback: ConnectivityManager.NetworkCallback? = null
     private var registeredOn: ConnectivityManager? = null
-    private var last: State = OFFLINE
+    // Set where the callback registers, replaced on the main thread as changes come
+    @Volatile private var last: State = OFFLINE
 
     /** [listener] hears of every change from now on, until [unlisten]. */
     @JvmStatic

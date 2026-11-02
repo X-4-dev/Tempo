@@ -110,6 +110,17 @@ class SubsonicRequestsTest {
     }
 
     @Test
+    fun aSignedOutClientsRequestFailsWhereItIsSentNotWhereItIsBuilt() {
+        // Logging out makes a client from cleared preferences ("null/rest/"): Retrofit threw building
+        // it, on whatever thread asked, such as a starred load resent by the switch
+        val signedOut = Subsonic(SubsonicPreferences())
+
+        val call = signedOut.systemClient.ping()
+
+        assertEquals("signed-out.invalid", call.request().url.host)
+    }
+
+    @Test
     fun aSubsonicBuildsEachServiceOnceAndItsParametersAreReadOnly() {
         val subsonic = subsonic()
 

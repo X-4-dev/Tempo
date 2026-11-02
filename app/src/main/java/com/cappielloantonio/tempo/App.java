@@ -80,7 +80,7 @@ public class App extends Application {
 
     public static Subsonic getSubsonicClientInstance(boolean override) {
         Subsonic shared = subsonic;
-        if (shared == null || override) return replaceSubsonicClient();
+        if (shared == null || override) return replaceSubsonicClient(override);
         return shared;
     }
     
@@ -137,6 +137,12 @@ public class App extends Application {
     }
 
     private static synchronized Subsonic replaceSubsonicClient() {
+        return replaceSubsonicClient(true);
+    }
+
+    // Under the lock: with override false, a client another thread made meanwhile is kept
+    private static synchronized Subsonic replaceSubsonicClient(boolean override) {
+        if (!override && subsonic != null) return subsonic;
         boolean hadClient = subsonic != null;
         String account = Preferences.getServerId() + "|" + Preferences.getUser();
         boolean accountChanged = hadClient && !account.equals(subsonicAccount);

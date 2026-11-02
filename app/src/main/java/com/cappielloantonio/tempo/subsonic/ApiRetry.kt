@@ -14,7 +14,7 @@ import java.net.SocketException
  * - **Offline:** fails at once, as the OkHttp cache's "only if cached" did (it held nothing:
  *   Navidrome's API answers carry no freshness, so the cache and its interceptors are gone).
  * - **Retried once, after [pauseMs]:** a read (`get…`, `search…`) answered 502, 503 or 504 (a
- *   restarting server, a busy proxy) or cut off (a connection reset). Only reads: in Subsonic every
+ *   restarting server, a busy proxy) or cut off (a reset, or closed mid-answer). Only reads: in Subsonic every
  *   call is a GET, and a scrobble or a playlist edit sent twice counts twice. Ping has retries of
  *   its own (ServerAddressCheck), and streams have PlaybackRecovery.
  */
@@ -51,7 +51,10 @@ class ApiRetry(private val pauseMs: Long = PAUSE_MS, private val offline: () -> 
         fun isRead(endpoint: String?): Boolean =
             endpoint != null && (endpoint.startsWith("get") || endpoint.startsWith("search"))
 
+        // A reset, or a connection closed mid-answer (a proxy dropping a kept-alive connection)
         private fun isCutOff(e: IOException): Boolean =
-            e is StreamResetException || (e is SocketException && e.message?.contains("reset", ignoreCase = true) == true)
+            e is StreamResetException || e is java.io.EOFException ||
+                (e is SocketException && e.message?.contains("reset", ignoreCase = true) == true) ||
+                e.message?.contains("unexpected end of stream", ignoreCase = true) == true
     }
 }

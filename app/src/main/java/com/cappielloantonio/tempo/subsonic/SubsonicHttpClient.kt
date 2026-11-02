@@ -43,14 +43,19 @@ internal object SubsonicHttpClient {
     fun withParams(params: Map<String, String>): Call.Factory = withParams(params, callFactory)
 
     /**
-     * Cancels every API request on its way or waiting (an account switch, NET-3): their answers
-     * are for an account no longer in use. Each fails as cancelled. Not the media, cover or native
-     * clients: streams and covers are the player's and Glide's to stop.
+     * Cancels the API reads on their way or waiting (an account switch, NET-3): their answers are
+     * for an account no longer in use, and each fails as cancelled. Not the changes (a star, a
+     * scrobble, a playlist edit): those belong to the account that made them and go through. Not the
+     * media, cover or native clients: streams and covers are the player's and Glide's to stop.
      */
     @JvmStatic
     fun cancelAll() {
-        if (foregroundBuilt.isInitialized()) foreground.dispatcher.cancelAll()
-        lane.dispatcher.cancelAll()
+        val dispatchers = listOfNotNull(foreground.dispatcher.takeIf { foregroundBuilt.isInitialized() }, lane.dispatcher)
+        for (dispatcher in dispatchers) {
+            (dispatcher.queuedCalls() + dispatcher.runningCalls())
+                .filter { ApiRetry.isRead(it.request().url.pathSegments.lastOrNull()) }
+                .forEach { it.cancel() }
+        }
     }
 
     internal fun withParams(params: Map<String, String>, calls: Call.Factory): Call.Factory = Call.Factory { request ->

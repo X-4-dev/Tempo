@@ -20,6 +20,7 @@ import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+import okhttp3.HttpUrl;
 import retrofit2.Retrofit;
 import retrofit2.converter.gson.GsonConverterFactory;
 
@@ -63,7 +64,7 @@ public class Subsonic {
                 built = retrofit;
                 if (built == null) {
                     built = new Retrofit.Builder()
-                            .baseUrl(getUrl())
+                            .baseUrl(baseUrl())
                             .addConverterFactory(CONVERTER)
                             .callFactory(SubsonicHttpClient.withParams(params))
                             .build();
@@ -117,6 +118,13 @@ public class Subsonic {
 
     public OpenService getOpenClient() {
         return service(OpenService.class);
+    }
+
+    // Retrofit's base: the server's, or, signed out (no address), one that can't be reached, so a
+    // late request fails as unanswered instead of throwing where it was made
+    private HttpUrl baseUrl() {
+        HttpUrl url = HttpUrl.parse(getUrl());
+        return url != null ? url : HttpUrl.get("http://signed-out.invalid/rest/");
     }
 
     public String getUrl() {

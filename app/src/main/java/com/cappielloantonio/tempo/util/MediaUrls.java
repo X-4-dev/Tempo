@@ -81,8 +81,10 @@ public final class MediaUrls {
     public static String streamParameters() {
         StringBuilder parameters = new StringBuilder();
         if (!Preferences.isServerPrioritized()) {
-            parameters.append("&maxBitRate=").append(MusicUtil.getBitratePreference());
-            parameters.append("&format=").append(MusicUtil.getTranscodingFormatPreference());
+            // One read of the network for both, so they can't disagree
+            int transport = NetworkMonitor.state().getTransport();
+            parameters.append("&maxBitRate=").append(MusicUtil.getBitratePreference(transport));
+            parameters.append("&format=").append(MusicUtil.getTranscodingFormatPreference(transport));
         }
         if (Preferences.askForEstimateContentLength())
             parameters.append("&estimateContentLength=true");

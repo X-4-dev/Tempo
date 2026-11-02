@@ -108,7 +108,7 @@ class MediaService : MediaLibraryService() {
         })
         refreshModeButtons()
         initializeSleepTimer()
-        registerNetworkCallback()
+        NetworkMonitor.listen(this, networkListener)
         setListener(foregroundBlockedListener)
     }
 
@@ -251,7 +251,7 @@ class MediaService : MediaLibraryService() {
         positionSaver.removeCallbacks(savePosition)
         if (player.mediaItemCount > 0) MediaManager.saveQueueState(player)
         QueuePreloader.cancel()
-        unregisterNetworkCallback()
+        NetworkMonitor.unlisten(this, networkListener)
         SleepTimerManager.getInstance().detachPlayer()
         SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
@@ -628,14 +628,6 @@ class MediaService : MediaLibraryService() {
     // (when Wi-Fi only) and restarts it on an unmetered one (NetworkMonitor, code health NET-4)
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (now.unmetered != before.unmetered || !now.online) preloadQueue()
-    }
-
-    private fun registerNetworkCallback() {
-        NetworkMonitor.listen(this, networkListener)
-    }
-
-    private fun unregisterNetworkCallback() {
-        NetworkMonitor.unlisten(this, networkListener)
     }
 
     private fun initializeLoadControl(): DefaultLoadControl {

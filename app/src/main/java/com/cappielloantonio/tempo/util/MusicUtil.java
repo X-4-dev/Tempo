@@ -298,8 +298,12 @@ public class MusicUtil {
     }
 
     public static String getBitratePreference() {
-        int transport = getActiveTransport();
-        if (getTranscodingFormatPreference().equals("raw") || transport == NetworkMonitor.TRANSPORT_NONE)
+        return getBitratePreference(getActiveTransport());
+    }
+
+    /** For [transport] (NetworkMonitor), read once by a caller that also asks the format. */
+    public static String getBitratePreference(int transport) {
+        if (getTranscodingFormatPreference(transport).equals("raw") || transport == NetworkMonitor.TRANSPORT_NONE)
             return "0";
         if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getMaxBitrateMobile();
@@ -307,7 +311,10 @@ public class MusicUtil {
     }
 
     public static String getTranscodingFormatPreference() {
-        int transport = getActiveTransport();
+        return getTranscodingFormatPreference(getActiveTransport());
+    }
+
+    public static String getTranscodingFormatPreference(int transport) {
         if (transport == NetworkMonitor.TRANSPORT_NONE) return "raw";
         if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getAudioTranscodeFormatMobile();
