@@ -34,7 +34,7 @@ class TrackInfoDialogTest {
     fun setUp() {
         screens = Screens()
         database = InMemoryDatabase()
-        MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
     }
 
     @After

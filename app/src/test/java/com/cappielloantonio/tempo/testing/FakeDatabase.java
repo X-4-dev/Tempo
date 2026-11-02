@@ -38,6 +38,7 @@ public final class FakeDatabase implements AutoCloseable {
         // Reads answer in place too, and from the test's thread, which may be the main one
         mainThread = DatabaseWorker.replaceMainThreadForTesting(MoreExecutors.directExecutor());
         failOnMainThread = DatabaseWorker.failOnMainThreadForTesting(false);
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting();
     }
 
     /** The mock behind {@code AppDatabase.getInstance().xDao()}, to stub or verify. */
@@ -51,6 +52,7 @@ public final class FakeDatabase implements AutoCloseable {
         DatabaseWorker.replaceExecutorForTesting(databaseThread);
         DatabaseWorker.replaceMainThreadForTesting(mainThread);
         DatabaseWorker.failOnMainThreadForTesting(failOnMainThread);
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting();
         database.close();
     }
 }

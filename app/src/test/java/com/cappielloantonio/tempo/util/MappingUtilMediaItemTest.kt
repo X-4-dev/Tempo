@@ -80,7 +80,7 @@ class MappingUtilMediaItemTest {
 
     // MappingUtil keeps the download table's addresses for a second; each test starts without them
     private fun forgetDownloadMemo() {
-        MappingUtil::class.java.getDeclaredField("cachedDownloadUris").apply { isAccessible = true }.set(null, null)
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
     }
 
     private fun song(id: String) = Child(id).apply {
@@ -167,13 +167,13 @@ class MappingUtilMediaItemTest {
     }
 
     @Test
-    fun aDownloadThatFinishedJustAfterTheLastLookupIsStillFound() {
+    fun aDownloadAddedAfterTheDownloadsWereReadIsFound() {
         downloaded += setOf("s1", "s2")
         downloadRow("s1", "content://media/external/audio/1")
         MappingUtil.mapMediaItem(song("s1"))
 
-        // Inside the memo's second: s2 isn't in it and is read from its own row
-        downloadRow("s2", "content://media/external/audio/2")
+        // The downloads are in memory by now (DownloadIndex); a new one reaches them as it is stored
+        com.cappielloantonio.tempo.repository.DownloadRepository().insert(Download("s2").apply { downloadState = 1; downloadUri = "content://media/external/audio/2" })
         assertEquals(Uri.parse("content://media/external/audio/2"), MappingUtil.mapMediaItem(song("s2")).localConfiguration!!.uri)
     }
 

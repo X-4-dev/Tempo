@@ -198,37 +198,8 @@ public class MappingUtil {
                 : MusicUtil.getStreamUri(media.getId());
     }
 
-    // One second memo of the download table's uris, so mapping a queue of downloaded songs runs
-    // one query instead of a Thread spawn, join and query per song. A download that finishes
-    // inside the window is looked up the old way.
-    private static final long DOWNLOAD_CACHE_TTL_MS = 1000;
-    private static volatile Map<String, String> cachedDownloadUris;
-    private static volatile long cachedDownloadsAt = -1;
-
-    private static Map<String, String> getDownloadUris() {
-        Map<String, String> cache = cachedDownloadUris;
-        long now = SystemClock.elapsedRealtime();
-        if (cache != null && cachedDownloadsAt >= 0 && now - cachedDownloadsAt < DOWNLOAD_CACHE_TTL_MS)
-            return cache;
-
-        Map<String, String> map = new HashMap<>();
-        for (Download download : new DownloadRepository().getAllDownloads()) {
-            if (download.getId() != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty())
-                map.put(download.getId(), download.getDownloadUri());
-        }
-        cachedDownloadUris = map;
-        cachedDownloadsAt = now;
-        return map;
-    }
-
+    // The song's file from the downloads in memory (DownloadIndex), else the server's download
     private static Uri getDownloadUri(String id) {
-        String localUri = getDownloadUris().get(id);
-        if (localUri == null) {
-            // Not in the memo: finished inside its window. Read its own row, as before the memo.
-            Download download = new DownloadRepository().getDownload(id);
-            if (download != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty())
-                localUri = download.getDownloadUri();
-        }
-        return localUri != null ? Uri.parse(localUri) : MusicUtil.getDownloadUri(id);
+        return MusicUtil.getDownloadUri(id);
     }
 }

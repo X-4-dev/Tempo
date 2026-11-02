@@ -44,7 +44,9 @@ class MusicUtilDownloadUriTest {
     }
 
     private fun stored(downloadUri: String?) {
-        `when`(database.dao(DownloadDao::class.java).getOne("s")).thenReturn(Download("s").apply { this.downloadUri = downloadUri })
+        // The downloads are read into memory (DownloadIndex), all at once
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
+        `when`(database.dao(DownloadDao::class.java).every).thenReturn(listOf(Download("s").apply { this.downloadUri = downloadUri }))
     }
 
     @Test

@@ -30,7 +30,7 @@ public final class DatabaseWorker {
 
     private static volatile Thread worker;
 
-    // Debug builds report a blocking read on the main thread. Off under Robolectric, where tests
+    // Debug builds throw on a blocking read on the main thread. Off under Robolectric, where tests
     // read from their own thread, which is the main one, on purpose
     private static volatile boolean failOnMainThread = BuildConfig.DEBUG && !"robolectric".equals(android.os.Build.FINGERPRINT);
 
@@ -119,15 +119,13 @@ public final class DatabaseWorker {
     /**
      * Runs {@code read} on the database thread after the work already asked for, and waits for its
      * answer; {@code fallback} if the wait is interrupted. On the database thread itself it runs at
-     * once, since waiting there would wait for itself. Not on the main thread: debug builds report it
+     * once, since waiting there would wait for itself. Not on the main thread: debug builds throw
      * there (use {@link #read(Callable, Object, Consumer)}), since the wait is behind every write
      * queued before it.
      */
     public static <T> T read(Callable<T> read, T fallback) {
         if (failOnMainThread && onMainThread()) {
-            // Logged, not thrown, until the download lookups stop reading on the main thread (DATA-8)
-            Log.e(TAG, "A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)",
-                    new IllegalStateException());
+            throw new IllegalStateException("A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)");
         }
         try {
             if (Thread.currentThread() == worker) return read.call();

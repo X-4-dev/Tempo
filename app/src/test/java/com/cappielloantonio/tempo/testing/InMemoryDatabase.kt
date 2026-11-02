@@ -22,9 +22,12 @@ class InMemoryDatabase : AutoCloseable {
 
     init {
         instance.set(null, db)
+        // The downloads in memory are read from this database on the next lookup
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
     }
 
     override fun close() {
+        com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         instance.set(null, previous)
         db.close()
     }

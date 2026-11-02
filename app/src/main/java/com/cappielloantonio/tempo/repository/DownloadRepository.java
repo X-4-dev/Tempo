@@ -17,33 +17,35 @@ public class DownloadRepository {
         return downloadDao.getAll();
     }
 
-    /** The row for this song, or null. Blocks until the writes asked for before have landed. */
+    /** The row for this song, or null; from memory (DownloadIndex), never blocking the main thread. */
     public Download getDownload(String id) {
-        return DatabaseWorker.read(() -> downloadDao.getOne(id), null);
+        return DownloadIndex.row(id);
     }
 
-    /** Every row, whatever its state. Blocks until the writes asked for before have landed. */
-    public List<Download> getAllDownloads() {
-        return DatabaseWorker.read(downloadDao::getEvery, Collections.emptyList());
-    }
+    // Each write keeps DownloadIndex current, as it is asked for
 
     public void insert(Download download) {
+        DownloadIndex.put(download);
         DatabaseWorker.write(() -> downloadDao.insert(download));
     }
 
     public void update(String id) {
+        DownloadIndex.finished(id);
         DatabaseWorker.write(() -> downloadDao.update(id));
     }
 
     public void insertAll(List<Download> downloads) {
+        DownloadIndex.putAll(downloads);
         DatabaseWorker.write(() -> downloadDao.insertAll(downloads));
     }
 
     public void deleteAll() {
-        DatabaseWorker.write(downloadDao::deleteAll);
+        DownloadIndex.clear();
+        DatabaseWorker.write(() -> downloadDao.deleteAll());
     }
 
     public void delete(String id) {
+        DownloadIndex.remove(id);
         DatabaseWorker.write(() -> downloadDao.delete(id));
     }
 }

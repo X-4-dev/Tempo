@@ -19,6 +19,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 
+import com.cappielloantonio.tempo.repository.DownloadIndex;
 import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
@@ -56,10 +57,11 @@ public class MusicUtil {
     }
 
     public static Uri getDownloadUri(String id) {
-        Download download = new DownloadRepository().getDownload(id);
-        if (download != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty()) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(download.getDownloadUri()));
-            return Uri.parse(download.getDownloadUri());
+        // The file recorded for the download, from memory (code health DATA-8)
+        String file = DownloadIndex.uri(id);
+        if (file != null) {
+            if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(file));
+            return Uri.parse(file);
         }
 
         StringBuilder uri = authenticatedUrl("download");

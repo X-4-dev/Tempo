@@ -11,6 +11,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
+import com.cappielloantonio.tempo.repository.DownloadIndex;
 import com.cappielloantonio.tempo.library.Cancellable;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
@@ -287,11 +288,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** The ids of the songs downloaded to the phone (the Downloads page's rows). Blocking. */
     private static List<String> downloadedIds() {
-        List<String> ids = new ArrayList<>();
-        for (Download download : new DownloadRepository().getAllDownloads()) {
-            if (download.getDownloadState() == 1) ids.add(download.getId());
-        }
-        return ids;
+        return DownloadIndex.finishedIds();
     }
 
     /** Reads the next page of a kind's list, once at a time. */

@@ -42,6 +42,9 @@ public class App extends Application {
         // caller of getInstance() reads its static preferences (code health ARCH-5)
         instance = this;
         context = getApplicationContext();
+
+        // The download table, read into memory off the main thread before anything looks a file up (DATA-8)
+        com.cappielloantonio.tempo.repository.DownloadIndex.load();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
 
         // Before any request: no screen or service may start on an untested local address
