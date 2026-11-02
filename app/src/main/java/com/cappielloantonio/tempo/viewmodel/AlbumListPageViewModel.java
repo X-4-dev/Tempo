@@ -63,9 +63,8 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                         albumList.postValue(null);
                         return;
                     }
-                    List<AlbumID3> sorted = new ArrayList<>(albums);
-                    sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
-                    albumList.postValue(sorted);
+                    // Already newest first (sorted with the read, off the main thread)
+                    albumList.postValue(albums);
                 });
                 break;
         }

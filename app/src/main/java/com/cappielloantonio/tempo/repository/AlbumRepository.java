@@ -319,6 +319,11 @@ public class AlbumRepository {
                     : db.browseDao().albumListOfYears(lib, fromYear != null ? fromYear : Integer.MIN_VALUE, toYear != null ? toYear : Integer.MAX_VALUE, size);
             List<AlbumID3> albums = new ArrayList<>();
             for (AlbumRow row : rows) albums.add(LocalMapping.album(row));
+            // New releases newest first, albums without a date last: sorted here, on the library's
+            // thread, where Home and the New releases page each sorted them on the main thread (VM-3)
+            if (!"newest".equals(type)) {
+                albums.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.<java.util.Date>naturalOrder())).reversed());
+            }
             return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
         }, new ArrayList<>(), Stage.ALBUMS);
     }

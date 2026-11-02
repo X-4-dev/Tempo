@@ -623,6 +623,22 @@ class LocalReadsTest {
         assertEquals(0, server.count("getAlbumList2"))
     }
 
+    // Sorted with the read, on the library's thread: Home and the New releases page each sorted
+    // them on the main thread (code health VM-3)
+    @Test
+    fun newReleasesWithoutAnAddedDateComeLast() {
+        val thisYear = Calendar.getInstance().get(Calendar.YEAR)
+        library().albums(
+            AlbumRow(id = "undated", name = "Undated", maxYear = thisYear, createdAt = 0),
+            AlbumRow(id = "march", name = "March", maxYear = thisYear, createdAt = 1_000),
+            AlbumRow(id = "may", name = "May", maxYear = thisYear, createdAt = 2_000),
+        )
+
+        val albums = answers(AlbumRepository().getAlbums("byYear", 500, thisYear, thisYear)).last()!!
+
+        assertEquals(listOf("may", "march", "undated"), albums.map { it.id })
+    }
+
     @Test
     fun seeAllRecentlyAddedListsFiveHundred() {
         library().albums(*(1..600).map { AlbumRow(id = "a$it", name = "A$it", createdAt = it.toLong()) }.toTypedArray())

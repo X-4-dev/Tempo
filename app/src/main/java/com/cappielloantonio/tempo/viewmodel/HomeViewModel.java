@@ -161,10 +161,9 @@ public class HomeViewModel extends AndroidViewModel {
         Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
 
         albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
+            // Already newest first (sorted with the read, off the main thread)
             if (albums != null && isLatestPageRequest(PAGES_NEW_RELEASES, request)) {
-                List<AlbumID3> sorted = new ArrayList<>(albums);
-                sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
-                setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, sorted));
+                setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, albums));
             }
         });
     }

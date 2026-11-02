@@ -35,7 +35,13 @@ public class DownloadViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Child>> getDownloadedTracks(LifecycleOwner owner) {
-        downloadRepository.getLiveDownload().observe(owner, downloads -> downloadedTrackSample.postValue(downloads.stream().map(download -> (Child) download).collect(Collectors.toList())));
+        // Each download is a song: the list is handed on as it is, not copied on the main thread (VM-3).
+        // Room gives a new list per change, which nothing adds to.
+        downloadRepository.getLiveDownload().observe(owner, downloads -> {
+            @SuppressWarnings("unchecked")
+            List<Child> songs = downloads != null ? (List<Child>) (List<? extends Child>) downloads : null;
+            downloadedTrackSample.postValue(songs);
+        });
         return downloadedTrackSample;
     }
 

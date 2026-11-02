@@ -112,17 +112,17 @@ class ListPageViewModelsTest {
     }
 
     @Test
-    fun newReleasesAreNewestFirstWithUndatedAlbumsLast() {
+    fun newReleasesKeepTheReadsOrder() {
+        // Sorted newest first with the read, off the main thread (LocalReadsTest; code health VM-3)
         val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList(owner)
 
         albumRequests.single().answer.value = listOf(
+            album("september", date(2026, 9)),
             album("march", date(2026, 3)),
             album("undated"),
-            album("september", date(2026, 9)),
-            album("january", date(2026, 1)),
         )
 
-        assertEquals(listOf("september", "march", "january", "undated"), list.value!!.map { it.id })
+        assertEquals(listOf("september", "march", "undated"), list.value!!.map { it.id })
     }
 
     @Test

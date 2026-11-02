@@ -235,20 +235,13 @@ class HomeViewModelSectionsTest {
         assertEquals("byYear", type)
         verify(repository(AlbumRepository::class.java)).getAlbums("byYear", 500, Calendar.getInstance().get(Calendar.YEAR), Calendar.getInstance().get(Calendar.YEAR))
 
-        // 22 dated albums, one a day from January 1st, and one without a date
-        answer.value = (1..22).map { album("d$it", date(1, it)) } + album("undated", null)
+        // 22 dated albums, one a day from January 1st, and one without a date, newest first as the
+        // read answers them (sorted off the main thread: code health VM-3)
+        answer.value = (22 downTo 1).map { album("d$it", date(1, it)) } + album("undated", null)
 
         assertEquals(20, releases.value!!.size)
         assertEquals("d22", releases.value!!.first().id)
         assertEquals("d3", releases.value!!.last().id)
-    }
-
-    @Test
-    fun undatedReleasesComeAfterTheDatedOnes() {
-        val releases = viewModel().getRecentlyReleasedAlbums(owner)
-        albumRequests.single().second.value = listOf(album("undated", null), album("march", date(3, 1)), album("may", date(5, 1)))
-
-        assertEquals(listOf("may", "march", "undated"), releases.value!!.map { it.id })
     }
 
     @Test
