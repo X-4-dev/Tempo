@@ -75,9 +75,21 @@ public class MappingUtil {
         return mediaItems;
     }
 
+    /**
+     * The largest cover the session asks for (notification, lock screen, Bluetooth): none shows it
+     * bigger, and the "High" artwork setting meant the original, often several megabytes per song.
+     */
+    public static final int SESSION_ARTWORK_MAX = 600;
+
+    /** The artwork setting's size, but no more than {@link #SESSION_ARTWORK_MAX}. */
+    static int sessionArtworkSize() {
+        int size = Preferences.getImageSize();
+        return size <= 0 ? SESSION_ARTWORK_MAX : Math.min(size, SESSION_ARTWORK_MAX);
+    }
+
     public static MediaItem mapMediaItem(Child media) {
         Uri uri = getUri(media);
-        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(media.getCoverArtId(), Preferences.getImageSize(), true));
+        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(media.getCoverArtId(), sessionArtworkSize(), true));
 
         Bundle bundle = new Bundle();
         bundle.putString("id", media.getId());

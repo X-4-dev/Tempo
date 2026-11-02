@@ -113,6 +113,27 @@ class MappingUtilMediaItemTest {
 
     private fun MediaItem.extras() = mediaMetadata.extras!!
 
+    // ---- The session's cover ---------------------------------------------------------------------
+
+    private fun sessionCoverSize(setting: String?): String? {
+        if (setting != null) store.edit().putString("image_size", setting).apply()
+        return MappingUtil.mapMediaItem(song("s1")).mediaMetadata.artworkUri!!.getQueryParameter("size")
+    }
+
+    /** "High" (the default) asked the notification for the original cover, often megabytes a song. */
+    @Test
+    fun theSessionsCoverIsAskedForAtMost600Wide() {
+        assertEquals("600", sessionCoverSize(null))
+        assertEquals("600", sessionCoverSize("-1"))
+        assertEquals("600", sessionCoverSize("1024"))
+    }
+
+    @Test
+    fun aSmallerArtworkSettingIsKept() {
+        assertEquals("500", sessionCoverSize("500"))
+        assertEquals("300", sessionCoverSize("300"))
+    }
+
     // ---- Where a song plays from ---------------------------------------------------------------
 
     @Test

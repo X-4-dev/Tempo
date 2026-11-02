@@ -40,6 +40,7 @@ import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
+import com.cappielloantonio.tempo.util.MappingUtil
 import com.cappielloantonio.tempo.util.MediaSubtitle
 import com.cappielloantonio.tempo.util.MusicUtil
 import com.cappielloantonio.tempo.util.PlaybackSpeed
@@ -280,7 +281,11 @@ class MediaService : MediaLibraryService() {
                     CacheBitmapLoader(
                         DataSourceBitmapLoader(
                             checkNotNull(DataSourceBitmapLoader.DEFAULT_EXECUTOR_SERVICE.get()),
-                            DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient))
+                            DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient)),
+                            /* options= */ null,
+                            // A cover that came bigger (a server that ignores size=) is scaled down
+                            // as it is decoded, not held in full in the session
+                            MappingUtil.SESSION_ARTWORK_MAX
                         )
                     )
                 )
