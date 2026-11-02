@@ -43,7 +43,7 @@ object SongUri {
 
     @OptIn(UnstableApi::class)
     private fun choiceNow(context: Context, id: String) =
-        Choice(DownloadUtil.getDownloadTracker(context).isDownloaded(id), MusicUtil.streamParameters())
+        Choice(DownloadUtil.getDownloadTracker(context).isDownloaded(id), MediaUrls.streamParameters())
 
     private fun choice(context: Context, id: String): Choice = synchronized(choices) { choices[id] } ?: choiceNow(context, id)
 
@@ -62,7 +62,7 @@ object SongUri {
     }
 
     private fun address(id: String, choice: Choice): Uri =
-        if (choice.download) MusicUtil.getDownloadUri(id) else MusicUtil.getStreamUri(id, choice.streamParameters)
+        if (choice.download) MediaUrls.download(id) else MediaUrls.stream(id, choice.streamParameters)
 
     /**
      * [upstream], with `tempo://song/` addresses resolved as each read opens. A read from the start

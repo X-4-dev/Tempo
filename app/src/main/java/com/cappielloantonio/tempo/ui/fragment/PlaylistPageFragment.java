@@ -272,7 +272,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         boolean[] drawn = {false};
         // The covers' place is drawn before the songs come (it was blank until then), with the
         // corners their covers get
-        float r = CustomGlideRequest.CORNER_RADIUS;
+        float r = CustomGlideRequest.cornerRadius();
         bind.playlistCoverImageViewTopLeft.setImageDrawable(coverPlaceholder(r, 0, 0, 0));
         bind.playlistCoverImageViewTopRight.setImageDrawable(coverPlaceholder(0, r, 0, 0));
         bind.playlistCoverImageViewBottomLeft.setImageDrawable(coverPlaceholder(0, 0, 0, r));
@@ -288,28 +288,28 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 CustomGlideRequest.Builder
                         .from(requireContext(), !songs.isEmpty() ? songs.get(0).getCoverArtId() : playlistPageViewModel.getPlaylist().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                         .build()
-                        .transform(new GranularRoundedCorners(CustomGlideRequest.CORNER_RADIUS, 0, 0, 0))
+                        .transform(new GranularRoundedCorners(CustomGlideRequest.cornerRadius(), 0, 0, 0))
                         .into(bind.playlistCoverImageViewTopLeft);
 
                 // Pic top-right
                 CustomGlideRequest.Builder
                         .from(requireContext(), songs.size() > 1 ? songs.get(1).getCoverArtId() : playlistPageViewModel.getPlaylist().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                         .build()
-                        .transform(new GranularRoundedCorners(0, CustomGlideRequest.CORNER_RADIUS, 0, 0))
+                        .transform(new GranularRoundedCorners(0, CustomGlideRequest.cornerRadius(), 0, 0))
                         .into(bind.playlistCoverImageViewTopRight);
 
                 // Pic bottom-left
                 CustomGlideRequest.Builder
                         .from(requireContext(), songs.size() > 2 ? songs.get(2).getCoverArtId() : playlistPageViewModel.getPlaylist().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                         .build()
-                        .transform(new GranularRoundedCorners(0, 0, 0, CustomGlideRequest.CORNER_RADIUS))
+                        .transform(new GranularRoundedCorners(0, 0, 0, CustomGlideRequest.cornerRadius()))
                         .into(bind.playlistCoverImageViewBottomLeft);
 
                 // Pic bottom-right
                 CustomGlideRequest.Builder
                         .from(requireContext(), songs.size() > 3 ? songs.get(3).getCoverArtId() : playlistPageViewModel.getPlaylist().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                         .build()
-                        .transform(new GranularRoundedCorners(0, 0, CustomGlideRequest.CORNER_RADIUS, 0))
+                        .transform(new GranularRoundedCorners(0, 0, CustomGlideRequest.cornerRadius(), 0))
                         .into(bind.playlistCoverImageViewBottomRight);
             }
         });

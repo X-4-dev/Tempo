@@ -28,7 +28,7 @@ class MusicUtilFormattingTest {
 
         assertEquals(
             "https://music.example/rest/stream?u=me&s=salt&t=tok&v=1.16.1&c=Tempo",
-            MusicUtil.authenticatedUrl("https://music.example/rest/", "stream", params)
+            MediaUrls.authenticatedUrl("https://music.example/rest/", "stream", params)
         )
     }
 
@@ -36,14 +36,14 @@ class MusicUtilFormattingTest {
     fun onlyTheUserNameIsEncoded() {
         val params = mapOf("u" to "a b&c", "t" to "a+b")
 
-        assertEquals("http://host/rest/download?u=a+b%26c&t=a+b", MusicUtil.authenticatedUrl("http://host/rest/", "download", params))
+        assertEquals("http://host/rest/download?u=a+b%26c&t=a+b", MediaUrls.authenticatedUrl("http://host/rest/", "download", params))
     }
 
     @Test
     fun missingCredentialsAreLeftOut() {
         val params = mapOf("u" to null, "v" to "1.16.1")
 
-        assertEquals("http://host/rest/stream&v=1.16.1", MusicUtil.authenticatedUrl("http://host/rest/", "stream", params))
+        assertEquals("http://host/rest/stream&v=1.16.1", MediaUrls.authenticatedUrl("http://host/rest/", "stream", params))
     }
 
     @Test

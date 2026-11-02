@@ -11,7 +11,6 @@ import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
-import androidx.annotation.VisibleForTesting;
 import androidx.media3.common.C;
 import androidx.media3.common.Format;
 import androidx.media3.common.MediaMetadata;
@@ -19,8 +18,6 @@ import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 
-import com.cappielloantonio.tempo.repository.DownloadIndex;
-import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.model.Download;
@@ -33,92 +30,10 @@ import java.text.DecimalFormatSymbols;
 import java.text.StringCharacterIterator;
 import java.util.List;
 import java.util.Locale;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 public class MusicUtil {
     private static final String TAG = "MusicUtil";
-
-    public static Uri getStreamUri(String id) {
-        return getStreamUri(id, streamParameters());
-    }
-
-    /** What a stream asks the server for now (bitrate, format, length estimate), from the settings and the network. */
-    public static String streamParameters() {
-        StringBuilder parameters = new StringBuilder();
-        if (!Preferences.isServerPrioritized()) {
-            parameters.append("&maxBitRate=").append(getBitratePreference());
-            parameters.append("&format=").append(getTranscodingFormatPreference());
-        }
-        if (Preferences.askForEstimateContentLength())
-            parameters.append("&estimateContentLength=true");
-        return parameters.toString();
-    }
-
-    /** A stream of song {@code id} from the server in use, with {@code parameters} ({@link #streamParameters()}). */
-    public static Uri getStreamUri(String id, String parameters) {
-        StringBuilder uri = authenticatedUrl("stream");
-        uri.append(parameters);
-        uri.append("&id=").append(id);
-
-        if (BuildConfig.DEBUG) Log.d(TAG, "getStreamUri: " + Util.redactCredentials(uri.toString()));
-
-        return Uri.parse(uri.toString());
-    }
-
-    public static Uri getDownloadUri(String id) {
-        // The file recorded for the download, from memory (code health DATA-8)
-        String file = DownloadIndex.uri(id);
-        if (file != null) {
-            if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(file));
-            return Uri.parse(file);
-        }
-
-        StringBuilder uri = authenticatedUrl("download");
-        uri.append("&id=").append(id);
-
-        if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(uri.toString()));
-
-        return Uri.parse(uri.toString());
-    }
-
-    public static Uri getTranscodedDownloadUri(String id) {
-        StringBuilder uri = authenticatedUrl("stream");
-
-        if (!Preferences.isServerPrioritizedInTranscodedDownload())
-            uri.append("&maxBitRate=").append(getBitratePreferenceForDownload());
-        if (!Preferences.isServerPrioritizedInTranscodedDownload())
-            uri.append("&format=").append(getTranscodingFormatPreferenceForDownload());
-
-        uri.append("&id=").append(id);
-
-        if (BuildConfig.DEBUG) Log.d(TAG, "getTranscodedDownloadUri: " + Util.redactCredentials(uri.toString()));
-
-        return Uri.parse(uri.toString());
-    }
-
-    // The shared client's server, the endpoint and the credentials, which every media URL starts with
-    private static StringBuilder authenticatedUrl(String endpoint) {
-        return new StringBuilder(authenticatedUrl(App.getSubsonicClientInstance(false).getUrl(), endpoint,
-                App.getSubsonicClientInstance(false).getParams()));
-    }
-
-    /**
-     * {@code baseUrl + endpoint} with the Subsonic credentials and client parameters (u, s, t, v,
-     * c) that are set, in that order. Only the user name is encoded; the rest are already safe.
-     */
-    @VisibleForTesting
-    static String authenticatedUrl(String baseUrl, String endpoint, Map<String, String> params) {
-        StringBuilder uri = new StringBuilder(baseUrl).append(endpoint);
-
-        if (params.get("u") != null) uri.append("?u=").append(Util.encode(params.get("u")));
-        for (String key : new String[]{"s", "t", "v", "c"}) {
-            if (params.get(key) != null) uri.append('&').append(key).append('=').append(params.get(key));
-        }
-
-        return uri.toString();
-    }
-
 
     public static String getReadableDurationString(Long duration, boolean millis) {
         long lenght = duration != null ? duration : 0;
@@ -384,7 +299,7 @@ public class MusicUtil {
         String id = SongUri.idOf(currentUri);
         if (id != null) {
             if (!SongUri.playsDownload(App.getContext(), id)) return false;
-            currentUri = getDownloadUri(id);
+            currentUri = MediaUrls.download(id);
         }
         String scheme = currentUri.getScheme();
         return "content".equals(scheme) || "file".equals(scheme);

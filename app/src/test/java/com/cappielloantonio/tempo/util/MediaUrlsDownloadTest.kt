@@ -15,7 +15,7 @@ import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.`when`
 
 /** Where a song is played from offline: its download row's file, or the server's download URL. */
-class MusicUtilDownloadUriTest {
+class MediaUrlsDownloadTest {
     private lateinit var server: FakeSubsonic
     private lateinit var database: FakeDatabase
     private lateinit var uris: MockedStatic<Uri>
@@ -53,14 +53,14 @@ class MusicUtilDownloadUriTest {
     fun aDownloadedSongPlaysFromItsFile() {
         stored("content://media/external/audio/7")
 
-        MusicUtil.getDownloadUri("s")
+        MediaUrls.download("s")
 
         assertEquals(listOf("content://media/external/audio/7"), parsed)
     }
 
     @Test
     fun aSongWithoutADownloadRowIsDownloadedFromTheServer() {
-        MusicUtil.getDownloadUri("s")
+        MediaUrls.download("s")
 
         assertEquals(listOf("http://host/rest/download?u=me&v=1.16.1&id=s"), parsed)
     }
@@ -69,10 +69,10 @@ class MusicUtilDownloadUriTest {
     fun aDownloadRowWithoutAUriFallsBackToTheServer() {
         // A row stored without download_uri (null), which threw
         stored(null)
-        MusicUtil.getDownloadUri("s")
+        MediaUrls.download("s")
 
         stored("")
-        MusicUtil.getDownloadUri("s")
+        MediaUrls.download("s")
 
         assertEquals(listOf("http://host/rest/download?u=me&v=1.16.1&id=s", "http://host/rest/download?u=me&v=1.16.1&id=s"), parsed)
     }

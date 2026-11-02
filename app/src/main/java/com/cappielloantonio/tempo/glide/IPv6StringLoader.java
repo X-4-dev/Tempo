@@ -11,6 +11,7 @@ import com.bumptech.glide.load.model.ModelLoaderFactory;
 import com.bumptech.glide.load.model.MultiModelLoaderFactory;
 import com.bumptech.glide.signature.ObjectKey;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
+import com.cappielloantonio.tempo.util.MediaUrls;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.io.ByteArrayInputStream;
@@ -46,10 +47,14 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (CoverArtSize.isCoverArtUrl(model)) {
             model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS), options.get(CoverArtSize.SQUARE));
         }
+        // Cached by what the cover is, not by its full address: the host, credentials and salt in it
+        // changed on every local <-> public switch, which fetched every cover again (GL-3)
+        String key = MediaUrls.cacheKey(model, Preferences.getServerId());
+        ObjectKey sourceKey = new ObjectKey(key != null ? key : model);
         if (options.get(CoverRetry.ARTIST_PHOTO)) {
-            return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getArtistPhotoClient(), true));
+            return new LoadData<>(sourceKey, new IPv6StreamFetcher(model, SubsonicHttpClient.getArtistPhotoClient(), true));
         }
-        return new LoadData<>(new ObjectKey(model), new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
+        return new LoadData<>(sourceKey, new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
     }
 
     static class IPv6StreamFetcher implements DataFetcher<InputStream> {

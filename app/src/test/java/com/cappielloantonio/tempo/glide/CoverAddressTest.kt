@@ -33,7 +33,7 @@ class CoverAddressTest {
 
     @Test
     fun aSizedSquareCoverAsksSquare() {
-        val address = Uri.parse(CustomGlideRequest.createUrl("al-1", 600, true))
+        val address = Uri.parse(com.cappielloantonio.tempo.util.MediaUrls.cover("al-1", 600, true))
 
         assertEquals("600", address.getQueryParameter("size"))
         assertEquals("true", address.getQueryParameter("square"))
@@ -42,12 +42,12 @@ class CoverAddressTest {
 
     @Test
     fun anOriginalSizeCoverDoesNotAskSquare() {
-        assertNull(Uri.parse(CustomGlideRequest.createUrl("al-1", -1, true)).getQueryParameter("square"))
+        assertNull(Uri.parse(com.cappielloantonio.tempo.util.MediaUrls.cover("al-1", -1, true)).getQueryParameter("square"))
     }
 
     @Test
     fun theTwoArgumentAddressDoesNotAskSquare() {
-        assertNull(Uri.parse(CustomGlideRequest.createUrl("al-1", 600)).getQueryParameter("square"))
+        assertNull(Uri.parse(com.cappielloantonio.tempo.util.MediaUrls.cover("al-1", 600, false)).getQueryParameter("square"))
     }
 
     @Test

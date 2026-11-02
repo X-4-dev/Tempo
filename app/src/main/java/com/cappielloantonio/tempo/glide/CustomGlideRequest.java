@@ -4,7 +4,6 @@ import android.content.Context;
 import android.graphics.drawable.ColorDrawable;
 import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
-import android.util.Log;
 
 import androidx.annotation.DrawableRes;
 import androidx.recyclerview.widget.RecyclerView;
@@ -20,21 +19,22 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestOptions;
 import com.bumptech.glide.signature.ObjectKey;
-import com.cappielloantonio.tempo.BuildConfig;
-import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.util.MediaUrls;
 import com.cappielloantonio.tempo.util.Preferences;
-import com.cappielloantonio.tempo.util.Util;
 import com.google.android.material.elevation.SurfaceColors;
 
-import java.util.Map;
 
 public class CustomGlideRequest {
-    private static final String TAG = "CustomGlideRequest";
 
-    public static final int CORNER_RADIUS = Preferences.isCornerRoundingEnabled() ? Preferences.getRoundedCornerSize() : 1;
+    /** The corners' radius from Settings, read when used: read once, a change applied only after a restart (GL-3). */
+    public static int cornerRadius() {
+        return Preferences.isCornerRoundingEnabled() ? Preferences.getRoundedCornerSize() : 1;
+    }
 
-    public static final DiskCacheStrategy DEFAULT_DISK_CACHE_STRATEGY = DiskCacheStrategy.ALL;
+    // The covers as drawn, not also the downloaded originals beside them: each cover is asked for at
+    // its view's size (CoverArtSize), so an original was a second copy of the same picture (GL-3)
+    public static final DiskCacheStrategy DEFAULT_DISK_CACHE_STRATEGY = DiskCacheStrategy.RESOURCE;
 
     public enum ResourceType {
         Unknown,
@@ -58,7 +58,7 @@ public class CustomGlideRequest {
                 .placeholder(new SurfaceColorDrawable(SurfaceColors.SURFACE_5.getColor(context)))
                 .diskCacheStrategy(DEFAULT_DISK_CACHE_STRATEGY)
                 .signature(new ObjectKey(item != null ? item : 0))
-                .transform(new CenterCrop(), new RoundedCorners(CustomGlideRequest.CORNER_RADIUS));
+                .transform(new CenterCrop(), new RoundedCorners(cornerRadius()));
 
         int placeholder = getPlaceholder(type);
         if (placeholder == 0) {
@@ -115,40 +115,6 @@ public class CustomGlideRequest {
         }
     }
 
-    public static String createUrl(String item, int size) {
-        return createUrl(item, size, false);
-    }
-
-    /** @param square true to ask for a square cover (see {@link CoverArtSize#SQUARE}); only sent with a size */
-    public static String createUrl(String item, int size, boolean square) {
-        Map<String, String> params = App.getSubsonicClientInstance(false).getParams();
-
-        StringBuilder uri = new StringBuilder();
-
-        uri.append(App.getSubsonicClientInstance(false).getUrl());
-        uri.append("getCoverArt");
-
-        if (params.containsKey("u") && params.get("u") != null)
-            uri.append("?u=").append(Util.encode(params.get("u")));
-        if (params.containsKey("s") && params.get("s") != null)
-            uri.append("&s=").append(params.get("s"));
-        if (params.containsKey("t") && params.get("t") != null)
-            uri.append("&t=").append(params.get("t"));
-        if (params.containsKey("v") && params.get("v") != null)
-            uri.append("&v=").append(params.get("v"));
-        if (params.containsKey("c") && params.get("c") != null)
-            uri.append("&c=").append(params.get("c"));
-        if (size != -1)
-            uri.append("&size=").append(size);
-
-        uri.append("&id=").append(item);
-        if (square && size != -1) uri.append('&').append(CoverArtSize.SQUARE_PARAM);
-
-        if (BuildConfig.DEBUG) Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
-
-        return uri.toString();
-    }
-
     /**
      * A round photo (artist avatars). The crossfade keeps the stand-in drawn under the photo, so
      * the stand-ins are round too: the square ones showed as squares behind each round photo.
@@ -180,7 +146,7 @@ public class CustomGlideRequest {
             this.artistPhoto = type == ResourceType.Artist;
 
             if (item != null && !Preferences.isDataSavingMode()) {
-                this.item = createUrl(item, Preferences.getImageSize());
+                this.item = MediaUrls.cover(item, Preferences.getImageSize(), false);
             }
 
             // Applied to this request only: as the RequestManager's defaults they leaked into every

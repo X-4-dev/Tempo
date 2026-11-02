@@ -95,7 +95,7 @@ public class MappingUtil {
 
     private static MediaItem mapMediaItem(Child media, int artworkSize) {
         Uri uri = getUri(media);
-        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(media.getCoverArtId(), artworkSize, true));
+        Uri artworkUri = Uri.parse(MediaUrls.cover(media.getCoverArtId(), artworkSize, true));
 
         Bundle bundle = new Bundle();
         bundle.putString("id", media.getId());
@@ -173,7 +173,7 @@ public class MappingUtil {
 
     public static MediaItem mapDownload(Child media) {
         // Once: a download uri reads the song's download row, blocking
-        Uri uri = Preferences.preferTranscodedDownload() ? MusicUtil.getTranscodedDownloadUri(media.getId()) : MusicUtil.getDownloadUri(media.getId());
+        Uri uri = Preferences.preferTranscodedDownload() ? MediaUrls.transcodedDownload(media.getId()) : MediaUrls.download(media.getId());
 
         return new MediaItem.Builder()
                 .setMediaId(media.getId())

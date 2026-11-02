@@ -89,7 +89,7 @@ public class PlayerTintViewModel extends AndroidViewModel {
     }
 
     private static int[] glidePixels(Application application, String coverArtId) {
-        FutureTarget<Bitmap> target = Glide.with(application).asBitmap().load(CustomGlideRequest.createUrl(coverArtId, SIZE, true)).submit(SIZE, SIZE);
+        FutureTarget<Bitmap> target = Glide.with(application).asBitmap().load(com.cappielloantonio.tempo.util.MediaUrls.cover(coverArtId, SIZE, true)).submit(SIZE, SIZE);
         try {
             // A slow server leaves the player in the last colours rather than holding the next song's back
             Bitmap bitmap = target.get(LOAD_TIMEOUT_SECONDS, TimeUnit.SECONDS);

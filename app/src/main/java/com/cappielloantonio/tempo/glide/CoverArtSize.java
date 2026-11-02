@@ -56,7 +56,7 @@ public final class CoverArtSize {
             Option.memory("com.cappielloantonio.tempo.glide.CoverArtSize.Square", false);
 
     /** Only sent with a size: the server's square resize of an original-size request is empty. */
-    static final String SQUARE_PARAM = "square=true";
+    static final String SQUARE_PARAM = com.cappielloantonio.tempo.util.MediaUrls.SQUARE_PARAM;
 
     /**
      * The address to load for a request of the given target size.
