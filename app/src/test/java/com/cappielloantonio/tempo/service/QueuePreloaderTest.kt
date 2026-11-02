@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.testing.TestTimeline
 import com.cappielloantonio.tempo.util.DownloadUtil
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -57,6 +58,8 @@ class QueuePreloaderTest {
     private var current = 0
     private var shuffle = false
     private var repeat = Player.REPEAT_MODE_OFF
+    private var state = Player.STATE_READY
+    private var loading = false
     private var timeline: Timeline = Timeline.EMPTY
 
     @Before
@@ -71,6 +74,8 @@ class QueuePreloaderTest {
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
 
         `when`(player.currentTimeline).thenAnswer { timeline }
+        `when`(player.playbackState).thenAnswer { state }
+        `when`(player.isLoading).thenAnswer { loading }
         `when`(player.currentMediaItemIndex).thenAnswer { if (queue.isEmpty()) C.INDEX_UNSET else current }
         `when`(player.shuffleModeEnabled).thenAnswer { shuffle }
         `when`(player.repeatMode).thenAnswer { repeat }
@@ -164,6 +169,22 @@ class QueuePreloaderTest {
 
         assertEquals(1, held.size)
         assertEquals(listOf(uri("b"), uri("c")), QueuePreloader.runningUris)
+    }
+
+    @Test
+    fun nothingStartsWhileTheSongPlayingStillLoads() {
+        // PB-12: the pre-cache would take the bandwidth of the song the user is waiting for
+        queue("a", "b", "c")
+        state = Player.STATE_BUFFERING
+        QueuePreloader.preload(context, player)
+        state = Player.STATE_READY
+        loading = true
+        QueuePreloader.preload(context, player)
+        assertTrue(QueuePreloader.runningUris.isEmpty())
+
+        loading = false
+        QueuePreloader.preload(context, player)
+        assertFalse(QueuePreloader.runningUris.isEmpty())
     }
 
     @Test

@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.service
 
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import com.cappielloantonio.tempo.util.MusicUtil
 
 /**
@@ -28,8 +29,21 @@ data class QueueState(
                 player.currentPosition,
                 shuffle,
                 player.repeatMode,
-                if (shuffle) ShuffleOrders.playOrder(player.currentTimeline)?.let(ShuffleOrders::encode) else null,
+                if (shuffle) shuffleOrderOf(player.currentTimeline) else null,
             )
+        }
+
+        // Several events per transition read the same timeline: its order is encoded once per
+        // timeline, not each time (code health PB-12). The player's thread only.
+        private var lastTimeline: Timeline? = null
+        private var lastOrder: String? = null
+
+        private fun shuffleOrderOf(timeline: Timeline): String? {
+            if (timeline !== lastTimeline) {
+                lastOrder = ShuffleOrders.playOrder(timeline)?.let(ShuffleOrders::encode)
+                lastTimeline = timeline
+            }
+            return lastOrder
         }
     }
 }

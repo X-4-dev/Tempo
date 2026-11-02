@@ -550,4 +550,6 @@
     <string name="queue_pinned">Pinned</string>
     <string name="queue_actions">Queue actions</string>
     <string name="save_queue_title_menu">Save as playlist…</string>
+    <string name="playback_resume_channel">Playback</string>
+    <string name="playback_resume_blocked">Tap to carry on playing</string>
 </resources>

@@ -250,14 +250,16 @@ public class MediaManager {
     }
 
     /** A stored queue mapped for the player: the songs that map, where to resume, the order if it still fits. */
-    private static final class Loaded {
+    static final class Loaded {
+        final QueueInfo queue;
         final List<MediaItem> items;
         final int index;
         final long positionMs;
         @Nullable
         final int[] order;
 
-        Loaded(List<MediaItem> items, int index, long positionMs, @Nullable int[] order) {
+        Loaded(QueueInfo queue, List<MediaItem> items, int index, long positionMs, @Nullable int[] order) {
+            this.queue = queue;
             this.items = items;
             this.index = index;
             this.positionMs = positionMs;
@@ -281,7 +283,7 @@ public class MediaManager {
         }
         int found = songId != null ? MappingUtil.indexOfMediaId(items, songId) : -1;
         int[] order = items.size() == media.size() ? ShuffleOrders.decode(queue.getShuffleOrder(), items.size()) : null;
-        return new Loaded(items, Math.max(found, 0), found >= 0 ? Math.max(0, position) : 0, order);
+        return new Loaded(queue, items, Math.max(found, 0), found >= 0 ? Math.max(0, position) : 0, order);
     }
 
     /**
@@ -462,6 +464,28 @@ public class MediaManager {
                     applyQueue(browser, queue.getId(), queue.getContentsVersion(), loaded.items, loaded.index,
                             loaded.positionMs, queue, loaded.order, false);
                 });
+            });
+        });
+    }
+
+    /**
+     * The service's own load of the current queue, for playback resumed without the app (a headset's
+     * play button, the system's media controls: code health PB-6). {@code onLoaded} gets it on the
+     * main thread, null when there is nothing to play. The queue becomes the one on the player, so
+     * the service saves its state without the app ever opening (PB-7).
+     */
+    static void loadForService(Consumer<Loaded> onLoaded) {
+        backgroundExecutor.execute(() -> {
+            QueueInfo queue = queues().current();
+            Loaded loaded = queue == null ? null : load(queue, true);
+            mainThread.execute(() -> {
+                if (loaded == null || loaded.items.isEmpty()) {
+                    onLoaded.accept(null);
+                    return;
+                }
+                shownQueueId = loaded.queue.getId();
+                shownVersion = loaded.queue.getContentsVersion();
+                onLoaded.accept(loaded);
             });
         });
     }

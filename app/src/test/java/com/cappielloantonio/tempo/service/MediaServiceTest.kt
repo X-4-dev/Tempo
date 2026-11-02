@@ -104,6 +104,10 @@ class MediaServiceTest {
     private fun otherApp(): MediaSession.ControllerInfo =
         MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.example.car", 0, 0, 1_005_001, 3, false, Bundle.EMPTY)
 
+    // The phone's own media controls: a trusted system controller
+    private fun systemUi(): MediaSession.ControllerInfo =
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.android.systemui", 0, 0, 1_005_001, 3, true, Bundle.EMPTY)
+
     private fun MediaService.session(): MediaSession = onGetSession(ownApp())
 
     private fun MediaService.player(): ExoPlayer = session().player as ExoPlayer
@@ -466,7 +470,7 @@ class MediaServiceTest {
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Song").setArtist("Artist").setAlbumTitle("Album").build())
             .build()
 
-        val added = service.sessionCallback.onAddMediaItems(service.session(), otherApp(), listOf(sent)).get().single()
+        val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(sent)).get().single()
 
         assertEquals(Uri.parse("https://music.example/rest/stream?id=a"), added.localConfiguration?.uri)
         assertEquals(MimeTypes.BASE_TYPE_AUDIO, added.localConfiguration?.mimeType)
@@ -483,9 +487,91 @@ class MediaServiceTest {
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Station").setExtras(bundleOf("uri" to "https://radio.example/live")).build())
             .build()
 
-        val added = service.sessionCallback.onAddMediaItems(service.session(), otherApp(), listOf(sent)).get().single()
+        val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(sent)).get().single()
 
         assertEquals("https://radio.example/live", added.mediaMetadata.artist)
+    }
+
+    @Test
+    fun anotherAppMayNotAddItems() {
+        // Code health PB-13: any other app's address went straight to the player
+        val service = start()
+        val sent = MediaItem.Builder().setMediaId("x")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://elsewhere.example/x")).build())
+            .build()
+
+        val added = service.sessionCallback.onAddMediaItems(service.session(), otherApp(), listOf(sent))
+
+        assertTrue(runCatching { added.get() }.isFailure)
+        assertEquals(1, service.sessionCallback.onAddMediaItems(service.session(), ownApp(), listOf(sent)).get().size)
+    }
+
+    // ---- Where the queue is left (code health PB-6, PB-8) -----------------------------------------
+
+    @Test
+    fun whilePlayingThePositionIsSavedEveryHalfMinute() {
+        val service = start()
+        val player = service.player()
+        player.queue("a")
+        idle()
+        service.queueListener.onIsPlayingChanged(true)
+        media.clearInvocations()
+
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(POSITION_SAVE_MS))
+        media.verify { MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition) }
+        media.verify { MediaManager.saveQueueState(player) }
+
+        // Paused: saved once more, then no longer on a timer
+        service.queueListener.onIsPlayingChanged(false)
+        media.clearInvocations()
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(POSITION_SAVE_MS * 2))
+        media.verify({ MediaManager.saveQueueState(any()) }, never())
+    }
+
+    @Test
+    fun theServiceGoingSavesWhereTheQueueWas() {
+        val service = start()
+        val player = service.player()
+        player.queue("a", "b", playing = 1)
+        idle()
+        media.clearInvocations()
+
+        controller!!.destroy()
+        controller = null
+        idle()
+
+        media.verify { MediaManager.saveQueueState(any()) }
+        media.verify { MediaManager.setResumePoint(any(), anyLong()) }
+    }
+
+    @Test
+    fun aResumptionPlaysTheCurrentQueueWhereItWasLeftWithItsModes() {
+        val queue = com.cappielloantonio.tempo.model.QueueInfo("Q").apply { shuffle = true; repeatMode = Player.REPEAT_MODE_ALL }
+        media.`when`<Any> { MediaManager.loadForService(any()) }.thenAnswer {
+            it.getArgument<java.util.function.Consumer<MediaManager.Loaded>>(0)
+                .accept(MediaManager.Loaded(queue, listOf(song("a"), song("b")), 1, 42_000, null))
+            null
+        }
+        val service = start()
+
+        val resumed = service.sessionCallback.onPlaybackResumption(service.session(), systemUi()).get()
+
+        assertEquals(listOf("a", "b"), resumed.mediaItems.map { it.mediaId })
+        assertEquals(1, resumed.startIndex)
+        assertEquals(42_000L, resumed.startPositionMs)
+        assertTrue(service.player().shuffleModeEnabled)
+        assertEquals(Player.REPEAT_MODE_ALL, service.player().repeatMode)
+    }
+
+    @Test
+    fun withNoQueueThereIsNothingToResume() {
+        media.`when`<Any> { MediaManager.loadForService(any()) }.thenAnswer {
+            it.getArgument<java.util.function.Consumer<MediaManager.Loaded?>>(0).accept(null)
+            null
+        }
+        val service = start()
+
+        assertTrue(runCatching { service.sessionCallback.onPlaybackResumption(service.session(), systemUi()).get() }.isFailure)
     }
 
     // ---- When the service stops -----------------------------------------------------------------

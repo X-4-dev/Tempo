@@ -113,13 +113,64 @@ class PlaybackRecoveryTest {
         verify(player, times(2)).prepare()
     }
 
+    private fun httpError(status: Int) = PlaybackException(
+        "test",
+        androidx.media3.datasource.HttpDataSource.InvalidResponseCodeException(
+            status, null, null, emptyMap(), androidx.media3.datasource.DataSpec(android.net.Uri.parse("https://music.example/rest/stream")), ByteArray(0)
+        ),
+        PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS,
+    )
+
     @Test
-    fun aServerErrorIsNotRetriedToday() {
-        // Today: an HTTP 5xx (Navidrome restarting, a transcoder failing) leaves the player stopped.
-        // PB-11 means to retry it with a back-off; change this test then.
+    fun aBusyServerIsRetriedWithTheBackOff() {
+        // PB-11: Navidrome restarting, a transcoder busy (HTTP 502, 503, 504)
+        for (status in listOf(502, 503, 504)) {
+            org.mockito.Mockito.clearInvocations(player)
+            failing()
+            recovery.onPlayerError(httpError(status))
+            after(2_000)
+            verify(player).prepare()
+            recovery.onPlaybackStateChanged(Player.STATE_READY)
+        }
+    }
+
+    @Test
+    fun anotherServerErrorIsNotRetried() {
         failing()
+        recovery.onPlayerError(httpError(500))
         recovery.onPlayerError(error(PlaybackException.ERROR_CODE_IO_BAD_HTTP_STATUS))
         after(10 * 60_000)
+        verify(player, never()).prepare()
+    }
+
+    @Test
+    fun anUnreadableSongIsSkippedForTheNext() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+
+        recovery.onPlayerError(error(PlaybackException.ERROR_CODE_PARSING_CONTAINER_MALFORMED))
+
+        verify(player).seekToNextMediaItem()
+        verify(player).prepare()
+    }
+
+    @Test
+    fun unreadableSongsAreSkippedAtMostThreeInARowUntilOnePlays() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+        val decoding = error(PlaybackException.ERROR_CODE_DECODING_FAILED)
+
+        repeat(5) { recovery.onPlayerError(decoding) }
+        verify(player, times(PlaybackRecovery.MAX_SKIPS)).seekToNextMediaItem()
+
+        recovery.onPlaybackStateChanged(Player.STATE_READY)
+        recovery.onPlayerError(decoding)
+        verify(player, times(PlaybackRecovery.MAX_SKIPS + 1)).seekToNextMediaItem()
+    }
+
+    @Test
+    fun theLastSongUnreadableStaysPut() {
+        recovery.onPlayerError(error(PlaybackException.ERROR_CODE_DECODING_FORMAT_UNSUPPORTED))
+
+        verify(player, never()).seekToNextMediaItem()
         verify(player, never()).prepare()
     }
 

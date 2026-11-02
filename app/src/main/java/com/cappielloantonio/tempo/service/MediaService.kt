@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.service
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
 import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
@@ -14,6 +16,7 @@ import android.os.Looper
 import android.os.SystemClock
 import android.util.Log
 import androidx.annotation.VisibleForTesting
+import androidx.core.app.NotificationCompat
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
@@ -52,9 +55,19 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.SettableFuture
 import kotlin.random.Random
 
 private const val TAG = "MediaService"
+
+private const val RESUME_CHANNEL_ID = "playback_resume"
+private const val RESUME_NOTIFICATION_ID = 0x7e
+
+// How long the pre-cache waits for the player's events to settle (code health PB-12)
+private const val PRELOAD_DEBOUNCE_MS = 500L
+
+// How often the position is saved while playing (code health PB-8)
+internal const val POSITION_SAVE_MS = 30_000L
 
 // How far the player's back and on buttons move, as in video players
 internal const val SEEK_INCREMENT_MS = 10_000L
@@ -97,6 +110,37 @@ class MediaService : MediaLibraryService() {
         refreshModeButtons()
         initializeSleepTimer()
         registerNetworkCallback()
+        setListener(foregroundBlockedListener)
+    }
+
+    // Android 12+ refuses a foreground start from the background (a resumption from a headset can
+    // be one): a notification to tap instead of a silent failure (code health PB-13)
+    private val foregroundBlockedListener = object : Listener {
+        override fun onForegroundServiceStartNotAllowedException() {
+            Log.w(TAG, "Playback could not start in the foreground from the background")
+            val manager = getSystemService(NotificationManager::class.java) ?: return
+            if (manager.getNotificationChannel(RESUME_CHANNEL_ID) == null) {
+                manager.createNotificationChannel(
+                    NotificationChannel(RESUME_CHANNEL_ID, getString(R.string.playback_resume_channel), NotificationManager.IMPORTANCE_LOW)
+                )
+            }
+            val open = TaskStackBuilder.create(this@MediaService).run {
+                addNextIntent(Intent(this@MediaService, MainActivity::class.java))
+                getPendingIntent(0, FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT)
+            }
+            val notification = NotificationCompat.Builder(this@MediaService, RESUME_CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_play)
+                .setContentTitle(getString(R.string.app_name))
+                .setContentText(getString(R.string.playback_resume_blocked))
+                .setContentIntent(open)
+                .setAutoCancel(true)
+                .build()
+            try {
+                manager.notify(RESUME_NOTIFICATION_ID, notification)
+            } catch (e: SecurityException) {
+                // Notifications not allowed: the log above is all there is
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: ControllerInfo): MediaLibrarySession {
@@ -204,6 +248,10 @@ class MediaService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        preloadHandler.removeCallbacks(preloadNow)
+        // Where the queue was left, also when the service goes while playing (code health PB-8)
+        positionSaver.removeCallbacks(savePosition)
+        if (player.mediaItemCount > 0) saveResumePoint()
         QueuePreloader.cancel()
         unregisterNetworkCallback()
         SleepTimerManager.getInstance().detachPlayer()
@@ -296,6 +344,21 @@ class MediaService : MediaLibraryService() {
                 .build()
     }
 
+    // While playing, where the queue is gets saved every POSITION_SAVE_MS: a process killed mid-song
+    // came back at the last pause or track change, minutes earlier (code health PB-8)
+    private val positionSaver = Handler(Looper.getMainLooper())
+    private val savePosition = object : Runnable {
+        override fun run() {
+            saveResumePoint()
+            positionSaver.postDelayed(this, POSITION_SAVE_MS)
+        }
+    }
+
+    private fun saveResumePoint() {
+        MediaManager.setResumePoint(player.currentMediaItem, player.currentPosition)
+        MediaManager.saveQueueState(player)
+    }
+
     /** Saves shuffle and repeat (restored on start) and refreshes the notification's buttons. */
     private val playerModesListener = object : Player.Listener {
         override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) {
@@ -370,19 +433,23 @@ class MediaService : MediaLibraryService() {
         }
 
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            positionSaver.removeCallbacks(savePosition)
             if (!isPlaying) {
-                MediaManager.setResumePoint(
-                    player.currentMediaItem,
-                    player.currentPosition
-                )
-                MediaManager.saveQueueState(player)
+                saveResumePoint()
             } else {
                 MediaManager.scrobble(player.currentMediaItem, false)
+                positionSaver.postDelayed(savePosition, POSITION_SAVE_MS)
             }
+        }
+
+        // The pre-cache waits for the song playing to be loaded (QueuePreloader)
+        override fun onIsLoadingChanged(isLoading: Boolean) {
+            if (!isLoading) preloadQueue()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
             super.onPlaybackStateChanged(playbackState)
+            if (playbackState == Player.STATE_READY) preloadQueue()
 
             if (!player.hasNextMediaItem() &&
                 playbackState == Player.STATE_ENDED &&
@@ -438,9 +505,14 @@ class MediaService : MediaLibraryService() {
         if (sleepTimer.isEndOfTrack) sleepTimer.armEndOfTrackFadePoller(player)
     }
 
-    // Pre-cache of the next queue tracks (Tempus #866)
+    // Pre-cache of the next queue tracks (Tempus #866). A burst of events (a transition fires a
+    // timeline change, a track change and a state change) makes one call, a moment later (PB-12)
+    private val preloadHandler = Handler(Looper.getMainLooper())
+    private val preloadNow = Runnable { QueuePreloader.preload(this, player) }
+
     private fun preloadQueue() {
-        QueuePreloader.preload(this, player)
+        preloadHandler.removeCallbacks(preloadNow)
+        preloadHandler.postDelayed(preloadNow, PRELOAD_DEBOUNCE_MS)
     }
 
     /** The session's callback, which tests call as a controller would. */
@@ -466,6 +538,28 @@ class MediaService : MediaLibraryService() {
                 .setAvailablePlayerCommands(connectionResult.availablePlayerCommands)
                 .setCustomLayout(modeButtons.layout(session.player))
                 .build()
+        }
+
+        // Play pressed with an empty player and no app (a headset, the system's media controls,
+        // MediaButtonReceiver): the current queue, where it was left (code health PB-6)
+        override fun onPlaybackResumption(
+            mediaSession: MediaSession,
+            controller: ControllerInfo
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val answer = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
+            MediaManager.loadForService { loaded ->
+                if (loaded == null) {
+                    answer.setException(UnsupportedOperationException("No queue to resume"))
+                    return@loadForService
+                }
+                player.shuffleModeEnabled = loaded.queue.shuffle
+                player.repeatMode = loaded.queue.repeatMode
+                loaded.order?.let { order ->
+                    pendingShuffleOrder.offer(loaded.items.map { it.mediaId }, order, SystemClock.elapsedRealtime())
+                }
+                answer.set(MediaSession.MediaItemsWithStartPosition(loaded.items, loaded.index, loaded.positionMs))
+            }
+            return answer
         }
 
         override fun onPostConnect(session: MediaSession, controller: ControllerInfo) {
@@ -494,6 +588,11 @@ class MediaService : MediaLibraryService() {
             controller: ControllerInfo,
             mediaItems: List<MediaItem>
         ): ListenableFuture<List<MediaItem>> {
+            // Only the app and the system's own controllers (media controls, notification, trusted
+            // system apps) may put songs on the player; any other app's address is refused (PB-13)
+            if (!mayAddItems(mediaSession, controller)) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException("${controller.packageName} may not add items"))
+            }
             val updatedMediaItems = mediaItems.map { mediaItem ->
                 val mediaMetadata = mediaItem.mediaMetadata
 
@@ -517,6 +616,9 @@ class MediaService : MediaLibraryService() {
             return Futures.immediateFuture(updatedMediaItems)
         }
     }
+
+    private fun mayAddItems(session: MediaSession, controller: ControllerInfo): Boolean =
+        controller.packageName == packageName || controller.isTrusted || session.isMediaNotificationController(controller)
 
     private fun ignoreFuture(customLayout: ListenableFuture<SessionResult>) {
         /* Do nothing. */

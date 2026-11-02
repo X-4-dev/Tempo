@@ -541,4 +541,6 @@
     <string name="queue_pinned">Καρφιτσωμένη</string>
     <string name="queue_actions">Ενέργειες ουράς</string>
     <string name="save_queue_title_menu">Αποθήκευση ως λίστα αναπαραγωγής…</string>
+    <string name="playback_resume_channel">Αναπαραγωγή</string>
+    <string name="playback_resume_blocked">Πατήστε για να συνεχιστεί η αναπαραγωγή</string>
 </resources>

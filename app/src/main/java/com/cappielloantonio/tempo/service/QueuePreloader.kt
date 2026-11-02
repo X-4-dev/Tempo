@@ -65,6 +65,11 @@ object QueuePreloader {
             return
         }
 
+        // Not while the player is still fetching the song it is on: the pre-cache would take its
+        // bandwidth, and a tap or skip would wait for it (code health PB-12). The service calls
+        // again once the player is ready and done loading.
+        if (player.playbackState != Player.STATE_READY || player.isLoading) return
+
         val uris = collectUpcomingStreamUris(appContext, player, count)
 
         val myGeneration: Int
