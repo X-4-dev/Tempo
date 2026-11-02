@@ -17,7 +17,6 @@ import androidx.annotation.NonNull;
  */
 @Database(
         version = 9,
-        exportSchema = false,
         entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
@@ -25,6 +24,9 @@ public abstract class LibraryDatabase extends RoomDatabase {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
                 .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .fallbackToDestructiveMigration(false)
+                // Room's default already, on a phone with enough memory; said here so a sync's long
+                // writes never block the pages' reads on a phone where it would pick TRUNCATE
+                .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                 .addCallback(TRIGGERS)
                 .build();
     }
