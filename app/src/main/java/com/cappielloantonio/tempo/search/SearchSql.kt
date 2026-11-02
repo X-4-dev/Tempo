@@ -9,13 +9,32 @@ import com.cappielloantonio.tempo.library.read.FtsQuery
  * the full-text tables (a song's title, artist and album; an album's name and album artist; an
  * artist's name), the filters and the scope as conditions, the order, and a page.
  *
- * Lists of ids (a scope's items, the downloaded songs) are written into the SQL as quoted literals
- * rather than bound: a playlist or the downloads can hold thousands, past SQLite's 999 bound values
- * on Android 11. The quotes in an id are doubled, so an id can't end the literal.
+ * Lists of ids (a scope's items, the downloaded songs) are bound as one JSON array read by
+ * `json_each` ([idSet]): a playlist or the downloads can hold thousands, past SQLite's 999 bound
+ * values on Android 11, and none is left out (code health LIB-P7: written into the SQL as literals
+ * they stopped at 20,000, and the rest were silently missing). Where SQLite has no JSON, they are
+ * literals as before.
  */
 object SearchSql {
-    /** Ids written into one query at most; past it the rest are left out (about 0.5 MB of SQL). */
+    /** Ids written into one query as literals at most (no JSON): about 0.5 MB of SQL. */
     const val MAX_IDS = 20_000
+
+    /** Whether this SQLite reads JSON (`json_each`); [LocalLibrary] asks when it opens a library. */
+    @Volatile
+    @JvmStatic
+    var jsonIds: Boolean = true
+
+    private val gson = com.google.gson.Gson()
+
+    /** A set of [ids] for `IN (...)`: its SQL, and the arguments it binds. */
+    class IdSet(val sql: String, val args: Array<Any?>)
+
+    @JvmStatic
+    fun idSet(ids: Collection<String>): IdSet = when {
+        ids.isEmpty() -> IdSet("NULL", emptyArray())
+        jsonIds -> IdSet("SELECT value FROM json_each(?)", arrayOf(gson.toJson(ids)))
+        else -> IdSet(literals(ids), emptyArray())
+    }
 
     /** One run of the results, in their order: [LocalSearch] reads a page across the runs in turn. */
     class Part internal constructor(private val sql: String, private val args: List<Any?>, private val countSql: String, private val countArgs: List<Any?>) {
@@ -190,21 +209,22 @@ object SearchSql {
                 *filters.releaseTypes.toTypedArray(),
             )
         }
-        if (filters.downloaded) q.where("song.id IN (${literals(downloaded.orEmpty())})")
+        if (filters.downloaded) run { val set = idSet(downloaded.orEmpty()); q.where("song.id IN (${set.sql})", *set.args) }
         val scope = spec.scope
         if (scope != null) {
             when (scope.kind) {
-                SearchScope.Kind.SONGS -> q.where("song.id IN (${literals(scope.ids)})")
-                SearchScope.Kind.DOWNLOADS -> q.where("song.id IN (${literals(downloaded.orEmpty())})")
+                SearchScope.Kind.SONGS -> run { val set = idSet(scope.ids); q.where("song.id IN (${set.sql})", *set.args) }
+                SearchScope.Kind.DOWNLOADS -> run { val set = idSet(downloaded.orEmpty()); q.where("song.id IN (${set.sql})", *set.args) }
                 SearchScope.Kind.ALBUM -> q.where("song.album_id = ?", scope.ids.firstOrNull())
-                SearchScope.Kind.ALBUMS -> q.where("song.album_id IN (${literals(scope.ids)})")
+                SearchScope.Kind.ALBUMS -> run { val set = idSet(scope.ids); q.where("song.album_id IN (${set.sql})", *set.args) }
                 SearchScope.Kind.ARTIST -> {
                     val id = scope.ids.firstOrNull()
                     q.where("(song.artist_id = ? OR song.album_artist_id = ? OR song.rowid IN (SELECT sa.song_rowid FROM song_artist sa WHERE sa.artist_id = ?))", id, id, id)
                 }
                 SearchScope.Kind.ARTISTS -> {
-                    val ids = literals(scope.ids)
-                    q.where("(song.artist_id IN ($ids) OR song.album_artist_id IN ($ids) OR song.rowid IN (SELECT sa.song_rowid FROM song_artist sa WHERE sa.artist_id IN ($ids)))")
+                    val set = idSet(scope.ids)
+                    q.where("(song.artist_id IN (${set.sql}) OR song.album_artist_id IN (${set.sql}) OR song.rowid IN (SELECT sa.song_rowid FROM song_artist sa WHERE sa.artist_id IN (${set.sql})))",
+                        *set.args, *set.args, *set.args)
                 }
             }
         }
@@ -353,16 +373,16 @@ object SearchSql {
                 *filters.releaseTypes.toTypedArray(),
             )
         }
-        if (filters.downloaded) q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${literals(downloaded.orEmpty())}))")
+        if (filters.downloaded) run { val set = idSet(downloaded.orEmpty()); q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${set.sql}))", *set.args) }
         val scope = spec.scope
         if (scope != null) {
             when (scope.kind) {
-                SearchScope.Kind.SONGS -> q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${literals(scope.ids)}))")
-                SearchScope.Kind.DOWNLOADS -> q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${literals(downloaded.orEmpty())}))")
-                SearchScope.Kind.ALBUMS -> q.where("album.id IN (${literals(scope.ids)})")
+                SearchScope.Kind.SONGS -> run { val set = idSet(scope.ids); q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${set.sql}))", *set.args) }
+                SearchScope.Kind.DOWNLOADS -> run { val set = idSet(downloaded.orEmpty()); q.where("album.id IN (SELECT s.album_id FROM song s WHERE s.id IN (${set.sql}))", *set.args) }
+                SearchScope.Kind.ALBUMS -> run { val set = idSet(scope.ids); q.where("album.id IN (${set.sql})", *set.args) }
                 SearchScope.Kind.ALBUM -> q.where("album.id = ?", scope.ids.firstOrNull())
                 SearchScope.Kind.ARTIST -> q.where("album.id IN (SELECT aa.album_id FROM album_artist aa WHERE aa.artist_id = ?)", scope.ids.firstOrNull())
-                SearchScope.Kind.ARTISTS -> q.where("album.id IN (SELECT aa.album_id FROM album_artist aa WHERE aa.artist_id IN (${literals(scope.ids)}))")
+                SearchScope.Kind.ARTISTS -> run { val set = idSet(scope.ids); q.where("album.id IN (SELECT aa.album_id FROM album_artist aa WHERE aa.artist_id IN (${set.sql}))", *set.args) }
             }
         }
         val ties = "album.sort_name, album.id"
@@ -403,16 +423,16 @@ object SearchSql {
                 *filters.genres.toTypedArray(),
             )
         }
-        if (filters.downloaded) q.where(artistsOfSongs(literals(downloaded.orEmpty())))
+        if (filters.downloaded) artistsOfSongs(q, idSet(downloaded.orEmpty()))
         val scope = spec.scope
         if (scope != null) {
             when (scope.kind) {
-                SearchScope.Kind.SONGS -> q.where(artistsOfSongs(literals(scope.ids)))
-                SearchScope.Kind.DOWNLOADS -> q.where(artistsOfSongs(literals(downloaded.orEmpty())))
-                SearchScope.Kind.ARTISTS -> q.where("artist.id IN (${literals(scope.ids)})")
+                SearchScope.Kind.SONGS -> artistsOfSongs(q, idSet(scope.ids))
+                SearchScope.Kind.DOWNLOADS -> artistsOfSongs(q, idSet(downloaded.orEmpty()))
+                SearchScope.Kind.ARTISTS -> run { val set = idSet(scope.ids); q.where("artist.id IN (${set.sql})", *set.args) }
                 SearchScope.Kind.ARTIST -> q.where("artist.id = ?", scope.ids.firstOrNull())
                 SearchScope.Kind.ALBUM -> q.where("artist.id IN (SELECT aa.artist_id FROM album_artist aa WHERE aa.album_id = ?)", scope.ids.firstOrNull())
-                SearchScope.Kind.ALBUMS -> q.where("artist.id IN (SELECT aa.artist_id FROM album_artist aa WHERE aa.album_id IN (${literals(scope.ids)}))")
+                SearchScope.Kind.ALBUMS -> run { val set = idSet(scope.ids); q.where("artist.id IN (SELECT aa.artist_id FROM album_artist aa WHERE aa.album_id IN (${set.sql}))", *set.args) }
             }
         }
         val ties = "artist.sort_name, artist.id"
@@ -421,8 +441,10 @@ object SearchSql {
         return q
     }
 
-    private fun artistsOfSongs(ids: String) =
-        "artist.id IN (SELECT s.artist_id FROM song s WHERE s.id IN ($ids) UNION SELECT s.album_artist_id FROM song s WHERE s.id IN ($ids))"
+    private fun artistsOfSongs(q: Query, set: IdSet) = q.where(
+        "artist.id IN (SELECT s.artist_id FROM song s WHERE s.id IN (${set.sql}) UNION SELECT s.album_artist_id FROM song s WHERE s.id IN (${set.sql}))",
+        *set.args, *set.args,
+    )
 
     @JvmStatic
     fun artistParts(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?) = artists(spec, lib, downloaded).parts("artist.*")

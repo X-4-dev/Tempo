@@ -33,7 +33,8 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
 
         // Bound to this login (LIB-R1): a switch to another account sends it nothing more
         val api = NativeApi.forLogin(serverId, user, SubsonicHttpClient.nativeClient)
-        val outcome = SyncEngine(
+        LocalLibrary.syncing = true
+        val outcome = try { SyncEngine(
             db = db,
             api = api,
             clock = { System.currentTimeMillis() },
@@ -47,6 +48,9 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
             onReady = { LocalLibrary.get().markReady(it) },
             stopIsByUser = { stoppedByUser() },
         ).use { engine -> scanFor(kind, engine, resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
+        } finally {
+            LocalLibrary.syncing = false
+        }
 
         afterOutcome(kind, outcome)
         return resultFor(outcome)

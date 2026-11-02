@@ -128,6 +128,13 @@ object LocalLibrary {
     private fun load(current: Long, opened: LibraryDatabase) {
         val state: SyncStateRow?
         val synced: Set<Int>
+        // Whether the search can bind a scope's ids as JSON (LIB-P7); else literals, capped
+        com.cappielloantonio.tempo.search.SearchSql.jsonIds = try {
+            opened.openHelper.readableDatabase.query("SELECT json_each.value FROM json_each('[1]')").use { it.moveToFirst() }
+        } catch (e: Exception) {
+            Log.w(TAG, "This SQLite has no JSON: a search scope keeps its first ${com.cappielloantonio.tempo.search.SearchSql.MAX_IDS} ids", e)
+            false
+        }
         try {
             state = opened.syncDao().state()
             synced = opened.syncDao().syncedLibraryIds().toSet()
@@ -220,6 +227,11 @@ object LocalLibrary {
         }
         if (songsNow) onSongsReady?.run()
     }
+
+    /** Whether a sync is writing the library now: lists then refresh at most every few seconds (LIB-P11). */
+    @Volatile
+    @JvmStatic
+    var syncing = false
 
     /** Runs when the songs become ready (generations waiting for the library); set at start-up. */
     @Volatile

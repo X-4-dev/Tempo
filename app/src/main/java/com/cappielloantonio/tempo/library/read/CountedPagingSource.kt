@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library.read
 
+import com.cappielloantonio.tempo.library.LocalLibrary
+
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import androidx.room.InvalidationTracker
@@ -13,7 +15,9 @@ import java.lang.ref.WeakReference
  * `SELECT COUNT(*) FROM (its query)`, and SQLite keeps the query's ORDER BY there, so that count
  * reads every row in the sort's order: most of the album catalogue's 3–4.7 s first page on a cold
  * start (emulator pass 2026-10-17). `SELECT COUNT(*) FROM album` reads the smallest index instead.
- * Like Room's source, a write to [tables] (a sync) invalidates it.
+ * Like Room's source, a write to [tables] (a sync) invalidates it; while a sync runs, at most once
+ * every [SYNC_REFRESH_MS] (code health LIB-P11): every committed page re-ran each visible list's
+ * count and page.
  */
 class CountedPagingSource<T : Any>(
     db: RoomDatabase,
@@ -36,9 +40,30 @@ class CountedPagingSource<T : Any>(
     // Holds its source weakly: a source the pager dropped without invalidating isn't kept, and its
     // observer goes at the next write
     private class Observer(tables: Array<String>, val source: WeakReference<PagingSource<*, *>>, val tracker: InvalidationTracker) : InvalidationTracker.Observer(tables) {
+        private val scheduled = java.util.concurrent.atomic.AtomicBoolean(false)
+
         override fun onInvalidated(tables: Set<String>) {
-            source.get()?.invalidate() ?: tracker.removeObserver(this)
+            if (source.get() == null) {
+                tracker.removeObserver(this)
+                return
+            }
+            if (!LocalLibrary.syncing) {
+                source.get()?.invalidate()
+                return
+            }
+            // A sync's pages come one after another: one refresh for the writes of a few seconds,
+            // the last of them included
+            if (scheduled.compareAndSet(false, true)) {
+                refreshes.postDelayed({ source.get()?.invalidate() }, SYNC_REFRESH_MS)
+            }
         }
+    }
+
+    companion object {
+        /** How often a list follows a running sync's writes. */
+        const val SYNC_REFRESH_MS = 5_000L
+
+        private val refreshes by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     }
 
     override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> = withContext(dispatcher) {

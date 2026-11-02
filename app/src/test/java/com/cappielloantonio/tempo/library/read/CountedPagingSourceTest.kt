@@ -13,6 +13,8 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Assert.assertFalse
+import com.cappielloantonio.tempo.library.LocalLibrary
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
@@ -91,5 +93,26 @@ class CountedPagingSourceTest {
 
         // The tracker answers on Room's executor: bounded, so a source that never hears fails here
         withTimeout(5_000) { while (!source.invalid) delay(5) }
+    }
+
+    @Test
+    fun whileASyncRunsTheListRefreshesOnceAWhileNotOnEveryWrite() = runBlocking {
+        // LIB-P11: every committed page re-ran each visible list's count and page
+        val source = source()
+        load(source, PagingSource.LoadParams.Refresh(null, 3, false))
+        LocalLibrary.syncing = true
+        try {
+            library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "a11", name = "New")))
+            library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "a12", name = "Newer")))
+            val looper = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper())
+            // The tracker answers on Room's executor; then one refresh waits on the main thread
+            withTimeout(5_000) { while (looper.nextScheduledTaskTime == java.time.Duration.ZERO) delay(5) }
+            assertFalse("not at once", source.invalid)
+
+            looper.idleFor(java.time.Duration.ofMillis(CountedPagingSource.SYNC_REFRESH_MS))
+            assertTrue(source.invalid)
+        } finally {
+            LocalLibrary.syncing = false
+        }
     }
 }
