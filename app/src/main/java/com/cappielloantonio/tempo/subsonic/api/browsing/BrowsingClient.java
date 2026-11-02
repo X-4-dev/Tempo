@@ -60,16 +60,6 @@ public class BrowsingClient {
         return browsingService.getSong(subsonic.getParams(), id);
     }
 
-    public Call<ApiResponse> getVideos() {
-        Log.d(TAG, "getVideos()");
-        return browsingService.getVideos(subsonic.getParams());
-    }
-
-    public Call<ApiResponse> getVideoInfo(String id) {
-        Log.d(TAG, "getVideoInfo()");
-        return browsingService.getVideoInfo(subsonic.getParams(), id);
-    }
-
     public Call<ApiResponse> getArtistInfo(String id) {
         Log.d(TAG, "getArtistInfo()");
         return browsingService.getArtistInfo(subsonic.getParams(), id);

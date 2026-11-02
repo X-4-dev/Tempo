@@ -16,7 +16,6 @@
     <string name="album_catalogue_title">Άλμπουμ</string>
     <string name="album_catalogue_title_expanded">Άλμπουμ</string>
     <string name="album_error_retrieving_artist">Δεν άνοιξε αυτός ο καλλιτέχνης</string>
-    <string name="album_list_page_downloaded">Άλμπουμ που έχουν ληφθεί</string>
     <string name="album_list_page_most_played">Πιο πολυπαιγμένα</string>
     <string name="album_list_page_new_releases">Νέες κυκλοφορίες</string>
     <string name="album_list_page_recently_added">Πρόσφατες προσθήκες</string>

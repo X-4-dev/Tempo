@@ -25,9 +25,6 @@ public interface AlbumSongListService {
     @GET("getSongsByGenre")
     Call<ApiResponse> getSongsByGenre(@QueryMap Map<String, String> params, @Query("genre") String genre, @Query("count") int count, @Query("offset") int offset, @Query("musicFolderId") String musicFolderId);
 
-    @GET("getNowPlaying")
-    Call<ApiResponse> getNowPlaying(@QueryMap Map<String, String> params);
-
     @GET("getStarred")
     Call<ApiResponse> getStarred(@QueryMap Map<String, String> params);
 

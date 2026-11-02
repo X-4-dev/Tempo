@@ -3,11 +3,9 @@ package com.cappielloantonio.tempo.util
 import android.content.Context
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
-import androidx.media3.common.MimeTypes
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DataSource
 import androidx.media3.exoplayer.drm.DrmSessionManagerProvider
-import androidx.media3.exoplayer.hls.HlsMediaSource
 import androidx.media3.exoplayer.source.MediaSource
 import androidx.media3.exoplayer.source.ProgressiveMediaSource
 import androidx.media3.exoplayer.upstream.LoadErrorHandlingPolicy
@@ -29,23 +27,14 @@ class DynamicMediaSourceFactory(
             DownloadUtil.getCacheDataSourceFactory(context)
         }
 
-        return when {
-            mediaItem.localConfiguration?.mimeType == MimeTypes.APPLICATION_M3U8 ||
-                    mediaItem.localConfiguration?.uri?.lastPathSegment?.endsWith(".m3u8", ignoreCase = true) == true -> {
-                HlsMediaSource.Factory(dataSourceFactory).createMediaSource(mediaItem)
-            }
-
-            else -> {
-                // A transcode sent without a Content-Length reports no duration, so the player
-                // showed 0:00; the wrapper fills it from the song's metadata only in that case.
-                MetadataDurationMediaSource(
-                    ProgressiveMediaSource.Factory(dataSourceFactory, EXTRACTORS)
-                        // A song the server no longer has isn't asked for again (plan Task 4.8)
-                        .setLoadErrorHandlingPolicy(ServerItemGone.LoadErrorPolicy())
-                        .createMediaSource(mediaItem)
-                )
-            }
-        }
+        // A transcode sent without a Content-Length reports no duration, so the player
+        // showed 0:00; the wrapper fills it from the song's metadata only in that case.
+        return MetadataDurationMediaSource(
+            ProgressiveMediaSource.Factory(dataSourceFactory, EXTRACTORS)
+                // A song the server no longer has isn't asked for again (plan Task 4.8)
+                .setLoadErrorHandlingPolicy(ServerItemGone.LoadErrorPolicy())
+                .createMediaSource(mediaItem)
+        )
     }
 
     private companion object {
@@ -67,9 +56,6 @@ class DynamicMediaSourceFactory(
     }
 
     override fun getSupportedTypes(): IntArray {
-        return intArrayOf(
-            C.CONTENT_TYPE_HLS,
-            C.CONTENT_TYPE_OTHER
-        )
+        return intArrayOf(C.CONTENT_TYPE_OTHER)
     }
 }

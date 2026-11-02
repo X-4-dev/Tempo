@@ -109,9 +109,6 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         } else if (args.getString(Constants.ALBUM_NEW_RELEASES) != null) {
             albumListPageViewModel.title = Constants.ALBUM_NEW_RELEASES;
             pageTitle = getString(R.string.album_list_page_new_releases);
-        } else if (args.getString(Constants.ALBUM_DOWNLOADED) != null) {
-            albumListPageViewModel.title = Constants.ALBUM_DOWNLOADED;
-            pageTitle = getString(R.string.album_list_page_downloaded);
         } else if (args.getParcelable(Constants.ARTIST_OBJECT) != null) {
             albumListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
             albumListPageViewModel.title = Constants.ALBUM_FROM_ARTIST;
@@ -148,7 +145,7 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
 
         albumHorizontalAdapter = new AlbumHorizontalAdapter(
                 this,
-                (albumListPageViewModel.title.equals(Constants.ALBUM_DOWNLOADED) || albumListPageViewModel.title.equals(Constants.ALBUM_FROM_ARTIST)),
+                albumListPageViewModel.title.equals(Constants.ALBUM_FROM_ARTIST),
                 true
         );
         // Defer scroll position restoration until the async album list has loaded; otherwise
@@ -195,10 +192,6 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         String title = albumListPageViewModel.title;
         if (Constants.ALBUM_STARRED.equals(title)) {
             SearchFragment.open(this, new SearchSpec("", SearchType.ALBUMS, SearchFilters.starredOnly(), SearchSort.BEST_MATCH, null), false);
-            return;
-        }
-        if (Constants.ALBUM_DOWNLOADED.equals(title)) {
-            SearchFragment.open(this, new SearchSpec("", SearchType.ALBUMS, SearchFilters.downloadedOnly(), SearchSort.BEST_MATCH, null), false);
             return;
         }
         if (Constants.ALBUM_RECENTLY_ADDED.equals(title)) {
@@ -264,7 +257,6 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
                 );
                 break;
             case Constants.ALBUM_STARRED:
-            case Constants.ALBUM_DOWNLOADED:
             case Constants.ALBUM_FROM_ARTIST:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.album_count, albums.size(), albums.size()));
                 break;

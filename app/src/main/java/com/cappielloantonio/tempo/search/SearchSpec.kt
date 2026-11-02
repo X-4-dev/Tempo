@@ -61,9 +61,6 @@ data class SearchFilters(
 
         @JvmStatic
         fun starredOnly() = SearchFilters(starred = true)
-
-        @JvmStatic
-        fun downloadedOnly() = SearchFilters(downloaded = true)
     }
 }
 

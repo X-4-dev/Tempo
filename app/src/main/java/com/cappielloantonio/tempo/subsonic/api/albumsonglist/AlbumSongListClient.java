@@ -51,11 +51,6 @@ public class AlbumSongListClient {
         return albumSongListService.getSongsByGenre(subsonic.getParams(), genre, count, offset, Preferences.getActiveMusicFolderId());
     }
 
-    public Call<ApiResponse> getNowPlaying() {
-        Log.d(TAG, "getNowPlaying()");
-        return albumSongListService.getNowPlaying(subsonic.getParams());
-    }
-
     public Call<ApiResponse> getStarred() {
         Log.d(TAG, "getStarred()");
         return albumSongListService.getStarred(subsonic.getParams());

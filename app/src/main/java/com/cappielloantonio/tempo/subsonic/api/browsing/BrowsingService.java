@@ -34,12 +34,6 @@ public interface BrowsingService {
     @GET("getSong")
     Call<ApiResponse> getSong(@QueryMap Map<String, String> params, @Query("id") String id);
 
-    @GET("getVideos")
-    Call<ApiResponse> getVideos(@QueryMap Map<String, String> params);
-
-    @GET("getVideoInfo")
-    Call<ApiResponse> getVideoInfo(@QueryMap Map<String, String> params, @Query("id") String id);
-
     @GET("getArtistInfo")
     Call<ApiResponse> getArtistInfo(@QueryMap Map<String, String> params, @Query("id") String id);
 
