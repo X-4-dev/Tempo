@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.adapter
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.widget.Filter
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.RecyclerView
@@ -384,6 +385,43 @@ class SongHorizontalAdapterTest {
         adapter.show(listOf(song("a"), song("b").apply { userRating = 4 }, song("c")))
 
         assertEquals(listOf("changed 1+1"), events)
+    }
+
+    @Test
+    fun aSongWhoseQualityChangedIsRedrawn() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("a"), song("b"))) }
+        val events = adapter.events()
+
+        adapter.show(listOf(song("a"), song("b").apply { bitrate = 320; suffix = "mp3" }))
+
+        assertEquals(listOf("changed 1+1"), events)
+    }
+
+    /**
+     * The filter works out its diff off the main thread, from the rows shown then. Rows sorted before
+     * its results arrive aren't those rows, so the diff is worked out again from the sorted ones.
+     * (Robolectric runs filters at once, so the two halves are called here one by one.)
+     */
+    @Test
+    fun aSortWhileTheFilterRunsStillDrawsTheNewRows() {
+        val adapter = SongHorizontalAdapter(click, true, false, null)
+            .apply { show(listOf(song("c", "Charlie"), song("a", "Alpha"), song("b", "Bravo"))) }
+        val rows = list(adapter)
+        val filter = adapter.filter
+        val perform = Filter::class.java.getDeclaredMethod("performFiltering", CharSequence::class.java).apply { isAccessible = true }
+        val publish = Filter::class.java.declaredMethods.single { it.name == "publishResults" }
+            .apply { isAccessible = true }
+
+        adapter.javaClass.getDeclaredField("songsFull").apply { isAccessible = true }
+            .set(adapter, listOf(song("c", "Charlie"), song("a", "Alpha"), song("b", "Bravo"), song("d", "Delta")))
+        val results = perform.invoke(filter, "")
+        adapter.sort(Constants.MEDIA_BY_TITLE)
+        rows.relayOut() // a frame drawn with the sorted rows before the results arrive
+        publish.invoke(filter, "", results)
+        rows.relayOut()
+
+        assertEquals(listOf("Charlie", "Alpha", "Bravo", "Delta"), adapter.titles())
+        assertEquals(adapter.titles(), (0 until 4).map { rows.at(it).item.searchResultSongTitleTextView.text.toString() })
     }
 
     @Test

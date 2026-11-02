@@ -43,11 +43,12 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     // Each row's place in the list before its cover (Your top songs, owner 2026-10-31)
     private boolean showRanks;
     // The first row's rank: a later page of the ranking (SamplePages) goes on from the one before
-    private int firstRank = 1;
-    private int shownFirstRank = 1;
+    private volatile int firstRank = 1;
+    private volatile int shownFirstRank = 1;
 
     private List<Child> songsFull;
-    private List<Child> songs;
+    // Read by the filter's thread too (the diff it works out)
+    private volatile List<Child> songs;
     private String currentFilter;
 
     private final Filter filtering = new Filter() {
@@ -70,54 +71,90 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 }
             }
 
+            // The diff against the rows shown now, worked out here, off the main thread; it is used
+            // only if those rows are still the ones shown when the results arrive
+            List<Child> shown = songs;
+            int shownRank = shownFirstRank;
+            Published published = new Published(shown, shownRank, filteredList, firstRank);
+            if (!shown.isEmpty()) published.diff = diff(shown, shownRank, filteredList, published.firstRank);
+
             FilterResults results = new FilterResults();
-            results.values = filteredList;
+            results.values = published;
 
             return results;
         }
 
         @Override
         protected void publishResults(CharSequence constraint, FilterResults results) {
+            Published published = (Published) results.values;
             List<Child> old = songs;
-            List<Child> fresh = (List<Child>) results.values;
+            List<Child> fresh = published.fresh;
+            int oldFirstRank = shownFirstRank;
+            shownFirstRank = published.firstRank;
             // From no rows there's nothing to keep, and a list of fixed size (Home's) isn't
             // measured again for inserted ones: laid out empty, it kept no height and showed none
-            int oldFirstRank = shownFirstRank;
-            shownFirstRank = firstRank;
             if (old.isEmpty()) {
                 songs = fresh;
                 notifyDataSetChanged();
                 return;
             }
             // Only the rows that changed: redrawing every row (a page appended, the server's user
-            // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again
-            DiffUtil.DiffResult diff = DiffUtil.calculateDiff(new DiffUtil.Callback() {
-                @Override
-                public int getOldListSize() {
-                    return old.size();
-                }
-
-                @Override
-                public int getNewListSize() {
-                    return fresh.size();
-                }
-
-                @Override
-                public boolean areItemsTheSame(int oldPosition, int newPosition) {
-                    return Objects.equals(old.get(oldPosition).getId(), fresh.get(newPosition).getId());
-                }
-
-                @Override
-                public boolean areContentsTheSame(int oldPosition, int newPosition) {
-                    return sameRow(old.get(oldPosition), fresh.get(newPosition))
-                            && showsDiscLabel(old, oldPosition) == showsDiscLabel(fresh, newPosition)
-                            && (!showRanks || (oldPosition == newPosition && oldFirstRank == shownFirstRank));
-                }
-            }, false);
+            // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again.
+            // Rows shown since the diff was worked out (a sort, an earlier filter's results) need a new one.
+            DiffUtil.DiffResult diff = published.old == old && published.oldFirstRank == oldFirstRank && published.diff != null
+                    ? published.diff
+                    : diff(old, oldFirstRank, fresh, published.firstRank);
             songs = fresh;
             diff.dispatchUpdatesTo(SongHorizontalAdapter.this);
         }
     };
+
+    /** A filter's results: the rows to show, and the diff from the rows shown when it ran. */
+    private static final class Published {
+        final List<Child> old;
+        final int oldFirstRank;
+        final List<Child> fresh;
+        final int firstRank;
+        DiffUtil.DiffResult diff;
+
+        Published(List<Child> old, int oldFirstRank, List<Child> fresh, int firstRank) {
+            this.old = old;
+            this.oldFirstRank = oldFirstRank;
+            this.fresh = fresh;
+            this.firstRank = firstRank;
+        }
+    }
+
+    private DiffUtil.DiffResult diff(List<Child> old, int oldFirstRank, List<Child> fresh, int freshFirstRank) {
+        // Once per list, not per comparison: each was a pass over the whole list
+        boolean discTitles = hasDiscTitles();
+        boolean oldLabels = severalDiscs(old) || discTitles;
+        boolean freshLabels = severalDiscs(fresh) || discTitles;
+        boolean ranks = showRanks;
+        return DiffUtil.calculateDiff(new DiffUtil.Callback() {
+            @Override
+            public int getOldListSize() {
+                return old.size();
+            }
+
+            @Override
+            public int getNewListSize() {
+                return fresh.size();
+            }
+
+            @Override
+            public boolean areItemsTheSame(int oldPosition, int newPosition) {
+                return Objects.equals(old.get(oldPosition).getId(), fresh.get(newPosition).getId());
+            }
+
+            @Override
+            public boolean areContentsTheSame(int oldPosition, int newPosition) {
+                return sameRow(old.get(oldPosition), fresh.get(newPosition))
+                        && (oldLabels && startsDisc(old, oldPosition)) == (freshLabels && startsDisc(fresh, newPosition))
+                        && (!ranks || (oldPosition == newPosition && oldFirstRank == freshFirstRank));
+            }
+        }, false);
+    }
 
     /** Whether two songs (one id) show the same row: Child has no equals, and lists come as new objects. */
     private static boolean sameRow(Child a, Child b) {
@@ -130,7 +167,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 && Objects.equals(a.getCoverArtId(), b.getCoverArtId())
                 && (a.getStarred() == null) == (b.getStarred() == null)
                 && Objects.equals(a.getUserRating(), b.getUserRating())
-                && Objects.equals(MusicUtil.getReadableAudioQualityString(a), MusicUtil.getReadableAudioQualityString(b)));
+                // What the quality line is made of, rather than the line itself, built twice per comparison
+                && Objects.equals(a.getBitrate(), b.getBitrate())
+                && Objects.equals(a.getBitDepth(), b.getBitDepth())
+                && Objects.equals(a.getSamplingRate(), b.getSamplingRate())
+                && Objects.equals(a.getSuffix(), b.getSuffix()));
     }
 
     /** Whether a disc starts at this row, where its label shows: each disc sits on its own panel on the album page. */
@@ -399,6 +440,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     }
 
     public void sort(String order) {
+        // A sorted copy, not the list in place: a filter's diff is used only while its rows are still shown
+        songs = new ArrayList<>(songs);
         switch (order) {
             case Constants.MEDIA_BY_TITLE:
                 songs.sort(Comparator.comparing(Child::getTitle));
