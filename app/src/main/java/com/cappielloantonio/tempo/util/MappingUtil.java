@@ -56,11 +56,13 @@ public class MappingUtil {
 
     public static List<MediaItem> mapMediaItems(List<Child> items) {
         ArrayList<MediaItem> mediaItems = new ArrayList<>();
+        // Once per batch, not per song (code health PB-3b)
+        int artworkSize = sessionArtworkSize();
 
         for (int i = 0; i < items.size(); i++) {
             Child item = items.get(i);
             try {
-                mediaItems.add(mapMediaItem(item));
+                mediaItems.add(mapMediaItem(item, artworkSize));
             } catch (Exception e) {
                 // A single un-mappable saved song (e.g. a cached queue entry whose
                 // Subsonic data lost fields after a server/library change) must not
@@ -88,8 +90,12 @@ public class MappingUtil {
     }
 
     public static MediaItem mapMediaItem(Child media) {
+        return mapMediaItem(media, sessionArtworkSize());
+    }
+
+    private static MediaItem mapMediaItem(Child media, int artworkSize) {
         Uri uri = getUri(media);
-        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(media.getCoverArtId(), sessionArtworkSize(), true));
+        Uri artworkUri = Uri.parse(CustomGlideRequest.createUrl(media.getCoverArtId(), artworkSize, true));
 
         Bundle bundle = new Bundle();
         bundle.putString("id", media.getId());
@@ -144,9 +150,10 @@ public class MappingUtil {
                                 .build()
                 )
                 .setRequestMetadata(
+                        // The extras go once, with the metadata: nothing reads a second copy here,
+                        // and each copy crossed the Binder for every song (PB-3b)
                         new MediaItem.RequestMetadata.Builder()
                                 .setMediaUri(uri)
-                                .setExtras(bundle)
                                 .build()
                 )
                 .setMimeType(MimeTypes.BASE_TYPE_AUDIO)
@@ -192,14 +199,8 @@ public class MappingUtil {
                 .build();
     }
 
+    // Resolved to the download or the stream when the player opens it (SongUri, code health PB-4)
     private static Uri getUri(Child media) {
-        return DownloadUtil.getDownloadTracker(App.getContext()).isDownloaded(media.getId())
-                ? getDownloadUri(media.getId())
-                : MusicUtil.getStreamUri(media.getId());
-    }
-
-    // The song's file from the downloads in memory (DownloadIndex), else the server's download
-    private static Uri getDownloadUri(String id) {
-        return MusicUtil.getDownloadUri(id);
+        return SongUri.of(media.getId());
     }
 }

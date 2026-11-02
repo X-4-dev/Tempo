@@ -14,6 +14,7 @@ import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.util.SongUri
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
 import com.cappielloantonio.tempo.util.StreamingCacheKeyUsers
 import java.util.concurrent.Executor
@@ -128,9 +129,11 @@ object QueuePreloader {
 
             if (DownloadUtil.getDownloadTracker(context).isDownloaded(mediaItem.mediaId)) continue
 
-            val uri = mediaItem.localConfiguration?.uri
+            val raw = mediaItem.localConfiguration?.uri
                 ?: mediaItem.requestMetadata.mediaUri
                 ?: continue
+            // The address the player will open (PB-4): the same key in the streaming cache
+            val uri = SongUri.resolve(context, raw)
             if (uri.scheme != "http" && uri.scheme != "https") continue
 
             uris.add(uri)

@@ -84,7 +84,8 @@ public final class DownloadUtil {
     public static synchronized DataSource.Factory getUpstreamDataSourceFactory(Context context) {
         if (upstreamDataSourceFactory == null) {
             context = context.getApplicationContext();
-            upstreamDataSourceFactory = buildReadOnlyCacheDataSource(getNetworkDataSourceFactory(context), getDownloadCache(context));
+            upstreamDataSourceFactory = SongUri.resolving(context,
+                    buildReadOnlyCacheDataSource(getNetworkDataSourceFactory(context), getDownloadCache(context)));
         }
 
         return upstreamDataSourceFactory;
@@ -108,7 +109,8 @@ public final class DownloadUtil {
                         return builder.build();
                     }
             );
-            cacheDataSourceFactory = buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context));
+            // The queue's tempo://song/ addresses become the download or the stream first (PB-4)
+            cacheDataSourceFactory = SongUri.resolving(context, buildReadOnlyCacheDataSource(resolvingFactory, getDownloadCache(context)));
         }
 
         return cacheDataSourceFactory;

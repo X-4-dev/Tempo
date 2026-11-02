@@ -369,6 +369,7 @@ public class MusicUtil {
         if (player == null || player.getCurrentMediaItem() == null) return false;
         Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;
         if (currentUri == null) return false;
+        currentUri = SongUri.resolve(App.getContext(), currentUri);
         String scheme = currentUri.getScheme();
         return "content".equals(scheme) || "file".equals(scheme);
     }

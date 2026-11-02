@@ -136,16 +136,27 @@ class MappingUtilMediaItemTest {
 
     // ---- Where a song plays from ---------------------------------------------------------------
 
+    // Where the player reads a mapped song from, as it resolves its address when the stream opens (PB-4)
+    private fun playedFrom(item: MediaItem): Uri = SongUri.resolve(ApplicationProvider.getApplicationContext(), item.localConfiguration!!.uri)
+
+    @Test
+    fun aMappedSongCarriesItsOwnAddressNotAUrl() {
+        val item = MappingUtil.mapMediaItem(song("s1"))
+
+        assertEquals(Uri.parse("tempo://song/s1"), item.localConfiguration!!.uri)
+        assertEquals(item.localConfiguration!!.uri, item.requestMetadata.mediaUri)
+        assertEquals("tempo://song/s1", item.extras().getString("uri"))
+        assertNull(item.requestMetadata.extras)
+    }
+
     @Test
     fun aSongThatIsntDownloadedStreamsFromTheServer() {
         val item = MappingUtil.mapMediaItem(song("s1"))
 
-        val uri = item.localConfiguration!!.uri
+        val uri = playedFrom(item)
         assertEquals("music.example", uri.host)
         assertEquals("/rest/stream", uri.path)
         assertEquals("s1", uri.getQueryParameter("id"))
-        assertEquals(uri, item.requestMetadata.mediaUri)
-        assertEquals(uri.toString(), item.extras().getString("uri"))
     }
 
     @Test
@@ -153,7 +164,7 @@ class MappingUtilMediaItemTest {
         downloaded += "s1"
         downloadRow("s1", "content://media/external/audio/7")
 
-        assertEquals(Uri.parse("content://media/external/audio/7"), MappingUtil.mapMediaItem(song("s1")).localConfiguration!!.uri)
+        assertEquals(Uri.parse("content://media/external/audio/7"), playedFrom(MappingUtil.mapMediaItem(song("s1"))))
     }
 
     @Test
@@ -161,9 +172,47 @@ class MappingUtilMediaItemTest {
         downloaded += "s1"
         downloadRow("s1", "")
 
-        val uri = MappingUtil.mapMediaItem(song("s1")).localConfiguration!!.uri
+        val uri = playedFrom(MappingUtil.mapMediaItem(song("s1")))
         assertEquals("/rest/download", uri.path)
         assertEquals("s1", uri.getQueryParameter("id"))
+    }
+
+    @Test
+    @androidx.annotation.OptIn(markerClass = [androidx.media3.common.util.UnstableApi::class])
+    fun theReadOpensTheResolvedAddressAndLeavesOthersAlone() {
+        val opened = mutableListOf<Uri>()
+        val upstream = androidx.media3.datasource.DataSource.Factory {
+            object : androidx.media3.datasource.DataSource {
+                private var uri: Uri? = null
+                override fun addTransferListener(transferListener: androidx.media3.datasource.TransferListener) {}
+                override fun open(dataSpec: androidx.media3.datasource.DataSpec): Long {
+                    uri = dataSpec.uri
+                    opened += dataSpec.uri
+                    return 0
+                }
+                override fun read(buffer: ByteArray, offset: Int, length: Int) = androidx.media3.common.C.RESULT_END_OF_INPUT
+                override fun getUri() = uri
+                override fun close() {}
+            }
+        }
+        val factory = SongUri.resolving(ApplicationProvider.getApplicationContext(), upstream)
+
+        factory.createDataSource().open(androidx.media3.datasource.DataSpec(Uri.parse("tempo://song/s1")))
+        factory.createDataSource().open(androidx.media3.datasource.DataSpec(Uri.parse("https://radio.example/live")))
+
+        assertEquals("/rest/stream", opened[0].path)
+        assertEquals("s1", opened[0].getQueryParameter("id"))
+        assertEquals(Uri.parse("https://radio.example/live"), opened[1])
+    }
+
+    @Test
+    fun aSongDownloadedAfterItWasQueuedPlaysFromItsFile() {
+        // PB-4: the choice is made when the stream opens, not when the queue was mapped
+        val item = MappingUtil.mapMediaItem(song("s1"))
+        downloaded += "s1"
+        downloadRow("s1", "content://media/external/audio/9")
+
+        assertEquals(Uri.parse("content://media/external/audio/9"), playedFrom(item))
     }
 
     @Test
@@ -174,7 +223,7 @@ class MappingUtilMediaItemTest {
 
         // The downloads are in memory by now (DownloadIndex); a new one reaches them as it is stored
         com.cappielloantonio.tempo.repository.DownloadRepository().insert(Download("s2").apply { downloadState = 1; downloadUri = "content://media/external/audio/2" })
-        assertEquals(Uri.parse("content://media/external/audio/2"), MappingUtil.mapMediaItem(song("s2")).localConfiguration!!.uri)
+        assertEquals(Uri.parse("content://media/external/audio/2"), playedFrom(MappingUtil.mapMediaItem(song("s2"))))
     }
 
     @Test
@@ -185,7 +234,7 @@ class MappingUtilMediaItemTest {
         val items = MappingUtil.mapMediaItems(listOf(song("s1"), song("s2"), song("s3")))
 
         assertEquals(listOf("content://media/external/audio/0", "content://media/external/audio/1", "content://media/external/audio/2"),
-            items.map { it.localConfiguration!!.uri.toString() })
+            items.map { playedFrom(it).toString() })
     }
 
     // ---- What the player and screens read ------------------------------------------------------

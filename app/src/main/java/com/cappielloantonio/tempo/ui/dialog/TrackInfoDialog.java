@@ -15,6 +15,8 @@ import com.cappielloantonio.tempo.databinding.DialogTrackInfoBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.SongUri;
+import android.net.Uri;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -117,6 +119,8 @@ public class TrackInfoDialog extends DialogFragment {
         // A download plays from its file on the device (content: or file:), or from the server's
         // download address when its row has no file; only the second used to count
         String uri = mediaMetadata.extras != null ? mediaMetadata.extras.getString("uri", "") : "";
+        // A queue item's tempo://song/ address, as the player resolves it (code health PB-4)
+        if (!uri.isEmpty()) uri = SongUri.resolve(requireContext(), Uri.parse(uri)).toString();
         if (uri.contains(Constants.DOWNLOAD_URI) || uri.startsWith("content:") || uri.startsWith("file:")) {
             info.append(getString(R.string.track_info_summary_downloaded_file));
 
