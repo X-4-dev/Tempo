@@ -36,17 +36,24 @@ class DynamicMediaSourceFactory(
             }
 
             else -> {
-                val extractorsFactory: ExtractorsFactory = DefaultExtractorsFactory()
                 // A transcode sent without a Content-Length reports no duration, so the player
                 // showed 0:00; the wrapper fills it from the song's metadata only in that case.
                 MetadataDurationMediaSource(
-                    ProgressiveMediaSource.Factory(dataSourceFactory, extractorsFactory)
+                    ProgressiveMediaSource.Factory(dataSourceFactory, EXTRACTORS)
                         // A song the server no longer has isn't asked for again (plan Task 4.8)
                         .setLoadErrorHandlingPolicy(ServerItemGone.LoadErrorPolicy())
                         .createMediaSource(mediaItem)
                 )
             }
         }
+    }
+
+    private companion object {
+        /**
+         * One for every song (it holds only flags). Constant-bitrate seeking lets a seek in an MP3 or
+         * ADTS stream without a seek table jump straight to its byte instead of reading up to it.
+         */
+        val EXTRACTORS: ExtractorsFactory = DefaultExtractorsFactory().setConstantBitrateSeekingEnabled(true)
     }
 
     override fun setDrmSessionManagerProvider(drmSessionManagerProvider: DrmSessionManagerProvider): MediaSource.Factory {

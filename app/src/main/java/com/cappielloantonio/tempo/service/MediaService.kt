@@ -220,7 +220,11 @@ class MediaService : MediaLibraryService() {
         player = ExoPlayer.Builder(this)
             .setRenderersFactory(DownloadUtil.buildRenderersFactory(this, false))
             .setMediaSourceFactory(DynamicMediaSourceFactory(this))
-            .setAudioAttributes(AudioAttributes.DEFAULT, true)
+            // Music, so the system ducks and routes it as music (DEFAULT says "unknown")
+            .setAudioAttributes(
+                AudioAttributes.Builder().setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_MUSIC).build(),
+                true
+            )
             .setHandleAudioBecomingNoisy(true)
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .setLoadControl(initializeLoadControl())
