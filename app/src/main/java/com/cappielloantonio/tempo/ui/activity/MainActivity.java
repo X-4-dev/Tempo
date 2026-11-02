@@ -1,12 +1,8 @@
 package com.cappielloantonio.tempo.ui.activity;
 
-import android.content.Context;
 import android.content.Intent;
-import android.content.IntentFilter;
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
-import android.net.ConnectivityManager;
-import android.net.NetworkInfo;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -36,7 +32,6 @@ import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
-import com.cappielloantonio.tempo.broadcast.receiver.ConnectivityStatusBroadcastReceiver;
 import com.cappielloantonio.tempo.databinding.ActivityMainBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.activity.base.BaseActivity;
@@ -50,6 +45,7 @@ import com.cappielloantonio.tempo.library.StartUpWork;
 import com.cappielloantonio.tempo.util.BottomBars;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
+import com.cappielloantonio.tempo.util.NetworkMonitor;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.util.ShareLinks;
@@ -83,7 +79,6 @@ public class MainActivity extends BaseActivity {
     private Drawable windowBackground;
     private PlayerTintViewModel playerTintViewModel;
 
-    ConnectivityStatusBroadcastReceiver connectivityStatusBroadcastReceiver;
 
     private final Handler addressCheckHandler = new Handler(Looper.getMainLooper());
     private final ServerAddressCheck serverAddressCheck = new ServerAddressCheck(addressCheckHandler::postDelayed);
@@ -112,8 +107,9 @@ public class MainActivity extends BaseActivity {
             if (bottomSheetBehavior != null && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_EXPANDED) updateSystemBars(true);
         });
 
-        connectivityStatusBroadcastReceiver = new ConnectivityStatusBroadcastReceiver(this);
-        connectivityStatusReceiverManager(true);
+        // The offline line follows the network (NetworkMonitor, code health NET-4)
+        NetworkMonitor.getLive().observe(this, network ->
+                bind.offlineModeTextView.setVisibility(network.getOnline() ? View.GONE : View.VISIBLE));
 
         // init() fetches the OpenSubsonic extensions (goFromLogin) when there are credentials;
         // asking here as well sent the request twice on every start
@@ -221,7 +217,6 @@ public class MainActivity extends BaseActivity {
     protected void onDestroy() {
         super.onDestroy();
         addressCheckHandler.removeCallbacksAndMessages(null);
-        connectivityStatusReceiverManager(false);
         bind = null;
     }
 
@@ -641,16 +636,6 @@ public class MainActivity extends BaseActivity {
         this.getViewModelStore().clear();
     }
 
-    // CONNECTION
-    private void connectivityStatusReceiverManager(boolean isActive) {
-        if (isActive) {
-            IntentFilter filter = new IntentFilter(ConnectivityManager.CONNECTIVITY_ACTION);
-            registerReceiver(connectivityStatusBroadcastReceiver, filter);
-        } else {
-            unregisterReceiver(connectivityStatusBroadcastReceiver);
-        }
-    }
-
     private void pingServer() {
         String localAddress = Preferences.getLocalAddress();
         boolean localConfigured = localAddress != null && !localAddress.isEmpty();
@@ -752,10 +737,9 @@ public class MainActivity extends BaseActivity {
 
     private void checkConnectionType() {
         if (Preferences.isWifiOnly()) {
-            ConnectivityManager connectivityManager = (ConnectivityManager) getSystemService(Context.CONNECTIVITY_SERVICE);
-            NetworkInfo networkInfo = connectivityManager.getActiveNetworkInfo();
+            NetworkMonitor.State network = NetworkMonitor.state(this);
 
-            if (networkInfo != null && networkInfo.getType() != ConnectivityManager.TYPE_WIFI) {
+            if (network.getNetwork() != null && !network.isWifi()) {
                 ConnectionAlertDialog dialog = new ConnectionAlertDialog();
                 dialog.show(getSupportFragmentManager(), null);
             }

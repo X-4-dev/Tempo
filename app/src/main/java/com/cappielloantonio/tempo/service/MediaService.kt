@@ -7,9 +7,7 @@ import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
 import android.media.audiofx.AudioEffect
-import android.net.ConnectivityManager
 import android.net.Network
-import android.net.NetworkCapabilities
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -46,6 +44,7 @@ import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
 import com.cappielloantonio.tempo.util.MappingUtil
 import com.cappielloantonio.tempo.util.MediaSubtitle
 import com.cappielloantonio.tempo.util.MusicUtil
+import com.cappielloantonio.tempo.util.NetworkMonitor
 import com.cappielloantonio.tempo.util.PlaybackSpeed
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.SleepTimerManager
@@ -625,43 +624,18 @@ class MediaService : MediaLibraryService() {
         /* Do nothing. */
     }
 
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private var wasUnmetered: Boolean? = null
-
     // Moving on or off Wi-Fi re-checks the pre-cache: preload() stops it on a metered network
-    // (when Wi-Fi only) and restarts it on an unmetered one
-    private fun registerNetworkCallback() {
-        val connectivityManager = getSystemService(ConnectivityManager::class.java) ?: return
-        val mainHandler = Handler(Looper.getMainLooper())
-        val callback = object : ConnectivityManager.NetworkCallback() {
-            override fun onCapabilitiesChanged(network: Network, capabilities: NetworkCapabilities) {
-                val unmetered = capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_NOT_METERED)
-                if (unmetered == wasUnmetered) return
-                wasUnmetered = unmetered
-                mainHandler.post { preloadQueue() }
-            }
+    // (when Wi-Fi only) and restarts it on an unmetered one (NetworkMonitor, code health NET-4)
+    private val networkListener = NetworkMonitor.Listener { before, now ->
+        if (now.unmetered != before.unmetered || !now.online) preloadQueue()
+    }
 
-            override fun onLost(network: Network) {
-                wasUnmetered = null
-                mainHandler.post { preloadQueue() }
-            }
-        }
-        try {
-            connectivityManager.registerDefaultNetworkCallback(callback)
-            networkCallback = callback
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Network callback not registered: $e")
-        }
+    private fun registerNetworkCallback() {
+        NetworkMonitor.listen(this, networkListener)
     }
 
     private fun unregisterNetworkCallback() {
-        val callback = networkCallback ?: return
-        networkCallback = null
-        try {
-            getSystemService(ConnectivityManager::class.java)?.unregisterNetworkCallback(callback)
-        } catch (e: RuntimeException) {
-            Log.w(TAG, "Network callback not unregistered: $e")
-        }
+        NetworkMonitor.unlisten(this, networkListener)
     }
 
     private fun initializeLoadControl(): DefaultLoadControl {

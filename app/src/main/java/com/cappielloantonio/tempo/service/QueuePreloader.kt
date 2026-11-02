@@ -13,6 +13,7 @@ import androidx.media3.datasource.DataSpec
 import androidx.media3.datasource.cache.CacheWriter
 import androidx.media3.datasource.cache.ContentMetadata
 import com.cappielloantonio.tempo.util.DownloadUtil
+import com.cappielloantonio.tempo.util.NetworkMonitor
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.SongUri
 import com.cappielloantonio.tempo.util.StreamingCacheKeyFactory
@@ -212,13 +213,7 @@ object QueuePreloader {
         }
     }
 
-    private fun isMetered(context: Context): Boolean {
-        val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return true
-        return connectivityManager.isActiveNetworkMetered
-    }
+    private fun isMetered(context: Context): Boolean = !NetworkMonitor.state(context).unmetered
 
-    private fun hasActiveNetwork(context: Context): Boolean {
-        val connectivityManager = context.getSystemService(ConnectivityManager::class.java) ?: return false
-        return connectivityManager.activeNetwork != null
-    }
+    private fun hasActiveNetwork(context: Context): Boolean = NetworkMonitor.state(context).online
 }

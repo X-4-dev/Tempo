@@ -1,8 +1,6 @@
 package com.cappielloantonio.tempo.service
 
 import android.content.Context
-import android.net.ConnectivityManager
-import android.net.Network
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -10,6 +8,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
+import com.cappielloantonio.tempo.util.NetworkMonitor
 
 /**
  * Gets playback going again after a network error (e.g. a Wi-Fi <-> mobile switch or a dead zone)
@@ -29,33 +28,25 @@ import androidx.media3.datasource.HttpDataSource
 @UnstableApi
 class PlaybackRecovery(context: Context, private val player: Player) : Player.Listener {
     private val handler = Handler(Looper.getMainLooper())
-    private val connectivityManager = context.getSystemService(ConnectivityManager::class.java)
+    private val context = context.applicationContext
     private var recovering = false
     private var attempt = 0
     private var skips = 0
 
     private val retry = Runnable { tryRecover() }
 
-    private val networkCallback = object : ConnectivityManager.NetworkCallback() {
-        override fun onAvailable(network: Network) {
-            handler.post {
-                if (recovering) {
-                    Log.d(TAG, "Network available, retrying now")
-                    handler.removeCallbacks(retry)
-                    tryRecover()
-                }
-            }
+    // A network again, or another one (NetworkMonitor, code health NET-4): retry at once
+    private val networkListener = NetworkMonitor.Listener { before, now ->
+        if (recovering && now.online && (!before.online || before.network != now.network)) {
+            Log.d(TAG, "Network available, retrying now")
+            handler.removeCallbacks(retry)
+            tryRecover()
         }
     }
 
     init {
         player.addListener(this)
-        try {
-            connectivityManager?.registerDefaultNetworkCallback(networkCallback)
-        } catch (e: RuntimeException) {
-            // Without the callback the timed retries still apply
-            Log.w(TAG, "Could not register network callback", e)
-        }
+        NetworkMonitor.listen(this.context, networkListener)
     }
 
     override fun onPlayerError(error: PlaybackException) {
@@ -98,11 +89,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     fun release() {
         stop()
         player.removeListener(this)
-        try {
-            connectivityManager?.unregisterNetworkCallback(networkCallback)
-        } catch (e: RuntimeException) {
-            // Not registered
-        }
+        NetworkMonitor.unlisten(context, networkListener)
     }
 
     private fun tryRecover() {

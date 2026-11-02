@@ -605,7 +605,8 @@ class MediaServiceTest {
     fun destroyingTheServiceLetsGoOfTheNetworkAndTheSleepTimer() {
         start()
         val connectivity = shadowOf(context.getSystemService(ConnectivityManager::class.java))
-        assertEquals(2, connectivity.networkCallbacks.size) // pre-cache and playback recovery
+        // One for the app (NetworkMonitor), which the pre-cache and playback recovery listen to
+        assertEquals(1, connectivity.networkCallbacks.size)
 
         controller!!.destroy()
         controller = null

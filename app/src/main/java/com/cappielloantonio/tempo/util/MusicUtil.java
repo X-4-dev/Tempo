@@ -1,13 +1,9 @@
 package com.cappielloantonio.tempo.util;
 
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.net.Network;
 import android.net.NetworkCapabilities;
 import android.net.Uri;
-import android.os.SystemClock;
 import android.text.Html;
-import android.util.Log;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -21,7 +17,6 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.model.Download;
-import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 
 import java.text.CharacterIterator;
@@ -159,30 +154,9 @@ public class MusicUtil {
         return String.format("%.1f %cB", value / 1024.0, ci.current());
     }
 
-    // One second memo of the active network transport. Every stream URL asks for the bitrate
-    // and the format, which made four getActiveNetwork binder calls per song when mapping a queue.
-    private static final int TRANSPORT_NONE = -1;
-    private static final int TRANSPORT_OTHER = -2;
-    private static final long NETWORK_CACHE_TTL_MS = 1000;
-    private static volatile int cachedTransport = TRANSPORT_NONE;
-    private static volatile long cachedTransportAt = -1;
-
+    // The network's transport now (NetworkMonitor, code health NET-4); a stream asks once when it opens
     private static int getActiveTransport() {
-        long now = SystemClock.elapsedRealtime();
-        if (cachedTransportAt >= 0 && now - cachedTransportAt < NETWORK_CACHE_TTL_MS) return cachedTransport;
-
-        Network network = getConnectivityManager().getActiveNetwork();
-        NetworkCapabilities caps = network == null ? null : getConnectivityManager().getNetworkCapabilities(network);
-
-        int transport;
-        if (network == null || caps == null) transport = TRANSPORT_NONE;
-        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)) transport = NetworkCapabilities.TRANSPORT_WIFI;
-        else if (caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR)) transport = NetworkCapabilities.TRANSPORT_CELLULAR;
-        else transport = TRANSPORT_OTHER;
-
-        cachedTransport = transport;
-        cachedTransportAt = now;
-        return transport;
+        return NetworkMonitor.state().getTransport();
     }
 
     /**
@@ -325,7 +299,7 @@ public class MusicUtil {
 
     public static String getBitratePreference() {
         int transport = getActiveTransport();
-        if (getTranscodingFormatPreference().equals("raw") || transport == TRANSPORT_NONE)
+        if (getTranscodingFormatPreference().equals("raw") || transport == NetworkMonitor.TRANSPORT_NONE)
             return "0";
         if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getMaxBitrateMobile();
@@ -334,7 +308,7 @@ public class MusicUtil {
 
     public static String getTranscodingFormatPreference() {
         int transport = getActiveTransport();
-        if (transport == TRANSPORT_NONE) return "raw";
+        if (transport == NetworkMonitor.TRANSPORT_NONE) return "raw";
         if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
             return Preferences.getAudioTranscodeFormatMobile();
         return Preferences.getAudioTranscodeFormatWifi();
@@ -370,10 +344,6 @@ public class MusicUtil {
         }
 
         return position;
-    }
-
-    private static ConnectivityManager getConnectivityManager() {
-        return (ConnectivityManager) App.getContext().getSystemService(Context.CONNECTIVITY_SERVICE);
     }
 
     public static void ratingFilter(List<Child> toFilter) {
