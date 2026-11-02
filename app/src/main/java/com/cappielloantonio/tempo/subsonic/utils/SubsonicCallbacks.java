@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.subsonic.utils;
 
+import com.cappielloantonio.tempo.util.AccountScope;
+
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
@@ -63,9 +65,17 @@ public final class SubsonicCallbacks {
 
     /** As {@link #onReply(Reply, Runnable)}, for a caller that reports why there was no reply. */
     public static Callback<ApiResponse> onReply(Reply onReply, Failure onFailure) {
+        // An answer that lands after a switch of account is for the old one (code health NET-3): a
+        // read then answers as if there were no reply, so its screen shows "couldn't load", not
+        // another account's data
+        long account = AccountScope.epoch();
         return new Callback<ApiResponse>() {
             @Override
             public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
+                if (!AccountScope.isCurrent(account)) {
+                    onFailure.onFailure(new AccountScope.Stale());
+                    return;
+                }
                 onReply.onReply(responseOf(response));
             }
 
@@ -95,11 +105,16 @@ public final class SubsonicCallbacks {
      *                 Subsonic response (a proxy or captive portal)
      */
     public static Callback<ApiResponse> onAccepted(Accepted accepted, Runnable refused, Runnable failed) {
+        // A change sent for an account no longer in use is dropped, whatever came back: its failure
+        // would queue it to be sent again, to the new account (a star's retry, for one)
+        long account = AccountScope.epoch();
         return onReply(response -> {
             if (response == null) failed.run();
             else if (ResponseStatus.OK.equals(response.getStatus())) accepted.onAccepted(response);
             else refused.run();
-        }, failed);
+        }, failure -> {
+            if (AccountScope.isCurrent(account)) failed.run();
+        });
     }
 
     /** As {@link #onAccepted(Accepted, Runnable, Runnable)}, for a caller that treats a refusal as any failure. */

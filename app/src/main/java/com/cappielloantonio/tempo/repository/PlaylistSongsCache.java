@@ -70,9 +70,11 @@ public final class PlaylistSongsCache {
         return dir;
     }
 
-    // One file per server and playlist; ids are made safe for a file name
+    // One file per server, user and playlist (playlists are a user's: keyed by server alone, a second
+    // account on the same server was shown the first one's songs; code health NET-3); ids are made
+    // safe for a file name
     private static File file(String playlistId) {
-        String name = (Preferences.getServerId() + "_" + playlistId).replaceAll("[^A-Za-z0-9_-]", "_");
+        String name = (Preferences.getServerId() + "_" + Preferences.getUser() + "_" + playlistId).replaceAll("[^A-Za-z0-9_-]", "_");
         return new File(folder(), name + ".json");
     }
 

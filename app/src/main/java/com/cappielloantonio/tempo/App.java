@@ -8,12 +8,12 @@ import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
 
 import com.cappielloantonio.tempo.library.LocalLibrary;
-import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
-import com.cappielloantonio.tempo.repository.StarredLoader;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
+import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
+import com.cappielloantonio.tempo.util.AccountScope;
 import com.cappielloantonio.tempo.util.DebugChecks;
 import com.cappielloantonio.tempo.util.FreshStart;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -21,7 +21,10 @@ import com.cappielloantonio.tempo.util.Preferences;
 public class App extends Application {
     private static App instance;
     private static Context context;
-    private static Subsonic subsonic;
+    // Read from the queue thread, workers and OkHttp's threads while the main thread replaces it
+    private static volatile Subsonic subsonic;
+    // The server and user the shared client was made for: another pair is another account (NET-2)
+    private static String subsonicAccount;
     private static SharedPreferences preferences;
 
     @Override
@@ -76,10 +79,9 @@ public class App extends Application {
     }
 
     public static Subsonic getSubsonicClientInstance(boolean override) {
-        if (subsonic == null || override) {
-            replaceSubsonicClient();
-        }
-        return subsonic;
+        Subsonic shared = subsonic;
+        if (shared == null || override) return replaceSubsonicClient();
+        return shared;
     }
     
     /**
@@ -87,8 +89,30 @@ public class App extends Application {
      * the shared client would carry the local address when that is the one in use.
      */
     public static Subsonic getSubsonicPublicClientInstance() {
-        return getSubsonicClientFor(Preferences.getServer());
+        // Kept while the public address and the shared client (replaced on every login, logout and
+        // switch, so with the same credentials) stay the same: each share built one (NET-1)
+        String server = Preferences.getServer();
+        Subsonic shared = getSubsonicClientInstance(false);
+        PublicClient kept = publicClient;
+        if (kept != null && kept.shared == shared && java.util.Objects.equals(kept.server, server)) return kept.subsonic;
+        Subsonic made = getSubsonicClientFor(server);
+        publicClient = new PublicClient(server, shared, made);
+        return made;
     }
+
+    private static final class PublicClient {
+        final String server;
+        final Subsonic shared;
+        final Subsonic subsonic;
+
+        PublicClient(String server, Subsonic shared, Subsonic subsonic) {
+            this.server = server;
+            this.shared = shared;
+            this.subsonic = subsonic;
+        }
+    }
+
+    private static volatile PublicClient publicClient;
 
     /**
      * A client for {@code server} with the stored credentials. It changes no preference and is not
@@ -112,16 +136,24 @@ public class App extends Application {
         replaceSubsonicClient();
     }
 
-    private static void replaceSubsonicClient() {
+    private static synchronized Subsonic replaceSubsonicClient() {
         boolean hadClient = subsonic != null;
-        subsonic = getSubsonicClient();
+        String account = Preferences.getServerId() + "|" + Preferences.getUser();
+        boolean accountChanged = hadClient && !account.equals(subsonicAccount);
+        Subsonic replacement = getSubsonicClient();
+        subsonic = replacement;
+        subsonicAccount = account;
 
-        // Starred items loaded for the previous server or account must not be shown for this one.
-        // Only once the new client is in place: invalidating resends a waiting load, which asks for
-        // the client again, so before it that load went to the old server, or, with no client yet,
-        // back in here without end.
-        if (hadClient) StarredLoader.getInstance().invalidate();
-        if (hadClient) LocalStarred.clear();
+        // Another server or user (code health NET-2, NET-3): requests on their way for the old one
+        // are cancelled, their late answers dropped, and its caches cleared (AccountScope). Only
+        // once the new client is in place: clearing resends a waiting starred load, which asks for
+        // the client again. An address switch (local <-> public) is the same account: nothing is
+        // cleared, as the starred lists and loves were, each time.
+        if (accountChanged) {
+            SubsonicHttpClient.cancelAll();
+            AccountScope.switched();
+        }
+        return replacement;
     }
 
     private static Subsonic getSubsonicClient() {

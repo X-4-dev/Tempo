@@ -623,6 +623,10 @@ public class MainActivity extends BaseActivity {
         Preferences.setStarredSyncEnabled(false);
         Preferences.setStarredAlbumsSyncEnabled(false);
         Preferences.setStarredArtistsSyncEnabled(false);
+
+        // Signed out: the shared client loses the credentials, requests still on their way are
+        // cancelled, and what belonged to the account is cleared (AccountScope, NET-3)
+        App.refreshSubsonicClient();
     }
 
     private void resetMusicSession() {

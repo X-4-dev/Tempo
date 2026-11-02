@@ -75,6 +75,12 @@ public final class StarredLoader {
                 }
             });
 
+    // Another account's starred lists aren't this one's (code health NET-2, NET-3): dropped and,
+    // for a load waiting, asked again of the new account
+    static {
+        com.cappielloantonio.tempo.util.AccountScope.onSwitch(() -> INSTANCE.invalidate());
+    }
+
     public static StarredLoader getInstance() {
         return INSTANCE;
     }

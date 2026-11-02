@@ -34,7 +34,8 @@ internal object SubsonicHttpClient {
 
     // One for every API request: one dispatcher, so the 16-at-once limit is the app's, not each
     // client's (code health NET-1)
-    private val foreground: OkHttpClient by lazy { derive(base) }
+    private val foregroundBuilt = lazy { derive(base) }
+    private val foreground: OkHttpClient by foregroundBuilt
     private val callFactory: Call.Factory by lazy { laneCallFactory(foreground, backgroundClient) }
 
     /**
@@ -44,6 +45,17 @@ internal object SubsonicHttpClient {
      */
     @JvmStatic
     fun withParams(params: Map<String, String>): Call.Factory = withParams(params, callFactory)
+
+    /**
+     * Cancels every API request on its way or waiting (an account switch, NET-3): their answers
+     * are for an account no longer in use. Each fails as cancelled. Not the media, cover or native
+     * clients: streams and covers are the player's and Glide's to stop.
+     */
+    @JvmStatic
+    fun cancelAll() {
+        if (foregroundBuilt.isInitialized()) foreground.dispatcher.cancelAll()
+        lane.dispatcher.cancelAll()
+    }
 
     internal fun withParams(params: Map<String, String>, calls: Call.Factory): Call.Factory = Call.Factory { request ->
         val own = request.url

@@ -106,4 +106,38 @@ class SubsonicCallbacksTest {
 
         assertEquals(listOf("failed", "failed", "failed"), events)
     }
+
+    // ---- Answers for an account no longer in use (code health NET-3) ----------------------------
+
+    @Test
+    fun aReadAnsweredAfterASwitchOfAccountAnswersCouldntLoad() {
+        val callback = SubsonicCallbacks.onAnswer { response -> events.add(if (response == null) "couldn't load" else "data") }
+
+        com.cappielloantonio.tempo.util.AccountScope.switched()
+        callback.onResponse(call, Response.success(ok().first))
+
+        assertEquals(listOf("couldn't load"), events)
+    }
+
+    @Test
+    fun aChangeAnsweredAfterASwitchOfAccountIsDropped() {
+        // A failure would queue it to be sent again, to the new account
+        val accepted = SubsonicCallbacks.onAccepted({ events.add("accepted") }, Runnable { events.add("refused") }, Runnable { events.add("failed") })
+        val cancelled = SubsonicCallbacks.onAccepted({ events.add("accepted") }, Runnable { events.add("refused") }, Runnable { events.add("failed") })
+
+        com.cappielloantonio.tempo.util.AccountScope.switched()
+        accepted.onResponse(call, Response.success(ok().first))
+        cancelled.onFailure(call, IOException("Canceled"))
+
+        assertEquals(emptyList<String>(), events)
+    }
+
+    @Test
+    fun aChangeAnsweredForTheSameAccountStillFails() {
+        val callback = SubsonicCallbacks.onAccepted({ events.add("accepted") }, Runnable { events.add("refused") }, Runnable { events.add("failed") })
+
+        callback.onFailure(call, IOException("offline"))
+
+        assertEquals(listOf("failed"), events)
+    }
 }

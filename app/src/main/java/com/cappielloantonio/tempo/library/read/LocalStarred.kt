@@ -21,6 +21,11 @@ object LocalStarred {
     @Volatile private var snapshot: Snapshot? = null
     private val asked = AtomicBoolean(false)
 
+    // Another account's loves aren't this one's (code health NET-3)
+    init {
+        com.cappielloantonio.tempo.util.AccountScope.onSwitch { clear() }
+    }
+
     @JvmStatic
     fun remember(starred: Starred2?) {
         if (starred == null) return

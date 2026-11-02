@@ -36,6 +36,11 @@ object SongUri {
         override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Choice>) = size > CHOICES_KEPT
     }
 
+    // Song ids belong to a server: another account's choices say nothing of this one's songs
+    init {
+        AccountScope.onSwitch { synchronized(choices) { choices.clear() } }
+    }
+
     @OptIn(UnstableApi::class)
     private fun choiceNow(context: Context, id: String) =
         Choice(DownloadUtil.getDownloadTracker(context).isDownloaded(id), MusicUtil.streamParameters())
