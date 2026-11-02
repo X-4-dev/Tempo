@@ -18,14 +18,15 @@ class DynamicMediaSourceFactory(
     private val context: Context
 ) : MediaSource.Factory {
 
-    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
-        val useUpstream = Preferences.getStreamingCacheSize() <= 0
+    // Chosen once, as the streaming cache's size is (DownloadUtil builds the cache once): read per
+    // song, a size changed in Settings switched the cache on or off while the old size still
+    // applied (code health PB-5). A change takes effect when the app next starts.
+    private val dataSourceFactory: DataSource.Factory by lazy {
+        if (DownloadUtil.isStreamingCacheOn()) DownloadUtil.getCacheDataSourceFactory(context)
+        else DownloadUtil.getUpstreamDataSourceFactory(context)
+    }
 
-        val dataSourceFactory: DataSource.Factory = if (useUpstream) {
-            DownloadUtil.getUpstreamDataSourceFactory(context)
-        } else {
-            DownloadUtil.getCacheDataSourceFactory(context)
-        }
+    override fun createMediaSource(mediaItem: MediaItem): MediaSource {
 
         // A transcode sent without a Content-Length reports no duration, so the player
         // showed 0:00; the wrapper fills it from the song's metadata only in that case.

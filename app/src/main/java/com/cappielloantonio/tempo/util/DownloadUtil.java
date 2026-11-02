@@ -167,6 +167,15 @@ public final class DownloadUtil {
         return downloadCache;
     }
 
+    // Whether the player reads through the streaming cache: read once per process, as the cache's
+    // size is, so the player and the pre-cache agree until the next start (code health PB-5)
+    private static Boolean streamingCacheOn;
+
+    public static synchronized boolean isStreamingCacheOn() {
+        if (streamingCacheOn == null) streamingCacheOn = Preferences.getStreamingCacheSize() > 0;
+        return streamingCacheOn;
+    }
+
     public static synchronized SimpleCache getStreamingCache(Context context) {
         if (streamingCache == null) {
             File streamingCacheDirectory = new File(getStreamingCacheDirectory(context), STREAMING_CACHE_CONTENT_DIRECTORY);

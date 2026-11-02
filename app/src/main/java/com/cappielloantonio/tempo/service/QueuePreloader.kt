@@ -54,7 +54,7 @@ object QueuePreloader {
     fun preload(context: Context, player: Player) {
         val count = Preferences.getPrecacheTracksCount()
         // With the streaming cache off the player bypasses it, so caching would be wasted
-        if (count <= 0 || Preferences.getStreamingCacheSize() <= 0L) {
+        if (count <= 0 || !DownloadUtil.isStreamingCacheOn()) {
             cancel()
             return
         }

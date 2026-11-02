@@ -72,6 +72,8 @@ class QueuePreloaderTest {
         val tracker = mock(DownloaderManager::class.java)
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
+        // Read live here, so a test can turn the streaming cache off
+        downloads.`when`<Boolean> { DownloadUtil.isStreamingCacheOn() }.thenAnswer { com.cappielloantonio.tempo.util.Preferences.getStreamingCacheSize() > 0 }
 
         `when`(player.currentTimeline).thenAnswer { timeline }
         `when`(player.playbackState).thenAnswer { state }
