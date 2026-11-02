@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.library
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -45,16 +46,22 @@ object LocalLibrary {
 
     // Several readers (SQLite in WAL mode reads concurrently): on one thread, a slow read held every
     // other page's reads up behind it
-    private val readerCount = java.util.concurrent.atomic.AtomicInteger()
-    private val defaultExecutor: Executor = Executors.newFixedThreadPool(3) { Thread(it, "local-library-" + readerCount.incrementAndGet()).apply { isDaemon = true } }
-    private val defaultSearchExecutor: Executor = Executors.newSingleThreadExecutor { Thread(it, "local-library-search").apply { isDaemon = true } }
+    // Reads (3 at once), writes (in order, on a lane of their own: they used to take a reader thread,
+    // behind a sync's transactions) and searches (code health LIB-T2)
+    private val defaultExecutor: Executor = AppExecutors.pool("local-library", 3, Thread.NORM_PRIORITY)
+    private val defaultWriteExecutor: Executor = AppExecutors.serial("local-library-write")
+    private val defaultSearchExecutor: Executor = AppExecutors.serial("local-library-search")
     private val defaultMainThread: Executor = Executor { Handler(Looper.getMainLooper()).post(it) }
     @Volatile private var executor: Executor = defaultExecutor
+    @Volatile private var writeExecutor: Executor = defaultWriteExecutor
     @Volatile private var searchExecutor: Executor = defaultSearchExecutor
     @Volatile private var mainThread: Executor = defaultMainThread
     private val latestSearch = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
     private val inFlight = java.util.concurrent.atomic.AtomicInteger()
-    private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name -> LibraryDatabase.open(context, name) }
+    // Room's own queries (LiveData, paging) run on the same lanes, counted as the app's reads and writes
+    private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name ->
+        LibraryDatabase.open(context, name, Executor { task -> counted(executor) { task.run() } }, Executor { task -> counted(writeExecutor) { task.run() } })
+    }
     @Volatile private var opener = defaultOpener
 
     @JvmStatic
@@ -307,7 +314,7 @@ object LocalLibrary {
     /** Runs [block] on the open library's database thread; nothing without a library. A failure is logged. */
     fun write(block: (LibraryDatabase) -> Unit) {
         val opened = database() ?: return
-        counted(executor) {
+        counted(writeExecutor) {
             try {
                 block(opened)
             } catch (e: Exception) {
@@ -360,9 +367,30 @@ object LocalLibrary {
         return Cancellable { cancelled.set(true) }
     }
 
+    /**
+     * Runs [query] on the calling thread, which must be a background one (the generators' lane),
+     * counted as a read ([busy]); null if it fails, or if the library changed while it ran (an
+     * account switch), so a caller never takes another account's songs.
+     */
+    fun <T> readNow(query: (LibraryDatabase, Int?) -> T): T? {
+        val (current, opened) = synchronized(lock) { generation to db }
+        opened ?: return null
+        inFlight.incrementAndGet()
+        try {
+            val result = query(opened, libraryFilter())
+            return if (synchronized(lock) { current == generation }) result else null
+        } catch (e: Exception) {
+            Log.w(TAG, "A local library read failed", e)
+            return null
+        } finally {
+            inFlight.decrementAndGet()
+        }
+    }
+
     @VisibleForTesting
     fun executorsForTesting(executor: Executor, mainThread: Executor, searchExecutor: Executor = executor) {
         this.executor = executor
+        this.writeExecutor = executor
         this.mainThread = mainThread
         this.searchExecutor = searchExecutor
     }
@@ -405,6 +433,7 @@ object LocalLibrary {
         // At once, not posted: the next test must not see this one's state
         setUpLive.value = null
         executor = defaultExecutor
+        writeExecutor = defaultWriteExecutor
         searchExecutor = defaultSearchExecutor
         mainThread = defaultMainThread
         latestSearch.clear()

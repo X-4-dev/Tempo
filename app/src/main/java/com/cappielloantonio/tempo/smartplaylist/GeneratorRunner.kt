@@ -195,17 +195,8 @@ class GeneratorRunner(
         @Synchronized
         fun get(): GeneratorRunner = instance ?: GeneratorRunner(
             store = StoreOfLogin,
-            songs = { form ->
-                val library = LocalLibrary.get()
-                library.database()?.let { db ->
-                    try {
-                        Generator.songs(db, form, library.libraryFilter(), System.currentTimeMillis())
-                    } catch (e: Exception) {
-                        Log.w(TAG, "Couldn't read the songs", e)
-                        null
-                    }
-                }
-            },
+            // Through the library: counted as a read, and dropped if the account changed meanwhile
+            songs = { form -> LocalLibrary.get().readNow { db, lib -> Generator.songs(db, form, lib, System.currentTimeMillis()) } },
             queues = PlayerQueues,
             login = { Preferences.getServerId()?.let { server -> Preferences.getUser()?.let { "$server/$it" } } },
             clock = { System.currentTimeMillis() },

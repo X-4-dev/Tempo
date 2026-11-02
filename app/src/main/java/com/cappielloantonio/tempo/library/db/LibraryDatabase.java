@@ -9,6 +9,8 @@ import androidx.room.migration.Migration;
 import androidx.sqlite.db.SupportSQLiteDatabase;
 import androidx.annotation.NonNull;
 
+import java.util.concurrent.Executor;
+
 /**
  * The local copy of one server's library for one user, in a file of its own (not tempo_db). A
  * schema change wipes it (a resync, an hour on a large library) unless a migration is given: index
@@ -21,14 +23,26 @@ import androidx.annotation.NonNull;
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
+        return builder(context, fileName).build();
+    }
+
+    /**
+     * As {@link #open(Context, String)}, with Room's own queries (LiveData, paging) and transactions
+     * on the given executors: LocalLibrary's reader and writer lanes, so they are bounded and counted
+     * with the app's (code health LIB-T2).
+     */
+    public static LibraryDatabase open(Context context, String fileName, Executor queries, Executor transactions) {
+        return builder(context, fileName).setQueryExecutor(queries).setTransactionExecutor(transactions).build();
+    }
+
+    private static RoomDatabase.Builder<LibraryDatabase> builder(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
                 .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
-                .addCallback(TRIGGERS)
-                .build();
+                .addCallback(TRIGGERS);
     }
 
     /**
