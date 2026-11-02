@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
 import android.content.Context;
-import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -33,12 +32,11 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final MutableLiveData<ArtistID3> refreshedArtist = new MutableLiveData<>();
 
     // Each kept per artist, for redrawing the page and returning to it. The info is shared by the
-    // bio and Similar artists, the albums by the list and Shuffle. getTopSongs answers a failure
-    // with an empty list, which is asked for again rather than kept.
-    private final KeyedRequest<ArtistInfo2> artistInfo = new KeyedRequest<>(SystemClock::elapsedRealtime);
-    private final KeyedRequest<List<AlbumID3>> artistAlbums = new KeyedRequest<>(SystemClock::elapsedRealtime);
-    private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>(SystemClock::elapsedRealtime,
-            songs -> songs == null || !songs.isEmpty());
+    // bio and Similar artists, the albums by the list and Shuffle. One that couldn't load (null) is
+    // asked for again on the next read.
+    private final KeyedRequest<ArtistInfo2> artistInfo = new KeyedRequest<>();
+    private final KeyedRequest<List<AlbumID3>> artistAlbums = new KeyedRequest<>();
+    private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>();
 
     public ArtistPageViewModel(@NonNull Application application) {
         super(application);

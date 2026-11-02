@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
 import android.content.Context;
-import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -34,8 +33,8 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
     // One getAlbum shared by the whole menu, which reads the tracks twice when it opens and again on
     // every button. A failed request answers with an empty list, which is asked for again rather
     // than kept, or the buttons would do nothing for this album until another album's menu opened.
-    private final KeyedRequest<List<Child>> albumTracks = new KeyedRequest<>(SystemClock::elapsedRealtime,
-            tracks -> tracks == null || !tracks.isEmpty());
+    private final KeyedRequest<List<Child>> albumTracks = new KeyedRequest<>(
+            tracks -> tracks != null && !tracks.isEmpty());
 
     public AlbumBottomSheetViewModel(@NonNull Application application) {
         super(application);

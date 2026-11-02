@@ -7,14 +7,11 @@ import java.util.Map;
 import java.util.function.LongSupplier;
 
 /**
- * Keeps a view model from sending a request again while an earlier one is on its way. Most
- * repository requests post nothing when they fail, so a request counts as in flight until it is
- * answered or {@link #IN_FLIGHT_TIMEOUT_MS} has passed; after that the next read sends it again,
- * instead of a failed request leaving the screen empty for the rest of the session.
+ * Keeps a view model from sending a request again while an earlier one is on its way: in flight
+ * until it is answered or forgotten. Every read answers, null when it fails (code health DATA-1), so
+ * a request is never in flight for good; there is no timeout to wait out.
  */
 public final class RequestGate {
-    public static final long IN_FLIGHT_TIMEOUT_MS = 30_000;
-
     private final LongSupplier clock;
     private final Map<Object, Long> sentAt = new HashMap<>();
 
@@ -29,8 +26,7 @@ public final class RequestGate {
     @Nullable
     public Long trySend(Object key) {
         long now = clock.getAsLong();
-        Long sent = sentAt.get(key);
-        if (sent != null && now - sent < IN_FLIGHT_TIMEOUT_MS) return null;
+        if (sentAt.containsKey(key)) return null;
 
         sentAt.put(key, now);
         return now;

@@ -252,13 +252,14 @@ public class LibraryViewModelTest {
     }
 
     @Test
-    public void anUnansweredPlaylistPrefetchIsAskedAgainOnceItHasTimedOut() {
+    public void anUnansweredPlaylistPrefetchIsWaitedForHoweverLong() {
+        // Every read answers (code health DATA-1): no resend after a timeout
         viewModel.prefetch(owner);
         now += 31_000;
 
         viewModel.getPlaylistSample(owner);
 
-        verify(playlistRepositories.constructed().get(0), times(2)).getOrdinaryPlaylists(true, 10, false);
+        verify(playlistRepositories.constructed().get(0), times(1)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test

@@ -107,9 +107,19 @@ class ArtistPageViewModelTest {
     }
 
     @Test
-    fun anEmptyTopSongsAnswerIsAskedForAgain() {
+    fun noTopSongsIsAnAnswerAndIsKept() {
         viewModel.artistTopSongList
         topSongRequests[0].value = ArrayList()
+
+        viewModel.artistTopSongList
+
+        verify(artistRepository(), times(1)).getTopSongs("a", 20)
+    }
+
+    @Test
+    fun topSongsThatCouldntLoadAreAskedForAgain() {
+        viewModel.artistTopSongList
+        topSongRequests[0].value = null
 
         viewModel.artistTopSongList
 

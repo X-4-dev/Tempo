@@ -82,17 +82,21 @@ public final class OutlineFrames extends RecyclerView.ItemDecoration {
     /**
      * As UIUtil.showSection, for a section given outlines by {@link #frame}: shows it when
      * {@code items} has any and hides it otherwise, takes the outlines away, and remembers
-     * {@code rows} (none when empty) for the next start. A null answer (still unknown) changes
-     * nothing.
+     * {@code rows} (none when empty) for the next start. Null is an answer too: the section's read
+     * couldn't load (code health DATA-1, VM-2), so it is hidden at once, as an empty one, rather
+     * than waiting out the give-up time; the rows remembered stay, for the next start.
      *
      * @return whether there is a list to give the section's adapter, empty or not
      */
     public static boolean show(View section, RecyclerView list, String key, @Nullable List<?> items, int rows) {
-        if (items == null) return false;
+        unframe(list);
+        if (items == null) {
+            section.setVisibility(View.GONE);
+            return false;
+        }
 
         boolean any = !items.isEmpty();
         section.setVisibility(any ? View.VISIBLE : View.GONE);
-        unframe(list);
         Preferences.setSectionRows(key, any ? rows : 0);
         return true;
     }

@@ -60,23 +60,23 @@ public class HomeViewModel extends AndroidViewModel {
 
     private final EnumMap<StarredSync.Kind, LiveData<List<StarredSync.Group>>> starredToSync = new EnumMap<>(StarredSync.Kind.class);
 
-    private final MutableLiveData<List<Child>> dicoverSongSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> newReleasedAlbum = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> starredTracksSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<ArtistID3>> starredArtistsSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<ArtistID3>> bestOfArtists = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Child>> starredTracks = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>(null);
-    private final MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> mostPlayedAlbumSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> recentlyPlayedAlbumSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Integer>> years = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>(null);
+    private final MutableLiveData<List<Child>> dicoverSongSample = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> newReleasedAlbum = new MutableLiveData<>();
+    private final MutableLiveData<List<Child>> starredTracksSample = new MutableLiveData<>();
+    private final MutableLiveData<List<ArtistID3>> starredArtistsSample = new MutableLiveData<>();
+    private final MutableLiveData<List<ArtistID3>> bestOfArtists = new MutableLiveData<>();
+    private final MutableLiveData<List<Child>> starredTracks = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>();
+    private final MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> mostPlayedAlbumSample = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> recentlyPlayedAlbumSample = new MutableLiveData<>();
+    private final MutableLiveData<List<Integer>> years = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>();
     // The listening checks' changes already shown (LocalListening.lovesChanges, playsChanges)
     private long lovesSeen = versionOf(LocalListening.lovesChanges());
     private long playsSeen = versionOf(LocalListening.playsChanges());
 
-    private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>(null);
+    private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>();
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
     // the pins in Room, which are followed for as long as Home observes this
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
@@ -105,7 +105,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Child>> getDiscoverSongSample(LifecycleOwner owner) {
-        if (dicoverSongSample.getValue() == null) {
+        if (needed(dicoverSongSample)) {
             songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
         }
 
@@ -149,7 +149,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums(LifecycleOwner owner) {
-        if (newReleasedAlbum.getValue() == null) {
+        if (needed(newReleasedAlbum)) {
             fetchRecentlyReleasedAlbums(owner, 0);
         }
 
@@ -172,7 +172,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Child>> getStarredTracksSample(LifecycleOwner owner) {
-        if (starredTracksSample.getValue() == null) {
+        if (needed(starredTracksSample)) {
             songRepository.getStarredSongs(true, 10).observe(owner, starredTracksSample::postValue);
         }
 
@@ -180,7 +180,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<ArtistID3>> getStarredArtistsSample(LifecycleOwner owner) {
-        if (starredArtistsSample.getValue() == null) {
+        if (needed(starredArtistsSample)) {
             artistRepository.getStarredArtists(true, 10).observe(owner, starredArtistsSample::postValue);
         }
 
@@ -188,7 +188,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<ArtistID3>> getBestOfArtists(LifecycleOwner owner) {
-        if (bestOfArtists.getValue() == null) {
+        if (needed(bestOfArtists)) {
             artistRepository.getStarredArtists(true, 20).observe(owner, bestOfArtists::postValue);
         }
 
@@ -196,7 +196,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Child>> getStarredTracks(LifecycleOwner owner) {
-        if (starredTracks.getValue() == null) {
+        if (needed(starredTracks)) {
             songRepository.getStarredSongs(true, 20).observe(owner, starredTracks::postValue);
         }
 
@@ -204,7 +204,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getStarredAlbums(LifecycleOwner owner) {
-        if (starredAlbums.getValue() == null) {
+        if (needed(starredAlbums)) {
             albumRepository.getStarredAlbums(true, 20).observe(owner, starredAlbums::postValue);
         }
 
@@ -212,7 +212,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<ArtistID3>> getStarredArtists(LifecycleOwner owner) {
-        if (starredArtists.getValue() == null) {
+        if (needed(starredArtists)) {
             artistRepository.getStarredArtists(true, 20).observe(owner, starredArtists::postValue);
         }
 
@@ -220,7 +220,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Integer>> getYearList(LifecycleOwner owner) {
-        if (years.getValue() == null) {
+        if (needed(years)) {
             albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
         }
 
@@ -228,7 +228,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getMostPlayedAlbums(LifecycleOwner owner) {
-        if (mostPlayedAlbumSample.getValue() == null) {
+        if (needed(mostPlayedAlbumSample)) {
             albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
         }
 
@@ -236,7 +236,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        if (recentlyAddedAlbumSample.getValue() == null) {
+        if (needed(recentlyAddedAlbumSample)) {
             albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
         }
 
@@ -244,7 +244,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        if (recentlyPlayedAlbumSample.getValue() == null) {
+        if (needed(recentlyPlayedAlbumSample)) {
             albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
         }
 
@@ -386,14 +386,24 @@ public class HomeViewModel extends AndroidViewModel {
     public boolean clearCacheIfMusicFolderChanged() {
         if (!musicFolder.changed()) return false;
 
-        dicoverSongSample.setValue(null);
-        newReleasedAlbum.setValue(null);
-        mostPlayedAlbumSample.setValue(null);
-        recentlyPlayedAlbumSample.setValue(null);
-        recentlyAddedAlbumSample.setValue(null);
-        years.setValue(null);
+        // Read again on the next ask; what they show stays until the new answer replaces it (null
+        // is "couldn't load", which hides a section)
+        stale.addAll(java.util.Arrays.asList(dicoverSongSample, newReleasedAlbum, mostPlayedAlbumSample,
+                recentlyPlayedAlbumSample, recentlyAddedAlbumSample, years));
 
         return true;
+    }
+
+    // Sections cached under a music library left since (clearCacheIfMusicFolderChanged)
+    private final Set<LiveData<?>> stale = new HashSet<>();
+
+    /**
+     * Whether a section's content must be asked for: never answered, couldn't be loaded (null:
+     * asked again on the next visit), or stale since the music library changed.
+     */
+    private boolean needed(LiveData<?> section) {
+        boolean wasStale = stale.remove(section);
+        return wasStale || section.getValue() == null;
     }
 
     /**

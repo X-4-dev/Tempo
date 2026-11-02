@@ -816,8 +816,8 @@ class LocalReadsTest {
     fun beforeTheArtistDataIsSyncedTheArtistPageHasNoInfoAndAsksNothing() {
         library(ready = setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)).mixLibrary()
 
-        // The null placeholder, then the answer: none yet
-        assertEquals(listOf(null, null), answers(ArtistRepository().getArtistFullInfo("ar1")))
+        // None yet
+        assertEquals(listOf(null), answers(ArtistRepository().getArtistFullInfo("ar1")))
         assertNoMetadataRequests()
     }
 

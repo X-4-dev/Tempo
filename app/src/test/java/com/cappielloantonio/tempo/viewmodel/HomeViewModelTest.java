@@ -224,7 +224,11 @@ public class HomeViewModelTest {
         activeMusicFolder = "2";
         assertTrue(viewModel.clearCacheIfMusicFolderChanged());
 
-        assertNull(mostPlayed.getValue());
+        // Still shown until the new library's answer replaces it (null would be "couldn't load",
+        // which hides the section), but read again on the next ask
+        assertTrue(mostPlayed.getValue() != null);
+        viewModel.getMostPlayedAlbums(owner);
+        assertEquals(2, albumRequests.size());
     }
 
     @Test

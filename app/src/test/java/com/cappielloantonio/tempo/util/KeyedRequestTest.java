@@ -19,7 +19,6 @@ public class KeyedRequestTest {
     @Rule
     public InstantTaskExecutorRule instantTaskExecutorRule = new InstantTaskExecutorRule();
 
-    private long now = 1_000;
     private final List<MutableLiveData<List<String>>> sent = new ArrayList<>();
 
     // Like the repositories that start with an empty-list placeholder
@@ -31,7 +30,7 @@ public class KeyedRequestTest {
 
     @Test
     public void theSameKeyReusesTheRequest() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now);
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
 
         LiveData<List<String>> first = request.get("a", this::send);
         LiveData<List<String>> second = request.get("a", this::send);
@@ -42,7 +41,7 @@ public class KeyedRequestTest {
 
     @Test
     public void aNewKeySendsANewRequest() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now);
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
 
         request.get("a", this::send);
         request.get("b", this::send);
@@ -50,35 +49,67 @@ public class KeyedRequestTest {
         assertEquals(2, sent.size());
     }
 
+    // Every read answers (code health DATA-1): one still unanswered is waited for, however long
     @Test
-    public void anUnansweredRequestIsSentAgainOnlyAfterTheTimeout() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now);
+    public void anUnansweredRequestIsNotSentAgain() {
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
 
         request.get("a", this::send);
-        now += RequestGate.IN_FLIGHT_TIMEOUT_MS - 1;
         request.get("a", this::send);
+
         assertEquals(1, sent.size());
+    }
 
-        now += 1;
+    @Test
+    public void anAnswerIsKept() {
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
+
         request.get("a", this::send);
+        sent.get(0).setValue(Collections.singletonList("x"));
+        request.get("a", this::send);
+
+        assertEquals(1, sent.size());
+    }
+
+    @Test
+    public void anEmptyAnswerIsKeptByDefault() {
+        // "None" is an answer
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
+
+        request.get("a", this::send);
+        sent.get(0).setValue(new ArrayList<>());
+        request.get("a", this::send);
+
+        assertEquals(1, sent.size());
+    }
+
+    @Test
+    public void aRequestThatCouldntLoadIsAskedForAgain() {
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
+
+        request.get("a", this::send);
+        sent.get(0).setValue(null);
+        request.get("a", this::send);
+
         assertEquals(2, sent.size());
     }
 
     @Test
-    public void anAnswerIsKeptPastTheTimeout() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now);
+    public void withoutAPlaceholderANullAnswerIsStillAnAnswer() {
+        KeyedRequest<String> request = new KeyedRequest<>();
+        List<MutableLiveData<String>> requests = new ArrayList<>();
 
-        request.get("a", this::send);
-        sent.get(0).setValue(Collections.singletonList("x"));
-        now += RequestGate.IN_FLIGHT_TIMEOUT_MS * 2;
-        request.get("a", this::send);
+        request.get("a", () -> { MutableLiveData<String> r = new MutableLiveData<>(); requests.add(r); return r; });
+        request.get("a", () -> { throw new AssertionError("unanswered: not sent again"); });
+        requests.get(0).setValue(null);
+        request.get("a", () -> { MutableLiveData<String> r = new MutableLiveData<>(); requests.add(r); return r; });
 
-        assertEquals(1, sent.size());
+        assertEquals(2, requests.size());
     }
 
     @Test
     public void anAnswerNotWorthKeepingIsAskedForAgain() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now, answer -> !answer.isEmpty());
+        KeyedRequest<List<String>> request = new KeyedRequest<>(answer -> !answer.isEmpty());
 
         request.get("a", this::send);
         sent.get(0).setValue(new ArrayList<>());
@@ -89,7 +120,7 @@ public class KeyedRequestTest {
 
     @Test
     public void answerSkipsThePlaceholderAndOtherKeys() {
-        KeyedRequest<List<String>> request = new KeyedRequest<>(() -> now);
+        KeyedRequest<List<String>> request = new KeyedRequest<>();
 
         request.get("a", this::send);
         assertNull(request.answer("a"));

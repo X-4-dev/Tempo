@@ -48,13 +48,13 @@ public class LibraryViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
     private final SharingRepository sharingRepository;
 
-    private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>(null);
-    private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>(null);
-    private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>(null);
-    private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>(null);
+    private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>();
+    private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>();
+    private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>();
+    private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>();
+    private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>();
     private final MutableLiveData<LibraryCounts> libraryCounts = new MutableLiveData<>();
-    private final MutableLiveData<List<Share>> shares = new MutableLiveData<>(null);
+    private final MutableLiveData<List<Share>> shares = new MutableLiveData<>();
 
     private final MusicFolderScope musicFolder = new MusicFolderScope();
 
@@ -87,8 +87,9 @@ public class LibraryViewModel extends AndroidViewModel {
     public boolean clearCacheIfMusicFolderChanged() {
         if (!musicFolder.changed()) return false;
 
-        sampleAlbum.setValue(null);
-        sampleArtist.setValue(null);
+        // Read again on the next ask; what they show stays until the new answer replaces it (null
+        // is "couldn't load", which hides a section)
+        samplesStale = true;
         // An answer still on its way belongs to the old folder and is dropped, so ask again.
         requests.forget(randomAlbums);
 
@@ -125,6 +126,9 @@ public class LibraryViewModel extends AndroidViewModel {
      * Sends the request unless the target already has a value or an earlier request for it is
      * still in flight.
      */
+    // The album and artist samples were read under a music library left since
+    private boolean samplesStale;
+
     private <T> void requestIfNeeded(MutableLiveData<T> target, LifecycleOwner owner, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
         if (target.getValue() != null) return;
 
@@ -173,10 +177,11 @@ public class LibraryViewModel extends AndroidViewModel {
      * two rows don't repeat each other. They were two random album requests sent at the same moment.
      */
     private void requestRandomAlbums(LifecycleOwner owner) {
-        if (sampleAlbum.getValue() != null && sampleArtist.getValue() != null) return;
+        if (!samplesStale && sampleAlbum.getValue() != null && sampleArtist.getValue() != null) return;
 
         Long sentAt = requests.trySend(randomAlbums);
         if (sentAt == null) return;
+        samplesStale = false;
 
         // Taken now, so an answer for a library left meanwhile is dropped
         Observer<List<AlbumID3>> setAlbums = musicFolder.setIfCurrent(sampleAlbum);
@@ -215,22 +220,12 @@ public class LibraryViewModel extends AndroidViewModel {
         return playlistSample;
     }
 
-    /**
-     * A refresh that comes back empty, as a failed one does, leaves the current sample on screen
-     * instead of hiding its section.
-     */
-    private static <T> Observer<List<T>> unlessEmpty(Observer<List<T>> set) {
-        return value -> {
-            if (value != null && !value.isEmpty()) set.onChanged(value);
-        };
-    }
-
     public void refreshAlbumSample(LifecycleOwner owner) {
-        albumRepository.getAlbums("random", 10, null, null).observe(owner, unlessEmpty(musicFolder.setIfCurrent(sampleAlbum)));
+        albumRepository.getAlbums("random", 10, null, null).observe(owner, musicFolder.setIfCurrent(sampleAlbum));
     }
 
     public void refreshArtistSample(LifecycleOwner owner) {
-        artistRepository.getRandomArtists(10).observe(owner, unlessEmpty(musicFolder.setIfCurrent(sampleArtist)));
+        artistRepository.getRandomArtists(10).observe(owner, musicFolder.setIfCurrent(sampleArtist));
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {

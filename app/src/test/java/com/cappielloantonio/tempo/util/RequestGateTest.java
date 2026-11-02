@@ -9,20 +9,13 @@ public class RequestGateTest {
     private long now = 1_000;
     private final RequestGate gate = new RequestGate(() -> now);
 
+    // Every read answers (code health DATA-1): in flight until answered, however long
     @Test
-    public void aRequestInFlightIsNotSentAgain() {
+    public void aRequestInFlightIsNotSentAgainHoweverLongItTakes() {
         assertNotNull(gate.trySend("a"));
-        now += RequestGate.IN_FLIGHT_TIMEOUT_MS - 1;
+        now += 10 * 60_000;
 
         assertNull(gate.trySend("a"));
-    }
-
-    @Test
-    public void anUnansweredRequestIsSentAgainAfterTheTimeout() {
-        gate.trySend("a");
-        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
-
-        assertNotNull(gate.trySend("a"));
     }
 
     @Test
@@ -36,7 +29,8 @@ public class RequestGateTest {
     @Test
     public void aLateAnswerDoesNotReleaseTheRequestThatReplacedIt() {
         Long first = gate.trySend("a");
-        now += RequestGate.IN_FLIGHT_TIMEOUT_MS;
+        gate.forget("a");
+        now += 1;
         gate.trySend("a");
 
         gate.answered("a", first);

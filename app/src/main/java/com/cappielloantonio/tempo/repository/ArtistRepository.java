@@ -196,9 +196,7 @@ public class ArtistRepository {
      * null before the artist data is synced, for an artist without any, or for a failed read.
      */
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
-        MutableLiveData<ArtistInfo2> artistFullInfo = new MutableLiveData<>(null);
-        LocalQuery.into(artistFullInfo, (db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
-        return artistFullInfo;
+        return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
     }
 
     public void setRating(String id, int rating) {

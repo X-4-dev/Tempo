@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
 import android.app.Application;
-import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -33,7 +32,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private String albumId;
 
     // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking again.
-    private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>(SystemClock::elapsedRealtime);
+    private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>();
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;

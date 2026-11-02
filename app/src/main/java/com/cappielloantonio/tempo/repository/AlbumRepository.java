@@ -183,10 +183,13 @@ public class AlbumRepository {
         // and that answer carries the albums.
         ArtistRepository.fetchArtist(id, artist -> {
             // Servers leave "album" out for an artist without albums. That is an answer (no
-            // albums), not a failure, so the page doesn't keep asking for it.
-            if (artist != null) {
-                artistsAlbum.setValue(artist.getAlbums() != null ? newestFirst(artist.getAlbums()) : new ArrayList<>());
+            // albums), not a failure, so the page doesn't keep asking for it. No artist: couldn't
+            // load (null; the empty placeholder isn't an answer)
+            if (artist == null) {
+                artistsAlbum.setValue(null);
+                return;
             }
+            artistsAlbum.setValue(artist.getAlbums() != null ? newestFirst(artist.getAlbums()) : new ArrayList<>());
         });
 
         return artistsAlbum;
