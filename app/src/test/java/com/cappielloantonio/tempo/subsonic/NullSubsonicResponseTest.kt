@@ -45,7 +45,7 @@ class NullSubsonicResponseTest {
         ApiResponse::class.java.getDeclaredField("subsonicResponse").apply { isAccessible = true }.set(it, null)
     }
 
-    // As RetrofitClient builds it
+    // As Subsonic builds it
     private val gson = GsonBuilder().setLenient().create()
 
     @Test

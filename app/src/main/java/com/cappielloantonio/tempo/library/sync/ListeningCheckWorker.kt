@@ -63,7 +63,7 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
     private object SubsonicListening : ListeningSubsonic {
         override fun recentAlbums(offset: Int, size: Int): List<RecentAlbum> {
             val response = App.getSubsonicClientInstance(false).albumSongListClient
-                .getAlbumList2("recent", size, offset, null, null, null).execute()
+                .getAlbumList2InFolder("recent", size, offset, null, null, null).execute()
             val albums: List<AlbumID3> = response.body()?.subsonicResponse?.albumList2?.albums ?: emptyList()
             return albums.mapNotNull { album -> album.id?.let { RecentAlbum(it, album.played?.time ?: 0) } }
         }

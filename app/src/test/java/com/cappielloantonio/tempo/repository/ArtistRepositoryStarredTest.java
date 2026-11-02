@@ -14,7 +14,7 @@ import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
-import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingClient;
+import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingService;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;

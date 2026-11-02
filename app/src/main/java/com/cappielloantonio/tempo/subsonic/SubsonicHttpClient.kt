@@ -32,11 +32,27 @@ internal object SubsonicHttpClient {
     private val backgroundClient: OkHttpClient by lazy { background(base, lane) }
     private val inBackground = ThreadLocal<Boolean>()
 
+    // One for every API request: one dispatcher, so the 16-at-once limit is the app's, not each
+    // client's (code health NET-1)
+    private val foreground: OkHttpClient by lazy { derive(base) }
+    private val callFactory: Call.Factory by lazy { laneCallFactory(foreground, backgroundClient) }
+
     /**
-     * What an API client sends its requests through: its own client, or, for a request made in
-     * [runInBackground], the background lane's.
+     * What a [Subsonic] sends its requests through: the foreground client, or, for a request made in
+     * [runInBackground], the background lane's; each request carrying [params] (the credentials and
+     * client parameters) ahead of its own.
      */
-    fun newCallFactory(): Call.Factory = laneCallFactory(derive(base), backgroundClient)
+    @JvmStatic
+    fun withParams(params: Map<String, String>): Call.Factory = withParams(params, callFactory)
+
+    internal fun withParams(params: Map<String, String>, calls: Call.Factory): Call.Factory = Call.Factory { request ->
+        val own = request.url
+        val url = own.newBuilder().query(null).apply {
+            params.forEach { (name, value) -> addQueryParameter(name, value) }
+            for (i in 0 until own.querySize) addQueryParameter(own.queryParameterName(i), own.queryParameterValue(i))
+        }.build()
+        calls.newCall(request.newBuilder().url(url).build())
+    }
 
     /**
      * Runs [block], sending every Subsonic request it makes in the background lane (see

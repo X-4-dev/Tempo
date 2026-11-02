@@ -15,7 +15,7 @@ import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.dao.FavoriteDao;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
-import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationClient;
+import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationService;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
@@ -39,7 +39,7 @@ public class FavoriteRepositoryToggleTest {
     private MockedStatic<AppDatabase> database;
     private MockedStatic<NetworkUtil> network;
     private MockedStatic<App> app;
-    private MediaAnnotationClient annotations;
+    private MediaAnnotationService annotations;
     private boolean offline;
 
     @Before
@@ -56,7 +56,7 @@ public class FavoriteRepositoryToggleTest {
         network.when(NetworkUtil::isOffline).thenAnswer(invocation -> offline);
 
         Subsonic subsonic = mock(Subsonic.class);
-        annotations = mock(MediaAnnotationClient.class);
+        annotations = mock(MediaAnnotationService.class);
         when(subsonic.getMediaAnnotationClient()).thenReturn(annotations);
         when(annotations.star(any(), any(), any())).thenAnswer(invocation -> mock(Call.class));
         when(annotations.unstar(any(), any(), any())).thenAnswer(invocation -> mock(Call.class));

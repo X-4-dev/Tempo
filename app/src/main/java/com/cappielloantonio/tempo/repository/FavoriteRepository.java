@@ -104,6 +104,8 @@ public class FavoriteRepository {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, true);
         toLocalCopy(id, albumId, artistId, true);
 
+        // Starred lists loaded before this are out of date; starAnswer drops them again once the server answers
+        StarredLoader.getInstance().invalidate();
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .star(id, albumId, artistId)
@@ -114,6 +116,8 @@ public class FavoriteRepository {
         FavoriteRegistry.Record record = remember(id, albumId, artistId, false);
         toLocalCopy(id, albumId, artistId, false);
 
+        // Starred lists loaded before this are out of date; starAnswer drops them again once the server answers
+        StarredLoader.getInstance().invalidate();
         App.getSubsonicClientInstance(false)
                 .getMediaAnnotationClient()
                 .unstar(id, albumId, artistId)

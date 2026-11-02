@@ -1,113 +1,122 @@
 package com.cappielloantonio.tempo.subsonic;
 
-import com.cappielloantonio.tempo.subsonic.api.albumsonglist.AlbumSongListClient;
-import com.cappielloantonio.tempo.subsonic.api.bookmarks.BookmarksClient;
-import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingClient;
-import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationClient;
-import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalClient;
-import com.cappielloantonio.tempo.subsonic.api.open.OpenClient;
-import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistClient;
-import com.cappielloantonio.tempo.subsonic.api.searching.SearchingClient;
-import com.cappielloantonio.tempo.subsonic.api.sharing.SharingClient;
-import com.cappielloantonio.tempo.subsonic.api.system.SystemClient;
+import com.cappielloantonio.tempo.subsonic.api.albumsonglist.AlbumSongListService;
+import com.cappielloantonio.tempo.subsonic.api.bookmarks.BookmarksService;
+import com.cappielloantonio.tempo.subsonic.api.browsing.BrowsingService;
+import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationService;
+import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalService;
+import com.cappielloantonio.tempo.subsonic.api.open.OpenService;
+import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService;
+import com.cappielloantonio.tempo.subsonic.api.searching.SearchingService;
+import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService;
+import com.cappielloantonio.tempo.subsonic.api.system.SystemService;
 import com.cappielloantonio.tempo.subsonic.base.Version;
+import com.cappielloantonio.tempo.subsonic.utils.EmptyDateTypeAdapter;
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
 
+import java.util.Collections;
+import java.util.Date;
 import java.util.HashMap;
 import java.util.Map;
 
+import retrofit2.Retrofit;
+import retrofit2.converter.gson.GsonConverterFactory;
+
+/**
+ * One server address with one login: the Subsonic API's services for it.
+ *
+ * <p>Code health NET-1: every service of every Subsonic shares one Gson and one call factory (so one
+ * dispatcher and its request limit, and the background lane), and a Subsonic builds one Retrofit for
+ * its address. Each of ten client wrappers used to build a Retrofit, a Gson and a dispatcher of its
+ * own, on every address switch. The credentials and client parameters ({@link #getParams()}) are
+ * added to each request by the call factory, so the services take only their own parameters.
+ */
 public class Subsonic {
     private static final Version API_MAX_VERSION = Version.of("1.15.0");
 
+    private static final Gson GSON = new GsonBuilder()
+            .registerTypeAdapter(Date.class, new EmptyDateTypeAdapter())
+            .setLenient()
+            .create();
+    private static final GsonConverterFactory CONVERTER = GsonConverterFactory.create(GSON);
+
     private final Version apiVersion = API_MAX_VERSION;
     private final SubsonicPreferences preferences;
-
-    private SystemClient systemClient;
-    private BrowsingClient browsingClient;
-    private MediaRetrievalClient mediaRetrievalClient;
-    private PlaylistClient playlistClient;
-    private SearchingClient searchingClient;
-    private AlbumSongListClient albumSongListClient;
-    private MediaAnnotationClient mediaAnnotationClient;
-    private BookmarksClient bookmarksClient;
-    private SharingClient sharingClient;
-    private OpenClient openClient;
+    private final Map<String, String> params;
+    private volatile Retrofit retrofit;
+    private final Map<Class<?>, Object> services = new HashMap<>();
 
     public Subsonic(SubsonicPreferences preferences) {
         this.preferences = preferences;
+        this.params = Collections.unmodifiableMap(params(preferences, apiVersion));
     }
 
     public Version getApiVersion() {
         return apiVersion;
     }
 
-    public SystemClient getSystemClient() {
-        if (systemClient == null) {
-            systemClient = new SystemClient(this);
+    private Retrofit retrofit() {
+        Retrofit built = retrofit;
+        if (built == null) {
+            synchronized (this) {
+                built = retrofit;
+                if (built == null) {
+                    built = new Retrofit.Builder()
+                            .baseUrl(getUrl())
+                            .addConverterFactory(CONVERTER)
+                            .callFactory(SubsonicHttpClient.withParams(params))
+                            .build();
+                    retrofit = built;
+                }
+            }
         }
-        return systemClient;
+        return built;
     }
 
-    public BrowsingClient getBrowsingClient() {
-        if (browsingClient == null) {
-            browsingClient = new BrowsingClient(this);
-        }
-        return browsingClient;
+    @SuppressWarnings("unchecked")
+    private synchronized <T> T service(Class<T> type) {
+        return (T) services.computeIfAbsent(type, t -> retrofit().create(t));
     }
 
-    public MediaRetrievalClient getMediaRetrievalClient() {
-        if (mediaRetrievalClient == null) {
-            mediaRetrievalClient = new MediaRetrievalClient(this);
-        }
-        return mediaRetrievalClient;
+    public SystemService getSystemClient() {
+        return service(SystemService.class);
     }
 
-    public PlaylistClient getPlaylistClient() {
-        if (playlistClient == null) {
-            playlistClient = new PlaylistClient(this);
-        }
-        return playlistClient;
+    public BrowsingService getBrowsingClient() {
+        return service(BrowsingService.class);
     }
 
-    public SearchingClient getSearchingClient() {
-        if (searchingClient == null) {
-            searchingClient = new SearchingClient(this);
-        }
-        return searchingClient;
+    public MediaRetrievalService getMediaRetrievalClient() {
+        return service(MediaRetrievalService.class);
     }
 
-    public AlbumSongListClient getAlbumSongListClient() {
-        if (albumSongListClient == null) {
-            albumSongListClient = new AlbumSongListClient(this);
-        }
-        return albumSongListClient;
+    public PlaylistService getPlaylistClient() {
+        return service(PlaylistService.class);
     }
 
-    public MediaAnnotationClient getMediaAnnotationClient() {
-        if (mediaAnnotationClient == null) {
-            mediaAnnotationClient = new MediaAnnotationClient(this);
-        }
-        return mediaAnnotationClient;
+    public SearchingService getSearchingClient() {
+        return service(SearchingService.class);
     }
 
-    public BookmarksClient getBookmarksClient() {
-        if (bookmarksClient == null) {
-            bookmarksClient = new BookmarksClient(this);
-        }
-        return bookmarksClient;
+    public AlbumSongListService getAlbumSongListClient() {
+        return service(AlbumSongListService.class);
     }
 
-    public SharingClient getSharingClient() {
-        if (sharingClient == null) {
-            sharingClient = new SharingClient(this);
-        }
-        return sharingClient;
+    public MediaAnnotationService getMediaAnnotationClient() {
+        return service(MediaAnnotationService.class);
     }
 
-    public OpenClient getOpenClient() {
-        if (openClient == null) {
-            openClient = new OpenClient(this);
-        }
-        return openClient;
+    public BookmarksService getBookmarksClient() {
+        return service(BookmarksService.class);
+    }
+
+    public SharingService getSharingClient() {
+        return service(SharingService.class);
+    }
+
+    public OpenService getOpenClient() {
+        return service(OpenService.class);
     }
 
     public String getUrl() {
@@ -115,7 +124,12 @@ public class Subsonic {
         return url.replace("//rest", "/rest");
     }
 
+    /** The credentials and client parameters every request carries (u, s, t, v, c, f). Read-only. */
     public Map<String, String> getParams() {
+        return params;
+    }
+
+    private static Map<String, String> params(SubsonicPreferences preferences, Version apiVersion) {
         Map<String, String> params = new HashMap<>();
         params.put("u", preferences.getUsername());
 
@@ -127,7 +141,7 @@ public class Subsonic {
                 params.put("t", auth.getToken());
         }
 
-        params.put("v", getApiVersion().getVersionString());
+        params.put("v", apiVersion.getVersionString());
         params.put("c", preferences.getClientName());
         params.put("f", "json");
 

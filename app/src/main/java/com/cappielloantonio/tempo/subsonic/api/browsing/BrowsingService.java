@@ -1,57 +1,60 @@
 package com.cappielloantonio.tempo.subsonic.api.browsing;
 
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
-
-import java.util.Map;
+import com.cappielloantonio.tempo.util.Preferences;
 
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Query;
-import retrofit2.http.QueryMap;
 
 public interface BrowsingService {
     @GET("getMusicFolders")
-    Call<ApiResponse> getMusicFolders(@QueryMap Map<String, String> params);
+    Call<ApiResponse> getMusicFolders();
 
     @GET("getIndexes")
-    Call<ApiResponse> getIndexes(@QueryMap Map<String, String> params, @Query("musicFolderId") String musicFolderId, @Query("ifModifiedSince") Long ifModifiedSince);
+    Call<ApiResponse> getIndexes(@Query("musicFolderId") String musicFolderId, @Query("ifModifiedSince") Long ifModifiedSince);
 
     @GET("getMusicDirectory")
-    Call<ApiResponse> getMusicDirectory(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getMusicDirectory(@Query("id") String id);
 
     @GET("getGenres")
-    Call<ApiResponse> getGenres(@QueryMap Map<String, String> params);
+    Call<ApiResponse> getGenres();
 
     @GET("getArtists")
-    Call<ApiResponse> getArtists(@QueryMap Map<String, String> params, @Query("musicFolderId") String musicFolderId);
+    Call<ApiResponse> getArtistsInFolder(@Query("musicFolderId") String musicFolderId);
 
     @GET("getArtist")
-    Call<ApiResponse> getArtist(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getArtist(@Query("id") String id);
 
     @GET("getAlbum")
-    Call<ApiResponse> getAlbum(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getAlbum(@Query("id") String id);
 
     @GET("getSong")
-    Call<ApiResponse> getSong(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getSong(@Query("id") String id);
 
     @GET("getArtistInfo")
-    Call<ApiResponse> getArtistInfo(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getArtistInfo(@Query("id") String id);
 
     @GET("getArtistInfo2")
-    Call<ApiResponse> getArtistInfo2(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getArtistInfo2(@Query("id") String id);
 
     @GET("getAlbumInfo")
-    Call<ApiResponse> getAlbumInfo(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getAlbumInfo(@Query("id") String id);
 
     @GET("getAlbumInfo2")
-    Call<ApiResponse> getAlbumInfo2(@QueryMap Map<String, String> params, @Query("id") String id);
+    Call<ApiResponse> getAlbumInfo2(@Query("id") String id);
 
     @GET("getSimilarSongs")
-    Call<ApiResponse> getSimilarSongs(@QueryMap Map<String, String> params, @Query("id") String id, @Query("count") int count);
+    Call<ApiResponse> getSimilarSongs(@Query("id") String id, @Query("count") int count);
 
     @GET("getSimilarSongs2")
-    Call<ApiResponse> getSimilarSongs2(@QueryMap Map<String, String> params, @Query("id") String id, @Query("count") int count);
+    Call<ApiResponse> getSimilarSongs2(@Query("id") String id, @Query("count") int count);
 
     @GET("getTopSongs")
-    Call<ApiResponse> getTopSongs(@QueryMap Map<String, String> params, @Query("artist") String artist, @Query("count") int count);
+    Call<ApiResponse> getTopSongs(@Query("artist") String artist, @Query("count") int count);
+
+    /** In the music folder chosen in Settings (all of them when none is). */
+    default Call<ApiResponse> getArtists() {
+        return getArtistsInFolder(Preferences.getActiveMusicFolderId());
+    }
 }

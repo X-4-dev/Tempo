@@ -13,6 +13,8 @@ import okhttp3.HttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.MockedStatic
@@ -94,6 +96,26 @@ class SubsonicRequestsTest {
         assertEquals(32, url.queryParameter("t")!!.length)
         assertEquals(false, url.queryParameter("s").isNullOrEmpty())
         assertNull("the password itself isn't sent", url.queryParameter("p"))
+    }
+
+    @Test
+    fun theCredentialsComeAheadOfTheRequestsOwnParameters() {
+        // NET-1: the call factory adds them, where Retrofit's parameter map used to put them first
+        val url = sent { it.browsingClient.getSimilarSongs2("song 1", 7) }
+
+        val names = (0 until url.querySize).map { url.queryParameterName(it) }
+        assertEquals(setOf("u", "s", "t", "v", "c", "f"), names.take(6).toSet())
+        assertEquals(listOf("id", "count"), names.drop(6))
+        assertQuery(url, mapOf("id" to "song 1", "count" to 7))
+    }
+
+    @Test
+    fun aSubsonicBuildsEachServiceOnceAndItsParametersAreReadOnly() {
+        val subsonic = subsonic()
+
+        assertSame(subsonic.browsingClient, subsonic.browsingClient)
+        assertSame(subsonic.params, subsonic.params)
+        assertTrue(runCatching { subsonic.params["u"] = "someone else" }.isFailure)
     }
 
     @Test

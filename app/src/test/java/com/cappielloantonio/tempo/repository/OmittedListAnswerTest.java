@@ -16,7 +16,7 @@ import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.subsonic.Subsonic;
-import com.cappielloantonio.tempo.subsonic.api.sharing.SharingClient;
+import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.Share;
@@ -54,7 +54,7 @@ public class OmittedListAnswerTest {
     public void setUp() {
         call = mock(Call.class);
         Subsonic subsonic = mock(Subsonic.class);
-        SharingClient sharing = mock(SharingClient.class);
+        SharingService sharing = mock(SharingService.class);
         when(subsonic.getSharingClient()).thenReturn(sharing);
         when(sharing.getShares()).thenReturn(call);
 

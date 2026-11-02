@@ -45,7 +45,7 @@ public final class FakeSubsonic implements AutoCloseable {
     private FakeSubsonic(MockedStatic<App> app, boolean ownsApp) {
         subsonic = mock(Subsonic.class, invocation -> {
             Class<?> type = invocation.getMethod().getReturnType();
-            if (type.getSimpleName().endsWith("Client")) return clients.computeIfAbsent(type, this::client);
+            if (type.getSimpleName().endsWith("Service")) return clients.computeIfAbsent(type, this::client);
             return RETURNS_DEFAULTS.answer(invocation);
         });
 
