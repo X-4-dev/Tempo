@@ -38,12 +38,13 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.LegacyPassword;
 
 @Database(
-        version = 17,
+        version = 18,
         entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class},
         autoMigrations = {@AutoMigration(from = 9, to = 10), @AutoMigration(from = 10, to = 11), @AutoMigration(from = 11, to = 12),
                 @AutoMigration(from = 14, to = 15, spec = AppDatabase.DropPodcastAndRadioLeftovers.class),
                 @AutoMigration(from = 15, to = 16, spec = AppDatabase.DropLowSecurity.class),
-                @AutoMigration(from = 16, to = 17, spec = AppDatabase.ClearUnsetStars.class)}
+                @AutoMigration(from = 16, to = 17, spec = AppDatabase.ClearUnsetStars.class),
+                @AutoMigration(from = 17, to = 18)}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {

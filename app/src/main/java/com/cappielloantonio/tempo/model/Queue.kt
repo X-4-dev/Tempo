@@ -3,12 +3,14 @@ package com.cappielloantonio.tempo.model
 import androidx.annotation.Keep
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import com.cappielloantonio.tempo.subsonic.models.Child
 import kotlinx.parcelize.Parcelize
 
 @Keep
 @Parcelize
-@Entity(tableName = "queue", primaryKeys = ["queue_id", "track_order"])
+// id: the star fan-out (QueueDao.setStarred) updates by song id, which the primary key can't serve
+@Entity(tableName = "queue", primaryKeys = ["queue_id", "track_order"], indices = [Index("id")])
 class Queue(override val id: String) : Child(id) {
     /** The queue_list row this song belongs to. */
     @ColumnInfo(name = "queue_id")

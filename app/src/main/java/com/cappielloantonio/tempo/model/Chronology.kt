@@ -4,6 +4,7 @@ import androidx.annotation.Keep
 import androidx.media3.common.MediaItem
 import androidx.room.ColumnInfo
 import androidx.room.Entity
+import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.util.Preferences
@@ -16,7 +17,8 @@ import java.util.*
  * One play of a song. A row per play (not per song, as before version 13, when a replay replaced
  * the row), so "Your top songs" can count plays; ChronologyDao.prune keeps the table small.
  */
-@Entity(tableName = "chronology")
+// (server, timestamp): "Your top songs"; id: the star fan-out (ChronologyDao.setStarred)
+@Entity(tableName = "chronology", indices = [Index("server", "timestamp"), Index("id")])
 class Chronology(override val id: String) : Child(id) {
     @PrimaryKey(autoGenerate = true)
     @ColumnInfo(name = "uid")
