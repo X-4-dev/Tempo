@@ -19,6 +19,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 
+import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.model.Download;
@@ -49,7 +50,7 @@ public class MusicUtil {
 
         uri.append("&id=").append(id);
 
-        Log.d(TAG, "getStreamUri: " + Util.redactCredentials(uri.toString()));
+        if (BuildConfig.DEBUG) Log.d(TAG, "getStreamUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }
@@ -57,14 +58,14 @@ public class MusicUtil {
     public static Uri getDownloadUri(String id) {
         Download download = new DownloadRepository().getDownload(id);
         if (download != null && download.getDownloadUri() != null && !download.getDownloadUri().isEmpty()) {
-            Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(download.getDownloadUri()));
+            if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(download.getDownloadUri()));
             return Uri.parse(download.getDownloadUri());
         }
 
         StringBuilder uri = authenticatedUrl("download");
         uri.append("&id=").append(id);
 
-        Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(uri.toString()));
+        if (BuildConfig.DEBUG) Log.d(TAG, "getDownloadUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }
@@ -79,7 +80,7 @@ public class MusicUtil {
 
         uri.append("&id=").append(id);
 
-        Log.d(TAG, "getTranscodedDownloadUri: " + Util.redactCredentials(uri.toString()));
+        if (BuildConfig.DEBUG) Log.d(TAG, "getTranscodedDownloadUri: " + Util.redactCredentials(uri.toString()));
 
         return Uri.parse(uri.toString());
     }

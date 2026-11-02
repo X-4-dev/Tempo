@@ -230,7 +230,7 @@ internal object SubsonicHttpClient {
             .readTimeout(30, TimeUnit.SECONDS)
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(lane.foregroundInterceptor)
-            .addInterceptor(getHttpLoggingInterceptor())
+            .apply { if (BuildConfig.DEBUG) addInterceptor(getHttpLoggingInterceptor()) }
             .addInterceptor(cacheUtil.offlineInterceptor)
             // .addNetworkInterceptor(cacheUtil.onlineInterceptor)
             .cache(Cache(cacheDir, 10L * 1024 * 1024))
@@ -238,14 +238,12 @@ internal object SubsonicHttpClient {
     }
 
     private fun getHttpLoggingInterceptor(): HttpLoggingInterceptor {
-        // Every request URL carries the Subsonic credentials (u, p/t, s), so mask them, and log
-        // only in debug builds: release builds must not write credentials or response bodies to logcat
+        // Every request URL carries the Subsonic credentials (u, p/t, s), so mask them. Debug builds
+        // only (the caller): release builds must not write credentials or response bodies to logcat
         val loggingInterceptor = HttpLoggingInterceptor { message ->
             HttpLoggingInterceptor.Logger.DEFAULT.log(Util.redactCredentials(message))
         }
-        loggingInterceptor.setLevel(
-            if (BuildConfig.DEBUG) HttpLoggingInterceptor.Level.BODY else HttpLoggingInterceptor.Level.NONE
-        )
+        loggingInterceptor.setLevel(HttpLoggingInterceptor.Level.BODY)
         return loggingInterceptor
     }
 }

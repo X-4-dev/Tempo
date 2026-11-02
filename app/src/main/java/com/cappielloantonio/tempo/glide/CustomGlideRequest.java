@@ -20,6 +20,7 @@ import com.bumptech.glide.load.resource.bitmap.RoundedCorners;
 import com.bumptech.glide.load.resource.drawable.DrawableTransitionOptions;
 import com.bumptech.glide.request.RequestOptions;
 import com.bumptech.glide.signature.ObjectKey;
+import com.cappielloantonio.tempo.BuildConfig;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -143,7 +144,7 @@ public class CustomGlideRequest {
         uri.append("&id=").append(item);
         if (square && size != -1) uri.append('&').append(CoverArtSize.SQUARE_PARAM);
 
-        Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
+        if (BuildConfig.DEBUG) Log.d(TAG, "createUrl() " + Util.redactCredentials(uri.toString()));
 
         return uri.toString();
     }

@@ -26,3 +26,10 @@
 
 -keep class **.reflect.TypeToken { *; }
 -keep class * extends **.reflect.TypeToken
+
+# Release builds drop debug and verbose logging (PB-3a). Logs whose message costs work to build (a
+# redacted URL) are also behind BuildConfig.DEBUG, since R8 may keep the message's construction.
+-assumenosideeffects class android.util.Log {
+    public static int d(...);
+    public static int v(...);
+}
