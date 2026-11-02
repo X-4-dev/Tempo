@@ -30,6 +30,15 @@ public final class FakeDatabase implements AutoCloseable {
         AppDatabase instance = mock(AppDatabase.class, invocation -> {
             Class<?> type = invocation.getMethod().getReturnType();
             if (type.getSimpleName().endsWith("Dao")) return dao(type);
+            // A transaction runs its body, as the real database does
+            if (invocation.getMethod().getName().equals("runInTransaction")) {
+                Object body = invocation.getArgument(0);
+                if (body instanceof Runnable) {
+                    ((Runnable) body).run();
+                    return null;
+                }
+                if (body instanceof java.util.concurrent.Callable) return ((java.util.concurrent.Callable<?>) body).call();
+            }
             return RETURNS_DEFAULTS.answer(invocation);
         });
         database = mockStatic(AppDatabase.class);

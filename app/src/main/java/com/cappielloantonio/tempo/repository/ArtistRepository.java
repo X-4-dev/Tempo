@@ -124,9 +124,12 @@ public class ArtistRepository {
 
     /** The stored artists among {@code ids}, in their order, with their stars. Blocking. */
     private static List<ArtistID3> artistsByIds(LibraryDatabase db, List<String> ids) {
+        // One IN query (chunked), not one per artist (code health LIB-P10); in the order asked
+        java.util.Map<String, ArtistRow> byId = new java.util.HashMap<>();
+        for (ArtistRow row : db.browseDao().artistsByIds(ids)) byId.put(row.getId(), row);
         List<ArtistID3> artists = new ArrayList<>();
         for (String id : ids) {
-            ArtistRow row = db.browseDao().artist(id);
+            ArtistRow row = byId.get(id);
             if (row != null) artists.add(LocalMapping.artist(row));
         }
         return LocalStarred.apply(artists, FavoriteRegistry.Kind.ARTIST);

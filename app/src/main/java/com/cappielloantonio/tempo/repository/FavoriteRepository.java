@@ -139,11 +139,12 @@ public class FavoriteRepository {
     // and Home's lists show after a restart
     private static void toSavedSongs(String id, Date starred) {
         AppDatabase database = AppDatabase.getInstance();
-        DatabaseWorker.write(() -> {
+        // One transaction for the three, one commit (code health LIB-P10)
+        DatabaseWorker.write(() -> database.runInTransaction(() -> {
             database.queueDao().setStarred(id, starred);
             database.chronologyDao().setStarred(id, starred);
             database.downloadDao().setStarred(id, starred);
-        });
+        }));
     }
 
     // A star and an unstar are answered alike; a refusal undoes the local copy's change (Home's

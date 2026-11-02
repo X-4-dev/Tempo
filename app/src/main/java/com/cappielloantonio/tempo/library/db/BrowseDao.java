@@ -78,9 +78,11 @@ public abstract class BrowseDao {
 
     /** At most {@code limit} of the artist's songs at random: sorted in SQLite, so a huge artist
      * (Various Artists) isn't read whole into the app for a mix that keeps ten of its songs. */
-    @Query("SELECT * FROM (SELECT * FROM song WHERE artist_id = :artistId "
-            + "UNION SELECT song.* FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId) "
-            + "ORDER BY RANDOM() LIMIT :limit")
+    // The rowids picked first, from the indexes, and only those rows read whole (code health LIB-P10):
+    // the whole rows of every song of the artist were read, made distinct and sorted to keep ten
+    @Query("SELECT * FROM song WHERE rowid IN (SELECT r FROM (SELECT rowid AS r FROM song WHERE artist_id = :artistId "
+            + "UNION SELECT song.rowid FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId) "
+            + "ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
     public abstract List<SongRow> songsOfArtist(String artistId, int limit);
 
     @Query("SELECT genre_id FROM album_genre WHERE album_id = :albumId")
