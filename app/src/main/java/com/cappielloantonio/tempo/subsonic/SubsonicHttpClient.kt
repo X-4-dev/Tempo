@@ -1,17 +1,13 @@
 package com.cappielloantonio.tempo.subsonic
 
-import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.BuildConfig
-import com.cappielloantonio.tempo.subsonic.utils.CacheUtil
 import com.cappielloantonio.tempo.util.Util
-import okhttp3.Cache
 import okhttp3.Call
 import okhttp3.Dispatcher
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.java.net.cookiejar.JavaNetCookieJar
 import okhttp3.logging.HttpLoggingInterceptor
-import java.io.File
 import java.net.CookieManager
 import java.net.CookiePolicy
 import java.util.concurrent.TimeUnit
@@ -28,7 +24,7 @@ import java.util.concurrent.TimeUnit
 internal object SubsonicHttpClient {
     private val connections: OkHttpClient by lazy { connections() }
     private val lane = BackgroundLane()
-    private val base: OkHttpClient by lazy { build(App.getContext().cacheDir, connections, lane) }
+    private val base: OkHttpClient by lazy { build(connections, lane) }
     private val backgroundClient: OkHttpClient by lazy { background(base, lane) }
     private val inBackground = ThreadLocal<Boolean>()
 
@@ -241,17 +237,7 @@ internal object SubsonicHttpClient {
     internal fun laneCallFactory(foreground: OkHttpClient, background: OkHttpClient): Call.Factory =
         Call.Factory { request -> if (isInBackground()) background.newCall(request) else foreground.newCall(request) }
 
-    internal fun build(cacheDir: File, connections: OkHttpClient = connections(), lane: BackgroundLane = BackgroundLane()): OkHttpClient {
-        val cacheUtil = CacheUtil(60, 60 * 60 * 24 * 30)
-
-        // BrowsingClient 60
-        // MediaAnnotationClient 0
-        // MediaRetrievalClient 0
-        // PlaylistClient 0
-        // SearchClient 60
-        // SystemClient 60
-        // AlbumSongListClient 60
-
+    internal fun build(connections: OkHttpClient = connections(), lane: BackgroundLane = BackgroundLane()): OkHttpClient {
         return connections.newBuilder()
             .callTimeout(2, TimeUnit.MINUTES)
             .connectTimeout(20, TimeUnit.SECONDS)
@@ -259,9 +245,9 @@ internal object SubsonicHttpClient {
             .writeTimeout(30, TimeUnit.SECONDS)
             .addInterceptor(lane.foregroundInterceptor)
             .apply { if (BuildConfig.DEBUG) addInterceptor(getHttpLoggingInterceptor()) }
-            .addInterceptor(cacheUtil.offlineInterceptor)
-            // .addNetworkInterceptor(cacheUtil.onlineInterceptor)
-            .cache(Cache(cacheDir, 10L * 1024 * 1024))
+            // Offline: not sent; a read that met a busy server or a reset: once more (NET-6). The
+            // 10 MB HTTP cache is gone: Navidrome's API answers carry no freshness, so it held nothing
+            .addInterceptor(ApiRetry())
             .build()
     }
 

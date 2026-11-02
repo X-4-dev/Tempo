@@ -16,7 +16,7 @@ class SubsonicHttpClientTest {
     @get:Rule
     val folder = TemporaryFolder()
 
-    private val base by lazy { SubsonicHttpClient.build(folder.root) }
+    private val base by lazy { SubsonicHttpClient.build() }
 
     @Test
     fun clientsShareOneConnectionPool() {
@@ -24,8 +24,9 @@ class SubsonicHttpClientTest {
     }
 
     @Test
-    fun clientsShareOneCache() {
-        assertSame(SubsonicHttpClient.derive(base).cache, SubsonicHttpClient.derive(base).cache)
+    fun theApiKeepsNoHttpCache() {
+        // NET-6: Navidrome's API answers carry no freshness, so the 10 MB cache held nothing
+        assertNull(base.cache)
     }
 
     @Test
@@ -36,7 +37,7 @@ class SubsonicHttpClientTest {
     @Test
     fun coversAndStreamsShareTheApiConnectionPool() {
         val connections = SubsonicHttpClient.connections()
-        val api = SubsonicHttpClient.derive(SubsonicHttpClient.build(folder.root, connections))
+        val api = SubsonicHttpClient.derive(SubsonicHttpClient.build(connections))
 
         assertSame(api.connectionPool, SubsonicHttpClient.images(connections).connectionPool)
         assertSame(api.connectionPool, SubsonicHttpClient.media(connections).connectionPool)
@@ -49,10 +50,10 @@ class SubsonicHttpClientTest {
         val networkGate = connections.networkInterceptors.single()
 
         for (client in listOf(
-            SubsonicHttpClient.build(folder.root, connections),
+            SubsonicHttpClient.build(connections),
             SubsonicHttpClient.images(connections),
         )) {
-            // First, so a call waits before the API's logging and offline cache handle it
+            // First, so a call waits before the API's logging and the offline check handle it
             assertSame(gate, client.interceptors.first())
             assertSame(networkGate, client.networkInterceptors.single())
         }
@@ -78,7 +79,7 @@ class SubsonicHttpClientTest {
         assertEquals(2500, images.connectTimeoutMillis)
         assertEquals(2500, images.readTimeoutMillis)
         assertEquals(0, images.callTimeoutMillis)
-        // The gate and the lane's foreground count only: no logging or offline cache
+        // The gate and the lane's foreground count only: no logging, offline check or retry
         assertEquals(listOf(connections.interceptors.single(), lane.foregroundInterceptor), images.interceptors)
         assertNull(images.cache)
     }
@@ -121,7 +122,7 @@ class SubsonicHttpClientTest {
         val lane = BackgroundLane()
         val connections = SubsonicHttpClient.connections()
 
-        assertTrue(SubsonicHttpClient.derive(SubsonicHttpClient.build(folder.root, connections, lane)).interceptors.contains(lane.foregroundInterceptor))
+        assertTrue(SubsonicHttpClient.derive(SubsonicHttpClient.build(connections, lane)).interceptors.contains(lane.foregroundInterceptor))
         assertTrue(SubsonicHttpClient.images(connections, lane).interceptors.contains(lane.foregroundInterceptor))
     }
 
@@ -129,7 +130,7 @@ class SubsonicHttpClientTest {
     fun backgroundRequestsWaitInTheLaneBeforeTheConnectionGate() {
         val lane = BackgroundLane()
         val connections = SubsonicHttpClient.connections()
-        val api = SubsonicHttpClient.build(folder.root, connections, lane)
+        val api = SubsonicHttpClient.build(connections, lane)
 
         val background = SubsonicHttpClient.background(api, lane)
 
