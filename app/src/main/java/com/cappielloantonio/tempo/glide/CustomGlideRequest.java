@@ -166,6 +166,7 @@ public class CustomGlideRequest {
         private String item;
         private final boolean square;
         private final boolean artistPhoto;
+        private final RequestOptions options;
         private Priority priority = Priority.NORMAL;
         private boolean round;
 
@@ -181,7 +182,9 @@ public class CustomGlideRequest {
                 this.item = createUrl(item, Preferences.getImageSize());
             }
 
-            requestManager.applyDefaultRequestOptions(createRequestOptions(context, item, type));
+            // Applied to this request only: as the RequestManager's defaults they leaked into every
+            // later load on it, the last cover's signature and corners included
+            options = createRequestOptions(context, item, type);
         }
 
         public static Builder from(Context context, String item, ResourceType type) {
@@ -217,6 +220,7 @@ public class CustomGlideRequest {
         public RequestBuilder<Drawable> build() {
             RequestBuilder<Drawable> builder = requestManager
                     .load(item)
+                    .apply(options)
                     .priority(priority)
                     .set(CoverArtSize.SQUARE, square)
                     .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
@@ -233,7 +237,7 @@ public class CustomGlideRequest {
          * so a cover both failed for is asked for once more (an artist photo, a few more times).
          */
         RequestBuilder<Drawable> plain() {
-            RequestBuilder<Drawable> plain = requestManager.load(item).set(CoverArtSize.PLAIN_ADDRESS, true)
+            RequestBuilder<Drawable> plain = requestManager.load(item).apply(options).set(CoverArtSize.PLAIN_ADDRESS, true)
                     .set(CoverRetry.ARTIST_PHOTO, artistPhoto)
                     .addListener(artistPhoto ? CoverRetry.forArtistPhoto(requestManager) : new CoverRetry(requestManager));
             return round ? circle(context, plain) : plain;
