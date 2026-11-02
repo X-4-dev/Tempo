@@ -27,8 +27,7 @@ import java.util.concurrent.Executor
 /**
  * Reads around a switch of account or server (handoff/CODE_HEALTH_ROADMAP.md LIB-R2, LIB-R4):
  * what a read sent for one library answers once another is open, and what a library whose state
- * can't be read leaves behind. Pinned as they are today, before Phase 5 changes them; each test
- * says what it should become.
+ * can't be read leaves behind. Pinned before Phase 5 and changed by it (code health LIB-R2, LIB-R4).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -77,9 +76,8 @@ class AccountSwitchTest {
     }
 
     @Test
-    fun anAnswerReadBeforeASwitchIsStillDeliveredAfterItToday() {
-        // LIB-R4: the read records no generation, so the previous account's songs reach the screen
-        // of the new one. Phase 5 drops the answer instead; change this test then.
+    fun anAnswerReadBeforeASwitchAnswersAsAFailureAfterIt() {
+        // LIB-R4: it recorded no generation, and the previous account's songs reached the new one's screen
         openWithSong("s1", "on-s1")
         library.executorsForTesting(direct, Executor { answers.addLast(it) })
         val delivered = mutableListOf<List<String>>()
@@ -91,13 +89,13 @@ class AccountSwitchTest {
         openWithSong("s2", "on-s2")
         while (answers.isNotEmpty()) answers.removeFirst().run()
 
-        assertEquals(listOf(listOf("on-s1")), delivered)
+        assertEquals(listOf(listOf("failed")), delivered)
     }
 
     @Test
-    fun aReadStillQueuedWhenItsLibraryClosesReadsThatLibraryAnywayToday() {
-        // The switch closed its database, but Room opens a closed file again on the next query, so
-        // the read answers the previous account's songs. Phase 5 drops it (LIB-R4).
+    fun aReadStillQueuedWhenItsLibraryClosesDoesntRun() {
+        // The switch closed its database, but Room opened the closed file again for the next query,
+        // and the read answered the previous account's songs (LIB-R4)
         openWithSong("s1", "on-s1")
         library.executorsForTesting(Executor { reads.addLast(it) }, direct)
         val delivered = mutableListOf<List<String>>()
@@ -107,9 +105,12 @@ class AccountSwitchTest {
 
         library.executorsForTesting(direct, direct)
         openWithSong("s2", "on-s2")
+        var ran = false
         while (reads.isNotEmpty()) reads.removeFirst().run()
+        library.read({ ran = true }, {}, {})
 
-        assertEquals(listOf(listOf("on-s1")), delivered)
+        assertEquals(listOf(listOf("failed")), delivered)
+        assertTrue("a read for the new library runs", ran)
     }
 
     @Test
@@ -125,9 +126,8 @@ class AccountSwitchTest {
     }
 
     @Test
-    fun aLibraryWhoseStateCannotBeReadLeavesItsSetUpUnknownForGoodToday() {
-        // LIB-R2: the state read fails (a corrupt file, a disk error) and nothing is published, so
-        // whatever waits for "set up or not" waits for good. Phase 5 publishes not set up, and an error.
+    fun aLibraryWhoseStateCannotBeReadIsNotSetUpAndSaysWhy() {
+        // LIB-R2: nothing was published, so whatever waited for "set up or not" waited for good
         val broken = mock(LibraryDatabase::class.java)
         val sync = mock(SyncDao::class.java)
         `when`(sync.state()).thenThrow(RuntimeException("database disk image is malformed"))
@@ -136,6 +136,53 @@ class AccountSwitchTest {
 
         library.activate("s1", "bob")
 
-        assertNull(library.setUp().value)
+        assertEquals(false, library.setUp().value)
+        assertEquals(com.cappielloantonio.tempo.library.LibraryHealth.Problem.UNREADABLE, com.cappielloantonio.tempo.library.LibraryHealth.problem())
+
+        // A disk error says so
+        org.mockito.Mockito.doThrow(android.database.sqlite.SQLiteDiskIOException("disk I/O error")).`when`(sync).state()
+        library.activate("s2", "bob")
+        assertEquals(com.cappielloantonio.tempo.library.LibraryHealth.Problem.DISK_ERROR, com.cappielloantonio.tempo.library.LibraryHealth.problem())
+    }
+
+    @Test
+    fun aWriteForAClosedLibraryIsntMade() {
+        openWithSong("s1", "on-s1")
+        library.executorsForTesting(Executor { reads.addLast(it) }, direct)
+        var wrote = false
+
+        library.write { wrote = true }
+        library.executorsForTesting(direct, direct)
+        openWithSong("s2", "on-s2")
+        while (reads.isNotEmpty()) reads.removeFirst().run()
+
+        assertEquals(false, wrote)
+    }
+
+    @Test
+    fun twoActivationsAtOnceOpenOneLibrary() {
+        // LIB-R3: each could check, find none open and open the file: one connection pool leaked
+        val opened = java.util.concurrent.atomic.AtomicInteger()
+        // A slow open, as a real file can be: the window the race needs
+        library.openerForTesting { context, name -> opened.incrementAndGet(); Thread.sleep(50); InMemoryLibrary.fileOpener(context, name) }
+        library.contextForTesting(context)
+        val start = java.util.concurrent.CountDownLatch(1)
+        val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
+        val threads = (1..4).map {
+            Thread {
+                start.await()
+                try {
+                    library.activate("s1", "bob")
+                } catch (e: Throwable) {
+                    failures.add(e)
+                }
+            }
+        }
+        threads.forEach(Thread::start)
+        start.countDown()
+        threads.forEach { it.join(5_000) }
+
+        assertEquals(emptyList<Throwable>(), failures.toList())
+        assertEquals(1, opened.get())
     }
 }

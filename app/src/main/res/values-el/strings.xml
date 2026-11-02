@@ -543,4 +543,7 @@
     <string name="save_queue_title_menu">Αποθήκευση ως λίστα αναπαραγωγής…</string>
     <string name="playback_resume_channel">Αναπαραγωγή</string>
     <string name="playback_resume_blocked">Πατήστε για να συνεχιστεί η αναπαραγωγή</string>
+    <string name="library_problem_disk_error">Το τηλέφωνο δεν μπόρεσε να διαβάσει ή να γράψει την τοπική βιβλιοθήκη.</string>
+    <string name="library_problem_unreadable">Η τοπική βιβλιοθήκη δεν μπόρεσε να διαβαστεί. Ένας νέος συγχρονισμός τη φτιάχνει ξανά.</string>
+    <string name="library_problem_rebuilt">Η τοπική βιβλιοθήκη είχε καταστραφεί και αφαιρέθηκε. Συγχρονίστε την ξανά.</string>
 </resources>

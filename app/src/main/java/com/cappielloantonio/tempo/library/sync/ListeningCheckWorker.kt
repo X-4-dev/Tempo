@@ -10,9 +10,7 @@ import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.LocalListening
 import com.cappielloantonio.tempo.library.read.LocalListeningLists
 import com.cappielloantonio.tempo.library.read.LocalStarred
-import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
-import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.util.Preferences
@@ -32,14 +30,7 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
     private fun check(serverId: String, user: String) {
         val db = LocalLibrary.get().databaseFor(serverId, user) ?: return
 
-        val api = NativeApi(
-            client = SubsonicHttpClient.nativeClient,
-            baseUrl = { Preferences.getInUseServerAddress() },
-            credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
-            tokens = PreferencesTokenStore(serverId, user),
-            subsonicParams = { App.getSubsonicClientInstance(false).params },
-            serverVersion = { Preferences.getServerVersion() },
-        )
+        val api = NativeApi.forLogin(serverId, user, SubsonicHttpClient.nativeClient)
         try {
             val check = ListeningCheck(
                 db, api, SubsonicListening,

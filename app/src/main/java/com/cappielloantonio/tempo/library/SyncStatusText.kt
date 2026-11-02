@@ -68,6 +68,11 @@ object SyncStatusText {
         }
         // A sync that waited for Navidrome's scan left the last result as it was: not a failure
         if (state?.waitingForScan == true) lines += context.getString(R.string.library_server_scanning)
+        // A problem with the library's file, wherever it was met (LIB-R2, LIB-R5)
+        LibraryHealth.problem()?.let { problem ->
+            val text = context.getString(problem.text)
+            if (text !in lines) lines += text
+        }
         return lines.joinToString("\n")
     }
 

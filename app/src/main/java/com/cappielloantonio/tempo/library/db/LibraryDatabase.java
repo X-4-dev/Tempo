@@ -42,6 +42,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
+                // A damaged file is still removed and the library starts empty, but no longer silently (LIB-R2)
+                .openHelperFactory(new CorruptionReporting(new androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()))
                 .addCallback(TRIGGERS);
     }
 

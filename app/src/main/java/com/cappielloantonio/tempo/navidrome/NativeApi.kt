@@ -338,14 +338,32 @@ class NativeApi(
         fun forCurrentLogin(client: OkHttpClient = SubsonicHttpClient.nativeUiClient): NativeApi? {
             val serverId = Preferences.getServerId() ?: return null
             val user = Preferences.getUser() ?: return null
-            return NativeApi(
+            return forLogin(serverId, user, client)
+        }
+
+        /**
+         * A client for [serverId]'s [user], whatever happens to the login meanwhile (code health
+         * LIB-R1). The address and credentials are read as each request goes, so a switch between
+         * the server's local and public addresses is followed, but only while that login is the one
+         * in use: after a switch to another, the address is gone ([NativeApiException.SignInAgain])
+         * and nothing is sent. The sync's address and password used to be the current login's
+         * while its token was the first one's: a switch mid-sync sent A's token to B's address.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun forLogin(serverId: String, user: String, client: OkHttpClient = SubsonicHttpClient.nativeUiClient): NativeApi =
+            NativeApi(
                 client = client,
-                baseUrl = { Preferences.getInUseServerAddress() },
-                credentials = { Preferences.getPassword()?.let { Credentials(user, it) } },
+                baseUrl = { if (isInUse(serverId, user)) Preferences.getInUseServerAddress() else null },
+                credentials = { if (isInUse(serverId, user)) Preferences.getPassword()?.let { Credentials(user, it) } else null },
                 tokens = PreferencesTokenStore(serverId, user),
-                subsonicParams = { App.getSubsonicClientInstance(false).params },
+                subsonicParams = { if (isInUse(serverId, user)) App.getSubsonicClientInstance(false).params else emptyMap() },
                 serverVersion = { Preferences.getServerVersion() },
             )
-        }
+
+        /** Whether [serverId]'s [user] is the login in use. */
+        @JvmStatic
+        fun isInUse(serverId: String, user: String): Boolean =
+            Preferences.getServerId() == serverId && Preferences.getUser() == user
     }
 }

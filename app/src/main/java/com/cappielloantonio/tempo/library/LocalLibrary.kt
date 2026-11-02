@@ -34,6 +34,10 @@ object LocalLibrary {
     private const val TAG = "LocalLibrary"
 
     private val lock = Any()
+    // Opening, closing and deleting a library, one at a time (code health LIB-R3): two activations
+    // at once each opened the file, and one connection pool leaked. Apart from [lock], which reads
+    // take: nobody waits on it behind a file being opened or closed.
+    private val lifecycle = Any()
     private var active: Pair<String, String>? = null
     private var db: LibraryDatabase? = null
     private var generation = 0L
@@ -63,6 +67,8 @@ object LocalLibrary {
         LibraryDatabase.open(context, name, Executor { task -> counted(executor) { task.run() } }, Executor { task -> counted(writeExecutor) { task.run() } })
     }
     @Volatile private var opener = defaultOpener
+    // Tests on several threads set it: App's static mock answers only on the thread that made it
+    @Volatile private var contextSource: () -> android.content.Context? = { App.getContext() }
 
     @JvmStatic
     fun get(): LocalLibrary = this
@@ -98,18 +104,19 @@ object LocalLibrary {
     }
 
     /** Opens the library of [serverId] and [user] (closing another one); a null for either closes. */
-    fun activate(serverId: String?, user: String?) {
+    fun activate(serverId: String?, user: String?) = synchronized(lifecycle) {
         if (serverId == null || user == null) return close()
         val pair = serverId to user
         synchronized(lock) { if (active == pair && db != null) return }
         close()
-        val context = App.getContext() ?: return
+        val context = contextSource() ?: return
         val opened = opener(context, fileName(serverId, user))
         val current = synchronized(lock) {
             active = pair
             db = opened
             ++generation
         }
+        LibraryHealth.clear()
         counted(executor) {
             // The folder index the server used to send was kept here (MusicIndexCache, replaced by
             // the local copy in plan deviation 26): gone once it is deleted
@@ -125,7 +132,17 @@ object LocalLibrary {
             state = opened.syncDao().state()
             synced = opened.syncDao().syncedLibraryIds().toSet()
         } catch (e: Exception) {
-            Log.w(TAG, "Couldn't read the local library's state", e)
+            // Said, not left unset for good: "not set up" offers a Full Scan, and the status line
+            // says why (code health LIB-R2)
+            LibraryHealth.unreadable(e)
+            val unset = synchronized(lock) {
+                if (current != generation) return
+                ready = emptySet()
+                setUpValue = false
+                libraries = emptySet()
+                false
+            }
+            publishSetUp(current, unset)
             return
         }
         val setUp = synchronized(lock) {
@@ -158,7 +175,7 @@ object LocalLibrary {
     }
 
     /** Closes the open library (a logout or a server switch); its file stays. */
-    fun close() {
+    fun close() = synchronized(lifecycle) {
         val closing: LibraryDatabase?
         val closingPair: Pair<String, String>?
         val current = synchronized(lock) {
@@ -262,7 +279,7 @@ object LocalLibrary {
     }
 
     /** Deletes this server's library for [user]: closes it if open, removes its files and the native token. */
-    fun delete(serverId: String, user: String) {
+    fun delete(serverId: String, user: String) = synchronized(lifecycle) {
         com.cappielloantonio.tempo.library.sync.SyncScheduler.cancel(App.getContext(), serverId, user)
         if (synchronized(lock) { active == serverId to user }) close()
         val context = App.getContext()
@@ -271,7 +288,7 @@ object LocalLibrary {
     }
 
     /** Deletes every user's library of [serverId] (the server is deleted, or its address changed). */
-    fun deleteServer(serverId: String) {
+    fun deleteServer(serverId: String) = synchronized(lifecycle) {
         if (synchronized(lock) { active?.first == serverId }) close()
         val directory = App.getContext()?.getDatabasePath("x")?.parentFile
         val prefix = "library_${safe(serverId)}_"
@@ -313,30 +330,45 @@ object LocalLibrary {
 
     /** Runs [block] on the open library's database thread; nothing without a library. A failure is logged. */
     fun write(block: (LibraryDatabase) -> Unit) {
-        val opened = database() ?: return
+        val (current, opened) = synchronized(lock) { generation to db }
+        opened ?: return
         counted(writeExecutor) {
+            // Not into a library closed meanwhile (an account switch): its file is another account's
+            if (!isCurrent(current)) return@counted
             try {
                 block(opened)
             } catch (e: Exception) {
                 Log.w(TAG, "A local library write failed", e)
+                LibraryHealth.report(e)
             }
         }
     }
+
+    private fun isCurrent(current: Long) = synchronized(lock) { current == generation }
 
     /**
      * Runs [query] on the database thread and answers [onResult] on the main thread; a failure is
      * logged and answers [onFailure] there instead.
      */
     fun <T> read(query: Callable<T>, onResult: Consumer<T>, onFailure: Runnable) {
+        // The library when asked: an answer from one that changed meanwhile (an account switch) is
+        // another account's, so it answers as a failure (code health LIB-R4)
+        val current = synchronized(lock) { generation }
         counted(executor) {
+            // Not run on a library closed meanwhile: Room would open its file again to answer
+            if (!isCurrent(current)) {
+                mainThread.execute(onFailure)
+                return@counted
+            }
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library read failed", e)
+                LibraryHealth.report(e)
                 mainThread.execute(onFailure)
                 return@counted
             }
-            mainThread.execute { onResult.accept(result) }
+            mainThread.execute { if (isCurrent(current)) onResult.accept(result) else onFailure.run() }
         }
     }
 
@@ -351,13 +383,15 @@ object LocalLibrary {
         val latest = latestSearch.computeIfAbsent(lane) { AtomicLong() }
         val id = latest.incrementAndGet()
         val cancelled = AtomicBoolean(false)
-        fun current() = !cancelled.get() && id == latest.get()
+        val library = synchronized(lock) { generation }
+        fun current() = !cancelled.get() && id == latest.get() && isCurrent(library)
         counted(searchExecutor) {
             if (!current()) return@counted
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library search failed", e)
+                LibraryHealth.report(e)
                 if (onFailure != null) mainThread.execute { if (current()) onFailure.run() }
                 return@counted
             }
@@ -381,6 +415,7 @@ object LocalLibrary {
             return if (synchronized(lock) { current == generation }) result else null
         } catch (e: Exception) {
             Log.w(TAG, "A local library read failed", e)
+            LibraryHealth.report(e)
             return null
         } finally {
             inFlight.decrementAndGet()
@@ -427,8 +462,14 @@ object LocalLibrary {
     }
 
     @VisibleForTesting
+    fun contextForTesting(context: android.content.Context) {
+        contextSource = { context }
+    }
+
+    @VisibleForTesting
     fun resetForTesting() {
         close()
+        contextSource = { App.getContext() }
         onSongsReady = null
         // At once, not posted: the next test must not see this one's state
         setUpLive.value = null

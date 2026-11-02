@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.library.LibraryHealth;
+
 import android.content.Context;
 import android.net.ConnectivityManager;
 import android.os.Bundle;
@@ -141,6 +143,9 @@ public class LibrarySetupFragment extends Fragment {
                 button(R.string.library_sync_now, () -> SyncScheduler.enqueue(context, "full", false, false));
             }
         } else if (setup == SetupState.Invite.INSTANCE) {
+            // A library that couldn't be read, or was damaged and removed, says so (LIB-R2)
+            LibraryHealth.Problem problem = LibraryHealth.problem();
+            if (problem != null) status(getString(problem.getText()));
             // Quick Scan isn't offered before a Full Scan
             button(R.string.library_sync_now, () -> SyncScheduler.enqueue(context, "full", false, false));
         } else {

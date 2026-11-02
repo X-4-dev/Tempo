@@ -552,4 +552,7 @@
     <string name="save_queue_title_menu">Save as playlist…</string>
     <string name="playback_resume_channel">Playback</string>
     <string name="playback_resume_blocked">Tap to carry on playing</string>
+    <string name="library_problem_disk_error">The phone couldn’t read or write the local library.</string>
+    <string name="library_problem_unreadable">The local library couldn’t be read. Syncing it again rebuilds it.</string>
+    <string name="library_problem_rebuilt">The local library was damaged and has been removed. Sync it again.</string>
 </resources>

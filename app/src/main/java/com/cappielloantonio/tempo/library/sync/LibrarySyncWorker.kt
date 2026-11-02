@@ -10,14 +10,11 @@ import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
 import androidx.work.workDataOf
-import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.library.LibraryHealth
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
-import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
-import com.cappielloantonio.tempo.navidrome.PreferencesTokenStore
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
-import com.cappielloantonio.tempo.util.Preferences
 
 /**
  * The library sync as a WorkManager job: a thin shell over [SyncEngine], [FullScan] and [QuickScan] (spec §6.1).
@@ -34,17 +31,8 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
 
         val db = LocalLibrary.get().databaseFor(serverId, user) ?: return Result.failure()
 
-        val api = NativeApi(
-            client = SubsonicHttpClient.nativeClient,
-            baseUrl = { Preferences.getInUseServerAddress() },
-            credentials = {
-                val password = Preferences.getPassword()
-                if (password == null) null else Credentials(user, password)
-            },
-            tokens = PreferencesTokenStore(serverId, user),
-            subsonicParams = { App.getSubsonicClientInstance(false).params },
-            serverVersion = { Preferences.getServerVersion() },
-        )
+        // Bound to this login (LIB-R1): a switch to another account sends it nothing more
+        val api = NativeApi.forLogin(serverId, user, SubsonicHttpClient.nativeClient)
         val outcome = SyncEngine(
             db = db,
             api = api,
@@ -53,7 +41,9 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
                 setProgressAsync(progressData(progress))
                 showProgress(progress, wait = false)
             },
-            isStopped = { isStopped },
+            // Stopped too once the login or the open library is another (LIB-R1): a switch closes this
+            // library and cancels the job, and this covers the moment before the cancel lands
+            isStopped = { isStopped || !NativeApi.isInUse(serverId, user) || LocalLibrary.get().database() !== db },
             onReady = { LocalLibrary.get().markReady(it) },
             stopIsByUser = { stoppedByUser() },
         ).use { engine -> scanFor(kind, engine, resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
@@ -129,6 +119,8 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
         fun afterOutcome(kind: String, outcome: SyncOutcome) {
             if (outcome !is SyncOutcome.Done && outcome != SyncOutcome.UpToDate) return
             if (kind == FULL && outcome is SyncOutcome.Done) LocalLibrary.get().markSetUp()
+            // A finished sync wrote the file: whatever was wrong with it is past (LIB-R2)
+            LibraryHealth.clear()
             LocalLibrary.get().reloadLibraries()
         }
 
