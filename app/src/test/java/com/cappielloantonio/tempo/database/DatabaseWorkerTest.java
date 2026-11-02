@@ -50,6 +50,33 @@ public class DatabaseWorkerTest {
     }
 
     @Test
+    public void theQueueLaneDoesNotWaitBehindTheAppLane() throws InterruptedException {
+        // Code health PB-1: a tap's queue work isn't held up by library and sync writes
+        CountDownLatch release = new CountDownLatch(1);
+        DatabaseWorker.write(() -> {
+            try {
+                release.await(5, TimeUnit.SECONDS);
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+            }
+        });
+        try {
+            assertEquals("queue", DatabaseWorker.queue().read(() -> "queue", "fallback"));
+            // And it can read inside its own writes, as the app lane can
+            CountDownLatch done = new CountDownLatch(1);
+            String[] nested = new String[1];
+            DatabaseWorker.queue().write(() -> {
+                nested[0] = DatabaseWorker.queue().read(() -> "nested", "fallback");
+                done.countDown();
+            });
+            assertTrue(done.await(5, TimeUnit.SECONDS));
+            assertEquals("nested", nested[0]);
+        } finally {
+            release.countDown();
+        }
+    }
+
+    @Test
     public void aReadInsideAWriteRunsAtOnce() throws InterruptedException {
         String[] answer = new String[1];
         CountDownLatch done = new CountDownLatch(1);

@@ -27,8 +27,6 @@ public final class DatabaseWorker {
 
     private DatabaseWorker() {}
 
-    private static volatile Thread worker;
-
     // Debug builds report a blocking read on the main thread (logcat tag MainThreadDbRead, with the
     // caller's stack). Off under Robolectric, where tests read from their own thread, which is the
     // main one, on purpose
@@ -54,16 +52,102 @@ public final class DatabaseWorker {
         return was;
     }
 
-    private static volatile ExecutorService executor = AppExecutors.serial("tempo-database", thread -> worker = thread);
+    /**
+     * One database thread and the calls that run on it, in the order asked for. The app database's
+     * default lane is {@link DatabaseWorker}'s static methods; the play queues have a lane of their
+     * own ({@link #queue()}), so a tap's queue work doesn't wait behind library and sync writes
+     * (code health PB-1). Room serialises the writes of both lanes on the file itself.
+     */
+    public static final class Lane {
+        private final ExecutorService own;
+        private volatile ExecutorService executor;
+        private volatile Thread worker;
+
+        private Lane(String name) {
+            own = AppExecutors.serial(name, thread -> worker = thread);
+            executor = own;
+        }
+
+        /** Runs {@code write} on this lane after the work already asked for; a failure is logged. */
+        public void write(Runnable write) {
+            executor.execute(() -> {
+                try {
+                    write.run();
+                } catch (RuntimeException e) {
+                    Log.e(TAG, "Database write failed", e);
+                }
+            });
+        }
+
+        /** As {@link DatabaseWorker#read(Callable, Object, Consumer)}, on this lane. */
+        public <T> void read(Callable<T> read, T fallback, Consumer<T> onAnswer) {
+            executor.execute(() -> {
+                T answer;
+                try {
+                    answer = read.call();
+                } catch (Exception e) {
+                    RuntimeException bug;
+                    try {
+                        answer = failed(e, fallback);
+                        bug = null;
+                    } catch (RuntimeException thrown) {
+                        answer = fallback;
+                        bug = thrown;
+                    }
+                    if (bug != null) {
+                        // A bug, not a database failure: thrown where the caller would see it
+                        RuntimeException toThrow = bug;
+                        mainThread.execute(() -> {
+                            throw toThrow;
+                        });
+                        return;
+                    }
+                }
+                T result = answer;
+                mainThread.execute(() -> onAnswer.accept(result));
+            });
+        }
+
+        /** As {@link DatabaseWorker#read(Callable, Object)}, on this lane. */
+        public <T> T read(Callable<T> read, T fallback) {
+            if (failOnMainThread && onMainThread()) {
+                IllegalStateException where = new IllegalStateException("A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)");
+                if (THROW_ON_MAIN_THREAD) throw where;
+                Log.e(MAIN_THREAD_TAG, "!!! " + where.getMessage() + " !!!", where);
+            }
+            try {
+                if (Thread.currentThread() == worker) return read.call();
+                return executor.submit(read).get();
+            } catch (InterruptedException e) {
+                Thread.currentThread().interrupt();
+                return fallback;
+            } catch (ExecutionException e) {
+                return failed(e.getCause(), fallback);
+            } catch (Exception e) {
+                return failed(e, fallback);
+            }
+        }
+    }
+
+    private static final Lane APP = new Lane("tempo-database");
+    private static final Lane QUEUE = new Lane("tempo-queue-db");
+
+    /** The play queues' lane: the queue and queue_list tables, nothing else. */
+    public static Lane queue() {
+        return QUEUE;
+    }
 
     /**
-     * Runs the database work on {@code replacement} from now on, such as a direct executor service
-     * so that a test's work runs inside the call. Returns the executor it replaces, to put back.
+     * Runs every lane's database work on {@code replacement} from now on, such as a direct executor
+     * service so that a test's work runs inside the call. Returns the executor it replaces, to put
+     * back; putting that back gives each lane its own thread again.
      */
     @VisibleForTesting
     public static ExecutorService replaceExecutorForTesting(ExecutorService replacement) {
-        ExecutorService replaced = executor;
-        executor = replacement;
+        ExecutorService replaced = APP.executor;
+        boolean restoring = replacement == APP.own;
+        APP.executor = replacement;
+        QUEUE.executor = restoring ? QUEUE.own : replacement;
         return replaced;
     }
 
@@ -72,13 +156,7 @@ public final class DatabaseWorker {
      * fails (a full disk, a constraint) is logged: thrown on the database thread, it ended the app.
      */
     public static void write(Runnable write) {
-        executor.execute(() -> {
-            try {
-                write.run();
-            } catch (RuntimeException e) {
-                Log.e(TAG, "Database write failed", e);
-            }
-        });
+        APP.write(write);
     }
 
     // Where read answers; replaced by tests that run everything in place
@@ -97,31 +175,7 @@ public final class DatabaseWorker {
      * a corrupt or locked file). The form for the main thread (code health DATA-2).
      */
     public static <T> void read(Callable<T> read, T fallback, Consumer<T> onAnswer) {
-        executor.execute(() -> {
-            T answer;
-            try {
-                answer = read.call();
-            } catch (Exception e) {
-                RuntimeException bug;
-                try {
-                    answer = failed(e, fallback);
-                    bug = null;
-                } catch (RuntimeException thrown) {
-                    answer = fallback;
-                    bug = thrown;
-                }
-                if (bug != null) {
-                    // A bug, not a database failure: thrown where the caller would see it
-                    RuntimeException toThrow = bug;
-                    mainThread.execute(() -> {
-                        throw toThrow;
-                    });
-                    return;
-                }
-            }
-            T result = answer;
-            mainThread.execute(() -> onAnswer.accept(result));
-        });
+        APP.read(read, fallback, onAnswer);
     }
 
     /**
@@ -132,22 +186,7 @@ public final class DatabaseWorker {
      * queued before it.
      */
     public static <T> T read(Callable<T> read, T fallback) {
-        if (failOnMainThread && onMainThread()) {
-            IllegalStateException where = new IllegalStateException("A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)");
-            if (THROW_ON_MAIN_THREAD) throw where;
-            Log.e(MAIN_THREAD_TAG, "!!! " + where.getMessage() + " !!!", where);
-        }
-        try {
-            if (Thread.currentThread() == worker) return read.call();
-            return executor.submit(read).get();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            return fallback;
-        } catch (ExecutionException e) {
-            return failed(e.getCause(), fallback);
-        } catch (Exception e) {
-            return failed(e, fallback);
-        }
+        return APP.read(read, fallback);
     }
 
     // SQLite's own failures (a full disk, a corrupt or locked file) answer the fallback, as for an

@@ -12,9 +12,11 @@ import org.junit.Assert.assertFalse
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.Mockito.doAnswer
+import org.mockito.Mockito.doCallRealMethod
 import org.mockito.Mockito.`when`
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.CountDownLatch
@@ -61,6 +63,12 @@ class BlockingReadsTest {
             }
             null
         }.`when`(dao).replaceAll(anyString(), anyList())
+        doCallRealMethod().`when`(dao).replaceAllFresh(anyString(), anyList())
+        doAnswer {
+            gate?.await(5, TimeUnit.SECONDS)
+            synchronized(rows) { rows.addAll(it.getArgument<Int>(1), it.getArgument(2)) }
+            null
+        }.`when`(dao).insertAt(anyString(), anyInt(), anyList())
     }
 
     @After

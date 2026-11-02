@@ -16,7 +16,7 @@ import java.util.concurrent.Executors
 
 /**
  * An older app database opened by this version: version 16 to 17 clears the history's unset stars and ratings,
- * and 17 to 18 adds indexes, keeping every row.
+ * 17 to 18 adds indexes, and 18 to 19 rekeys the queue (code health PB-2, DB-1), keeping every row.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -56,7 +56,7 @@ class AppDatabaseMigrationTest {
 
     private fun open(): AppDatabase =
         // No destructive fallback: a migration that fails throws instead of wiping
-        Room.databaseBuilder(context, AppDatabase::class.java, name).build().also { db = it }
+        Room.databaseBuilder(context, AppDatabase::class.java, name).addMigrations(*AppDatabase.MIGRATIONS).build().also { db = it }
 
     private fun read(sql: String): List<String> = Executors.newSingleThreadExecutor().submit<List<String>> {
         db!!.openHelper.readableDatabase.query(sql).use { c ->
@@ -81,7 +81,7 @@ class AppDatabaseMigrationTest {
             assertEquals(table, listOf("set|1700000000000|4", "unset|null|null"),
                 read("SELECT id, starred, user_rating FROM $table ORDER BY id"))
         }
-        assertEquals(listOf("18"), read("PRAGMA user_version"))
+        assertEquals(listOf("19"), read("PRAGMA user_version"))
     }
 
     @Test
@@ -95,8 +95,23 @@ class AppDatabaseMigrationTest {
 
         assertEquals(listOf("s1|5|srv"), read("SELECT id, timestamp, server FROM chronology"))
         assertEquals(listOf("s1|q|0"), read("SELECT id, queue_id, track_order FROM queue"))
-        assertEquals(listOf("index_chronology_id", "index_chronology_server_timestamp", "index_queue_id"),
+        assertEquals(listOf("index_chronology_id", "index_chronology_server_timestamp", "index_queue_id", "index_queue_queue_id_track_order"),
             read("SELECT name FROM sqlite_master WHERE type = 'index' AND name LIKE 'index_%' " +
                 "AND tbl_name IN ('chronology', 'queue') ORDER BY name"))
+    }
+
+    @Test
+    fun theQueueKeepsItsSongsUnderTheNewKey() {
+        // Code health PB-2 and DB-1: row_id becomes the key; the resume marks leave the rows
+        olderVersion(18) {
+            execSQL("INSERT INTO queue (id, queue_id, track_order, last_play, playing_changed, is_dir, is_video) VALUES ('s1', 'q', 0, 9, 700, 0, 0)")
+            execSQL("INSERT INTO queue (id, queue_id, track_order, last_play, playing_changed, is_dir, is_video) VALUES ('s2', 'q', 1, 0, 0, 0, 0)")
+        }
+
+        open()
+
+        assertEquals(listOf("s1|q|0", "s2|q|1"), read("SELECT id, queue_id, track_order FROM queue ORDER BY track_order"))
+        assertEquals(2, read("SELECT DISTINCT row_id FROM queue").size)
+        assertEquals(listOf("0"), read("SELECT COUNT(*) FROM queue_resume"))
     }
 }

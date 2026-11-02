@@ -68,6 +68,32 @@ class QueueManagerTest {
     }
 
     @Test
+    fun aStartsFirstHalfOnlyReadsAndTheSecondStoresIt() {
+        val id = manager.start(album("1"), songs("a")).queue.id
+        val updatesBefore = store.updates
+
+        val started = manager.prepareStart(album("1"))
+        assertTrue(started.reused)
+        assertEquals(id, prefs.currentQueueId)
+        assertEquals(updatesBefore, store.updates)
+        assertEquals(listOf("a"), songsOf(id))
+
+        manager.commitStart(started, songs("b", "c"))
+        assertEquals(listOf("b", "c"), songsOf(id))
+        assertEquals(updatesBefore + 1, store.updates)
+    }
+
+    @Test
+    fun aNewQueueIsOnlyStoredBySecondHalf() {
+        val started = manager.prepareStart(album("1"))
+        assertTrue(store.queues.isEmpty())
+        assertEquals(started.queue.id, prefs.currentQueueId)
+
+        manager.commitStart(started, songs("a"))
+        assertEquals(started.queue, store.queues[started.queue.id])
+    }
+
+    @Test
     fun theSameSourceReusesItsQueue() {
         val id = manager.start(album("1"), songs("a")).queue.id
         manager.rename(id, "Mine")

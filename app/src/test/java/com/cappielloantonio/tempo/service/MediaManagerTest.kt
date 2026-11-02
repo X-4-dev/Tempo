@@ -162,7 +162,7 @@ class MediaManagerTest {
         }
 
         queues = mock(QueueManager::class.java)
-        `when`(queues.start(anything(), anyList())).thenAnswer { QueueManager.Started(QueueInfo("m"), false) }
+        `when`(queues.prepareStart(anything())).thenAnswer { QueueManager.Started(QueueInfo("m"), false) }
         MediaManager.queueManager = queues
         MediaManager.shownQueueId = null
         MediaManager.shownVersion = 0
@@ -511,6 +511,20 @@ class MediaManagerTest {
 
         verify(browser).removeMediaItem(2)
         assertEquals(listOf("a", "b"), rows.map { it.id })
+        verify(database.dao(QueueDao::class.java)).removeAt("Q", 2, "c")
+    }
+
+    @Test
+    fun aDragMovesOneSongInThePlayerAndTheTable() {
+        MediaManager.shownQueueId = "Q"
+        prefs.edit().putString("current_queue_id", "Q").apply()
+
+        // The page has already moved it in its list
+        MediaManager.swap(future, songs("b", "c", "a"), 0, 2)
+        runThreads()
+
+        verify(browser).moveMediaItem(0, 2)
+        verify(database.dao(QueueDao::class.java)).move("Q", 0, 2, "a")
     }
 
     @Test
@@ -529,6 +543,8 @@ class MediaManagerTest {
         verify(browser, org.mockito.Mockito.never()).moveMediaItem(anyInt(), anyInt())
         assertEquals(listOf("a", "b", "c"), rows.map { it.id })
         verify(database.dao(QueueDao::class.java), org.mockito.Mockito.never()).replaceAll(anyString(), anyList())
+        verify(database.dao(QueueDao::class.java), org.mockito.Mockito.never()).move(anyString(), anyInt(), anyInt(), anyString())
+        verify(database.dao(QueueDao::class.java), org.mockito.Mockito.never()).removeAt(anyString(), anyInt(), anyString())
     }
 
     @Test
@@ -536,12 +552,14 @@ class MediaManagerTest {
         queueSize = 5
         prefs.edit().putString("current_queue_id", "Q").apply()
 
+        `when`(database.dao(QueueDao::class.java).count("Q")).thenReturn(5)
+
         MediaManager.enqueue(future, songs("x"), false)
         runThreads()
 
         assertEquals(listOf("add x"), events)
-        // The queue table is rewritten with the songs after the five already queued
-        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), anyList())
+        // Only the new song is written, after the five already queued (PB-2)
+        verify(database.dao(QueueDao::class.java)).insertAt(eq("Q"), eq(5), anyList())
     }
 
     @Test
@@ -577,7 +595,7 @@ class MediaManagerTest {
         queueSize = 0
         `when`(queues.current()).thenReturn(queueInfo("Q"))
         stored("Q", "a", "b", "c")
-        `when`(database.dao(QueueDao::class.java).getLastPlayed("Q")).thenReturn(Queue("c").apply { playingChanged = 900 })
+        `when`(database.dao(QueueDao::class.java).getLastPlayed("Q")).thenReturn(com.cappielloantonio.tempo.model.QueueResume("Q", "c", 1, 900))
 
         MediaManager.check(future)
         runThreads()
@@ -608,8 +626,25 @@ class MediaManagerTest {
 
         val order = inOrder(queues)
         order.verify(queues).saveState(equal("old"), matching { it.currentSongId == "a" && it.positionMs == 30L })
-        order.verify(queues).start(equal(album), anyList())
+        order.verify(queues).prepareStart(equal(album))
         assertEquals("m", MediaManager.shownQueueId)
+    }
+
+    @Test
+    fun aStartHandsTheSongsToThePlayerBeforeStoringThem() {
+        // PB-1: the player's half is on its way to the main thread before the store begins
+        var postedBeforeStore = -1
+        doAnswer {
+            postedBeforeStore = main.size
+            null
+        }.`when`(queues).commitStart(anything(), anyList())
+
+        MediaManager.startQueue(future, songs("a", "b"), 0, album)
+        runThreads()
+
+        assertEquals(1, postedBeforeStore)
+        assertEquals(listOf("set a,b @0 0", "play"), events)
+        verify(queues).commitStart(anything(), matching<List<Child>> { it.map { song -> song.id } == listOf("a", "b") })
     }
 
     @Test
@@ -622,13 +657,13 @@ class MediaManagerTest {
 
     @Test
     fun aReusedQueueBringsBackItsModes() {
-        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("m", shuffle = true, repeatMode = 2), true))
+        `when`(queues.prepareStart(anything())).thenReturn(QueueManager.Started(queueInfo("m", shuffle = true, repeatMode = 2), true))
         MediaManager.startQueue(future, songs("a"), 0, album)
         runThreads()
         assertTrue(events.containsAll(listOf("shuffle true", "repeat 2")))
 
         events.clear()
-        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("n", shuffle = true, repeatMode = 2), false))
+        `when`(queues.prepareStart(anything())).thenReturn(QueueManager.Started(queueInfo("n", shuffle = true, repeatMode = 2), false))
         MediaManager.startQueue(future, songs("a"), 0, album)
         runThreads()
         assertFalse(events.any { it.startsWith("shuffle") || it.startsWith("repeat") })
@@ -802,7 +837,7 @@ class MediaManagerTest {
     fun aSwitchRightAfterAStartEndsOnTheTargetAndSavesTheOldStateToTheOldQueue() {
         MediaManager.shownQueueId = "old"
         showing("o")
-        `when`(queues.start(anything(), anyList())).thenReturn(QueueManager.Started(queueInfo("A"), false))
+        `when`(queues.prepareStart(anything())).thenReturn(QueueManager.Started(queueInfo("A"), false))
         `when`(queues.makeCurrent("B")).thenReturn(queueInfo("B", song = "b1"))
         stored("B", "b1")
 
@@ -812,7 +847,7 @@ class MediaManagerTest {
 
         assertEquals("set b1 @0 0", events.last { it.startsWith("set") })
         val order = inOrder(queues)
-        order.verify(queues).start(equal(album), anyList())
+        order.verify(queues).prepareStart(equal(album))
         order.verify(queues).makeCurrent("B")
         verify(queues, never()).saveState(equal("A"), anything())
         verify(queues, org.mockito.Mockito.atLeastOnce()).saveState(equal("old"), anything())
@@ -928,7 +963,7 @@ class MediaManagerTest {
 
         val order = inOrder(queues, database.dao(QueueDao::class.java))
         order.verify(queues).ensureCurrent("Queue")
-        order.verify(database.dao(QueueDao::class.java)).replaceAll(eq("M"), anyList())
+        order.verify(database.dao(QueueDao::class.java)).insertAt(eq("M"), anyInt(), anyList())
     }
 
     @Test
@@ -982,8 +1017,8 @@ class MediaManagerTest {
         MediaManager.playFromQueue(future, songs("a", "b"), 1)
         runThreads()
 
-        verify(queues, never()).start(anything(), anyList())
-        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), anyList())
+        verify(queues, never()).prepareStart(anything())
+        verify(database.dao(QueueDao::class.java)).replaceAllFresh(eq("Q"), anyList())
         assertEquals(listOf("set a,b @1 0", "play"), events)
         assertEquals("Q", MediaManager.shownQueueId)
     }
@@ -1001,7 +1036,7 @@ class MediaManagerTest {
         runThreads()
 
         assertEquals(listOf("set a,c @1 0", "play"), events)
-        verify(database.dao(QueueDao::class.java)).replaceAll(eq("Q"), matching<List<Queue>> { it.size == 3 })
+        verify(database.dao(QueueDao::class.java)).replaceAllFresh(eq("Q"), matching<List<Queue>> { it.size == 3 })
     }
 
     @Test

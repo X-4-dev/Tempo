@@ -20,6 +20,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.verify
@@ -63,24 +64,39 @@ class QueueRepositoryTest {
         return rows.value
     }
 
+    @Suppress("UNCHECKED_CAST")
+    private fun writtenFresh(queueId: String = "Q"): List<Queue> {
+        val rows = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Queue>>
+        verify(dao).replaceAllFresh(eq(queueId), rows.capture())
+        return rows.value
+    }
+
+    @Suppress("UNCHECKED_CAST")
+    private fun inserted(at: Int): List<String> {
+        val rows = ArgumentCaptor.forClass(List::class.java) as ArgumentCaptor<List<Queue>>
+        verify(dao).insertAt(eq("Q"), eq(at), rows.capture())
+        return rows.value.map { it.id }
+    }
+
     private fun order(rows: List<Queue>) = rows.map { "${it.trackOrder}:${it.id}" }
 
     @Test
-    fun songsAreInsertedAfterTheGivenPositionAndRenumbered() {
-        `when`(dao.getAllSimple("Q")).thenReturn(stored("a", "b", "c"))
+    fun songsAreInsertedAtTheGivenPositionWithoutRewritingTheRest() {
+        `when`(dao.count("Q")).thenReturn(3)
 
         repository.insertAll(songs("x", "y"), false, 1)
 
-        assertEquals(listOf("0:a", "1:x", "2:y", "3:b", "4:c"), order(written()))
+        assertEquals(listOf("x", "y"), inserted(1))
+        verify(dao, never()).replaceAll(anyString(), anyList())
     }
 
     @Test
     fun aStalePositionIsClampedToTheEnd() {
-        `when`(dao.getAllSimple("Q")).thenReturn(stored("a"))
+        `when`(dao.count("Q")).thenReturn(1)
 
         repository.insert(Child(id = "x"), false, 7)
 
-        assertEquals(listOf("0:a", "1:x"), order(written()))
+        assertEquals(listOf("x"), inserted(1))
     }
 
     @Test
@@ -89,7 +105,7 @@ class QueueRepositoryTest {
 
         repository.insertAll(songs("x", "y"), true, 0)
 
-        assertEquals(listOf("0:x", "1:y"), order(written()))
+        assertEquals(listOf("0:x", "1:y"), order(writtenFresh()))
     }
 
     @Test
@@ -112,24 +128,53 @@ class QueueRepositoryTest {
             DatabaseWorker.replaceExecutorForTesting(inline)
         }
 
-        assertEquals(listOf("0:x", "1:y"), order(written()))
+        assertEquals(listOf("0:x", "1:y"), order(writtenFresh()))
     }
 
     @Test
-    fun aReorderKeepsEachSongsResumePoint() {
-        val before = stored("a", "b", "c")
-        before[1].lastPlay = 500
-        before[1].playingChanged = 42_000
-        `when`(dao.getAllSimple("Q")).thenReturn(before)
-
-        // Dragged: c, b, a, with a removed by a swipe
+    fun aReorderLeavesTheResumePointsAlone() {
+        // Dragged: c, b, a, with a removed by a swipe. The resume points live in their own table (DB-1)
         repository.reorder(songs("c", "b"))
 
-        val rows = written()
-        assertEquals(listOf("0:c", "1:b"), order(rows))
-        assertEquals(0L, rows[0].lastPlay)
-        assertEquals(500L, rows[1].lastPlay)
-        assertEquals(42_000L, rows[1].playingChanged)
+        assertEquals(listOf("0:c", "1:b"), order(written()))
+        verify(dao, never()).deleteResume(anyString())
+        verify(dao, never()).replaceAllFresh(anyString(), anyList())
+    }
+
+    @Test
+    fun aDragMovesOnlyTheRowsBetween() {
+        `when`(dao.move("Q", 0, 2, "a")).thenReturn(true)
+
+        repository.move(songs("b", "c", "a"), 0, 2)
+
+        verify(dao).move("Q", 0, 2, "a")
+        verify(dao, never()).replaceAll(anyString(), anyList())
+    }
+
+    @Test
+    fun aDragTheTableDoesntMatchRewritesTheQueueFromTheList() {
+        `when`(dao.move("Q", 0, 2, "a")).thenReturn(false)
+
+        repository.move(songs("b", "c", "a"), 0, 2)
+
+        assertEquals(listOf("0:b", "1:c", "2:a"), order(written()))
+    }
+
+    @Test
+    fun aSwipeDeletesOneRow() {
+        `when`(dao.removeAt("Q", 1, "b")).thenReturn(true)
+
+        repository.removeAt(songs("a", "c"), 1, "b")
+
+        verify(dao).removeAt("Q", 1, "b")
+        verify(dao, never()).replaceAll(anyString(), anyList())
+    }
+
+    @Test
+    fun aSwipeTheTableDoesntMatchRewritesTheQueueFromTheList() {
+        repository.removeAt(songs("a", "c"), 1, "b")
+
+        assertEquals(listOf("0:a", "1:c"), order(written()))
     }
 
     @Test
@@ -176,8 +221,8 @@ class QueueRepositoryTest {
             DatabaseWorker.replaceExecutorForTesting(direct)
         }
 
-        verify(dao).replaceAll(eq("Q"), anyList())
-        verify(dao, never()).replaceAll(eq("R"), anyList())
+        verify(dao).insertAt(eq("Q"), anyInt(), anyList())
+        verify(dao, never()).insertAt(eq("R"), anyInt(), anyList())
     }
 
     @Test
@@ -186,7 +231,7 @@ class QueueRepositoryTest {
 
         repository.insertAll(songs("x"), false, 0)
 
-        verify(dao, never()).replaceAll(anyString(), anyList())
+        verify(dao, never()).insertAt(anyString(), anyInt(), anyList())
         assertEquals(0, repository.count())
         assertTrue(repository.getMedia().isEmpty())
         assertNull(repository.getLastPlayedMedia())
@@ -196,7 +241,7 @@ class QueueRepositoryTest {
     fun replaceSongsWritesTheNamedQueueNotTheCurrentOne() {
         repository.replaceSongs("R", songs("x"))
 
-        verify(dao).replaceAll(eq("R"), anyList())
+        writtenFresh("R")
     }
 
     @Test

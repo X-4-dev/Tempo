@@ -27,8 +27,8 @@ import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
-import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueInfo;
+import com.cappielloantonio.tempo.model.QueueResume;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
@@ -273,10 +273,10 @@ public class MediaManager {
         String songId = queue.getCurrentSongId();
         long position = queue.getPositionMs();
         if (songId == null && lastPlayedFallback) {
-            Queue lastPlayed = getQueueRepository().getLastPlayedMedia(queue.getId());
+            QueueResume lastPlayed = getQueueRepository().getLastPlayedMedia(queue.getId());
             if (lastPlayed != null) {
-                songId = lastPlayed.getId();
-                position = lastPlayed.getPlayingChanged();
+                songId = lastPlayed.getSongId();
+                position = lastPlayed.getPositionMs();
             }
         }
         int found = songId != null ? MappingUtil.indexOfMediaId(items, songId) : -1;
@@ -475,16 +475,20 @@ public class MediaManager {
             QueueState state = QueueState.of(browser, shownVersion);
             saveShown(shownId, state);
 
-            // Mapping looks up every song, which froze the UI on large playlists.
-            // Map in the background; only the player calls go back to main.
+            // Map, play, then store (code health PB-1): storing the songs and applying the cap
+            // no longer stand between the tap and the audio. The store runs in the same task, so
+            // the next queue command sees it.
             backgroundExecutor.execute(() -> {
-                QueueManager.Started started = queues().start(source, snapshot);
+                QueueManager.Started started = queues().prepareStart(source);
                 List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
                 int seekIndex = startIndexIn(items, snapshot, startIndex);
                 QueueInfo queue = started.getQueue();
+                long version = queue.getContentsVersion();
 
-                mainThread.execute(() -> applyQueue(browser, queue.getId(), queue.getContentsVersion(), items, seekIndex, 0,
+                mainThread.execute(() -> applyQueue(browser, queue.getId(), version, items, seekIndex, 0,
                         started.getReused() ? queue : null, null, true));
+
+                queues().commitStart(started, snapshot);
             });
         });
     }
@@ -764,7 +768,7 @@ public class MediaManager {
     public static void shuffle(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, int endIndex) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             List<Child> shuffled = new ArrayList<>(media.subList(startIndex, endIndex + 1));
-            swapDatabase(media);
+            reorderDatabase(media);
 
             // Only the shuffled range is replaced, so only it needs mapping.
             backgroundExecutor.execute(() -> {
@@ -783,7 +787,7 @@ public class MediaManager {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             if (switching()) return;
             browser.moveMediaItem(from, to);
-            swapDatabase(media);
+            moveDatabase(media, from, to);
         });
     }
 
@@ -943,8 +947,8 @@ public class MediaManager {
     }
 
     // Queue table writes go through backgroundExecutor, so they stay in order with the mapping
-    // work queued before them; QueueRepository then runs them on the database thread, in that
-    // order. Lists are copied first because callers keep changing theirs (the queue page passes
+    // work queued before them; QueueRepository then runs them on the queue's database lane, in
+    // that order. Lists are copied first because callers keep changing theirs (the queue page passes
     // its adapter's list).
 
     private static void enqueueDatabase(List<Child> media, boolean reset, int afterIndex) {
@@ -962,15 +966,18 @@ public class MediaManager {
         backgroundExecutor.execute(() -> getQueueRepository().reorder(snapshot));
     }
 
-    private static void swapDatabase(List<Child> media) {
-        reorderDatabase(media);
+    // A drag: only the rows between from and to are written (code health PB-2)
+    private static void moveDatabase(List<Child> media, int from, int to) {
+        List<Child> snapshot = new ArrayList<>(media);
+        backgroundExecutor.execute(() -> getQueueRepository().move(snapshot, from, to));
     }
 
     // Removes from the caller's list at once: the queue page relies on that for its adapter.
     private static void removeDatabase(List<Child> media, int toRemove) {
         if (toRemove != -1) {
-            media.remove(toRemove);
-            reorderDatabase(media);
+            String songId = media.remove(toRemove).getId();
+            List<Child> snapshot = new ArrayList<>(media);
+            backgroundExecutor.execute(() -> getQueueRepository().removeAt(snapshot, toRemove, songId));
         }
     }
 }

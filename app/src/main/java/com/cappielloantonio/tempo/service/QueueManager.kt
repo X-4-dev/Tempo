@@ -55,7 +55,14 @@ class QueueManager(
     fun all(): List<QueueInfo> = store.all()
 
     /** Starts playback from [source]: its queue, reused or new, holds [songs] and becomes current. */
-    fun start(source: QueueSource, songs: List<Child>): Started {
+    fun start(source: QueueSource, songs: List<Child>): Started = prepareStart(source).also { commitStart(it, songs) }
+
+    /**
+     * The first half of [start], reads only: picks the queue (reused or new, with its fields set as
+     * [start] leaves them) and makes it current, so the player can be given the songs before they
+     * are stored. [commitStart] stores it; nothing else may run on the queue thread in between.
+     */
+    fun prepareStart(source: QueueSource): Started {
         val existing = forSource(source)
         val queue: QueueInfo
         if (existing != null) {
@@ -69,11 +76,16 @@ class QueueManager(
             queue = newQueue(source)
         }
         queue.lastUsed = clock()
-        if (existing != null) store.update(queue) else store.insert(queue)
-        store.replaceSongs(queue.id, songs)
         prefs.currentQueueId = queue.id
-        applyCap(queue.id)
         return Started(queue, existing != null)
+    }
+
+    /** The second half of [start]: stores the queue [prepareStart] picked, with [songs], and applies the cap. */
+    fun commitStart(started: Started, songs: List<Child>) {
+        val queue = started.queue
+        if (started.reused) store.update(queue) else store.insert(queue)
+        store.replaceSongs(queue.id, songs)
+        applyCap(queue.id)
     }
 
     /**

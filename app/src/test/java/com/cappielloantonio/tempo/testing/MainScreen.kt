@@ -122,6 +122,7 @@ class MainScreen : AutoCloseable {
     fun settleDatabase() {
         repeat(3) {
             com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
+            com.cappielloantonio.tempo.database.DatabaseWorker.queue().read({ null }, null)
             idle()
         }
     }

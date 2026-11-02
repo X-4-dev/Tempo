@@ -147,8 +147,129 @@ class QueueDaosTest {
 
         songs.setResumePoint("A", "x", 5, 700)
 
-        assertEquals(700L, songs.getLastPlayed("A")!!.playingChanged)
-        assertEquals(0L, songs.getAllSimple("B").single().playingChanged)
+        assertEquals(700L, songs.getLastPlayed("A")!!.positionMs)
+        assertNull(songs.getLastPlayed("B"))
+    }
+
+    // ---- Edits that write only the rows they change (code health PB-2) --------------------------
+
+    private fun ids(queueId: String = "A") = songs.getAllSimple(queueId).map { "${it.trackOrder}:${it.id}" }
+
+    private fun abcd() = songs.replaceAll("A", listOf(row("a", 0), row("b", 1), row("c", 2), row("d", 3)))
+
+    @Test
+    fun anInsertShiftsTheRowsAfterIt() {
+        abcd()
+        songs.replaceAll("B", listOf(row("z", 0)))
+
+        songs.insertAt("A", 1, listOf(row("x"), row("y")))
+
+        assertEquals(listOf("0:a", "1:x", "2:y", "3:b", "4:c", "5:d"), ids())
+        assertEquals(listOf("0:z"), ids("B"))
+    }
+
+    @Test
+    fun anInsertAtTheEndAppends() {
+        abcd()
+
+        songs.insertAt("A", 4, listOf(row("x")))
+
+        assertEquals(listOf("0:a", "1:b", "2:c", "3:d", "4:x"), ids())
+    }
+
+    @Test
+    fun aMoveDownClosesUpTheRowsBetween() {
+        abcd()
+
+        assertTrue(songs.move("A", 0, 2, "a"))
+
+        assertEquals(listOf("0:b", "1:c", "2:a", "3:d"), ids())
+    }
+
+    @Test
+    fun aMoveUpOpensRoomAtItsTarget() {
+        abcd()
+
+        assertTrue(songs.move("A", 3, 1, "d"))
+
+        assertEquals(listOf("0:a", "1:d", "2:b", "3:c"), ids())
+    }
+
+    @Test
+    fun aMoveOfASongThatIsntThereChangesNothing() {
+        abcd()
+
+        assertFalse(songs.move("A", 0, 2, "c"))
+
+        assertEquals(listOf("0:a", "1:b", "2:c", "3:d"), ids())
+    }
+
+    @Test
+    fun aRemoveClosesUpTheRowsAfter() {
+        abcd()
+
+        assertTrue(songs.removeAt("A", 1, "b"))
+
+        assertEquals(listOf("0:a", "1:c", "2:d"), ids())
+        assertFalse(songs.removeAt("A", 1, "b"))
+    }
+
+    @Test
+    fun theSameSongTwiceMovesTheOneAtThePosition() {
+        songs.replaceAll("A", listOf(row("a", 0), row("b", 1), row("a", 2)))
+
+        assertTrue(songs.move("A", 2, 0, "a"))
+        assertTrue(songs.removeAt("A", 1, "a"))
+
+        assertEquals(listOf("0:a", "1:b"), ids())
+    }
+
+    // ---- Resume points (code health DB-1) -------------------------------------------------------
+
+    @Test
+    fun aReorderKeepsTheResumePointsAndNewSongsDropThem() {
+        abcd()
+        songs.setResumePoint("A", "c", 5, 700)
+
+        songs.replaceAll("A", listOf(row("c", 0), row("a", 1)))
+        assertEquals("c", songs.getLastPlayed("A")!!.songId)
+
+        songs.replaceAllFresh("A", listOf(row("c", 0)))
+        assertNull(songs.getLastPlayed("A"))
+    }
+
+    @Test
+    fun aRemovedSongIsNoResumePoint() {
+        abcd()
+        songs.setResumePoint("A", "b", 5, 700)
+        songs.setLastPlay("A", "a", 3)
+
+        songs.removeAt("A", 1, "b")
+
+        assertEquals("a", songs.getLastPlayed("A")!!.songId)
+    }
+
+    @Test
+    fun aTrackChangeKeepsTheSongsEarlierPosition() {
+        abcd()
+        songs.setResumePoint("A", "b", 5, 700)
+        songs.setLastPlay("A", "b", 9)
+
+        val last = songs.getLastPlayed("A")!!
+        assertEquals(9L, last.lastPlay)
+        assertEquals(700L, last.positionMs)
+    }
+
+    @Test
+    fun deletingAQueueTakesItsResumePoints() {
+        queue("A")
+        abcd()
+        songs.setResumePoint("A", "b", 5, 700)
+
+        songs.deleteQueueAndSongs("A")
+        songs.replaceAll("A", listOf(row("b", 0)))
+
+        assertNull(songs.getLastPlayed("A"))
     }
 
     @Test

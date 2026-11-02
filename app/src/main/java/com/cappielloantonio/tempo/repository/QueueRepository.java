@@ -12,6 +12,7 @@ import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.database.dao.QueueListDao;
 import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueInfo;
+import com.cappielloantonio.tempo.model.QueueResume;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
@@ -21,13 +22,11 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 /**
- * The play queues' songs. Every write runs on {@link DatabaseWorker}'s thread, in the order asked
- * for, and a read waits for the writes asked for before it.
+ * The play queues' songs. Every write runs on the queue lane ({@link DatabaseWorker#queue()}), in
+ * the order asked for, and a read waits for the writes asked for before it.
  *
  * <p>Calls without a queue id work on the current queue (the {@code current_queue_id} pref), read
  * when the call is made: a write lands on the queue that was current when it was asked for. With no
@@ -35,6 +34,9 @@ import java.util.Map;
  */
 public class QueueRepository implements QueueManager.Store {
     private static final String TAG = "QueueRepository";
+
+    // The queue tables have a database lane of their own (code health PB-1)
+    private static final DatabaseWorker.Lane DB = DatabaseWorker.queue();
 
     private static MutableLiveData<String> currentQueueId;
 
@@ -84,7 +86,7 @@ public class QueueRepository implements QueueManager.Store {
 
     /** One queue's songs in track order. Blocks until the writes asked for before have landed. */
     public List<Child> getMedia(String queueId) {
-        List<Queue> rows = DatabaseWorker.read(() -> queueDao.getAllSimple(queueId), Collections.emptyList());
+        List<Queue> rows = DB.read(() -> queueDao.getAllSimple(queueId), Collections.emptyList());
         return new ArrayList<>(rows);
     }
 
@@ -114,81 +116,111 @@ public class QueueRepository implements QueueManager.Store {
 
     /**
      * Puts {@code toAdd} into the current queue at {@code afterIndex}, or makes it the whole queue
-     * when {@code reset}.
+     * when {@code reset}. An insert writes only the new rows and shifts the ones after (PB-2).
      */
     public void insertAll(List<Child> toAdd, boolean reset, int afterIndex) {
         List<Child> songs = new ArrayList<>(toAdd);
         String id = currentQueueId();
         if (id == null) return;
 
-        DatabaseWorker.write(() -> {
-            List<Queue> queue = reset ? new ArrayList<>() : new ArrayList<>(queueDao.getAllSimple(id));
-
-            // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
-            int insertionIndex = Math.max(0, Math.min(afterIndex, queue.size()));
-            for (int i = 0; i < songs.size(); i++) {
-                queue.add(insertionIndex + i, new Queue(songs.get(i)));
+        DB.write(() -> {
+            List<Queue> rows = new ArrayList<>();
+            for (Child song : songs) rows.add(new Queue(song));
+            if (reset) {
+                replaceFresh(id, rows);
+                return;
             }
-
-            replace(id, queue);
+            // afterIndex can be stale or out of range (e.g. after a reset); clamp it to the list
+            int insertionIndex = Math.max(0, Math.min(afterIndex, queueDao.count(id)));
+            queueDao.insertAt(id, insertionIndex, rows);
         });
     }
 
     /** Makes {@code songs} the whole of queue {@code queueId}, current or not. */
     public void replaceSongs(String queueId, List<Child> songs) {
         List<Child> snapshot = new ArrayList<>(songs);
-        DatabaseWorker.write(() -> {
+        DB.write(() -> {
             List<Queue> rows = new ArrayList<>();
             for (Child song : snapshot) rows.add(new Queue(song));
-            replace(queueId, rows);
+            replaceFresh(queueId, rows);
         });
     }
 
     /**
-     * Stores the same queue in a new order, or with songs removed (drag, swipe, shuffle the rest).
-     * Each song keeps when it was last played and how far, so the queue still resumes on the song
-     * it would have resumed on; a rewrite used to clear both for every row.
+     * Stores the same queue in a new order, or with songs removed (shuffle the rest). Each song
+     * keeps when it was last played and how far: those are stored apart from the rows (DB-1).
      */
     public void reorder(List<Child> queue) {
         List<Child> songs = new ArrayList<>(queue);
         String id = currentQueueId();
         if (id == null) return;
 
-        DatabaseWorker.write(() -> {
-            Map<String, Queue> stored = new HashMap<>();
-            for (Queue row : queueDao.getAllSimple(id)) stored.putIfAbsent(row.getId(), row);
+        DB.write(() -> rewrite(id, songs));
+    }
 
-            List<Queue> rows = new ArrayList<>();
-            for (Child song : songs) {
-                Queue row = new Queue(song);
-                Queue before = stored.get(song.getId());
-                if (before != null) {
-                    row.setLastPlay(before.getLastPlay());
-                    row.setPlayingChanged(before.getPlayingChanged());
-                }
-                rows.add(row);
-            }
+    /**
+     * A drag: the song at {@code from} now sits at {@code to} in {@code after}, the caller's list
+     * once moved. Only the rows between move; if the table doesn't hold that song at {@code from},
+     * the queue is rewritten from {@code after}.
+     */
+    public void move(List<Child> after, int from, int to) {
+        List<Child> songs = new ArrayList<>(after);
+        String id = currentQueueId();
+        if (id == null || to < 0 || to >= songs.size()) return;
+        String songId = songs.get(to).getId();
 
-            replace(id, rows);
+        DB.write(() -> {
+            if (!queueDao.move(id, from, to, songId)) rewrite(id, songs);
         });
     }
 
-    // Runs on the database thread
-    private void replace(String queueId, List<Queue> queue) {
+    /**
+     * A swipe: song {@code songId} was at {@code index}, and {@code after} is the caller's list
+     * without it. Deletes that row and closes up, or rewrites from {@code after} as {@link #move}.
+     */
+    public void removeAt(List<Child> after, int index, String songId) {
+        List<Child> songs = new ArrayList<>(after);
+        String id = currentQueueId();
+        if (id == null) return;
+
+        DB.write(() -> {
+            if (!queueDao.removeAt(id, index, songId)) rewrite(id, songs);
+        });
+    }
+
+    // Runs on the queue lane: the queue's rows become songs, in that order; resume points stay
+    private void rewrite(String queueId, List<Child> songs) {
+        List<Queue> rows = new ArrayList<>();
+        for (Child song : songs) rows.add(new Queue(song));
+        replace(queueId, rows);
+    }
+
+    // Runs on the queue lane: new songs, so the old songs' resume points go
+    private void replaceFresh(String queueId, List<Queue> queue) {
+        numbered(queue);
+        queueDao.replaceAllFresh(queueId, queue);
+    }
+
+    private static void numbered(List<Queue> queue) {
         for (int i = 0; i < queue.size(); i++) {
             queue.get(i).setTrackOrder(i);
         }
+    }
+
+    // Runs on the queue lane
+    private void replace(String queueId, List<Queue> queue) {
+        numbered(queue);
         queueDao.replaceAll(queueId, queue);
     }
 
     /** A queue and its songs, together. */
     public void deleteQueue(String queueId) {
-        DatabaseWorker.write(() -> queueDao.deleteQueueAndSongs(queueId));
+        DB.write(() -> queueDao.deleteQueueAndSongs(queueId));
     }
 
     /** Every queue (logging out). */
     public void deleteEverything() {
-        DatabaseWorker.write(queueDao::deleteEverything);
+        DB.write(queueDao::deleteEverything);
     }
 
     /** Whether the current queue has songs, answered on the main thread (code health DATA-2). */
@@ -198,7 +230,7 @@ public class QueueRepository implements QueueManager.Store {
             onAnswer.accept(false);
             return;
         }
-        DatabaseWorker.read(() -> queueDao.count(id) != 0, false, onAnswer);
+        DB.read(() -> queueDao.count(id) != 0, false, onAnswer);
     }
 
     /** The current queue's songs in track order, answered on the main thread. */
@@ -208,13 +240,13 @@ public class QueueRepository implements QueueManager.Store {
             onAnswer.accept(new ArrayList<>());
             return;
         }
-        DatabaseWorker.read(() -> new ArrayList<Child>(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
+        DB.read(() -> new ArrayList<Child>(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
     }
 
     public int count() {
         String id = currentQueueId();
         if (id == null) return 0;
-        return DatabaseWorker.read(() -> queueDao.count(id), 0);
+        return DB.read(() -> queueDao.count(id), 0);
     }
 
     public void setLastPlayedTimestamp(String id) {
@@ -224,7 +256,7 @@ public class QueueRepository implements QueueManager.Store {
 
     public void setLastPlayedTimestamp(String queueId, String id) {
         long now = System.currentTimeMillis();
-        DatabaseWorker.write(() -> queueDao.setLastPlay(queueId, id, now));
+        DB.write(() -> queueDao.setLastPlay(queueId, id, now));
     }
 
     /**
@@ -240,47 +272,47 @@ public class QueueRepository implements QueueManager.Store {
 
     public void setResumePoint(String queueId, String id, long positionMs) {
         long now = System.currentTimeMillis();
-        DatabaseWorker.write(() -> queueDao.setResumePoint(queueId, id, now, positionMs));
+        DB.write(() -> queueDao.setResumePoint(queueId, id, now, positionMs));
     }
 
-    /** The current queue's row to resume, or null when there is none. */
-    public Queue getLastPlayedMedia() {
+    /** The current queue's song to resume, or null when there is none. */
+    public QueueResume getLastPlayedMedia() {
         String queueId = currentQueueId();
         if (queueId == null) return null;
         return getLastPlayedMedia(queueId);
     }
 
-    public Queue getLastPlayedMedia(String queueId) {
-        return DatabaseWorker.read(() -> queueDao.getLastPlayed(queueId), null);
+    public QueueResume getLastPlayedMedia(String queueId) {
+        return DB.read(() -> queueDao.getLastPlayed(queueId), null);
     }
 
     // ---- QueueManager.Store: blocking, on the caller's thread (MediaManager's background) ------
 
     @Override
     public List<QueueInfo> all() {
-        return DatabaseWorker.read(queueListDao::getAll, Collections.emptyList());
+        return DB.read(queueListDao::getAll, Collections.emptyList());
     }
 
     @Override
     @Nullable
     public QueueInfo get(String id) {
-        return DatabaseWorker.read(() -> queueListDao.get(id), null);
+        return DB.read(() -> queueListDao.get(id), null);
     }
 
     @Override
     @Nullable
     public QueueInfo findBySource(String type, String id) {
-        return DatabaseWorker.read(() -> queueListDao.findBySource(type, id), null);
+        return DB.read(() -> queueListDao.findBySource(type, id), null);
     }
 
     @Override
     public void insert(QueueInfo queue) {
-        DatabaseWorker.write(() -> queueListDao.insert(queue));
+        DB.write(() -> queueListDao.insert(queue));
     }
 
     @Override
     public void update(QueueInfo queue) {
-        DatabaseWorker.write(() -> queueListDao.update(queue));
+        DB.write(() -> queueListDao.update(queue));
     }
 
     @Override
@@ -295,17 +327,17 @@ public class QueueRepository implements QueueManager.Store {
 
     @Override
     public boolean hasSong(String id, String songId) {
-        return DatabaseWorker.read(() -> queueDao.hasSong(id, songId), false);
+        return DB.read(() -> queueDao.hasSong(id, songId), false);
     }
 
     @Override
     @Nullable
     public QueueInfo evictable(String currentId) {
-        return DatabaseWorker.read(() -> queueListDao.leastRecentlyUsedEvictable(currentId), null);
+        return DB.read(() -> queueListDao.leastRecentlyUsedEvictable(currentId), null);
     }
 
     @Override
     public int countCapped() {
-        return DatabaseWorker.read(queueListDao::countCapped, 0);
+        return DB.read(queueListDao::countCapped, 0);
     }
 }

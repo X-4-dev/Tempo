@@ -80,9 +80,8 @@ class DatabaseQueriesTest {
         db.queueDao().setLastPlay("Q", "c", 2_000)
 
         val last = db.queueDao().getLastPlayed("Q")
-        assertEquals("b", last.id)
-        assertEquals(1, last.trackOrder)
-        assertEquals(17_682L, last.playingChanged)
+        assertEquals("b", last.songId)
+        assertEquals(17_682L, last.positionMs)
     }
 
     @Test
