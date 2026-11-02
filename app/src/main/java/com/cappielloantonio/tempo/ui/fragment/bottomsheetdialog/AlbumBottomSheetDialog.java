@@ -197,11 +197,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
         TextView removeAll = view.findViewById(R.id.remove_all_text_view);
         albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
-            List<Download> downloads = songs.stream().map(Download::new).collect(Collectors.toList());
+            List<String> ids = songs.stream().map(Child::getId).collect(Collectors.toList());
 
             removeAll.setOnClickListener(v -> {
-                DownloadUtil.getDownloadTracker(requireContext()).remove(mediaItems, downloads);
+                DownloadUtil.getDownloadTracker(requireContext()).remove(ids);
                 dismissBottomSheet();
             });
         });
@@ -253,9 +252,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
 
     private void initDownloadUI(TextView removeAll) {
         albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
-
-            if (DownloadUtil.getDownloadTracker(requireContext()).areDownloaded(mediaItems)) {
+            if (DownloadUtil.getDownloadTracker(requireContext()).isAnyDownloaded(songs.stream().map(Child::getId).collect(Collectors.toList()))) {
                 removeAll.setVisibility(View.VISIBLE);
             }
         });

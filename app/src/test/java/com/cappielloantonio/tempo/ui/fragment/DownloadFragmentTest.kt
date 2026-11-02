@@ -31,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyCollection
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.argThat
 import org.mockito.ArgumentMatchers.eq
@@ -167,14 +168,14 @@ class DownloadFragmentTest {
         page.row(2).performClick()
         page.findViewById<View>(R.id.downloaded_selection_remove_button).performClick()
         screen.idle()
-        verify(tracker, never()).remove(anyList<MediaItem>(), anyList<Download>())
+        verify(tracker, never()).remove(anyCollection<String>())
 
         val dialog = ShadowDialog.getLatestDialog() as AlertDialog
         assertEquals("Remove 2 songs from this device?", dialog.findViewById<TextView>(android.R.id.message)!!.text.toString())
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
 
-        verify(tracker).remove(anyList<MediaItem>(), argThat<List<Download>> { downloads -> downloads.map { it.id } == listOf("s1", "s3") })
+        verify(tracker).remove(listOf("s1", "s3"))
     }
 
     private fun chooser() = screen.activity.supportFragmentManager.fragments.filterIsInstance<PlaylistChooserDialog>().single()
@@ -227,7 +228,7 @@ class DownloadFragmentTest {
         dialog.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
 
-        verify(tracker).remove(anyList<MediaItem>(), argThat<List<Download>> { downloads -> downloads.map { it.id } == listOf("s3", "s1") })
+        verify(tracker).remove(listOf("s3", "s1"))
     }
 
     // Review 2026-10-31: with every download gone inside a group, Back popped the last level, then crashed

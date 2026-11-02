@@ -170,10 +170,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         TextView remove = view.findViewById(R.id.remove_text_view);
         remove.setOnClickListener(v -> {
-            DownloadUtil.getDownloadTracker(requireContext()).remove(
-                    MappingUtil.mapDownload(song),
-                    new Download(song)
-            );
+            DownloadUtil.getDownloadTracker(requireContext()).remove(java.util.Collections.singletonList(song.getId()));
             dismissBottomSheet();
         });
 

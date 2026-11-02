@@ -302,9 +302,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
         if (!songs.isEmpty()) {
-            List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
-            List<Download> downloads = songs.stream().map(Download::new).collect(Collectors.toList());
-            DownloadUtil.getDownloadTracker(requireContext()).remove(mediaItems, downloads);
+            DownloadUtil.getDownloadTracker(requireContext()).remove(songs.stream().map(Child::getId).collect(Collectors.toList()));
         }
         downloadHorizontalAdapter.stopSelecting();
     }

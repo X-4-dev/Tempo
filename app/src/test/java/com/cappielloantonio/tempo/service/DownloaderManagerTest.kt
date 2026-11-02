@@ -105,4 +105,38 @@ class DownloaderManagerTest {
         assertTrue(tracker.isDownloaded("new"))
         assertFalse(tracker.isDownloaded("old"))
     }
+
+    // ---- By id, without mapping the songs (code health DATA-8, UI-3) ------------------------------
+
+    @Test
+    fun anyDownloadedIsAskedByIds() {
+        val tracker = manager(download("s1"), download("s2", Download.STATE_FAILED))
+
+        assertTrue(tracker.isAnyDownloaded(listOf("x", "s1")))
+        assertFalse(tracker.isAnyDownloaded(listOf("x", "s2")))
+        assertFalse(tracker.isAnyDownloaded(emptyList()))
+    }
+
+    @Test
+    fun removingByIdTellsTheServiceAndForgetsEachDownload() {
+        val tracker = manager(download("s1"), download("s2"), download("s3"))
+
+        org.mockito.Mockito.mockStatic(androidx.media3.exoplayer.offline.DownloadService::class.java).use { service ->
+            tracker.remove(listOf("s1", "s3"))
+
+            for (id in listOf("s1", "s3")) {
+                service.verify {
+                    androidx.media3.exoplayer.offline.DownloadService.sendRemoveDownload(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(DownloaderService::class.java),
+                        org.mockito.ArgumentMatchers.eq(id), org.mockito.ArgumentMatchers.eq(false))
+                }
+            }
+        }
+        assertFalse(tracker.isDownloaded("s1"))
+        assertTrue(tracker.isDownloaded("s2"))
+        assertFalse(tracker.isDownloaded("s3"))
+        val rows = database.dao(com.cappielloantonio.tempo.database.dao.DownloadDao::class.java)
+        org.mockito.Mockito.verify(rows).delete("s1")
+        org.mockito.Mockito.verify(rows).delete("s3")
+    }
 }

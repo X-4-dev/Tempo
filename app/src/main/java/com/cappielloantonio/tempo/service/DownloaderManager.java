@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
 import java.io.IOException;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
@@ -72,8 +73,10 @@ public class DownloaderManager {
         return isDownloaded(mediaItem.mediaId);
     }
 
-    public boolean areDownloaded(List<MediaItem> mediaItems) {
-        return mediaItems.stream().anyMatch(this::isDownloaded);
+    /** Whether any of the songs is downloaded; by id, so nothing is mapped (code health DATA-8, UI-3). */
+    public boolean isAnyDownloaded(Collection<String> ids) {
+        for (String id : ids) if (isDownloaded(id)) return true;
+        return false;
     }
 
     public void download(MediaItem mediaItem, com.cappielloantonio.tempo.model.Download download) {
@@ -91,15 +94,17 @@ public class DownloaderManager {
         }
     }
 
-    public void remove(MediaItem mediaItem, com.cappielloantonio.tempo.model.Download download) {
-        DownloadService.sendRemoveDownload(context, DownloaderService.class, buildDownloadRequest(mediaItem).id, false);
-        deleteDatabase(download.getId());
-        if (download.getId() != null) downloads.remove(download.getId());
-    }
-
-    public void remove(List<MediaItem> mediaItems, List<com.cappielloantonio.tempo.model.Download> downloads) {
-        for (int counter = 0; counter < mediaItems.size(); counter++) {
-            remove(mediaItems.get(counter), downloads.get(counter));
+    /**
+     * Removes the songs' downloads: the file, its row and the tracker's entry. By id: a download
+     * request's id is its song's id (buildDownloadRequest), so the songs needn't be mapped to media
+     * items first, as every Remove did (code health DATA-8, UI-3).
+     */
+    public void remove(Collection<String> ids) {
+        for (String id : ids) {
+            if (id == null) continue;
+            DownloadService.sendRemoveDownload(context, DownloaderService.class, id, false);
+            deleteDatabase(id);
+            downloads.remove(id);
         }
     }
 
