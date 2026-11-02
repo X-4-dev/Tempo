@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.repository;
 
-import androidx.annotation.NonNull;
 
 import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
@@ -10,10 +9,10 @@ import com.cappielloantonio.tempo.database.dao.FavoriteDao;
 import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 
@@ -21,9 +20,7 @@ import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
 
-import retrofit2.Call;
 import retrofit2.Callback;
-import retrofit2.Response;
 
 public class FavoriteRepository {
     private final FavoriteDao favoriteDao = AppDatabase.getInstance().favoriteDao();
@@ -42,14 +39,6 @@ public class FavoriteRepository {
     private static void retryOrWithdraw(FavoriteRegistry.Record record, StarCallback starCallback) {
         if (FavoriteRegistry.isCurrent(record)) starCallback.onError();
         else FavoriteRegistry.withdraw(record);
-    }
-
-    // Subsonic reports a refusal as a 200 whose body says failed, so the status line alone cannot
-    // tell a stored star from a rejected one.
-    private static boolean serverRefused(Response<ApiResponse> response) {
-        return response.body() != null
-                && response.body().getSubsonicResponse() != null
-                && ResponseStatus.FAILED.equals(response.body().getSubsonicResponse().getStatus());
     }
 
     // Timestamps are the queue table's key, so two rows in one millisecond would silently drop the
@@ -154,29 +143,19 @@ public class FavoriteRepository {
     // A star and an unstar are answered alike; a refusal undoes the local copy's change (Home's
     // starred sections read it), unless a newer change has replaced this one
     private static Callback<ApiResponse> starAnswer(FavoriteRegistry.Record record, StarCallback starCallback, Runnable undoLocal) {
-        return new Callback<ApiResponse>() {
-            @Override
-            public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                if (response.isSuccessful() && !serverRefused(response)) {
-                    FavoriteRegistry.accept(record);
-                    // Again on the answer: a load sent while this was on its way may have missed it.
-                    StarredLoader.getInstance().invalidate();
-                    starCallback.onSuccess();
-                } else if (serverRefused(response)) {
-                    boolean current = FavoriteRegistry.isCurrent(record);
-                    FavoriteRegistry.strike(record);
-                    if (current) undoLocal.run();
-                    starCallback.onRefused();
-                } else {
-                    retryOrWithdraw(record, starCallback);
-                }
-            }
-
-            @Override
-            public void onFailure(@NonNull Call<ApiResponse> call, @NonNull Throwable t) {
-                retryOrWithdraw(record, starCallback);
-            }
-        };
+        // A 200 without a Subsonic response (a proxy or captive portal) is no word from the server,
+        // so the change waits to be sent again rather than counting as stored
+        return SubsonicCallbacks.onAccepted(response -> {
+            FavoriteRegistry.accept(record);
+            // Again on the answer: a load sent while this was on its way may have missed it.
+            StarredLoader.getInstance().invalidate();
+            starCallback.onSuccess();
+        }, () -> {
+            boolean current = FavoriteRegistry.isCurrent(record);
+            FavoriteRegistry.strike(record);
+            if (current) undoLocal.run();
+            starCallback.onRefused();
+        }, () -> retryOrWithdraw(record, starCallback));
     }
 
     /** The queued star changes. Blocks until the writes asked for before have landed. */

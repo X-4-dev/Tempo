@@ -125,6 +125,18 @@ class FavoriteRepositoryStarTest {
         assertFalse(shownStarred("s", true))
     }
 
+    /** A 200 that isn't the server's answer (a proxy or captive portal page) is no word from it (DATA-7). */
+    @Test
+    fun aReplyWithoutASubsonicResponseAsksForARetry() {
+        repository.star("s", null, null, callback)
+
+        server.only("star").replyBody(com.google.gson.Gson().fromJson("{\"subsonic-response\": null}", com.cappielloantonio.tempo.subsonic.base.ApiResponse::class.java))
+
+        // The star waits to be sent again, and shows meanwhile: it is the user's choice
+        assertEquals(listOf("error"), outcomes)
+        assertTrue(shownStarred("s", false))
+    }
+
     @Test
     fun aFailureOvertakenByANewerChangeIsDropped() {
         repository.star("s", null, null, callback)

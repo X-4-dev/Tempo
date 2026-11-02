@@ -82,4 +82,28 @@ class SubsonicCallbacksTest {
         SubsonicCallbacks.IGNORED.onResponse(call, httpError())
         SubsonicCallbacks.IGNORED.onFailure(call, IOException("offline"))
     }
+
+    // ---- onAccepted: requests that change something (DATA-7) ----------------------------------------
+
+    private fun accepted() = SubsonicCallbacks.onAccepted({ events.add("accepted") }, { events.add("refused") }, { events.add("failed") })
+
+    @Test
+    fun onAcceptedTellsAnOkFromARefusal() {
+        val refusal = ApiResponse().apply { subsonicResponse = SubsonicResponse().apply { status = ResponseStatus.FAILED } }
+
+        accepted().onResponse(call, Response.success(ok().first))
+        accepted().onResponse(call, Response.success(refusal))
+
+        assertEquals(listOf("accepted", "refused"), events)
+    }
+
+    @Test
+    fun onAcceptedCountsNoWordFromTheServerAsAFailure() {
+        accepted().onFailure(call, IOException("offline"))
+        accepted().onResponse(call, httpError())
+        // A 200 whose body isn't a Subsonic response: a proxy or captive portal
+        accepted().onResponse(call, Response.success(com.google.gson.Gson().fromJson("{\"subsonic-response\": null}", ApiResponse::class.java)))
+
+        assertEquals(listOf("failed", "failed", "failed"), events)
+    }
 }

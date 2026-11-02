@@ -4,6 +4,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
+import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 
 import retrofit2.Call;
@@ -75,8 +76,34 @@ public final class SubsonicCallbacks {
         };
     }
 
-    /** As {@link #onReply(Reply)}, with a request that got no reply answered as null. */
+    /** Hands every reply to {@code onAnswer}, and null for a request that got none (see the class's rule). */
     public static Callback<ApiResponse> onAnswer(Reply onAnswer) {
         return onReply(onAnswer, () -> onAnswer.onReply(null));
+    }
+
+    public interface Accepted {
+        void onAccepted(@NonNull SubsonicResponse response);
+    }
+
+    /**
+     * For a request that changes something on the server. Subsonic reports a refusal as HTTP 200
+     * with status "failed", so the HTTP status alone can't tell a stored change from a rejected one.
+     *
+     * @param accepted the server said "ok"
+     * @param refused  the server said "failed": it got the request and won't do it
+     * @param failed   no word from the server: no reply, an HTTP error, or a body without a
+     *                 Subsonic response (a proxy or captive portal)
+     */
+    public static Callback<ApiResponse> onAccepted(Accepted accepted, Runnable refused, Runnable failed) {
+        return onReply(response -> {
+            if (response == null) failed.run();
+            else if (ResponseStatus.OK.equals(response.getStatus())) accepted.onAccepted(response);
+            else refused.run();
+        }, failed);
+    }
+
+    /** As {@link #onAccepted(Accepted, Runnable, Runnable)}, for a caller that treats a refusal as any failure. */
+    public static Callback<ApiResponse> onAccepted(Accepted accepted, Runnable notAccepted) {
+        return onAccepted(accepted, notAccepted, notAccepted);
     }
 }

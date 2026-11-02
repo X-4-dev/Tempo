@@ -17,8 +17,6 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs;
-import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
-import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.util.SharedAnswer;
@@ -246,13 +244,9 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, null, publicParam, new ArrayList<>(batches.get(index)), null)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (isAccepted(response)) {
-                        addBatches(playlistId, publicParam, batches, index + 1, failureRes, onDone);
-                    } else {
-                        batchFailed(index, failureRes);
-                    }
-                }, () -> batchFailed(index, failureRes)));
+                .enqueue(SubsonicCallbacks.onAccepted(
+                        response -> addBatches(playlistId, publicParam, batches, index + 1, failureRes, onDone),
+                        () -> batchFailed(index, failureRes)));
     }
 
     // The batches before this one (the first went with a create or a replace) are on the server:
@@ -274,12 +268,7 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .createPlaylist(null, name, first)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (!isAccepted(response)) {
-                        showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                        return;
-                    }
-
+                .enqueue(SubsonicCallbacks.onAccepted(response -> {
                     // Servers before Subsonic 1.14 don't return the new playlist: then only the
                     // first batch and the default visibility apply
                     PlaylistWithSongs created = response.getPlaylist();
@@ -311,11 +300,9 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    boolean removed = isAccepted(response);
-                    if (removed) notifyPlaylistsChanged();
-                    else showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
-                    onDone.accept(removed);
+                .enqueue(SubsonicCallbacks.onAccepted(response -> {
+                    notifyPlaylistsChanged();
+                    onDone.accept(true);
                 }, () -> {
                     showFailure(R.string.playlist_chooser_dialog_toast_remove_failure);
                     onDone.accept(false);
@@ -335,15 +322,11 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, name, publicParam, null, null)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (isAccepted(response)) {
-                        if (onRenamed != null) onRenamed.run();
-                        notifyPlaylistsChanged();
-                        // The visibility is set by now; the song changes leave it alone
-                        replacePlaylistSongs(playlistId, Boolean.TRUE.equals(publicParam) ? Boolean.TRUE : null, songsId);
-                    } else {
-                        showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                    }
+                .enqueue(SubsonicCallbacks.onAccepted(response -> {
+                    if (onRenamed != null) onRenamed.run();
+                    notifyPlaylistsChanged();
+                    // The visibility is set by now; the song changes leave it alone
+                    replacePlaylistSongs(playlistId, Boolean.TRUE.equals(publicParam) ? Boolean.TRUE : null, songsId);
                 }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
     }
 
@@ -368,8 +351,8 @@ public class PlaylistRepository {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(playlistId)
-                .enqueue(SubsonicCallbacks.onReply(response -> {
-                    if (!isAccepted(response) || response.getPlaylist() == null) {
+                .enqueue(SubsonicCallbacks.onAccepted(response -> {
+                    if (response.getPlaylist() == null) {
                         showFailure(R.string.playlist_editor_dialog_action_save_failure);
                         return;
                     }
@@ -416,22 +399,13 @@ public class PlaylistRepository {
         return visibility(isPublic);
     }
 
-    /** Subsonic reports a refusal as HTTP 200 with status "failed", so the HTTP status alone is not enough. */
-    private static boolean isAccepted(SubsonicResponse response) {
-        return response != null && ResponseStatus.OK.equals(response.getStatus());
-    }
-
     private static Callback<ApiResponse> reportFailure(int messageRes) {
         return reportResult(messageRes, null);
     }
 
     private static Callback<ApiResponse> reportResult(int messageRes, Runnable onSuccess) {
-        return SubsonicCallbacks.onReply(response -> {
-            if (!isAccepted(response)) {
-                showFailure(messageRes);
-            } else if (onSuccess != null) {
-                onSuccess.run();
-            }
+        return SubsonicCallbacks.onAccepted(response -> {
+            if (onSuccess != null) onSuccess.run();
         }, () -> showFailure(messageRes));
     }
 
