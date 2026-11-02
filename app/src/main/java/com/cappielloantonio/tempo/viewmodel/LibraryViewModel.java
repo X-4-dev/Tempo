@@ -191,6 +191,12 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     private void showSamples(LifecycleOwner owner, List<AlbumID3> albums, Observer<List<AlbumID3>> setAlbums, Observer<List<ArtistID3>> setArtists) {
+        if (albums == null) {
+            // Couldn't read the albums, so no artists either: both answer null (asked again next time)
+            setAlbums.onChanged(null);
+            setArtists.onChanged(null);
+            return;
+        }
         int split = Math.min(SAMPLE_SIZE, albums.size());
         setAlbums.onChanged(new ArrayList<>(albums.subList(0, split)));
 

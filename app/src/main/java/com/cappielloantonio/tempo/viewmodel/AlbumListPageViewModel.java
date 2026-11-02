@@ -58,7 +58,11 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                 // All of this year's releases, newest first (B16: Home shows the first 20 and links
                 // here, so this page no longer stops at the same 20); albums without a date last
                 albumRepository.getAlbums("byYear", maxNumber, currentYear, currentYear).observe(owner, albums -> {
-                    if (albums == null) return;
+                    if (albums == null) {
+                        // Couldn't load: the page says so (DATA-1)
+                        albumList.postValue(null);
+                        return;
+                    }
                     List<AlbumID3> sorted = new ArrayList<>(albums);
                     sorted.sort(Comparator.comparing(AlbumID3::getCreated, Comparator.nullsFirst(Comparator.naturalOrder())).reversed());
                     albumList.postValue(sorted);

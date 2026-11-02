@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -125,11 +126,13 @@ class ListPageViewModelsTest {
     }
 
     @Test
-    fun newReleasesWithoutAnAnswerStayEmpty() {
+    fun newReleasesThatCantBeLoadedAnswerNull() {
         val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList(owner)
         albumRequests.single().answer.value = null
 
-        assertTrue(list.value!!.isEmpty())
+        // The page says it couldn't load (DATA-1), rather than showing an empty list
+        assertTrue(list.isInitialized)
+        assertNull(list.value)
     }
 
     @Test

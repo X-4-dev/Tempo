@@ -234,24 +234,13 @@ public class AlbumRepository {
                 })));
     }
 
-    /** The album from the local copy (plan deviation 24); nothing when it isn't synced or the read fails. */
+    /** The album from the local copy (plan deviation 24); null when it isn't synced or the read fails. */
     public MutableLiveData<AlbumID3> getAlbum(String id) {
-        MutableLiveData<AlbumID3> album = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ALBUMS);
-
-        library.read(() -> {
-            AlbumRow row = ready && id != null ? db.browseDao().album(id) : null;
+        return LocalQuery.load((db, lib) -> {
+            AlbumRow row = id != null ? db.browseDao().album(id) : null;
             if (row == null) return null;
             return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row, db.browseDao().genreNamesOfAlbum(id))), FavoriteRegistry.Kind.ALBUM).get(0);
-        }, found -> {
-            if (found != null) album.setValue(found);
-        }, () -> {
-        });
-
-        return album;
+        }, null, Stage.ALBUMS);
     }
 
     /** The album's notes and links; null when there are none or the request fails. */
@@ -283,21 +272,9 @@ public class AlbumRepository {
      * that have an album, oldest first. No answer without albums, as for an empty reply.
      */
     public MutableLiveData<List<Integer>> getDecades() {
-        MutableLiveData<List<Integer>> decades = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ALBUMS);
-        Integer lib = ready ? library.libraryFilter() : null;
         int thisYear = Calendar.getInstance().get(Calendar.YEAR);
-
-        library.read(() -> ready ? db.browseDao().decadesWithMusic(lib, thisYear) : null, decadeList -> {
-            if (decadeList == null || decadeList.isEmpty()) return;
-            decades.setValue(decadeList);
-        }, () -> {
-        });
-
-        return decades;
+        // An empty list when there are none (or none yet): Home's Flashback stays hidden
+        return LocalQuery.load((db, lib) -> db.browseDao().decadesWithMusic(lib, thisYear), new ArrayList<>(), Stage.ALBUMS);
     }
 
     public interface YearAlbums {
@@ -330,47 +307,27 @@ public class AlbumRepository {
 
     /**
      * Recently added ("newest": newest first) or New releases ("byYear": those years, newest added
-     * first) from the local copy; an empty list before the albums are synced or for a failed read.
+     * first) from the local copy; an empty list before the albums are synced, null for a failed read.
      */
     private MutableLiveData<List<AlbumID3>> getLocalAlbumList(String type, int size, Integer fromYear, Integer toYear) {
-        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ALBUMS);
-        Integer lib = ready ? library.libraryFilter() : null;
-
-        library.read(() -> {
-            List<AlbumID3> albums = new ArrayList<>();
-            if (!ready) return albums;
+        return LocalQuery.load((db, lib) -> {
             List<AlbumRow> rows = "newest".equals(type)
                     ? db.browseDao().newestAlbumList(lib, size)
                     : db.browseDao().albumListOfYears(lib, fromYear != null ? fromYear : Integer.MIN_VALUE, toYear != null ? toYear : Integer.MAX_VALUE, size);
+            List<AlbumID3> albums = new ArrayList<>();
             for (AlbumRow row : rows) albums.add(LocalMapping.album(row));
             return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
-        }, listLiveAlbums::setValue, () -> listLiveAlbums.setValue(new ArrayList<>()));
-
-        return listLiveAlbums;
+        }, new ArrayList<>(), Stage.ALBUMS);
     }
 
-    /** Random albums from the local copy (Library's samples); none before the albums are synced. */
+    /** Random albums from the local copy (Library's samples); none before the albums are synced, null for a failed read. */
     private MutableLiveData<List<AlbumID3>> getRandomAlbums(int size, Integer fromYear, Integer toYear) {
-        MutableLiveData<List<AlbumID3>> listLiveAlbums = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ALBUMS);
-        Integer lib = ready ? library.libraryFilter() : null;
-
-        library.read(() -> {
+        return LocalQuery.load((db, lib) -> {
             List<AlbumID3> albums = new ArrayList<>();
-            if (!ready) return albums;
             for (AlbumRow row : new RandomSample(db.browseDao(), new Random()).albums(size, lib, fromYear, toYear, Collections.emptySet())) {
                 albums.add(LocalMapping.album(row));
             }
             return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
-        }, listLiveAlbums::setValue, () -> listLiveAlbums.setValue(new ArrayList<>()));
-
-        return listLiveAlbums;
+        }, new ArrayList<>(), Stage.ALBUMS);
     }
 }

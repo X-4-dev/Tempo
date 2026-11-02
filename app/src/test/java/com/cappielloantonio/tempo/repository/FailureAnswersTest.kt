@@ -168,7 +168,7 @@ class FailureAnswersTest {
         }
     }
 
-    // ---- Local reads that answer nothing on failure (DATA-1b) -------------------------------------
+    // ---- Local reads: every one answers null when its query fails (DATA-1b) ----------------------
 
     /** A local library whose every query fails, as a disk I/O error or a corrupt file would. */
     private fun brokenLibrary() {
@@ -180,34 +180,26 @@ class FailureAnswersTest {
     }
 
     @Test
-    fun localReadsAnswerNothingWhenTheQueryFailsToday() {
+    fun localReadsAnswerNullWhenTheQueryFails() {
         brokenLibrary()
 
         val answers = mapOf(
             "album" to AlbumRepository().getAlbum("a"),
             "decades" to AlbumRepository().decades,
+            "random albums" to AlbumRepository().getAlbums("random", 5, null, null),
+            "recently added" to AlbumRepository().getAlbums("newest", 5, null, null),
             "random artists" to ArtistRepository().getRandomArtists(5),
             "artists of albums" to ArtistRepository().getArtistsOfAlbums(listOf(AlbumID3().apply { id = "a"; artistId = "r" }), 5),
+            "artist info" to ArtistRepository().getArtistFullInfo("r"),
+            "top songs" to ArtistRepository().getTopSongs("r", 5),
             "genres" to GenreRepository().getGenres(false, -1),
             "music folders" to DirectoryRepository().musicFolders,
+            "random songs" to SongRepository().getRandomSample(5, null, null),
         )
 
-        for ((name, answer) in answers) assertFalse("$name answered ${answer.value}", answer.isInitialized)
-    }
-
-    @Test
-    fun anArtistsBioStaysAtItsNullPlaceholderWhenTheQueryFailsToday() {
-        // Indistinguishable from "no bio" for the artist page
-        brokenLibrary()
-        val info = ArtistRepository().getArtistFullInfo("r")
-        assertNull(info.value)
-    }
-
-    @Test
-    fun aRandomAlbumSampleAnswersAnEmptyListWhenTheQueryFails() {
-        // The rule DATA-1b extends: some local reads already answer on failure
-        brokenLibrary()
-        val albums = AlbumRepository().getAlbums("random", 5, null, null)
-        assertEquals(emptyList<AlbumID3>(), albums.value)
+        for ((name, answer) in answers) {
+            assertTrue("$name answered nothing", answer.isInitialized)
+            assertNull("$name answered ${answer.value}", answer.value)
+        }
     }
 }

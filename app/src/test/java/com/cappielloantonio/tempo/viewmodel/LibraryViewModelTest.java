@@ -206,6 +206,20 @@ public class LibraryViewModelTest {
         assertEquals(ids(random), ids(artistSources.get(0)));
     }
 
+    // A failed local read answers null (code health DATA-1b): neither sample shows, and both are read
+    // again next time, where the split threw on the null list
+    @Test
+    public void aRandomListThatCantBeReadLeavesBothSamplesToBeReadAgain() {
+        viewModel.getAlbumSample(owner);
+
+        albumRequests.get(0).setValue(null);
+
+        assertNull(viewModel.getAlbumSample(owner).getValue());
+        assertNull(viewModel.getArtistSample(owner).getValue());
+        assertTrue("no artists asked for", artistRequests.isEmpty());
+        assertEquals("read again", 2, albumRequests.size());
+    }
+
     @Test
     public void thePagesTwoSamplesReadOneRandomList() {
         viewModel.getAlbumSample(owner);

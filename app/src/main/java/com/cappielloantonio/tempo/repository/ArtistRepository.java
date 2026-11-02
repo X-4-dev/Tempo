@@ -103,25 +103,14 @@ public class ArtistRepository {
      * artists and albums are synced, none.
      */
     public MutableLiveData<List<ArtistID3>> getRandomArtists(int size) {
-        MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ARTISTS) && library.isReady(Stage.ALBUMS);
-        Integer lib = ready ? library.libraryFilter() : null;
-
-        library.read(() -> {
-            if (!ready) return new ArrayList<ArtistID3>();
+        return LocalQuery.load((db, lib) -> {
             List<String> ids = new ArrayList<>();
             for (AlbumRow album : new RandomSample(db.browseDao(), new Random()).albums(size * 2, lib, null, null, Collections.emptySet())) {
                 if (album.getAlbumArtistId() != null && !ids.contains(album.getAlbumArtistId())) ids.add(album.getAlbumArtistId());
                 if (ids.size() >= size) break;
             }
             return artistsByIds(db, ids);
-        }, listLiveArtists::setValue, () -> {
-        });
-
-        return listLiveArtists;
+        }, new ArrayList<>(), Stage.ARTISTS, Stage.ALBUMS);
     }
 
     /**
@@ -129,17 +118,8 @@ public class ArtistRepository {
      * sample and artist sample share one random album list. Artists that aren't synced are left out.
      */
     public MutableLiveData<List<ArtistID3>> getArtistsOfAlbums(List<AlbumID3> albums, int size) {
-        MutableLiveData<List<ArtistID3>> listLiveArtists = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ARTISTS);
         List<String> ids = sampleArtistIds(albums, size);
-
-        library.read(() -> ready ? artistsByIds(db, ids) : new ArrayList<ArtistID3>(), listLiveArtists::setValue, () -> {
-        });
-
-        return listLiveArtists;
+        return LocalQuery.load((db, lib) -> artistsByIds(db, ids), new ArrayList<>(), Stage.ARTISTS);
     }
 
     /** The stored artists among {@code ids}, in their order, with their stars. Blocking. */
@@ -213,20 +193,11 @@ public class ArtistRepository {
 
     /**
      * The artist page's bio and similar artists, from the synced artist data (never the server);
-     * stays null before the artist data is synced, or for an artist without any.
+     * null before the artist data is synced, for an artist without any, or for a failed read.
      */
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
         MutableLiveData<ArtistInfo2> artistFullInfo = new MutableLiveData<>(null);
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ARTIST_DATA);
-
-        library.read(() -> ready ? LocalArtistData.artistInfo(db, id) : null, info -> {
-            if (info != null) artistFullInfo.setValue(info);
-        }, () -> {
-        });
-
+        LocalQuery.into(artistFullInfo, (db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
         return artistFullInfo;
     }
 
@@ -340,17 +311,12 @@ public class ArtistRepository {
         });
     }
 
-    /** The artist's synced top songs, in the server's order, from the synced artist data (never the server). */
+    /** The artist's synced top songs, in the server's order, from the synced artist data (never the server); null for a failed read. */
     public MutableLiveData<List<Child>> getTopSongs(String artistId, int count) {
         MutableLiveData<List<Child>> topSongs = new MutableLiveData<>(new ArrayList<>());
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-
         // A new list even when empty, so callers can tell the answer from the placeholder
-        library.read(() -> db == null || artistId == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.topSongs(db, artistId, count), FavoriteRegistry.Kind.SONG),
-                topSongs::setValue, () -> topSongs.setValue(new ArrayList<>()));
-
+        LocalQuery.into(topSongs, (db, lib) -> artistId == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.topSongs(db, artistId, count), FavoriteRegistry.Kind.SONG),
+                new ArrayList<>());
         return topSongs;
     }
 }

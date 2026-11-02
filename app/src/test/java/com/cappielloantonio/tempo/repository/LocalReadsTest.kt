@@ -219,7 +219,7 @@ class LocalReadsTest {
     fun albumReadsWaitForTheAlbumStage() {
         library(ready = setOf(Stage.GENRES, Stage.ARTISTS)).albums(*(1968..2003).map { AlbumRow(id = "y$it", name = "Y$it", maxYear = it, albumArtistId = "ar1") }.toTypedArray())
 
-        assertTrue(answers(AlbumRepository().getDecades()).isEmpty())
+        assertEquals(listOf(emptyList<Int>()), answers(AlbumRepository().getDecades()))
         assertEquals(listOf(emptyList<Any>()), answers(AlbumRepository().getAlbums("random", 5, null, null)))
         assertEquals(listOf(null), answers(ArtistRepository().getArtistInfo("ar1")))
     }
@@ -228,7 +228,7 @@ class LocalReadsTest {
     fun withoutAlbumsThereAreNoDecades() {
         library()
 
-        assertTrue(answers(AlbumRepository().getDecades()).isEmpty())
+        assertEquals(listOf(emptyList<Int>()), answers(AlbumRepository().getDecades()))
     }
 
     @Test
@@ -276,8 +276,8 @@ class LocalReadsTest {
         library.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")
         library.db.openHelper.writableDatabase.execSQL("DROP TABLE genre")
 
-        // As a failed request answered: nothing
-        assertTrue(answers(GenreRepository().getGenres(false, -1)).isEmpty())
+        // As a failed request answers: null (DATA-1b)
+        assertEquals(listOf(null), answers(GenreRepository().getGenres(false, -1)))
         assertEquals(emptyList<String>(), libraryRequests())
     }
 
@@ -668,7 +668,7 @@ class LocalReadsTest {
         library().albumWithSongs("a1", *songsOfA1())
 
         assertEquals("Local a1", answers(AlbumRepository().getAlbum("a1")).last()!!.name)
-        assertTrue("not stored: no answer", answers(AlbumRepository().getAlbum("nope")).isEmpty())
+        assertEquals("not stored: null", listOf(null), answers(AlbumRepository().getAlbum("nope")))
         assertEquals(emptyList<String>(), libraryRequests())
     }
 
@@ -816,7 +816,8 @@ class LocalReadsTest {
     fun beforeTheArtistDataIsSyncedTheArtistPageHasNoInfoAndAsksNothing() {
         library(ready = setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)).mixLibrary()
 
-        assertEquals(listOf(null), answers(ArtistRepository().getArtistFullInfo("ar1")))
+        // The null placeholder, then the answer: none yet
+        assertEquals(listOf(null, null), answers(ArtistRepository().getArtistFullInfo("ar1")))
         assertNoMetadataRequests()
     }
 

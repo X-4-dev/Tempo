@@ -18,22 +18,12 @@ import java.util.List;
 public class DirectoryRepository {
     private static final String TAG = "DirectoryRepository";
 
-    /** The music libraries with synced albums (plan deviation 25); none before the albums are synced. */
+    /** The music libraries with synced albums (plan deviation 25); none before the albums are synced, null for a failed read. */
     public MutableLiveData<List<MusicFolder>> getMusicFolders() {
-        MutableLiveData<List<MusicFolder>> liveMusicFolders = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.ALBUMS);
-
-        library.read(() -> {
+        return LocalQuery.load((db, lib) -> {
             List<MusicFolder> folders = new ArrayList<>();
-            if (!ready) return folders;
             for (LibraryRow row : db.browseDao().syncedLibraries()) folders.add(new MusicFolder(String.valueOf(row.getId()), row.getName()));
             return folders;
-        }, liveMusicFolders::setValue, () -> {
-        });
-
-        return liveMusicFolders;
+        }, new ArrayList<>(), Stage.ALBUMS);
     }
 }

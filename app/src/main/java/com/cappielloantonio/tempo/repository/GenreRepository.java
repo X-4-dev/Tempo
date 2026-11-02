@@ -16,29 +16,14 @@ import java.util.List;
 public class GenreRepository {
     /**
      * All genres sorted by name, or {@code size} random ones, from the local copy (never the
-     * server: plan deviation 20). Before the genres are synced, none; nothing when the read fails.
+     * server: plan deviation 20). Before the genres are synced, none; null when the read fails.
      */
     public MutableLiveData<List<Genre>> getGenres(boolean random, int size) {
-        MutableLiveData<List<Genre>> genres = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.GENRES);
-        Integer lib = ready ? library.libraryFilter() : null;
-
-        library.read(() -> {
+        return LocalQuery.load((db, lib) -> {
             List<Genre> genreList = new ArrayList<>();
-            if (!ready) return genreList;
             for (GenreRow row : db.browseDao().genres(lib)) genreList.add(LocalMapping.genre(row));
-            return genreList;
-        }, genreList -> {
-            if (random) {
-                Collections.shuffle(genreList);
-            }
-            genres.setValue(size != -1 ? new ArrayList<>(genreList.subList(0, Math.min(size, genreList.size()))) : genreList);
-        }, () -> {
-        });
-
-        return genres;
+            if (random) Collections.shuffle(genreList);
+            return size != -1 ? new ArrayList<>(genreList.subList(0, Math.min(size, genreList.size()))) : genreList;
+        }, new ArrayList<>(), Stage.GENRES);
     }
 }

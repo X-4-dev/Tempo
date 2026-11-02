@@ -97,23 +97,11 @@ public class SongRepository {
     /**
      * Up to {@code number} random songs from the local copy (Home's Discover and its Shuffle all);
      * none before the songs are synced. Years, when given, keep only the sampled songs of those
-     * years. Answers nothing when the read fails, as a failed request did.
+     * years. Null when the read fails.
      */
     public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear) {
-        MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        boolean ready = db != null && library.isReady(Stage.SONGS);
-        Integer lib = ready ? library.libraryFilter() : null;
-
-        library.read(() -> {
-            if (!ready) return new ArrayList<Child>();
-            return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear));
-        }, randomSongsSample::setValue, () -> {
-        });
-
-        return randomSongsSample;
+        return LocalQuery.load((db, lib) -> starred(ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear)),
+                new ArrayList<>(), Stage.SONGS);
     }
 
     /**
