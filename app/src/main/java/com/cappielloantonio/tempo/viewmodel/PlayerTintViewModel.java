@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.util.AppExecutors;
 import android.app.Application;
 import android.graphics.Bitmap;
 import android.util.Log;
@@ -52,11 +53,8 @@ public class PlayerTintViewModel extends AndroidViewModel {
     private Boolean lastDark;
 
     public PlayerTintViewModel(@NonNull Application application) {
-        this(application, Executors.newSingleThreadExecutor(runnable -> {
-            Thread thread = new Thread(runnable, "PlayerTint");
-            thread.setDaemon(true);
-            return thread;
-        }), id -> glidePixels(application, id), Preferences::isDataSavingMode);
+        // One lane for every player screen, where each view model started a thread of its own
+        this(application, AppExecutors.serial("player-tint"), id -> glidePixels(application, id), Preferences::isDataSavingMode);
     }
 
     @VisibleForTesting

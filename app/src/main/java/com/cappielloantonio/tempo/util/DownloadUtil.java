@@ -186,7 +186,8 @@ public final class DownloadUtil {
                     getDatabaseProvider(context),
                     getDownloadCache(context),
                     getHttpDataSourceFactory(),
-                    Executors.newFixedThreadPool(6)
+                    // A thread per parallel download (3), where 6 sat idle half the time
+                    AppExecutors.downloads()
             );
 
             // B18: with "Download only on Wi-Fi", downloads wait for an unmetered network

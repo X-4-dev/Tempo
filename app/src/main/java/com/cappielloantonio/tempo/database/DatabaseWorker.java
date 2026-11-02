@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.database;
 
+import com.cappielloantonio.tempo.util.AppExecutors;
 import android.database.SQLException;
 import android.util.Log;
 
@@ -23,11 +24,7 @@ public final class DatabaseWorker {
 
     private static volatile Thread worker;
 
-    private static volatile ExecutorService executor = Executors.newSingleThreadExecutor(task -> {
-        Thread thread = new Thread(task, "tempo-database");
-        worker = thread;
-        return thread;
-    });
+    private static volatile ExecutorService executor = AppExecutors.serial("tempo-database", thread -> worker = thread);
 
     /**
      * Runs the database work on {@code replacement} from now on, such as a direct executor service

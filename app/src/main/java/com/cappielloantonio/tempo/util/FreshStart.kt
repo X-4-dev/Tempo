@@ -25,9 +25,7 @@ object FreshStart {
     private const val KEY = "reset_epoch"
     private const val TRASH = "-fresh-start-trash-"
 
-    private val backgroundDeleter: Executor by lazy {
-        Executors.newSingleThreadExecutor { Thread(it, "fresh-start-delete") }
-    }
+    private val backgroundDeleter: Executor by lazy { AppExecutors.lowPriority() }
 
     @JvmStatic
     fun runIfDue(context: Context) {

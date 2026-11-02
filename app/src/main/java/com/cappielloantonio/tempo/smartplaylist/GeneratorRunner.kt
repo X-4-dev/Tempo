@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.smartplaylist
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -186,7 +187,7 @@ class GeneratorRunner(
         private val ASKED_BY_THE_USER = setOf(Trigger.PLAY, Trigger.SHUFFLE, Trigger.REGENERATE, Trigger.SAVED_NEW, Trigger.SAVED_EDIT)
         private val STARTS_PLAYBACK = setOf(Trigger.PLAY, Trigger.SHUFFLE, Trigger.SAVED_NEW)
 
-        private val generatorsThread: Executor = Executors.newSingleThreadExecutor { Thread(it, "generators").apply { isDaemon = true } }
+        private val generatorsThread: Executor = AppExecutors.serial("generators")
 
         private var instance: GeneratorRunner? = null
 

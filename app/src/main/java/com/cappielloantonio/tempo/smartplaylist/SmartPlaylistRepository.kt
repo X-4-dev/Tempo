@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.smartplaylist
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import android.os.SystemClock
@@ -127,7 +128,7 @@ class SmartPlaylistRepository @JvmOverloads constructor(
          * throws NetworkOnMainThreadException (final review, 2026-10-21).
          */
         @JvmField
-        internal val BACKGROUND: Executor = Executors.newSingleThreadExecutor { Thread(it, "smart-playlists").apply { isDaemon = true } }
+        internal val BACKGROUND: Executor = AppExecutors.serial("smart-playlists")
 
         @Volatile private var instance: SmartPlaylistRepository? = null
 

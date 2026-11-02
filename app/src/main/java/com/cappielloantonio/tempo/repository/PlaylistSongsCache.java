@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import com.cappielloantonio.tempo.util.AppExecutors;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
@@ -55,7 +56,7 @@ public final class PlaylistSongsCache {
     private static final Type SONGS = new TypeToken<List<Child>>() {}.getType();
 
     @VisibleForTesting
-    static Executor files = Executors.newSingleThreadExecutor();
+    static Executor files = AppExecutors.serial("playlist-songs-cache");
     @VisibleForTesting
     static Executor mainThread = new Handler(Looper.getMainLooper())::post;
     @VisibleForTesting

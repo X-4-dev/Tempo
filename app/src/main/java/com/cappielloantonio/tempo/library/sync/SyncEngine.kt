@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.library.sync
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.database.sqlite.SQLiteFullException
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
@@ -31,7 +32,7 @@ class SyncEngine(
     /** Requests in flight at most; 1 fetches nothing ahead. */
     val inFlight: Int = 2,
 ) : AutoCloseable {
-    private val executor: ExecutorService? = if (inFlight > 1) Executors.newFixedThreadPool(inFlight - 1) else null
+    private val executor: ExecutorService? = if (inFlight > 1) AppExecutors.pool("library-sync", inFlight - 1, Thread.NORM_PRIORITY) else null
 
     private class StopRequested(val stage: Stage, val done: Int, val total: Int) : RuntimeException()
 

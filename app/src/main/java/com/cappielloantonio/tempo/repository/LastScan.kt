@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -57,8 +58,9 @@ class LastScan(
         fun get(): LastScan = instance ?: synchronized(this) {
             instance ?: LastScan(
                 api = { NativeApi.forCurrentLogin(client) },
-                // A thread per question: one held by a stalled server (up to a 30 s read) doesn't hold up the next
-                background = Executors.newCachedThreadPool { Thread(it, "last-scan").apply { isDaemon = true } },
+                // On the shared pool: one question held by a stalled server (up to a 30 s read) doesn't
+                // hold up the next, and they no longer add a thread each without bound
+                background = AppExecutors.io(),
                 main = Handler(Looper.getMainLooper()).let { handler -> Executor { handler.post(it) } },
             ).also { instance = it }
         }

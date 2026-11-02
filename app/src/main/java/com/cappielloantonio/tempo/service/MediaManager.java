@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.service;
 
+import com.cappielloantonio.tempo.util.AppExecutors;
 import android.content.ComponentName;
 import android.content.Context;
 import android.os.Bundle;
@@ -70,7 +71,7 @@ public class MediaManager {
     // Maps songs to media items and writes the queue table off the main thread. Single-threaded,
     // so queue operations finish in the order they were asked for. Tests replace both executors.
     @VisibleForTesting
-    static Executor backgroundExecutor = logFailures(Executors.newSingleThreadExecutor());
+    static Executor backgroundExecutor = logFailures(AppExecutors.serial("media-queue"));
     @VisibleForTesting
     static Executor mainThread = new Handler(Looper.getMainLooper())::post;
 

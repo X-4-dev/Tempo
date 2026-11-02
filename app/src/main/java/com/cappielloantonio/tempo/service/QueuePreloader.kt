@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.service
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Uri
@@ -34,9 +35,7 @@ object QueuePreloader {
 
     // Replaced by tests, which run or hold the work themselves
     @VisibleForTesting
-    internal var executor: Executor = Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "queue-preloader").apply { priority = Thread.MIN_PRIORITY }
-    }
+    internal var executor: Executor = AppExecutors.lowPriority()
     private val generation = AtomicInteger(0)
 
     @Volatile

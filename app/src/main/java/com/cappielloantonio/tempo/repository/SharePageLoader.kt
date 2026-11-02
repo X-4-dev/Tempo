@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
@@ -50,7 +51,7 @@ class SharePageLoader(
 
         /** Ids in one `/api/song` request: about 2.6 KB of URL, well inside a proxy's header limit. */
         const val SONGS_PER_REQUEST = 100
-        private val worker = Executors.newSingleThreadExecutor()
+        private val worker = AppExecutors.io()
         private val mainThread = Handler(Looper.getMainLooper())
 
         /** Loads the share off the main thread; answers on it, null when it couldn't be opened. */

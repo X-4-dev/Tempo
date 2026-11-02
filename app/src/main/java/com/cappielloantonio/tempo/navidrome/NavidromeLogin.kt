@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.navidrome
 
+import com.cappielloantonio.tempo.util.AppExecutors
 import android.os.Handler
 import android.os.Looper
 import androidx.annotation.VisibleForTesting
@@ -21,7 +22,7 @@ object NavidromeLogin {
 
     @VisibleForTesting
     @JvmStatic
-    var worker: Executor = Executors.newSingleThreadExecutor()
+    var worker: Executor = AppExecutors.io()
 
     @VisibleForTesting
     @JvmStatic
