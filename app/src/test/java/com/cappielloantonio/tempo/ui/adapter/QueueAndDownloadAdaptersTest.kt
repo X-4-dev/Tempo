@@ -1,8 +1,12 @@
 package com.cappielloantonio.tempo.ui.adapter
 
 import android.os.Bundle
+import android.os.Looper
 import android.view.View
+import androidx.media3.common.Player
+import androidx.media3.session.MediaBrowser
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.google.common.util.concurrent.Futures
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback
 import com.cappielloantonio.tempo.service.MediaManager
@@ -15,8 +19,12 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.ArgumentCaptor
 import org.mockito.ArgumentMatchers.any
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.verify
+import org.robolectric.Shadows.shadowOf
 
 /**
  * The player's queue and the Downloads tab (Robolectric): which songs show as already played,
@@ -70,6 +78,37 @@ class QueueAndDownloadAdaptersTest {
             val alphas = (0 until 4).map { with(screens) { rows.row<PlayerSongQueueAdapter.ViewHolder>(it) }.item.queueSongTitleTextView.alpha }
 
             assertEquals(listOf(0.2f, 0.2f, 1.0f, 1.0f), alphas)
+        }
+    }
+
+    // Code health DB-1 stopped a track change from re-reading the queue, which was what re-drew
+    // the rows: the page then kept the old song bright (emulator check H4, 2026-11-02). The rows
+    // follow the player's own track changes now.
+    @Test
+    fun aTrackChangeWithThePageOpenDimsTheSongJustPlayed() {
+        var playing = 1
+        mockStatic(MediaManager::class.java).use { media ->
+            media.`when`<Unit> { MediaManager.getCurrentIndex(any(), any()) }
+                .thenAnswer { it.getArgument<MediaIndexCallback>(1).onRecovery(playing); null }
+            val browser = mock(MediaBrowser::class.java)
+            val adapter = PlayerSongQueueAdapter(click).apply {
+                setItems((0 until 4).map { song("s$it") })
+                setMediaBrowserListenableFuture(Futures.immediateFuture(browser))
+            }
+            shadowOf(Looper.getMainLooper()).idle()
+            val listener = ArgumentCaptor.forClass(Player.Listener::class.java)
+            verify(browser).addListener(listener.capture())
+
+            val rows = with(screens) { list(adapter) }
+            fun alphas() = (0 until 4).map { with(screens) { rows.row<PlayerSongQueueAdapter.ViewHolder>(it) }.item.queueSongTitleTextView.alpha }
+            assertEquals(listOf(0.2f, 1.0f, 1.0f, 1.0f), alphas())
+
+            playing = 2
+            listener.value.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            rows.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(100_000, View.MeasureSpec.EXACTLY))
+            rows.layout(0, 0, 1080, 100_000)
+
+            assertEquals(listOf(0.2f, 0.2f, 1.0f, 1.0f), alphas())
         }
     }
 
