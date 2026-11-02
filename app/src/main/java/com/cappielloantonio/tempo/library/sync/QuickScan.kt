@@ -190,8 +190,9 @@ class QuickScan(
             }
             engine.db.runInTransaction {
                 movedFrom += dao.albumsSongsLeave(items.map { it.row.id } + missing, batch)
-                dao.deleteSongsOfAlbums(batch)
+                // Written in place, then what didn't come back goes: songs keep their rowids (LIB-P3)
                 writer.songs(items, state.scanId)
+                dao.deleteSongsOfAlbumsNotSeen(batch, state.scanId)
                 dao.deleteSongs(missing)
             }
             done += batch.size

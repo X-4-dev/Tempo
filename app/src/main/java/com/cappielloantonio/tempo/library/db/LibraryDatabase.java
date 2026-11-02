@@ -74,8 +74,33 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_counted ON song_facts (song_rowid, play_count) WHERE play_count > 0");
             // The rated albums (the search's Rated 4+): finding 2 among 181 k albums read them all, 0.8 s
             db.execSQL("CREATE INDEX IF NOT EXISTS album_rated ON album (id) WHERE rating != 0");
+            // The word indexes' update triggers fire only when an indexed column is written (LIB-P1):
+            // Room's fire on any update, so a scan stamping a row seen deleted and reinserted its words
+            indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
+            indexedUpdateTriggers(db, "album_fts", "album", "name", "album_artist");
+            indexedUpdateTriggers(db, "artist_fts", "artist", "name");
         }
     };
+
+    // Room's BEFORE/AFTER UPDATE content-sync triggers of [fts], made again as UPDATE OF [columns]
+    static void indexedUpdateTriggers(SupportSQLiteDatabase db, String fts, String content, String... columns) {
+        StringBuilder names = new StringBuilder();
+        StringBuilder values = new StringBuilder();
+        StringBuilder of = new StringBuilder();
+        for (String column : columns) {
+            names.append(", `").append(column).append('`');
+            values.append(", NEW.`").append(column).append('`');
+            if (of.length() > 0) of.append(", ");
+            of.append('`').append(column).append('`');
+        }
+        String trigger = "room_fts_content_sync_" + fts + "_";
+        db.execSQL("DROP TRIGGER IF EXISTS " + trigger + "BEFORE_UPDATE");
+        db.execSQL("DROP TRIGGER IF EXISTS " + trigger + "AFTER_UPDATE");
+        db.execSQL("CREATE TRIGGER " + trigger + "BEFORE_UPDATE BEFORE UPDATE OF " + of + " ON `" + content + "` BEGIN "
+                + "DELETE FROM `" + fts + "` WHERE `docid`=OLD.`rowid`; END");
+        db.execSQL("CREATE TRIGGER " + trigger + "AFTER_UPDATE AFTER UPDATE OF " + of + " ON `" + content + "` BEGIN "
+                + "INSERT INTO `" + fts + "`(`docid`" + names + ") VALUES (NEW.`rowid`" + values + "); END");
+    }
 
     static void dropOpenIndexes(SupportSQLiteDatabase db) {
         db.execSQL("DROP INDEX IF EXISTS song_facts_loved");

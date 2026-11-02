@@ -4,6 +4,7 @@ import androidx.room.Dao;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
+import androidx.room.RoomDatabase;
 import androidx.room.Transaction;
 import androidx.room.Upsert;
 
@@ -19,17 +20,34 @@ import java.util.List;
  */
 @Dao
 public abstract class SyncDao {
-    @Upsert
-    public abstract void upsertGenres(List<GenreRow> rows);
+    private final RoomDatabase database;
 
-    @Upsert
-    public abstract void upsertArtists(List<ArtistRow> rows);
+    public SyncDao(RoomDatabase database) {
+        this.database = database;
+    }
 
-    @Upsert
-    public abstract void upsertAlbums(List<AlbumRow> rows);
+    // Unchanged rows aren't rewritten, only stamped seen (code health LIB-P1, ChangedUpsert). In a
+    // Room transaction (nested in the page's): its end tells Room's observers, as its own writes do
+    private <T> void write(ChangedUpsert<T> upsert, List<T> rows) {
+        if (rows.isEmpty()) return;
+        database.runInTransaction(() -> upsert.write(database.getOpenHelper().getWritableDatabase(), rows));
+    }
 
-    @Upsert
-    public abstract void upsertSongs(List<SongRow> rows);
+    public void upsertGenres(List<GenreRow> rows) {
+        write(ChangedUpsert.GENRES, rows);
+    }
+
+    public void upsertArtists(List<ArtistRow> rows) {
+        write(ChangedUpsert.ARTISTS, rows);
+    }
+
+    public void upsertAlbums(List<AlbumRow> rows) {
+        write(ChangedUpsert.ALBUMS, rows);
+    }
+
+    public void upsertSongs(List<SongRow> rows) {
+        write(ChangedUpsert.SONGS, rows);
+    }
 
     /** Stubs for genres a row names that aren't stored yet. */
     @Insert(onConflict = OnConflictStrategy.IGNORE)
@@ -67,10 +85,15 @@ public abstract class SyncDao {
         }
     }
 
-    /** The songs of these albums (a Quick Scan writes their songs again). */
+    /**
+     * The songs of these albums that scan {@code scanId} didn't write: gone from them (a Quick Scan
+     * writes an album's songs, then drops the rest). Deleting them all first, and writing them again,
+     * gave every song a new rowid, so new facts and words, and gaps in the rowids random picks use
+     * (code health LIB-P3).
+     */
     @Transaction
-    public void deleteSongsOfAlbums(List<String> albumIds) {
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) deleteSongsOfAlbumsChunk(chunk);
+    public void deleteSongsOfAlbumsNotSeen(List<String> albumIds, long scanId) {
+        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX - 1)) deleteSongsOfAlbumsNotSeenChunk(chunk, scanId);
     }
 
     /** The albums other than {@code albumIds} that these songs are stored under: where they moved from. */
@@ -259,6 +282,9 @@ public abstract class SyncDao {
 
     @Query("DELETE FROM song WHERE album_id IN (:albumIds)")
     protected abstract void deleteSongsOfAlbumsChunk(List<String> albumIds);
+
+    @Query("DELETE FROM song WHERE album_id IN (:albumIds) AND seen_scan < :scanId")
+    protected abstract void deleteSongsOfAlbumsNotSeenChunk(List<String> albumIds, long scanId);
 
     @Query("SELECT DISTINCT album_id FROM song WHERE id IN (:songIds) AND album_id IS NOT NULL AND album_id NOT IN (:albumIds)")
     protected abstract List<String> albumsSongsLeaveChunk(List<String> songIds, List<String> albumIds);

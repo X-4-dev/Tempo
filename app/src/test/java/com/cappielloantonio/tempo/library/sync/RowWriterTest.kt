@@ -104,7 +104,7 @@ class RowWriterTest {
     @Test
     fun deletingTheSongsOfAnAlbumTakesTheirRowsWithThem() {
         seededForDelete()
-        db.runInTransaction { dao.deleteSongsOfAlbums(listOf("x")) }
+        db.runInTransaction { dao.deleteSongsOfAlbumsNotSeen(listOf("x"), Long.MAX_VALUE) }
         assertOnlyKeptHasRows()
     }
 
@@ -131,13 +131,30 @@ class RowWriterTest {
     @Test
     fun aReinsertedSongGetsFreshRows() {
         write(item("s1", facts = facts(moods = listOf("m"))))
-        db.runInTransaction { dao.deleteSongsOfAlbums(listOf("al")) }
+        db.runInTransaction { dao.deleteSongs(listOf("s1")) }
 
         write(item("s1", facts = facts(moods = listOf("m"))), scan = 2)
 
         assertEquals(1, count("song_facts"))
         assertEquals(listOf("${rowid("s1")}"), strings("SELECT song_rowid FROM song_facts"))
         assertEquals(listOf("${rowid("s1")}"), strings("SELECT song_rowid FROM song_value"))
+    }
+
+    @Test
+    fun aQuickScanRewritesAnAlbumInPlaceAndDropsOnlyWhatDidntComeBack() {
+        // LIB-P3: its songs were all deleted and written again, each with a new rowid
+        write(item("s1", facts = facts(moods = listOf("m"))))
+        write(item("s2"))
+        val before = rowid("s1")
+
+        db.runInTransaction {
+            writer.songs(listOf(item("s1", facts = facts(moods = listOf("m")))), 2)
+            dao.deleteSongsOfAlbumsNotSeen(listOf("al"), 2)
+        }
+
+        assertEquals(before, rowid("s1"))
+        assertEquals(listOf("s1"), strings("SELECT id FROM song"))
+        assertEquals(listOf("$before"), strings("SELECT song_rowid FROM song_facts"))
     }
 
     @Test
