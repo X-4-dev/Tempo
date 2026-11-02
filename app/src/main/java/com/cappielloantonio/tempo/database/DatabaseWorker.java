@@ -29,9 +29,18 @@ public final class DatabaseWorker {
 
     private static volatile Thread worker;
 
-    // Debug builds throw on a blocking read on the main thread. Off under Robolectric, where tests
-    // read from their own thread, which is the main one, on purpose
+    // Debug builds report a blocking read on the main thread (logcat tag MainThreadDbRead, with the
+    // caller's stack). Off under Robolectric, where tests read from their own thread, which is the
+    // main one, on purpose
     private static volatile boolean failOnMainThread = BuildConfig.DEBUG && !"robolectric".equals(android.os.Build.FINGERPRINT);
+
+    /**
+     * Whether a reported read also throws. False while the emulator checks (roadmap G1) look for
+     * any read left on the main thread: one would stop the check mid-way. Set back to true once G1
+     * comes back clean, so a new one can't slip in.
+     */
+    private static final boolean THROW_ON_MAIN_THREAD = false;
+    private static final String MAIN_THREAD_TAG = "MainThreadDbRead";
 
     private static boolean onMainThread() {
         Looper main = Looper.getMainLooper();
@@ -118,13 +127,15 @@ public final class DatabaseWorker {
     /**
      * Runs {@code read} on the database thread after the work already asked for, and waits for its
      * answer; {@code fallback} if the wait is interrupted. On the database thread itself it runs at
-     * once, since waiting there would wait for itself. Not on the main thread: debug builds throw
+     * once, since waiting there would wait for itself. Not on the main thread: debug builds report it
      * there (use {@link #read(Callable, Object, Consumer)}), since the wait is behind every write
      * queued before it.
      */
     public static <T> T read(Callable<T> read, T fallback) {
         if (failOnMainThread && onMainThread()) {
-            throw new IllegalStateException("A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)");
+            IllegalStateException where = new IllegalStateException("A blocking database read on the main thread: use DatabaseWorker.read(read, fallback, onAnswer)");
+            if (THROW_ON_MAIN_THREAD) throw where;
+            Log.e(MAIN_THREAD_TAG, "!!! " + where.getMessage() + " !!!", where);
         }
         try {
             if (Thread.currentThread() == worker) return read.call();
