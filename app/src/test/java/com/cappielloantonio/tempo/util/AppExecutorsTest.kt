@@ -65,4 +65,16 @@ class AppExecutorsTest {
 
         assertEquals(AppExecutors.IO_THREADS, most.get())
     }
+    // A lane shut down by one of its users (EP-3: a view model's onCleared) must not stay dead for
+    // the rest of the process: the next caller gets a working lane of the same name
+    @Test
+    fun aLaneShutDownByAUserIsReplaced() {
+        val lane = AppExecutors.serial("test-shut-down")
+        lane.shutdownNow()
+
+        val again = AppExecutors.serial("test-shut-down")
+
+        assertTrue(!again.isShutdown)
+        assertEquals(1, again.submit<Int> { 1 }.get(5, TimeUnit.SECONDS))
+    }
 }
