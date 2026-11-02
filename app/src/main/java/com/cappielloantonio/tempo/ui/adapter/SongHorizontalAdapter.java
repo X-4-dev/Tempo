@@ -39,7 +39,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
-    private AlbumID3 album;
+    // Read by the filter's thread too (disc titles, in the diff it works out)
+    private volatile AlbumID3 album;
     // Each row's place in the list before its cover (Your top songs, owner 2026-10-31)
     private boolean showRanks;
     // The first row's rank: a later page of the ranking (SamplePages) goes on from the one before
@@ -75,8 +76,9 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             // only if those rows are still the ones shown when the results arrive
             List<Child> shown = songs;
             int shownRank = shownFirstRank;
-            Published published = new Published(shown, shownRank, filteredList, firstRank);
-            if (!shown.isEmpty()) published.diff = diff(shown, shownRank, filteredList, published.firstRank);
+            int rank = firstRank;
+            Published published = new Published(shown, shownRank, filteredList, rank,
+                    shown.isEmpty() ? null : diff(shown, shownRank, filteredList, rank));
 
             FilterResults results = new FilterResults();
             results.values = published;
@@ -115,13 +117,14 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         final int oldFirstRank;
         final List<Child> fresh;
         final int firstRank;
-        DiffUtil.DiffResult diff;
+        final DiffUtil.DiffResult diff; // null when there were no rows to diff from
 
-        Published(List<Child> old, int oldFirstRank, List<Child> fresh, int firstRank) {
+        Published(List<Child> old, int oldFirstRank, List<Child> fresh, int firstRank, DiffUtil.DiffResult diff) {
             this.old = old;
             this.oldFirstRank = oldFirstRank;
             this.fresh = fresh;
             this.firstRank = firstRank;
+            this.diff = diff;
         }
     }
 
@@ -440,19 +443,21 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     }
 
     public void sort(String order) {
-        // A sorted copy, not the list in place: a filter's diff is used only while its rows are still shown
-        songs = new ArrayList<>(songs);
+        // A sorted copy, shown once sorted: a filter's diff is used only while the rows it was worked
+        // out from are still shown, and its thread must never see them half sorted
+        List<Child> sorted = new ArrayList<>(songs);
         switch (order) {
             case Constants.MEDIA_BY_TITLE:
-                songs.sort(Comparator.comparing(Child::getTitle));
+                sorted.sort(Comparator.comparing(Child::getTitle));
                 break;
             case Constants.MEDIA_MOST_RECENTLY_STARRED:
-                songs.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
+                sorted.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             case Constants.MEDIA_LEAST_RECENTLY_STARRED:
-                songs.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
+                sorted.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
+        songs = sorted;
 
         notifyDataSetChanged();
     }
