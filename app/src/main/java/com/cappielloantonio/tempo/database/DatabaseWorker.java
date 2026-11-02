@@ -33,11 +33,11 @@ public final class DatabaseWorker {
     private static volatile boolean failOnMainThread = BuildConfig.DEBUG && !"robolectric".equals(android.os.Build.FINGERPRINT);
 
     /**
-     * Whether a reported read also throws. False while the emulator checks (roadmap G1) look for
-     * any read left on the main thread: one would stop the check mid-way. Set back to true once G1
-     * comes back clean, so a new one can't slip in.
+     * Whether a reported read also throws. True since the emulator check G1 came back clean
+     * (2026-11-02: no read reported over cold start, Home, Library, a playlist, the player, queue,
+     * lyrics, Downloads, Track info and Settings, rotated on each), so a new one can't slip in.
      */
-    private static final boolean THROW_ON_MAIN_THREAD = false;
+    private static final boolean THROW_ON_MAIN_THREAD = true;
     private static final String MAIN_THREAD_TAG = "MainThreadDbRead";
 
     private static boolean onMainThread() {
