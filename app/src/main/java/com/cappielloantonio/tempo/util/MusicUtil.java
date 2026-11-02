@@ -369,7 +369,13 @@ public class MusicUtil {
         if (player == null || player.getCurrentMediaItem() == null) return false;
         Uri currentUri = player.getCurrentMediaItem().requestMetadata.mediaUri;
         if (currentUri == null) return false;
-        currentUri = SongUri.resolve(App.getContext(), currentUri);
+        // A queue item's tempo://song/ address (PB-4): only a download can be on the device, so
+        // a song that isn't one needs no stream URL built to say so
+        String id = SongUri.idOf(currentUri);
+        if (id != null) {
+            if (!DownloadUtil.getDownloadTracker(App.getContext()).isDownloaded(id)) return false;
+            currentUri = getDownloadUri(id);
+        }
         String scheme = currentUri.getScheme();
         return "content".equals(scheme) || "file".equals(scheme);
     }

@@ -188,6 +188,23 @@ class QueuePreloaderTest {
     }
 
     @Test
+    fun aNewQueueBufferingStopsThePreCacheOfTheOldOneButASeekDoesNot() {
+        queue("a", "b", "c")
+        QueuePreloader.preload(context, player)
+        val running = QueuePreloader.runningUris
+
+        // A seek in the same song: the same tracks come next, so the task carries on
+        state = Player.STATE_BUFFERING
+        QueuePreloader.preload(context, player)
+        assertEquals(running, QueuePreloader.runningUris)
+
+        // Another queue, still loading its first song: the old task stops
+        queue("x", "y", "z")
+        QueuePreloader.preload(context, player)
+        assertTrue(QueuePreloader.runningUris.isEmpty())
+    }
+
+    @Test
     fun theSameTracksAgainLeaveTheTaskUnderWayAlone() {
         // Called on every timeline, track and network change: restarting would throw away a
         // transcode's progress

@@ -476,8 +476,16 @@ public class MediaManager {
      */
     static void loadForService(Consumer<Loaded> onLoaded) {
         backgroundExecutor.execute(() -> {
-            QueueInfo queue = queues().current();
-            Loaded loaded = queue == null ? null : load(queue, true);
+            Loaded found;
+            try {
+                QueueInfo queue = queues().current();
+                found = queue == null ? null : load(queue, true);
+            } catch (RuntimeException e) {
+                // Answered all the same: the session waits on it, maybe from a foreground start
+                Log.e(TAG, "loadForService: the queue couldn't be loaded", e);
+                found = null;
+            }
+            Loaded loaded = found;
             mainThread.execute(() -> {
                 if (loaded == null || loaded.items.isEmpty()) {
                     onLoaded.accept(null);

@@ -124,15 +124,11 @@ class MediaService : MediaLibraryService() {
                     NotificationChannel(RESUME_CHANNEL_ID, getString(R.string.playback_resume_channel), NotificationManager.IMPORTANCE_LOW)
                 )
             }
-            val open = TaskStackBuilder.create(this@MediaService).run {
-                addNextIntent(Intent(this@MediaService, MainActivity::class.java))
-                getPendingIntent(0, FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT)
-            }
             val notification = NotificationCompat.Builder(this@MediaService, RESUME_CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_play)
                 .setContentTitle(getString(R.string.app_name))
                 .setContentText(getString(R.string.playback_resume_blocked))
-                .setContentIntent(open)
+                .setContentIntent(openAppIntent())
                 .setAutoCancel(true)
                 .build()
             try {
@@ -247,7 +243,10 @@ class MediaService : MediaLibraryService() {
         }
     }
 
+    private var destroyed = false
+
     override fun onDestroy() {
+        destroyed = true
         preloadHandler.removeCallbacks(preloadNow)
         // Where the queue was left, also when the service goes while playing (code health PB-8)
         positionSaver.removeCallbacks(savePosition)
@@ -317,16 +316,16 @@ class MediaService : MediaLibraryService() {
         audioSessionId = C.AUDIO_SESSION_ID_UNSET
     }
 
-    private fun initializeMediaLibrarySession() {
-        val sessionActivityPendingIntent =
-            TaskStackBuilder.create(this).run {
-                addNextIntent(Intent(this@MediaService, MainActivity::class.java))
-                getPendingIntent(0, FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT)
-            }
+    // Opens the app (the session's activity, the resume notification)
+    private fun openAppIntent() = TaskStackBuilder.create(this).run {
+        addNextIntent(Intent(this@MediaService, MainActivity::class.java))
+        getPendingIntent(0, FLAG_IMMUTABLE or FLAG_UPDATE_CURRENT)
+    }
 
+    private fun initializeMediaLibrarySession() {
         mediaLibrarySession =
             MediaLibrarySession.Builder(this, player, sessionCallback)
-                .setSessionActivity(sessionActivityPendingIntent)
+                .setSessionActivity(openAppIntent())
                 // Media3's own loader, as the session builds it, but on the API's connections: the
                 // notification's cover went through HttpURLConnection, a connection of its own
                 .setBitmapLoader(
@@ -548,6 +547,11 @@ class MediaService : MediaLibraryService() {
         ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
             val answer = SettableFuture.create<MediaSession.MediaItemsWithStartPosition>()
             MediaManager.loadForService { loaded ->
+                // The service may have gone while the queue loaded
+                if (destroyed) {
+                    answer.setException(IllegalStateException("The service was destroyed"))
+                    return@loadForService
+                }
                 if (loaded == null) {
                     answer.setException(UnsupportedOperationException("No queue to resume"))
                     return@loadForService
