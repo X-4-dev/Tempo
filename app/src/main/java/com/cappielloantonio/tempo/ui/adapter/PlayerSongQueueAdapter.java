@@ -8,8 +8,11 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.widget.ImageViewCompat;
+import androidx.media3.common.MediaItem;
+import androidx.media3.common.Player;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -22,6 +25,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.util.AppExecutors;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
@@ -36,6 +40,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     private final ClickCallback click;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    private ListenableFuture<MediaBrowser> listenedFuture;
     private List<Child> songs;
     private PlayerColors colors;
 
@@ -49,6 +54,41 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
         ItemPlayerQueueSongBinding view = ItemPlayerQueueSongBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
         return new ViewHolder(view);
+    }
+
+    /** A track change: only whether each row is before the playing song changes. */
+    private static final Object PLAYING_CHANGED = new Object();
+
+    // The rows follow the player's track changes. They used to be re-drawn by the queue being read
+    // again on every track change, which code health DB-1 stopped (the played rows then stayed
+    // bright until something else re-drew them, emulator check H4).
+    private final Player.Listener playingListener = new Player.Listener() {
+        @Override
+        public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
+            notifyItemRangeChanged(0, getItemCount(), PLAYING_CHANGED);
+        }
+    };
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(payload -> payload == PLAYING_CHANGED)) {
+            showPlayed(holder);
+            return;
+        }
+        super.onBindViewHolder(holder, position, payloads);
+    }
+
+    /** Dims the songs before the playing one. */
+    private void showPlayed(ViewHolder holder) {
+        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, new MediaIndexCallback() {
+            @Override
+            public void onRecovery(int index) {
+                float alpha = holder.getLayoutPosition() < index ? 0.2f : 1.0f;
+                holder.item.queueSongTitleTextView.setAlpha(alpha);
+                holder.item.queueSongSubtitleTextView.setAlpha(alpha);
+                holder.item.ratingIndicatorImageView.setAlpha(alpha);
+            }
+        });
     }
 
     @Override
@@ -82,20 +122,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
             ImageViewCompat.setImageTintList(holder.item.queueSongHolderImage, ColorStateList.valueOf(colors.getInkSecondary()));
         }
 
-        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, new MediaIndexCallback() {
-            @Override
-            public void onRecovery(int index) {
-                if (holder.getLayoutPosition() < index) {
-                    holder.item.queueSongTitleTextView.setAlpha(0.2f);
-                    holder.item.queueSongSubtitleTextView.setAlpha(0.2f);
-                    holder.item.ratingIndicatorImageView.setAlpha(0.2f);
-                } else {
-                    holder.item.queueSongTitleTextView.setAlpha(1.0f);
-                    holder.item.queueSongSubtitleTextView.setAlpha(1.0f);
-                    holder.item.ratingIndicatorImageView.setAlpha(1.0f);
-                }
-            }
-        });
+        showPlayed(holder);
 
         if (Preferences.showItemRating()) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
@@ -148,6 +175,19 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
     public void setMediaBrowserListenableFuture(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         this.mediaBrowserListenableFuture = mediaBrowserListenableFuture;
+        // onResume hands the same browser over again after a pause: listen once per browser
+        if (mediaBrowserListenableFuture == null || mediaBrowserListenableFuture == listenedFuture) return;
+        listenedFuture = mediaBrowserListenableFuture;
+        // On the main thread, which the controller wants its listeners added from. The page
+        // releases this browser in onStop, and a released controller drops its listeners.
+        mediaBrowserListenableFuture.addListener(() -> {
+            if (this.mediaBrowserListenableFuture != mediaBrowserListenableFuture || mediaBrowserListenableFuture.isCancelled()) return;
+            try {
+                mediaBrowserListenableFuture.get().addListener(playingListener);
+            } catch (Exception e) {
+                // No controller: the rows keep what they showed when bound
+            }
+        }, AppExecutors.main());
     }
 
     public Child getItem(int id) {

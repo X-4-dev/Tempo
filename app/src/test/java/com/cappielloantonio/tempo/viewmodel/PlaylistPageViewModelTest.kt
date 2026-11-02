@@ -82,6 +82,33 @@ class PlaylistPageViewModelTest {
     // A playlist whose songs are all synced: rows and server positions are the same
     private fun shown(songs: List<Child>) = ShownPlaylist.of(songs, songs)
 
+    // Emulator pass (G6): the view model is the activity's, so opening a second playlist showed the
+    // first one's songs, with Play on, until the second's arrived (20 s while a sync ran)
+    @Test
+    fun anotherPlaylistDoesNotShowTheLastOnesSongsWhileItsOwnLoad() {
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "b")))
+        val other = MutableLiveData<ShownPlaylist>()
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any())).thenReturn(other)
+
+        viewModel.setPlaylist(Playlist("q"))
+
+        assertEquals(null, viewModel.playlistSongLiveList.value)
+        other.value = shown(listOf(Child(id = "c")))
+        assertEquals(listOf("c"), viewModel.playlistSongLiveList.value?.map { it.id })
+    }
+
+    // The page made again (a rotation) sets the same playlist: its songs stay on screen meanwhile
+    @Test
+    fun theSamePlaylistSetAgainKeepsItsSongsMeanwhile() {
+        songs.value = shown(listOf(Child(id = "a")))
+        val again = MutableLiveData<ShownPlaylist>()
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())).thenReturn(again)
+
+        viewModel.setPlaylist(Playlist("p"))
+
+        assertEquals(listOf("a"), viewModel.playlistSongLiveList.value?.map { it.id })
+    }
+
     @Test
     fun theRowsSongObjectGivesItsIndex() {
         val twice = Child(id = "x")

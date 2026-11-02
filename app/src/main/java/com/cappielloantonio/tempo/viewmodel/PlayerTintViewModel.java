@@ -21,7 +21,6 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.Objects;
 import java.util.concurrent.Executor;
-import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -106,7 +105,9 @@ public class PlayerTintViewModel extends AndroidViewModel {
 
     @Override
     protected void onCleared() {
-        if (executor instanceof ExecutorService) ((ExecutorService) executor).shutdownNow();
+        // The lane is shared with the next player screen's model (AppExecutors.serial), so it is not
+        // shut down here: that broke the next activity's player (EP-3). Work still queued is skipped.
+        generation.incrementAndGet();
         super.onCleared();
     }
 }

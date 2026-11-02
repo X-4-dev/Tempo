@@ -95,4 +95,30 @@ class PlayerTintViewModelTest {
 
         assertEquals(CoverTint.colors(CoverTint.sourceColor(blue), false), model.colors.value)
     }
+    // Emulator pass (EP-3): the lane is shared by every player screen, so a cleared view model shut
+    // it down for the next activity's, whose first cover then threw and cut the mini-player's
+    // connection short: it stopped following the session until the process ended
+    @Test
+    fun clearingTheModelLeavesTheSharedLaneRunning() {
+        val lane = java.util.concurrent.Executors.newSingleThreadExecutor()
+        try {
+            model(lane).onCleared()
+
+            assertEquals(false, lane.isShutdown)
+        } finally {
+            lane.shutdownNow()
+        }
+    }
+
+    @Test
+    fun workQueuedBeforeClearingIsSkipped() {
+        val model = model(Executor { held.addLast(it) })
+
+        model.onCover("a", false)
+        model.onCleared()
+        held.removeFirst().run()
+
+        assertEquals(emptyList<String>(), loaded)
+        assertEquals(null, model.colors.value)
+    }
 }

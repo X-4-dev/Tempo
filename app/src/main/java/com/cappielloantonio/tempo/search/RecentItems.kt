@@ -1,21 +1,35 @@
 package com.cappielloantonio.tempo.search
 
+import androidx.annotation.Keep
 import com.google.gson.Gson
 import com.google.gson.JsonParseException
+import com.google.gson.annotations.SerializedName
 import com.google.gson.reflect.TypeToken
 
 /**
  * Something searched for or opened from the results (board 2): a song, album, artist, playlist or
  * genre with what its row shows, or a search's words ([Kind.QUERY], [id] = the words).
+ *
+ * Stored as JSON, so every name in it is fixed here: R8 renames fields and enum constants in release
+ * builds, and a list written by one build would read as damaged in the next.
  */
+@Keep
 data class RecentItem(
-    val kind: Kind,
-    val id: String,
-    val title: String,
-    val subtitle: String? = null,
-    val coverArt: String? = null,
+    @SerializedName("kind") val kind: Kind,
+    @SerializedName("id") val id: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("subtitle") val subtitle: String? = null,
+    @SerializedName("coverArt") val coverArt: String? = null,
 ) {
-    enum class Kind { QUERY, SONG, ALBUM, ARTIST, PLAYLIST, GENRE }
+    @Keep
+    enum class Kind {
+        @SerializedName("QUERY") QUERY,
+        @SerializedName("SONG") SONG,
+        @SerializedName("ALBUM") ALBUM,
+        @SerializedName("ARTIST") ARTIST,
+        @SerializedName("PLAYLIST") PLAYLIST,
+        @SerializedName("GENRE") GENRE,
+    }
 
     companion object {
         @JvmStatic

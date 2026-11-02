@@ -68,7 +68,9 @@ public final class AppExecutors {
     /** As {@link #serial(String)}; {@code onThread} is told of the lane's thread when it starts. */
     public static synchronized ExecutorService serial(@NonNull String name, @Nullable Consumer<Thread> onThread) {
         ExecutorService lane = serial.get(name);
-        if (lane == null) {
+        // A lane is shared by name, so one user shutting it down mustn't leave it dead for the rest
+        // of the process (EP-3): the next caller gets a new one
+        if (lane == null || lane.isShutdown()) {
             lane = new ThreadPoolExecutor(1, 1, 0, TimeUnit.MILLISECONDS, new LinkedBlockingQueue<>(),
                     threads(name, Thread.NORM_PRIORITY, onThread));
             serial.put(name, lane);

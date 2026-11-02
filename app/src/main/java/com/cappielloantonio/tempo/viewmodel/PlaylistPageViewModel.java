@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 
 import java.util.List;
+import java.util.Objects;
 
 public class PlaylistPageViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
@@ -66,9 +67,13 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * the server's.
      */
     public void setPlaylist(Playlist playlist) {
+        // This model is the activity's: another playlist must not show the last one's songs (with
+        // Play on) until its own arrive. The same one, set again when its page is made again, keeps them.
+        boolean another = this.playlist == null || !Objects.equals(this.playlist.getId(), playlist.getId());
         this.playlist = playlist;
         current = false;
         if (shown != null) songLiveList.removeSource(shown);
+        if (another) songLiveList.setValue(null);
         shown = playlistRepository.getShownPlaylistSongsKeptFirst(playlist.getId(), () -> {
             if (this.playlist == playlist) current = true;
         });
