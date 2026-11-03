@@ -3,9 +3,9 @@ package com.cappielloantonio.tempo.ui.adapter;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.ItemHorizontalShareBinding;
@@ -13,100 +13,59 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class ShareHorizontalAdapter extends RecyclerView.Adapter<ShareHorizontalAdapter.ViewHolder> {
+/** Library's shares: what each holds, when it expires; its button or a long press opens its menu. */
+public class ShareHorizontalAdapter extends BindingListAdapter<Share, ItemHorizontalShareBinding> {
     private final ClickCallback click;
-
-    private List<Share> shares;
 
     public ShareHorizontalAdapter(ClickCallback click) {
         this.click = click;
-        this.shares = Collections.emptyList();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHorizontalShareBinding view = ItemHorizontalShareBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHorizontalShareBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHorizontalShareBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        Share share = shares.get(position);
+    protected void onCreated(@NonNull Holder<ItemHorizontalShareBinding> holder) {
+        holder.item.shareTitleTextView.setSelected(true);
+        holder.item.shareSubtitleTextView.setSelected(true);
+        onTap(holder, holder.itemView, share -> click.onShareClick(bundle(share)));
+        onLongPress(holder, holder.itemView, this::openMenu);
+        onTap(holder, holder.item.shareButton, this::openMenu);
+    }
 
+    private boolean openMenu(Share share) {
+        click.onShareLongClick(bundle(share));
+        return true;
+    }
+
+    @Override
+    protected void bind(@NonNull Holder<ItemHorizontalShareBinding> holder, @NonNull Share share) {
         holder.item.shareTitleTextView.setText(share.getDescription());
         holder.item.shareSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.share_subtitle_item, UIUtil.getReadableDate(share.getExpires())));
-
-        if (share.getEntries() != null && !share.getEntries().isEmpty()) CustomGlideRequest.Builder
-                .from(holder, share.getEntries().get(0).getCoverArtId(), CustomGlideRequest.ResourceType.Album)
-                .build()
-                .into(holder.item.shareCoverImageView);
+        if (share.getEntries() != null && !share.getEntries().isEmpty()) {
+            cover(holder, share.getEntries().get(0).getCoverArtId(), CustomGlideRequest.ResourceType.Album, holder.item.shareCoverImageView);
+        }
     }
 
     @Override
-    public int getItemCount() {
-        return shares.size();
+    protected Object idOf(@NonNull Share share) {
+        return share.getId();
     }
 
-    public void setItems(List<Share> shares) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        if (shares == null) shares = new ArrayList<>();
-        this.shares = shares;
-        notifyDataSetChanged();
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemHorizontalShareBinding> holder) {
+        return new ImageView[]{holder.item.shareCoverImageView};
     }
 
-    public Share getItem(int id) {
-        return shares.get(id);
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHorizontalShareBinding item;
-
-        ViewHolder(ItemHorizontalShareBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            item.shareTitleTextView.setSelected(true);
-            item.shareSubtitleTextView.setSelected(true);
-
-            itemView.setOnClickListener(v -> onClick());
-            itemView.setOnLongClickListener(v -> onLongClick());
-
-            item.shareButton.setOnClickListener(v -> onLongClick());
-        }
-
-        private void onClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(position));
-
-            click.onShareClick(bundle);
-        }
-
-        private boolean onLongClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return false;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.SHARE_OBJECT, shares.get(position));
-
-            click.onShareLongClick(bundle);
-
-            return true;
-        }
+    private static Bundle bundle(Share share) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.SHARE_OBJECT, share);
+        return bundle;
     }
 }

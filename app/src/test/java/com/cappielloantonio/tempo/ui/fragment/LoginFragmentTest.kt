@@ -11,6 +11,8 @@ import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.databinding.ItemLoginServerBinding
+import com.cappielloantonio.tempo.ui.adapter.BindingListAdapter
 import com.cappielloantonio.tempo.ui.adapter.ServerAdapter
 import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog
 import com.cappielloantonio.tempo.util.Preferences
@@ -71,8 +73,8 @@ class LoginFragmentTest {
 
     private fun servers(): RecyclerView = screen.activity.findViewById(R.id.server_list_recycler_view)
 
-    private fun row(position: Int): ServerAdapter.ViewHolder =
-        servers().findViewHolderForAdapterPosition(position) as ServerAdapter.ViewHolder
+    private fun row(position: Int): BindingListAdapter.Holder<ItemLoginServerBinding> =
+        servers().findViewHolderForAdapterPosition(position) as BindingListAdapter.Holder<ItemLoginServerBinding>
 
     private fun tapServer(position: Int) {
         row(position).itemView.performClick()

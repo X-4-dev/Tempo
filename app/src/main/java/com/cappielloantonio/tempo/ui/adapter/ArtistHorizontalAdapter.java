@@ -4,153 +4,113 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
-
 import com.cappielloantonio.tempo.databinding.ItemHorizontalArtistBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizontalAdapter.ViewHolder> {
+/** Artist rows (an artist list page), each with its album count; sortable by name or by when starred. */
+public class ArtistHorizontalAdapter extends BindingListAdapter<ArtistID3, ItemHorizontalArtistBinding> {
     private final ClickCallback click;
-
-    private List<ArtistID3> artistsFull;
-    private List<ArtistID3> artists;
+    // The list as it was set, before any sort
+    private List<ArtistID3> asSet = Collections.emptyList();
 
     public ArtistHorizontalAdapter(ClickCallback click) {
         this.click = click;
-        this.artists = Collections.emptyList();
-        this.artistsFull = Collections.emptyList();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHorizontalArtistBinding view = ItemHorizontalArtistBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHorizontalArtistBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHorizontalArtistBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        ArtistID3 artist = artists.get(position);
+    protected void onCreated(@NonNull Holder<ItemHorizontalArtistBinding> holder) {
+        holder.item.artistNameTextView.setSelected(true);
+        onTap(holder, holder.itemView, artist -> click.onArtistClick(bundle(artist)));
+        onLongPress(holder, holder.itemView, this::openMenu);
+        onTap(holder, holder.item.artistMoreButton, this::openMenu);
+    }
 
+    private boolean openMenu(ArtistID3 artist) {
+        click.onArtistLongClick(bundle(artist));
+        return true;
+    }
+
+    @Override
+    protected void bind(@NonNull Holder<ItemHorizontalArtistBinding> holder, @NonNull ArtistID3 artist) {
         holder.item.artistNameTextView.setText(artist.getName());
-
         if (artist.getAlbumCount() > 0) {
             holder.item.artistInfoTextView.setText(holder.itemView.getResources().getQuantityString(R.plurals.album_count, artist.getAlbumCount(), artist.getAlbumCount()));
             holder.item.artistInfoTextView.setVisibility(View.VISIBLE);
         } else {
             holder.item.artistInfoTextView.setVisibility(View.GONE);
         }
-
-        CustomGlideRequest.Builder
-                .from(holder, artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist)
-                .build()
-                .into(holder.item.artistCoverImageView);
+        cover(holder, artist.getCoverArtId(), CustomGlideRequest.ResourceType.Artist, holder.item.artistCoverImageView);
     }
 
     @Override
-    public int getItemCount() {
-        return artists.size();
+    protected Object idOf(@NonNull ArtistID3 artist) {
+        return artist.getId();
     }
 
-    // Shown at once: it went through a filter nothing used, on another thread, so a sort right after
-    // sorted the old list (code health UI-A7). A copy, since sort() reorders it.
-    public void setItems(List<ArtistID3> artists) {
-        this.artistsFull = artists != null ? artists : Collections.emptyList();
-        this.artists = new ArrayList<>(artistsFull);
-        notifyDataSetChanged();
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemHorizontalArtistBinding> holder) {
+        return new ImageView[]{holder.item.artistCoverImageView};
+    }
+
+    @Override
+    public void setItems(@Nullable List<ArtistID3> artists) {
+        asSet = artists != null ? artists : Collections.emptyList();
+        super.setItems(artists);
     }
 
     /** Every artist set, in the order it came (a page opens the search with them). */
+    @NonNull
+    @Override
     public List<ArtistID3> getItems() {
-        return artistsFull;
+        return asSet;
     }
 
     /** The photo at a position, for CoverPreloader. */
     @Nullable
     public String coverAt(int position) {
-        return position >= 0 && position < artists.size() ? artists.get(position).getCoverArtId() : null;
-    }
-
-    public ArtistID3 getItem(int id) {
-        return artists.get(id);
-    }
-
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHorizontalArtistBinding item;
-
-        ViewHolder(ItemHorizontalArtistBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            item.artistNameTextView.setSelected(true);
-
-            itemView.setOnClickListener(v -> onClick());
-            itemView.setOnLongClickListener(v -> onLongClick());
-
-            item.artistMoreButton.setOnClickListener(v -> onLongClick());
-        }
-
-        private void onClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
-
-            click.onArtistClick(bundle);
-        }
-
-        public boolean onLongClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return false;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ARTIST_OBJECT, artists.get(position));
-
-            click.onArtistLongClick(bundle);
-
-            return true;
-        }
+        return position >= 0 && position < getItemCount() ? getItem(position).getCoverArtId() : null;
     }
 
     public void sort(String order) {
+        List<ArtistID3> sorted = new ArrayList<>(super.getItems());
         switch (order) {
             case Constants.ARTIST_ORDER_BY_NAME:
-                artists.sort(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
+                sorted.sort(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED:
-                artists.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
+                sorted.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED:
-                artists.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
+                sorted.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
+        showReordered(sorted);
+    }
 
-        notifyDataSetChanged();
+    private static Bundle bundle(ArtistID3 artist) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
+        return bundle;
     }
 }
