@@ -202,7 +202,8 @@ class SongListPageFragmentTest {
         }
         longPressTitle()
 
-        assertEquals(40, songList().adapter!!.itemCount)
+        // The new list is diffed off the main thread (UI-A7): waited for, not read at once
+        eventually("the new batch of 40") { screen.idle(); songList().adapter!!.itemCount == 40 }
     }
 
     // Emulator pass 2026-10-19: scrolled at the long press, the page kept its place on an old row
@@ -247,6 +248,6 @@ class SongListPageFragmentTest {
         }
         longPressTitle()
 
-        assertEquals(11, songList().adapter!!.itemCount)
+        eventually("the new batch of 11") { screen.idle(); songList().adapter!!.itemCount == 11 }
     }
 }
