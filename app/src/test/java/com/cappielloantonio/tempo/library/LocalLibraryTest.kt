@@ -171,6 +171,26 @@ class LocalLibraryTest {
     }
 
     @Test
+    fun aStaleLoadDoesntSetTheGenreRowidsOfTheLibraryOpenNow() {
+        // Code review 2026-11-03: loads run on a pool; the previous library's, finishing last, said
+        // the open one's genre rows held rowids, and its genre searches found nothing
+        library.activate("s1", "bob") // a new library: its genre rowids are indexed
+        library.activate("s2", "bob")
+        library.database()!!.openHelper.writableDatabase.execSQL("DROP INDEX ${com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX}")
+        library.close()
+        val queued = mutableListOf<Runnable>()
+        library.executorsForTesting(Executor { queued += it }, direct)
+
+        library.activate("s1", "bob")
+        val staleLoad = queued.removeAt(0)
+        library.activate("s2", "bob")
+        while (queued.isNotEmpty()) queued.removeAt(0).run()
+        staleLoad.run()
+
+        assertFalse(com.cappielloantonio.tempo.search.SearchSql.genreRowids)
+    }
+
+    @Test
     fun aFinishedFullScanMarksTheLibrarySetUp() {
         library.activate("s1", "bob")
 

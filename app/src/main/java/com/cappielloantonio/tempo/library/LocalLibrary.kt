@@ -148,7 +148,12 @@ object LocalLibrary {
         } catch (e: Exception) {
             false
         }
-        com.cappielloantonio.tempo.search.SearchSql.genreRowids = genreRowids
+        // Only for the library open now: loads run on a pool, so one for the library before can
+        // finish after this one's (code review 2026-11-03)
+        synchronized(lock) {
+            if (current != generation) return
+            com.cappielloantonio.tempo.search.SearchSql.genreRowids = genreRowids
+        }
         if (!genreRowids) fillGenreRowids(current, opened)
         try {
             state = opened.syncDao().state()
