@@ -25,7 +25,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private Playlist playlist;
     // The playlist as shown: its synced songs, with their places in the server's list
     private MutableLiveData<ShownPlaylist> shown;
-    private final MediatorLiveData<List<Child>> songLiveList = new MediatorLiveData<>();
+    private MediatorLiveData<List<Child>> songLiveList = new MediatorLiveData<>();
     // Set while a removal is with the server: indexes on the page are stale until it answers
     private boolean removing;
     // Set once the page shows the server's songs, not the ones kept from a last visit
@@ -73,11 +73,15 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         this.playlist = playlist;
         current = false;
         if (shown != null) songLiveList.removeSource(shown);
-        if (another) songLiveList.setValue(null);
+        // A list of its own, with no value yet: the page (observing after this) shows it loading.
+        // Setting null cleared the last songs but read as "Couldn't load these songs", Play off, for
+        // the 20 s a large playlist took the server during a sync (emulator, 2026-11-03)
+        if (another) songLiveList = new MediatorLiveData<>();
         shown = playlistRepository.getShownPlaylistSongsKeptFirst(playlist.getId(), () -> {
             if (this.playlist == playlist) current = true;
         });
-        songLiveList.addSource(shown, playlistShown -> songLiveList.setValue(playlistShown != null ? playlistShown.getSongs() : null));
+        MediatorLiveData<List<Child>> into = songLiveList;
+        into.addSource(shown, playlistShown -> into.setValue(playlistShown != null ? playlistShown.getSongs() : null));
     }
 
     /**

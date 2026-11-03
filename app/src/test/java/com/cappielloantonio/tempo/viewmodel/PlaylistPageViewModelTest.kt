@@ -93,8 +93,31 @@ class PlaylistPageViewModelTest {
         viewModel.setPlaylist(Playlist("q"))
 
         assertEquals(null, viewModel.playlistSongLiveList.value)
+        // Loading, not failed: the page (observing after setPlaylist) gets nothing until the songs
+        // come. A null set to clear them read as "Couldn't load these songs" for the 20 s the server
+        // took during a sync (emulator, 2026-11-03)
+        val seen = mutableListOf<List<Child>?>()
+        val observer = androidx.lifecycle.Observer<List<Child>?> { seen += it }
+        viewModel.playlistSongLiveList.observeForever(observer)
+        assertEquals(emptyList<List<Child>?>(), seen)
         other.value = shown(listOf(Child(id = "c")))
         assertEquals(listOf("c"), viewModel.playlistSongLiveList.value?.map { it.id })
+        assertEquals(listOf(listOf("c")), seen.map { list -> list?.map { it.id } })
+        viewModel.playlistSongLiveList.removeObserver(observer)
+    }
+
+    // A failure still says so: the repository answers null when the server's list didn't come
+    @Test
+    fun aPlaylistWhoseSongsFailedSaysSo() {
+        val failed = MutableLiveData<ShownPlaylist>()
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any())).thenReturn(failed)
+        viewModel.setPlaylist(Playlist("q"))
+        val seen = mutableListOf<List<Child>?>()
+        viewModel.playlistSongLiveList.observeForever { seen += it }
+
+        failed.value = null
+
+        assertEquals(listOf<List<Child>?>(null), seen)
     }
 
     // The page made again (a rotation) sets the same playlist: its songs stay on screen meanwhile
@@ -166,6 +189,8 @@ class PlaylistPageViewModelTest {
         viewModel.removeSong(0, null)
 
         viewModel.setPlaylist(Playlist("other"))
+        // The other playlist's page observes its own list, as the fragment does after setPlaylist
+        viewModel.playlistSongLiveList.observeForever { }
         removals[0].accept(true)
 
         assertEquals(listOf("a", "b"), viewModel.playlistSongLiveList.value?.map { it.id })
