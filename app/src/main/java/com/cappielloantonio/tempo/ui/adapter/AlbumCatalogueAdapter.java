@@ -4,9 +4,9 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemLibraryCatalogueAlbumBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -14,18 +14,13 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.util.Constants;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
 /**
  * A grid of albums from a list (the artist page). The album catalogue pages through
  * {@link AlbumCataloguePagingAdapter} instead, with its sort and search in the view model.
  */
-public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAdapter.ViewHolder> {
+public class AlbumCatalogueAdapter extends BindingListAdapter<AlbumID3, ItemLibraryCatalogueAlbumBinding> {
     private final ClickCallback click;
     private final boolean showArtist;
-    private List<AlbumID3> albums = Collections.emptyList();
 
     public AlbumCatalogueAdapter(ClickCallback click, boolean showArtist) {
         this.click = click;
@@ -34,84 +29,44 @@ public class AlbumCatalogueAdapter extends RecyclerView.Adapter<AlbumCatalogueAd
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemLibraryCatalogueAlbumBinding view = ItemLibraryCatalogueAlbumBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemLibraryCatalogueAlbumBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemLibraryCatalogueAlbumBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        AlbumID3 album = albums.get(position);
+    protected void onCreated(@NonNull Holder<ItemLibraryCatalogueAlbumBinding> holder) {
+        holder.item.albumNameLabel.setSelected(true);
+        holder.item.artistNameLabel.setSelected(true);
+        onTap(holder, holder.itemView, album -> click.onAlbumClick(bundle(album)));
+        onLongPress(holder, holder.itemView, album -> {
+            click.onAlbumLongClick(bundle(album));
+            return true;
+        });
+    }
 
+    @Override
+    protected void bind(@NonNull Holder<ItemLibraryCatalogueAlbumBinding> holder, @NonNull AlbumID3 album) {
         holder.item.albumNameLabel.setText(album.getName());
         holder.item.artistNameLabel.setText(album.getArtist());
         holder.item.artistNameLabel.setVisibility(showArtist ? View.VISIBLE : View.GONE);
-
-        CustomGlideRequest.Builder
-                .from(holder.itemView.getContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
-                .build()
-                .into(holder.item.albumCatalogueCoverImageView);
+        // At the list's priority (CoverPriority): it used the activity's Glide and missed it (UI-B1)
+        cover(holder, album.getCoverArtId(), CustomGlideRequest.ResourceType.Album, holder.item.albumCatalogueCoverImageView);
     }
 
     @Override
-    public int getItemCount() {
-        return albums.size();
+    protected Object idOf(@NonNull AlbumID3 album) {
+        return album.getId();
     }
 
-    public AlbumID3 getItem(int position) {
-        return albums.get(position);
-    }
-
-    public void setItems(List<AlbumID3> albums) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        this.albums = albums != null ? new ArrayList<>(albums) : new ArrayList<>();
-        notifyDataSetChanged();
-    }
-
+    @NonNull
     @Override
-    public long getItemId(int position) {
-        return position;
+    protected ImageView[] covers(@NonNull Holder<ItemLibraryCatalogueAlbumBinding> holder) {
+        return new ImageView[]{holder.item.albumCatalogueCoverImageView};
     }
 
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemLibraryCatalogueAlbumBinding item;
-
-        ViewHolder(ItemLibraryCatalogueAlbumBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            item.albumNameLabel.setSelected(true);
-            item.artistNameLabel.setSelected(true);
-
-            itemView.setOnClickListener(v -> onClick());
-            itemView.setOnLongClickListener(v -> onLongClick());
-        }
-
-        private void onClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position));
-
-            click.onAlbumClick(bundle);
-        }
-
-        private boolean onLongClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return false;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.ALBUM_OBJECT, albums.get(position));
-
-            click.onAlbumLongClick(bundle);
-
-            return true;
-        }
+    private static Bundle bundle(AlbumID3 album) {
+        Bundle bundle = new Bundle();
+        bundle.putParcelable(Constants.ALBUM_OBJECT, album);
+        return bundle;
     }
 }

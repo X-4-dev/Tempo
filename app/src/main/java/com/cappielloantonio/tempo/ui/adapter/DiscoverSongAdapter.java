@@ -4,105 +4,61 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 import android.view.animation.AccelerateDecelerateInterpolator;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemHomeDiscoverSongBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class DiscoverSongAdapter extends RecyclerView.Adapter<DiscoverSongAdapter.ViewHolder> {
+/** Home's Discover pager: a song's cover, slowly zooming, a tap plays its mix. */
+public class DiscoverSongAdapter extends BindingListAdapter<Child, ItemHomeDiscoverSongBinding> {
     private final ClickCallback click;
-
-    private List<Child> songs;
 
     public DiscoverSongAdapter(ClickCallback click) {
         this.click = click;
-        this.songs = Collections.emptyList();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHomeDiscoverSongBinding view = ItemHomeDiscoverSongBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHomeDiscoverSongBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHomeDiscoverSongBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        Child song = songs.get(position);
+    protected void onCreated(@NonNull Holder<ItemHomeDiscoverSongBinding> holder) {
+        onTap(holder, holder.itemView, song -> {
+            Bundle bundle = new Bundle();
+            bundle.putParcelable(Constants.TRACK_OBJECT, song);
+            bundle.putBoolean(Constants.MEDIA_MIX, true);
+            click.onMediaClick(bundle);
+        });
+    }
 
+    @Override
+    protected void bind(@NonNull Holder<ItemHomeDiscoverSongBinding> holder, @NonNull Child song) {
         holder.item.titleDiscoverSongLabel.setText(song.getTitle());
         holder.item.albumDiscoverSongLabel.setText(song.getAlbum());
-
-        CustomGlideRequest.Builder
-                .from(holder, song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
-                .build()
-                .into(holder.item.discoverSongCoverImageView);
+        cover(holder, song.getCoverArtId(), CustomGlideRequest.ResourceType.Song, holder.item.discoverSongCoverImageView);
     }
 
     @Override
-    public void onViewAttachedToWindow(@NonNull ViewHolder holder) {
+    protected Object idOf(@NonNull Child song) {
+        return song.getId();
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemHomeDiscoverSongBinding> holder) {
+        return new ImageView[]{holder.item.discoverSongCoverImageView};
+    }
+
+    @Override
+    public void onViewAttachedToWindow(@NonNull Holder<ItemHomeDiscoverSongBinding> holder) {
         super.onViewAttachedToWindow(holder);
-        startAnimation(holder);
-    }
-
-    @Override
-    public void onViewDetachedFromWindow(@NonNull ViewHolder holder) {
-        super.onViewDetachedFromWindow(holder);
-        // #777: cancel the long (20s) scale animation when the row leaves the window.
-        // A running ViewPropertyAnimator is referenced by the global AnimationHandler,
-        // which would otherwise retain this ImageView — and, via View.mContext, the
-        // whole destroyed MainActivity and its cover-art bitmaps — until the app OOMs.
-        holder.item.discoverSongCoverImageView.animate().cancel();
-    }
-
-    @Override
-    public int getItemCount() {
-        return songs.size();
-    }
-
-    public void setItems(List<Child> songs) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        if (songs == null) songs = new ArrayList<>();
-        this.songs = songs;
-        notifyDataSetChanged();
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHomeDiscoverSongBinding item;
-
-        ViewHolder(ItemHomeDiscoverSongBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            itemView.setOnClickListener(v -> onClick());
-        }
-
-        public void onClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position));
-            bundle.putBoolean(Constants.MEDIA_MIX, true);
-
-            click.onMediaClick(bundle);
-        }
-    }
-
-    private void startAnimation(ViewHolder holder) {
         holder.item.discoverSongCoverImageView.animate()
                 .setDuration(20000)
                 .setStartDelay(10)
@@ -110,5 +66,11 @@ public class DiscoverSongAdapter extends RecyclerView.Adapter<DiscoverSongAdapte
                 .scaleX(1.4f)
                 .scaleY(1.4f)
                 .start();
+    }
+
+    @Override
+    public void onViewDetachedFromWindow(@NonNull Holder<ItemHomeDiscoverSongBinding> holder) {
+        super.onViewDetachedFromWindow(holder);
+        holder.item.discoverSongCoverImageView.animate().cancel();
     }
 }

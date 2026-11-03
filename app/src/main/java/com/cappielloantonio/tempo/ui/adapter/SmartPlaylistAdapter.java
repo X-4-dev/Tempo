@@ -4,10 +4,10 @@ import android.content.Context;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.bumptech.glide.Glide;
 import com.cappielloantonio.tempo.R;
@@ -26,11 +26,9 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 
-import java.util.ArrayList;
-import java.util.List;
 
 /** Smart playlist rows, on Library and on their own page: generators, then Navidrome's (spec §10.2). */
-public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdapter.ViewHolder> {
+public class SmartPlaylistAdapter extends BindingListAdapter<SmartListItem, ItemSmartPlaylistBinding> {
     public interface Listener {
         void onSmartItemClick(SmartListItem item);
 
@@ -40,26 +38,32 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
     }
 
     private final Listener listener;
-    private List<SmartListItem> items = new ArrayList<>();
 
     public SmartPlaylistAdapter(Listener listener) {
         this.listener = listener;
     }
 
-    public void setItems(List<SmartListItem> items) {
-        this.items = new ArrayList<>(items);
-        notifyDataSetChanged();
-    }
-
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        return new ViewHolder(ItemSmartPlaylistBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false));
+    protected ItemSmartPlaylistBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemSmartPlaylistBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(@NonNull ViewHolder holder, int position) {
-        SmartListItem item = items.get(position);
+    protected void onCreated(@NonNull Holder<ItemSmartPlaylistBinding> holder) {
+        onTap(holder, holder.itemView, listener::onSmartItemClick);
+        onLongPress(holder, holder.itemView, item -> {
+            listener.onSmartItemLongClick(item);
+            return true;
+        });
+        holder.item.smartPlaylistMore.setOnClickListener(v -> {
+            SmartListItem item = itemAt(holder);
+            if (item != null) listener.onSmartItemMore(item, v);
+        });
+    }
+
+    @Override
+    protected void bind(@NonNull Holder<ItemSmartPlaylistBinding> holder, @NonNull SmartListItem item) {
         Context context = holder.itemView.getContext();
         if (item instanceof SmartListItem.Gen) {
             SmartListItem.Gen gen = (SmartListItem.Gen) item;
@@ -71,17 +75,25 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
             holder.item.smartPlaylistSummary.setText(summary(context, row));
         }
         showCover(holder, coverArtId(item));
-        holder.itemView.setOnClickListener(v -> listener.onSmartItemClick(item));
-        holder.itemView.setOnLongClickListener(v -> {
-            listener.onSmartItemLongClick(item);
-            return true;
-        });
-        holder.item.smartPlaylistMore.setOnClickListener(v -> listener.onSmartItemMore(item, v));
     }
 
+    // A generator and a Navidrome playlist can share a number: told apart by kind
     @Override
-    public int getItemCount() {
-        return items.size();
+    protected Object idOf(@NonNull SmartListItem item) {
+        if (item instanceof SmartListItem.Gen) return "gen:" + ((SmartListItem.Gen) item).getRow().getId();
+        return "server:" + ((SmartListItem.Server) item).getRow().getId();
+    }
+
+    // Data classes: a row whose generator, queue or rules changed is drawn again
+    @Override
+    protected boolean sameContents(@NonNull SmartListItem before, @NonNull SmartListItem after) {
+        return before.equals(after);
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemSmartPlaylistBinding> holder) {
+        return new ImageView[]{holder.item.smartPlaylistCover};
     }
 
     /**
@@ -100,7 +112,7 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
         return queue == null ? null : queue.getCoverArtId();
     }
 
-    private static void showCover(ViewHolder holder, @Nullable String coverArtId) {
+    private static void showCover(Holder<ItemSmartPlaylistBinding> holder, @Nullable String coverArtId) {
         // With data saving on no cover is fetched: the rules icon stays rather than a placeholder
         if (coverArtId == null || Preferences.isDataSavingMode()) {
             Glide.with(holder.itemView.getContext()).clear(holder.item.smartPlaylistCover);
@@ -144,14 +156,5 @@ public class SmartPlaylistAdapter extends RecyclerView.Adapter<SmartPlaylistAdap
     private static void append(StringBuilder text, String part) {
         if (text.length() > 0) text.append(" · ");
         text.append(part);
-    }
-
-    public static class ViewHolder extends RecyclerView.ViewHolder {
-        final ItemSmartPlaylistBinding item;
-
-        ViewHolder(ItemSmartPlaylistBinding item) {
-            super(item.getRoot());
-            this.item = item;
-        }
     }
 }

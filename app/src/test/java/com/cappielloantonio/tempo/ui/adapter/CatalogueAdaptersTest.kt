@@ -8,6 +8,10 @@ import androidx.core.content.ContextCompat
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.databinding.ItemHomeYearBinding
+import com.cappielloantonio.tempo.databinding.ItemLibraryCatalogueAlbumBinding
+import com.cappielloantonio.tempo.databinding.ItemLibraryCatalogueGenreBinding
+import com.cappielloantonio.tempo.databinding.ItemLibraryGenreBinding
 import com.google.android.material.card.MaterialCardView
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
@@ -80,7 +84,7 @@ class CatalogueAdaptersTest {
     fun anAlbumRowOpensTheAlbumAndALongPressItsMenu() {
         val adapter = albums(album("Kind of Blue", artist = "Miles Davis"))
         val rows = with(screens) { list(adapter) }
-        val row = with(screens) { rows.row<AlbumCatalogueAdapter.ViewHolder>(0) }
+        val row = with(screens) { rows.row<BindingListAdapter.Holder<ItemLibraryCatalogueAlbumBinding>>(0) }
 
         assertEquals("Miles Davis", row.item.artistNameLabel.text.toString())
         row.itemView.performClick()
@@ -94,7 +98,7 @@ class CatalogueAdaptersTest {
     fun withoutArtistsTheArtistLineIsHidden() {
         val adapter = AlbumCatalogueAdapter(click, false).apply { setItems(listOf(album("Kind of Blue"))); settle() }
 
-        val row = with(screens) { list(adapter).row<AlbumCatalogueAdapter.ViewHolder>(0) }
+        val row = with(screens) { list(adapter).row<BindingListAdapter.Holder<ItemLibraryCatalogueAlbumBinding>>(0) }
         assertEquals(View.GONE, row.item.artistNameLabel.visibility)
     }
 
@@ -150,8 +154,8 @@ class CatalogueAdaptersTest {
         val catalogue = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
         val tiles = GenreAdapter(click).apply { setItems(listOf(genre("Jazz"))); settle() }
 
-        val catalogueRow = with(screens) { list(catalogue).row<GenreCatalogueAdapter.ViewHolder>(0) }
-        val tileRow = with(screens) { list(tiles).row<GenreAdapter.ViewHolder>(0) }
+        val catalogueRow = with(screens) { list(catalogue).row<BindingListAdapter.Holder<ItemLibraryCatalogueGenreBinding>>(0) }
+        val tileRow = with(screens) { list(tiles).row<BindingListAdapter.Holder<ItemLibraryGenreBinding>>(0) }
 
         assertEquals(core, catalogueRow.card().cardBackgroundColor.defaultColor)
         assertEquals(core, tileRow.card().cardBackgroundColor.defaultColor)
@@ -166,8 +170,8 @@ class CatalogueAdaptersTest {
         val second = names.first { Pastels.index(it) != Pastels.index(first) }
         val list = with(screens) { list(GenreAdapter(click).apply { setItems(listOf(genre(first), genre(second))); settle() }) }
 
-        val one = with(screens) { list.row<GenreAdapter.ViewHolder>(0) }
-        val two = with(screens) { list.row<GenreAdapter.ViewHolder>(1) }
+        val one = with(screens) { list.row<BindingListAdapter.Holder<ItemLibraryGenreBinding>>(0) }
+        val two = with(screens) { list.row<BindingListAdapter.Holder<ItemLibraryGenreBinding>>(1) }
 
         assertEquals(one.card().cardBackgroundColor.defaultColor, two.card().cardBackgroundColor.defaultColor)
         assertNotEquals(one.bar(), two.bar())
@@ -177,7 +181,7 @@ class CatalogueAdaptersTest {
     fun aDecadeTileIsTheSharedColourWithItsBar() {
         val tiles = YearAdapter(click).apply { setItems(listOf(1960)); settle() }
 
-        val row = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }
+        val row = with(screens) { list(tiles).row<BindingListAdapter.Holder<ItemHomeYearBinding>>(0) }
 
         assertEquals(core, row.card().cardBackgroundColor.defaultColor)
         assertEquals(accentOf("1960"), row.bar())
@@ -187,7 +191,7 @@ class CatalogueAdaptersTest {
     fun aDecadeTileReadsAsTheDecade() {
         val tiles = YearAdapter(click).apply { setItems(listOf(1960)); settle() }
 
-        val row = with(screens) { list(tiles).row<YearAdapter.ViewHolder>(0) }
+        val row = with(screens) { list(tiles).row<BindingListAdapter.Holder<ItemHomeYearBinding>>(0) }
 
         assertEquals("1960s", row.item.yearLabel.text.toString())
     }
@@ -196,7 +200,7 @@ class CatalogueAdaptersTest {
     fun aGenreRowOpensItsSongs() {
         val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Jazz"))) }
 
-        with(screens) { list(adapter).row<GenreCatalogueAdapter.ViewHolder>(0) }.itemView.performClick()
+        with(screens) { list(adapter).row<BindingListAdapter.Holder<ItemLibraryCatalogueGenreBinding>>(0) }.itemView.performClick()
 
         val (kind, bundle) = opened.single()
         assertEquals("genre", kind)

@@ -3,9 +3,9 @@ package com.cappielloantonio.tempo.ui.adapter;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.ItemHorizontalPlaylistDialogBinding;
@@ -15,78 +15,46 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MusicUtil;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class PlaylistDialogHorizontalAdapter extends RecyclerView.Adapter<PlaylistDialogHorizontalAdapter.ViewHolder> {
+/** The playlists to add songs to (the playlist chooser). */
+public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist, ItemHorizontalPlaylistDialogBinding> {
     private final ClickCallback click;
-
-    private List<Playlist> playlists;
 
     public PlaylistDialogHorizontalAdapter(ClickCallback click) {
         this.click = click;
-        this.playlists = Collections.emptyList();
     }
 
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHorizontalPlaylistDialogBinding view = ItemHorizontalPlaylistDialogBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHorizontalPlaylistDialogBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHorizontalPlaylistDialogBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        Playlist playlist = playlists.get(position);
-
-        holder.item.playlistDialogTitleTextView.setText(playlist.getName());
-        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks, playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
-        CustomGlideRequest.Builder
-                .from(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist)
-                .build()
-                .into(holder.item.playlistDialogCoverImageView);
-    }
-
-    @Override
-    public int getItemCount() {
-        return playlists.size();
-    }
-
-    public void setItems(List<Playlist> playlists) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        if (playlists == null) playlists = new ArrayList<>();
-        this.playlists = playlists;
-        notifyDataSetChanged();
-    }
-
-    public Playlist getItem(int id) {
-        return playlists.get(id);
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHorizontalPlaylistDialogBinding item;
-
-        ViewHolder(ItemHorizontalPlaylistDialogBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            item.playlistDialogTitleTextView.setSelected(true);
-
-            itemView.setOnClickListener(v -> onClick());
-        }
-
-        public void onClick() {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
+    protected void onCreated(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder) {
+        holder.item.playlistDialogTitleTextView.setSelected(true);
+        onTap(holder, holder.itemView, playlist -> {
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlists.get(position));
-
+            bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
             click.onPlaylistClick(bundle);
-        }
+        });
+    }
+
+    @Override
+    protected void bind(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder, @NonNull Playlist playlist) {
+        holder.item.playlistDialogTitleTextView.setText(playlist.getName());
+        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks,
+                playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        cover(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist, holder.item.playlistDialogCoverImageView);
+    }
+
+    @Override
+    protected Object idOf(@NonNull Playlist playlist) {
+        return playlist.getId();
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder) {
+        return new ImageView[]{holder.item.playlistDialogCoverImageView};
     }
 }
