@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import android.content.Context;
 import android.net.Uri;
 import android.os.Bundle;
 import android.text.InputType;
@@ -47,6 +48,7 @@ import com.cappielloantonio.tempo.ui.dialog.StarredSyncDialog;
 import com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog;
 import com.cappielloantonio.tempo.util.BottomBars;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.AppExecutors;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
@@ -328,24 +330,35 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         }
     }
 
+    // The streaming cache's size in MB, once read; null until then
+    @Nullable
+    private Long streamingCacheUsedMb;
+
     private void setStreamingCacheSize() {
         ListPreference streamingCachePreference = findPreference("streaming_cache_size");
+        if (streamingCachePreference == null) return;
 
-        if (streamingCachePreference != null) {
-            streamingCachePreference.setSummaryProvider(new Preference.SummaryProvider<ListPreference>() {
-                @Nullable
-                @Override
-                public CharSequence provideSummary(@NonNull ListPreference preference) {
-                    CharSequence entry = preference.getEntry();
+        Preference.SummaryProvider<ListPreference> summary = preference -> {
+            CharSequence entry = preference.getEntry();
+            if (entry == null) return null;
+            // The size shows once read; the setting's choice shows at once
+            if (streamingCacheUsedMb == null) return entry;
+            return getString(R.string.settings_summary_streaming_cache_size, entry, String.valueOf(streamingCacheUsedMb));
+        };
+        streamingCachePreference.setSummaryProvider(summary);
 
-                    if (entry == null) return null;
-
-                    long currentSizeMb = DownloadUtil.getStreamingCacheSize(requireActivity()) / (1024 * 1024);
-
-                    return getString(R.string.settings_summary_streaming_cache_size, entry, String.valueOf(currentSizeMb));
-                }
+        // Off the main thread: the first ask opens the cache (a SimpleCache reads its whole index from
+        // disk), which the summary did on the main thread (code health UI-A11)
+        Context context = requireContext().getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            long usedMb = DownloadUtil.getStreamingCacheSize(context) / (1024 * 1024);
+            AppExecutors.main().execute(() -> {
+                if (!isAdded()) return;
+                streamingCacheUsedMb = usedMb;
+                // Setting the provider again asks it for the summary again
+                streamingCachePreference.setSummaryProvider(summary);
             });
-        }
+        });
     }
 
     private void setAppLanguage() {
