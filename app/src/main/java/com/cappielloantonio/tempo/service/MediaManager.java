@@ -116,7 +116,21 @@ public class MediaManager {
 
     @OptIn(markerClass = UnstableApi.class)
     private static ListenableFuture<MediaBrowser> buildBrowser(Context context) {
-        return new MediaBrowser.Builder(context, new SessionToken(context, new ComponentName(context, MediaService.class))).buildAsync();
+        return buildBrowser(context, new ComponentName(context, MediaService.class));
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    @VisibleForTesting
+    static ListenableFuture<MediaBrowser> buildBrowser(Context context, ComponentName service) {
+        SessionToken token;
+        try {
+            token = new SessionToken(context, service);
+        } catch (IllegalArgumentException e) {
+            // The service can't be resolved (disabled, or the app mid-update): a failed connection,
+            // which PlayerConnection says once and retries, not a crash on the main thread (K7)
+            return Futures.immediateFailedFuture(e);
+        }
+        return new MediaBrowser.Builder(context, token).buildAsync();
     }
 
     /** How long a browser waits for the first frame at most. */
