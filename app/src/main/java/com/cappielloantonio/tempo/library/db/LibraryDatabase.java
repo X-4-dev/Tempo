@@ -67,6 +67,9 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
         @Override
         public void onOpen(@NonNull SupportSQLiteDatabase db) {
+            // The write-ahead log shrinks back to this after a checkpoint: a Full Scan's or GenreRowids'
+            // writes left it at 258 MB on the emulator's nearly full disk (PERF-1)
+            db.query("PRAGMA journal_size_limit = 16777216").close();
             db.execSQL("CREATE TRIGGER IF NOT EXISTS song_facts_gone AFTER DELETE ON song BEGIN "
                     + "DELETE FROM song_facts WHERE song_rowid = old.rowid; "
                     + "DELETE FROM song_value WHERE song_rowid = old.rowid; "
