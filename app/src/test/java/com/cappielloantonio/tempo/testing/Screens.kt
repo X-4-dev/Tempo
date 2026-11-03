@@ -39,6 +39,8 @@ class Screens : AutoCloseable {
     val downloaded = mutableSetOf<String>()
 
     init {
+        // Lists work out their diffs at once: on their own lane they raced the checks after a layout
+        com.cappielloantonio.tempo.ui.adapter.ListDiffers.inPlaceForTesting(true)
         val subsonic = Subsonic(SubsonicPreferences().apply {
             serverUrl = "https://music.example"
             username = "anna"
@@ -78,6 +80,7 @@ class Screens : AutoCloseable {
     fun idle() = org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
 
     override fun close() {
+        com.cappielloantonio.tempo.ui.adapter.ListDiffers.inPlaceForTesting(false)
         work.close()
         downloads.close()
         app.close()

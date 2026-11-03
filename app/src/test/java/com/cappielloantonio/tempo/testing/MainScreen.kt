@@ -55,6 +55,8 @@ class MainScreen : AutoCloseable {
 
     init {
         freshProcess()
+        // Lists work out their diffs at once: on their own lane they raced the checks after idle()
+        com.cappielloantonio.tempo.ui.adapter.ListDiffers.inPlaceForTesting(true)
         // Smart playlists: none, and no request to the made-up server; a test installs a FakeNavidrome-backed one
         val direct = java.util.concurrent.Executor { it.run() }
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(
@@ -156,6 +158,7 @@ class MainScreen : AutoCloseable {
 
     override fun close() {
         controller?.let { runCatching { it.pause().stop().destroy() } }
+        com.cappielloantonio.tempo.ui.adapter.ListDiffers.inPlaceForTesting(false)
         // And leaves none behind: a starred request the page asked for would reach the next test
         freshProcess()
         work.close()
