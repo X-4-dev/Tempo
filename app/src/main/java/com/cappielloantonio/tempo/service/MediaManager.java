@@ -91,7 +91,8 @@ public class MediaManager {
     }
 
     /**
-     * A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture.
+     * A browser connected to the playback service; the caller releases it with {@link #release}.
+     * Screens don't call this: they share their activity's ({@code ui.activity.base.PlayerConnection}).
      *
      * Until the app's first frame is drawn ({@link #firstFrameDrawn}) the connection waits, unless the
      * service already runs: connecting creates MediaService on the main thread (158 ms), and the
@@ -155,12 +156,11 @@ public class MediaManager {
     }
 
     /**
-     * Releases a screen's browser once the queue commands it has sent are on the player. Those map
-     * their songs on backgroundExecutor and reach the player on the main thread afterwards, skipped
-     * if the browser was released meanwhile: a sheet that queues and then dismisses itself (an
-     * artist's albums for "Add to queue") lost its songs. Going through the same two queues puts the
-     * release behind them. A browser still connecting is released at once, as before, since nothing
-     * can have been sent through it yet.
+     * Releases a browser once the queue commands sent through it are on the player. Those map their
+     * songs on backgroundExecutor and reach the player on the main thread afterwards, skipped if the
+     * browser was released meanwhile. Going through the same two queues puts the release behind them.
+     * A browser still connecting is released at once, since nothing can have been sent through it yet.
+     * Only the activity's {@code PlayerConnection} releases a browser now (UI-4): screens share it.
      */
     public static void release(@Nullable ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         if (mediaBrowserListenableFuture == null) return;
@@ -187,7 +187,8 @@ public class MediaManager {
                 Log.d(TAG, "Browser released before connecting; action skipped");
                 return;
             } catch (ExecutionException | InterruptedException e) {
-                e.printStackTrace();
+                // Said to the user by PlayerConnection, which connects again on the next ask
+                Log.e(TAG, "Browser failed to connect; action skipped", e);
                 return;
             }
             action.accept(browser);

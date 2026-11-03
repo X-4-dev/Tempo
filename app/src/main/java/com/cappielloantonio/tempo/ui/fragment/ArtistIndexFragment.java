@@ -18,6 +18,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentArtistIndexBinding;
@@ -94,13 +95,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     @Override
     public void onStart() {
         super.onStart();
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    @Override
-    public void onStop() {
-        MediaManager.release(mediaBrowserListenableFuture);
-        super.onStop();
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     @Override

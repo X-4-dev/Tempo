@@ -27,6 +27,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.ui.player.CoverTint;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
@@ -96,7 +97,6 @@ public class PlayerLyricsFragment extends Fragment {
     public void onStart() {
         super.onStart();
         initializeBrowser();
-
     }
 
     @Override
@@ -155,12 +155,6 @@ public class PlayerLyricsFragment extends Fragment {
     }
 
     @Override
-    public void onStop() {
-        releaseBrowser();
-        super.onStop();
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
@@ -178,7 +172,7 @@ public class PlayerLyricsFragment extends Fragment {
     }
 
     private void initializeBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void releaseHandler() {
@@ -188,17 +182,14 @@ public class PlayerLyricsFragment extends Fragment {
         }
     }
 
-    private void releaseBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
-    }
-
     private void bindMediaController() {
         mediaBrowserListenableFuture.addListener(() -> {
             try {
                 mediaBrowser = mediaBrowserListenableFuture.get();
                 defineProgressHandler();
 
-                // Resolved after onPause: the listener would outlive the page
+                // Resolved after onPause: the listener would outlive the page (the browser is the
+                // activity's, shared, so onPause takes it off again)
                 if (isResumed()) {
                     mediaBrowser.addListener(playingListener);
                     updateKeepScreenOn();

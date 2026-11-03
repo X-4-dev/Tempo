@@ -20,6 +20,7 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerCoverBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
@@ -36,7 +37,6 @@ import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -83,7 +83,6 @@ public class PlayerCoverFragment extends Fragment {
     @Override
     public void onStop() {
         bind.nowPlayingSongCoverSwipeLayout.setCallback(null);
-        releaseBrowser();
         super.onStop();
     }
 
@@ -173,35 +172,25 @@ public class PlayerCoverFragment extends Fragment {
     }
 
     private void initializeBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void bindMediaController() {
-        mediaBrowserListenableFuture.addListener(() -> {
-            try {
-                MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-                setMediaBrowserListener(mediaBrowser);
-            } catch (Exception exception) {
-                exception.printStackTrace();
-            }
-        }, MoreExecutors.directExecutor());
+        PlayerConnection.listen(this, mediaBrowserListenableFuture, this::setMediaBrowserListener);
     }
 
-    private void setMediaBrowserListener(MediaBrowser mediaBrowser) {
+    private Player.Listener setMediaBrowserListener(MediaBrowser mediaBrowser) {
         setCover(mediaBrowser.getMediaMetadata());
         initCoverSwipe(mediaBrowser);
 
-        mediaBrowser.addListener(new Player.Listener() {
+        // Taken off the shared browser when this stops (PlayerConnection)
+        return new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
                 setCover(mediaMetadata);
                 toggleOverlayVisibility(false);
             }
-        });
+        };
     }
 
     // Swiping the cover sideways moves through the queue (Tempus #454). The player's own next and

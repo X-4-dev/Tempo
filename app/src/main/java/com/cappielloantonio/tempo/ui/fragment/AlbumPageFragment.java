@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -109,12 +110,6 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         super.onStart();
 
         initializeMediaBrowser();
-    }
-
-    @Override
-    public void onStop() {
-        releaseMediaBrowser();
-        super.onStop();
     }
 
     @Override
@@ -351,11 +346,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     // The album's queue: a second play of it reuses the queue

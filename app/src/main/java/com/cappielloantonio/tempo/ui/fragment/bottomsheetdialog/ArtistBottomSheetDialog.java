@@ -15,6 +15,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -67,14 +68,6 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         }
     }
 
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
-    }
-
     // TODO Use the viewmodel as a conduit and avoid direct calls
     private void init(View view) {
         ImageView coverArtist = view.findViewById(R.id.artist_cover_image_view);
@@ -97,8 +90,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
         playRadio.setOnClickListener(v -> {
             MainActivity activity = (MainActivity) requireActivity();
 
-            // Close the sheet at once; the mix outlives it, so it uses the activity's browser (the
-            // sheet's own is released on close) and its toasts must not touch the sheet.
+            // Close the sheet at once; the mix outlives it, so its toasts must not touch the sheet.
             Context appContext = requireContext().getApplicationContext();
             Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
             MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artist,
@@ -165,10 +157,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment implement
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
-    }
 }

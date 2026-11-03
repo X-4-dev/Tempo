@@ -18,6 +18,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
@@ -103,12 +104,6 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         initializeMediaBrowser();
         activity.setBottomNavigationBarVisibility(true);
         activity.setBottomSheetVisibility(true);
-    }
-
-    @Override
-    public void onStop() {
-        releaseMediaBrowser();
-        super.onStop();
     }
 
     @Override
@@ -387,11 +382,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     @Override

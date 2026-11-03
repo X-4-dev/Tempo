@@ -188,6 +188,7 @@
     <string name="player_lyrics_download_failure">Δεν υπάρχουν στίχοι για αποθήκευση</string>
     <string name="player_lyrics_empty_title">Δεν βρέθηκαν στίχοι</string>
     <string name="player_queue_save_queue_success">Η ουρά αναπαραγωγής αποθηκεύτηκε</string>
+    <string name="player_connection_failed">Δεν ήταν δυνατή η σύνδεση με την αναπαραγωγή. Δοκιμάστε ξανά.</string>
     <string name="player_server_priority">Προτεραιότητα διακομιστή</string>
     <string name="playlist_catalogue_title">Κατάλογος λιστών αναπαραγωγής</string>
     <string name="playlist_catalogue_title_expanded">Λίστες αναπαραγωγής</string>

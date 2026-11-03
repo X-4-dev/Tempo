@@ -12,6 +12,7 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -65,14 +66,6 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
         if (songs != null) {
             initializeMediaBrowser();
         }
-    }
-
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
     }
 
     private void initUI(View view) {
@@ -139,10 +132,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment imple
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
-    }
 }

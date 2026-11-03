@@ -26,6 +26,7 @@ import androidx.media3.session.MediaBrowser;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerControllerBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
@@ -51,7 +52,6 @@ import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.color.MaterialColors;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Objects;
 
@@ -133,7 +133,8 @@ public class PlayerControllerFragment extends Fragment {
     @Override
     public void onStop() {
         SleepTimerManager.getInstance().setTickListener(null);
-        releaseBrowser();
+        // The controls listen to the player they show: off the shared browser while stopped
+        if (bind != null) bind.nowPlayingMediaControllerView.setPlayer(null);
         super.onStop();
     }
 
@@ -223,33 +224,23 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initializeBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void bindMediaController() {
-        mediaBrowserListenableFuture.addListener(() -> {
-            try {
-                MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-
-                bind.nowPlayingMediaControllerView.setPlayer(mediaBrowser);
-
-                setMediaControllerListener(mediaBrowser);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }, MoreExecutors.directExecutor());
+        PlayerConnection.listen(this, mediaBrowserListenableFuture, mediaBrowser -> {
+            bind.nowPlayingMediaControllerView.setPlayer(mediaBrowser);
+            return setMediaControllerListener(mediaBrowser);
+        });
     }
 
-    private void setMediaControllerListener(MediaBrowser mediaBrowser) {
+    private Player.Listener setMediaControllerListener(MediaBrowser mediaBrowser) {
         initMediaControls(mediaBrowser);
         setMetadata(mediaBrowser.getMediaMetadata());
         setMediaInfo(mediaBrowser.getMediaMetadata());
 
-        mediaBrowser.addListener(new Player.Listener() {
+        // Taken off the shared browser when this stops (PlayerConnection)
+        return new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
                 setMetadata(mediaMetadata);
@@ -267,7 +258,7 @@ public class PlayerControllerFragment extends Fragment {
                     setMediaFormatFromFileReturnedByServer();
                 }
             }
-        });
+        };
     }
 
     private void setMetadata(MediaMetadata mediaMetadata) {

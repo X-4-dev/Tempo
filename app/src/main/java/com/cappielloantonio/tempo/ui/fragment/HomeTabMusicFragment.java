@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import androidx.recyclerview.widget.SnapHelper;
 import androidx.viewpager2.widget.ViewPager2;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalListening;
@@ -140,12 +141,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         super.onStart();
 
         initializeMediaBrowser();
-    }
-
-    @Override
-    public void onStop() {
-        releaseMediaBrowser();
-        super.onStop();
     }
 
     @Override
@@ -815,11 +810,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     @Override

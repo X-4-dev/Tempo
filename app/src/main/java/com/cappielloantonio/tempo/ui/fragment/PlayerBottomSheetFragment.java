@@ -18,11 +18,11 @@ import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
-import androidx.media3.session.MediaController;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.FragmentPlayerBottomSheetBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.service.MediaManager;
@@ -36,7 +36,6 @@ import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Objects;
 import java.util.stream.IntStream;
@@ -79,10 +78,9 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     @Override
     public void onStop() {
-        // No ticks on a released browser while the app is in the background
+        // No ticks while the app is in the background
         progressTicker.stop();
         connectedBrowser = null;
-        releaseMediaBrowser();
         super.onStop();
     }
 
@@ -119,26 +117,14 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaController.releaseFuture(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void bindMediaController() {
-        mediaBrowserListenableFuture.addListener(() -> {
-            try {
-                MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-
-                setMediaControllerListener(mediaBrowser);
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }, MoreExecutors.directExecutor());
+        PlayerConnection.listen(this, mediaBrowserListenableFuture, this::setMediaControllerListener);
     }
 
-    private void setMediaControllerListener(MediaBrowser mediaBrowser) {
+    private Player.Listener setMediaControllerListener(MediaBrowser mediaBrowser) {
         connectedBrowser = mediaBrowser;
         setMetadata(mediaBrowser.getMediaMetadata());
         setContentDuration(mediaBrowser.getContentDuration());
@@ -146,7 +132,8 @@ public class PlayerBottomSheetFragment extends Fragment {
         setHeaderMediaController();
         setHeaderNextButtonState(mediaBrowser.hasNextMediaItem());
 
-        mediaBrowser.addListener(new Player.Listener() {
+        // Taken off the shared browser when this stops (PlayerConnection)
+        return new Player.Listener() {
             @Override
             public void onMediaMetadataChanged(@NonNull MediaMetadata mediaMetadata) {
                 setMetadata(mediaMetadata);
@@ -162,7 +149,7 @@ public class PlayerBottomSheetFragment extends Fragment {
             public void onEvents(Player player, Player.Events events) {
                 setHeaderNextButtonState(mediaBrowser.hasNextMediaItem());
             }
-        });
+        };
     }
 
     private void setMetadata(MediaMetadata mediaMetadata) {

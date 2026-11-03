@@ -18,6 +18,7 @@ import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
 import androidx.navigation.NavController;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.navigation.NavOptions;
@@ -54,6 +55,7 @@ import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.bottomnavigation.BottomNavigationView;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.color.MaterialColors;
+import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.Collections;
@@ -78,7 +80,6 @@ public class MainActivity extends BaseActivity {
     private boolean playerShown;
     private Drawable windowBackground;
     private PlayerTintViewModel playerTintViewModel;
-
 
     private final Handler addressCheckHandler = new Handler(Looper.getMainLooper());
     private final ServerAddressCheck serverAddressCheck = new ServerAddressCheck(addressCheckHandler::postDelayed);
@@ -458,9 +459,11 @@ public class MainActivity extends BaseActivity {
                 () -> MediaManager.check(getMediaBrowserListenableFuture()),
                 ServerAddressCheck.PROBE_TIMEOUT_MS + 1000);
 
-        getMediaBrowserListenableFuture().addListener(() -> {
+        // This start's browser: asked again later, a failed one would be connected anew
+        ListenableFuture<MediaBrowser> browser = getMediaBrowserListenableFuture();
+        browser.addListener(() -> {
             try {
-                getMediaBrowserListenableFuture().get().addListener(new Player.Listener() {
+                browser.get().addListener(new Player.Listener() {
                     @Override
                     public void onIsPlayingChanged(boolean isPlaying) {
                         if (isPlaying && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
@@ -471,7 +474,7 @@ public class MainActivity extends BaseActivity {
                 // If a session is already active on (re)connect — e.g. still playing after the app
                 // was swiped away — peek the bar. onIsPlayingChanged won't fire here since playback
                 // didn't change state.
-                if (getMediaBrowserListenableFuture().get().getCurrentMediaItem() != null
+                if (browser.get().getCurrentMediaItem() != null
                         && bottomSheetBehavior.getState() == BottomSheetBehavior.STATE_HIDDEN) {
                     setBottomSheetInPeek(true);
                 }

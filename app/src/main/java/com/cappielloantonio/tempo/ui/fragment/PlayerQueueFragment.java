@@ -31,12 +31,12 @@ import com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog.ManageQueuesBott
 import com.cappielloantonio.tempo.ui.player.QueueChips;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
-import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -196,35 +196,22 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     }
 
     @Override
-    public void onStop() {
-        releaseBrowser();
-        super.onStop();
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
     }
 
     private void initializeBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseBrowser() {
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void bindMediaController() {
-        mediaBrowserListenableFuture.addListener(() -> {
-            try {
-                MediaBrowser mediaBrowser = mediaBrowserListenableFuture.get();
-                initShuffleButton(mediaBrowser);
-                initCleanButton();
-            } catch (Exception exception) {
-                exception.printStackTrace();
-            }
-        }, MoreExecutors.directExecutor());
+        PlayerConnection.listen(this, mediaBrowserListenableFuture, mediaBrowser -> {
+            initShuffleButton(mediaBrowser);
+            initCleanButton();
+            // The rows follow track changes while the page is started
+            return playerSongQueueAdapter.playingListener();
+        });
     }
 
     private void setMediaBrowserListenableFuture() {

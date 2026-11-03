@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchType;
 import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
@@ -98,12 +99,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     @Override
-    public void onStop() {
-        releaseMediaBrowser();
-        super.onStop();
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
@@ -184,8 +179,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         Child first = shown.get(new Random().nextInt(shown.size()));
         MediaManager.startMix(mediaBrowserListenableFuture, first, queueSource());
 
-        // The rest can arrive after the user has left the page, whose browser is released by then:
-        // it goes through the activity's, as Home's Instant Mix does
+        // The rest can arrive after the user has left the page: it goes through the activity's
+        // browser, as Home's Instant Mix does
         ListenableFuture<MediaBrowser> lateBrowser = activity.getMediaBrowserListenableFuture();
         songListPageViewModel.whenFirstPageLoaded(all -> {
             List<Child> rest = new ArrayList<>();
@@ -301,7 +296,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
         inflater.inflate(R.menu.toolbar_menu, menu);
     }
-
 
     @Override
     public boolean onOptionsItemSelected(@NonNull MenuItem item) {
@@ -420,11 +414,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     // What the page plays from: a genre, an artist's top songs (the artist page's queue), a decade, a list

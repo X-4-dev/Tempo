@@ -25,7 +25,6 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.AppExecutors;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
@@ -40,7 +39,6 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     private final ClickCallback click;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
-    private ListenableFuture<MediaBrowser> listenedFuture;
     private List<Child> songs;
     private PlayerColors colors;
 
@@ -175,19 +173,14 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
     public void setMediaBrowserListenableFuture(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         this.mediaBrowserListenableFuture = mediaBrowserListenableFuture;
-        // onResume hands the same browser over again after a pause: listen once per browser
-        if (mediaBrowserListenableFuture == null || mediaBrowserListenableFuture == listenedFuture) return;
-        listenedFuture = mediaBrowserListenableFuture;
-        // On the main thread, which the controller wants its listeners added from. The page
-        // releases this browser in onStop, and a released controller drops its listeners.
-        mediaBrowserListenableFuture.addListener(() -> {
-            if (this.mediaBrowserListenableFuture != mediaBrowserListenableFuture || mediaBrowserListenableFuture.isCancelled()) return;
-            try {
-                mediaBrowserListenableFuture.get().addListener(playingListener);
-            } catch (Exception e) {
-                // No controller: the rows keep what they showed when bound
-            }
-        }, AppExecutors.main());
+    }
+
+    /**
+     * What the rows listen to on the player. The page adds it to the shared browser while it is
+     * started (PlayerConnection.listen), which takes it off again when the page stops.
+     */
+    public Player.Listener playingListener() {
+        return playingListener;
     }
 
     public Child getItem(int id) {

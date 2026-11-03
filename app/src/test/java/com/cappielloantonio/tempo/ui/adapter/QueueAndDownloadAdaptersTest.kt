@@ -95,16 +95,15 @@ class QueueAndDownloadAdaptersTest {
                 setItems((0 until 4).map { song("s$it") })
                 setMediaBrowserListenableFuture(Futures.immediateFuture(browser))
             }
-            shadowOf(Looper.getMainLooper()).idle()
-            val listener = ArgumentCaptor.forClass(Player.Listener::class.java)
-            verify(browser).addListener(listener.capture())
+            // The page adds it to the shared browser while started (PlayerConnection.listen)
+            val listener = adapter.playingListener()
 
             val rows = with(screens) { list(adapter) }
             fun alphas() = (0 until 4).map { with(screens) { rows.row<PlayerSongQueueAdapter.ViewHolder>(it) }.item.queueSongTitleTextView.alpha }
             assertEquals(listOf(0.2f, 1.0f, 1.0f, 1.0f), alphas())
 
             playing = 2
-            listener.value.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            listener.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
             rows.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(100_000, View.MeasureSpec.EXACTLY))
             rows.layout(0, 0, 1080, 100_000)
 

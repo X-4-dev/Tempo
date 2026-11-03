@@ -27,8 +27,6 @@ import com.google.common.util.concurrent.ListenableFuture;
 public class BaseActivity extends AppCompatActivity {
     private static final String TAG = "BaseActivity";
 
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
-
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
@@ -47,13 +45,8 @@ public class BaseActivity extends AppCompatActivity {
     protected void onStart() {
         super.onStart();
         setNavigationBarColor();
-        initializeBrowser();
-    }
-
-    @Override
-    protected void onStop() {
-        releaseBrowser();
-        super.onStop();
+        // The one browser for this activity and its screens: connected while it is started (UI-4)
+        PlayerConnection.of(this).browser();
     }
 
     /** Runs {@code task} on the main thread once this activity's first frame has been drawn. */
@@ -106,18 +99,9 @@ public class BaseActivity extends AppCompatActivity {
         dialog.show(getSupportFragmentManager(), null);
     }
 
-    private void initializeBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(this);
-        MediaManager.browserOpened(mediaBrowserListenableFuture);
-    }
-
-    private void releaseBrowser() {
-        MediaManager.browserClosed(mediaBrowserListenableFuture);
-        MediaBrowser.releaseFuture(mediaBrowserListenableFuture);
-    }
-
+    /** This activity's browser ({@link PlayerConnection}); the activity releases it when it stops. */
     public ListenableFuture<MediaBrowser> getMediaBrowserListenableFuture() {
-        return mediaBrowserListenableFuture;
+        return PlayerConnection.of(this).browser();
     }
 
     private void initializeDownloader() {

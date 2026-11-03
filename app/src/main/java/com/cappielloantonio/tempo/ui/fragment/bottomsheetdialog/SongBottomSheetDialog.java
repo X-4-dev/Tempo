@@ -17,6 +17,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
@@ -78,14 +79,6 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
         }
     }
 
-    @Override
-    public void onStop() {
-        if (mediaBrowserListenableFuture != null) {
-            releaseMediaBrowser();
-        }
-        super.onStop();
-    }
-
     private void init(View view) {
         ImageView coverSong = view.findViewById(R.id.song_cover_image_view);
         CustomGlideRequest.Builder
@@ -123,8 +116,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
             MainActivity activity = (MainActivity) requireActivity();
 
             // Play the seed and close the sheet at once; the similar songs are added when they
-            // arrive. That outlives this sheet, so it uses the activity's browser (the sheet's
-            // own is released on close) and the empty-result toast must not touch the sheet.
+            // arrive. That outlives this sheet, so the empty-result toast must not touch the sheet.
             Context appContext = requireContext().getApplicationContext();
             Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
             MediaManager.startInstantMix(activity.getMediaBrowserListenableFuture(), song, 20, () ->
@@ -267,11 +259,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     private void refreshShares() {

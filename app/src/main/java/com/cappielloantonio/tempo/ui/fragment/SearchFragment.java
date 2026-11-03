@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
@@ -169,13 +170,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
     @Override
     public void onStart() {
         super.onStart();
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    @Override
-    public void onStop() {
-        MediaManager.release(mediaBrowserListenableFuture);
-        super.onStop();
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     @Override

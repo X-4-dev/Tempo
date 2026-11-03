@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.content.Context;
 import android.graphics.drawable.Drawable;
@@ -153,12 +154,6 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     @Override
-    public void onStop() {
-        releaseMediaBrowser();
-        super.onStop();
-    }
-
-    @Override
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
@@ -280,9 +275,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.artistPageMixButton.setOnClickListener(v -> {
-            // The mix outlives this page (the rest arrives later), so it uses the activity's
-            // browser, as this page's own is released when it closes, and its toast must not
-            // touch the page.
+            // The mix outlives this page (the rest arrives later), so its toast must not touch the page.
             Context appContext = requireContext().getApplicationContext();
             MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
                     () -> activity.setBottomSheetInPeek(true),
@@ -367,11 +360,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = MediaManager.connectBrowser(requireContext());
-    }
-
-    private void releaseMediaBrowser() {
-        MediaManager.release(mediaBrowserListenableFuture);
+        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     // The artist's top songs or shuffle, each its own queue, named "<artist>: top songs" / "<artist>: shuffle"
