@@ -49,6 +49,15 @@ android {
         unitTests.all {
             maxHeapSize = "4g"
             maxParallelForks = 2
+            // JVM screenshots (Roborazzi, owner approved 2026-11-03): -Proborazzi.record=true writes the
+            // reference images (src/test/screenshots, each test names its file), -Proborazzi.verify=true
+            // fails a test whose screen no longer matches its image, and -Proborazzi.compare=true writes
+            // the differences to build/outputs/roborazzi without failing. With none, nothing is taken.
+            // See handoff/TESTING.md, "Screenshots".
+            systemProperty 'roborazzi.test.record', project.findProperty('roborazzi.record') ?: 'false'
+            systemProperty 'roborazzi.test.verify', project.findProperty('roborazzi.verify') ?: 'false'
+            systemProperty 'roborazzi.test.compare', project.findProperty('roborazzi.compare') ?: 'false'
+            systemProperty 'roborazzi.compare.output.dir', "${buildDir}/outputs/roborazzi"
         }
     }
 
@@ -141,6 +150,10 @@ dependencies {
     testImplementation 'org.robolectric:robolectric:4.14.1'
     testImplementation 'androidx.test:core:1.6.1'
     testImplementation 'androidx.test.ext:junit:1.2.1'
+    // JVM screenshots of screens under Robolectric (owner approved 2026-11-03, for review work the
+    // emulator needn't do): see handoff/TESTING.md, "Screenshots"
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi:1.43.1'
+    testImplementation 'io.github.takahirom.roborazzi:roborazzi-junit-rule:1.43.1'
 }
 kotlin {
     compilerOptions {

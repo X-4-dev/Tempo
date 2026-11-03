@@ -1,0 +1,349 @@
+package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog
+
+import android.content.ClipboardManager
+import android.content.Context
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.widget.TextView
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.fragment.app.DialogFragment
+import androidx.media3.session.MediaBrowser
+import androidx.navigation.fragment.NavHostFragment
+import androidx.test.core.app.ApplicationProvider
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.model.QueueSource
+import com.cappielloantonio.tempo.service.MediaManager
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.subsonic.models.Share
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog
+import com.cappielloantonio.tempo.ui.dialog.RatingDialog
+import com.cappielloantonio.tempo.util.Constants
+import com.google.common.util.concurrent.ListenableFuture
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.ArgumentMatchers.any
+import org.mockito.ArgumentMatchers.anyBoolean
+import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.ArgumentMatchers.anyList
+import org.mockito.ArgumentMatchers.argThat
+import org.mockito.ArgumentMatchers.eq
+import org.mockito.Mockito.never
+import org.mockito.Mockito.verify
+import org.robolectric.annotation.SQLiteMode
+
+/**
+ * What the song, album, artist, downloaded and share sheets offer and what each row does, pinned
+ * before they move to menu resources and MediaActions (code health UI-B3). Rows are found by their
+ * label, so the tests hold whichever way the rows are built.
+ */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class ItemSheetsTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+    private lateinit var library: InMemoryLibrary
+    private val context: Context get() = ApplicationProvider.getApplicationContext()
+
+    @Before
+    fun setUp() {
+        screen = MainScreen().signedIn().launch()
+        library = InMemoryLibrary()
+        library.seed {
+            artist(ArtistRow(id = "miles", name = "Miles Davis", sortName = "miles davis"))
+            album(AlbumRow(id = "kob", name = "Kind of Blue", sortName = "kind of blue", albumArtistId = "miles", albumArtist = "Miles Davis"))
+            song(SongRow(id = "s1", albumId = "kob", title = "So What", track = 1, artistId = "miles", artist = "Miles Davis", album = "Kind of Blue"))
+            song(SongRow(id = "s2", albumId = "kob", title = "Freddie Freeloader", track = 2, artistId = "miles", artist = "Miles Davis", album = "Kind of Blue"))
+        }
+    }
+
+    @After
+    fun tearDown() {
+        try {
+            library.close()
+        } finally {
+            screen.close()
+        }
+    }
+
+    private fun settle() {
+        repeat(3) {
+            library.idle()
+            screen.idle()
+        }
+    }
+
+    private fun open(destination: Int, args: Bundle) {
+        screen.open(destination, args)
+        settle()
+    }
+
+    private fun navHost() = screen.activity.supportFragmentManager.findFragmentById(R.id.nav_host_fragment) as NavHostFragment
+
+    /** The sheet showing now, or null once it has closed. */
+    private fun sheet(): DialogFragment? = navHost().childFragmentManager.fragments.filterIsInstance<DialogFragment>()
+        .lastOrNull { it.dialog?.isShowing == true }
+
+    private fun textViews(view: View): List<TextView> = when (view) {
+        is TextView -> listOf(view)
+        is ViewGroup -> (0 until view.childCount).flatMap { textViews(view.getChildAt(it)) }
+        else -> emptyList()
+    }
+
+    /** The sheet's rows: the labels of its clickable, shown text rows, top to bottom (not the header's star). */
+    private fun rows(): List<String> = textViews(sheet()!!.requireDialog().window!!.decorView)
+        .filter { it.isShown && it.isClickable && it !is android.widget.CompoundButton }
+        .map { it.text.toString() }
+
+    private fun tap(label: Int) {
+        val text = context.getString(label)
+        val row = textViews(sheet()!!.requireDialog().window!!.decorView).single { it.isShown && it.isClickable && it.text.toString() == text }
+        row.performClick()
+        settle()
+    }
+
+    private fun label(vararg ids: Int) = ids.map { context.getString(it) }
+
+    private fun shownDialog(type: Class<*>): Boolean =
+        screen.activity.supportFragmentManager.fragments.any { type.isInstance(it) }
+
+    private fun song(id: String = "s1") = Child(id).apply {
+        title = "So What"; artist = "Miles Davis"; artistId = "miles"; album = "Kind of Blue"; albumId = "kob"
+    }
+
+    private fun anyFuture(): ListenableFuture<MediaBrowser>? = any()
+
+    // ---- Song ----------------------------------------------------------------------------------
+
+    private fun openSong(song: Child = song()) = open(R.id.songBottomSheetDialog, Bundle().apply { putParcelable(Constants.TRACK_OBJECT, song) })
+
+    @Test
+    fun aSongsSheetOffersItsActions() {
+        openSong()
+
+        assertEquals(label(
+            R.string.song_bottom_sheet_instant_mix, R.string.song_bottom_sheet_play_next, R.string.song_bottom_sheet_add_to_queue,
+            R.string.song_bottom_sheet_rate, R.string.song_bottom_sheet_download, R.string.song_bottom_sheet_add_to_playlist,
+            R.string.song_bottom_sheet_go_to_album, R.string.song_bottom_sheet_go_to_artist,
+        ), rows())
+    }
+
+    // Bug fix (UI-B3): the Download row stayed as Remove appeared, so a downloaded song offered both
+    @org.junit.Ignore("Fails before UI-B3's fix: switched on in the same commit as the fix")
+    @Test
+    fun aDownloadedSongOffersRemoveInsteadOfDownload() {
+        screen.downloaded += "s1"
+        openSong()
+
+        assertTrue(rows().contains(context.getString(R.string.song_bottom_sheet_remove)))
+        assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_download)))
+    }
+
+    @Test
+    fun aSongWithoutAlbumOrArtistHasNoWayToThem() {
+        openSong(Child("s9").apply { title = "Untitled" })
+
+        assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_go_to_album)))
+        assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_go_to_artist)))
+    }
+
+    @Test
+    fun playNextAndAddToQueueQueueTheSongAndClose() {
+        openSong()
+        tap(R.string.song_bottom_sheet_play_next)
+        screen.media.verify { MediaManager.enqueue(anyFuture(), any(Child::class.java), eq(true)) }
+        assertEquals(null, sheet())
+
+        openSong()
+        tap(R.string.song_bottom_sheet_add_to_queue)
+        screen.media.verify { MediaManager.enqueue(anyFuture(), any(Child::class.java), eq(false)) }
+    }
+
+    @Test
+    fun instantMixStartsTheSongsMix() {
+        openSong()
+        tap(R.string.song_bottom_sheet_instant_mix)
+
+        screen.media.verify { MediaManager.startInstantMix(anyFuture(), any(Child::class.java), eq(20), any()) }
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun downloadAndRemoveGoToTheTracker() {
+        openSong()
+        tap(R.string.song_bottom_sheet_download)
+        verify(screen.tracker).download(any(androidx.media3.common.MediaItem::class.java), any())
+
+        screen.downloaded += "s1"
+        openSong()
+        tap(R.string.song_bottom_sheet_remove)
+        verify(screen.tracker).remove(listOf("s1"))
+    }
+
+    @Test
+    fun rateAndAddToPlaylistOpenTheirDialogs() {
+        openSong()
+        tap(R.string.song_bottom_sheet_rate)
+        assertTrue(shownDialog(RatingDialog::class.java))
+
+        openSong()
+        tap(R.string.song_bottom_sheet_add_to_playlist)
+        assertTrue(shownDialog(PlaylistChooserDialog::class.java))
+    }
+
+    // ---- Album ---------------------------------------------------------------------------------
+
+    private fun album() = AlbumID3().apply { id = "kob"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "miles" }
+
+    private fun openAlbum() = open(R.id.albumBottomSheetDialog, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album()) })
+
+    @Test
+    fun anAlbumsSheetOffersItsActions() {
+        openAlbum()
+
+        assertEquals(label(
+            R.string.album_bottom_sheet_instant_mix, R.string.album_bottom_sheet_shuffle, R.string.album_bottom_sheet_play_next,
+            R.string.album_bottom_sheet_add_to_queue, R.string.album_bottom_sheet_download_all, R.string.album_bottom_sheet_add_to_playlist,
+            R.string.album_bottom_sheet_go_to_artist,
+        ), rows())
+    }
+
+    @Test
+    fun anAlbumWithADownloadedSongOffersRemoveAll() {
+        screen.downloaded += "s2"
+        openAlbum()
+
+        assertTrue(rows().contains(context.getString(R.string.album_bottom_sheet_remove_all)))
+    }
+
+    @Test
+    fun anAlbumsPlayNextQueuesItsSongsInOrder() {
+        openAlbum()
+        tap(R.string.album_bottom_sheet_play_next)
+
+        screen.media.verify { MediaManager.enqueue(anyFuture(), argThat<List<Child>> { it.map { song -> song.id } == listOf("s1", "s2") }, eq(true)) }
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun anAlbumsShuffleStartsAQueueOfItsSongs() {
+        openAlbum()
+        tap(R.string.album_bottom_sheet_shuffle)
+
+        screen.media.verify { MediaManager.startQueue(anyFuture(), argThat<List<Child>> { it.map { song -> song.id }.toSet() == setOf("s1", "s2") }, eq(0), any(QueueSource::class.java)) }
+    }
+
+    @Test
+    fun anAlbumsDownloadAllAndRemoveAllGoToTheTracker() {
+        openAlbum()
+        tap(R.string.album_bottom_sheet_download_all)
+        verify(screen.tracker).download(anyList(), anyList())
+
+        screen.downloaded += "s1"
+        openAlbum()
+        tap(R.string.album_bottom_sheet_remove_all)
+        verify(screen.tracker).remove(listOf("s1", "s2"))
+    }
+
+    // ---- Artist --------------------------------------------------------------------------------
+
+    private fun openArtist() = open(R.id.artistBottomSheetDialog,
+        Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "miles"; name = "Miles Davis" }) })
+
+    @Test
+    fun anArtistsSheetOffersItsActions() {
+        openArtist()
+
+        assertEquals(label(
+            R.string.artist_bottom_sheet_instant_mix, R.string.artist_bottom_sheet_shuffle, R.string.artist_bottom_sheet_play_next,
+            R.string.artist_bottom_sheet_add_to_queue, R.string.artist_bottom_sheet_add_to_playlist,
+        ), rows())
+    }
+
+    @Test
+    fun anArtistsInstantMixStartsTheArtistsMix() {
+        openArtist()
+        tap(R.string.artist_bottom_sheet_instant_mix)
+
+        screen.media.verify { MediaManager.startArtistMix(anyFuture(), any(ArtistID3::class.java), any(), any()) }
+        assertEquals(null, sheet())
+    }
+
+    // ---- Downloaded ----------------------------------------------------------------------------
+
+    private fun openDownloaded(vararg ids: String) = open(R.id.downloadBottomSheetDialog, Bundle().apply {
+        putParcelableArrayList(Constants.DOWNLOAD_GROUP, ArrayList(ids.map { song(it) }))
+        putString(Constants.DOWNLOAD_GROUP_TITLE, "Kind of Blue")
+        putString(Constants.DOWNLOAD_GROUP_SUBTITLE, "Miles Davis")
+    })
+
+    @Test
+    fun aDownloadedGroupOffersShuffleAndRemoveAll() {
+        openDownloaded("s1", "s2")
+
+        assertEquals(label(
+            R.string.downloaded_bottom_sheet_shuffle, R.string.downloaded_bottom_sheet_play_next,
+            R.string.downloaded_bottom_sheet_add_to_queue, R.string.downloaded_bottom_sheet_remove_all,
+        ), rows())
+    }
+
+    @Test
+    fun oneDownloadedSongOffersRemoveAndNoShuffle() {
+        openDownloaded("s1")
+
+        assertEquals(label(
+            R.string.downloaded_bottom_sheet_play_next, R.string.downloaded_bottom_sheet_add_to_queue, R.string.downloaded_bottom_sheet_remove,
+        ), rows())
+    }
+
+    @Test
+    fun aDownloadedGroupsRowsQueueAndRemoveItsSongs() {
+        openDownloaded("s1", "s2")
+        tap(R.string.downloaded_bottom_sheet_play_next)
+        screen.media.verify { MediaManager.enqueue(anyFuture(), anyList(), eq(true)) }
+
+        openDownloaded("s1", "s2")
+        tap(R.string.downloaded_bottom_sheet_remove_all)
+        verify(screen.tracker).remove(listOf("s1", "s2"))
+        assertEquals(null, sheet())
+    }
+
+    // ---- Share ---------------------------------------------------------------------------------
+
+    private fun openShare() = open(R.id.shareBottomSheetDialog, Bundle().apply {
+        putParcelable(Constants.SHARE_OBJECT, Share().apply { id = "sh1"; url = "https://music.example/share/sh1"; description = "Kind of Blue" })
+    })
+
+    @Test
+    fun aSharesSheetOffersItsActions() {
+        openShare()
+
+        assertEquals(label(R.string.share_bottom_sheet_copy_link, R.string.share_bottom_sheet_update, R.string.share_bottom_sheet_delete), rows())
+    }
+
+    @Test
+    fun copyLinkPutsTheLinkOnTheClipboard() {
+        openShare()
+        tap(R.string.share_bottom_sheet_copy_link)
+
+        val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        assertEquals("https://music.example/share/sh1", clipboard.primaryClip!!.getItemAt(0).text.toString())
+        assertEquals(null, sheet())
+    }
+}
