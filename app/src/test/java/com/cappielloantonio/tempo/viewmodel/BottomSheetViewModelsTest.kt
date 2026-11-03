@@ -107,7 +107,7 @@ class BottomSheetViewModelsTest {
         viewModel.shareTrack()
 
         verify(albums.constructed().last()).getAlbum("al")
-        verify(artists.constructed().last()).getArtist("ar")
+        verify(artists.constructed().last()).getArtistInfo("ar") // answers null when it can't read the artist: Go to artist then says so
         verify(shares.constructed().last()).createShare("s", "Song", null)
     }
 

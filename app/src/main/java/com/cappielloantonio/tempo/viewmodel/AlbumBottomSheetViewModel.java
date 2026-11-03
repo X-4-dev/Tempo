@@ -54,8 +54,12 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         this.album = album;
     }
 
+    /**
+     * The artist, for Go to artist; null when it can't be read (getArtist answered nothing then, and
+     * the sheet waited for good with no message).
+     */
     public LiveData<ArtistID3> getArtist() {
-        return artistRepository.getArtist(album.getArtistId());
+        return artistRepository.getArtistInfo(album.getArtistId());
     }
 
     public LiveData<List<Child>> getAlbumTracks() {

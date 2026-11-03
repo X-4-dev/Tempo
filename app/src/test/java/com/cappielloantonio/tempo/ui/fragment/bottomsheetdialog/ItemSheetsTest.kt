@@ -346,20 +346,77 @@ class ItemSheetsTest {
         assertEquals(null, sheet())
     }
 
-    // Owner's rule (destructive actions ask first): Delete link deleted at once before UI-B3
+    private fun confirmDialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+
+    // Owner's rule (destructive actions ask first): Delete link deleted at once before UI-B3. The
+    // shares list is read again once the server has deleted it, not straight after the request
     @Test
-    fun deletingALinkAsksFirst() {
+    fun deletingALinkAsksFirstAndRefreshesTheSharesOnceDeleted() {
+        openShare()
+        tap(R.string.share_bottom_sheet_delete)
+        assertTrue(confirmDialog().isShowing)
+        assertEquals(0, screen.server.count("deleteShare"))
+
+        confirmDialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        settle()
+        val delete = screen.server.only("deleteShare")
+        assertEquals("sh1", delete.arg<String>(0))
+        val sharesBefore = screen.server.count("getShares")
+
+        delete.reply { }
+        settle()
+
+        assertEquals(sharesBefore + 1, screen.server.count("getShares"))
+    }
+
+    @Test
+    fun aDeleteTheServerRefusesIsSaidAndNothingIsReadAgain() {
+        openShare()
+        tap(R.string.share_bottom_sheet_delete)
+        confirmDialog().getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        settle()
+        val sharesBefore = screen.server.count("getShares")
+
+        screen.server.only("deleteShare").fail()
+        settle()
+
+        assertEquals(context.getString(R.string.share_delete_failed), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(sharesBefore, screen.server.count("getShares"))
+    }
+
+    // The question was a plain dialog: a rotation took it away, and the answer with it
+    @Test
+    fun theDeleteQuestionIsStillThereAfterARotation() {
         openShare()
         tap(R.string.share_bottom_sheet_delete)
 
-        val confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
-        assertTrue(confirm.isShowing)
-        assertEquals(0, screen.server.count("deleteShare"))
-
-        confirm.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        screen.recreate()
         settle()
 
+        val asking = screen.activity.supportFragmentManager.fragments.filterIsInstance<com.cappielloantonio.tempo.ui.dialog.DeleteShareDialog>().single()
+        val confirm = asking.requireDialog() as androidx.appcompat.app.AlertDialog
+        assertTrue(confirm.isShowing)
+        confirm.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        settle()
         assertEquals("sh1", screen.server.only("deleteShare").arg<String>(0))
+    }
+
+    // getArtist answered nothing for an artist it couldn't read: no message, and the sheet stayed open
+    @Test
+    fun goToAnArtistThatCantBeReadSaysSoAndCloses() {
+        openSong(song().apply { artistId = "nobody" })
+        tap(R.string.song_bottom_sheet_go_to_artist)
+
+        assertEquals(context.getString(R.string.song_bottom_sheet_error_retrieving_artist), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun goToAKnownArtistOpensTheirPage() {
+        openSong()
+        tap(R.string.song_bottom_sheet_go_to_artist)
+
+        assertEquals(R.id.artistPageFragment, screen.destination)
     }
 
     @Test
@@ -367,8 +424,7 @@ class ItemSheetsTest {
         openShare()
         tap(R.string.share_bottom_sheet_delete)
 
-        val confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
-        confirm.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick()
+        confirmDialog().getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick()
         settle()
 
         assertEquals(0, screen.server.count("deleteShare"))

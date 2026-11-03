@@ -253,6 +253,14 @@ public class LibraryViewModel extends AndroidViewModel {
         LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
     }
 
+    /**
+     * As {@link #refreshShares(LifecycleOwner)}, for a change that has just been made on the server:
+     * the screen that asked may be gone by then (a closed sheet or dialog), and the list still follows.
+     */
+    public void refreshShares() {
+        LiveDataUtils.observeAnswer(sharingRepository.getShares(), shares::postValue);
+    }
+
     private Integer seenPlaylistsVersion;
 
     /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */

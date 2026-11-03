@@ -261,6 +261,7 @@
     <string name="share_bottom_sheet_delete">Delete link</string>
     <string name="share_bottom_sheet_update">Edit link</string>
     <string name="share_delete_confirm">Delete this link? Anyone who has it can no longer open it.</string>
+    <string name="share_delete_failed">Couldn\'t delete the link</string>
     <string name="share_subtitle_item">Expires %1$s</string>
     <string name="share_no_expiration">Never</string>
     <string name="share_unsupported_error">Sharing is off on your server</string>

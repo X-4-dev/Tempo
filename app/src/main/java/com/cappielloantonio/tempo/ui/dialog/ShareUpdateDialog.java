@@ -127,7 +127,8 @@ public class ShareUpdateDialog extends DialogFragment {
     }
 
     private void updateShare() {
-        shareBottomSheetViewModel.updateShare(descriptionTextView, expiration);
-        libraryViewModel.refreshShares(requireActivity());
+        // The list is read again once the server has the change, not straight after it was sent
+        LibraryViewModel library = libraryViewModel;
+        shareBottomSheetViewModel.updateShare(descriptionTextView, expiration, library::refreshShares);
     }
 }
