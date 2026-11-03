@@ -462,6 +462,89 @@ class GeneratorQueryTest {
     }
 
     @Test
+    fun aRandomRuleKeepsToTheShownLibraryWithoutReadingEverySong() {
+        // LIB-P6: with a library the shortcut was skipped, and every matching song was read and sorted
+        library.seed {
+            song(SongRow(id = "tango2", albumId = "al", title = "Tango Two", sortTitle = "tango two", libraryId = 2), listOf("tango"))
+            value("tango2", 0, "sad")
+            value("nonino", 0, "sad")
+        }
+
+        val tango = card("genre", Match.IS_ANY_OF, texts("Tango"))
+
+        val was = com.cappielloantonio.tempo.search.SearchSql.genreRowids
+        try {
+            // Until the genre rows' song rowids are indexed, a genre in a library takes the full query
+            com.cappielloantonio.tempo.search.SearchSql.genreRowids = false
+            assertEquals(null, sampleOf(tango, lib = 2))
+            assertEquals(listOf("tango2"), songs(tango, order = Order.RANDOM, lib = 2))
+            com.cappielloantonio.tempo.search.SearchSql.genreRowids = true
+            assertEquals(listOf("tango2"), songs(tango, order = Order.RANDOM, lib = 2))
+            assertEquals(listOf("tango2"), songs(card("genre", Match.CONTAINS, CardValue.Text("tan")), order = Order.RANDOM, lib = 2))
+            assertEquals(emptyList<String>(), songs(tango, order = Order.RANDOM, lib = 3))
+            assertEquals(listOf("tango2"), songs(card("mood", Match.IS_ANY_OF, texts("sad")), order = Order.RANDOM, lib = 2))
+            listOf(tango, card("mood", Match.IS_ANY_OF, texts("sad"))).forEach { rule ->
+                val steps = explain((sampleOf(rule, lib = 2) as GeneratorQuery.Sample.Keys).query)
+                // No song row read: the library's index searched by rowid
+                assertTrue(steps.joinToString("\n"), steps.any { "COVERING INDEX index_song_library_id (library_id=? AND rowid=?)" in it })
+                assertTrue(steps.joinToString("\n"), steps.none { Regex("""\b(SCAN|SEARCH) (s|song)\b""").containsMatchIn(it) })
+            }
+        } finally {
+            com.cappielloantonio.tempo.search.SearchSql.genreRowids = was
+        }
+    }
+
+    // ---- LIB-P6: words through the word index, the name index's order ------------------------------
+
+    @Test
+    fun containsMatchesWhereWordsStart() {
+        library.seed {
+            song(SongRow(id = "glove", albumId = "al", title = "Glove Box", sortTitle = "glove box", artist = "Xavier Tangos", album = "Live At Home"))
+        }
+
+        // "tango" starts a word of "Late Tango" and of "Tangos"; "ango" starts none
+        assertEquals(listOf("late"), songs(card("title", Match.CONTAINS, CardValue.Text("tango"))))
+        assertEquals(emptyList<String>(), songs(card("title", Match.CONTAINS, CardValue.Text("ango"))))
+        assertEquals(listOf("glove"), songs(card("title", Match.CONTAINS, CardValue.Text("GLOVE"))))
+        assertEquals(emptyList<String>(), songs(card("title", Match.CONTAINS, CardValue.Text("love"))))
+        // Words in a row, the last one a prefix
+        assertEquals(listOf("late"), songs(card("title", Match.CONTAINS, CardValue.Text("late tan"))))
+        assertEquals(emptyList<String>(), songs(card("title", Match.CONTAINS, CardValue.Text("tango late"))))
+        // Any of several values; accents don't matter
+        assertEquals(listOf("nonino", "late"), songs(card("title", Match.CONTAINS, texts("adios", "tango"))))
+        assertEquals(listOf("glove"), songs(card("album", Match.CONTAINS, CardValue.Text("live"))))
+        assertEquals(listOf("glove"), songs(card("artist", Match.CONTAINS, CardValue.Text("tangos"))))
+        assertEquals(listOf("nonino"), songs(card("artist", Match.CONTAINS, CardValue.Text("piazz"))))
+        val without = songs(card("title", Match.NOT_CONTAINS, CardValue.Text("tango")))
+        assertTrue("late" !in without)
+        assertTrue("glove" in without)
+    }
+
+    @Test
+    fun containsReadsTheWordIndexNotEverySong() {
+        val steps = plan(card("title", Match.CONTAINS, CardValue.Text("love")), card("album", Match.CONTAINS, CardValue.Text("live")),
+            card("artist", Match.CONTAINS, CardValue.Text("john smith")))
+
+        assertEquals(steps.joinToString("\n"), 3, steps.count { "VIRTUAL TABLE" in it })
+        assertTrue(steps.joinToString("\n"), steps.none { "SCAN sa" in it || " sa " in " $it " })
+    }
+
+    @Test
+    fun theTitleOrderIsTheSortTitlesThenTheId() {
+        library.seed {
+            // Stored sort titles drop "The"; the order compares them byte by byte
+            song(SongRow(id = "the-zoo", albumId = "al", title = "The Zoo", sortTitle = "zoo", year = 2001))
+            song(SongRow(id = "abc", albumId = "al", title = "ABC", sortTitle = "abc", year = 2001))
+            song(SongRow(id = "b-twin", albumId = "al", title = "Twin", sortTitle = "twin", year = 2001))
+            song(SongRow(id = "a-twin", albumId = "al", title = "twin", sortTitle = "twin", year = 2001))
+        }
+        val year = card("year", Match.IS, CardValue.Number(2001))
+
+        assertEquals(listOf("abc", "a-twin", "b-twin", "the-zoo"), songs(year))
+        assertEquals(listOf("abc", "a-twin", "b-twin", "the-zoo"), songs(year, order = Order.YEAR_OLDEST))
+    }
+
+    @Test
     fun theShortcutIsOnlyTakenWhenNothingElseFiltersTheSongs() {
         val tango = card("genre", Match.IS_ANY_OF, texts("Tango"))
 
@@ -470,7 +553,7 @@ class GeneratorQueryTest {
         // An empty card adds no condition
         assertTrue(sampleOf(tango, card("year", Match.IS, null)) is GeneratorQuery.Sample.Keys)
         assertEquals(null, sampleOf(tango, order = Order.TITLE))
-        assertEquals(null, sampleOf(tango, lib = 1))
+        assertTrue("the shown library is a test per key", sampleOf(card("mood", Match.IS_ANY_OF, texts("sad")), lib = 1) is GeneratorQuery.Sample.Keys)
         assertEquals(null, sampleOf(tango, card("year", Match.IS, CardValue.Number(1960))))
         assertEquals(null, sampleOf(card("genre", Match.IS_NONE_OF, texts("Tango"))))
         assertEquals(null, sampleOf(card("year", Match.IS, CardValue.Number(1960))))

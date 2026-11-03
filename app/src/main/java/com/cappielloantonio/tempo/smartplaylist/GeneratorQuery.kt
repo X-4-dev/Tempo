@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.smartplaylist
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.cappielloantonio.tempo.library.db.SongArtistRow
 import com.cappielloantonio.tempo.library.db.SongValueRow
+import com.cappielloantonio.tempo.search.SearchSql
+import java.text.Normalizer
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
@@ -44,8 +46,9 @@ object GeneratorQuery {
 
     /**
      * The shortcut for a random order when no rule needs the songs' own columns: no rule, or one
-     * genre, mood or album type rule that matches by "is any of" or "contains", over every library.
-     * The keys are picked from the rule's own rows, so only the picked songs are read: `ORDER BY
+     * genre, mood or album type rule that matches by "is any of" or "contains". The keys are picked
+     * from the rule's own rows (each looked up for the shown library, when there is one), so only the
+     * picked songs are read: `ORDER BY
      * random()` over [build] reads every matching song first ("Genre contains jazz": 9.9 s cold on
      * 1.6 M songs). Null when [build] is needed.
      */
@@ -55,7 +58,6 @@ object GeneratorQuery {
         val rules = form.cards.filter { condition(it, nowMs, ArrayList()) != null }
         if (rules.isEmpty()) return Sample.AllSongs(limit)
         val rule = rules.singleOrNull() ?: return null
-        if (libraryId != null) return null
         val like = when (rule.match) {
             Match.IS_ANY_OF -> false
             Match.CONTAINS -> true
@@ -63,20 +65,33 @@ object GeneratorQuery {
         }
         val values = texts(rule.value ?: return null)
         val args = ArrayList<Any?>()
+        // The shown library is tested on rowids, so a genre's keys are its rows' song rowids then, once
+        // they are all filled and indexed (GenreRowids)
+        if (libraryId != null && rule.field.key == "genre" && !SearchSql.genreRowids) return null
         val keys = when (rule.field.key) {
-            "genre" -> genreSongIds(values, like, args)
+            "genre" -> if (libraryId != null) genreSongRowids(values, like, args) else genreSongIds(values, like, args)
             "mood" -> valueRowids(SongValueRow.KIND_MOOD, values, like, args)
             "releasetype" -> valueRowids(SongValueRow.KIND_ALBUM_TYPE, values, like, args)
             else -> return null
         }
+        val byRowid = rule.field.key != "genre" || libraryId != null
+        // The shown library, each key looked up in the small library index (LIB-P6): Jazz in a library
+        // read and sorted every one of its songs, 24–30 s cold on 1.8 M songs; this way 2.5 s. A song
+        // row looked up per key instead took 34–46 s (emulator, 2026-11-03)
+        val inLibrary = if (libraryId == null) "" else {
+            args += libraryId
+            " WHERE EXISTS (SELECT 1 FROM song y INDEXED BY index_song_library_id WHERE y.library_id = ? AND y.rowid = k.song_rowid)"
+        }
         args += limit
         // DISTINCT: a song can be in two of the matching genres
-        val sql = "SELECT * FROM (SELECT DISTINCT * FROM ($keys)) ORDER BY random() LIMIT ?"
-        return Sample.Keys(SimpleSQLiteQuery(sql, args.toTypedArray()), byRowid = rule.field.key != "genre")
+        val sql = "SELECT * FROM (SELECT DISTINCT * FROM ($keys)) k$inLibrary ORDER BY random() LIMIT ?"
+        return Sample.Keys(SimpleSQLiteQuery(sql, args.toTypedArray()), byRowid)
     }
 
+    // The song name index's order, as the search's (LIB-P6): NOCASE on COALESCE(sort_title, title)
+    // sorted every match; sort_title drops a leading "The" and compares bytes
     private fun orderBy(order: Order): String {
-        val ties = "s.title COLLATE NOCASE, s.id"
+        val ties = "s.sort_title, s.id"
         return when (order) {
             Order.RANDOM -> "random()"
             Order.RECENTLY_ADDED -> "s.created_at DESC, $ties"
@@ -85,7 +100,7 @@ object GeneratorQuery {
             Order.MOST_PLAYED -> "COALESCE(f.play_count, 0) DESC, $ties"
             Order.HIGHEST_RATED -> "COALESCE(f.rating, 0) DESC, $ties"
             Order.RECENTLY_PLAYED -> "COALESCE(f.play_date, 0) DESC, $ties"
-            Order.TITLE, Order.SERVER -> "COALESCE(s.sort_title, s.title) COLLATE NOCASE ASC, $ties"
+            Order.TITLE, Order.SERVER -> ties
         }
     }
 
@@ -95,14 +110,14 @@ object GeneratorQuery {
         val value = card.value ?: return null
         val match = card.match
         return when (card.field.key) {
-            "title" -> text("COALESCE(s.title, '')", match, value, args)
-            "album" -> text("COALESCE(s.album, '')", match, value, args)
+            "title" -> words("title", match, value, args) ?: text("COALESCE(s.title, '')", match, value, args)
+            "album" -> words("album", match, value, args) ?: text("COALESCE(s.album, '')", match, value, args)
             // From the genre's rows, not a test per song: 0.1 s instead of 23 s on 1.6 M songs. The genres
             // are looked up first: as a join, the name test's OR made SQLite scan every song_genre row
             "genre" -> anyNone(match, value, args) { values, like -> "s.id IN (${genreSongIds(values, like, args)})" }
             "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
             "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
-            "artist" -> credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
+            "artist" -> words("artist", match, value, args) ?: credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
             "albumartist" -> credited(SongArtistRow.ROLE_ALBUM_ARTIST, "a.album_artist", match, value, args)
             "compilation" -> bool("COALESCE(f.compilation, a.compilation, 0)", value, args)
             "year" -> number("s.year", match, value, args)
@@ -162,6 +177,26 @@ object GeneratorQuery {
         else -> emptyList()
     }
 
+    private val wordShaped = Regex("[\\p{L}\\p{N}\\p{M}]+( +[\\p{L}\\p{N}\\p{M}]+)*")
+
+    /**
+     * "Contains" and "doesn't contain" through the word index's [ftsColumn] when every value is words
+     * only (LIB-P6): a substring LIKE read every song ("title contains love": 26–30 s cold on 1.8 M
+     * songs). Each value is a phrase whose last word is a prefix, `"dark side*"`, so it matches where
+     * the words start ("love" finds "Lovely", no longer "Glove"), case and accents aside. Null for
+     * other matches and for values with other characters ("100%", "AC/DC"), which keep the LIKE.
+     */
+    private fun words(ftsColumn: String, match: Match, value: CardValue, args: MutableList<Any?>): String? {
+        if (match != Match.CONTAINS && match != Match.NOT_CONTAINS) return null
+        val values = texts(value).map { Normalizer.normalize(it, Normalizer.Form.NFC).lowercase(Locale.ROOT) }
+        if (values.isEmpty() || !values.all { wordShaped.matches(it) }) return null
+        val any = "(" + values.joinToString(" OR ") { v ->
+            args += "\"" + v.split(' ').filter { it.isNotEmpty() }.joinToString(" ") + "*\""
+            "s.rowid IN (SELECT w.docid FROM song_fts w WHERE w.$ftsColumn MATCH ?)"
+        } + ")"
+        return if (match == Match.CONTAINS) any else "NOT $any"
+    }
+
     private fun text(column: String, match: Match, value: CardValue, args: MutableList<Any?>): String? {
         val values = texts(value)
         if (values.isEmpty()) return null
@@ -193,6 +228,11 @@ object GeneratorQuery {
      */
     private fun genreSongIds(values: List<String>, like: Boolean, args: MutableList<Any?>): String =
         "SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (SELECT g.id FROM genre g WHERE " +
+            (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + ")"
+
+    /** As [genreSongIds], the songs' rowids (filled and indexed: [SearchSql.genreRowids]). */
+    private fun genreSongRowids(values: List<String>, like: Boolean, args: MutableList<Any?>): String =
+        "SELECT sg.song_rowid FROM song_genre sg WHERE sg.genre_id IN (SELECT g.id FROM genre g WHERE " +
             (if (like) likeAny("g.name", values, args) else equalsAny("g.name", values, args)) + ")"
 
     private fun songValue(kind: Int, match: Match, value: CardValue, args: MutableList<Any?>): String? =
