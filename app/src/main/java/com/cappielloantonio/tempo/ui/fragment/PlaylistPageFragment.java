@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
-import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -12,7 +11,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -206,16 +204,11 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
 
         bind.animToolbar.setNavigationOnClickListener(v -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             activity.navController.navigateUp();
         });
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
-    }
-
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     private void initMusicButton() {

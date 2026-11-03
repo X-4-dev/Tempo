@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -11,7 +10,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
@@ -95,7 +93,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         }
 
         bind.toolbar.setNavigationOnClickListener(v -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             activity.navController.navigateUp();
         });
 
@@ -120,7 +118,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         UIUtil.showCount(bind.headerCountLabel, R.plurals.album_count, Preferences.getSectionRows(LibraryFragment.LAST_ALBUM_COUNT, 0));
 
         bind.albumCatalogueRecyclerView.setOnTouchListener((v, event) -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             return false;
         });
 
@@ -156,11 +154,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         SearchFragment.open(this, null, SearchType.ALBUMS);
-    }
-
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     private void showPopupMenu(View view, int menuResource) {
@@ -203,7 +196,7 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onAlbumClick(Bundle bundle) {
         NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-        hideKeyboard(requireView());
+        UIUtil.hideKeyboard(requireView());
     }
 
     @Override

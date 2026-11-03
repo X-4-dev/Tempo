@@ -274,7 +274,7 @@ public class PlayerBottomSheetFragment extends Fragment {
                 return true;
             });
 
-            new Handler().postDelayed(() -> {
+            new Handler(Looper.getMainLooper()).postDelayed(() -> {
                 if (bind != null)
                     bind.playerHeaderLayout.playerHeaderBookmarkMediaButton.setVisibility(View.GONE);
             }, Preferences.getSyncCountdownTimer() * 1000L);

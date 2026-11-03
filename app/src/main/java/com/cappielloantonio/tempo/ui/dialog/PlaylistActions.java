@@ -13,7 +13,6 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -43,18 +42,22 @@ public final class PlaylistActions {
     private PlaylistActions() {
     }
 
-    /** {@code onChanged} runs once the playlist was edited or deleted, for the caller to refresh its list. */
-    public static void showMenu(Fragment host, Playlist playlist, Runnable onChanged) {
+    /**
+     * The playlist row's menu. A list showing playlists refreshes on its own after an edit or a delete
+     * (PlaylistRepository.getPlaylistsChanged, once the server has the change): it used to refetch
+     * 100 ms after the dialog closed, which raced the write (code health UI-B8).
+     */
+    public static void showMenu(Fragment host, Playlist playlist) {
         PlaylistRepository repository = new PlaylistRepository();
         // Pin or unpin: whichever applies, so the pinned list is read first (from the database, at once)
         once(repository.getPinnedPlaylists(), host.getViewLifecycleOwner(), pinned -> {
             if (!host.isAdded()) return;
             boolean isPinned = pinned != null && pinned.stream().anyMatch(p -> p.getId().equals(playlist.getId()));
-            show(host, repository, playlist, isPinned, onChanged);
+            show(host, repository, playlist, isPinned);
         });
     }
 
-    private static void show(Fragment host, PlaylistRepository repository, Playlist playlist, boolean isPinned, Runnable onChanged) {
+    private static void show(Fragment host, PlaylistRepository repository, Playlist playlist, boolean isPinned) {
         Context context = host.requireContext();
         Menu menu = ActionSheet.menu(context, R.menu.playlist_row_menu);
         menu.findItem(R.id.playlist_pin).setVisible(!isPinned);
@@ -75,8 +78,8 @@ public final class PlaylistActions {
                     else if (id == R.id.playlist_download) withSongs(host, repository, playlist, songs -> download(host, playlist, songs));
                     else if (id == R.id.playlist_pin) repository.insert(playlist);
                     else if (id == R.id.playlist_unpin) repository.delete(playlist);
-                    else if (id == R.id.playlist_edit) edit(host, playlist, onChanged);
-                    else if (id == R.id.playlist_delete) confirmDelete(host, repository, playlist, onChanged);
+                    else if (id == R.id.playlist_edit) edit(host, playlist);
+                    else if (id == R.id.playlist_delete) confirmDelete(host, repository, playlist);
                     return true;
                 });
     }
@@ -108,13 +111,8 @@ public final class PlaylistActions {
         DownloadUtil.getDownloadTracker(host.requireContext()).download(MappingUtil.mapDownloads(songs), downloads);
     }
 
-    private static void edit(Fragment host, Playlist playlist, Runnable onChanged) {
-        PlaylistEditorDialog dialog = new PlaylistEditorDialog(new PlaylistCallback() {
-            @Override
-            public void onDismiss() {
-                onChanged.run();
-            }
-        });
+    private static void edit(Fragment host, Playlist playlist) {
+        PlaylistEditorDialog dialog = new PlaylistEditorDialog();
         Bundle bundle = new Bundle();
         bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
         dialog.setArguments(bundle);
@@ -122,12 +120,11 @@ public final class PlaylistActions {
     }
 
     /** A destructive action asks first (owner's rule, handoff/ui-review). */
-    private static void confirmDelete(Fragment host, PlaylistRepository repository, Playlist playlist, Runnable onChanged) {
+    private static void confirmDelete(Fragment host, PlaylistRepository repository, Playlist playlist) {
         androidx.appcompat.app.AlertDialog confirm = new MaterialAlertDialogBuilder(host.requireContext())
                 .setMessage(host.getString(R.string.playlist_delete_confirm, playlist.getName()))
                 .setPositiveButton(R.string.playlist_menu_delete, (dialog, which) -> {
                     repository.deletePlaylist(playlist.getId());
-                    onChanged.run();
                 })
                 .setNegativeButton(android.R.string.cancel, null)
                 .show();

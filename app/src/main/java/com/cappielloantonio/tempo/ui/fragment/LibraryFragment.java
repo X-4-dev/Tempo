@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
-import android.os.Handler;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
 import android.widget.FrameLayout;
@@ -434,10 +433,8 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     }
 
     private void refreshSharesView() {
-        new Handler().postDelayed(() -> {
-            if (getView() != null && bind != null && Preferences.isSharingEnabled())
-                libraryViewModel.refreshShares(getViewLifecycleOwner());
-        }, 100);
+        if (getView() != null && bind != null && Preferences.isSharingEnabled())
+            libraryViewModel.refreshShares(getViewLifecycleOwner());
     }
 
     /** Smart playlists (smart playlists spec §1): the first rows by name, "+" for a new one, "See all". */
@@ -521,15 +518,11 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         bind.libraryLinearLayoutContainer.addView(bind.librarySectorRearrangementButton);
     }
 
+    // On resume, when the view is there: no 100 ms wait (UI-B8). An edit made here is seen through
+    // PlaylistRepository.getPlaylistsChanged.
     private void refreshPlaylistView() {
-        final Handler handler = new Handler();
-
-        final Runnable runnable = () -> {
-            if (getView() != null && bind != null && libraryViewModel != null)
-                libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
-        };
-
-        handler.postDelayed(runnable, 100);
+        if (getView() != null && bind != null && libraryViewModel != null)
+            libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
     }
 
     /**
@@ -579,7 +572,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     public void onPlaylistLongClick(Bundle bundle) {
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
             Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist, this::refreshPlaylistView);
+            if (playlist != null) PlaylistActions.showMenu(this, playlist);
         });
     }
 

@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -11,7 +10,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
@@ -87,7 +85,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         }
 
         bind.toolbar.setNavigationOnClickListener(v -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             activity.navController.navigateUp();
         });
 
@@ -113,7 +111,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         UIUtil.showCount(bind.headerCountLabel, R.plurals.artist_count, Preferences.getSectionRows(LibraryFragment.LAST_ARTIST_COUNT, 0));
 
         bind.artistCatalogueRecyclerView.setOnTouchListener((v, event) -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             return false;
         });
 
@@ -141,11 +139,6 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         SearchFragment.open(this, null, SearchType.ARTISTS);
     }
 
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-    }
-
     private void showPopupMenu(View view, int menuResource) {
         PopupMenu popup = new PopupMenu(requireContext(), view);
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
@@ -171,7 +164,7 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onArtistClick(Bundle bundle) {
         NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-        hideKeyboard(requireView());
+        UIUtil.hideKeyboard(requireView());
     }
 
     @Override

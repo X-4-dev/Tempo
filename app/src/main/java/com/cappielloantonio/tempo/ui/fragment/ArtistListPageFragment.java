@@ -7,7 +7,6 @@ import com.cappielloantonio.tempo.search.SearchFilters;
 import java.util.ArrayList;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -16,7 +15,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
@@ -103,7 +101,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         }
 
         bind.toolbar.setNavigationOnClickListener(v -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             activity.navController.navigateUp();
         });
 
@@ -127,7 +125,7 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.artistListRecyclerView.setOnTouchListener((v, event) -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             return false;
         });
 
@@ -159,11 +157,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         List<String> ids = new ArrayList<>();
         for (ArtistID3 artist : artistHorizontalAdapter.getItems()) if (artist.getId() != null) ids.add(artist.getId());
         SearchFragment.open(this, SearchScope.artists(getString(R.string.artist_list_page_title), ids), null);
-    }
-
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) requireActivity().getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     private void showPopupMenu(View view, int menuResource) {

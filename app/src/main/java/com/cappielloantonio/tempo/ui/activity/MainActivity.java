@@ -296,7 +296,7 @@ public class MainActivity extends BaseActivity {
     }
 
     private void checkBottomSheetAfterStateChanged() {
-        final Handler handler = new Handler();
+        final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable runnable = () -> mainViewModel.isQueueLoaded(queueLoaded -> {
             if (isFinishing() || isDestroyed()) return;
             // After a rotation the sheet comes back open: it stays open, with what opening it does
@@ -314,7 +314,7 @@ public class MainActivity extends BaseActivity {
     }
 
     public void collapseBottomSheetDelayed() {
-        final Handler handler = new Handler();
+        final Handler handler = new Handler(Looper.getMainLooper());
         final Runnable runnable = () -> bottomSheetBehavior.setState(BottomSheetBehavior.STATE_COLLAPSED);
         handler.postDelayed(runnable, 100);
     }

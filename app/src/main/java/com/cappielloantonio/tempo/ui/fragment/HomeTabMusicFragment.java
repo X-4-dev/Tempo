@@ -802,13 +802,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         popup.show();
     }
 
-    private void refreshPlaylistView() {
-        handler.postDelayed(() -> {
-            if (getView() != null && bind != null && homeViewModel != null)
-                homeViewModel.getPinnedPlaylists(getViewLifecycleOwner());
-        }, 100);
-    }
-
     private void initializeMediaBrowser() {
         mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
@@ -908,7 +901,7 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         // A smart playlist opens its rules instead (smart playlists spec §2)
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
             Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist, this::refreshPlaylistView);
+            if (playlist != null) PlaylistActions.showMenu(this, playlist);
         });
     }
 }

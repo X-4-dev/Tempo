@@ -5,7 +5,6 @@ import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
 import android.annotation.SuppressLint;
-import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
@@ -14,7 +13,6 @@ import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.inputmethod.EditorInfo;
-import android.view.inputmethod.InputMethodManager;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
@@ -89,7 +87,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         }
 
         bind.toolbar.setNavigationOnClickListener(v -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             activity.navController.navigateUp();
         });
 
@@ -114,7 +112,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         });
 
         bind.genreCatalogueRecyclerView.setOnTouchListener((v, event) -> {
-            hideKeyboard(v);
+            UIUtil.hideKeyboard(v);
             return false;
         });
 
@@ -141,11 +139,6 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         SearchFragment.open(this, null, SearchType.GENRES);
     }
 
-    private void hideKeyboard(View view) {
-        InputMethodManager imm = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
-        imm.hideSoftInputFromWindow(view.getWindowToken(), 0);
-    }
-
     private void showPopupMenu(View view, int menuResource) {
         PopupMenu popup = new PopupMenu(requireContext(), view);
         popup.getMenuInflater().inflate(menuResource, popup.getMenu());
@@ -170,7 +163,7 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onGenreClick(Bundle bundle) {
         NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-        hideKeyboard(requireView());
+        UIUtil.hideKeyboard(requireView());
     }
 
     @Override

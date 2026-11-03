@@ -25,6 +25,7 @@ import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
@@ -957,7 +958,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
         // A smart playlist opens its rules instead (smart playlists spec §2)
         SmartPlaylistActions.onLongPress(this, bundle, () -> {
             Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist, () -> { });
+            if (playlist != null) PlaylistActions.showMenu(this, playlist);
         });
     }
 
@@ -989,8 +990,7 @@ public class SearchFragment extends Fragment implements ClickCallback {
 
     private void hideKeyboard() {
         if (bind == null) return;
-        InputMethodManager keyboard = (InputMethodManager) requireContext().getSystemService(Context.INPUT_METHOD_SERVICE);
-        keyboard.hideSoftInputFromWindow(bind.searchInput.getWindowToken(), 0);
+        UIUtil.hideKeyboard(bind.searchInput);
         bind.searchInput.clearFocus();
     }
 

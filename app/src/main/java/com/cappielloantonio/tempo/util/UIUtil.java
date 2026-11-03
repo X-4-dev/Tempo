@@ -7,6 +7,7 @@ import android.graphics.drawable.Drawable;
 import android.graphics.drawable.InsetDrawable;
 
 import android.view.View;
+import android.view.inputmethod.InputMethodManager;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
@@ -138,6 +139,12 @@ public class UIUtil {
      */
     public static boolean isHeaderScrolledAway(View header, int verticalOffset) {
         return header.getHeight() + verticalOffset < header.getHeight() / 2;
+    }
+
+    /** Hides the soft keyboard showing for {@code view}'s window (a search field). */
+    public static void hideKeyboard(View view) {
+        InputMethodManager keyboard = (InputMethodManager) view.getContext().getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (keyboard != null) keyboard.hideSoftInputFromWindow(view.getWindowToken(), 0);
     }
 
     public static int getSpanCount(int itemCount, int maxSpan) {

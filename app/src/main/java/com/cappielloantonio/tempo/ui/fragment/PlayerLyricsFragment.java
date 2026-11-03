@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.fragment;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.os.Handler;
+import android.os.Looper;
 import android.text.Spannable;
 import android.text.SpannableString;
 import android.text.TextPaint;
@@ -292,7 +293,7 @@ public class PlayerLyricsFragment extends Fragment {
                 // The saved copy and then the server's answer can both arrive for one song: one
                 // ticking handler, not one per update
                 releaseHandler();
-                syncLyricsHandler = new Handler();
+                syncLyricsHandler = new Handler(Looper.getMainLooper());
                 syncLyricsRunnable = () -> {
                     if (syncLyricsHandler != null) {
                         if (bind != null) {
