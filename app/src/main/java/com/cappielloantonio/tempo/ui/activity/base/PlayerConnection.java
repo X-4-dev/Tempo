@@ -133,29 +133,68 @@ public final class PlayerConnection implements DefaultLifecycleObserver {
     }
 
     /**
-     * Once {@code future} has connected, and only if {@code owner} is still started: runs
-     * {@code onConnected} with the browser, and adds the listener it returns (if any) until
-     * {@code owner} stops. A connection that failed or was released runs nothing.
+     * Once {@code future} has connected and {@code owner} has started: runs {@code onConnected} with
+     * the browser, and adds the listener it returns (if any) until {@code owner} stops. Called from a
+     * screen's {@code onStart}, where the screen's lifecycle is still CREATED (ON_START follows
+     * {@code onStart}): it waits for that start. A screen that stops first, or a connection that
+     * failed or was released, runs nothing; the screen's next start asks again itself.
      */
     @MainThread
     public static void listen(@NonNull LifecycleOwner owner, @Nullable ListenableFuture<MediaBrowser> future,
                               @NonNull Function<MediaBrowser, Player.Listener> onConnected) {
         if (future == null) return;
-        future.addListener(() -> {
-            if (!owner.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return;
-            MediaBrowser browser = connected(future);
-            if (browser == null) return;
-            Player.Listener listener = onConnected.apply(browser);
-            if (listener == null) return;
-            browser.addListener(listener);
-            owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
-                @Override
-                public void onStop(@NonNull LifecycleOwner stopped) {
-                    browser.removeListener(listener);
-                    stopped.getLifecycle().removeObserver(this);
-                }
-            });
-        }, MoreExecutors.directExecutor());
+        if (owner.getLifecycle().getCurrentState() == Lifecycle.State.DESTROYED) return;
+        ScreenListener screen = new ScreenListener(future, onConnected);
+        owner.getLifecycle().addObserver(screen);
+        future.addListener(screen::attach, MoreExecutors.directExecutor());
+    }
+
+    // One listen: attaches once both the screen has started and the browser has connected, comes
+    // off when the screen stops, and never again after that (K15: the queue page and the cover
+    // asked from onStart with the browser connected, and their listeners were dropped)
+    private static final class ScreenListener implements DefaultLifecycleObserver {
+        private final ListenableFuture<MediaBrowser> future;
+        private final Function<MediaBrowser, Player.Listener> onConnected;
+        private boolean started;
+        private boolean over;
+        @Nullable
+        private MediaBrowser browser;
+        @Nullable
+        private Player.Listener listener;
+
+        ScreenListener(ListenableFuture<MediaBrowser> future, Function<MediaBrowser, Player.Listener> onConnected) {
+            this.future = future;
+            this.onConnected = onConnected;
+        }
+
+        @Override
+        public void onStart(@NonNull LifecycleOwner owner) {
+            started = true;
+            attach();
+        }
+
+        void attach() {
+            if (!started || over || browser != null) return;
+            MediaBrowser connected = connected(future);
+            if (connected == null) return;
+            browser = connected;
+            listener = onConnected.apply(connected);
+            if (listener != null) connected.addListener(listener);
+        }
+
+        @Override
+        public void onStop(@NonNull LifecycleOwner owner) {
+            over = true;
+            if (browser != null && listener != null) browser.removeListener(listener);
+            listener = null;
+            owner.getLifecycle().removeObserver(this);
+        }
+
+        @Override
+        public void onDestroy(@NonNull LifecycleOwner owner) {
+            over = true;
+            owner.getLifecycle().removeObserver(this);
+        }
     }
 
     /** The browser if {@code future} has connected, else null (still connecting, failed or released). */

@@ -117,6 +117,41 @@ class PlayerConnectionTest {
         verify(browser).removeListener(listener)
     }
 
+    // K15 (emulator): a screen asks from its onStart, when its lifecycle is still CREATED (ON_START
+    // comes after onStart returns). With the shared browser already connected the listener was
+    // dropped, so the queue page and the cover never followed track changes.
+    @Test
+    fun aScreenThatAsksFromItsOnStartWithTheBrowserConnectedGetsItsListener() {
+        val screen = Screen().apply { registry.currentState = Lifecycle.State.CREATED }
+        val browser = mock(MediaBrowser::class.java)
+        val future = SettableFuture.create<MediaBrowser>().apply { set(browser) }
+        val listener = object : Player.Listener {}
+
+        PlayerConnection.listen(screen, future) { listener }
+        screen.registry.currentState = Lifecycle.State.STARTED
+        verify(browser).addListener(listener)
+
+        screen.registry.currentState = Lifecycle.State.CREATED
+        verify(browser).removeListener(listener)
+    }
+
+    @Test
+    fun aScreenStartedAgainAddsOnlyTheListenerItAsksForThen() {
+        val screen = Screen().apply { registry.currentState = Lifecycle.State.CREATED }
+        val browser = mock(MediaBrowser::class.java)
+        val future = SettableFuture.create<MediaBrowser>().apply { set(browser) }
+        var asked = 0
+
+        PlayerConnection.listen(screen, future) { asked++; object : Player.Listener {} }
+        screen.registry.currentState = Lifecycle.State.STARTED
+        screen.registry.currentState = Lifecycle.State.CREATED
+        screen.registry.currentState = Lifecycle.State.STARTED
+
+        // The second start asks again itself (its own listen); the first ask's listener stays off
+        assertEquals(1, asked)
+        verify(browser).addListener(any())
+    }
+
     @Test
     fun aScreenStoppedBeforeTheBrowserConnectsAddsNothing() {
         val screen = Screen().apply { registry.currentState = Lifecycle.State.STARTED }
