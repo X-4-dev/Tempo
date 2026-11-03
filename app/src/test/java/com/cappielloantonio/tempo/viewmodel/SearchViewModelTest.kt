@@ -279,6 +279,34 @@ class SearchViewModelTest {
         assertEquals(listOf("s2"), songs!!.map { it.id })
     }
 
+    // UI-C6: the page asked the library's database for these itself
+    @Test
+    fun aSongTappedInTheResultsIsReadFromTheLocalCopy() {
+        library()
+        var song: Child? = null
+        var missing: Child? = Child("not yet")
+
+        viewModel.localSong("s1") { song = it }
+        viewModel.localSong("gone") { missing = it }
+        runSearches()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals("Queen song 001", song!!.title)
+        assertEquals(null, missing)
+    }
+
+    @Test
+    fun anAlbumsSongsAreReadFromTheLocalCopy() {
+        library()
+        var songs: List<Child>? = null
+
+        viewModel.albumSongs("q2") { songs = it }
+        runSearches()
+        shadowOf(Looper.getMainLooper()).idle()
+
+        assertEquals(listOf("s0", "s1", "s2"), songs!!.map { it.id }.sorted())
+    }
+
     @Test
     fun thePlaylistsKindWaitsForTheServersPlaylistsInsteadOfFindingNone() {
         library()

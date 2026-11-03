@@ -32,9 +32,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.library.LocalLibrary;
-import com.cappielloantonio.tempo.library.db.SongRow;
-import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.search.Overview;
 import com.cappielloantonio.tempo.search.ScopeStore;
@@ -854,13 +851,9 @@ public class SearchFragment extends Fragment implements ClickCallback {
             }
             case SONG:
                 // The song as the local copy has it now
-                LocalLibrary.get().read(() -> {
-                    List<SongRow> rows = LocalLibrary.get().database() != null
-                            ? LocalLibrary.get().database().browseDao().songsByIds(Collections.singletonList(item.getId())) : Collections.emptyList();
-                    return rows.isEmpty() ? null : LocalMapping.song(rows.get(0));
-                }, song -> {
+                viewModel.localSong(item.getId(), song -> {
                     if (song != null && bind != null) playSong(song);
-                }, () -> { });
+                });
                 break;
         }
     }
@@ -872,16 +865,11 @@ public class SearchFragment extends Fragment implements ClickCallback {
     }
 
     private void playAlbum(AlbumID3 album) {
-        LocalLibrary.get().read(() -> {
-            List<Child> songs = new ArrayList<>();
-            if (LocalLibrary.get().database() == null) return songs;
-            for (SongRow row : LocalLibrary.get().database().browseDao().songsOfAlbums(Collections.singletonList(album.getId()))) songs.add(LocalMapping.song(row));
-            return songs;
-        }, songs -> {
+        viewModel.albumSongs(album.getId(), songs -> {
             if (songs.isEmpty() || bind == null) return;
             MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), Objects.toString(album.getName(), "")));
             activity.setBottomSheetInPeek(true);
-        }, () -> { });
+        });
     }
 
     /** An artist's songs (as many as Play all queues), shuffled. */

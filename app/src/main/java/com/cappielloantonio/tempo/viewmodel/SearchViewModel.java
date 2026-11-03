@@ -16,6 +16,8 @@ import com.cappielloantonio.tempo.library.Cancellable;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.db.SongRow;
+import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -369,6 +371,30 @@ public class SearchViewModel extends AndroidViewModel {
             List<String> downloaded = SearchSql.needsDownloads(songs) ? downloadedIds() : null;
             return LocalSearch.songs(library.database(), songs, library.libraryFilter(), downloaded, PLAY_LIMIT, 0);
         }, onSongs::accept, "search-play", null);
+    }
+
+    // ---- Songs to play, from the local copy (they were read by the page itself: code health UI-C6) ----
+
+    /** A song as the local copy has it now, or null if it isn't there; on the main thread. */
+    public void localSong(String id, Consumer<Child> onSong) {
+        LocalLibrary library = LocalLibrary.get();
+        library.read(() -> {
+            LibraryDatabase db = library.database();
+            List<SongRow> rows = db != null ? db.browseDao().songsByIds(Collections.singletonList(id)) : Collections.emptyList();
+            return rows.isEmpty() ? null : LocalMapping.song(rows.get(0));
+        }, onSong::accept, () -> { });
+    }
+
+    /** An album's songs from the local copy, in album order (empty if there are none); on the main thread. */
+    public void albumSongs(String albumId, Consumer<List<Child>> onSongs) {
+        LocalLibrary library = LocalLibrary.get();
+        library.read(() -> {
+            List<Child> songs = new ArrayList<>();
+            LibraryDatabase db = library.database();
+            if (db == null) return songs;
+            for (SongRow row : db.browseDao().songsOfAlbums(Collections.singletonList(albumId))) songs.add(LocalMapping.song(row));
+            return songs;
+        }, onSongs::accept, () -> { });
     }
 
     // ---- Playlists, from the server ----
