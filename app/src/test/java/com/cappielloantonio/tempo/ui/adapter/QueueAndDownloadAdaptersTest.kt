@@ -24,6 +24,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.`when`
 import org.robolectric.Shadows.shadowOf
 
 /**
@@ -103,12 +104,34 @@ class QueueAndDownloadAdaptersTest {
             assertEquals(listOf(0.2f, 1.0f, 1.0f, 1.0f), alphas())
 
             playing = 2
-            listener.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_SEEK)
+            listener.onEvents(playerAt(playing), Player.Events(androidx.media3.common.FlagSet.Builder().add(Player.EVENT_MEDIA_ITEM_TRANSITION).build()))
             rows.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(100_000, View.MeasureSpec.EXACTLY))
             rows.layout(0, 0, 1080, 100_000)
 
             assertEquals(listOf(0.2f, 0.2f, 1.0f, 1.0f), alphas())
         }
+    }
+
+    private fun playerAt(index: Int): Player = mock(Player::class.java).also { `when`(it.currentMediaItemIndex).thenReturn(index) }
+
+    private fun transitionTo(listener: Player.Listener, index: Int) =
+        listener.onEvents(playerAt(index), Player.Events(androidx.media3.common.FlagSet.Builder().add(Player.EVENT_MEDIA_ITEM_TRANSITION).build()))
+
+    // UI-A5: a track change redrew every row of the queue
+    @Test
+    fun aTrackChangeRedrawsOnlyTheRowsBetweenTheTwoSongs() {
+        val adapter = PlayerSongQueueAdapter(click).apply { setItems((0 until 10).map { song("s$it") }) }
+        val changed = mutableListOf<Pair<Int, Int>>()
+        adapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(start: Int, count: Int, payload: Any?) { changed += start to count }
+        })
+        val listener = adapter.playingListener()
+
+        transitionTo(listener, 3)
+        transitionTo(listener, 4)
+        transitionTo(listener, 1)
+
+        assertEquals("the first change, from no known song, redraws all; then only between", listOf(0 to 10, 3 to 2, 1 to 4), changed)
     }
 
     @Test

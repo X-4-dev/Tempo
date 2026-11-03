@@ -8,9 +8,7 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.widget.ImageViewCompat;
-import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.RecyclerView;
@@ -61,12 +59,27 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     // The rows follow the player's track changes. They used to be re-drawn by the queue being read
     // again on every track change, which code health DB-1 stopped (the played rows then stayed
     // bright until something else re-drew them, emulator check H4).
+    // Only the rows between the song that played and the one playing now change (UI-A5); with no
+    // song known from before (the page just opened, the queue just changed), every row.
     private final Player.Listener playingListener = new Player.Listener() {
         @Override
-        public void onMediaItemTransition(@Nullable MediaItem mediaItem, int reason) {
-            notifyItemRangeChanged(0, getItemCount(), PLAYING_CHANGED);
+        public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
+            if (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) return;
+            int now = player.getCurrentMediaItemIndex();
+            int before = playingIndex;
+            playingIndex = now;
+            int count = getItemCount();
+            if (before < 0 || now < 0 || before >= count || now >= count) {
+                notifyItemRangeChanged(0, count, PLAYING_CHANGED);
+                return;
+            }
+            int from = Math.min(before, now);
+            notifyItemRangeChanged(from, Math.abs(now - before) + 1, PLAYING_CHANGED);
         }
     };
+
+    // The song playing when the rows were last told, or -1 when unknown (main thread)
+    private int playingIndex = -1;
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
@@ -148,6 +161,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
         showRatings = Preferences.showItemRating();
+        playingIndex = -1;
         notifyDataSetChanged();
     }
 
@@ -179,6 +193,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
      * started (PlayerConnection.listen), which takes it off again when the page stops.
      */
     public Player.Listener playingListener() {
+        // Tracks may have changed while the page was stopped: the first change redraws every row
+        playingIndex = -1;
         return playingListener;
     }
 
