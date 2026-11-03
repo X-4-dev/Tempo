@@ -115,7 +115,7 @@ class SyncEngine(
      */
     fun run(block: () -> SyncOutcome): SyncOutcome {
         // Lists follow the writes every few seconds while any scan runs (LIB-P11)
-        LocalLibrary.syncing = true
+        LocalLibrary.syncStarted()
         return try {
             block()
         } catch (e: StopRequested) {
@@ -131,7 +131,7 @@ class SyncEngine(
         } catch (e: SQLiteFullException) {
             fail(SyncOutcome.Reason.DISK_FULL, null, e.message ?: e.toString())
         } finally {
-            LocalLibrary.syncing = false
+            LocalLibrary.syncEnded()
         }
     }
 

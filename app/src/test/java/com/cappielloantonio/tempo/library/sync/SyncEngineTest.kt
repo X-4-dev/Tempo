@@ -100,6 +100,22 @@ class SyncEngineTest {
     private fun storedState() = db.syncDao().state()!!
 
     @Test
+    fun aScanEndingWhileAnotherRunsLeavesTheLibrarySyncing() {
+        // Code review 2026-11-03: one flag, cleared by the first run to end, sent the lists back to
+        // refreshing on every page of the scan still running (LIB-P11)
+        val outer = engine()
+        val inner = engine()
+
+        outer.run {
+            inner.run { SyncOutcome.Done(emptySet()) }
+            assertTrue("the outer scan still runs", com.cappielloantonio.tempo.library.LocalLibrary.syncing)
+            SyncOutcome.Done(emptySet())
+        }
+
+        assertFalse(com.cappielloantonio.tempo.library.LocalLibrary.syncing)
+    }
+
+    @Test
     fun eachPageAndItsStateAreOneTransaction() {
         songs(5)
         val pages = AtomicInteger()

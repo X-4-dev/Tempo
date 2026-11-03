@@ -243,10 +243,24 @@ object LocalLibrary {
         if (songsNow) onSongsReady?.run()
     }
 
+    // Scans running now: a count, as two can overlap (a stale account's scan ending, a debug run), and
+    // the first to end mustn't say none runs
+    private val syncRuns = java.util.concurrent.atomic.AtomicInteger()
+
     /** Whether a sync is writing the library now: lists then refresh at most every few seconds (LIB-P11). */
-    @Volatile
     @JvmStatic
-    var syncing = false
+    val syncing: Boolean get() = syncRuns.get() > 0
+
+    /** A scan starts writing ([SyncEngine.run]); each start is ended by one [syncEnded]. */
+    @JvmStatic
+    fun syncStarted() {
+        syncRuns.incrementAndGet()
+    }
+
+    @JvmStatic
+    fun syncEnded() {
+        syncRuns.updateAndGet { maxOf(0, it - 1) }
+    }
 
     /** Runs when the songs become ready (generations waiting for the library); set at start-up. */
     @Volatile
