@@ -100,11 +100,31 @@ object LocalSearch {
 
     @JvmStatic
     fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
+        val walks = walks(db, spec, lib)
+        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, walks.bigGenre, walks.words), limit, offset) { db.browseDao().searchSongsRaw(it) }
+        return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
+    }
+
+    /** Whether a list of songs walks an order index, for a genre's size or for its words. */
+    internal data class Walks(val bigGenre: Boolean, val words: Boolean)
+
+    private data class WalksKey(val db: LibraryDatabase, val spec: SearchSpec, val lib: Int?)
+
+    // The last search's decision. Decided once per search, not per page: each page re-ran the counts,
+    // and a sync or the genre rowids' fill ending mid-scroll could switch the order between pages, so
+    // offsets skipped or repeated songs (code review 2026-11-03)
+    @Volatile
+    private var lastWalks: Pair<WalksKey, Walks>? = null
+
+    internal fun walks(db: LibraryDatabase, spec: SearchSpec, lib: Int?): Walks {
+        val key = WalksKey(db, spec, lib)
+        lastWalks?.let { (k, walks) -> if (k == key) return walks }
         // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name
         // index; counted only when the other filters would let it walk
         val bigGenre = SearchSql.mayWalkGenre(spec) && db.browseDao().countRaw(SearchSql.genreSongCount(spec.filters.genres)) >= SearchSql.BIG_GENRE
-        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre, walkWords(db, spec)), limit, offset) { db.browseDao().searchSongsRaw(it) }
-        return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
+        val walks = Walks(bigGenre, walkWords(db, spec))
+        lastWalks = key to walks
+        return walks
     }
 
     /**

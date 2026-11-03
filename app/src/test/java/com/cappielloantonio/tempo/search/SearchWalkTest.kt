@@ -122,6 +122,21 @@ class SearchWalkTest {
     }
 
     @Test
+    fun aSearchDecidesItsWalkOnceNotOnEveryPage() {
+        // Code review 2026-11-03: each page counted again, and a sync crossing the walk's threshold
+        // mid-scroll switched how the next page was read
+        val love = SearchSpec("love", SearchType.SONGS)
+        assertEquals(false, LocalSearch.walks(library.db, love, null).words)
+        library.seed {
+            for (n in 1..SearchSql.WALK_WORDS) song(SongRow(id = "more$n", albumId = "al1", title = "Love $n", sortTitle = "love $n", libraryId = 1))
+        }
+
+        assertEquals("the same search keeps its decision", false, LocalSearch.walks(library.db, love, null).words)
+        LocalSearch.walks(library.db, SearchSpec("tango", SearchType.SONGS), null)
+        assertEquals("a new search decides again", true, LocalSearch.walks(library.db, love, null).words)
+    }
+
+    @Test
     fun theCountReadsNoRowYetCountsWhatTheListShows() {
         SearchSql.genreRowids = true
         for (spec in specs.filter { it.sort == SearchSort.NAME }) {
