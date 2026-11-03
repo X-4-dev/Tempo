@@ -294,6 +294,21 @@ class SyncEngineTest {
     }
 
     @Test
+    fun aSignInRefusedAfterTheSyncWasStoppedIsAStopNotAFailure() {
+        // Code review 2026-11-03: switching accounts mid-scan stops the sync, and the next request
+        // (for the old account) is refused: that was saved as "Sign in again" on the old library,
+        // and an interrupted first scan as failed instead of resumable
+        val engine = engine(isStopped = { true }, stopIsByUser = { false })
+        engine.save(engine.state().apply { kind = "full"; stage = "SONGS"; result = "RUNNING" })
+
+        val outcome = engine.run { throw com.cappielloantonio.tempo.navidrome.NativeApiException.SignInAgain() }
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Retry)
+        assertEquals("RUNNING", storedState().result)
+        assertEquals(null, storedState().failureReason)
+    }
+
+    @Test
     fun aFullDiskStopsTheSync() {
         songs(2)
 

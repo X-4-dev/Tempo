@@ -127,6 +127,14 @@ class SyncEngine(
         } catch (e: NativeApiException.ResponseChanged) {
             fail(SyncOutcome.Reason.RESPONSE_CHANGED, e.serverVersion, e.message ?: e.toString())
         } catch (e: NativeApiException.SignInAgain) {
+            // Refused after a stop (an account switch closes this library, and its next request is
+            // the old account's): a stop, so a first scan stays resumable (code review 2026-11-03)
+            if (isStopped()) {
+                if (!stopIsByUser()) return SyncOutcome.Retry(e)
+                val stage = state().stage?.let { runCatching { Stage.valueOf(it) }.getOrNull() } ?: Stage.GENRES
+                save(state().apply { result = "STOPPED" })
+                return SyncOutcome.Stopped(stage, state().stageReceived, state().stageFirstTotal)
+            }
             fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e.message ?: e.toString())
         } catch (e: SQLiteFullException) {
             fail(SyncOutcome.Reason.DISK_FULL, null, e.message ?: e.toString())
