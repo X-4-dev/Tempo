@@ -30,6 +30,10 @@ import java.util.function.Predicate;
  * of item, a list set as a whole, taps that look the row's item up (or do nothing while the list is
  * changing under the finger), and covers loaded at the list's priority.
  *
+ * <p>Lists of one kind may share a pool of rows (Home's album carousels): a tap reads the item from the
+ * list showing the row. The handlers a row gets in {@link #onCreated} stay its maker's, so only lists
+ * whose adapters tap the same way (the same callback and flags) may share one.
+ *
  * <p>A new list is diffed by {@link #idOf} and {@link #sameContents}, so only the rows that changed are
  * drawn again: these lists used to redraw every row ({@code notifyDataSetChanged}), and Glide then
  * cancelled the covers in flight and asked for them again. A short list is diffed at once; a long one
@@ -214,9 +218,14 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
      * list changed: an item removed, a refresh; looking it up then threw).
      */
     @Nullable
+    @SuppressWarnings("unchecked")
     protected final T itemAt(@NonNull RecyclerView.ViewHolder holder) {
         int position = holder.getBindingAdapterPosition();
-        return position == RecyclerView.NO_POSITION || position >= items.size() ? null : items.get(position);
+        // The list now showing the row: lists of one kind may share their rows' views (a pool, Home's
+        // album carousels), so the row may have been made by another adapter than the one showing it
+        RecyclerView.Adapter<?> showing = holder.getBindingAdapter();
+        List<T> shown = showing instanceof BindingListAdapter ? ((BindingListAdapter<T, ?>) showing).items : items;
+        return position == RecyclerView.NO_POSITION || position >= shown.size() ? null : shown.get(position);
     }
 
     /** A tap on {@code view} hands the row's item to {@code onTap}. */

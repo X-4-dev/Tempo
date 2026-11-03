@@ -1,12 +1,15 @@
 package com.cappielloantonio.tempo.ui.adapter
 
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
 import androidx.recyclerview.widget.RecyclerView
+import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.databinding.ItemLibraryGenreBinding
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -115,5 +118,44 @@ class BindingListAdapterTest {
 
         assertEquals(listOf("all"), events)
         assertEquals("b:Bravo", adapter.getItem(0))
+    }
+
+    // UI-B6: Home's album carousels share a pool of rows, so a row made by one list can show another's item
+    @Test
+    fun aRowMadeByOneListAndShownByAnotherTapsTheOthersItem() {
+        val tapped = mutableListOf<String>()
+        class Tapping : BindingListAdapter<String, ItemLibraryGenreBinding>() {
+            override fun inflate(inflater: LayoutInflater, parent: ViewGroup) = ItemLibraryGenreBinding.inflate(inflater, parent, false)
+            override fun onCreated(holder: Holder<ItemLibraryGenreBinding>) = onTap(holder, holder.itemView) { tapped += it }
+            override fun bind(holder: Holder<ItemLibraryGenreBinding>, item: String) {}
+            override fun idOf(item: String) = item
+        }
+        val context = androidx.appcompat.view.ContextThemeWrapper(ApplicationProvider.getApplicationContext(), com.cappielloantonio.tempo.R.style.AppTheme)
+        val pool = RecyclerView.RecycledViewPool()
+        fun shown(adapter: Tapping) = RecyclerView(context).apply {
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
+            setRecycledViewPool(pool)
+            this.adapter = adapter
+        }
+        fun RecyclerView.layOut() {
+            measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2000, View.MeasureSpec.EXACTLY))
+            layout(0, 0, 1080, 2000)
+        }
+        val first = Tapping().apply { setItems(listOf("first's")) }
+        val second = Tapping()
+        // Both lists stay attached to the pool (a pool with no list attached is emptied when one comes)
+        val firstList = shown(first).apply { layOut() }
+        val secondList = shown(second).apply { layOut() }
+        // A row the first list made goes back to the pool, and the second list's item takes it
+        val made = first.createViewHolder(firstList, 0)
+        pool.putRecycledView(made)
+        second.setItems(listOf("second's"))
+        secondList.layOut()
+        val row = secondList.findViewHolderForAdapterPosition(0)!!
+        assertTrue("the row is the one the first list made", row === made)
+
+        row.itemView.performClick()
+
+        assertEquals(listOf("second's"), tapped)
     }
 }

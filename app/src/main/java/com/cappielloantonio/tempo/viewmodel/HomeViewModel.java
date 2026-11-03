@@ -412,7 +412,7 @@ public class HomeViewModel extends AndroidViewModel {
     public void reloadIfMusicFolderChanged(LifecycleOwner owner) {
         if (!clearCacheIfMusicFolderChanged()) return;
 
-        // Guarded the same way the init methods in HomeTabMusicFragment are, so reload asks for a
+        // Guarded the same way the sections' set-up in HomeTabMusicFragment (sectionTable) are, so reload asks for a
         // sector exactly when that sector was set up. The predicate reports the opposite of its
         // name: true means the sector is hidden (left out of the saved list, or unticked in it).
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) reload(owner, dicoverSongSample, this::refreshDiscoverySongSample);

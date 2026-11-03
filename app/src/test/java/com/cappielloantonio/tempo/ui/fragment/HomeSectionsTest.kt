@@ -98,10 +98,11 @@ class HomeSectionsTest {
             R.id.recently_added_albums_recycler_view to Shown(AlbumAdapter::class.java, "row", true, true),
             R.id.years_recycler_view to Shown(YearAdapter::class.java, "columns", true, true),
             R.id.pinned_playlists_recycler_view to Shown(PlaylistHorizontalAdapter::class.java, "column", true, false),
-            R.id.top_songs_recycler_view to Shown(SongHorizontalAdapter::class.java, shape(list(R.id.top_songs_recycler_view)), true, true),
-            R.id.starred_tracks_recycler_view to Shown(SongHorizontalAdapter::class.java, shape(list(R.id.starred_tracks_recycler_view)), true, true),
-            R.id.starred_albums_recycler_view to Shown(AlbumHorizontalAdapter::class.java, shape(list(R.id.starred_albums_recycler_view)), true, true),
-            R.id.starred_artists_recycler_view to Shown(ArtistHorizontalAdapter::class.java, shape(list(R.id.starred_artists_recycler_view)), true, true),
+            // The paged grids get their layout when their items come (theStarredAlbumsGridPagesSideways)
+            R.id.top_songs_recycler_view to Shown(SongHorizontalAdapter::class.java, "none", true, true),
+            R.id.starred_tracks_recycler_view to Shown(SongHorizontalAdapter::class.java, "none", true, true),
+            R.id.starred_albums_recycler_view to Shown(AlbumHorizontalAdapter::class.java, "none", true, true),
+            R.id.starred_artists_recycler_view to Shown(ArtistHorizontalAdapter::class.java, "none", true, true),
         )
         val shown = expected.keys.associateWith { id ->
             val list = list(id)
@@ -117,7 +118,27 @@ class HomeSectionsTest {
 
     private fun album(id: String, name: String) = Album().apply { this.id = id; this.name = name; artist = "Someone" }
 
-    /** Four album carousels at once, each with its own albums; a tap opens that carousel's album. */
+    @Test
+    fun theStarredAlbumsGridPagesSidewaysInARowPerAlbumUpToFive() {
+        library.seed {
+            (1..3).forEach { album(AlbumRow(id = "st-$it", name = "Starred $it", albumArtist = "Someone")) }
+        }
+        screen.launch()
+        screen.server.calls("getStarred2").forEach { call ->
+            call.reply { it.starred2 = com.cappielloantonio.tempo.subsonic.models.Starred2().apply { albums = (1..3).map { album("st-$it", "Starred $it") } } }
+        }
+        library.idle()
+        screen.idle()
+
+        val grid = list(R.id.starred_albums_recycler_view).layoutManager as GridLayoutManager
+        assertEquals("grid across", shape(list(R.id.starred_albums_recycler_view)))
+        assertEquals(3, grid.spanCount)
+    }
+
+    /**
+     * Three of the album carousels at once, each with its own albums; a tap opens that carousel's
+     * album. (Their shared pool moving a row between them is BindingListAdapterTest's.)
+     */
     @Test
     fun aTapInEachAlbumCarouselOpensItsOwnAlbum() {
         library.seed {

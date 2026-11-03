@@ -22,7 +22,6 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.PagerSnapHelper;
 import androidx.recyclerview.widget.RecyclerView;
-import androidx.recyclerview.widget.SnapHelper;
 import androidx.viewpager2.widget.ViewPager2;
 
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
@@ -72,10 +71,14 @@ import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
+import com.cappielloantonio.tempo.ui.adapter.BindingListAdapter;
+import java.util.function.Consumer;
+import androidx.annotation.LayoutRes;
+import androidx.lifecycle.LiveData;
+import androidx.lifecycle.LifecycleOwner;
+import java.util.Arrays;
 import java.util.Collections;
-import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.stream.Collectors;
 
 @UnstableApi
@@ -87,20 +90,6 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     private HomeViewModel homeViewModel;
     private MainViewModel mainViewModel;
 
-    private DiscoverSongAdapter discoverSongAdapter;
-    private SimilarTrackAdapter similarMusicAdapter;
-    private ArtistAdapter radioArtistAdapter;
-    private ArtistAdapter bestOfArtistAdapter;
-    private SongHorizontalAdapter starredSongAdapter;
-    private SongHorizontalAdapter topSongAdapter;
-    private AlbumHorizontalAdapter starredAlbumAdapter;
-    private ArtistHorizontalAdapter starredArtistAdapter;
-    private AlbumAdapter recentlyAddedAlbumAdapter;
-    private AlbumAdapter recentlyPlayedAlbumAdapter;
-    private AlbumAdapter mostPlayedAlbumAdapter;
-    private AlbumAdapter newReleasesAlbumAdapter;
-    private YearAdapter yearAdapter;
-    private PlaylistHorizontalAdapter playlistHorizontalAdapter;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -147,6 +136,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
     public void onDestroyView() {
         super.onDestroyView();
         handler.removeCallbacksAndMessages(null);
+        // The sections hold the views' panels and adapters: nothing of the old view stays reachable
+        sections = Collections.emptyList();
         bind = null;
     }
 
@@ -284,118 +275,163 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
         });
     }
 
+    // Home's sections (code health UI-B6), built once the view is: see sectionTable()
+    private List<HomeSection> sections = Collections.emptyList();
+
+    // The paged grids' rows of items
+    private static final int GRID_ROWS = 5;
+
+    /**
+     * Home's sections, one row each: its id, its panel, and its set-up. Most are a carousel or a paged
+     * grid ({@link #carousel}, {@link #pagedGrid}); Discover, Your top songs, Flashback and Pinned
+     * playlists set up their own. They replace fourteen init methods and three switches over the ids.
+     * The four album carousels share one pool of rows: each has its own AlbumAdapter, but all of the
+     * same kind with the same taps (the fragment's), which a shared pool needs (BindingListAdapter.itemAt).
+     * (Initial prefetch counts don't apply: Home's lists sit in a scroll view, not in a RecyclerView.)
+     */
+    private List<HomeSection> sectionTable() {
+        LifecycleOwner owner = getViewLifecycleOwner();
+        RecyclerView.RecycledViewPool albumRows = new RecyclerView.RecycledViewPool();
+        return Arrays.asList(
+                new HomeSection(Constants.HOME_SECTOR_DISCOVERY, bind.homeDiscoverSector, this::initDiscoverSongSlideView),
+                new HomeSection(Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, () -> carousel(
+                        Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, bind.similarTracksRecyclerView,
+                        R.layout.item_home_similar_track, 0, null, new SimilarTrackAdapter(this),
+                        homeViewModel.getStarredTracksSample(owner), MusicUtil::ratingFilter)),
+                new HomeSection(Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, () -> carousel(
+                        Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, bind.radioArtistRecyclerView,
+                        R.layout.item_library_artist, 0, null, new ArtistAdapter(this, true, false),
+                        homeViewModel.getStarredArtistsSample(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_BEST_OF, bind.homeBestOfArtistSector, () -> carousel(
+                        Constants.HOME_SECTOR_BEST_OF, bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView,
+                        R.layout.item_library_artist, 0, null, new ArtistAdapter(this, false, true),
+                        homeViewModel.getBestOfArtists(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_STARRED_TRACKS, bind.starredTracksSector, () -> {
+                    SongHorizontalAdapter adapter = new SongHorizontalAdapter(this, true, false, null);
+                    return pagedGrid(Constants.HOME_SECTOR_STARRED_TRACKS, bind.starredTracksSector, bind.starredTracksRecyclerView,
+                            R.layout.item_horizontal_track, adapter, homeViewModel.getStarredTracks(owner), adapter::setItems);
+                }),
+                new HomeSection(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, () -> {
+                    AlbumHorizontalAdapter adapter = new AlbumHorizontalAdapter(this, false);
+                    return pagedGrid(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, bind.starredAlbumsRecyclerView,
+                            R.layout.item_horizontal_album, adapter, homeViewModel.getStarredAlbums(owner), adapter::setItems);
+                }),
+                new HomeSection(Constants.HOME_SECTOR_STARRED_ARTISTS, bind.starredArtistsSector, () -> {
+                    ArtistHorizontalAdapter adapter = new ArtistHorizontalAdapter(this);
+                    return pagedGrid(Constants.HOME_SECTOR_STARRED_ARTISTS, bind.starredArtistsSector, bind.starredArtistsRecyclerView,
+                            R.layout.item_horizontal_artist, adapter, homeViewModel.getStarredArtists(owner), adapter::setItems);
+                }),
+                new HomeSection(Constants.HOME_SECTOR_MOST_PLAYED, bind.homeMostPlayedAlbumsSector, () -> carousel(
+                        Constants.HOME_SECTOR_MOST_PLAYED, bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView,
+                        R.layout.item_library_album, 0, albumRows, new AlbumAdapter(this),
+                        homeViewModel.getMostPlayedAlbums(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_LAST_PLAYED, bind.homeRecentlyPlayedAlbumsSector, () -> carousel(
+                        Constants.HOME_SECTOR_LAST_PLAYED, bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView,
+                        R.layout.item_library_album, 0, albumRows, new AlbumAdapter(this),
+                        homeViewModel.getRecentlyPlayedAlbumList(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_NEW_RELEASES, bind.homeNewReleasesSector, () -> carousel(
+                        Constants.HOME_SECTOR_NEW_RELEASES, bind.homeNewReleasesSector, bind.newReleasesRecyclerView,
+                        R.layout.item_library_album, 1, albumRows, new AlbumAdapter(this),
+                        homeViewModel.getRecentlyReleasedAlbums(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_FLASHBACK, bind.homeFlashbackSector, this::initYearSongView),
+                new HomeSection(Constants.HOME_SECTOR_RECENTLY_ADDED, bind.homeRecentlyAddedAlbumsSector, () -> carousel(
+                        Constants.HOME_SECTOR_RECENTLY_ADDED, bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView,
+                        R.layout.item_library_album, 1, albumRows, new AlbumAdapter(this),
+                        homeViewModel.getMostRecentlyAddedAlbums(owner), null)),
+                new HomeSection(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, this::initTopSongsView),
+                new HomeSection(Constants.HOME_SECTOR_PINNED_PLAYLISTS, bind.pinnedPlaylistsSector, this::initPinnedPlaylistsView)
+        );
+    }
+
+    @Nullable
+    private HomeSection section(String id) {
+        for (HomeSection section : sections) if (section.id.equals(id)) return section;
+        return null;
+    }
+
     /**
      * Each section asks for its content as it is set up, so they are set up in the order the user
      * arranged them: the first on screen asks first. A hidden section sets nothing up.
      */
     private void initSectionsInArrangedOrder() {
-        Map<String, Runnable> sections = new LinkedHashMap<>();
-        sections.put(Constants.HOME_SECTOR_DISCOVERY, this::initDiscoverSongSlideView);
-        sections.put(Constants.HOME_SECTOR_MADE_FOR_YOU, this::initSimilarSongView);
-        sections.put(Constants.HOME_SECTOR_RADIO_STATION, this::initArtistRadio);
-        sections.put(Constants.HOME_SECTOR_BEST_OF, this::initArtistBestOf);
-        sections.put(Constants.HOME_SECTOR_STARRED_TRACKS, this::initStarredTracksView);
-        sections.put(Constants.HOME_SECTOR_STARRED_ALBUMS, this::initStarredAlbumsView);
-        sections.put(Constants.HOME_SECTOR_STARRED_ARTISTS, this::initStarredArtistsView);
-        sections.put(Constants.HOME_SECTOR_MOST_PLAYED, this::initMostPlayedAlbumView);
-        sections.put(Constants.HOME_SECTOR_LAST_PLAYED, this::initRecentPlayedAlbumView);
-        sections.put(Constants.HOME_SECTOR_NEW_RELEASES, this::initNewReleasesView);
-        sections.put(Constants.HOME_SECTOR_FLASHBACK, this::initYearSongView);
-        sections.put(Constants.HOME_SECTOR_RECENTLY_ADDED, this::initRecentAddedAlbumView);
-        sections.put(Constants.HOME_SECTOR_TOP_SONGS, this::initTopSongsView);
-        sections.put(Constants.HOME_SECTOR_PINNED_PLAYLISTS, this::initPinnedPlaylistsView);
-
+        sections = sectionTable();
+        List<HomeSection> waiting = new ArrayList<>(sections);
         if (homeViewModel.getHomeSectorList() != null) {
             for (HomeSector sector : homeViewModel.getHomeSectorList()) {
-                Runnable init = sections.remove(sector.getId());
-                if (init != null) init.run();
+                HomeSection section = section(sector.getId());
+                if (section != null && waiting.remove(section)) setUpIfShown(section);
             }
         }
         // Not arranged yet (the default layout), or new since
-        for (Runnable init : sections.values()) init.run();
+        for (HomeSection section : waiting) setUpIfShown(section);
     }
 
-    private void initDiscoverSongSlideView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) return;
+    private void setUpIfShown(HomeSection section) {
+        if (!homeViewModel.checkHomeSectorVisibility(section.id)) section.setUp();
+    }
 
+    /**
+     * A carousel: one row of items scrolled sideways, snapped to an item, filled when its content
+     * comes (and hidden if there is none). {@code filter} (if any) trims the items first.
+     */
+    private <T> RecyclerView.Adapter<?> carousel(String id, View panel, RecyclerView list, @LayoutRes int itemLayout, int framedRows,
+                                                 @Nullable RecyclerView.RecycledViewPool pool, BindingListAdapter<T, ?> adapter,
+                                                 LiveData<List<T>> content, @Nullable Consumer<List<T>> filter) {
+        list.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
+        list.setHasFixedSize(true);
+        if (pool != null) list.setRecycledViewPool(pool);
+        list.setAdapter(adapter);
+        OutlineFrames.frame(panel, list, itemLayout, id, framedRows);
+        content.observe(getViewLifecycleOwner(), items -> {
+            if (filter != null && items != null) filter.accept(items);
+            if (OutlineFrames.show(panel, list, id, items, 1)) adapter.setItems(items);
+        });
+        new CustomLinearSnapHelper().attachToRecyclerView(list);
+        return adapter;
+    }
+
+    /**
+     * A paged grid: up to {@link #GRID_ROWS} rows paged sideways, with dots, filled when its content
+     * comes (and hidden if there is none) by {@code show}.
+     */
+    private <T> RecyclerView.Adapter<?> pagedGrid(String id, View panel, RecyclerView list, @LayoutRes int itemLayout,
+                                                  RecyclerView.Adapter<?> adapter, LiveData<List<T>> content, Consumer<List<T>> show) {
+        list.setHasFixedSize(true);
+        list.setAdapter(adapter);
+        OutlineFrames.frame(panel, list, itemLayout, id, 0);
+        content.observe(getViewLifecycleOwner(), items -> {
+            if (!OutlineFrames.show(panel, list, id, items, gridRows(items, GRID_ROWS))) return;
+            // No items: the section is hidden, and its grid is left as it was (Top songs never set one then)
+            if (!items.isEmpty()) setPagedGrid(list, items.size(), GRID_ROWS);
+            show.accept(items);
+        });
+        new PagerSnapHelper().attachToRecyclerView(list);
+        addDotsIndicator(list);
+        return adapter;
+    }
+
+    private RecyclerView.Adapter<?> initDiscoverSongSlideView() {
         bind.discoverSongViewPager.setOrientation(ViewPager2.ORIENTATION_HORIZONTAL);
 
-        discoverSongAdapter = new DiscoverSongAdapter(this);
-        bind.discoverSongViewPager.setAdapter(discoverSongAdapter);
+        DiscoverSongAdapter adapter = new DiscoverSongAdapter(this);
+        bind.discoverSongViewPager.setAdapter(adapter);
         bind.discoverSongViewPager.setOffscreenPageLimit(1);
         // The pager's own list holds the pages
         RecyclerView discoverPages = (RecyclerView) bind.discoverSongViewPager.getChildAt(0);
         OutlineFrames.frame(bind.homeDiscoverSector, discoverPages, R.layout.item_home_discover_song, Constants.HOME_SECTOR_DISCOVERY, 1);
         homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
             MusicUtil.ratingFilter(songs);
-            if (OutlineFrames.show(bind.homeDiscoverSector, discoverPages, Constants.HOME_SECTOR_DISCOVERY, songs, 1)) discoverSongAdapter.setItems(songs);
+            if (OutlineFrames.show(bind.homeDiscoverSector, discoverPages, Constants.HOME_SECTOR_DISCOVERY, songs, 1)) adapter.setItems(songs);
         });
 
         setSlideViewOffset(bind.discoverSongViewPager, 20, 16);
+        return adapter;
     }
 
-    private void initSimilarSongView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) return;
-
-        bind.similarTracksRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.similarTracksRecyclerView.setHasFixedSize(true);
-
-        similarMusicAdapter = new SimilarTrackAdapter(this);
-        bind.similarTracksRecyclerView.setAdapter(similarMusicAdapter);
-        OutlineFrames.frame(bind.homeSimilarTracksSector, bind.similarTracksRecyclerView, R.layout.item_home_similar_track, Constants.HOME_SECTOR_MADE_FOR_YOU, 0);
-        homeViewModel.getStarredTracksSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            MusicUtil.ratingFilter(songs);
-            if (OutlineFrames.show(bind.homeSimilarTracksSector, bind.similarTracksRecyclerView, Constants.HOME_SECTOR_MADE_FOR_YOU, songs, 1)) similarMusicAdapter.setItems(songs);
-        });
-
-        CustomLinearSnapHelper similarSongSnapHelper = new CustomLinearSnapHelper();
-        similarSongSnapHelper.attachToRecyclerView(bind.similarTracksRecyclerView);
-    }
-
-    private void initArtistBestOf() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) return;
-
-        bind.bestOfArtistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.bestOfArtistRecyclerView.setHasFixedSize(true);
-
-        bestOfArtistAdapter = new ArtistAdapter(this, false, true);
-        bind.bestOfArtistRecyclerView.setAdapter(bestOfArtistAdapter);
-        OutlineFrames.frame(bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_BEST_OF, 0);
-        homeViewModel.getBestOfArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (OutlineFrames.show(bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView, Constants.HOME_SECTOR_BEST_OF, artists, 1)) bestOfArtistAdapter.setItems(artists);
-        });
-
-        CustomLinearSnapHelper artistBestOfSnapHelper = new CustomLinearSnapHelper();
-        artistBestOfSnapHelper.attachToRecyclerView(bind.bestOfArtistRecyclerView);
-    }
-
-    private void initArtistRadio() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_RADIO_STATION)) return;
-
-        bind.radioArtistRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.radioArtistRecyclerView.setHasFixedSize(true);
-
-        radioArtistAdapter = new ArtistAdapter(this, true, false);
-        bind.radioArtistRecyclerView.setAdapter(radioArtistAdapter);
-        OutlineFrames.frame(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, R.layout.item_library_artist, Constants.HOME_SECTOR_RADIO_STATION, 0);
-        homeViewModel.getStarredArtistsSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (!OutlineFrames.show(bind.homeRadioArtistSector, bind.radioArtistRecyclerView, Constants.HOME_SECTOR_RADIO_STATION, artists, 1)) return;
-
-            radioArtistAdapter.setItems(artists);
-        });
-
-        CustomLinearSnapHelper artistRadioSnapHelper = new CustomLinearSnapHelper();
-        artistRadioSnapHelper.attachToRecyclerView(bind.radioArtistRecyclerView);
-    }
-
-    private void initTopSongsView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_TOP_SONGS)) return;
-
-        bind.topSongsRecyclerView.setHasFixedSize(true);
-
-        // Its taps say where they came from, so they play the "Your top songs" queue
+    // A paged grid whose rows are numbered (a ranking, owner 2026-10-31), its taps playing "Your top songs"
+    private RecyclerView.Adapter<?> initTopSongsView() {
         ClickCallback home = this;
-        topSongAdapter = new SongHorizontalAdapter(new ClickCallback() {
+        SongHorizontalAdapter adapter = new SongHorizontalAdapter(new ClickCallback() {
             @Override
             public void onMediaClick(Bundle bundle) {
                 bundle.putBoolean(Constants.MEDIA_CHRONOLOGY, true);
@@ -407,186 +443,43 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
                 home.onMediaLongClick(bundle);
             }
         }, true, false, null);
-        // A ranking, so its rows are numbered (owner, 2026-10-31)
-        topSongAdapter.setShowRanks(true);
-        bind.topSongsRecyclerView.setAdapter(topSongAdapter);
-        OutlineFrames.frame(bind.homeGridTracksSector, bind.topSongsRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_TOP_SONGS, 0);
-        homeViewModel.getChronologySample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), chronologies -> {
-            OutlineFrames.show(bind.homeGridTracksSector, bind.topSongsRecyclerView, Constants.HOME_SECTOR_TOP_SONGS, chronologies, gridRows(chronologies, 5));
-            if (chronologies == null || chronologies.isEmpty()) return;
-
-            setPagedGrid(bind.topSongsRecyclerView, chronologies.size(), 5);
-            List<Child> topSongs = chronologies.stream()
-                    .map(cronologia -> (Child) cronologia)
-                    .collect(Collectors.toList());
-
-            topSongAdapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
-            topSongAdapter.setItems(topSongs);
-        });
-
-        SnapHelper topTrackSnapHelper = new PagerSnapHelper();
-        topTrackSnapHelper.attachToRecyclerView(bind.topSongsRecyclerView);
-        addDotsIndicator(bind.topSongsRecyclerView);
+        adapter.setShowRanks(true);
+        return pagedGrid(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, bind.topSongsRecyclerView,
+                R.layout.item_horizontal_track, adapter, homeViewModel.getChronologySample(getViewLifecycleOwner()), chronologies -> {
+                    if (chronologies.isEmpty()) return;
+                    List<Child> topSongs = chronologies.stream().map(played -> (Child) played).collect(Collectors.toList());
+                    adapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
+                    adapter.setItems(topSongs);
+                });
     }
 
-    private void initStarredTracksView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_TRACKS)) return;
-
-        bind.starredTracksRecyclerView.setHasFixedSize(true);
-
-        starredSongAdapter = new SongHorizontalAdapter(this, true, false, null);
-        bind.starredTracksRecyclerView.setAdapter(starredSongAdapter);
-        OutlineFrames.frame(bind.starredTracksSector, bind.starredTracksRecyclerView, R.layout.item_horizontal_track, Constants.HOME_SECTOR_STARRED_TRACKS, 0);
-        homeViewModel.getStarredTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            if (!OutlineFrames.show(bind.starredTracksSector, bind.starredTracksRecyclerView, Constants.HOME_SECTOR_STARRED_TRACKS, songs, gridRows(songs, 5))) return;
-
-            setPagedGrid(bind.starredTracksRecyclerView, songs.size(), 5);
-            starredSongAdapter.setItems(songs);
-        });
-
-        SnapHelper starredTrackSnapHelper = new PagerSnapHelper();
-        starredTrackSnapHelper.attachToRecyclerView(bind.starredTracksRecyclerView);
-        addDotsIndicator(bind.starredTracksRecyclerView);
-    }
-
-    private void initStarredAlbumsView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ALBUMS)) return;
-
-        bind.starredAlbumsRecyclerView.setHasFixedSize(true);
-
-        starredAlbumAdapter = new AlbumHorizontalAdapter(this, false);
-        bind.starredAlbumsRecyclerView.setAdapter(starredAlbumAdapter);
-        OutlineFrames.frame(bind.starredAlbumsSector, bind.starredAlbumsRecyclerView, R.layout.item_horizontal_album, Constants.HOME_SECTOR_STARRED_ALBUMS, 0);
-        homeViewModel.getStarredAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (!OutlineFrames.show(bind.starredAlbumsSector, bind.starredAlbumsRecyclerView, Constants.HOME_SECTOR_STARRED_ALBUMS, albums, gridRows(albums, 5))) return;
-
-            setPagedGrid(bind.starredAlbumsRecyclerView, albums.size(), 5);
-            starredAlbumAdapter.setItems(albums);
-        });
-
-        SnapHelper starredAlbumSnapHelper = new PagerSnapHelper();
-        starredAlbumSnapHelper.attachToRecyclerView(bind.starredAlbumsRecyclerView);
-        addDotsIndicator(bind.starredAlbumsRecyclerView);
-    }
-
-    private void initStarredArtistsView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ARTISTS)) return;
-
-        bind.starredArtistsRecyclerView.setHasFixedSize(true);
-
-        starredArtistAdapter = new ArtistHorizontalAdapter(this);
-        bind.starredArtistsRecyclerView.setAdapter(starredArtistAdapter);
-        OutlineFrames.frame(bind.starredArtistsSector, bind.starredArtistsRecyclerView, R.layout.item_horizontal_artist, Constants.HOME_SECTOR_STARRED_ARTISTS, 0);
-        homeViewModel.getStarredArtists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
-            if (!OutlineFrames.show(bind.starredArtistsSector, bind.starredArtistsRecyclerView, Constants.HOME_SECTOR_STARRED_ARTISTS, artists, gridRows(artists, 5))) return;
-
-            setPagedGrid(bind.starredArtistsRecyclerView, artists.size(), 5);
-            starredArtistAdapter.setItems(artists);
-        });
-
-        SnapHelper starredArtistSnapHelper = new PagerSnapHelper();
-        starredArtistSnapHelper.attachToRecyclerView(bind.starredArtistsRecyclerView);
-        addDotsIndicator(bind.starredArtistsRecyclerView);
-    }
-
-    private void initNewReleasesView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) return;
-
-        bind.newReleasesRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.newReleasesRecyclerView.setHasFixedSize(true);
-
-        newReleasesAlbumAdapter = new AlbumAdapter(this);
-        bind.newReleasesRecyclerView.setAdapter(newReleasesAlbumAdapter);
-        OutlineFrames.frame(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_NEW_RELEASES, 1);
-        homeViewModel.getRecentlyReleasedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (OutlineFrames.show(bind.homeNewReleasesSector, bind.newReleasesRecyclerView, Constants.HOME_SECTOR_NEW_RELEASES, albums, 1)) newReleasesAlbumAdapter.setItems(albums);
-        });
-
-        CustomLinearSnapHelper newReleasesSnapHelper = new CustomLinearSnapHelper();
-        newReleasesSnapHelper.attachToRecyclerView(bind.newReleasesRecyclerView);
-    }
-
-    private void initYearSongView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) return;
-
+    private RecyclerView.Adapter<?> initYearSongView() {
         bind.yearsRecyclerView.setLayoutManager(new FittedColumnsLayoutManager(requireContext(), 1, 2));
         bind.yearsRecyclerView.setHasFixedSize(true);
 
-        yearAdapter = new YearAdapter(this);
-        bind.yearsRecyclerView.setAdapter(yearAdapter);
+        YearAdapter adapter = new YearAdapter(this);
+        bind.yearsRecyclerView.setAdapter(adapter);
         OutlineFrames.frame(bind.homeFlashbackSector, bind.yearsRecyclerView, R.layout.item_home_year, Constants.HOME_SECTOR_FLASHBACK, 1);
         homeViewModel.getYearList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), years -> {
-            if (OutlineFrames.show(bind.homeFlashbackSector, bind.yearsRecyclerView, Constants.HOME_SECTOR_FLASHBACK, years, 1)) yearAdapter.setItems(years);
+            if (OutlineFrames.show(bind.homeFlashbackSector, bind.yearsRecyclerView, Constants.HOME_SECTOR_FLASHBACK, years, 1)) adapter.setItems(years);
         });
 
-        FittedColumnsLayoutManager.StartSnapHelper yearSnapHelper = new FittedColumnsLayoutManager.StartSnapHelper();
-        yearSnapHelper.attachToRecyclerView(bind.yearsRecyclerView);
+        new FittedColumnsLayoutManager.StartSnapHelper().attachToRecyclerView(bind.yearsRecyclerView);
+        return adapter;
     }
 
-    private void initMostPlayedAlbumView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) return;
-
-        bind.mostPlayedAlbumsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.mostPlayedAlbumsRecyclerView.setHasFixedSize(true);
-
-        mostPlayedAlbumAdapter = new AlbumAdapter(this);
-        bind.mostPlayedAlbumsRecyclerView.setAdapter(mostPlayedAlbumAdapter);
-        OutlineFrames.frame(bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_MOST_PLAYED, 0);
-        homeViewModel.getMostPlayedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (OutlineFrames.show(bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView, Constants.HOME_SECTOR_MOST_PLAYED, albums, 1)) mostPlayedAlbumAdapter.setItems(albums);
-        });
-
-        CustomLinearSnapHelper mostPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
-        mostPlayedAlbumSnapHelper.attachToRecyclerView(bind.mostPlayedAlbumsRecyclerView);
-    }
-
-    private void initRecentPlayedAlbumView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) return;
-
-        bind.recentlyPlayedAlbumsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.recentlyPlayedAlbumsRecyclerView.setHasFixedSize(true);
-
-        recentlyPlayedAlbumAdapter = new AlbumAdapter(this);
-        bind.recentlyPlayedAlbumsRecyclerView.setAdapter(recentlyPlayedAlbumAdapter);
-        OutlineFrames.frame(bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_LAST_PLAYED, 0);
-        homeViewModel.getRecentlyPlayedAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (OutlineFrames.show(bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView, Constants.HOME_SECTOR_LAST_PLAYED, albums, 1)) recentlyPlayedAlbumAdapter.setItems(albums);
-        });
-
-        CustomLinearSnapHelper recentPlayedAlbumSnapHelper = new CustomLinearSnapHelper();
-        recentPlayedAlbumSnapHelper.attachToRecyclerView(bind.recentlyPlayedAlbumsRecyclerView);
-    }
-
-    private void initRecentAddedAlbumView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) return;
-
-        bind.recentlyAddedAlbumsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext(), LinearLayoutManager.HORIZONTAL, false));
-        bind.recentlyAddedAlbumsRecyclerView.setHasFixedSize(true);
-
-        recentlyAddedAlbumAdapter = new AlbumAdapter(this);
-        bind.recentlyAddedAlbumsRecyclerView.setAdapter(recentlyAddedAlbumAdapter);
-        OutlineFrames.frame(bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView, R.layout.item_library_album, Constants.HOME_SECTOR_RECENTLY_ADDED, 1);
-        homeViewModel.getMostRecentlyAddedAlbums(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
-            if (OutlineFrames.show(bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView, Constants.HOME_SECTOR_RECENTLY_ADDED, albums, 1)) recentlyAddedAlbumAdapter.setItems(albums);
-        });
-
-        CustomLinearSnapHelper recentAddedAlbumSnapHelper = new CustomLinearSnapHelper();
-        recentAddedAlbumSnapHelper.attachToRecyclerView(bind.recentlyAddedAlbumsRecyclerView);
-    }
-
-    private void initPinnedPlaylistsView() {
-        if (homeViewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_PINNED_PLAYLISTS)) return;
-
+    private RecyclerView.Adapter<?> initPinnedPlaylistsView() {
         bind.pinnedPlaylistsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.pinnedPlaylistsRecyclerView.setHasFixedSize(true);
 
-        playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
-        bind.pinnedPlaylistsRecyclerView.setAdapter(playlistHorizontalAdapter);
+        PlaylistHorizontalAdapter adapter = new PlaylistHorizontalAdapter(this);
+        bind.pinnedPlaylistsRecyclerView.setAdapter(adapter);
         PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> homeViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
         OutlineFrames.frame(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, R.layout.item_horizontal_playlist, Constants.HOME_SECTOR_PINNED_PLAYLISTS, 0);
         homeViewModel.getPinnedPlaylists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
-            if (OutlineFrames.show(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, Constants.HOME_SECTOR_PINNED_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) playlistHorizontalAdapter.setItems(playlists);
+            if (OutlineFrames.show(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, Constants.HOME_SECTOR_PINNED_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) adapter.setItems(playlists);
         });
+        return adapter;
     }
 
     private void initMusicFolderChangeListener() {
@@ -666,51 +559,8 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
             for (HomeSector sector : homeViewModel.getHomeSectorList()) {
                 if (!sector.isVisible()) continue;
-
-                switch (sector.getId()) {
-                    case Constants.HOME_SECTOR_DISCOVERY:
-                        bind.homeLinearLayoutContainer.addView(bind.homeDiscoverSector);
-                        break;
-                    case Constants.HOME_SECTOR_MADE_FOR_YOU:
-                        bind.homeLinearLayoutContainer.addView(bind.homeSimilarTracksSector);
-                        break;
-                    case Constants.HOME_SECTOR_BEST_OF:
-                        bind.homeLinearLayoutContainer.addView(bind.homeBestOfArtistSector);
-                        break;
-                    case Constants.HOME_SECTOR_RADIO_STATION:
-                        bind.homeLinearLayoutContainer.addView(bind.homeRadioArtistSector);
-                        break;
-                    case Constants.HOME_SECTOR_TOP_SONGS:
-                        bind.homeLinearLayoutContainer.addView(bind.homeGridTracksSector);
-                        break;
-                    case Constants.HOME_SECTOR_STARRED_TRACKS:
-                        bind.homeLinearLayoutContainer.addView(bind.starredTracksSector);
-                        break;
-                    case Constants.HOME_SECTOR_STARRED_ALBUMS:
-                        bind.homeLinearLayoutContainer.addView(bind.starredAlbumsSector);
-                        break;
-                    case Constants.HOME_SECTOR_STARRED_ARTISTS:
-                        bind.homeLinearLayoutContainer.addView(bind.starredArtistsSector);
-                        break;
-                    case Constants.HOME_SECTOR_NEW_RELEASES:
-                        bind.homeLinearLayoutContainer.addView(bind.homeNewReleasesSector);
-                        break;
-                    case Constants.HOME_SECTOR_FLASHBACK:
-                        bind.homeLinearLayoutContainer.addView(bind.homeFlashbackSector);
-                        break;
-                    case Constants.HOME_SECTOR_MOST_PLAYED:
-                        bind.homeLinearLayoutContainer.addView(bind.homeMostPlayedAlbumsSector);
-                        break;
-                    case Constants.HOME_SECTOR_LAST_PLAYED:
-                        bind.homeLinearLayoutContainer.addView(bind.homeRecentlyPlayedAlbumsSector);
-                        break;
-                    case Constants.HOME_SECTOR_RECENTLY_ADDED:
-                        bind.homeLinearLayoutContainer.addView(bind.homeRecentlyAddedAlbumsSector);
-                        break;
-                    case Constants.HOME_SECTOR_PINNED_PLAYLISTS:
-                        bind.homeLinearLayoutContainer.addView(bind.pinnedPlaylistsSector);
-                        break;
-                }
+                HomeSection section = section(sector.getId());
+                if (section != null) bind.homeLinearLayoutContainer.addView(section.panel);
             }
 
             bind.homeLinearLayoutContainer.addView(bind.homeSectorRearrangementButton);
@@ -737,43 +587,11 @@ public class HomeTabMusicFragment extends Fragment implements ClickCallback {
 
         for (int i = 0; i < shown.size(); i++) {
             Priority priority = i < FIRST_SCREEN_SECTIONS ? Priority.HIGH : Priority.NORMAL;
-            for (RecyclerView.Adapter<?> adapter : adaptersOf(shown.get(i))) {
-                if (adapter != null) CoverPriority.set(adapter, priority);
-            }
-        }
-    }
-
-    private List<RecyclerView.Adapter<?>> adaptersOf(String sectorId) {
-        switch (sectorId) {
-            case Constants.HOME_SECTOR_DISCOVERY:
-                return Collections.singletonList(discoverSongAdapter);
-            case Constants.HOME_SECTOR_MADE_FOR_YOU:
-                return Collections.singletonList(similarMusicAdapter);
-            case Constants.HOME_SECTOR_BEST_OF:
-                return Collections.singletonList(bestOfArtistAdapter);
-            case Constants.HOME_SECTOR_RADIO_STATION:
-                return Collections.singletonList(radioArtistAdapter);
-            case Constants.HOME_SECTOR_TOP_SONGS:
-                return Collections.singletonList(topSongAdapter);
-            case Constants.HOME_SECTOR_STARRED_TRACKS:
-                return Collections.singletonList(starredSongAdapter);
-            case Constants.HOME_SECTOR_STARRED_ALBUMS:
-                return Collections.singletonList(starredAlbumAdapter);
-            case Constants.HOME_SECTOR_STARRED_ARTISTS:
-                return Collections.singletonList(starredArtistAdapter);
-            case Constants.HOME_SECTOR_NEW_RELEASES:
-                return Collections.singletonList(newReleasesAlbumAdapter);
-            case Constants.HOME_SECTOR_MOST_PLAYED:
-                return Collections.singletonList(mostPlayedAlbumAdapter);
-            case Constants.HOME_SECTOR_LAST_PLAYED:
-                return Collections.singletonList(recentlyPlayedAlbumAdapter);
-            case Constants.HOME_SECTOR_RECENTLY_ADDED:
-                return Collections.singletonList(recentlyAddedAlbumAdapter);
-            case Constants.HOME_SECTOR_PINNED_PLAYLISTS:
-                return Collections.singletonList(playlistHorizontalAdapter);
-            default:
-                // Flashback's decades have no covers
-                return Collections.emptyList();
+            // Flashback's decades have no covers
+            if (Constants.HOME_SECTOR_FLASHBACK.equals(shown.get(i))) continue;
+            HomeSection section = section(shown.get(i));
+            RecyclerView.Adapter<?> adapter = section != null ? section.adapter() : null;
+            if (adapter != null) CoverPriority.set(adapter, priority);
         }
     }
 
