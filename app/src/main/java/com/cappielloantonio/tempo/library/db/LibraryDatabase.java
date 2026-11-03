@@ -85,7 +85,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
             db.execSQL("CREATE INDEX IF NOT EXISTS album_rated ON album (id) WHERE rating != 0");
             // The word indexes' update triggers fire only when an indexed column is written (LIB-P1):
             // Room's fire on any update, so a scan stamping a row seen deleted and reinserted its words
-            indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
+            // Not while a first Full Scan writes its songs without them (LIB-P2): restoreSongIndexes makes them
+            if (!songIndexesDropped(db)) indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
             indexedUpdateTriggers(db, "album_fts", "album", "name", "album_artist");
             indexedUpdateTriggers(db, "artist_fts", "artist", "name");
         }
@@ -264,14 +265,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
                 db.execSQL("INSERT OR IGNORE INTO `song_genre` (`song_id`, `genre_id`) SELECT `song_id`, `genre_id` FROM `song_genre_kept`");
                 db.execSQL("DROP TABLE `song_genre_kept`");
             }
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_id_disc_track` ON `song` (`album_id`, `disc`, `track`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_artist_id` ON `song` (`artist_id`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_year` ON `song` (`year`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_seen_scan` ON `song` (`seen_scan`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_library_id` ON `song` (`library_id`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_album_artist_id` ON `song` (`album_artist_id`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_sort_title_id` ON `song` (`sort_title`, `id`)");
-            db.execSQL("CREATE INDEX IF NOT EXISTS `index_song_created_at_id` ON `song` (`created_at`, `id`)");
+            createSongIndexes(db);
             // The rowids are kept, so the word index still matches its rows: only its triggers went with the table
             ftsTriggers(db, "song_fts", "song", "title", "artist", "album");
         }
@@ -307,6 +301,56 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL(trigger + "BEFORE_DELETE BEFORE DELETE ON `" + content + "` BEGIN " + delete);
         db.execSQL(trigger + "AFTER_UPDATE AFTER UPDATE ON `" + content + "` BEGIN " + insert);
         db.execSQL(trigger + "AFTER_INSERT AFTER INSERT ON `" + content + "` BEGIN " + insert);
+    }
+
+    // The song table's secondary indexes, as the entity declares them
+    private static final String[] SONG_INDEXES = {
+            "CREATE INDEX IF NOT EXISTS `index_song_album_id_disc_track` ON `song` (`album_id`, `disc`, `track`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_artist_id` ON `song` (`artist_id`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_year` ON `song` (`year`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_seen_scan` ON `song` (`seen_scan`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_library_id` ON `song` (`library_id`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_album_artist_id` ON `song` (`album_artist_id`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_sort_title_id` ON `song` (`sort_title`, `id`)",
+            "CREATE INDEX IF NOT EXISTS `index_song_created_at_id` ON `song` (`created_at`, `id`)",
+    };
+
+    static void createSongIndexes(SupportSQLiteDatabase db) {
+        for (String index : SONG_INDEXES) db.execSQL(index);
+    }
+
+    /**
+     * A first Full Scan's songs are written without the song table's secondary indexes and its word
+     * index's triggers (code health LIB-P2): 100,000 songs took 20.9 s to write with them, 6.6 s
+     * without and 1.6 s to build them after (emulator, 2026-11-03). Only into an empty table: a
+     * library already holding songs keeps them, so its pages and search never go without.
+     * {@link #restoreSongIndexes} makes them again; a Room migration that runs while they are
+     * dropped must call it first, since Room checks the indexes after a migration.
+     */
+    public static void dropSongIndexes(SupportSQLiteDatabase db) {
+        for (String index : SONG_INDEXES) {
+            String name = index.substring(index.indexOf('`') + 1, index.indexOf('`', index.indexOf('`') + 1));
+            db.execSQL("DROP INDEX IF EXISTS `" + name + "`");
+        }
+        for (String when : new String[]{"BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT"}) {
+            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_song_fts_" + when);
+        }
+    }
+
+    /** Whether {@link #dropSongIndexes} left them out (a first Full Scan is writing its songs). */
+    public static boolean songIndexesDropped(SupportSQLiteDatabase db) {
+        try (android.database.Cursor c = db.query("SELECT 1 FROM sqlite_master WHERE type = 'trigger' AND name = 'room_fts_content_sync_song_fts_AFTER_INSERT'")) {
+            return !c.moveToFirst();
+        }
+    }
+
+    /** The song indexes and word-index triggers made again, and the word index rebuilt from the songs, when they were dropped. */
+    public static void restoreSongIndexes(SupportSQLiteDatabase db) {
+        if (!songIndexesDropped(db)) return;
+        createSongIndexes(db);
+        ftsTriggers(db, "song_fts", "song", "title", "artist", "album");
+        indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
+        db.execSQL("INSERT INTO `song_fts`(`song_fts`) VALUES('rebuild')");
     }
 
     public abstract SyncDao syncDao();

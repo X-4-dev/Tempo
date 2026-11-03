@@ -603,4 +603,61 @@ class FullScanTest {
         assertEquals(listOf(10_000, 10_000, 5_001, 0), chunks)
         assertEquals(1, count("SELECT COUNT(*) FROM song"))
     }
+
+    // ---- LIB-P2: a first scan writes its songs without the song indexes and word-index triggers ----
+
+    private fun dropped() = LibraryDatabase.songIndexesDropped(db.openHelper.writableDatabase)
+
+    private fun songIndexes() = count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'song' AND name LIKE 'index_song_%'")
+
+    // Every song found by a word of its title, so the word index holds them all
+    private fun assertTheSongsAreIndexed(songs: Int) {
+        assertFalse(dropped())
+        assertEquals(8, songIndexes())
+        assertEquals(songs, count("SELECT COUNT(*) FROM song_fts WHERE song_fts MATCH 'ts*'"))
+        // The update triggers fire on the indexed columns only (LIB-P1), as on every open
+        assertTrue(text("SELECT sql FROM sqlite_master WHERE name = 'room_fts_content_sync_song_fts_AFTER_UPDATE'")!!.contains("UPDATE OF"))
+    }
+
+    @Test
+    fun aFirstScanWritesItsSongsWithoutTheIndexesThenMakesThem() {
+        val duringSongs = mutableListOf<Boolean>()
+        scan(afterPage = { stage, _ -> if (stage == Stage.SONGS) duringSongs += dropped() })
+
+        assertTrue(duringSongs.toString(), duringSongs.isNotEmpty() && duringSongs.all { it })
+        assertTheSongsAreIndexed(5)
+    }
+
+    @Test
+    fun aLibraryThatHasSongsKeepsItsIndexes() {
+        scan()
+        val duringSongs = mutableListOf<Boolean>()
+        scan(afterPage = { stage, _ -> if (stage == Stage.SONGS) duringSongs += dropped() })
+
+        assertTrue(duringSongs.isNotEmpty() && duringSongs.none { it })
+        assertTheSongsAreIndexed(5)
+    }
+
+    @Test
+    fun aFirstScanStoppedInItsSongsResumesWithoutThemThenMakesThem() {
+        scanKilledAtSongs(4)
+        assertTrue(dropped())
+
+        val outcome = scan(resume = true)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertTheSongsAreIndexed(5)
+    }
+
+    @Test
+    fun aFirstScanStoppedInItsSongsThenStartedAnewMakesThemAtOnce() {
+        scanKilledAtSongs(4)
+        val duringSongs = mutableListOf<Boolean>()
+
+        // Not a resume: it starts at the genres, with songs already stored
+        scan(afterPage = { stage, _ -> if (stage == Stage.SONGS) duringSongs += dropped() })
+
+        assertTrue(duringSongs.isNotEmpty() && duringSongs.none { it })
+        assertTheSongsAreIndexed(5)
+    }
 }

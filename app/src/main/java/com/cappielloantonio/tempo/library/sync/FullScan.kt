@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.AlbumItem
 import com.cappielloantonio.tempo.navidrome.ArtistDataItem
@@ -36,6 +37,10 @@ class FullScan(private val engine: SyncEngine) {
             startNewScan(state, scan)
         }
 
+        // A first scan stopped while it wrote its songs without the indexes (LIB-P2) and started anew,
+        // or past them: they are made again. Resumed in SONGS, it carries on without them
+        if (state.stage != Stage.SONGS.name) LibraryDatabase.restoreSongIndexes(engine.db.openHelper.writableDatabase)
+
         val first = STEPS.indexOf(state.stage).coerceAtLeast(0)
         for (step in STEPS.drop(first)) {
             val stage = Stage.values().firstOrNull { it.name == step }
@@ -49,6 +54,7 @@ class FullScan(private val engine: SyncEngine) {
                 SWEEP -> sweep(state)
                 FINISH -> return@run finish(state)
                 else -> {
+                    if (stage == Stage.SONGS) dropIndexesForAFirstScan(state)
                     runStage(stage!!, state)
                     finishStage(stage, state)
                 }
@@ -187,8 +193,22 @@ class FullScan(private val engine: SyncEngine) {
         dao.replaceArtistData(page.items, state.scanId)
     }
 
+    /**
+     * A first scan writes its songs into an empty table without the song indexes and word-index
+     * triggers, and makes them once the songs are in (code health LIB-P2: 100,000 songs took 20.9 s
+     * to write with them, 8.2 s without, the build after included). A library that has songs keeps them.
+     */
+    private fun dropIndexesForAFirstScan(state: SyncStateRow) {
+        if (isReady(state, Stage.SONGS) || state.nextOffset != 0) return
+        val db = engine.db.openHelper.writableDatabase
+        val empty = db.query("SELECT NOT EXISTS (SELECT 1 FROM song)").use { it.moveToFirst() && it.getInt(0) == 1 }
+        if (empty) LibraryDatabase.dropSongIndexes(db)
+    }
+
     /** Records whether the stage's counts allow its sweep, and marks it ready the first time. */
     private fun finishStage(stage: Stage, state: SyncStateRow) {
+        // The songs are in: their indexes and word index before anything reads them (LIB-P2)
+        if (stage == Stage.SONGS) LibraryDatabase.restoreSongIndexes(engine.db.openHelper.writableDatabase)
         val countsHeld = state.stageReceived == state.stageFirstTotal && state.stageLastTotal == state.stageFirstTotal
         val ok = state.sweepOk.split(",").filter { it.isNotEmpty() && it != stage.name }.toMutableList()
         if (countsHeld) ok += stage.name
