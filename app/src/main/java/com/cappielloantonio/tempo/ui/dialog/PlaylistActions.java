@@ -24,7 +24,6 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MusicUtil;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -79,7 +78,8 @@ public final class PlaylistActions {
                     else if (id == R.id.playlist_pin) repository.insert(playlist);
                     else if (id == R.id.playlist_unpin) repository.delete(playlist);
                     else if (id == R.id.playlist_edit) edit(host, playlist);
-                    else if (id == R.id.playlist_delete) confirmDelete(host, repository, playlist);
+                    // Asks first (owner's rule), on the activity: kept over a rotation
+                    else if (id == R.id.playlist_delete) DeletePlaylistDialog.show(host.requireActivity().getSupportFragmentManager(), playlist);
                     return true;
                 });
     }
@@ -117,20 +117,6 @@ public final class PlaylistActions {
         bundle.putParcelable(Constants.PLAYLIST_OBJECT, playlist);
         dialog.setArguments(bundle);
         dialog.show(host.requireActivity().getSupportFragmentManager(), null);
-    }
-
-    /** A destructive action asks first (owner's rule, handoff/ui-review). */
-    private static void confirmDelete(Fragment host, PlaylistRepository repository, Playlist playlist) {
-        androidx.appcompat.app.AlertDialog confirm = new MaterialAlertDialogBuilder(host.requireContext())
-                .setMessage(host.getString(R.string.playlist_delete_confirm, playlist.getName()))
-                .setPositiveButton(R.string.playlist_menu_delete, (dialog, which) -> {
-                    repository.deletePlaylist(playlist.getId());
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
-        // Red, as Delete on the sheet that asked
-        android.widget.Button delete = confirm.getButton(android.content.DialogInterface.BUTTON_POSITIVE);
-        delete.setTextColor(com.google.android.material.color.MaterialColors.getColor(delete, androidx.appcompat.R.attr.colorError));
     }
 
     private static <T> void once(LiveData<T> live, LifecycleOwner owner, Observer<T> then) {
