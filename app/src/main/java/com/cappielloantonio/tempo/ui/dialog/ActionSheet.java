@@ -58,10 +58,29 @@ public final class ActionSheet {
             art.accept(artView);
         }
 
-        ViewGroup rows = content.findViewById(R.id.action_sheet_items);
-        int danger = MaterialColors.getColor(content, androidx.appcompat.R.attr.colorError);
+        addRows(context, content.findViewById(R.id.action_sheet_items), menu, dialog::dismiss, onItem);
+
+        dialog.setContentView(content);
+        dialog.show();
+        return dialog;
+    }
+
+    /**
+     * Adds a row to {@code rows} for every visible item of {@code menu}, in the sheet style: its icon at
+     * 24dp, a divider between groups, the {@code sheet_group_danger} group in the error colour, a
+     * disabled item dimmed. A tap runs {@code dismiss} (if any) and then {@code onItem}. The item sheets
+     * (song, album, artist, downloads, share: code health UI-B3) fill their rows with it under their
+     * own headers, and close themselves when an action is done, since some wait for an answer first;
+     * for them (no {@code dismiss}) the first tap stops the rows taking more, so an action waiting for
+     * its answer isn't started twice (two share links, a queue added twice).
+     */
+    public static void addRows(Context context, ViewGroup rows, Menu menu, @Nullable Runnable dismiss, MenuItem.OnMenuItemClickListener onItem) {
+        LayoutInflater inflater = LayoutInflater.from(context);
+        int danger = MaterialColors.getColor(rows, androidx.appcompat.R.attr.colorError);
         int iconSize = Math.round(24 * context.getResources().getDisplayMetrics().density);
         Integer lastGroup = null;
+        // Set by the first tap: these rows take no other (an action waiting for its answer ran twice)
+        boolean[] tapped = {false};
         for (int i = 0; i < menu.size(); i++) {
             MenuItem item = menu.getItem(i);
             if (!item.isVisible()) continue;
@@ -84,15 +103,13 @@ public final class ActionSheet {
             row.setEnabled(item.isEnabled());
             row.setAlpha(item.isEnabled() ? 1f : 0.38f);
             row.setOnClickListener(v -> {
-                dialog.dismiss();
+                if (tapped[0]) return;
+                tapped[0] = true;
+                if (dismiss != null) dismiss.run();
                 onItem.onMenuItemClick(item);
             });
             rows.addView(row);
         }
-
-        dialog.setContentView(content);
-        dialog.show();
-        return dialog;
     }
 
     /** Header art for things without a cover: their icon on the quiet tile the smart playlist rows use. */

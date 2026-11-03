@@ -1,10 +1,10 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -14,26 +14,20 @@ import android.widget.ToggleButton;
 
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.session.MediaBrowser;
 
-import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
-import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
-import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
-import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
+import com.cappielloantonio.tempo.ui.MediaActions;
+import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.MappingUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -41,21 +35,25 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.android.material.snackbar.Snackbar;
-import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.function.Consumer;
 
+/**
+ * An album's sheet: its header (cover, name, artist, the star), then the rows of
+ * {@code R.menu.sheet_album} (code health UI-B3). Most rows act on the album's songs, read when tapped.
+ */
 @UnstableApi
-public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
+public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
     private LibraryViewModel libraryViewModel;
     private AlbumBottomSheetViewModel albumBottomSheetViewModel;
     private AlbumID3 album;
-
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
+    private ViewGroup rows;
+    // Whether one of the album's songs is downloaded: Remove all shows then
+    private boolean anyDownloaded;
+    // A row was tapped: the rows aren't built again (they'd take a second tap) while it waits
+    private boolean acting;
 
     @Nullable
     @Override
@@ -72,190 +70,153 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment implements
         albumBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(AlbumBottomSheetViewModel.class);
         albumBottomSheetViewModel.setAlbum(album);
 
-        init(view);
-
+        initHeader(view);
+        rows = view.findViewById(R.id.option_linear_layout);
+        showRows();
         return view;
     }
 
     @Override
-    public void onStart() {
-        super.onStart();
-
-        if (album != null) {
-            initializeMediaBrowser();
-        }
+    public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
+        super.onViewCreated(view, savedInstanceState);
+        if (album == null) return;
+        // Remove all once the songs are known and one of them is downloaded
+        withSongs(songs -> {
+            boolean any = MediaActions.anyDownloaded(requireContext(), songs);
+            if (any == anyDownloaded || acting) return;
+            anyDownloaded = any;
+            showRows();
+        });
     }
 
-    private void init(View view) {
+    private void initHeader(View view) {
         ImageView coverAlbum = view.findViewById(R.id.album_cover_image_view);
         CustomGlideRequest.Builder
-                .from(requireContext(), albumBottomSheetViewModel.getAlbum().getCoverArtId(), CustomGlideRequest.ResourceType.Album)
+                .from(requireContext(), album.getCoverArtId(), CustomGlideRequest.ResourceType.Album)
                 .build()
                 .into(coverAlbum);
 
         TextView titleAlbum = view.findViewById(R.id.album_title_text_view);
-        titleAlbum.setText(albumBottomSheetViewModel.getAlbum().getName());
+        titleAlbum.setText(album.getName());
         titleAlbum.setSelected(true);
 
         TextView artistAlbum = view.findViewById(R.id.album_artist_text_view);
-        artistAlbum.setText(albumBottomSheetViewModel.getAlbum().getArtist());
+        artistAlbum.setText(album.getArtist());
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
-        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, albumBottomSheetViewModel.getAlbum().getId(), albumBottomSheetViewModel.getAlbum().getStarred() != null));
-        favoriteToggle.setOnClickListener(v -> {
-            albumBottomSheetViewModel.setFavorite(requireContext());
-        });
+        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, album.getId(), album.getStarred() != null));
+        favoriteToggle.setOnClickListener(v -> albumBottomSheetViewModel.setFavorite(requireContext()));
+    }
 
-        TextView playRadio = view.findViewById(R.id.play_radio_text_view);
-        playRadio.setOnClickListener(v -> {
-            AlbumRepository albumRepository = new AlbumRepository();
-            albumRepository.getInstantMix(album, 20, new MediaCallback() {
-                @Override
-                public void onError(Exception exception) {
-                    exception.printStackTrace();
+    private void showRows() {
+        Context context = requireContext();
+        Menu menu = ActionSheet.menu(context, R.menu.sheet_album);
+        menu.findItem(R.id.sheet_remove_download).setVisible(anyDownloaded);
+        menu.findItem(R.id.sheet_share).setVisible(Preferences.isSharingEnabled());
+        rows.removeAllViews();
+        ActionSheet.addRows(context, rows, menu, null, this::onAction);
+    }
+
+    /** The album's songs, once read (the sheet stays open until then). */
+    private void withSongs(Consumer<List<Child>> use) {
+        LiveDataUtils.observeFirst(albumBottomSheetViewModel.getAlbumTracks(), getViewLifecycleOwner(), songs -> {
+            if (songs != null) use.accept(songs);
+        });
+    }
+
+    private QueueSource albumSource() {
+        return new QueueSource(QueueSource.Type.ALBUM, album.getId(), album.getName() != null ? album.getName() : "");
+    }
+
+    private boolean onAction(MenuItem item) {
+        acting = true;
+        int id = item.getItemId();
+        if (id == R.id.sheet_instant_mix) {
+            instantMix();
+        } else if (id == R.id.sheet_shuffle) {
+            withSongs(songs -> {
+                MediaActions.shuffle(requireActivity(), songs, albumSource());
+                dismiss();
+            });
+        } else if (id == R.id.sheet_play_next) {
+            withSongs(songs -> {
+                MediaActions.playNext(requireActivity(), songs);
+                dismiss();
+            });
+        } else if (id == R.id.sheet_add_to_queue) {
+            withSongs(songs -> {
+                MediaActions.addToQueue(requireActivity(), songs);
+                dismiss();
+            });
+        } else if (id == R.id.sheet_download) {
+            withSongs(songs -> {
+                MediaActions.download(requireContext(), songs);
+                dismiss();
+            });
+        } else if (id == R.id.sheet_add_to_playlist) {
+            // The whole album into a playlist (Tempus 8ac059bb, B9)
+            withSongs(songs -> {
+                MediaActions.addToPlaylist(requireActivity(), songs);
+                dismiss();
+            });
+        } else if (id == R.id.sheet_remove_download) {
+            withSongs(songs -> {
+                MediaActions.removeDownloads(requireContext(), songs);
+                dismiss();
+            });
+        } else if (id == R.id.sheet_share) {
+            LiveDataUtils.observeFirst(albumBottomSheetViewModel.shareAlbum(), getViewLifecycleOwner(), shared -> {
+                if (shared != null) {
+                    MediaActions.copyLink(requireContext(), shared.getUrl());
+                    libraryViewModel.refreshShares(requireActivity());
+                } else {
+                    Toast.makeText(requireContext(), R.string.share_unsupported_error, Toast.LENGTH_SHORT).show();
                 }
-
-                @Override
-                public void onLoadMedia(List<?> media) {
-                    // The sheet was closed before the mix came: requireActivity() threw, as the
-                    // other menu items (observed with the view) don't start anything then either
-                    if (!isAdded()) return;
-
-                    MusicUtil.ratingFilter((ArrayList<Child>) media);
-
-                    if (!media.isEmpty()) {
-                        MediaManager.startQueue(mediaBrowserListenableFuture, (ArrayList<Child>) media, 0, new QueueSource(QueueSource.Type.MIX_ALBUM, album().getId(), getString(R.string.queue_name_mix, album().getName())));
-                        ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-                    }
-
-                    dismissBottomSheet();
+                dismiss();
+            });
+        } else if (id == R.id.sheet_go_to_artist) {
+            LiveDataUtils.observeFirst(albumBottomSheetViewModel.getArtist(), getViewLifecycleOwner(), artist -> {
+                if (artist != null) {
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
+                    NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
+                } else {
+                    Toast.makeText(requireContext(), R.string.album_error_retrieving_artist, Toast.LENGTH_SHORT).show();
                 }
+                dismiss();
             });
-        });
+        }
+        return true;
+    }
 
-        TextView playRandom = view.findViewById(R.id.play_random_text_view);
-        playRandom.setOnClickListener(v -> {
-            albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), tracks -> {
-                // A copy: the menu's other buttons share the list.
-                List<Child> songs = new ArrayList<>(tracks);
-                Collections.shuffle(songs);
-
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album().getId(), album().getName() != null ? album().getName() : ""));
-                ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-
-                dismissBottomSheet();
-            });
-        });
-
-        TextView playNext = view.findViewById(R.id.play_next_text_view);
-        playNext.setOnClickListener(v -> albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
-            ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-
-            dismissBottomSheet();
-        }));
-
-        TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
-        addToQueue.setOnClickListener(v -> albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, songs, false);
-            ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-
-            dismissBottomSheet();
-        }));
-
-        // The whole album into a playlist (Tempus 8ac059bb, B9)
-        TextView addToPlaylist = view.findViewById(R.id.add_to_playlist_text_view);
-        addToPlaylist.setOnClickListener(v -> albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            if (songs == null || songs.isEmpty()) return;
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
-
-            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-
-            dismissBottomSheet();
-        }));
-
-        TextView downloadAll = view.findViewById(R.id.download_all_text_view);
-        albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            List<MediaItem> mediaItems = MappingUtil.mapDownloads(songs);
-            List<Download> downloads = songs.stream().map(Download::new).collect(Collectors.toList());
-
-            downloadAll.setOnClickListener(v -> {
-                DownloadUtil.getDownloadTracker(requireContext()).download(mediaItems, downloads);
-                dismissBottomSheet();
-            });
-        });
-
-        TextView removeAll = view.findViewById(R.id.remove_all_text_view);
-        albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            List<String> ids = songs.stream().map(Child::getId).collect(Collectors.toList());
-
-            removeAll.setOnClickListener(v -> {
-                DownloadUtil.getDownloadTracker(requireContext()).remove(ids);
-                dismissBottomSheet();
-            });
-        });
-
-        initDownloadUI(removeAll);
-
-        TextView goToArtist = view.findViewById(R.id.go_to_artist_text_view);
-        goToArtist.setOnClickListener(v -> albumBottomSheetViewModel.getArtist().observe(getViewLifecycleOwner(), artist -> {
-            if (artist != null) {
-                Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-            } else {
-                Toast.makeText(requireContext(), getString(R.string.album_error_retrieving_artist), Toast.LENGTH_SHORT).show();
+    // The server's mix for the album, started when it answers
+    private void instantMix() {
+        new AlbumRepository().getInstantMix(album, 20, new MediaCallback() {
+            @Override
+            public void onError(Exception exception) {
+                // Said and closed, as the song's and artist's mixes do: the tap seemed to do nothing
+                android.util.Log.w("AlbumBottomSheetDialog", "Instant mix failed", exception);
+                if (!isAdded()) return;
+                Toast.makeText(requireContext(), R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
+                dismiss();
             }
 
-            dismissBottomSheet();
-        }));
+            @Override
+            @SuppressWarnings("unchecked")
+            public void onLoadMedia(List<?> media) {
+                // The sheet was closed before the mix came: requireActivity() threw
+                if (!isAdded()) return;
 
-        TextView share = view.findViewById(R.id.share_text_view);
-        share.setOnClickListener(v -> albumBottomSheetViewModel.shareAlbum().observe(getViewLifecycleOwner(), sharedAlbum -> {
-            if (sharedAlbum != null) {
-                ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clipData = ClipData.newPlainText(getString(R.string.app_name), sharedAlbum.getUrl());
-                clipboardManager.setPrimaryClip(clipData);
-                refreshShares();
-                dismissBottomSheet();
-            } else {
-                Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
-                dismissBottomSheet();
-            }
-        }));
-
-        share.setVisibility(Preferences.isSharingEnabled() ? View.VISIBLE : View.GONE);
-    }
-
-    @Override
-    public void onClick(View v) {
-        dismissBottomSheet();
-    }
-
-    private AlbumID3 album() {
-        return albumBottomSheetViewModel.getAlbum();
-    }
-
-    private void dismissBottomSheet() {
-        dismiss();
-    }
-
-    private void initDownloadUI(TextView removeAll) {
-        albumBottomSheetViewModel.getAlbumTracks().observe(getViewLifecycleOwner(), songs -> {
-            if (DownloadUtil.getDownloadTracker(requireContext()).isAnyDownloaded(songs.stream().map(Child::getId).collect(Collectors.toList()))) {
-                removeAll.setVisibility(View.VISIBLE);
+                ArrayList<Child> songs = (ArrayList<Child>) media;
+                MusicUtil.ratingFilter(songs);
+                if (!songs.isEmpty()) {
+                    MediaActions.play(requireActivity(), songs,
+                            new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName())));
+                } else {
+                    Toast.makeText(requireContext(), R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
             }
         });
-    }
-
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = PlayerConnection.browser(this);
-    }
-
-    private void refreshShares() {
-        libraryViewModel.refreshShares(requireActivity());
     }
 }

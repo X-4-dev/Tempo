@@ -31,6 +31,21 @@ public final class LiveDataUtils {
         source.observe(owner, new AnswerObserver<>(source, onAnswer));
     }
 
+    /**
+     * Calls {@code onValue} once with the first value {@code source} delivers while {@code owner} is
+     * active, the one it holds already included (a cached answer), then stops observing. For a tap
+     * that acts on data: observing on every tap ran the action again on each later value (UI-B3).
+     */
+    public static <T> void observeFirst(@NonNull LiveData<T> source, @NonNull LifecycleOwner owner, @NonNull Consumer<T> onValue) {
+        source.observe(owner, new Observer<T>() {
+            @Override
+            public void onChanged(T value) {
+                source.removeObserver(this);
+                onValue.accept(value);
+            }
+        });
+    }
+
     private static final class AnswerObserver<T> implements Observer<T> {
         private final LiveData<T> source;
         private final Consumer<T> onAnswer;

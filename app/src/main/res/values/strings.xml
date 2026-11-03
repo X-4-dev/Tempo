@@ -38,6 +38,7 @@
     <string name="artist_catalogue_title_expanded">Artists</string>
     <string name="artist_error_retrieving_mix">Couldn\'t make a mix for this artist</string>
     <string name="artist_error_retrieving_tracks">Couldn\'t load this artist\'s songs</string>
+    <string name="album_error_retrieving_mix">Couldn\'t make a mix for this album</string>
     <string name="artist_list_page_starred">Starred artists</string>
     <string name="artist_list_page_title">Artists</string>
     <string name="artist_page_mix_button">Mix</string>
@@ -259,6 +260,7 @@
     <string name="share_bottom_sheet_copy_link">Copy link</string>
     <string name="share_bottom_sheet_delete">Delete link</string>
     <string name="share_bottom_sheet_update">Edit link</string>
+    <string name="share_delete_confirm">Delete this link? Anyone who has it can no longer open it.</string>
     <string name="share_subtitle_item">Expires %1$s</string>
     <string name="share_no_expiration">Never</string>
     <string name="share_unsupported_error">Sharing is off on your server</string>

@@ -1,10 +1,10 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.Menu;
+import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
@@ -15,21 +15,16 @@ import android.widget.ToggleButton;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.session.MediaBrowser;
 
-import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.model.Download;
-import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
-import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
+import com.cappielloantonio.tempo.ui.MediaActions;
+import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.MappingUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -37,18 +32,19 @@ import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
 import com.cappielloantonio.tempo.viewmodel.SongBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
-import com.google.common.util.concurrent.ListenableFuture;
 
-import java.util.ArrayList;
 import java.util.Collections;
 
+/**
+ * A song's sheet: its header (cover, title, artist, the star; a long press on the star rates it),
+ * then the rows of {@code R.menu.sheet_song} (code health UI-B3), each done through {@link MediaActions}.
+ */
 @UnstableApi
-public class SongBottomSheetDialog extends BottomSheetDialogFragment implements View.OnClickListener {
+public class SongBottomSheetDialog extends BottomSheetDialogFragment {
     private LibraryViewModel libraryViewModel;
     private SongBottomSheetViewModel songBottomSheetViewModel;
+    private PlaylistPageViewModel playlistPageViewModel;
     private Child song;
-
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     @Nullable
     @Override
@@ -63,206 +59,121 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment implements 
 
         libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
         songBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(SongBottomSheetViewModel.class);
+        playlistPageViewModel = new ViewModelProvider(requireActivity()).get(PlaylistPageViewModel.class);
         songBottomSheetViewModel.setSong(song);
 
-        init(view);
+        initHeader(view);
+        initRows(view);
 
         return view;
     }
 
-    @Override
-    public void onStart() {
-        super.onStart();
-
-        if (song != null) {
-            initializeMediaBrowser();
-        }
-    }
-
-    private void init(View view) {
+    private void initHeader(View view) {
         ImageView coverSong = view.findViewById(R.id.song_cover_image_view);
         CustomGlideRequest.Builder
-                .from(requireContext(), songBottomSheetViewModel.getSong().getCoverArtId(), CustomGlideRequest.ResourceType.Song)
+                .from(requireContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                 .build()
                 .into(coverSong);
 
         TextView titleSong = view.findViewById(R.id.song_title_text_view);
-        titleSong.setText(songBottomSheetViewModel.getSong().getTitle());
-
+        titleSong.setText(song.getTitle());
         titleSong.setSelected(true);
 
         TextView artistSong = view.findViewById(R.id.song_artist_text_view);
-        artistSong.setText(songBottomSheetViewModel.getSong().getArtist());
+        artistSong.setText(song.getArtist());
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
-        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, songBottomSheetViewModel.getSong().getId(), songBottomSheetViewModel.getSong().getStarred() != null));
-        favoriteToggle.setOnClickListener(v -> {
-            songBottomSheetViewModel.setFavorite(requireContext());
-        });
+        favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null));
+        favoriteToggle.setOnClickListener(v -> songBottomSheetViewModel.setFavorite(requireContext()));
         favoriteToggle.setOnLongClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, song);
-
-            RatingDialog dialog = new RatingDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-
-            dismissBottomSheet();
+            MediaActions.rate(requireActivity(), song);
+            dismiss();
             return true;
         });
+    }
 
-        TextView playRadio = view.findViewById(R.id.play_radio_text_view);
-        playRadio.setOnClickListener(v -> {
-            MainActivity activity = (MainActivity) requireActivity();
+    private void initRows(View view) {
+        Context context = requireContext();
+        Menu menu = ActionSheet.menu(context, R.menu.sheet_song);
+        boolean downloaded = DownloadUtil.getDownloadTracker(context).isDownloaded(song.getId());
+        // Bug fix (UI-B3): Download stayed shown next to Remove for a downloaded song
+        menu.findItem(R.id.sheet_download).setVisible(!downloaded);
+        menu.findItem(R.id.sheet_remove_download).setVisible(downloaded);
+        menu.findItem(R.id.sheet_remove_from_playlist).setVisible(playlistIndex() >= 0);
+        menu.findItem(R.id.sheet_share).setVisible(Preferences.isSharingEnabled());
+        menu.findItem(R.id.sheet_go_to_album).setVisible(song.getAlbumId() != null);
+        menu.findItem(R.id.sheet_go_to_artist).setVisible(song.getArtistId() != null);
+        ActionSheet.addRows(context, view.findViewById(R.id.option_linear_layout), menu, null, this::onAction);
+    }
 
-            // Play the seed and close the sheet at once; the similar songs are added when they
-            // arrive. That outlives this sheet, so the empty-result toast must not touch the sheet.
-            Context appContext = requireContext().getApplicationContext();
-            Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-            MediaManager.startInstantMix(activity.getMediaBrowserListenableFuture(), song, 20, () ->
-                    Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show());
-            activity.setBottomSheetInPeek(true);
-            dismissBottomSheet();
-        });
-
-        TextView playNext = view.findViewById(R.id.play_next_text_view);
-        playNext.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, song, true);
-            ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-            dismissBottomSheet();
-        });
-
-        TextView addToQueue = view.findViewById(R.id.add_to_queue_text_view);
-        addToQueue.setOnClickListener(v -> {
-            MediaManager.enqueue(mediaBrowserListenableFuture, song, false);
-            ((MainActivity) requireActivity()).setBottomSheetInPeek(true);
-            dismissBottomSheet();
-        });
-
-        TextView rate = view.findViewById(R.id.rate_text_view);
-        rate.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, song);
-
-            RatingDialog dialog = new RatingDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-
-            dismissBottomSheet();
-        });
-
-        TextView download = view.findViewById(R.id.download_text_view);
-        download.setOnClickListener(v -> {
-            DownloadUtil.getDownloadTracker(requireContext()).download(
-                    MappingUtil.mapDownload(song),
-                    new Download(song)
-            );
-            dismissBottomSheet();
-        });
-
-        TextView remove = view.findViewById(R.id.remove_text_view);
-        remove.setOnClickListener(v -> {
-            DownloadUtil.getDownloadTracker(requireContext()).remove(java.util.Collections.singletonList(song.getId()));
-            dismissBottomSheet();
-        });
-
-        initDownloadUI(download, remove);
-
-        TextView addToPlaylist = view.findViewById(R.id.add_to_playlist_text_view);
-        addToPlaylist.setOnClickListener(v -> {
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(Collections.singletonList(song)));
-
-            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
-
-            dismissBottomSheet();
-        });
-
-        // Opened from a playlist page: remove this song (by its index in the whole playlist) (B8)
-        TextView removeFromPlaylist = view.findViewById(R.id.remove_from_playlist_text_view);
+    /** Opened from a playlist page: the song's index in that whole playlist (B8), or -1. */
+    private int playlistIndex() {
         String playlistId = requireArguments().getString(Constants.PLAYLIST_ID);
-        int playlistIndex = requireArguments().getInt(Constants.PLAYLIST_INDEX, -1);
-        PlaylistPageViewModel playlistPageViewModel = new ViewModelProvider(requireActivity()).get(PlaylistPageViewModel.class);
-        boolean fromThatPlaylist = playlistId != null && playlistIndex >= 0
+        int index = requireArguments().getInt(Constants.PLAYLIST_INDEX, -1);
+        boolean fromThatPlaylist = playlistId != null && index >= 0
                 && playlistPageViewModel.getPlaylist() != null && playlistId.equals(playlistPageViewModel.getPlaylist().getId());
-        removeFromPlaylist.setVisibility(fromThatPlaylist ? View.VISIBLE : View.GONE);
-        removeFromPlaylist.setOnClickListener(v -> {
-            Context context = requireContext().getApplicationContext();
-            playlistPageViewModel.removeSong(playlistIndex, () ->
-                    Toast.makeText(context, R.string.playlist_chooser_dialog_toast_remove_success, Toast.LENGTH_SHORT).show());
-            dismissBottomSheet();
-        });
-
-        TextView goToAlbum = view.findViewById(R.id.go_to_album_text_view);
-        goToAlbum.setOnClickListener(v -> songBottomSheetViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
-            if (album != null) {
-                Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ALBUM_OBJECT, album);
-                NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-            } else
-                Toast.makeText(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_album), Toast.LENGTH_SHORT).show();
-
-            dismissBottomSheet();
-        }));
-
-        goToAlbum.setVisibility(songBottomSheetViewModel.getSong().getAlbumId() != null ? View.VISIBLE : View.GONE);
-
-        TextView goToArtist = view.findViewById(R.id.go_to_artist_text_view);
-        goToArtist.setOnClickListener(v -> songBottomSheetViewModel.getArtist().observe(getViewLifecycleOwner(), artist -> {
-            if (artist != null) {
-                Bundle bundle = new Bundle();
-                bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-            } else
-                Toast.makeText(requireContext(), getString(R.string.song_bottom_sheet_error_retrieving_artist), Toast.LENGTH_SHORT).show();
-
-            dismissBottomSheet();
-        }));
-
-        goToArtist.setVisibility(songBottomSheetViewModel.getSong().getArtistId() != null ? View.VISIBLE : View.GONE);
-
-        TextView share = view.findViewById(R.id.share_text_view);
-        share.setOnClickListener(v -> songBottomSheetViewModel.shareTrack().observe(getViewLifecycleOwner(), sharedTrack -> {
-            if (sharedTrack != null) {
-                ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clipData = ClipData.newPlainText(getString(R.string.app_name), sharedTrack.getUrl());
-                clipboardManager.setPrimaryClip(clipData);
-                refreshShares();
-                dismissBottomSheet();
-            } else {
-                Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
-                dismissBottomSheet();
-            }
-        }));
-
-        share.setVisibility(Preferences.isSharingEnabled() ? View.VISIBLE : View.GONE);
+        return fromThatPlaylist ? index : -1;
     }
 
-    @Override
-    public void onClick(View v) {
-        dismissBottomSheet();
-    }
-
-    private void dismissBottomSheet() {
-        dismiss();
-    }
-
-    private void initDownloadUI(TextView download, TextView remove) {
-        if (DownloadUtil.getDownloadTracker(requireContext()).isDownloaded(song.getId())) {
-            remove.setVisibility(View.VISIBLE);
-        } else {
-            download.setVisibility(View.VISIBLE);
-            remove.setVisibility(View.GONE);
+    private boolean onAction(MenuItem item) {
+        int id = item.getItemId();
+        if (id == R.id.sheet_instant_mix) {
+            // The seed plays at once and the similar songs follow, after this sheet has closed
+            MediaActions.instantMix(requireActivity(), song);
+        } else if (id == R.id.sheet_play_next) {
+            MediaActions.playNext(requireActivity(), song);
+        } else if (id == R.id.sheet_add_to_queue) {
+            MediaActions.addToQueue(requireActivity(), song);
+        } else if (id == R.id.sheet_rate) {
+            MediaActions.rate(requireActivity(), song);
+        } else if (id == R.id.sheet_download) {
+            MediaActions.download(requireContext(), song);
+        } else if (id == R.id.sheet_remove_download) {
+            MediaActions.removeDownloads(requireContext(), Collections.singletonList(song));
+        } else if (id == R.id.sheet_add_to_playlist) {
+            MediaActions.addToPlaylist(requireActivity(), Collections.singletonList(song));
+        } else if (id == R.id.sheet_remove_from_playlist) {
+            Context app = requireContext().getApplicationContext();
+            playlistPageViewModel.removeSong(playlistIndex(), () ->
+                    Toast.makeText(app, R.string.playlist_chooser_dialog_toast_remove_success, Toast.LENGTH_SHORT).show());
+        } else if (id == R.id.sheet_go_to_album) {
+            // Closes once the album is known: its page needs it
+            LiveDataUtils.observeFirst(songBottomSheetViewModel.getAlbum(), getViewLifecycleOwner(), album -> {
+                if (album != null) {
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable(Constants.ALBUM_OBJECT, album);
+                    NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
+                } else {
+                    Toast.makeText(requireContext(), R.string.song_bottom_sheet_error_retrieving_album, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
+            });
+            return true;
+        } else if (id == R.id.sheet_go_to_artist) {
+            LiveDataUtils.observeFirst(songBottomSheetViewModel.getArtist(), getViewLifecycleOwner(), artist -> {
+                if (artist != null) {
+                    Bundle bundle = new Bundle();
+                    bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
+                    NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
+                } else {
+                    Toast.makeText(requireContext(), R.string.song_bottom_sheet_error_retrieving_artist, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
+            });
+            return true;
+        } else if (id == R.id.sheet_share) {
+            LiveDataUtils.observeFirst(songBottomSheetViewModel.shareTrack(), getViewLifecycleOwner(), shared -> {
+                if (shared != null) {
+                    MediaActions.copyLink(requireContext(), shared.getUrl());
+                    libraryViewModel.refreshShares(requireActivity());
+                } else {
+                    Toast.makeText(requireContext(), R.string.share_unsupported_error, Toast.LENGTH_SHORT).show();
+                }
+                dismiss();
+            });
+            return true;
         }
-    }
-
-    private void initializeMediaBrowser() {
-        mediaBrowserListenableFuture = PlayerConnection.browser(this);
-    }
-
-    private void refreshShares() {
-        libraryViewModel.refreshShares(requireActivity());
+        dismiss();
+        return true;
     }
 }
