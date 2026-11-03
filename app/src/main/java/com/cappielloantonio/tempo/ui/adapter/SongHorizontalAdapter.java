@@ -7,7 +7,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.VisibleForTesting;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
@@ -54,6 +53,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private volatile List<Child> songs;
     // The order chosen with sort(), kept for the lists set after it; null keeps theirs
     private volatile String order;
+    // Whether rows show their star and rating: the setting, read once per list set, not per row (UI-A10)
+    private boolean showRatings = Preferences.showItemRating();
     // Each setItems moves it; a list worked out for an older one is dropped (main thread only)
     private int generation;
 
@@ -302,7 +303,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             holder.item.differentDiskDividerSector.setVisibility(View.GONE);
         }
 
-        if (Preferences.showItemRating()) {
+        if (showRatings) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
             holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
@@ -310,11 +311,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
             if (song.getUserRating() != null) {
-                holder.item.oneStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 1 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.twoStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 2 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.threeStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 3 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fourStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 4 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fiveStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 5 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
+                RatingStars.show(song.getUserRating(), holder.item.oneStarIcon, holder.item.twoStarIcon,
+                        holder.item.threeStarIcon, holder.item.fourStarIcon, holder.item.fiveStarIcon);
             }
         } else {
             holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
@@ -362,6 +360,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     public void setItems(List<Child> songs) {
         List<Child> set = songs != null ? songs : Collections.emptyList();
         this.songsFull = set;
+        showRatings = Preferences.showItemRating();
         int asked = ++generation;
         String by = order;
         List<Child> shown = this.songs;

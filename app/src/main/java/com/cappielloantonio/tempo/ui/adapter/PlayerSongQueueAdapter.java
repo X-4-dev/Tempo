@@ -9,7 +9,6 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
-import androidx.appcompat.content.res.AppCompatResources;
 import androidx.core.widget.ImageViewCompat;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
@@ -40,6 +39,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     private List<Child> songs;
+    // Whether rows show their star and rating: the setting, read once per list set, not per row (UI-A10)
+    private boolean showRatings = Preferences.showItemRating();
     private PlayerColors colors;
 
     public PlayerSongQueueAdapter(ClickCallback click) {
@@ -122,7 +123,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
         showPlayed(holder);
 
-        if (Preferences.showItemRating()) {
+        if (showRatings) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
             holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
@@ -130,11 +131,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
             holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
             if (song.getUserRating() != null) {
-                holder.item.oneStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 1 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.twoStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 2 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.threeStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 3 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fourStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 4 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
-                holder.item.fiveStarIcon.setImageDrawable(AppCompatResources.getDrawable(holder.itemView.getContext(), song.getUserRating() >= 5 ? R.drawable.ic_star : R.drawable.ic_star_outlined));
+                RatingStars.show(song.getUserRating(), holder.item.oneStarIcon, holder.item.twoStarIcon,
+                        holder.item.threeStarIcon, holder.item.fourStarIcon, holder.item.fiveStarIcon);
             }
         } else {
             holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
@@ -149,6 +147,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         // A failed request answers null, which getItemCount() then threw on during layout
         if (songs == null) songs = new ArrayList<>();
         this.songs = songs;
+        showRatings = Preferences.showItemRating();
         notifyDataSetChanged();
     }
 

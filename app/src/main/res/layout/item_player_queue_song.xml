@@ -90,31 +90,31 @@
                 android:id="@+id/one_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
-                tools:src="@drawable/ic_star" />
+                android:src="@drawable/ic_rating_star" />
 
             <ImageView
                 android:id="@+id/two_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
-                tools:src="@drawable/ic_star" />
+                android:src="@drawable/ic_rating_star" />
 
             <ImageView
                 android:id="@+id/three_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
-                tools:src="@drawable/ic_star" />
+                android:src="@drawable/ic_rating_star" />
 
             <ImageView
                 android:id="@+id/four_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
-                tools:src="@drawable/ic_star" />
+                android:src="@drawable/ic_rating_star" />
 
             <ImageView
                 android:id="@+id/five_star_icon"
                 android:layout_width="8dp"
                 android:layout_height="8dp"
-                tools:src="@drawable/ic_star" />
+                android:src="@drawable/ic_rating_star" />
 
         </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>

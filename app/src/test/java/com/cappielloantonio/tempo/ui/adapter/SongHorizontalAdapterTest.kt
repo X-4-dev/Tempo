@@ -250,8 +250,8 @@ class SongHorizontalAdapterTest {
 
     // ---- Ratings -------------------------------------------------------------------------------
 
-    private fun ImageView.shows(drawable: Int) =
-        shadowOf(this.drawable).createdFromResId == drawable
+    // A star is the ic_rating_star level-list: level 1 filled, 0 outlined (UI-A10)
+    private fun ImageView.filled() = drawable.level == 1
 
     @Test
     fun withRatingsOnAStarredRatedSongShowsTheStarAndItsRating() {
@@ -264,7 +264,22 @@ class SongHorizontalAdapterTest {
             assertEquals(View.VISIBLE, preferredIcon.visibility)
             assertEquals(View.VISIBLE, ratingBarLayout.visibility)
             assertEquals(listOf(true, true, true, false, false),
-                listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).map { it.shows(R.drawable.ic_star) })
+                listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).map { it.filled() })
+        }
+    }
+
+    @Test
+    fun aRecycledRowShowsTheNewSongsRating() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1").apply { userRating = 5 })) }
+        val rows = list(adapter)
+
+        adapter.show(listOf(song("s1").apply { userRating = 2 }))
+        rows.relayOut()
+
+        with(rows.at(0).item) {
+            assertEquals(listOf(true, true, false, false, false),
+                listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).map { it.filled() })
         }
     }
 
