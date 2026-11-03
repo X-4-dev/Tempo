@@ -174,6 +174,18 @@ class SubsonicHttpClientTest {
     }
 
     @Test
+    fun theSyncsPagesTravelOnAConnectionOfTheirOwn() {
+        // PERF-5: on the API's HTTP/2 connection a 546 KB playlist waited 20 s behind a Full Scan's pages
+        val connections = SubsonicHttpClient.connections()
+        val native = SubsonicHttpClient.nativeClient(connections, BackgroundLane())
+
+        assertEquals(listOf(Protocol.HTTP_1_1), native.protocols)
+        // Its HTTP/1.1 connections would otherwise turn the gate off for the API
+        assertFalse(native.interceptors.contains(connections.interceptors.single()))
+        assertTrue(native.networkInterceptors.isEmpty())
+    }
+
+    @Test
     fun theNativeClientFollowsNoRedirectsAndWaitsLongerThanTheProxy() {
         val native = SubsonicHttpClient.nativeClient(SubsonicHttpClient.connections(), BackgroundLane())
 

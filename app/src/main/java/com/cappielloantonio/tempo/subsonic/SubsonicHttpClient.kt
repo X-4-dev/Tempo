@@ -179,8 +179,16 @@ internal object SubsonicHttpClient {
 
     internal fun nativeClient(connections: OkHttpClient, lane: BackgroundLane): OkHttpClient {
         val builder = connections.newBuilder().dispatcher(Dispatcher())
-        builder.interceptors().add(0, lane.backgroundInterceptor)
+        // On a connection of its own (code health PERF-5), as the streams are: on the API's HTTP/2
+        // connection the server sends a page (1–17 MB) as fast as the link takes it, and an answer
+        // someone waits for queued behind it. A 546 KB playlist took 20 s during a Full Scan,
+        // 0.9 s without. Out of the connection gate too, which would take the sync's HTTP/1.1 for
+        // the server's and stand aside for the API (see media)
+        builder.interceptors().clear()
+        builder.networkInterceptors().clear()
+        builder.interceptors().add(lane.backgroundInterceptor)
         return builder
+            .protocols(listOf(Protocol.HTTP_1_1))
             .connectTimeout(20, TimeUnit.SECONDS)
             .readTimeout(75, TimeUnit.SECONDS)
             .callTimeout(0, TimeUnit.SECONDS)
