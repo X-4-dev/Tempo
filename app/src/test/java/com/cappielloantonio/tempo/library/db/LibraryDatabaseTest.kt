@@ -37,6 +37,33 @@ class LibraryDatabaseTest {
     private fun text(sql: String): String? = db.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getString(0) }
 
     @Test
+    fun aMigrationFromVersion10OnRestoresTheSongIndexesFirst() {
+        // Code review 2026-11-03: a first scan stopped in SONGS leaves them dropped, and Room checks
+        // the indexes after a migration: the next version's would have failed to open the library
+        val sql = db.openHelper.writableDatabase
+        LibraryDatabase.dropSongIndexes(sql)
+        val seen = mutableListOf<Boolean>()
+        val next = object : androidx.room.migration.Migration(10, 11) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                seen += LibraryDatabase.songIndexesDropped(db)
+            }
+        }
+        val old = object : androidx.room.migration.Migration(9, 10) {
+            override fun migrate(db: androidx.sqlite.db.SupportSQLiteDatabase) {
+                seen += LibraryDatabase.songIndexesDropped(db)
+            }
+        }
+
+        val (fromNine, fromTen) = LibraryDatabase.restoringSongIndexes(old, next)
+        fromNine.migrate(sql)
+        fromTen.migrate(sql)
+
+        // Before 10 nothing is touched (older tables may lack the columns); from 10 restored first
+        assertEquals(listOf(true, false), seen)
+        assertEquals(8, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'index' AND tbl_name = 'song' AND name LIKE 'index_song_%'"))
+    }
+
+    @Test
     fun upsertingAGenreAgainKeepsItsSongs() {
         dao.upsertGenres(listOf(GenreRow(id = "g1", name = "Rock")))
         dao.upsertSongs(listOf(SongRow(id = "s1", albumId = "a1", title = "One")))

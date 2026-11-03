@@ -660,4 +660,36 @@ class FullScanTest {
         assertTrue(duringSongs.isNotEmpty() && duringSongs.none { it })
         assertTheSongsAreIndexed(5)
     }
+
+    @Test
+    fun aRestoreWhoseRebuildFailsIsMadeAgainNextTime() {
+        // Code review 2026-11-03: the marker came back before the word index's rebuild, so a rebuild
+        // that failed (a full disk) left a word index without the first scan's songs, for good
+        scanKilledAtSongs(4)
+        val sql = db.openHelper.writableDatabase
+        // The rebuild fails: the word index is away under another name
+        sql.execSQL("ALTER TABLE song_fts RENAME TO song_fts_away")
+        try {
+            LibraryDatabase.restoreSongIndexes(sql)
+            fail("the rebuild should have failed")
+        } catch (expected: android.database.SQLException) {
+        }
+        sql.execSQL("ALTER TABLE song_fts_away RENAME TO song_fts")
+
+        assertTrue("still to restore", dropped())
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+        assertTheSongsAreIndexed(5)
+    }
+
+    @Test
+    fun aDropStoppedPartWayIsStillSeenAsDropped() {
+        // The marker goes first: the indexes dropped without it were never made again
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("DROP TRIGGER room_fts_content_sync_song_fts_AFTER_INSERT")
+        sql.execSQL("DROP INDEX index_song_year")
+
+        assertTrue(dropped())
+        LibraryDatabase.restoreSongIndexes(sql)
+        assertEquals(8, songIndexes())
+    }
 }

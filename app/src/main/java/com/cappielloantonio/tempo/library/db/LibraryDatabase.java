@@ -37,7 +37,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
     private static RoomDatabase.Builder<LibraryDatabase> builder(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
+                .addMigrations(restoringSongIndexes(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10))
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
@@ -120,6 +120,29 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL("DROP INDEX IF EXISTS album_rated");
         // Made again by GenreRowids once the app has settled (a scan of the genre rows, in the background)
         db.execSQL("DROP INDEX IF EXISTS " + com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX);
+    }
+
+    /** The version whose first Full Scan can leave the song indexes dropped (LIB-P2). */
+    static final int SONG_INDEXES_DROPPABLE_FROM = 10;
+
+    /**
+     * Each migration from a version that can have the song indexes dropped restores them first: Room
+     * checks the indexes after migrating, and a first scan stopped in SONGS leaves them dropped (code
+     * review 2026-11-03). Older versions never dropped them, and their tables may lack the columns.
+     */
+    static Migration[] restoringSongIndexes(Migration... migrations) {
+        Migration[] wrapped = new Migration[migrations.length];
+        for (int i = 0; i < migrations.length; i++) {
+            Migration migration = migrations[i];
+            wrapped[i] = new Migration(migration.startVersion, migration.endVersion) {
+                @Override
+                public void migrate(@NonNull SupportSQLiteDatabase db) {
+                    if (startVersion >= SONG_INDEXES_DROPPABLE_FROM) restoreSongIndexes(db);
+                    migration.migrate(db);
+                }
+            };
+        }
+        return wrapped;
     }
 
     /**
@@ -324,16 +347,18 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * index's triggers (code health LIB-P2): 100,000 songs took 20.9 s to write with them, 6.6 s
      * without and 1.6 s to build them after (emulator, 2026-11-03). Only into an empty table: a
      * library already holding songs keeps them, so its pages and search never go without.
-     * {@link #restoreSongIndexes} makes them again; a Room migration that runs while they are
-     * dropped must call it first, since Room checks the indexes after a migration.
+     * {@link #restoreSongIndexes} makes them again; every migration from version 10 on calls it
+     * first ({@link #restoringSongIndexes}), since Room checks the indexes after a migration.
      */
     public static void dropSongIndexes(SupportSQLiteDatabase db) {
+        // The marker (the AFTER_INSERT trigger, see songIndexesDropped) goes first: a drop stopped
+        // part-way is then still seen as dropped, and restored (code review 2026-11-03)
+        for (String when : new String[]{"AFTER_INSERT", "BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE"}) {
+            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_song_fts_" + when);
+        }
         for (String index : SONG_INDEXES) {
             String name = index.substring(index.indexOf('`') + 1, index.indexOf('`', index.indexOf('`') + 1));
             db.execSQL("DROP INDEX IF EXISTS `" + name + "`");
-        }
-        for (String when : new String[]{"BEFORE_UPDATE", "BEFORE_DELETE", "AFTER_UPDATE", "AFTER_INSERT"}) {
-            db.execSQL("DROP TRIGGER IF EXISTS room_fts_content_sync_song_fts_" + when);
         }
     }
 
@@ -348,9 +373,12 @@ public abstract class LibraryDatabase extends RoomDatabase {
     public static void restoreSongIndexes(SupportSQLiteDatabase db) {
         if (!songIndexesDropped(db)) return;
         createSongIndexes(db);
+        // The word index rebuilt before the triggers, the marker among them, are made: a rebuild that
+        // fails (a full disk) or is killed leaves the marker absent, so the next run restores again.
+        // Nothing writes songs in between (the scan's own thread)
+        db.execSQL("INSERT INTO `song_fts`(`song_fts`) VALUES('rebuild')");
         ftsTriggers(db, "song_fts", "song", "title", "artist", "album");
         indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
-        db.execSQL("INSERT INTO `song_fts`(`song_fts`) VALUES('rebuild')");
     }
 
     public abstract SyncDao syncDao();
