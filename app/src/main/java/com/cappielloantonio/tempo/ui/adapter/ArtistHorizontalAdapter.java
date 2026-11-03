@@ -4,8 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Filter;
-import android.widget.Filterable;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -26,49 +24,16 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizontalAdapter.ViewHolder> implements Filterable {
+public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
 
     private List<ArtistID3> artistsFull;
     private List<ArtistID3> artists;
-    private String currentFilter;
-
-    private final Filter filtering = new Filter() {
-        @Override
-        protected FilterResults performFiltering(CharSequence constraint) {
-            List<ArtistID3> filteredList = new ArrayList<>();
-
-            if (constraint == null || constraint.length() == 0) {
-                filteredList.addAll(artistsFull);
-            } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
-                currentFilter = filterPattern;
-
-                for (ArtistID3 item : artistsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
-                        filteredList.add(item);
-                    }
-                }
-            }
-
-            FilterResults results = new FilterResults();
-            results.values = filteredList;
-
-            return results;
-        }
-
-        @Override
-        protected void publishResults(CharSequence constraint, FilterResults results) {
-            artists = (List<ArtistID3>) results.values;
-            notifyDataSetChanged();
-        }
-    };
 
     public ArtistHorizontalAdapter(ClickCallback click) {
         this.click = click;
         this.artists = Collections.emptyList();
         this.artistsFull = Collections.emptyList();
-        this.currentFilter = "";
     }
 
     @NonNull
@@ -102,20 +67,17 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
         return artists.size();
     }
 
+    // Shown at once: it went through a filter nothing used, on another thread, so a sort right after
+    // sorted the old list (code health UI-A7). A copy, since sort() reorders it.
     public void setItems(List<ArtistID3> artists) {
         this.artistsFull = artists != null ? artists : Collections.emptyList();
-        filtering.filter(currentFilter);
+        this.artists = new ArrayList<>(artistsFull);
         notifyDataSetChanged();
     }
 
-    /** Every artist set, whatever the filter shows (a page opens the search with them). */
+    /** Every artist set, in the order it came (a page opens the search with them). */
     public List<ArtistID3> getItems() {
         return artistsFull;
-    }
-
-    @Override
-    public Filter getFilter() {
-        return filtering;
     }
 
     /** The photo at a position, for CoverPreloader. */
@@ -179,14 +141,13 @@ public class ArtistHorizontalAdapter extends RecyclerView.Adapter<ArtistHorizont
     public void sort(String order) {
         switch (order) {
             case Constants.ARTIST_ORDER_BY_NAME:
-                artists.sort(Comparator.comparing(ArtistID3::getName));
+                artists.sort(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED:
                 artists.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED:
                 artists.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
-
                 break;
         }
 

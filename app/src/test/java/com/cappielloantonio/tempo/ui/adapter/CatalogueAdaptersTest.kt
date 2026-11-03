@@ -26,8 +26,8 @@ import org.robolectric.Shadows.shadowOf
 import java.util.Date
 
 /**
- * Library's "See all" catalogues of albums, artists and genres (Robolectric): the search filter,
- * the sort menu, and that a sort holds through searching.
+ * Library's "See all" catalogues of albums, artists and genres (Robolectric): what a row shows,
+ * and the sort menu.
  */
 @RunWith(AndroidJUnit4::class)
 class CatalogueAdaptersTest {
@@ -116,28 +116,13 @@ class CatalogueAdaptersTest {
     private fun GenreCatalogueAdapter.names() = (0 until itemCount).map { getItem(it).genre }
 
     @Test
-    fun genresAreSearchedAndSortedByName() {
-        val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Soul"), genre("Acid Jazz"), genre("Jazz"))) }
+    fun genresAreSortedByNameWithANamelessOneLast() {
+        // A genre without a name threw in the sort (UI-A7)
+        val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Soul"), Genre(), genre("Acid Jazz"), genre("Jazz"))) }
 
         adapter.sort(Constants.GENRE_ORDER_BY_NAME)
-        assertEquals(listOf("Acid Jazz", "Jazz", "Soul"), adapter.names())
 
-        adapter.filter.filter("JAZZ")
-        settle()
-        assertEquals(listOf("Acid Jazz", "Jazz"), adapter.names())
-    }
-
-    @Test
-    fun aGenreSortHoldsWhenTheSearchIsCleared() {
-        val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Soul"), genre("Jazz"), genre("Funk"))) }
-        adapter.sort(Constants.GENRE_ORDER_BY_NAME)
-        adapter.filter.filter("u")
-        settle()
-
-        adapter.filter.filter("")
-        settle()
-
-        assertEquals(listOf("Funk", "Jazz", "Soul"), adapter.names())
+        assertEquals(listOf("Acid Jazz", "Jazz", "Soul", null), adapter.names())
     }
 
     @Test

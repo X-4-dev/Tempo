@@ -4,10 +4,9 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Filter;
-import android.widget.Filterable;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.DiffUtil;
@@ -21,6 +20,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.DiscTitle;
+import com.cappielloantonio.tempo.util.AppExecutors;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
@@ -31,11 +31,12 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.concurrent.Executor;
 import java.util.Objects;
 import java.util.Optional;
 
 @UnstableApi
-public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAdapter.ViewHolder> implements Filterable {
+public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
@@ -47,79 +48,66 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private volatile int firstRank = 1;
     private volatile int shownFirstRank = 1;
 
+    // The list as it was set (getItems), before any sort
     private List<Child> songsFull;
-    // Read by the filter's thread too (the diff it works out)
+    // Read by the differ's thread too (the diff it works out)
     private volatile List<Child> songs;
-    private String currentFilter;
+    // The order chosen with sort(), kept for the lists set after it; null keeps theirs
+    private volatile String order;
+    // Each setItems moves it; a list worked out for an older one is dropped (main thread only)
+    private int generation;
 
-    private final Filter filtering = new Filter() {
-        @Override
-        protected FilterResults performFiltering(CharSequence constraint) {
-            List<Child> filteredList = new ArrayList<>();
+    /**
+     * Works out a new list's diff from the rows shown, off the main thread. It used to be done on
+     * the thread of a Filter nothing used any more (code health UI-A7). Tests replace both.
+     */
+    @VisibleForTesting
+    static Executor differ = AppExecutors.serial("song-rows-diff");
+    @VisibleForTesting
+    static Executor mainThread = AppExecutors.main();
 
-            if (constraint == null || constraint.length() == 0) {
-                // Clearing the filter must stick, or the next setItems filters by the old text
-                currentFilter = "";
-                filteredList.addAll(songsFull);
-            } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
-                currentFilter = filterPattern;
-
-                for (Child item : songsFull) {
-                    if (item.getTitle().toLowerCase().contains(filterPattern)) {
-                        filteredList.add(item);
-                    }
-                }
-            }
-
-            // The diff against the rows shown now, worked out here, off the main thread; it is used
-            // only if those rows are still the ones shown when the results arrive
-            List<Child> shown = songs;
-            int shownRank = shownFirstRank;
-            int rank = firstRank;
-            Published published = new Published(shown, shownRank, filteredList, rank,
-                    shown.isEmpty() ? null : diff(shown, shownRank, filteredList, rank));
-
-            FilterResults results = new FilterResults();
-            results.values = published;
-
-            return results;
+    private void publish(Published published) {
+        if (published.generation != generation) return;
+        List<Child> old = songs;
+        List<Child> fresh = published.fresh;
+        DiffUtil.DiffResult worked = published.diff;
+        // Sorted since it was worked out: sorted again, so its diff is worked out again too
+        if (!Objects.equals(published.order, order)) {
+            fresh = sorted(fresh, order);
+            worked = null;
         }
-
-        @Override
-        protected void publishResults(CharSequence constraint, FilterResults results) {
-            Published published = (Published) results.values;
-            List<Child> old = songs;
-            List<Child> fresh = published.fresh;
-            int oldFirstRank = shownFirstRank;
-            shownFirstRank = published.firstRank;
-            // From no rows there's nothing to keep, and a list of fixed size (Home's) isn't
-            // measured again for inserted ones: laid out empty, it kept no height and showed none
-            if (old.isEmpty()) {
-                songs = fresh;
-                notifyDataSetChanged();
-                return;
-            }
-            // Only the rows that changed: redrawing every row (a page appended, the server's user
-            // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again.
-            // Rows shown since the diff was worked out (a sort, an earlier filter's results) need a new one.
-            DiffUtil.DiffResult diff = published.old == old && published.oldFirstRank == oldFirstRank && published.diff != null
-                    ? published.diff
-                    : diff(old, oldFirstRank, fresh, published.firstRank);
+        int oldFirstRank = shownFirstRank;
+        shownFirstRank = published.firstRank;
+        // From no rows there's nothing to keep, and a list of fixed size (Home's) isn't
+        // measured again for inserted ones: laid out empty, it kept no height and showed none
+        if (old.isEmpty()) {
             songs = fresh;
-            diff.dispatchUpdatesTo(SongHorizontalAdapter.this);
+            notifyDataSetChanged();
+            return;
         }
-    };
+        // Only the rows that changed: redrawing every row (a page appended, the server's user
+        // fields) recycled them all, and Glide cancelled the covers in flight and fetched them again.
+        // Rows shown since the diff was worked out (a sort) need a new one.
+        DiffUtil.DiffResult diff = published.old == old && published.oldFirstRank == oldFirstRank && worked != null
+                ? worked
+                : diff(old, oldFirstRank, fresh, published.firstRank);
+        songs = fresh;
+        diff.dispatchUpdatesTo(SongHorizontalAdapter.this);
+    }
 
-    /** A filter's results: the rows to show, and the diff from the rows shown when it ran. */
+    /** A list set: the rows to show, sorted by {@code order}, and the diff from the rows shown when it was set. */
     private static final class Published {
+        final int generation;
+        final String order;
         final List<Child> old;
         final int oldFirstRank;
         final List<Child> fresh;
         final int firstRank;
         final DiffUtil.DiffResult diff; // null when there were no rows to diff from
 
-        Published(List<Child> old, int oldFirstRank, List<Child> fresh, int firstRank, DiffUtil.DiffResult diff) {
+        Published(int generation, String order, List<Child> old, int oldFirstRank, List<Child> fresh, int firstRank, DiffUtil.DiffResult diff) {
+            this.generation = generation;
+            this.order = order;
             this.old = old;
             this.oldFirstRank = oldFirstRank;
             this.fresh = fresh;
@@ -223,7 +211,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         this.showAlbum = showAlbum;
         this.songs = Collections.emptyList();
         this.songsFull = Collections.emptyList();
-        this.currentFilter = "";
         this.album = album;
     }
 
@@ -368,13 +355,30 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         return titles;
     }
 
-    // The filter publishes the list and notifies the change, so this doesn't notify itself.
+    /**
+     * Shows {@code songs}, in the order chosen with {@link #sort} if there is one. From rows already
+     * shown, the diff is worked out off the main thread and the rows change once it has been.
+     */
     public void setItems(List<Child> songs) {
-        this.songsFull = songs != null ? songs : Collections.emptyList();
-        filtering.filter(currentFilter);
+        List<Child> set = songs != null ? songs : Collections.emptyList();
+        this.songsFull = set;
+        int asked = ++generation;
+        String by = order;
+        List<Child> shown = this.songs;
+        int shownRank = shownFirstRank;
+        int rank = firstRank;
+        if (shown.isEmpty()) {
+            publish(new Published(asked, by, shown, shownRank, sorted(set, by), rank, null));
+            return;
+        }
+        differ.execute(() -> {
+            List<Child> fresh = sorted(set, by);
+            Published published = new Published(asked, by, shown, shownRank, fresh, rank, diff(shown, shownRank, fresh, rank));
+            mainThread.execute(() -> publish(published));
+        });
     }
 
-    /** Every song set, whatever the filter shows (a page opens the search with them). */
+    /** Every song set, in the order it came (a page opens the search with them). */
     public List<Child> getItems() {
         return songsFull;
     }
@@ -386,11 +390,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     @Override
     public long getItemId(int position) {
         return position;
-    }
-
-    @Override
-    public Filter getFilter() {
-        return filtering;
     }
 
     public Child getItem(int id) {
@@ -442,13 +441,21 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
     }
 
+    /** Sorts the rows, and the lists set from now on, by {@code order} (a Constants.MEDIA_ order). */
     public void sort(String order) {
-        // A sorted copy, shown once sorted: a filter's diff is used only while the rows it was worked
-        // out from are still shown, and its thread must never see them half sorted
+        this.order = order;
+        // A sorted copy, shown once sorted: the differ's thread must never see the rows half sorted
+        songs = sorted(songs, order);
+        notifyDataSetChanged();
+    }
+
+    // A song without a title goes last: it threw before (UI-A7)
+    private static List<Child> sorted(List<Child> songs, String order) {
+        if (order == null) return songs;
         List<Child> sorted = new ArrayList<>(songs);
         switch (order) {
             case Constants.MEDIA_BY_TITLE:
-                sorted.sort(Comparator.comparing(Child::getTitle));
+                sorted.sort(Comparator.comparing(Child::getTitle, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.MEDIA_MOST_RECENTLY_STARRED:
                 sorted.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
@@ -457,8 +464,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 sorted.sort(Comparator.comparing(Child::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
-        songs = sorted;
-
-        notifyDataSetChanged();
+        return sorted;
     }
 }

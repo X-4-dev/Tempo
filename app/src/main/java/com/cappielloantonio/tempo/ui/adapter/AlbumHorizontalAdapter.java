@@ -4,8 +4,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.Filter;
-import android.widget.Filterable;
 import android.widget.ImageView;
 import android.widget.TextView;
 
@@ -27,7 +25,7 @@ import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 
-public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontalAdapter.ViewHolder> implements Filterable {
+public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
     private final boolean isOffline;
     // Covers in two columns, as the Albums catalogue shows them, rather than rows (UI polish, 2026-10-28)
@@ -35,40 +33,6 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
 
     private List<AlbumID3> albumsFull;
     private List<AlbumID3> albums;
-    private String currentFilter;
-
-    private final Filter filtering = new Filter() {
-        @Override
-        protected FilterResults performFiltering(CharSequence constraint) {
-            List<AlbumID3> filteredList = new ArrayList<>();
-
-            if (constraint == null || constraint.length() == 0) {
-                // A cleared search stays cleared when the list is rebuilt (setItems, ORDER_AS_LISTED)
-                currentFilter = "";
-                filteredList.addAll(albumsFull);
-            } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
-                currentFilter = filterPattern;
-
-                for (AlbumID3 item : albumsFull) {
-                    if (item.getName().toLowerCase().contains(filterPattern)) {
-                        filteredList.add(item);
-                    }
-                }
-            }
-
-            FilterResults results = new FilterResults();
-            results.values = filteredList;
-
-            return results;
-        }
-
-        @Override
-        protected void publishResults(CharSequence constraint, FilterResults results) {
-            albums = (List<AlbumID3>) results.values;
-            notifyDataSetChanged();
-        }
-    };
 
     public AlbumHorizontalAdapter(ClickCallback click, boolean isOffline) {
         this(click, isOffline, false);
@@ -80,7 +44,6 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
         this.grid = grid;
         this.albums = Collections.emptyList();
         this.albumsFull = Collections.emptyList();
-        this.currentFilter = "";
     }
 
     @NonNull
@@ -113,20 +76,17 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
         return albums.size();
     }
 
+    // Shown at once: it went through a filter nothing used, on another thread, so a sort right after
+    // sorted the old list (code health UI-A7). A copy, since sort() reorders it.
     public void setItems(List<AlbumID3> albums) {
         this.albumsFull = albums != null ? albums : Collections.emptyList();
-        filtering.filter(currentFilter);
+        this.albums = new ArrayList<>(albumsFull);
         notifyDataSetChanged();
     }
 
-    /** Every album set, whatever the filter shows (a page opens the search with them). */
+    /** Every album set, in the order it came (a page opens the search with them). */
     public List<AlbumID3> getItems() {
         return albumsFull;
-    }
-
-    @Override
-    public Filter getFilter() {
-        return filtering;
     }
 
     public AlbumID3 getItem(int id) {
@@ -192,9 +152,8 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
     public void sort(String order) {
         switch (order) {
             case ORDER_AS_LISTED:
-                // The filter rebuilds the list from the one that came, in its order
-                filtering.filter(currentFilter);
-                return;
+                albums = new ArrayList<>(albumsFull);
+                break;
             case Constants.ALBUM_ORDER_BY_ARTIST:
                 albums.sort(Comparator.comparing(AlbumID3::getArtist, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
                 break;
@@ -202,14 +161,13 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
                 albums.sort(Comparator.comparing(AlbumID3::getYear, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.ALBUM_ORDER_BY_NAME:
-                albums.sort(Comparator.comparing(AlbumID3::getName));
+                albums.sort(Comparator.comparing(AlbumID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED:
                 albums.sort(Comparator.comparing(AlbumID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             case Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED:
                 albums.sort(Comparator.comparing(AlbumID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
-
                 break;
         }
 

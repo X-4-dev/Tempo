@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.ui.adapter
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
-import android.widget.Filter
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.RecyclerView
@@ -26,7 +25,7 @@ import java.util.Date
 
 /**
  * The song rows of album, artist, playlist, search, song list and Home pages (Robolectric): what a
- * row shows, the disc headers, ratings, the title filter, sorting, and what a tap queues.
+ * row shows, the disc headers, ratings, sorting, how a new list is drawn, and what a tap queues.
  */
 @RunWith(AndroidJUnit4::class)
 class SongHorizontalAdapterTest {
@@ -57,7 +56,7 @@ class SongHorizontalAdapterTest {
         this.track = track
     }
 
-    /** setItems runs the adapter's filter, which answers through the main thread. */
+    /** setItems works out the diff on another thread, which answers through the main thread. */
     private fun SongHorizontalAdapter.show(songs: List<Child>?) {
         setItems(songs)
         settle()
@@ -285,44 +284,9 @@ class SongHorizontalAdapterTest {
         assertEquals(View.GONE, list(adapter).at(0).item.ratingIndicatorImageView.visibility)
     }
 
-    // ---- Filter and sort -----------------------------------------------------------------------
+    // ---- Sort -----------------------------------------------------------------------------
 
     private fun SongHorizontalAdapter.titles() = (0 until itemCount).map { getItem(it).title }
-
-    @Test
-    fun theFilterKeepsTitlesContainingTheTextInAnyCase() {
-        val adapter = SongHorizontalAdapter(click, true, false, null)
-            .apply { show(listOf(song("1", "So What"), song("2", "Blue in Green"), song("3", "What a Difference"))) }
-
-        adapter.filter.filter("  WHAT ")
-        settle()
-
-        assertEquals(listOf("So What", "What a Difference"), adapter.titles())
-    }
-
-    @Test
-    fun aRefreshedListKeepsTheFilter() {
-        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("1", "So What"))) }
-        adapter.filter.filter("blue")
-        settle()
-
-        adapter.show(listOf(song("1", "So What"), song("2", "Blue in Green")))
-
-        assertEquals(listOf("Blue in Green"), adapter.titles())
-    }
-
-    @Test
-    fun clearingTheFilterShowsEverySongAgainAndStaysCleared() {
-        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("1", "So What"), song("2", "Blue in Green"))) }
-        adapter.filter.filter("blue")
-        settle()
-        adapter.filter.filter("")
-        settle()
-        assertEquals(2, adapter.itemCount)
-
-        adapter.show(listOf(song("1", "So What"), song("2", "Blue in Green"), song("3", "Freddie Freeloader")))
-        assertEquals(3, adapter.itemCount)
-    }
 
     @Test
     fun noSongsIsAnEmptyList() {
@@ -398,34 +362,78 @@ class SongHorizontalAdapterTest {
     }
 
     /**
-     * The filter works out its diff off the main thread, from the rows shown then. Rows sorted before
-     * its results arrive aren't those rows, so the diff is worked out again from the sorted ones.
-     * (Robolectric runs filters at once, so the two halves are called here one by one.)
+     * A new list's diff is worked out off the main thread, from the rows shown then. Rows sorted
+     * before it arrives aren't those rows: the new list is sorted the same way and diffed again.
+     * (The differ is held here, so the two halves run one by one.)
      */
     @Test
-    fun aSortWhileTheFilterRunsStillDrawsTheNewRows() {
+    fun aSortWhileANewListIsDiffedSortsItAndStillDrawsTheNewRows() {
         val adapter = SongHorizontalAdapter(click, true, false, null)
             .apply { show(listOf(song("c", "Charlie"), song("a", "Alpha"), song("b", "Bravo"))) }
         val rows = list(adapter)
-        val filter = adapter.filter
-        val perform = Filter::class.java.getDeclaredMethod("performFiltering", CharSequence::class.java).apply { isAccessible = true }
-        val publish = Filter::class.java.declaredMethods.single { it.name == "publishResults" }
-            .apply { isAccessible = true }
+        val held = mutableListOf<Runnable>()
+        val differ = SongHorizontalAdapter.differ
+        SongHorizontalAdapter.differ = java.util.concurrent.Executor { held += it }
+        try {
+            adapter.setItems(listOf(song("c", "Charlie"), song("a", "Alpha"), song("b", "Bravo"), song("d", "Delta")))
+            adapter.sort(Constants.MEDIA_BY_TITLE)
+            rows.relayOut() // a frame drawn with the sorted rows before the new list arrives
+            held.single().run()
+            settle()
+            rows.relayOut()
+        } finally {
+            SongHorizontalAdapter.differ = differ
+        }
 
-        adapter.javaClass.getDeclaredField("songsFull").apply { isAccessible = true }
-            .set(adapter, listOf(song("c", "Charlie"), song("a", "Alpha"), song("b", "Bravo"), song("d", "Delta")))
-        val results = perform.invoke(filter, "")
-        adapter.sort(Constants.MEDIA_BY_TITLE)
-        rows.relayOut() // a frame drawn with the sorted rows before the results arrive
-        publish.invoke(filter, "", results)
-        rows.relayOut()
-
-        assertEquals(listOf("Charlie", "Alpha", "Bravo", "Delta"), adapter.titles())
+        assertEquals(listOf("Alpha", "Bravo", "Charlie", "Delta"), adapter.titles())
         assertEquals(adapter.titles(), (0 until 4).map { rows.at(it).item.searchResultSongTitleTextView.text.toString() })
     }
 
     @Test
-    fun aFilterRedrawsTheRowThatNowStartsADisc() {
+    fun aListSetAfterASortComesSortedToo() {
+        // A sort right after setItems sorted the old list, and the new one came unsorted (UI-A7)
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("b", "Bravo"), song("a", "Alpha"))) }
+        adapter.sort(Constants.MEDIA_BY_TITLE)
+
+        adapter.show(listOf(song("c", "Charlie"), song("b", "Bravo"), song("a", "Alpha")))
+
+        assertEquals(listOf("Alpha", "Bravo", "Charlie"), adapter.titles())
+        assertEquals("getItems keeps the order they came in", listOf("c", "b", "a"), adapter.items.map { it.id })
+    }
+
+    @Test
+    fun aSongWithoutATitleSortsLast() {
+        // Comparator.comparing(Child::getTitle) threw a NullPointerException (UI-A7)
+        val adapter = SongHorizontalAdapter(click, true, false, null)
+            .apply { show(listOf(song("b", "Bravo"), Child("x"), song("a", "Alpha"))) }
+
+        adapter.sort(Constants.MEDIA_BY_TITLE)
+
+        assertEquals(listOf("Alpha", "Bravo", null), adapter.titles())
+    }
+
+    @Test
+    fun anOlderListArrivingLateIsDropped() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("a", "Alpha"))) }
+        val held = mutableListOf<Runnable>()
+        val differ = SongHorizontalAdapter.differ
+        SongHorizontalAdapter.differ = java.util.concurrent.Executor { held += it }
+        try {
+            adapter.setItems(listOf(song("old", "Old")))
+            adapter.setItems(listOf(song("new", "New")))
+            held[1].run()
+            settle()
+            held[0].run()
+            settle()
+        } finally {
+            SongHorizontalAdapter.differ = differ
+        }
+
+        assertEquals(listOf("New"), adapter.titles())
+    }
+
+    @Test
+    fun aNewListRedrawsTheRowThatNowStartsADisc() {
         val album = AlbumID3().apply { id = "al-1" }
         val adapter = SongHorizontalAdapter(click, false, false, album)
             .apply { show(listOf(song("a", "Intro", disc = 1), song("b", "Outro", disc = 1), song("c", "Bonus", disc = 2))) }
@@ -433,8 +441,7 @@ class SongHorizontalAdapterTest {
         assertEquals(View.GONE, rows.at(1).item.differentDiskDividerSector.visibility)
 
         // "Outro" moves up to open disc 1 (two discs left, so the headers show)
-        adapter.filter.filter("u")
-        settle()
+        adapter.show(listOf(song("b", "Outro", disc = 1), song("c", "Bonus", disc = 2)))
         rows.relayOut()
 
         assertEquals(View.VISIBLE, rows.at(0).item.differentDiskDividerSector.visibility)

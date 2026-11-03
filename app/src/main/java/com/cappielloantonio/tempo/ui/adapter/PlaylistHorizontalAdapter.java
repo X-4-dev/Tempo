@@ -3,8 +3,6 @@ package com.cappielloantonio.tempo.ui.adapter;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
-import android.widget.Filter;
-import android.widget.Filterable;
 
 import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.RecyclerView;
@@ -20,46 +18,12 @@ import com.cappielloantonio.tempo.util.MusicUtil;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
-import java.util.IdentityHashMap;
 import java.util.List;
-import java.util.Map;
 
-public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHorizontalAdapter.ViewHolder> implements Filterable {
+public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
 
     private List<Playlist> playlists;
-    private List<Playlist> playlistsFull;
-
-    private final Filter filtering = new Filter() {
-        @Override
-        protected FilterResults performFiltering(CharSequence constraint) {
-            List<Playlist> filteredList = new ArrayList<>();
-
-            if (constraint == null || constraint.length() == 0) {
-                filteredList.addAll(playlistsFull);
-            } else {
-                String filterPattern = constraint.toString().toLowerCase().trim();
-
-                for (Playlist item : playlistsFull) {
-                    if (item.getName() != null && item.getName().toLowerCase().contains(filterPattern)) {
-                        filteredList.add(item);
-                    }
-                }
-            }
-
-            FilterResults results = new FilterResults();
-            results.values = filteredList;
-            results.count = filteredList.size();
-
-            return results;
-        }
-
-        @Override
-        protected void publishResults(CharSequence constraint, FilterResults results) {
-            playlists = results.values != null ? (List<Playlist>) results.values : new ArrayList<>();
-            notifyDataSetChanged();
-        }
-    };
 
     public PlaylistHorizontalAdapter(ClickCallback click) {
         this.click = click;
@@ -95,18 +59,12 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
         return playlists.get(id);
     }
 
-    // Copied: sort and filter change this list, and the caller's is the view model's LiveData value
+    // Copied: sort changes this list, and the caller's is the view model's LiveData value
     public void setItems(List<Playlist> playlists) {
         // A failed request answers null, which getItemCount() then threw on during layout
         if (playlists == null) playlists = new ArrayList<>();
         this.playlists = new ArrayList<>(playlists);
-        this.playlistsFull = new ArrayList<>(playlists);
         notifyDataSetChanged();
-    }
-
-    @Override
-    public Filter getFilter() {
-        return filtering;
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {
@@ -151,21 +109,15 @@ public class PlaylistHorizontalAdapter extends RecyclerView.Adapter<PlaylistHori
         }
     }
 
-    // Orders the full list and lets the shown (possibly filtered) one follow it, so the order
-    // survives clearing a search
     public void sort(String order) {
         switch (order) {
             case Constants.PLAYLIST_ORDER_BY_NAME:
-                playlistsFull.sort(Comparator.comparing(Playlist::getName, Comparator.nullsLast(Comparator.naturalOrder())));
+                playlists.sort(Comparator.comparing(Playlist::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.PLAYLIST_ORDER_BY_RANDOM:
-                Collections.shuffle(playlistsFull);
+                Collections.shuffle(playlists);
                 break;
         }
-
-        Map<Playlist, Integer> position = new IdentityHashMap<>();
-        for (int i = 0; i < playlistsFull.size(); i++) position.put(playlistsFull.get(i), i);
-        playlists.sort(Comparator.comparingInt(playlist -> position.getOrDefault(playlist, Integer.MAX_VALUE)));
 
         notifyDataSetChanged();
     }
