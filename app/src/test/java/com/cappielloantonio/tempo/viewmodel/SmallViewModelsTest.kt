@@ -205,12 +205,11 @@ class SmallViewModelsTest {
         val viewModel = ShareBottomSheetViewModel(application)
         viewModel.share = Share().apply { id = "sh-9" }
 
-        viewModel.updateShare("Road trip", 1_800_000_000_000L)
-        viewModel.deleteShare()
+        val onAnswered = Runnable { }
+        viewModel.updateShare("Road trip", 1_800_000_000_000L, onAnswered)
 
         val sharing = constructed(SharingRepository::class.java)
-        verify(sharing).updateShare("sh-9", "Road trip", 1_800_000_000_000L)
-        verify(sharing).deleteShare("sh-9")
+        verify(sharing).updateShare("sh-9", "Road trip", 1_800_000_000_000L, onAnswered)
     }
 
     // ---- Downloads tab -------------------------------------------------------------------------

@@ -256,6 +256,7 @@
     <string name="share_bottom_sheet_delete">Διαγραφή συνδέσμου</string>
     <string name="share_bottom_sheet_update">Επεξεργασία συνδέσμου</string>
     <string name="share_delete_confirm">Διαγραφή αυτού του συνδέσμου; Όσοι τον έχουν δεν θα μπορούν πλέον να τον ανοίξουν.</string>
+    <string name="share_delete_failed">Δεν ήταν δυνατή η διαγραφή του συνδέσμου</string>
     <string name="share_subtitle_item">Λήγει %1$s</string>
     <string name="share_no_expiration">Ποτέ</string>
     <string name="share_unsupported_error">Η κοινοποίηση είναι ανενεργή στον διακομιστή σας</string>

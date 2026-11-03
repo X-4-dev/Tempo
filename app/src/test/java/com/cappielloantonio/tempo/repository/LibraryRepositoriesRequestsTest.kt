@@ -90,11 +90,38 @@ class LibraryRepositoriesRequestsTest {
 
     @Test
     fun shareEditsAreSent() {
-        SharingRepository().updateShare("s", "desc", 5L)
-        SharingRepository().deleteShare("s")
+        SharingRepository().updateShare("s", "desc", 5L) {}
+        SharingRepository().deleteShare("s", {}, {})
 
         assertEquals(5L, server.only("updateShare").arg<Long>(2))
         assertEquals("s", server.only("deleteShare").arg<String>(0))
+    }
+
+    // The shares list was read straight after a change was sent, and could miss it
+    @Test
+    fun aShareChangeIsReportedOnceTheServerHasIt() {
+        var updated = 0
+        var deleted = 0
+        var failed = 0
+        SharingRepository().updateShare("s", "desc", 5L) { updated++ }
+        SharingRepository().deleteShare("s", { deleted++ }, { failed++ })
+        assertEquals(listOf(0, 0, 0), listOf(updated, deleted, failed))
+
+        server.only("updateShare").reply { }
+        server.only("deleteShare").reply { }
+
+        assertEquals(listOf(1, 1, 0), listOf(updated, deleted, failed))
+    }
+
+    @Test
+    fun aDeleteThatFailsIsReportedAsFailed() {
+        var deleted = 0
+        var failed = 0
+        SharingRepository().deleteShare("s", { deleted++ }, { failed++ })
+
+        server.only("deleteShare").fail()
+
+        assertEquals(listOf(0, 1), listOf(deleted, failed))
     }
 
     // Folders

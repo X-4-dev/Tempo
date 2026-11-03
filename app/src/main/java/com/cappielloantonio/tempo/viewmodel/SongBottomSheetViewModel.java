@@ -58,8 +58,12 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
         return albumRepository.getAlbum(song.getAlbumId());
     }
 
+    /**
+     * The artist, for Go to artist; null when it can't be read (getArtist answered nothing then, and
+     * the sheet waited for good with no message).
+     */
     public LiveData<ArtistID3> getArtist() {
-        return artistRepository.getArtist(song.getArtistId());
+        return artistRepository.getArtistInfo(song.getArtistId());
     }
 
     public MutableLiveData<Share> shareTrack() {

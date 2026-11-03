@@ -47,17 +47,27 @@ public class SharingRepository {
         return share;
     }
 
-    public void updateShare(String id, String description, Long expires) {
+    /**
+     * Changes a share; {@code onAnswered} runs on the main thread once the server has answered,
+     * whatever it said, so a list read then shows what the server holds (it was read straight after
+     * the request was sent, and could still show the old description).
+     */
+    public void updateShare(String id, String description, Long expires, Runnable onAnswered) {
         App.getSubsonicPublicClientInstance()
                 .getSharingClient()
                 .updateShare(id, description, expires)
-                .enqueue(SubsonicCallbacks.IGNORED);
+                .enqueue(SubsonicCallbacks.onAccepted(response -> onAnswered.run(), onAnswered));
     }
 
-    public void deleteShare(String id) {
+    /**
+     * Deletes a share; {@code onDeleted} runs on the main thread once the server has deleted it,
+     * {@code onFailed} if it refused or didn't answer. The shares list was read straight after the
+     * request was sent, and could still list the deleted link.
+     */
+    public void deleteShare(String id, Runnable onDeleted, Runnable onFailed) {
         App.getSubsonicClientInstance(false)
                 .getSharingClient()
                 .deleteShare(id)
-                .enqueue(SubsonicCallbacks.IGNORED);
+                .enqueue(SubsonicCallbacks.onAccepted(response -> onDeleted.run(), onFailed));
     }
 }

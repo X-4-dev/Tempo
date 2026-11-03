@@ -27,11 +27,7 @@ public class ShareBottomSheetViewModel extends AndroidViewModel {
         this.share = share;
     }
 
-    public void updateShare(String description, long expires) {
-        sharingRepository.updateShare(share.getId(), description, expires);
-    }
-
-    public void deleteShare() {
-        sharingRepository.deleteShare(share.getId());
+    public void updateShare(String description, long expires, Runnable onAnswered) {
+        sharingRepository.updateShare(share.getId(), description, expires, onAnswered);
     }
 }
