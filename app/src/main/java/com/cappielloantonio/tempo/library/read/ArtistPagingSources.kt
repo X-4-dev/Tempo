@@ -27,9 +27,12 @@ object ArtistPagingSources {
     @JvmStatic
     fun local(db: LibraryDatabase, sort: String, seed: Long, lib: Int?): PagingSource<Int, ArtistRow> {
         val dao = db.browseDao()
-        if (sort == Constants.ARTIST_ORDER_BY_RANDOM) return dao.artistsRandom(lib, seed)
-        // By name: counted without the sort (see CountedPagingSource); an album's artists change with it
-        return CountedPagingSource(db, arrayOf("artist", "album_artist", "album"), { dao.artistCount(lib) }) { limit, offset -> dao.artistsByNamePage(lib, limit, offset) }
+        // Counted without the sort (see CountedPagingSource); an album's artists change with it. The
+        // random order's rowids come from an index (LIB-P4/P5)
+        val random = sort == Constants.ARTIST_ORDER_BY_RANDOM
+        return CountedPagingSource(db, arrayOf("artist", "album_artist", "album"), { dao.artistCount(lib) }) { limit, offset ->
+            if (random) dao.artistsRandomPage(lib, seed, limit, offset) else dao.artistsByNamePage(lib, limit, offset)
+        }
     }
 
     /** The source a pager starts from now; nothing before the artists are synced. */

@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.library.db;
 
 import android.database.Cursor;
 
-import androidx.paging.PagingSource;
 import androidx.room.Dao;
 import androidx.room.Query;
 import androidx.room.RawQuery;
@@ -51,7 +50,14 @@ public abstract class BrowseDao {
     // Their counts, without the sort: Room's paging source counts COUNT(*) FROM (the ordered query),
     // which SQLite runs in the sort's order, row by row
     static final String ALBUM_COUNT = "SELECT COUNT(*) FROM album WHERE :lib IS NULL OR library_id = :lib";
-    static final String ARTIST_COUNT = "SELECT COUNT(*) FROM artist WHERE :lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+    static final String RANDOM_KEY = "(rowid * :seed) % 2147483647";
+    static final String ALBUMS_RANDOM = "SELECT * FROM album WHERE rowid IN (SELECT rowid FROM album INDEXED BY index_album_library_id "
+            + "WHERE (:lib IS NULL OR library_id = :lib) ORDER BY " + RANDOM_KEY + " LIMIT :limit OFFSET :offset) ORDER BY " + RANDOM_KEY;
+    // The name index holds the id the library's EXISTS needs: no artist row is read for the sort
+    static final String ARTISTS_RANDOM = "SELECT * FROM artist WHERE rowid IN (SELECT rowid FROM artist INDEXED BY index_artist_sort_name_id "
+            + "WHERE (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
+            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY " + RANDOM_KEY + " LIMIT :limit OFFSET :offset) ORDER BY " + RANDOM_KEY;
+    static final String ARTIST_COUNT ="SELECT COUNT(*) FROM artist WHERE :lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
             + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)";
 
     /** The music libraries that have synced albums, by name (the only ones offered, plan deviation 25). */
@@ -278,10 +284,13 @@ public abstract class BrowseDao {
 
     /**
      * A stable random order: {@code seed} in [1, 2147483646] makes {@code rowid * seed mod 2147483647}
-     * a bijection on rowids below that prime, so the order holds from page to page.
+     * a bijection on rowids below that prime, so the order holds from page to page (and no tie-break
+     * is needed). The page's rowids are sorted from the small library index alone, then only the
+     * page's rows are read: sorting the table's own rows read every album (LIB-P4/P5, 3.5 s cold on
+     * 199 k albums, 0.29 s this way).
      */
-    @Query("SELECT * FROM album WHERE " + LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
-    public abstract PagingSource<Integer, AlbumRow> albumsRandom(Integer lib, long seed);
+    @Query(ALBUMS_RANDOM)
+    public abstract List<AlbumRow> albumsRandomPage(Integer lib, long seed, int limit, int offset);
 
     // ---- The artist catalogue (ArtistPagingSources) ----
 
@@ -294,8 +303,9 @@ public abstract class BrowseDao {
     @Query(ARTISTS_BY_NAME + " LIMIT :limit OFFSET :offset")
     public abstract List<ArtistRow> artistsByNamePage(Integer lib, int limit, int offset);
 
-    @Query("SELECT * FROM artist WHERE " + ARTIST_LIB + " ORDER BY (rowid * :seed) % 2147483647, id")
-    public abstract PagingSource<Integer, ArtistRow> artistsRandom(Integer lib, long seed);
+    /** The artists' stable random order, sorted from an index as {@link #albumsRandomPage}. */
+    @Query(ARTISTS_RANDOM)
+    public abstract List<ArtistRow> artistsRandomPage(Integer lib, long seed, int limit, int offset);
 
     // ---- What the local copy has (LocalFilter) ----
 

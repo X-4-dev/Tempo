@@ -85,6 +85,20 @@ class LibraryQueryPlanTest {
     }
 
     @Test
+    fun theRandomOrdersSortAnIndexAndReadOnlyThePagesRows() {
+        // LIB-P4/P5: sorting the table read every album row, 3.5 s cold on 199 k albums
+        for (lib in listOf(null, 1)) {
+            val args = mapOf("lib" to lib, "seed" to 7L, "limit" to 60, "offset" to 120)
+            val albums = plan(BrowseDao.ALBUMS_RANDOM, args)
+            assertTrue("lib $lib: $albums", albums.contains("COVERING INDEX index_album_library_id"))
+            assertFalse("lib $lib: $albums", albums.contains("SCAN album\n"))
+            val artists = plan(BrowseDao.ARTISTS_RANDOM, args)
+            assertTrue("lib $lib: $artists", artists.contains("COVERING INDEX index_artist_sort_name_id"))
+            assertFalse("lib $lib: $artists", artists.contains("SCAN artist\n"))
+        }
+    }
+
+    @Test
     fun theFolderIndexWithoutALibraryReadsNoAlbum() {
         val plan = plan(BrowseDao.ALBUM_ARTISTS_ALL)
         assertFalse(plan, plan.contains("SEARCH a ") || plan.contains("SCAN album"))

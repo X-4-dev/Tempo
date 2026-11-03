@@ -114,6 +114,26 @@ class AlbumPagingSourceTest {
         assertTrue("not the stored order", first != (1..20).map { "a$it" })
     }
 
+    /** The ids [sql] returns, its `?`s bound to [args]. */
+    private fun idsOf(sql: String, vararg args: Any?): List<String> =
+        library.db.openHelper.readableDatabase.query(androidx.sqlite.db.SimpleSQLiteQuery(sql, args)).use { c ->
+            buildList { while (c.moveToNext()) add(c.getString(c.getColumnIndexOrThrow("id"))) }
+        }
+
+    @Test
+    fun theRandomOrderIsTheWholeTableSortsOrder() {
+        // LIB-P4/P5: the page's rowids are sorted from an index; the rows and their order are the
+        // ones the table's own sort gave, with or without a library, page after page
+        albums(*(1..50).map { AlbumRow(id = "a${(it * 37) % 101}", name = "A$it", libraryId = if (it % 3 == 0) 2 else 1) }.toTypedArray())
+
+        for (seed in listOf(1L, 7L, 1_234_567_891L, 2_147_483_646L)) {
+            for (lib in listOf(null, 2)) {
+                val expected = idsOf("SELECT id FROM album WHERE (? IS NULL OR library_id = ?) ORDER BY (rowid * ?) % 2147483647, id", lib, lib, seed)
+                assertEquals("seed $seed lib $lib", expected, pages(local(Constants.ALBUM_ORDER_BY_RANDOM, seed = seed, lib = lib), size = 7).first)
+            }
+        }
+    }
+
     @Test
     fun theCatalogueShowsOnlyTheActiveLibrary() {
         albums(*(1..6).map { AlbumRow(id = "a$it", name = "A$it", sortName = "a$it", libraryId = if (it % 2 == 0) 2 else 1) }.toTypedArray())

@@ -44,15 +44,15 @@ object AlbumPagingSources {
         if (rankedType(sort) != null) return null
         val dao = db.browseDao()
         // A stored order: counted without the sort (see CountedPagingSource)
-        val page: ((Int?, Int, Int) -> List<AlbumRow>)? = when (sort) {
+        val page: (Int?, Int, Int) -> List<AlbumRow> = when (sort) {
             Constants.ALBUM_ORDER_BY_ARTIST -> dao::albumsByArtistPage
             Constants.ALBUM_ORDER_BY_YEAR -> dao::albumsByYearPage
             Constants.ALBUM_ORDER_BY_RECENTLY_ADDED -> dao::albumsNewestPage
-            Constants.ALBUM_ORDER_BY_RANDOM -> null
+            // The seeded order's rowids come from an index (LIB-P4/P5)
+            Constants.ALBUM_ORDER_BY_RANDOM -> { l, limit, offset -> dao.albumsRandomPage(l, seed, limit, offset) }
             else -> dao::albumsByNamePage
         }
-        if (page != null) return CountedPagingSource(db, arrayOf("album"), { dao.albumCount(lib) }) { limit, offset -> page(lib, limit, offset) }
-        return dao.albumsRandom(lib, seed)
+        return CountedPagingSource(db, arrayOf("album"), { dao.albumCount(lib) }) { limit, offset -> page(lib, limit, offset) }
     }
 
     /**

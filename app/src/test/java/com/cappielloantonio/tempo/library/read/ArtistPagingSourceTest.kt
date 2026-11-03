@@ -76,6 +76,26 @@ class ArtistPagingSourceTest {
     }
 
     @Test
+    fun theRandomOrderIsTheWholeTableSortsOrder() {
+        // LIB-P4/P5: the page's rowids are sorted from the name index; the rows and their order are
+        // the ones the table's own sort gave, with or without a library
+        artists(*(1..40).map { ArtistRow(id = "r${(it * 37) % 101}", name = "R$it", sortName = "r$it") }.toTypedArray())
+        library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "a1", name = "A", libraryId = 1), AlbumRow(id = "a2", name = "B", libraryId = 2)))
+        library.db.syncDao().insertIgnoreAlbumArtists((1..40).map { AlbumArtistRow(if (it % 3 == 0) "a2" else "a1", "r${(it * 37) % 101}") })
+        val sql = "SELECT id FROM artist WHERE (? IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id " +
+            "WHERE aa.artist_id = artist.id AND a.library_id = ?)) ORDER BY (rowid * ?) % 2147483647, id"
+
+        for (seed in listOf(1L, 7L, 1_234_567_891L, 2_147_483_646L)) {
+            for (lib in listOf(null, 2)) {
+                val expected = library.db.openHelper.readableDatabase.query(androidx.sqlite.db.SimpleSQLiteQuery(sql, arrayOf(lib, lib, seed))).use { c ->
+                    buildList { while (c.moveToNext()) add(c.getString(0)) }
+                }
+                assertEquals("seed $seed lib $lib", expected, all(local(Constants.ARTIST_ORDER_BY_RANDOM, seed = seed, lib = lib), size = 7))
+            }
+        }
+    }
+
+    @Test
     fun artistsOfOtherLibrariesAreLeftOut() {
         artists(ArtistRow(id = "r1", name = "One", sortName = "one"), ArtistRow(id = "r2", name = "Two", sortName = "two"), ArtistRow(id = "r3", name = "Guest", sortName = "guest"))
         library.db.syncDao().upsertAlbums(listOf(AlbumRow(id = "a1", name = "A", albumArtistId = "r1", libraryId = 1), AlbumRow(id = "a2", name = "B", albumArtistId = "r2", libraryId = 2)))
