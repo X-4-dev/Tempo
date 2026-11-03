@@ -213,7 +213,7 @@ class CoverFetchTest {
     /** A sized cover's fetch with a short wait and a patient second try (PERF-2); waits for the answer. */
     private fun fetchSized(vararg responses: MockResponse): Result {
         responses.forEach(server::enqueue)
-        val quick = client.newBuilder().readTimeout(300, TimeUnit.MILLISECONDS).build()
+        val quick = client.newBuilder().readTimeout(1500, TimeUnit.MILLISECONDS).build()
         val patient = client.newBuilder().readTimeout(5, TimeUnit.SECONDS).build()
         val fetcher = IPv6StringLoader.IPv6StreamFetcher(server.url("/rest/getCoverArt?id=al-1&size=300").toString(), quick, false, patient)
         val answered = CountDownLatch(1)
@@ -227,16 +227,21 @@ class CoverFetchTest {
         return result
     }
 
+    // Counted as the server takes them in, not with requestCount, which a busy test machine reads before the server has
+    private fun assertOneRequest() {
+        assertNotNull(server.takeRequest(5, TimeUnit.SECONDS))
+        assertNull(server.takeRequest(1, TimeUnit.SECONDS))
+    }
+
     @Test
     fun aSizedCoverTheServerIsSlowToResizeIsAskedForAgainAtItsSize() {
         // Before PERF-2 the first timeout failed it, and Glide's fallback fetched the original
         val cover = ByteArray(50_000) { it.toByte() }
-        val result = fetchSized(image(cover).headersDelay(1, TimeUnit.SECONDS).build(), image(cover).headersDelay(500, TimeUnit.MILLISECONDS).build())
+        val result = fetchSized(image(cover).headersDelay(3, TimeUnit.SECONDS).build(), image(cover).headersDelay(200, TimeUnit.MILLISECONDS).build())
 
         assertNull(result.error)
         assertArrayEquals(cover, result.bytes)
-        assertEquals(2, server.requestCount)
-        assertEquals(listOf("/rest/getCoverArt?id=al-1&size=300", "/rest/getCoverArt?id=al-1&size=300"), listOf(server.takeRequest().path, server.takeRequest().path))
+        assertEquals(listOf("/rest/getCoverArt?id=al-1&size=300", "/rest/getCoverArt?id=al-1&size=300"), List(2) { server.takeRequest(5, TimeUnit.SECONDS)?.path })
     }
 
     @Test
@@ -244,18 +249,18 @@ class CoverFetchTest {
         val result = fetchSized(answer(404).build())
 
         assertNotNull(result.error)
-        assertEquals(1, server.requestCount)
+        assertOneRequest()
     }
 
     @Test
     fun withoutAPatientClientATimeoutFailsAsBefore() {
-        server.enqueue(image(ByteArray(10)).headersDelay(1, TimeUnit.SECONDS).build())
-        val quick = client.newBuilder().readTimeout(300, TimeUnit.MILLISECONDS).build()
+        server.enqueue(image(ByteArray(10)).headersDelay(3, TimeUnit.SECONDS).build())
+        val quick = client.newBuilder().readTimeout(1500, TimeUnit.MILLISECONDS).build()
         val result = Result()
         IPv6StringLoader.IPv6StreamFetcher(server.url("/rest/getCoverArt?id=al-1").toString(), quick).loadData(Priority.NORMAL, result)
 
         assertNotNull(result.error)
-        assertEquals(1, server.requestCount)
+        assertOneRequest()
     }
 
     @Test
