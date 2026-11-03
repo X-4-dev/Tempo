@@ -92,6 +92,67 @@ class RowWriterTest {
         assertEquals(listOf("7"), strings("SELECT play_count FROM song_facts"))
     }
 
+    /** Counts every delete and insert on the songs' join tables from now on. */
+    private fun countJoinWrites() {
+        val sql = db.openHelper.writableDatabase
+        sql.execSQL("CREATE TEMP TABLE join_writes (what TEXT)")
+        for (table in listOf("song_genre", "song_value", "song_artist")) {
+            for (op in listOf("INSERT", "DELETE")) {
+                sql.execSQL("CREATE TEMP TRIGGER count_${table}_$op AFTER $op ON main.$table BEGIN INSERT INTO join_writes VALUES ('$op $table'); END")
+            }
+        }
+    }
+
+    private fun joinWrites(): List<String> = strings("SELECT what FROM join_writes ORDER BY what")
+
+    private val tango = com.cappielloantonio.tempo.navidrome.GenreRef("g1", "Tango")
+    private val jazz = com.cappielloantonio.tempo.navidrome.GenreRef("g2", "Jazz")
+
+    private fun rich(id: String, genres: List<com.cappielloantonio.tempo.navidrome.GenreRef> = listOf(tango, jazz), facts: SongFacts = facts(
+        moods = listOf("Calm"), types = listOf("live"), artists = listOf(ArtistRef("a1", "A"), ArtistRef("a2", "B")), albumArtists = listOf(ArtistRef("a1", "A")),
+    )) = SongItem(SongRow(id = id, albumId = "al", title = "T$id"), genres, facts)
+
+    @Test
+    fun aResyncOfUnchangedSongsWritesNoJoinRow() {
+        // Code review 2026-11-03: every song's genre, value and credit rows were deleted and inserted
+        // again on each resync; deleting a page's genre rows took 21.5 s cold on the device
+        write(rich("s1"), rich("s2"))
+        countJoinWrites()
+
+        write(rich("s1"), rich("s2"), scan = 2)
+
+        assertEquals(emptyList<String>(), joinWrites())
+        assertEquals(4, count("song_genre"))
+    }
+
+    @Test
+    fun aResyncWritesOnlyTheJoinRowsThatChanged() {
+        write(rich("s1"), rich("s2"))
+        val r1 = rowid("s1")
+        countJoinWrites()
+
+        // s1: Jazz gone, mood changed, a credit's name changed; s2 unchanged
+        write(rich("s1", genres = listOf(tango), facts = facts(moods = listOf("Sad"), types = listOf("live"),
+            artists = listOf(ArtistRef("a1", "A"), ArtistRef("a2", "B Renamed")), albumArtists = listOf(ArtistRef("a1", "A")))), rich("s2"), scan = 2)
+
+        assertEquals(listOf("DELETE song_artist", "DELETE song_genre", "DELETE song_value", "INSERT song_artist", "INSERT song_value"), joinWrites())
+        assertEquals(listOf("s1|g1|$r1"), strings("SELECT song_id, genre_id, song_rowid FROM song_genre WHERE song_id = 's1'"))
+        assertEquals(listOf("0|sad", "1|live"), strings("SELECT kind, value FROM song_value WHERE song_rowid = ? ORDER BY kind, value", r1))
+        assertEquals(listOf("0|a1|a", "0|a2|b renamed", "1|a1|a"), strings("SELECT role, artist_id, name FROM song_artist WHERE song_rowid = ? ORDER BY role, artist_id", r1))
+        assertEquals(2, count("song_genre WHERE song_id = 's2'"))
+    }
+
+    @Test
+    fun aGenreRowWithoutItsSongsRowidGetsIt() {
+        // Rows from before version 10 hold 0 until GenreRowids fills them; a resync writes it
+        write(rich("s1"))
+        db.openHelper.writableDatabase.execSQL("UPDATE song_genre SET song_rowid = 0")
+
+        write(rich("s1"), scan = 2)
+
+        assertEquals(listOf("${rowid("s1")}", "${rowid("s1")}"), strings("SELECT song_rowid FROM song_genre"))
+    }
+
     private fun seededForDelete() {
         write(
             item("gone", album = "x", facts = facts(moods = listOf("m"), artists = listOf(ArtistRef("a", "A")))),

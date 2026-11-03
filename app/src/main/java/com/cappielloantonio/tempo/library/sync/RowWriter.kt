@@ -40,15 +40,32 @@ class RowWriter(private val dao: SyncDao) {
     fun songs(items: List<SongItem>, scanId: Long) {
         dao.upsertSongs(items.map { it.row.apply { seenScan = scanId } })
         stubGenres(items.flatMap { it.genres }.distinctBy { it.id }, scanId)
-        dao.deleteSongGenres(items.map { it.row.id })
-        val rowids = dao.rowidsOf(items.map { it.row.id })
+        val ids = items.map { it.row.id }
+        val rowids = dao.rowidsOf(ids)
         val rowidOf = rowids.associate { it.id to it.songRowid }
         // With each song's rowid, which the search reads a genre's songs by (PERF-1)
-        dao.insertIgnoreSongGenres(items.flatMap { item ->
+        changed(dao.storedSongGenres(ids), items.flatMap { item ->
             val rowid = rowidOf[item.row.id] ?: return@flatMap emptyList()
             item.genres.map { SongGenreRow(item.row.id, it.id, rowid) }
-        })
+        }, dao::deleteSongGenreRows, dao::insertIgnoreSongGenres)
         facts(items, rowids)
+    }
+
+    /**
+     * Writes only the join rows that differ from [stored]: the gone ones deleted (first, so a row
+     * whose key stays but whose other columns change is replaced), the new ones inserted. A resync
+     * deleted and reinserted every song's rows: deleting one page's 4,400 genre rows touched their
+     * genre-keyed indexes at random, 21.5 s cold on the emulator (0.33 s warm for the page's joins),
+     * against 1.1 s cold to read them; the resync of an unchanged library took 75 min against the
+     * first scan's 58 (2026-11-03). A first scan finds nothing stored and inserts all.
+     */
+    private fun <T> changed(stored: List<T>, wanted: List<T>, delete: (List<T>) -> Unit, insert: (List<T>) -> Unit) {
+        val want = LinkedHashSet(wanted)
+        val have = HashSet(stored)
+        val gone = stored.filter { it !in want }
+        val added = want.filter { it !in have }
+        if (gone.isNotEmpty()) delete(gone)
+        if (added.isNotEmpty()) insert(added)
     }
 
     /**
@@ -65,18 +82,16 @@ class RowWriter(private val dao: SyncDao) {
             val f = byId.getValue(r.id).facts
             SongFactsRow(r.songRowid, f.bpm, f.originalYear, f.compilation, f.playCount, f.playDate, f.rating, f.starred, f.starredAt)
         })
-        dao.deleteValuesOf(keys)
-        dao.insertIgnoreValues(rowids.flatMap { r ->
+        changed(dao.storedValuesOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts
             f.moods.map { SongValueRow(SongValueRow.KIND_MOOD, lower(it), r.songRowid) } +
                 f.releaseTypes.map { SongValueRow(SongValueRow.KIND_ALBUM_TYPE, lower(it), r.songRowid) }
-        })
-        dao.deleteSongArtistsOf(keys)
-        dao.insertIgnoreSongArtists(rowids.flatMap { r ->
+        }, dao::deleteValueRows, dao::insertIgnoreValues)
+        changed(dao.storedSongArtistsOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts
             f.artists.map { SongArtistRow(SongArtistRow.ROLE_ARTIST, it.id, lower(it.name), r.songRowid) } +
                 f.albumArtists.map { SongArtistRow(SongArtistRow.ROLE_ALBUM_ARTIST, it.id, lower(it.name), r.songRowid) }
-        })
+        }, dao::deleteSongArtistRows, dao::insertIgnoreSongArtists)
     }
 
     private fun lower(text: String) = text.lowercase(Locale.ROOT)

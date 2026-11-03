@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.library.db;
 
 import androidx.room.Dao;
+import androidx.room.Delete;
 import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
@@ -423,6 +424,45 @@ public abstract class SyncDao {
 
     @Query("SELECT rowid AS song_rowid, id FROM song WHERE id IN (:ids)")
     protected abstract List<SongRowid> rowidsOfChunk(List<String> ids);
+
+    // ---- The songs' join rows as stored, to write only what changed (RowWriter) ----
+
+    public List<SongGenreRow> storedSongGenres(List<String> songIds) {
+        List<SongGenreRow> rows = new ArrayList<>();
+        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) rows.addAll(storedSongGenresChunk(chunk));
+        return rows;
+    }
+
+    public List<SongValueRow> storedValuesOf(List<Long> rowids) {
+        List<SongValueRow> rows = new ArrayList<>();
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) rows.addAll(storedValuesOfChunk(chunk));
+        return rows;
+    }
+
+    public List<SongArtistRow> storedSongArtistsOf(List<Long> rowids) {
+        List<SongArtistRow> rows = new ArrayList<>();
+        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) rows.addAll(storedSongArtistsOfChunk(chunk));
+        return rows;
+    }
+
+    @Query("SELECT * FROM song_genre WHERE song_id IN (:songIds)")
+    protected abstract List<SongGenreRow> storedSongGenresChunk(List<String> songIds);
+
+    @Query("SELECT * FROM song_value WHERE song_rowid IN (:rowids)")
+    protected abstract List<SongValueRow> storedValuesOfChunk(List<Long> rowids);
+
+    @Query("SELECT * FROM song_artist WHERE song_rowid IN (:rowids)")
+    protected abstract List<SongArtistRow> storedSongArtistsOfChunk(List<Long> rowids);
+
+    /** By their primary keys. */
+    @Delete
+    public abstract void deleteSongGenreRows(List<SongGenreRow> rows);
+
+    @Delete
+    public abstract void deleteValueRows(List<SongValueRow> rows);
+
+    @Delete
+    public abstract void deleteSongArtistRows(List<SongArtistRow> rows);
 
     @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids)")
     protected abstract void deleteValuesOfChunk(List<Long> rowids);
