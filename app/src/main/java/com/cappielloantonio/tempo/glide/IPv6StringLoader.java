@@ -44,6 +44,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (!handles(model)) {
             return null;
         }
+        boolean sized = CoverArtSize.isCoverArtUrl(model) && !options.get(CoverArtSize.PLAIN_ADDRESS);
         if (CoverArtSize.isCoverArtUrl(model)) {
             model = CoverArtSize.forRequest(model, width, height, Preferences.getImageSize(), options.get(CoverArtSize.PLAIN_ADDRESS), options.get(CoverArtSize.SQUARE));
         }
@@ -54,7 +55,8 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         if (options.get(CoverRetry.ARTIST_PHOTO)) {
             return new LoadData<>(sourceKey, new IPv6StreamFetcher(model, SubsonicHttpClient.getArtistPhotoClient(), true));
         }
-        return new LoadData<>(sourceKey, new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient()));
+        return new LoadData<>(sourceKey, new IPv6StreamFetcher(model, SubsonicHttpClient.getImageClient(), false,
+                sized ? SubsonicHttpClient.getSlowCoverClient() : null));
     }
 
     static class IPv6StreamFetcher implements DataFetcher<InputStream> {
@@ -65,6 +67,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
         private final String model;
         private final OkHttpClient client;
         private final boolean async;
+        private final OkHttpClient patient;
         private volatile Call call;
         private volatile ResponseBody body;
         private volatile InputStream stream;
@@ -75,9 +78,28 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
 
         /** @param async true to wait for the answer off Glide's download thread (artist photos) */
         IPv6StreamFetcher(String model, OkHttpClient client, boolean async) {
+            this(model, client, async, null);
+        }
+
+        /**
+         * @param patient for a cover asked for at its view's size: the client that asks once more, waiting
+         *     longer, when the first answer took longer than {@code client} waits (code health PERF-2).
+         *     A cover the server was still resizing then failed, and Glide's fallback downloaded the
+         *     original instead (370–680 KB where the sized one is 50–200 KB): a genre page's first
+         *     covers took about 20 s to fill on the emulator (2026-11-02).
+         */
+        IPv6StreamFetcher(String model, OkHttpClient client, boolean async, OkHttpClient patient) {
             this.model = model;
             this.client = client;
             this.async = async;
+            this.patient = patient;
+        }
+
+        private static boolean timedOut(IOException e) {
+            for (Throwable t = e; t != null; t = t.getCause()) {
+                if (t instanceof java.io.InterruptedIOException) return true;
+            }
+            return false;
         }
 
         @Override
@@ -95,15 +117,25 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
                 try {
                     deliver(call.execute(), callback);
                 } catch (IOException e) {
+                    if (patient != null && timedOut(e) && !call.isCanceled()) {
+                        // Once more, waiting longer, off this download thread: the server usually
+                        // has the resized cover by then (see the constructor)
+                        enqueue(patient.newCall(request), callback);
+                        return;
+                    }
                     callback.onLoadFailed(CoverFailures.forException(e, call.isCanceled()));
                 }
                 return;
             }
+            enqueue(call, callback);
+        }
 
+        private void enqueue(Call next, DataCallback<? super InputStream> callback) {
+            call = next;
             // An artist photo may keep us waiting for a while (SubsonicHttpClient.artistPhotoClient):
             // it waits on OkHttp's threads, so Glide's few download threads (CustomGlideModule) go
             // on loading the other covers. Glide takes the answer on whatever thread it comes.
-            call.enqueue(new Callback() {
+            next.enqueue(new Callback() {
                 @Override
                 public void onFailure(@NonNull Call failed, @NonNull IOException e) {
                     callback.onLoadFailed(CoverFailures.forException(e, failed.isCanceled()));

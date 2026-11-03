@@ -114,6 +114,14 @@ internal object SubsonicHttpClient {
     @JvmStatic
     val artistPhotoClient: OkHttpClient by lazy { artistPhotos(imageClient) }
 
+    /**
+     * A sized cover asked for again after [imageClient]'s wait ran out (Glide's IPv6StringLoader,
+     * code health PERF-2): as [artistPhotoClient], waiting longer on a dispatcher of its own, so a
+     * cover the server is still resizing comes at its size instead of falling back to the original.
+     */
+    @JvmStatic
+    val slowCoverClient: OkHttpClient by lazy { artistPhotos(imageClient) }
+
     /** The server resizes 4 images at once (CustomGlideModule); more photos would only wait there. */
     internal const val ARTIST_PHOTOS_AT_ONCE = 4
 
@@ -194,6 +202,7 @@ internal object SubsonicHttpClient {
         connections.newBuilder()
             // A cover on its way holds back the background lane like an API request
             .addInterceptor(lane.foregroundInterceptor)
+            // Covers are fetched with execute() on Glide's threads, which no dispatcher limit holds back
             .dispatcher(Dispatcher())
             .connectTimeout(2500, TimeUnit.MILLISECONDS)
             .readTimeout(2500, TimeUnit.MILLISECONDS)
