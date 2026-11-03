@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- An album's sheet (code health UI-B3); Remove all shows once one of its songs is downloaded, Share when sharing is on -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/sheet_group_play">
+        <item android:id="@+id/sheet_instant_mix" android:icon="@drawable/ic_mix_from_here" android:title="@string/album_bottom_sheet_instant_mix" />
+        <item android:id="@+id/sheet_shuffle" android:icon="@drawable/ic_shuffle" android:title="@string/album_bottom_sheet_shuffle" />
+        <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/album_bottom_sheet_play_next" />
+        <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/album_bottom_sheet_add_to_queue" />
+    </group>
+    <group android:id="@+id/sheet_group_keep">
+        <item android:id="@+id/sheet_download" android:icon="@drawable/ic_download" android:title="@string/album_bottom_sheet_download_all" />
+        <item android:id="@+id/sheet_add_to_playlist" android:icon="@drawable/ic_playlist_add" android:title="@string/album_bottom_sheet_add_to_playlist" />
+        <item android:id="@+id/sheet_remove_download" android:icon="@drawable/ic_close" android:title="@string/album_bottom_sheet_remove_all" />
+        <item android:id="@+id/sheet_share" android:icon="@drawable/ic_share_24" android:title="@string/album_bottom_sheet_share" />
+    </group>
+    <group android:id="@+id/sheet_group_go">
+        <item android:id="@+id/sheet_go_to_artist" android:icon="@drawable/ic_person" android:title="@string/album_bottom_sheet_go_to_artist" />
+    </group>
+</menu>

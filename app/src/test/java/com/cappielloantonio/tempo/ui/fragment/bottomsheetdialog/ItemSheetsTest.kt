@@ -145,7 +145,6 @@ class ItemSheetsTest {
     }
 
     // Bug fix (UI-B3): the Download row stayed as Remove appeared, so a downloaded song offered both
-    @org.junit.Ignore("Fails before UI-B3's fix: switched on in the same commit as the fix")
     @Test
     fun aDownloadedSongOffersRemoveInsteadOfDownload() {
         screen.downloaded += "s1"
@@ -345,5 +344,59 @@ class ItemSheetsTest {
         val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
         assertEquals("https://music.example/share/sh1", clipboard.primaryClip!!.getItemAt(0).text.toString())
         assertEquals(null, sheet())
+    }
+
+    // Owner's rule (destructive actions ask first): Delete link deleted at once before UI-B3
+    @Test
+    fun deletingALinkAsksFirst() {
+        openShare()
+        tap(R.string.share_bottom_sheet_delete)
+
+        val confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        assertTrue(confirm.isShowing)
+        assertEquals(0, screen.server.count("deleteShare"))
+
+        confirm.getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        settle()
+
+        assertEquals("sh1", screen.server.only("deleteShare").arg<String>(0))
+    }
+
+    @Test
+    fun cancellingTheDeleteKeepsTheLink() {
+        openShare()
+        tap(R.string.share_bottom_sheet_delete)
+
+        val confirm = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
+        confirm.getButton(android.content.DialogInterface.BUTTON_NEGATIVE).performClick()
+        settle()
+
+        assertEquals(0, screen.server.count("deleteShare"))
+    }
+
+    // Review of UI-B3: a row waiting for its answer took a second tap and ran twice
+    @Test
+    fun aSecondTapWhileTheFirstWaitsDoesNothing() {
+        screen.store.edit().putBoolean("share", true).apply()
+        openSong()
+        val share = textViews(sheet()!!.requireDialog().window!!.decorView)
+            .single { it.isShown && it.text.toString() == context.getString(R.string.song_bottom_sheet_share) }
+
+        share.performClick()
+        share.performClick()
+        settle()
+
+        assertEquals(1, screen.server.count("createShare"))
+    }
+
+    // Review of UI-B3: an album not synced yet has no songs, and Shuffle replaced the queue with an empty one
+    @Test
+    fun anAlbumWithNoSongsStartsNoQueue() {
+        open(R.id.albumBottomSheetDialog, Bundle().apply {
+            putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "not-synced"; name = "Elsewhere" })
+        })
+        tap(R.string.album_bottom_sheet_shuffle)
+
+        screen.media.verify({ MediaManager.startQueue(anyFuture(), anyList(), anyInt(), any(QueueSource::class.java)) }, never())
     }
 }

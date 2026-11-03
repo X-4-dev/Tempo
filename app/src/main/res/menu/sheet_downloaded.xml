@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A downloaded group's sheet on the Downloads page (code health UI-B3); Shuffle for more than one song -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/sheet_group_play">
+        <item android:id="@+id/sheet_shuffle" android:icon="@drawable/ic_shuffle" android:title="@string/downloaded_bottom_sheet_shuffle" />
+        <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/downloaded_bottom_sheet_play_next" />
+        <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/downloaded_bottom_sheet_add_to_queue" />
+    </group>
+    <group android:id="@id/sheet_group_danger">
+        <item android:id="@+id/sheet_remove_download" android:icon="@drawable/ic_close" android:title="@string/downloaded_bottom_sheet_remove_all" />
+    </group>
+</menu>

@@ -39,6 +39,7 @@
     <string name="artist_catalogue_title_expanded">Καλλιτέχνες</string>
     <string name="artist_error_retrieving_mix">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτόν τον καλλιτέχνη</string>
     <string name="artist_error_retrieving_tracks">Δεν φορτώθηκαν τα τραγούδια αυτού του καλλιτέχνη</string>
+    <string name="album_error_retrieving_mix">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτό το άλμπουμ</string>
     <string name="artist_list_page_starred">Καλλιτέχνες με αστέρι</string>
     <string name="artist_list_page_title">Καλλιτέχνες</string>
     <string name="artist_page_mix_button">Μείγμα</string>
@@ -254,6 +255,7 @@
     <string name="share_bottom_sheet_copy_link">Αντιγραφή συνδέσμου</string>
     <string name="share_bottom_sheet_delete">Διαγραφή συνδέσμου</string>
     <string name="share_bottom_sheet_update">Επεξεργασία συνδέσμου</string>
+    <string name="share_delete_confirm">Διαγραφή αυτού του συνδέσμου; Όσοι τον έχουν δεν θα μπορούν πλέον να τον ανοίξουν.</string>
     <string name="share_subtitle_item">Λήγει %1$s</string>
     <string name="share_no_expiration">Ποτέ</string>
     <string name="share_unsupported_error">Η κοινοποίηση είναι ανενεργή στον διακομιστή σας</string>

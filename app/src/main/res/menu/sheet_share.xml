@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A share link's sheet (code health UI-B3); Delete link, in the danger group, asks first -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/sheet_group_keep">
+        <item android:id="@+id/sheet_copy_link" android:title="@string/share_bottom_sheet_copy_link" />
+        <item android:id="@+id/sheet_edit_share" android:title="@string/share_bottom_sheet_update" />
+    </group>
+    <group android:id="@id/sheet_group_danger">
+        <item android:id="@+id/sheet_delete_share" android:title="@string/share_bottom_sheet_delete" />
+    </group>
+</menu>

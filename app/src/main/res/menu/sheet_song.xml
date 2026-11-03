@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- A song's sheet (code health UI-B3): its rows, built by ActionSheet.addRows under the sheet's header.
+     SongBottomSheetDialog hides what doesn't apply (Download or Remove, the playlist row, Share, where to go). -->
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <group android:id="@+id/sheet_group_play">
+        <item android:id="@+id/sheet_instant_mix" android:icon="@drawable/ic_mix_from_here" android:title="@string/song_bottom_sheet_instant_mix" />
+        <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/song_bottom_sheet_play_next" />
+        <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/song_bottom_sheet_add_to_queue" />
+    </group>
+    <group android:id="@+id/sheet_group_keep">
+        <item android:id="@+id/sheet_rate" android:icon="@drawable/ic_star_outlined" android:title="@string/song_bottom_sheet_rate" />
+        <item android:id="@+id/sheet_download" android:icon="@drawable/ic_download" android:title="@string/song_bottom_sheet_download" />
+        <item android:id="@+id/sheet_remove_download" android:icon="@drawable/ic_close" android:title="@string/song_bottom_sheet_remove" />
+        <item android:id="@+id/sheet_add_to_playlist" android:icon="@drawable/ic_playlist_add" android:title="@string/song_bottom_sheet_add_to_playlist" />
+        <item android:id="@+id/sheet_remove_from_playlist" android:icon="@drawable/ic_minus" android:title="@string/song_bottom_sheet_remove_from_playlist" />
+        <item android:id="@+id/sheet_share" android:icon="@drawable/ic_share_24" android:title="@string/song_bottom_sheet_share" />
+    </group>
+    <group android:id="@+id/sheet_group_go">
+        <item android:id="@+id/sheet_go_to_album" android:icon="@drawable/ic_album" android:title="@string/song_bottom_sheet_go_to_album" />
+        <item android:id="@+id/sheet_go_to_artist" android:icon="@drawable/ic_person" android:title="@string/song_bottom_sheet_go_to_artist" />
+    </group>
+</menu>
