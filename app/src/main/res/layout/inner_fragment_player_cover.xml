@@ -44,16 +44,23 @@
         android:insetBottom="0dp"
         app:cornerRadius="64dp"
         android:alpha="0.7"
+        android:elevation="9dp"
+        android:outlineProvider="none"
+        android:stateListAnimator="@null"
         app:icon="@drawable/ic_tap"
         app:layout_constraintEnd_toEndOf="@+id/now_playing_song_cover_swipe_layout"
         app:layout_constraintBottom_toBottomOf="@+id/now_playing_song_cover_swipe_layout" />
 
+    <!-- The tap hint above and this overlay sit over the cover's 8dp, without shadows of their own:
+         below it, a tap opened the overlay out of sight (emulator check K10) -->
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/now_playing_song_cover_button_group"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:animateLayoutChanges="true"
         android:background="@drawable/gradient_player_cover_background_image"
+        android:elevation="9dp"
+        android:outlineProvider="none"
         android:visibility="gone"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
