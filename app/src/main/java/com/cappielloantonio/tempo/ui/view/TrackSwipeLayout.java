@@ -4,9 +4,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.VelocityTracker;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 
@@ -36,16 +34,10 @@ public class TrackSwipeLayout extends FrameLayout {
     private static final float FLING_VELOCITY_DP = 600; // per second
     private static final float LEAN = 0.25f;
 
-    private final int touchSlop;
+    private final HorizontalSwipeTracker swipe;
     private final float flingVelocity;
 
     private Callback callback;
-
-    private float downX;
-    private float downY;
-    private boolean dragging;
-    private boolean leftToContent;
-    private VelocityTracker velocityTracker;
     private ValueAnimator settleAnimator;
 
     public TrackSwipeLayout(@NonNull Context context) {
@@ -54,7 +46,7 @@ public class TrackSwipeLayout extends FrameLayout {
 
     public TrackSwipeLayout(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
-        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        swipe = new HorizontalSwipeTracker(this);
         flingVelocity = FLING_VELOCITY_DP * context.getResources().getDisplayMetrics().density;
     }
 
@@ -73,18 +65,12 @@ public class TrackSwipeLayout extends FrameLayout {
         switch (event.getActionMasked()) {
             case MotionEvent.ACTION_DOWN:
                 cancelSettle();
-                downX = event.getX();
-                downY = event.getY();
-                dragging = false;
-                leftToContent = false;
-                if (velocityTracker != null) velocityTracker.recycle();
-                velocityTracker = VelocityTracker.obtain();
-                velocityTracker.addMovement(event);
+                swipe.start(event);
                 return false;
 
             case MotionEvent.ACTION_MOVE:
                 follow(event);
-                return dragging;
+                return swipe.isSwiping();
 
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
@@ -112,13 +98,8 @@ public class TrackSwipeLayout extends FrameLayout {
 
             case MotionEvent.ACTION_UP: {
                 follow(event);
-                if (dragging) {
-                    float velocityX = 0;
-                    if (velocityTracker != null) {
-                        velocityTracker.computeCurrentVelocity(1000);
-                        velocityX = velocityTracker.getXVelocity();
-                    }
-                    int landing = CoverSwipe.settle(event.getX() - downX, velocityX, getWidth(), flingVelocity,
+                if (swipe.isSwiping()) {
+                    int landing = CoverSwipe.settle(swipe.dx(event), swipe.velocityX(), getWidth(), flingVelocity,
                             callback.hasTrack(CoverSwipe.NEXT), callback.hasTrack(CoverSwipe.PREVIOUS));
                     if (landing != CoverSwipe.NONE) callback.onSwiped(landing);
                 }
@@ -150,25 +131,9 @@ public class TrackSwipeLayout extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    // A sideways move past the slop makes the gesture a swipe; an upright one first leaves it to
-    // the content (the lyrics' scrolling)
+    // A sideways swipe leans the page; an upright drag is left to the content (the lyrics' scrolling)
     private void follow(MotionEvent event) {
-        if (velocityTracker != null) velocityTracker.addMovement(event);
-        float dx = event.getX() - downX;
-        float dy = event.getY() - downY;
-
-        if (!dragging && !leftToContent) {
-            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
-                dragging = true;
-                // Measured from where the swipe began, so the page doesn't jump by the slop
-                downX += Math.signum(dx) * touchSlop;
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            } else if (Math.abs(dy) > touchSlop) {
-                leftToContent = true;
-            }
-        }
-
-        if (dragging) lean(event.getX() - downX);
+        if (swipe.follow(event)) lean(swipe.dx(event));
     }
 
     // The page leans after the finger, less towards a track that isn't there
@@ -204,10 +169,6 @@ public class TrackSwipeLayout extends FrameLayout {
     }
 
     private void endGesture() {
-        dragging = false;
-        if (velocityTracker != null) {
-            velocityTracker.recycle();
-            velocityTracker = null;
-        }
+        swipe.end();
     }
 }

@@ -6,9 +6,7 @@ import android.animation.ValueAnimator;
 import android.content.Context;
 import android.util.AttributeSet;
 import android.view.MotionEvent;
-import android.view.VelocityTracker;
 import android.view.View;
-import android.view.ViewConfiguration;
 import android.view.animation.DecelerateInterpolator;
 import android.widget.FrameLayout;
 import android.widget.ImageView;
@@ -44,7 +42,7 @@ public class CoverSwipeLayout extends FrameLayout {
     private static final float FLING_VELOCITY_DP = 600; // per second
     private static final float MIN_SCALE = 0.92f;
 
-    private final int touchSlop;
+    private final HorizontalSwipeTracker swipe;
     private final float gap;
     private final float flingVelocity;
 
@@ -52,13 +50,8 @@ public class CoverSwipeLayout extends FrameLayout {
     private ImageView incoming;
     private Callback callback;
 
-    private float downX;
-    private float downY;
-    private boolean dragging;
-    private boolean leftToSheet;
     private float offset;
     private int incomingDirection = CoverSwipe.NONE;
-    private VelocityTracker velocityTracker;
     private ValueAnimator settleAnimator;
 
     public CoverSwipeLayout(@NonNull Context context) {
@@ -68,7 +61,7 @@ public class CoverSwipeLayout extends FrameLayout {
     public CoverSwipeLayout(@NonNull Context context, @Nullable AttributeSet attrs) {
         super(context, attrs);
         float density = context.getResources().getDisplayMetrics().density;
-        touchSlop = ViewConfiguration.get(context).getScaledTouchSlop();
+        swipe = new HorizontalSwipeTracker(this);
         gap = GAP_DP * density;
         flingVelocity = FLING_VELOCITY_DP * density;
     }
@@ -100,12 +93,8 @@ public class CoverSwipeLayout extends FrameLayout {
             case MotionEvent.ACTION_DOWN:
                 // A new touch finishes a swipe still settling, so a quick second one starts afresh
                 if (settleAnimator != null) settleAnimator.end();
-                downX = event.getX();
-                downY = event.getY();
-                dragging = false;
-                leftToSheet = false;
-                velocityTracker = VelocityTracker.obtain();
-                velocityTracker.addMovement(event);
+                // The last gesture's tracker, if it never ended, is recycled first (UI-B7)
+                swipe.start(event);
                 return true;
 
             case MotionEvent.ACTION_MOVE:
@@ -116,17 +105,10 @@ public class CoverSwipeLayout extends FrameLayout {
                 // The lift counts as the last move: a quick flick can arrive with no move in
                 // between (a busy phone), and it is still a swipe, not a tap
                 follow(event);
-                if (dragging) {
-                    float velocityX = 0;
-                    if (velocityTracker != null) {
-                        velocityTracker.computeCurrentVelocity(1000);
-                        velocityX = velocityTracker.getXVelocity();
-                    }
-                    settle(CoverSwipe.settle(offset, velocityX, getWidth(), flingVelocity,
+                if (swipe.isSwiping()) {
+                    settle(CoverSwipe.settle(offset, swipe.velocityX(), getWidth(), flingVelocity,
                             callback.hasTrack(CoverSwipe.NEXT), callback.hasTrack(CoverSwipe.PREVIOUS)));
-                } else if (!leftToSheet
-                        && Math.abs(event.getX() - downX) <= touchSlop
-                        && Math.abs(event.getY() - downY) <= touchSlop) {
+                } else if (swipe.isTap(event)) {
                     performClick();
                 }
                 endGesture();
@@ -134,7 +116,7 @@ public class CoverSwipeLayout extends FrameLayout {
             }
 
             case MotionEvent.ACTION_CANCEL:
-                if (dragging) settle(CoverSwipe.NONE);
+                if (swipe.isSwiping()) settle(CoverSwipe.NONE);
                 endGesture();
                 return true;
 
@@ -155,25 +137,9 @@ public class CoverSwipeLayout extends FrameLayout {
         super.onDetachedFromWindow();
     }
 
-    // A sideways move past the slop makes the gesture a drag, which the cover then follows; an
-    // upright one first leaves it to the player sheet
+    // A sideways drag moves the cover after the finger; an upright one is left to the player sheet
     private void follow(MotionEvent event) {
-        if (velocityTracker != null) velocityTracker.addMovement(event);
-        float dx = event.getX() - downX;
-        float dy = event.getY() - downY;
-
-        if (!dragging && !leftToSheet) {
-            if (Math.abs(dx) > touchSlop && Math.abs(dx) > Math.abs(dy)) {
-                dragging = true;
-                // Measured from where the drag began, so the cover doesn't jump by the slop
-                downX += Math.signum(dx) * touchSlop;
-                if (getParent() != null) getParent().requestDisallowInterceptTouchEvent(true);
-            } else if (Math.abs(dy) > touchSlop) {
-                leftToSheet = true;
-            }
-        }
-
-        if (dragging) applyOffset(dragOffset(event.getX() - downX));
+        if (swipe.follow(event)) applyOffset(dragOffset(swipe.dx(event)));
     }
 
     // Towards a track that isn't there the cover only gives a little, to show it can't go
@@ -254,11 +220,7 @@ public class CoverSwipeLayout extends FrameLayout {
     }
 
     private void endGesture() {
-        dragging = false;
-        if (velocityTracker != null) {
-            velocityTracker.recycle();
-            velocityTracker = null;
-        }
+        swipe.end();
     }
 
     private static void setScale(View view, float scale) {
