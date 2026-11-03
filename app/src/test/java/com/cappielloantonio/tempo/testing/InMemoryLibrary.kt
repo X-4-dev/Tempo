@@ -100,7 +100,8 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         }
         fun song(row: SongRow, genres: List<String> = emptyList()) {
             dao.upsertSongs(listOf(row))
-            dao.insertIgnoreSongGenres(genres.map { SongGenreRow(row.id, it) })
+            // With the song's rowid, as the sync writes them (the search reads genres by it)
+            if (genres.isNotEmpty()) dao.insertIgnoreSongGenres(genres.map { SongGenreRow(row.id, it, rowid(row.id)) })
         }
 
         private fun rowid(songId: String): Long = dao.rowidsOf(listOf(songId)).single().songRowid

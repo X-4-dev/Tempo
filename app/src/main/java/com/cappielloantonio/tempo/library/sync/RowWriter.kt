@@ -7,6 +7,7 @@ import com.cappielloantonio.tempo.library.db.GenreRow
 import com.cappielloantonio.tempo.library.db.SongArtistRow
 import com.cappielloantonio.tempo.library.db.SongFactsRow
 import com.cappielloantonio.tempo.library.db.SongGenreRow
+import com.cappielloantonio.tempo.library.db.SongRowid
 import com.cappielloantonio.tempo.library.db.SongValueRow
 import com.cappielloantonio.tempo.library.db.SyncDao
 import com.cappielloantonio.tempo.navidrome.AlbumItem
@@ -40,17 +41,24 @@ class RowWriter(private val dao: SyncDao) {
         dao.upsertSongs(items.map { it.row.apply { seenScan = scanId } })
         stubGenres(items.flatMap { it.genres }.distinctBy { it.id }, scanId)
         dao.deleteSongGenres(items.map { it.row.id })
-        dao.insertIgnoreSongGenres(items.flatMap { item -> item.genres.map { SongGenreRow(item.row.id, it.id) } })
-        facts(items)
+        val rowids = dao.rowidsOf(items.map { it.row.id })
+        val rowidOf = rowids.associate { it.id to it.songRowid }
+        // With each song's rowid, which the search reads a genre's songs by (PERF-1)
+        dao.insertIgnoreSongGenres(items.flatMap { item ->
+            val rowid = rowidOf[item.row.id] ?: return@flatMap emptyList()
+            item.genres.map { SongGenreRow(item.row.id, it.id, rowid) }
+        })
+        facts(items, rowids)
     }
 
     /**
      * The smart playlist rule fields of songs already stored: facts, moods and album types, credited
-     * artists, each song's rows replaced. Songs not stored are skipped.
+     * artists, each song's rows replaced. Songs not stored are skipped. [known]: their rowids, when
+     * the caller has just read them.
      */
-    fun facts(items: List<SongItem>) {
+    fun facts(items: List<SongItem>, known: List<SongRowid>? = null) {
         val byId = items.associateBy { it.row.id }
-        val rowids = dao.rowidsOf(byId.keys.toList())
+        val rowids = known ?: dao.rowidsOf(byId.keys.toList())
         if (rowids.isEmpty()) return
         val keys = rowids.map { it.songRowid }
         dao.upsertFacts(rowids.map { r ->

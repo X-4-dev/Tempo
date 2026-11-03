@@ -60,6 +60,14 @@ object SearchSql {
         private val countFrom = from
         val where = mutableListOf<String>()
         val whereArgs = mutableListOf<Any?>()
+        // How many arguments each condition binds, in order (see conditionsBut)
+        private val argCounts = mutableListOf<Int>()
+        // Whether a condition reads the item's row; with words, one that doesn't is tested on the word
+        // index's docid alone, so the count needs no row (see count)
+        var needsRow = false
+        // The words as a set of rowids tested while walking an order index, instead of their matches
+        // driving (see songs): their table's rowid is then the item's
+        var walked = false
         var order = ""
         val orderArgs = mutableListOf<Any?>()
         // The full-text table and match when the words are the only condition (see count)
@@ -80,9 +88,32 @@ object SearchSql {
         // A count quicker than counting the rows the conditions give (see songs)
         var quickCount: SimpleSQLiteQuery? = null
 
+        /** A condition on the item's row. */
         fun where(condition: String, vararg args: Any?) {
+            whereRowFree(condition, *args)
+            needsRow = true
+        }
+
+        /** A condition on the item's rowid alone (with words, written on the word index's docid). */
+        fun whereRowFree(condition: String, vararg args: Any?) {
             where += condition
             whereArgs.addAll(args)
+            argCounts += args.size
+        }
+
+        /** The conditions but the one at [skip], with their arguments. */
+        fun conditionsBut(skip: Int): Pair<List<String>, List<Any?>> {
+            val conditions = ArrayList<String>()
+            val args = ArrayList<Any?>()
+            var at = 0
+            for (i in where.indices) {
+                if (i != skip) {
+                    conditions += where[i]
+                    args.addAll(whereArgs.subList(at, at + argCounts[i]))
+                }
+                at += argCounts[i]
+            }
+            return conditions to args
         }
 
         private fun clause(conditions: List<String>) = if (conditions.isEmpty()) "" else " WHERE " + conditions.joinToString(" AND ")
@@ -110,8 +141,11 @@ object SearchSql {
             val name = nameColumn
             if (table == null || name == null || matchAt < 0) return listOf(part(columns, where, whereArgs, order, orderArgs))
             val out = listOfNotNull(leadOut)
-            val named = where.toMutableList().also { it[matchAt] = "$table.$name MATCH ?" } + out
-            val rest = where + "$table.rowid NOT IN (SELECT t.docid FROM $table t WHERE t.$name MATCH ?)" + out
+            // Walked, the words are rowid sets tested on the walked index's rows (see songs)
+            val rowid = if (walked) "song.rowid" else "$table.rowid"
+            val nameMatch = if (walked) "$rowid IN (SELECT n.docid FROM $table n WHERE n.$name MATCH ?)" else "$table.$name MATCH ?"
+            val named = where.toMutableList().also { it[matchAt] = nameMatch } + out
+            val rest = where + "$rowid NOT IN (SELECT t.docid FROM $table t WHERE t.$name MATCH ?)" + out
             return listOfNotNull(
                 lead,
                 part(columns, named, whereArgs + leadOutArgs, order, orderArgs),
@@ -120,14 +154,14 @@ object SearchSql {
         }
 
         /**
-         * The rows' count. With the words as the only condition it is read from the full-text index
-         * alone: 0.02 s for "love" in 1.7 M songs, where the join read each of its 51 k rows (2 s
-         * warm, 21 s cold, emulator pass 2026-10-29).
+         * The rows' count. With the words and conditions on the docid alone it is read from the
+         * full-text index and those sets, no row: 0.02 s for "love" in 1.7 M songs, where the join
+         * read each of its 51 k rows (2 s warm, 21 s cold, emulator pass 2026-10-29).
          */
         fun count(): SimpleSQLiteQuery {
             quickCount?.let { return it }
             val table = wordsTable
-            if (table != null && where.size == 1) return SimpleSQLiteQuery("SELECT COUNT(*) FROM $table WHERE $table MATCH ?", arrayOf(wordsMatch))
+            if (table != null && !walked && !needsRow) return SimpleSQLiteQuery("SELECT COUNT(*) FROM $table${clause(where)}", whereArgs.toTypedArray())
             return SimpleSQLiteQuery("SELECT COUNT(*) FROM $countFrom${clause(where)}", whereArgs.toTypedArray())
         }
     }
@@ -151,7 +185,8 @@ object SearchSql {
             return
         }
         matchAt = where.size
-        where("$table MATCH ?", match)
+        if (walked) whereRowFree("song.rowid IN (SELECT w.docid FROM $table w WHERE w.$table MATCH ?)", match)
+        else whereRowFree("$table MATCH ?", match)
         wordsTable = table
         wordsMatch = match
     }
@@ -191,35 +226,40 @@ object SearchSql {
      * song, rather than sorting all of them: Pop's first 60 of 220 k songs took 0.86 s warm and 21 s
      * cold, walking 0.08 s (emulator pass 2026-10-29). A small genre would have the walk read most of
      * the index for its songs, so it keeps the sort.
+     *
+     * [walkWords]: the words match many songs (LocalSearch decides with [wordWalkCount]), so the
+     * list walks the order's index, testing each song against the words and filters as sets of
+     * rowids, rather than reading and sorting every match: "love" by name took 64.9 s cold, walking
+     * 0.28 s; with 1990–1999, 1.6 s (emulator pass 2026-11-03, PERF-1). Only [mayWalkWords] specs.
      */
-    private fun songs(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false): Query {
+    private fun songs(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false, walkWords: Boolean = false): Query {
         val text = spec.text.isNotBlank()
         val filters = spec.filters
         val mostPlayed = spec.effectiveSort() == SearchSort.MOST_PLAYED
+        val walked = walkWords && text && mayWalkWords(spec)
+        // Where a song's rowid is first known. With words driving, it is their docid: a filter given as
+        // a set of rowids is then tested before the song's row is read. "love" in Orchestral read a row
+        // per title holding the word, 53 k, to keep 218: 20.8 s cold; tested on the docid 0.75 s
+        // (emulator pass 2026-11-03, PERF-1)
+        val rowid = if (text && !walked) "song_fts.docid" else "song.rowid"
+        // Never played is read per song without words: most songs pass, and so the order's index can be
+        // walked. "Not among the played songs" had SQLite sort every song instead: by year, 0.04 s
+        // became 3.6 s (emulator pass 2026-10-29). With words it is a set like the others
+        val neverPlayedPerRow = filters.neverPlayed && !text
         // The facts only when a filter or the order reads them: joining them for every match was a
         // read per song (51 k for "love")
-        val factsJoin = if (filters.starred || filters.neverPlayed || mostPlayed) " LEFT JOIN song_facts f ON f.song_rowid = song.rowid" else ""
+        val factsJoin = if (neverPlayedPerRow || mostPlayed) " LEFT JOIN song_facts f ON f.song_rowid = song.rowid" else ""
         // With words, from their matches (CROSS JOIN keeps that order): left to SQLite, "tango" in
         // Jazz started from the genre's 181 k songs and took 110 s; this way 0.09 s (emulator pass 2026-10-29)
-        val q = Query((if (text) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + factsJoin)
+        val q = Query((if (text && !walked) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + factsJoin)
+        q.walked = walked
         q.words(spec, "song_fts")
         if (lib != null) q.where("song.library_id = ?", lib)
-        if (filters.starred) q.where("f.starred = 1")
-        // From the rated songs' index (its "rating != 0" spelled out for the planner): a test per song
-        // walked all 1.7 M songs by name for a few rated ones, 3 s (emulator pass 2026-10-29)
-        if (filters.ratedFourPlus) q.where("song.rowid IN (SELECT r.song_rowid FROM song_facts r WHERE r.rating != 0 AND r.rating >= 4)")
-        // Read per song: most songs pass, and so the order's index can be walked. "Not among the played
-        // songs" had SQLite sort every song instead: by year, 0.04 s became 3.6 s (emulator pass 2026-10-29)
-        if (filters.neverPlayed) q.where("COALESCE(f.play_count, 0) = 0")
-        // From the genre's rows, as the smart playlists do: a test per song took seconds on 1.6 M songs
-        if (filters.genres.isNotEmpty()) q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
-        q.years("song.year", filters)
-        if (filters.releaseTypes.isNotEmpty()) {
-            q.where(
-                "song.rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
-                *filters.releaseTypes.toTypedArray(),
-            )
-        }
+        rowSets(q, filters, rowid)
+        if (neverPlayedPerRow) q.where("COALESCE(f.play_count, 0) = 0")
+        // Walked, the years are a set from their index too: tested per word match they read each
+        // match's row (22 s cold for "love" in the 1990s)
+        if (walked) yearSet(q, filters, rowid) else q.years("song.year", filters)
         if (filters.downloaded) q.whereIds(downloaded.orEmpty()) { set -> "song.id IN ($set)" }
         val scope = spec.scope
         if (scope != null) {
@@ -238,10 +278,16 @@ object SearchSql {
             }
         }
         val ties = "song.sort_title, song.id"
-        val walk = bigGenre && mayWalkGenre(spec)
+        val walk = (bigGenre && mayWalkGenre(spec)) || walked
         val byName = if (walk) "song INDEXED BY index_song_sort_title_id$factsJoin" else q.from
         when (spec.effectiveSort()) {
-            SearchSort.BEST_MATCH -> q.bestMatch("song.title", spec, ties, indexed = "title")
+            // Walked, each run comes in name order from the index: the names that are the words or start
+            // with them come first, in their own run (namesStartingWith), as they do without a walk
+            SearchSort.BEST_MATCH -> if (walked) {
+                q.bestMatch("song.title", spec, ties, indexed = "title")
+                q.order = ties
+                q.orderArgs.clear()
+            } else q.bestMatch("song.title", spec, ties, indexed = "title")
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "song.year DESC, $ties"
             // With words, one sort of their matches: as two runs each read them all again ("l": 0.6 s became 1 s)
@@ -263,10 +309,101 @@ object SearchSql {
         if (!text && scope == null && lib == null && filters == SearchFilters(genres = filters.genres) && filters.genres.isNotEmpty()) {
             q.quickCount = SimpleSQLiteQuery("SELECT COUNT(DISTINCT sg.song_id) FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)})", filters.genres.toTypedArray())
         }
-        if (spec.effectiveSort() == SearchSort.BEST_MATCH && q.matchAt >= 0 && filters.isEmpty() && scope == null) {
+        if (spec.effectiveSort() == SearchSort.BEST_MATCH && q.matchAt >= 0 && ((filters.isEmpty() && scope == null) || walked)) {
             namesStartingWith(q, spec, lib, "song", "sort_title", ties)
         }
         return q
+    }
+
+    /**
+     * The filters that are sets of song rowids, tested on [rowid]: starred, rated, never played (with
+     * words), the genres and the album types. Their rows come from small indexes or index ranges.
+     */
+    private fun rowSets(q: Query, filters: SearchFilters, rowid: String) {
+        // The loved songs' index (song_facts_loved): a few rows among one per song
+        if (filters.starred) q.whereRowFree("$rowid IN (SELECT l.song_rowid FROM song_facts l WHERE l.starred = 1)")
+        // From the rated songs' index (its "rating != 0" spelled out for the planner): a test per song
+        // walked all 1.7 M songs by name for a few rated ones, 3 s (emulator pass 2026-10-29)
+        if (filters.ratedFourPlus) q.whereRowFree("$rowid IN (SELECT r.song_rowid FROM song_facts r WHERE r.rating != 0 AND r.rating >= 4)")
+        // With words (see songs): not among the played songs, from their index (song_facts_counted)
+        if (filters.neverPlayed && q.wordsTable != null) q.whereRowFree("$rowid NOT IN (SELECT c.song_rowid FROM song_facts c WHERE c.play_count > 0)")
+        if (filters.genres.isNotEmpty()) {
+            if (genreRowids) {
+                // As rowids from the (genre_id, song_rowid) index, no song read (PERF-1)
+                q.whereRowFree("$rowid IN (SELECT sg.song_rowid FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
+            } else {
+                // Until the genre rows hold their songs' rowids (GenreRowids): from the genre's rows, as
+                // the smart playlists do; a test per song took seconds on 1.6 M songs
+                q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
+            }
+        }
+        if (filters.releaseTypes.isNotEmpty()) {
+            q.whereRowFree(
+                "$rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
+                *filters.releaseTypes.toTypedArray(),
+            )
+        }
+    }
+
+    // The year range as a set of rowids from the year index; see years
+    private fun yearSet(q: Query, filters: SearchFilters, rowid: String) {
+        val from = filters.yearFrom
+        val to = filters.yearTo
+        val set = "$rowid IN (SELECT y.rowid FROM song y INDEXED BY index_song_year WHERE "
+        when {
+            from != null && to != null -> q.whereRowFree("$set y.year BETWEEN ? AND ?)", from, to)
+            from != null -> q.whereRowFree("$set y.year >= ?)", from)
+            to != null -> q.whereRowFree("$set y.year BETWEEN 1 AND ?)", to)
+        }
+    }
+
+    /**
+     * Whether the genre rows hold their songs' rowids, indexed (GenreRowids made the index once they
+     * all did): the search then reads a genre's songs as rowids. [LocalLibrary] sets it when it opens
+     * a library.
+     */
+    @Volatile
+    @JvmStatic
+    var genreRowids: Boolean = false
+
+    /** The index over song_genre (genre_id, song_rowid), made once every row holds its song's rowid. */
+    const val GENRE_ROWID_INDEX = "song_genre_rowid"
+
+    /** Songs the words and filters keep at least for the list to walk an order's index (see songs). */
+    const val WALK_WORDS = 1_000
+
+    /**
+     * Whether a list of [spec]'s songs could walk an order index testing its words as a set: words,
+     * no scope or Downloaded filter (their ids would be read per song), an order an index gives, and
+     * genres only once they are read as rowids.
+     */
+    @JvmStatic
+    fun mayWalkWords(spec: SearchSpec): Boolean {
+        val filters = spec.filters
+        return spec.text.isNotBlank() && FtsQuery.matchText(spec.text) != null && spec.scope == null && !filters.downloaded &&
+            (filters.genres.isEmpty() || genreRowids) &&
+            spec.effectiveSort() in setOf(SearchSort.BEST_MATCH, SearchSort.NAME, SearchSort.YEAR, SearchSort.RECENTLY_ADDED)
+    }
+
+    /**
+     * How many songs hold the words and pass the set filters, read from the word index and those sets
+     * alone (no song row), for [mayWalkWords] specs: the years and library left aside (see [yearShare]).
+     */
+    @JvmStatic
+    fun wordWalkCount(spec: SearchSpec): SimpleSQLiteQuery {
+        val q = Query("song_fts")
+        q.words(spec, "song_fts")
+        rowSets(q, spec.filters, "song_fts.docid")
+        return q.count()
+    }
+
+    /** The songs in [spec]'s year range, from the year index, and (second query) about how many songs there are. */
+    @JvmStatic
+    fun yearShare(spec: SearchSpec): Pair<SimpleSQLiteQuery, SimpleSQLiteQuery> {
+        val q = Query("song INDEXED BY index_song_year")
+        q.years("song.year", spec.filters)
+        // Rowids are kept (LIB-P3) and never VACUUMed: the largest is close to the count, and read at once
+        return q.count() to SimpleSQLiteQuery("SELECT IFNULL(MAX(rowid), 0) FROM song")
     }
 
     /**
@@ -289,8 +426,19 @@ object SearchSql {
         if (key.isEmpty()) return
         val range = "$table.$sortColumn >= ? AND $table.$sortColumn < ?"
         val rangeArgs = listOf<Any?>(key, key + LAST_CHARACTER)
-        val conditions = range + if (lib != null) " AND $table.library_id = ?" else ""
-        val args = if (lib != null) rangeArgs + lib else rangeArgs
+        var conditions = range
+        var args = rangeArgs
+        if (q.walked) {
+            // The filters (and library) as the other runs test them: on the walked index's rows
+            val (others, othersArgs) = q.conditionsBut(q.matchAt)
+            if (others.isNotEmpty()) {
+                conditions += " AND " + others.joinToString(" AND ")
+                args = args + othersArgs
+            }
+        } else if (lib != null) {
+            conditions += " AND $table.library_id = ?"
+            args = args + lib
+        }
         val from = "$table INDEXED BY index_${table}_${sortColumn}_id"
         q.lead = Part("SELECT $table.* FROM $from WHERE $conditions ORDER BY $ties", args, "SELECT COUNT(*) FROM $from WHERE $conditions", args)
         // A row without an order name is outside the range: the NULL of a bare NOT would drop it from the other runs
@@ -348,11 +496,12 @@ object SearchSql {
 
     /**
      * The songs (`song.*`) as runs to page through (LocalSearch.songs). [downloaded]: the downloaded
-     * songs' ids, needed by the Downloaded filter and scope; [bigGenre]: see [songs].
+     * songs' ids, needed by the Downloaded filter and scope; [bigGenre] and [walkWords]: see [songs].
      */
     @JvmStatic
     @JvmOverloads
-    fun songParts(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false) = songs(spec, lib, downloaded, bigGenre).parts("song.*")
+    fun songParts(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, bigGenre: Boolean = false, walkWords: Boolean = false) =
+        songs(spec, lib, downloaded, bigGenre, walkWords).parts("song.*")
 
     @JvmStatic
     fun songCount(spec: SearchSpec, lib: Int?, downloaded: Collection<String>?) = songs(spec, lib, downloaded).count()

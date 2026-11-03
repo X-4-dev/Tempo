@@ -103,8 +103,26 @@ object LocalSearch {
         // A genre's size, from its rows (0.08 s for Pop's 220 k), says whether its list walks the name
         // index; counted only when the other filters would let it walk
         val bigGenre = SearchSql.mayWalkGenre(spec) && db.browseDao().countRaw(SearchSql.genreSongCount(spec.filters.genres)) >= SearchSql.BIG_GENRE
-        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre), limit, offset) { db.browseDao().searchSongsRaw(it) }
+        val rows = page(db, SearchSql.songParts(spec, lib, downloaded, bigGenre, walkWords(db, spec)), limit, offset) { db.browseDao().searchSongsRaw(it) }
         return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
+    }
+
+    /**
+     * Whether a list of [spec]'s songs walks an order index (SearchSql.songs): when the words and
+     * filters keep enough songs that a page comes from a short walk. Counted from the word index and
+     * the filters' sets, no song row (0.06 s for "love" in a genre); a year range counts as its share
+     * of the songs (its index range: 1.9 s cold for a decade, then warm for the walk that reads it).
+     * Below [SearchSql.WALK_WORDS] sorting the few matches reads fewer rows than the walk would.
+     */
+    private fun walkWords(db: LibraryDatabase, spec: SearchSpec): Boolean {
+        if (!SearchSql.mayWalkWords(spec)) return false
+        val dao = db.browseDao()
+        val kept = dao.countRaw(SearchSql.wordWalkCount(spec))
+        if (kept < SearchSql.WALK_WORDS) return false
+        if (!spec.filters.hasYears()) return true
+        val (inRange, songs) = SearchSql.yearShare(spec)
+        val all = dao.countRaw(songs)
+        return all > 0 && kept.toLong() * dao.countRaw(inRange) / all >= SearchSql.WALK_WORDS
     }
 
     @JvmStatic

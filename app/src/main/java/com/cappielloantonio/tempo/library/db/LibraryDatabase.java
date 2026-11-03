@@ -18,7 +18,7 @@ import java.util.concurrent.Executor;
  * the seeded order rely on implicit rowids.
  */
 @Database(
-        version = 9,
+        version = 10,
         entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
@@ -37,7 +37,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
     private static RoomDatabase.Builder<LibraryDatabase> builder(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                .addMigrations(MIGRATION_2_3, MIGRATION_4_5, MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10)
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
@@ -59,6 +59,12 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * ({@link #dropOpenIndexes}); this recreates them after it.
      */
     public static final RoomDatabase.Callback TRIGGERS = new RoomDatabase.Callback() {
+        @Override
+        public void onCreate(@NonNull SupportSQLiteDatabase db) {
+            // A new library's genre rows come with their songs' rowids (RowWriter): indexed while empty
+            GenreRowids.index(db);
+        }
+
         @Override
         public void onOpen(@NonNull SupportSQLiteDatabase db) {
             db.execSQL("CREATE TRIGGER IF NOT EXISTS song_facts_gone AFTER DELETE ON song BEGIN "
@@ -108,7 +114,26 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL("DROP INDEX IF EXISTS song_facts_rated");
         db.execSQL("DROP INDEX IF EXISTS song_facts_counted");
         db.execSQL("DROP INDEX IF EXISTS album_rated");
+        // Made again by GenreRowids once the app has settled (a scan of the genre rows, in the background)
+        db.execSQL("DROP INDEX IF EXISTS " + com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX);
     }
+
+    /**
+     * The genre rows gain their songs' rowids (code health PERF-1). Only the column here, which costs
+     * nothing: filling it over 7.1 M rows took about 10 minutes, so GenreRowids fills it in the
+     * background and then makes its index; the search reads genres the old way until then.
+     */
+    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            boolean has = false;
+            try (android.database.Cursor c = db.query("PRAGMA table_info(`song_genre`)")) {
+                while (c.moveToNext()) has |= "song_rowid".equals(c.getString(c.getColumnIndexOrThrow("name")));
+            }
+            if (!has) db.execSQL("ALTER TABLE `song_genre` ADD COLUMN `song_rowid` INTEGER NOT NULL DEFAULT 0");
+        }
+    };
 
     /** Indexes for the pages' first reads (functional pass 2026-10-17): Recently added and New releases
      * in index order, the synced libraries by album. (Album indexes only: one over

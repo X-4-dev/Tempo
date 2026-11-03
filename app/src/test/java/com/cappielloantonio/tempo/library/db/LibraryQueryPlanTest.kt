@@ -239,6 +239,49 @@ class LibraryQueryPlanTest {
     }
 
     @Test
+    fun wordsWithAGenreTestTheGenresRowidsBeforeReadingASong() {
+        // PERF-1: "love" in Orchestral read a row per word match to test the genre: 20.8 s cold
+        com.cappielloantonio.tempo.search.SearchSql.genreRowids = true
+        try {
+            val spec = com.cappielloantonio.tempo.search.SearchSpec("love", com.cappielloantonio.tempo.search.SearchType.SONGS,
+                com.cappielloantonio.tempo.search.SearchFilters(genres = setOf("Orchestral"), starred = true, releaseTypes = setOf("live")))
+            for (part in com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null)) {
+                val plan = plan(part.select(60, 0))
+                assertTrue(plan, plan.contains("SCAN song_fts VIRTUAL TABLE"))
+                assertTrue(plan, plan.contains("COVERING INDEX ${com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX}"))
+                assertTrue(plan, plan.contains("song_facts_loved"))
+                // No song looked up by its id
+                assertFalse(plan, plan.contains("sqlite_autoindex_song_1"))
+            }
+            // The count reads the word index and the sets alone
+            val count = plan(com.cappielloantonio.tempo.search.SearchSql.songCount(spec, null, null))
+            assertFalse(count, count.contains("SEARCH song "))
+        } finally {
+            com.cappielloantonio.tempo.search.SearchSql.genreRowids = false
+        }
+    }
+
+    @Test
+    fun manyWordMatchesWalkTheOrderIndexUnsorted() {
+        // PERF-1: "love" by name sorted 84 k matches, 64.9 s cold; walking the name index 0.28 s
+        for (sort in listOf(com.cappielloantonio.tempo.search.SearchSort.NAME, com.cappielloantonio.tempo.search.SearchSort.BEST_MATCH)) {
+            for (filters in listOf(com.cappielloantonio.tempo.search.SearchFilters(), com.cappielloantonio.tempo.search.SearchFilters(yearFrom = 1990, yearTo = 1999))) {
+                val spec = com.cappielloantonio.tempo.search.SearchSpec("love", com.cappielloantonio.tempo.search.SearchType.SONGS, filters, sort)
+                for (part in com.cappielloantonio.tempo.search.SearchSql.songParts(spec, null, null, false, true)) {
+                    val plan = plan(part.select(60, 0))
+                    assertTrue("$spec: $plan", plan.contains("index_song_sort_title_id"))
+                    assertNoSort(plan)
+                    assertFalse("$spec: $plan", plan.contains("SCAN song_fts VIRTUAL TABLE INDEX 0"))
+                }
+            }
+        }
+        val newest = plan(com.cappielloantonio.tempo.search.SearchSql.songParts(com.cappielloantonio.tempo.search.SearchSpec("love",
+            com.cappielloantonio.tempo.search.SearchType.SONGS, sort = com.cappielloantonio.tempo.search.SearchSort.RECENTLY_ADDED), null, null, false, true).single().select(60, 0))
+        assertTrue(newest, newest.contains("index_song_created_at_id"))
+        assertNoSort(newest)
+    }
+
+    @Test
     fun recentlyPlayedReadsThePlayedRowsNewestFirst() {
         for (lib in listOf(null, 1)) {
             val plan = plan(BrowseDao.PLAYED_ALBUM_IDS, mapOf("lib" to lib))

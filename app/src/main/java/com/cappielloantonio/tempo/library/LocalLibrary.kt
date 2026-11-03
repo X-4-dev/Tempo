@@ -142,6 +142,14 @@ object LocalLibrary {
         } catch (e: Exception) {
             // Not a JSON question: the state read below meets the same problem and reports it
         }
+        // Whether the genre rows hold their songs' rowids, indexed (PERF-1); if not, filled in the background
+        val genreRowids = try {
+            com.cappielloantonio.tempo.library.db.GenreRowids.indexed(opened.openHelper.readableDatabase)
+        } catch (e: Exception) {
+            false
+        }
+        com.cappielloantonio.tempo.search.SearchSql.genreRowids = genreRowids
+        if (!genreRowids) fillGenreRowids(current, opened)
         try {
             state = opened.syncDao().state()
             synced = opened.syncDao().syncedLibraryIds().toSet()
@@ -365,6 +373,46 @@ object LocalLibrary {
 
     private fun isCurrent(current: Long) = synchronized(lock) { current == generation }
 
+    private val mainHandler by lazy { Handler(Looper.getMainLooper()) }
+
+    /**
+     * Fills the genre rows' song rowids (GenreRowids) once the app has settled, a chunk per write
+     * task, each waiting while pages read so it doesn't compete with them for the disk. Not counted
+     * as busy: start-up's regenerations don't wait minutes behind it. Stops with the library.
+     */
+    private fun fillGenreRowids(current: Long, opened: LibraryDatabase) {
+        com.cappielloantonio.tempo.smartplaylist.IdleWait(post = { delayMs, task -> mainHandler.postDelayed(task, delayMs) }, busy = { busy() })
+            .then(Runnable { genreRowidsStep(current, opened, null) })
+    }
+
+    private fun genreRowidsStep(current: Long, opened: LibraryDatabase, after: Long?) {
+        if (!isCurrent(current)) return
+        if (busy()) {
+            mainHandler.postDelayed({ genreRowidsStep(current, opened, after) }, 1_000)
+            return
+        }
+        writeExecutor.execute {
+            if (!isCurrent(current)) return@execute
+            val next = try {
+                val db = opened.openHelper.writableDatabase
+                com.cappielloantonio.tempo.library.db.GenreRowids.step(db, after ?: com.cappielloantonio.tempo.library.db.GenreRowids.start(db))
+            } catch (e: Exception) {
+                // A library closed meanwhile isn't a problem with the file
+                if (isCurrent(current)) {
+                    Log.w(TAG, "Couldn't fill the genre rows' song rowids", e)
+                    LibraryHealth.report(e)
+                }
+                return@execute
+            }
+            if (next == null) {
+                if (isCurrent(current)) com.cappielloantonio.tempo.search.SearchSql.genreRowids = true
+                Log.i(TAG, "The genre rows hold their songs' rowids")
+            } else {
+                mainHandler.post { genreRowidsStep(current, opened, next) }
+            }
+        }
+    }
+
     /**
      * Runs [query] on the database thread and answers [onResult] on the main thread; a failure is
      * logged and answers [onFailure] there instead.
@@ -475,6 +523,12 @@ object LocalLibrary {
             this.ready = ready
             setUpValue = Stage.values().all { it in ready }
             ++generation
+        }
+        com.cappielloantonio.tempo.search.SearchSql.genreRowids = try {
+            com.cappielloantonio.tempo.library.db.GenreRowids.indexed(db.openHelper.readableDatabase)
+        } catch (e: Exception) {
+            // A test's broken library
+            false
         }
         reloadLibraries()
         publishSetUp(current, synchronized(lock) { setUpValue })

@@ -54,6 +54,18 @@ class RowWriterTest {
     private fun count(table: String) = db.query("SELECT COUNT(*) FROM $table", null).use { it.moveToFirst(); it.getInt(0) }
 
     @Test
+    fun genreRowsCarryTheirSongsRowid() {
+        // The search reads a genre's songs by these rowids (PERF-1): none may be left 0
+        val genres = listOf(com.cappielloantonio.tempo.navidrome.GenreRef("g1", "Tango"), com.cappielloantonio.tempo.navidrome.GenreRef("g2", "Jazz"))
+        write(SongItem(SongRow(id = "s1", albumId = "al", title = "T1"), genres, facts()), SongItem(SongRow(id = "s2", albumId = "al", title = "T2"), genres.take(1), facts()))
+        val (r1, r2) = rowid("s1") to rowid("s2")
+        assertEquals(listOf("s1|g1|$r1", "s1|g2|$r1", "s2|g1|$r2"), strings("SELECT song_id, genre_id, song_rowid FROM song_genre ORDER BY song_id, genre_id"))
+        // Written again (a Quick Scan), still so
+        write(SongItem(SongRow(id = "s1", albumId = "al", title = "T1 again"), genres.drop(1), facts()), scan = 2)
+        assertEquals(listOf("s1|g2|$r1", "s2|g1|$r2"), strings("SELECT song_id, genre_id, song_rowid FROM song_genre ORDER BY song_id, genre_id"))
+    }
+
+    @Test
     fun factsValuesAndArtistsAreWrittenWithTheSong() {
         write(item("s1", facts = facts(
             moods = listOf("Calm", "Sad"), types = listOf("album", "live"),
