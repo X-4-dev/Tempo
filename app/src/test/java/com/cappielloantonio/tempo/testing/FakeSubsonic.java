@@ -18,6 +18,7 @@ import java.util.Map;
 import java.util.stream.Collectors;
 
 import retrofit2.Call;
+import retrofit2.http.GET;
 
 /**
  * Stands in for the server: {@code App.getSubsonicClientInstance} (and the public-address client)
@@ -59,7 +60,11 @@ public final class FakeSubsonic implements AutoCloseable {
         return mock(type, invocation -> {
             if (invocation.getMethod().getReturnType() != Call.class) return RETURNS_DEFAULTS.answer(invocation);
 
-            FakeCall call = new FakeCall(invocation.getMethod().getName(), invocation.getArguments());
+            // Named by the endpoint asked for (the @GET path), not the Java method: getAlbumList2InFolder
+            // is a request to getAlbumList2, as tests count it
+            GET get = invocation.getMethod().getAnnotation(GET.class);
+            String endpoint = get != null ? get.value() : invocation.getMethod().getName();
+            FakeCall call = new FakeCall(endpoint, invocation.getArguments());
             calls.add(call);
             return call;
         });

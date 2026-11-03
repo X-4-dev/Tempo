@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.subsonic.api.browsing;
 
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import retrofit2.Call;
 import retrofit2.http.GET;
@@ -53,8 +52,4 @@ public interface BrowsingService {
     @GET("getTopSongs")
     Call<ApiResponse> getTopSongs(@Query("artist") String artist, @Query("count") int count);
 
-    /** In the music folder chosen in Settings (all of them when none is). */
-    default Call<ApiResponse> getArtists() {
-        return getArtistsInFolder(Preferences.getActiveMusicFolderId());
-    }
 }

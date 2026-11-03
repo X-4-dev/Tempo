@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.RandomSample;
 import com.cappielloantonio.tempo.library.read.UserFields;
+import com.cappielloantonio.tempo.subsonic.api.InFolder;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.interfaces.MediaCallback;
@@ -85,9 +86,7 @@ public class AlbumRepository {
     }
 
     private void fetchAlbumList(String type, int size, Integer fromYear, Integer toYear, MutableLiveData<List<AlbumID3>> listLiveAlbums) {
-        App.getSubsonicClientInstance(false)
-                .getAlbumSongListClient()
-                .getAlbumList2(type, size, 0, fromYear, toYear)
+        InFolder.getAlbumList2(App.getSubsonicClientInstance(false).getAlbumSongListClient(), type, size, 0, fromYear, toYear)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     List<AlbumID3> albums = albumsOf(response);
                     if (albums == null) Log.e(TAG, "getAlbums(" + type + "): no albums in the answer");

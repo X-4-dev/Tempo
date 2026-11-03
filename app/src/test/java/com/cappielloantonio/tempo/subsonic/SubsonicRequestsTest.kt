@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.subsonic
 
+import com.cappielloantonio.tempo.subsonic.api.InFolder
 import android.content.Context
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
@@ -138,12 +139,12 @@ class SubsonicRequestsTest {
     // ---- The chosen music library --------------------------------------------------------------
 
     private val libraryScoped: List<Pair<String, (Subsonic) -> Call<ApiResponse>>> = listOf(
-        "getAlbumList2" to { s -> s.albumSongListClient.getAlbumList2("newest", 20, 0, null, null) },
-        "getRandomSongs" to { s -> s.albumSongListClient.getRandomSongs(50, null, null) },
-        "getRandomSongs with genre" to { s -> s.albumSongListClient.getRandomSongs(50, null, null, "Jazz") },
-        "getSongsByGenre" to { s -> s.albumSongListClient.getSongsByGenre("Jazz", 100, 0) },
-        "getArtists" to { s -> s.browsingClient.artists },
-        "search3" to { s -> s.searchingClient.search3("abc", 10, 5, 3) },
+        "getAlbumList2" to { s -> InFolder.getAlbumList2(s.albumSongListClient, "newest", 20, 0, null, null) },
+        "getRandomSongs" to { s -> InFolder.getRandomSongs(s.albumSongListClient, 50, null, null) },
+        "getRandomSongs with genre" to { s -> InFolder.getRandomSongs(s.albumSongListClient, 50, null, null, "Jazz") },
+        "getSongsByGenre" to { s -> InFolder.getSongsByGenre(s.albumSongListClient, "Jazz", 100, 0) },
+        "getArtists" to { s -> InFolder.getArtists(s.browsingClient) },
+        "search3" to { s -> InFolder.search3(s.searchingClient, "abc", 10, 5, 3) },
     )
 
     @Test
@@ -170,20 +171,20 @@ class SubsonicRequestsTest {
 
     @Test
     fun albumAndSongListsSendTheirRangeAndPage() {
-        assertQuery(sent { it.albumSongListClient.getAlbumList2("byYear", 20, 40, 2020, 2021) },
+        assertQuery(sent { InFolder.getAlbumList2(it.albumSongListClient, "byYear", 20, 40, 2020, 2021) },
             mapOf("type" to "byYear", "size" to 20, "offset" to 40, "fromYear" to 2020, "toYear" to 2021))
 
-        val newest = sent { it.albumSongListClient.getAlbumList2("newest", 10, 0, null, null) }
+        val newest = sent { InFolder.getAlbumList2(it.albumSongListClient, "newest", 10, 0, null, null) }
         assertNull("no year range when there is none", newest.queryParameter("fromYear"))
         assertNull(newest.queryParameter("toYear"))
 
-        assertQuery(sent { it.albumSongListClient.getRandomSongs(50, 1990, 1999, "Jazz") },
+        assertQuery(sent { InFolder.getRandomSongs(it.albumSongListClient, 50, 1990, 1999, "Jazz") },
             mapOf("size" to 50, "fromYear" to 1990, "toYear" to 1999, "genre" to "Jazz"))
     }
 
     @Test
     fun aGenreNameIsSentAsItIs() {
-        val url = sent { it.albumSongListClient.getSongsByGenre("Hip-Hop & Rap / R&B", 100, 200) }
+        val url = sent { InFolder.getSongsByGenre(it.albumSongListClient, "Hip-Hop & Rap / R&B", 100, 200) }
 
         assertEquals("/rest/getSongsByGenre", url.encodedPath)
         assertQuery(url, mapOf("genre" to "Hip-Hop & Rap / R&B", "count" to 100, "offset" to 200))
@@ -202,7 +203,7 @@ class SubsonicRequestsTest {
 
     @Test
     fun searchSendsTheQueryAndHowManyOfEach() {
-        assertQuery(sent { it.searchingClient.search3("abc def", 10, 5, 3) },
+        assertQuery(sent { InFolder.search3(it.searchingClient, "abc def", 10, 5, 3) },
             mapOf("query" to "abc def", "songCount" to 10, "albumCount" to 5, "artistCount" to 3))
     }
 

@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.library.read
 import androidx.paging.PagingSource
 import androidx.paging.PagingState
 import com.cappielloantonio.tempo.App
+import com.cappielloantonio.tempo.subsonic.api.InFolder
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks
@@ -43,7 +44,7 @@ class RankedAlbumPagingSource(val type: String) : PagingSource<Int, AlbumID3>() 
 
     /** [size] albums of the ranking from [offset]; null when the request fails. Cancelled with the load. */
     private suspend fun fetch(offset: Int, size: Int): List<AlbumID3>? = suspendCancellableCoroutine { continuation ->
-        val call = App.getSubsonicClientInstance(false).albumSongListClient.getAlbumList2(type, size, offset, null, null)
+        val call = InFolder.getAlbumList2(App.getSubsonicClientInstance(false).albumSongListClient, type, size, offset, null, null)
         continuation.invokeOnCancellation { call.cancel() }
         call.enqueue(SubsonicCallbacks.onAnswer { response ->
             val albums = response?.albumList2?.let { it.albums ?: emptyList() }
