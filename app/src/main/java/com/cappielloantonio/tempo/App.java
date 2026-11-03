@@ -18,7 +18,7 @@ import com.cappielloantonio.tempo.util.DebugChecks;
 import com.cappielloantonio.tempo.util.FreshStart;
 import com.cappielloantonio.tempo.util.Preferences;
 
-public class App extends Application {
+public class App extends Application implements androidx.work.Configuration.Provider {
     private static App instance;
     private static Context context;
     // Read from the queue thread, workers and OkHttp's threads while the main thread replaces it
@@ -26,6 +26,17 @@ public class App extends Application {
     // The server and user the shared client was made for: another pair is another account (NET-2)
     private static String subsonicAccount;
     private static SharedPreferences preferences;
+
+    /**
+     * WorkManager's configuration, read when it is first used (on-demand initialisation): its
+     * start-up initializer is removed in the manifest, which took 59 ms before the first frame
+     * (code health PERF-3). The defaults, as before.
+     */
+    @NonNull
+    @Override
+    public androidx.work.Configuration getWorkManagerConfiguration() {
+        return new androidx.work.Configuration.Builder().build();
+    }
 
     @Override
     public void onCreate() {

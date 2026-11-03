@@ -85,6 +85,15 @@ internal fun ExoPlayer.Builder.withSeekIncrements(): ExoPlayer.Builder =
  */
 @UnstableApi
 class MediaService : MediaLibraryService() {
+    companion object {
+        // Whether the service exists: browsers then connect at once, not after the first frame (MediaManager, PERF-3)
+        @Volatile
+        private var running = false
+
+        @JvmStatic
+        fun isRunning(): Boolean = running
+    }
+
     // The player's audio session as announced to equalizer apps; unset while there is none
     private var audioSessionId: Int = C.AUDIO_SESSION_ID_UNSET
 
@@ -96,6 +105,7 @@ class MediaService : MediaLibraryService() {
 
     override fun onCreate() {
         super.onCreate()
+        running = true
 
         initializePlayer()
         modeButtons = NotificationModeButtons(this)
@@ -246,6 +256,7 @@ class MediaService : MediaLibraryService() {
 
     override fun onDestroy() {
         destroyed = true
+        running = false
         preloadHandler.removeCallbacks(preloadNow)
         // Where the queue was left, also when the service goes while playing (code health PB-8)
         positionSaver.removeCallbacks(savePosition)

@@ -32,7 +32,12 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        initializeDownloader();
+        // After the first frame (code health PERF-3): the download service (DownloadManager, its cache
+        // and a cursor over the downloads, ST-2) and the playback service (ST-3) were made before it
+        afterFirstFrame(() -> {
+            initializeDownloader();
+            MediaManager.firstFrameDrawn();
+        });
         checkBatteryOptimization();
         checkPermission();
         checkAlwaysOnDisplay();
@@ -49,6 +54,25 @@ public class BaseActivity extends AppCompatActivity {
     protected void onStop() {
         releaseBrowser();
         super.onStop();
+    }
+
+    /** Runs {@code task} on the main thread once this activity's first frame has been drawn. */
+    private void afterFirstFrame(Runnable task) {
+        android.view.View decor = getWindow().getDecorView();
+        android.os.Handler main = new android.os.Handler(android.os.Looper.getMainLooper());
+        boolean[] done = {false};
+        decor.getViewTreeObserver().addOnDrawListener(new android.view.ViewTreeObserver.OnDrawListener() {
+            @Override
+            public void onDraw() {
+                if (done[0]) return;
+                done[0] = true;
+                // Posted: the frame is still being drawn, and a listener can't remove itself here
+                main.post(() -> {
+                    if (decor.getViewTreeObserver().isAlive()) decor.getViewTreeObserver().removeOnDrawListener(this);
+                    task.run();
+                });
+            }
+        });
     }
 
     private void checkBatteryOptimization() {

@@ -47,6 +47,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
 import java.util.ArrayList;
+import com.google.common.util.concurrent.SettableFuture;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -89,10 +90,68 @@ public class MediaManager {
         });
     }
 
-    /** A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture. */
+    /**
+     * A browser connected to the playback service; the caller releases it with MediaBrowser.releaseFuture.
+     *
+     * Until the app's first frame is drawn ({@link #firstFrameDrawn}) the connection waits, unless the
+     * service already runs: connecting creates MediaService on the main thread (158 ms), and the
+     * start-up screen's seven browsers made it before the first frame (code health PERF-3, ST-3).
+     * The future is handed out at once, as before, and completes once connected; one released
+     * before that never connects. The wait ends after {@link #CONNECT_WAIT_MS} in any case.
+     */
     @OptIn(markerClass = UnstableApi.class)
     public static ListenableFuture<MediaBrowser> connectBrowser(Context context) {
+        synchronized (connectGate) {
+            if (!connectHeld || MediaService.isRunning()) return realConnector.apply(context);
+            SettableFuture<MediaBrowser> later = SettableFuture.create();
+            heldConnects.add(() -> {
+                // Released meanwhile: nothing to connect. Cancelling later cancels the connection too
+                if (!later.isCancelled()) later.setFuture(realConnector.apply(context));
+            });
+            if (heldConnects.size() == 1) connectGateHandler().postDelayed(MediaManager::firstFrameDrawn, CONNECT_WAIT_MS);
+            return later;
+        }
+    }
+
+    @OptIn(markerClass = UnstableApi.class)
+    private static ListenableFuture<MediaBrowser> buildBrowser(Context context) {
         return new MediaBrowser.Builder(context, new SessionToken(context, new ComponentName(context, MediaService.class))).buildAsync();
+    }
+
+    /** How long a browser waits for the first frame at most. */
+    static final long CONNECT_WAIT_MS = 1_000;
+
+    private static final Object connectGate = new Object();
+    // Whether connections wait for the first frame: from the process's start until it is drawn
+    private static boolean connectHeld = true;
+    private static final List<Runnable> heldConnects = new ArrayList<>();
+    private static android.os.Handler connectHandler;
+
+    @VisibleForTesting
+    static Function<Context, ListenableFuture<MediaBrowser>> realConnector = MediaManager::buildBrowser;
+
+    private static android.os.Handler connectGateHandler() {
+        if (connectHandler == null) connectHandler = new android.os.Handler(android.os.Looper.getMainLooper());
+        return connectHandler;
+    }
+
+    /** The app's first frame is drawn (BaseActivity): browsers connect from now on, those waiting now. */
+    public static void firstFrameDrawn() {
+        List<Runnable> waiting;
+        synchronized (connectGate) {
+            connectHeld = false;
+            waiting = new ArrayList<>(heldConnects);
+            heldConnects.clear();
+        }
+        for (Runnable connect : waiting) connect.run();
+    }
+
+    @VisibleForTesting
+    static void holdConnectsForTesting(boolean held) {
+        synchronized (connectGate) {
+            connectHeld = held;
+            heldConnects.clear();
+        }
     }
 
     /**
