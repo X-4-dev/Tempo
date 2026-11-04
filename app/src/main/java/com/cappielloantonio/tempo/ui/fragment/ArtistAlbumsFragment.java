@@ -21,7 +21,7 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistAlbumsBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAlbumsAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
@@ -45,7 +45,7 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
     }
 
     private FragmentArtistAlbumsBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private ArtistAlbumsViewModel viewModel;
     private ArtistAlbumsAdapter adapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -54,7 +54,7 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentArtistAlbumsBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -145,8 +145,8 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
     }
 
     private void play(boolean shuffle) {
-        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
-            if (isAdded()) activity.setBottomSheetInPeek(true);
+        ArtistPlay.play(mediaBrowserListenableFuture, host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
+            if (isAdded()) host.showMiniPlayer();
         });
     }
 

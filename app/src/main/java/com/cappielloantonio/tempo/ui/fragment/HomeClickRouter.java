@@ -15,7 +15,7 @@ import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
@@ -50,8 +50,8 @@ final class HomeClickRouter implements Navigates {
         return home;
     }
 
-    private MainActivity activity() {
-        return (MainActivity) home.requireActivity();
+    private PlayerHost activity() {
+        return PlayerHost.of(home);
     }
 
     /** Plays the songs from the first, those the rating filter lets through; Shuffle all's answer too. */
@@ -61,16 +61,16 @@ final class HomeClickRouter implements Navigates {
         MusicUtil.ratingFilter(songs);
         if (!songs.isEmpty()) {
             MediaManager.startQueue(browser.get(), songs, 0, source);
-            activity().setBottomSheetInPeek(true);
+            activity().showMiniPlayer();
         }
     }
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MainActivity activity = activity();
+        PlayerHost activity = activity();
         if (bundle.containsKey(Constants.MEDIA_MIX)) {
             Child track = bundle.getParcelable(Constants.TRACK_OBJECT);
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
 
             // The similar songs can arrive after the user has left Home, so the mix goes
             // through the activity's browser rather than this fragment's.
@@ -84,12 +84,12 @@ final class HomeClickRouter implements Navigates {
             List<Child> media = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
             MediaManager.startQueue(browser.get(), media, bundle.getInt(Constants.ITEM_POSITION),
                     new QueueSource(QueueSource.Type.SONG_LIST, "top_songs", home.getString(R.string.home_title_top_songs)));
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
         } else {
             List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
             int position = bundle.getInt(Constants.ITEM_POSITION);
             MediaManager.startQueue(browser.get(), tracks, position, QueueSource.tappedSong(tracks.get(position)));
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
         }
     }
 
@@ -97,7 +97,7 @@ final class HomeClickRouter implements Navigates {
     public void onArtistClick(Bundle bundle) {
         if (bundle.containsKey(Constants.MEDIA_MIX) && bundle.getBoolean(Constants.MEDIA_MIX)) {
             Snackbar.make(home.requireView(), R.string.artist_adapter_radio_station_starting, Snackbar.LENGTH_LONG)
-                    .setAnchorView(activity().bind.playerBottomSheet)
+                    .setAnchorView(activity().playerSheet())
                     .show();
 
             playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));

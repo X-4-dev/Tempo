@@ -30,7 +30,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
@@ -52,7 +52,7 @@ import java.util.stream.Collectors;
 @UnstableApi
 public class PlaylistPageFragment extends Fragment implements ClickCallback {
     private FragmentPlaylistPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private PlaylistPageViewModel playlistPageViewModel;
 
     private SongHorizontalAdapter songHorizontalAdapter;
@@ -68,7 +68,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentPlaylistPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -211,7 +211,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
             bind.playlistPagePlayButton.setOnClickListener(v -> {
                 MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, playlistSource());
-                activity.setBottomSheetInPeek(true);
+                host.showMiniPlayer();
             });
 
             bind.playlistPageShuffleButton.setOnClickListener(v -> {
@@ -219,7 +219,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 List<Child> shuffled = new ArrayList<>(songs);
                 Collections.shuffle(shuffled);
                 MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, playlistSource());
-                activity.setBottomSheetInPeek(true);
+                host.showMiniPlayer();
             });
         });
     }
@@ -323,7 +323,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), playlistSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
     @Override

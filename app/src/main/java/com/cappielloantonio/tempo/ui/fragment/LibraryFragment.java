@@ -14,6 +14,7 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -36,7 +37,7 @@ import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Share;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
@@ -96,7 +97,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
 
     private FragmentLibraryBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private LibraryViewModel libraryViewModel;
     private MainViewModel mainViewModel;
 
@@ -118,7 +119,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentLibraryBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -150,7 +151,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Override
     public void onStart() {
         super.onStart();
-        activity.setBottomNavigationBarVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
     }
 
     @Override
@@ -203,13 +204,13 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     }
 
     private void init() {
-        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_albumCatalogueFragment));
-        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_artistCatalogueFragment));
-        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_genreCatalogueFragment));
+        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_albumCatalogueFragment));
+        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_artistCatalogueFragment));
+        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_genreCatalogueFragment));
         bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
+            NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
         });
 
         bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
@@ -346,7 +347,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         Bundle bundle = new Bundle();
         if (letter != null) bundle.putString(Constants.ARTIST_INDEX_LETTER, letter);
         bundle.putBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER, focusFilter);
-        NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_artistIndexFragment, bundle);
+        NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_artistIndexFragment, bundle);
     }
 
     private void initAlbumView() {
@@ -538,7 +539,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         // Plays here: the share's link opens Tempo anyway (MainActivity.openShareLink)
         Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
         if (share == null) return;
-        if (share.getEntries() != null && !share.getEntries().isEmpty()) activity.playShare(share);
+        if (share.getEntries() != null && !share.getEntries().isEmpty()) host.playShare(share);
         else IntentUtil.openUrl(requireContext(), share.getUrl());
     }
 

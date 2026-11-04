@@ -29,7 +29,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerControllerBinding;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.PlaybackSpeedDialog;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
 import com.cappielloantonio.tempo.ui.dialog.SleepTimerDialog;
@@ -87,13 +87,13 @@ public class PlayerControllerFragment extends Fragment {
     private String currentAlbumId;
     private AlbumID3 loadedAlbum;
 
-    private MainActivity activity;
+    private PlayerHost host;
     private PlayerBottomSheetViewModel playerBottomSheetViewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = InnerFragmentPlayerControllerBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -409,13 +409,13 @@ public class PlayerControllerFragment extends Fragment {
                 PlayerBottomSheetFragment playerBottomSheetFragment = (PlayerBottomSheetFragment) requireActivity().getSupportFragmentManager().findFragmentByTag("PlayerBottomSheet");
 
                 if (position == 0) {
-                    activity.setBottomSheetDraggableState(true);
+                    host.setBottomSheetDraggableState(true);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(true);
                     }
                 } else if (position == 1) {
-                    activity.setBottomSheetDraggableState(false);
+                    host.setBottomSheetDraggableState(false);
 
                     if (playerBottomSheetFragment != null) {
                         playerBottomSheetFragment.setPlayerControllerVerticalPagerDraggableState(false);
@@ -459,7 +459,7 @@ public class PlayerControllerFragment extends Fragment {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ALBUM_OBJECT, album);
                     NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
+                    host.collapseBottomSheetDelayed();
                 };
                 playerMediaTitleLabel.setOnClickListener(openAlbum);
                 playerAlbumNameLabel.setOnClickListener(openAlbum);
@@ -474,7 +474,7 @@ public class PlayerControllerFragment extends Fragment {
                     Bundle bundle = new Bundle();
                     bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
                     NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-                    activity.collapseBottomSheetDelayed();
+                    host.collapseBottomSheetDelayed();
                 });
             }
         });
@@ -486,7 +486,7 @@ public class PlayerControllerFragment extends Fragment {
         playbackSpeedButton.setOnClickListener(view ->
                 new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));
         playerTrackInfo.setOnClickListener(view -> {
-            if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(activity.getSupportFragmentManager(), null);
+            if (infoMetadata != null) TrackInfoDialog.newInstance(infoMetadata).show(requireActivity().getSupportFragmentManager(), null);
         });
     }
 

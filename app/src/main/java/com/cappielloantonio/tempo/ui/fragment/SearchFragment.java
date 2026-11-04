@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -32,7 +33,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.ui.search.FilterPart;
@@ -64,7 +65,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     private FragmentSearchBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private SearchViewModel viewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -97,7 +98,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentSearchBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(SearchViewModel.class);
 
@@ -148,7 +149,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     private void initBar() {
         bind.searchBack.setOnClickListener(v -> {
             hideKeyboard();
-            activity.navController.navigateUp();
+            NavHostFragment.findNavController(SearchFragment.this).navigateUp();
         });
         bind.searchClear.setOnClickListener(v -> {
             bind.searchInput.setText("");
@@ -295,7 +296,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     private void showPlayer() {
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
     @Override

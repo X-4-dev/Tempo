@@ -25,7 +25,7 @@ import com.cappielloantonio.tempo.databinding.FragmentDownloadBinding;
 import com.cappielloantonio.tempo.model.DownloadStack;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.DownloadHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.ui.dialog.RemoveDownloadsDialog;
@@ -54,7 +54,7 @@ public class DownloadFragment extends Fragment implements Navigates {
     private static final String TAG = "DownloadFragment";
 
     private FragmentDownloadBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private DownloadViewModel downloadViewModel;
 
     private DownloadHorizontalAdapter downloadHorizontalAdapter;
@@ -75,7 +75,7 @@ public class DownloadFragment extends Fragment implements Navigates {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentDownloadBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -103,8 +103,8 @@ public class DownloadFragment extends Fragment implements Navigates {
         super.onStart();
 
         initializeMediaBrowser();
-        activity.setBottomNavigationBarVisibility(true);
-        activity.setBottomSheetVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
+        host.setBottomSheetVisibility(true);
     }
 
     @Override
@@ -262,7 +262,7 @@ public class DownloadFragment extends Fragment implements Navigates {
             List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
             if (songs.isEmpty()) return;
             MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
             downloadHorizontalAdapter.stopSelecting();
         });
 
@@ -307,7 +307,7 @@ public class DownloadFragment extends Fragment implements Navigates {
         if (songs != null && !songs.isEmpty()) {
             Collections.shuffle(songs);
             MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, downloadsSource());
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
         }
     }
 
@@ -411,7 +411,7 @@ public class DownloadFragment extends Fragment implements Navigates {
     @Override
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), downloadsSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
     @Override

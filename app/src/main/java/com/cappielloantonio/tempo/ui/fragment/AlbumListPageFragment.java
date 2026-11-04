@@ -31,7 +31,7 @@ import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -53,13 +53,13 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
     // The page's name, in the bar
     private String pageTitle = "";
 
-    private MainActivity activity;
+    private PlayerHost host;
     private AlbumListPageViewModel albumListPageViewModel;
     private AlbumHorizontalAdapter albumHorizontalAdapter;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentAlbumListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -245,8 +245,8 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
             if (bind == null || songs.isEmpty()) return;
             List<Child> shuffled = new ArrayList<>(songs);
             Collections.shuffle(shuffled);
-            MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), shuffled, 0, new QueueSource(QueueSource.Type.SONG_LIST, albumListPageViewModel.title, name));
-            activity.setBottomSheetInPeek(true);
+            MediaManager.startQueue(host.getMediaBrowserListenableFuture(), shuffled, 0, new QueueSource(QueueSource.Type.SONG_LIST, albumListPageViewModel.title, name));
+            host.showMiniPlayer();
         });
     }
 

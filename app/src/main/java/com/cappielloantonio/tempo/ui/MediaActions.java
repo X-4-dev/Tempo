@@ -18,7 +18,7 @@ import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.ui.dialog.RatingDialog;
@@ -50,7 +50,8 @@ public final class MediaActions {
 
     // The mini player comes up once something is queued (the sheets' setBottomSheetInPeek)
     private static void peek(FragmentActivity activity) {
-        if (activity instanceof MainActivity) ((MainActivity) activity).setBottomSheetInPeek(true);
+        PlayerHost host = PlayerHost.from(activity);
+        if (host != null) host.showMiniPlayer();
     }
 
     // ---- The queue -------------------------------------------------------------------------------

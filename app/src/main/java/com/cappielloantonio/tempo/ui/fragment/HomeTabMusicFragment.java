@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -37,7 +38,6 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.service.DownloaderManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
@@ -74,7 +74,6 @@ public class HomeTabMusicFragment extends Fragment {
     private static final String TAG = "HomeFragment";
 
     private FragmentHomeTabMusicBinding bind;
-    private MainActivity activity;
     private HomeViewModel homeViewModel;
     private MainViewModel mainViewModel;
 
@@ -89,7 +88,6 @@ public class HomeTabMusicFragment extends Fragment {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentHomeTabMusicBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -173,7 +171,7 @@ public class HomeTabMusicFragment extends Fragment {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_CHRONOLOGY, Constants.MEDIA_CHRONOLOGY);
             bundle.putInt(Constants.CHRONOLOGY_PERIOD, homeViewModel.getChronologyPeriod());
-            NavigationUtil.navigate(activity.navController, R.id.action_homeFragment_to_songListPageFragment, bundle);
+            NavigationUtil.navigate(NavHostFragment.findNavController(HomeTabMusicFragment.this), R.id.action_homeFragment_to_songListPageFragment, bundle);
         });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
@@ -488,7 +486,7 @@ public class HomeTabMusicFragment extends Fragment {
     private void openList(int action, String kind) {
         Bundle bundle = new Bundle();
         bundle.putString(kind, kind);
-        NavigationUtil.navigate(activity.navController, action, bundle);
+        NavigationUtil.navigate(NavHostFragment.findNavController(HomeTabMusicFragment.this), action, bundle);
     }
 
     // The paged horizontal grids: up to maxRows rows, as many as the items fill

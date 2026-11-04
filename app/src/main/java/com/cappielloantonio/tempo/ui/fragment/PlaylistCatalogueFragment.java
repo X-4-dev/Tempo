@@ -17,7 +17,6 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistCatalogueBinding;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -32,14 +31,12 @@ public class PlaylistCatalogueFragment extends Fragment implements Navigates {
     }
 
     private FragmentPlaylistCatalogueBinding bind;
-    private MainActivity activity;
     private PlaylistCatalogueViewModel playlistCatalogueViewModel;
 
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentPlaylistCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();

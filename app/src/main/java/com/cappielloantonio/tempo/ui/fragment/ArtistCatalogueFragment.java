@@ -23,7 +23,6 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistCatalogueBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.ArtistCatalogueViewModel;
@@ -39,7 +38,6 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
     private static final String TAG = "ArtistCatalogueFragment";
 
     private FragmentArtistCatalogueBinding bind;
-    private MainActivity activity;
     private ArtistCatalogueViewModel artistCatalogueViewModel;
 
     private ArtistCataloguePagingAdapter artistAdapter;
@@ -53,7 +51,6 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentArtistCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();

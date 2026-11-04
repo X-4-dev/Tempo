@@ -28,7 +28,7 @@ import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -150,7 +150,7 @@ public final class SmartPlaylistActions {
     private static void play(Fragment host, GeneratorRow row, boolean shuffle) {
         long id = row.getId();
         GeneratorRunner.get().later(runner -> runner.playOrGenerate(id, shuffle));
-        ((MainActivity) host.requireActivity()).setBottomSheetInPeek(true);
+        PlayerHost.of(host).showMiniPlayer();
     }
 
     /** On the playing queue it asks first (§11.4); on any other it regenerates at once, never starting playback. */
@@ -178,9 +178,9 @@ public final class SmartPlaylistActions {
     private static void save(Fragment host, SmartListItem.Gen gen) {
         QueueSummary queue = gen.getQueue();
         if (queue == null) return;
-        MainActivity activity = (MainActivity) host.requireActivity();
+        androidx.fragment.app.FragmentActivity activity = host.requireActivity();
         boolean current = queue.info.getId().equals(Preferences.getCurrentQueueId());
-        SaveQueueAsPlaylistDialog.show(activity, queue, current, activity.getMediaBrowserListenableFuture(),
+        SaveQueueAsPlaylistDialog.show(activity, queue, current, PlayerHost.of(host).getMediaBrowserListenableFuture(),
                 SmartLabels.savedPlaylistName(gen.getRow().getName(), System.currentTimeMillis()));
     }
 
@@ -208,7 +208,7 @@ public final class SmartPlaylistActions {
     /** "Delete “Tango”? Playlists you saved from it stay." Its queue goes with it (§10.1). */
     private static void delete(Fragment host, SmartListItem.Gen gen) {
         GeneratorRow row = gen.getRow();
-        MainActivity activity = (MainActivity) host.requireActivity();
+        PlayerHost player = PlayerHost.of(host);
         new MaterialAlertDialogBuilder(host.requireContext())
                 .setTitle(host.getString(R.string.generator_delete_title, row.getName()))
                 .setPositiveButton(R.string.smart_menu_delete, (dialog, which) -> {
@@ -217,8 +217,8 @@ public final class SmartPlaylistActions {
                     GeneratorRunner.get().later(runner -> {
                         QueueInfo queue = runner.delete(id);
                         if (queue != null) {
-                            MediaManager.deleteQueue(activity.getMediaBrowserListenableFuture(), queue.getId(),
-                                    () -> activity.setBottomSheetInPeek(false));
+                            MediaManager.deleteQueue(player.getMediaBrowserListenableFuture(), queue.getId(),
+                                    () -> player.setBottomSheetInPeek(false));
                         }
                     });
                 })
@@ -229,13 +229,13 @@ public final class SmartPlaylistActions {
     // ---- Navidrome smart playlists (view-only) -------------------------------------------------
 
     private static void playServer(Fragment host, SmartPlaylistRow row, boolean shuffle) {
-        MainActivity activity = (MainActivity) host.requireActivity();
+        PlayerHost player = PlayerHost.of(host);
         new PlaylistRepository().getPlaylistSongs(row.getId()).observe(host.getViewLifecycleOwner(), songs -> {
             if (songs == null || songs.isEmpty()) return;
             List<Child> queue = new ArrayList<>(songs);
             if (shuffle) Collections.shuffle(queue);
-            MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), queue, 0, new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName()));
-            activity.setBottomSheetInPeek(true);
+            MediaManager.startQueue(player.getMediaBrowserListenableFuture(), queue, 0, new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName()));
+            player.showMiniPlayer();
         });
     }
 }

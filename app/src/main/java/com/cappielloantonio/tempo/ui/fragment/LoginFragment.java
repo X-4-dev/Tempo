@@ -25,7 +25,7 @@ import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.navidrome.NavidromeLogin;
 import com.cappielloantonio.tempo.repository.SystemRepository;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LoginViewModel;
@@ -37,7 +37,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LoginFragment";
 
     private FragmentLoginBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private LoginViewModel loginViewModel;
 
     private ServerAdapter serverAdapter;
@@ -45,7 +45,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         loginViewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
         bind = FragmentLoginBinding.inflate(inflater, container, false);
@@ -99,7 +99,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_add) {
             ServerSignupDialog dialog = new ServerSignupDialog();
-            dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         }
 
@@ -125,7 +125,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
                     if (failure == null) {
                         // Only a proven login gets a local library file (plan deviation 18)
                         LocalLibrary.get().activate(server.getServerId(), server.getUsername());
-                        activity.goFromLogin();
+                        host.goFromLogin();
                     } else {
                         failLogin(failure);
                     }
@@ -145,7 +145,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     public void onServerLongClick(Bundle bundle) {
         ServerSignupDialog dialog = new ServerSignupDialog();
         dialog.setArguments(bundle);
-        dialog.show(activity.getSupportFragmentManager(), null);
+        dialog.show(requireActivity().getSupportFragmentManager(), null);
     }
 
     private void saveServerPreference(String serverId, String server, String localAddress, String user, String password) {

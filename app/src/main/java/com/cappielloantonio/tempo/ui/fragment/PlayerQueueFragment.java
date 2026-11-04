@@ -21,7 +21,7 @@ import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerQueueBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
@@ -143,11 +143,12 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
     // Commands that outlive this page (switch, delete, save) go through the activity's browser
     private ListenableFuture<MediaBrowser> activityBrowser() {
-        return ((MainActivity) requireActivity()).getMediaBrowserListenableFuture();
+        return PlayerHost.of(this).getMediaBrowserListenableFuture();
     }
 
     private void closePlayer() {
-        if (getActivity() instanceof MainActivity) ((MainActivity) getActivity()).setBottomSheetInPeek(false);
+        PlayerHost host = PlayerHost.from(getActivity());
+        if (host != null) host.setBottomSheetInPeek(false);
     }
 
     /** The queue page takes the cover's wash, as the rest of the player (UI refresh §4). */
@@ -325,9 +326,10 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             QueueSummary current = currentSummary();
             if (current == null) return;
             // Taken now: the dialog can outlive this page's attachment (requireActivity then threw)
-            MainActivity mainActivity = (MainActivity) requireActivity();
-            QueueActions.confirmDelete(mainActivity, mainActivity.getMediaBrowserListenableFuture(), current,
-                    () -> mainActivity.setBottomSheetInPeek(false));
+            androidx.fragment.app.FragmentActivity activity = requireActivity();
+            PlayerHost host = PlayerHost.of(this);
+            QueueActions.confirmDelete(activity, host.getMediaBrowserListenableFuture(), current,
+                    () -> host.setBottomSheetInPeek(false));
         });
     }
 

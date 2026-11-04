@@ -27,7 +27,7 @@ import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.PaginationScrollListener;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -50,7 +50,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
     private static final String TAG = "SongListPageFragment";
 
     private FragmentSongListPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private SongListPageViewModel songListPageViewModel;
 
     private SongHorizontalAdapter songHorizontalAdapter;
@@ -61,7 +61,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentSongListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -166,7 +166,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
 
         // The rest can arrive after the user has left the page: it goes through the activity's
         // browser, as Home's Instant Mix does
-        ListenableFuture<MediaBrowser> lateBrowser = activity.getMediaBrowserListenableFuture();
+        ListenableFuture<MediaBrowser> lateBrowser = host.getMediaBrowserListenableFuture();
         songListPageViewModel.whenFirstPageLoaded(all -> {
             List<Child> rest = new ArrayList<>();
             for (Child song : all) {
@@ -192,7 +192,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
                         Collections.shuffle(songs);
                         MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0, queueSource());
                     }
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
             }
         });
@@ -385,7 +385,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
     public void onMediaClick(Bundle bundle) {
         UIUtil.hideKeyboard(requireView());
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), queueSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
 }

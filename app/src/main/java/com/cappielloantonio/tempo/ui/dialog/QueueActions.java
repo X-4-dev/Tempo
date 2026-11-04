@@ -17,7 +17,7 @@ import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
 import com.cappielloantonio.tempo.smartplaylist.SmartLabels;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -95,12 +95,12 @@ public final class QueueActions {
     }
 
     private static void editRules(FragmentActivity activity, long generatorId) {
-        if (!(activity instanceof MainActivity)) return;
-        MainActivity main = (MainActivity) activity;
+        PlayerHost host = PlayerHost.from(activity);
+        if (host == null) return;
         Bundle bundle = new Bundle();
         bundle.putLong(Constants.GENERATOR_ID, generatorId);
-        main.setBottomSheetInPeek(true);
-        main.navController.navigate(R.id.smartPlaylistBuilderFragment, bundle);
+        host.showMiniPlayer();
+        androidx.navigation.Navigation.findNavController(activity, R.id.nav_host_fragment).navigate(R.id.smartPlaylistBuilderFragment, bundle);
     }
 
     /** Deletes the queue, asking first when it holds more than {@value #CONFIRM_OVER_SONGS} songs. */

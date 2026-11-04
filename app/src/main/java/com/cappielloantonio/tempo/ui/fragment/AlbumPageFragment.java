@@ -13,6 +13,7 @@ import android.widget.ToggleButton;
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -31,7 +32,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.service.MediaManager;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.AlbumYearGenresLine;
@@ -61,7 +62,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     }
 
     private FragmentAlbumPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private AlbumPageViewModel albumPageViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -71,7 +72,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentAlbumPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -147,7 +148,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
             if (songs == null || songs.isEmpty()) return true;
             // Play next goes through MediaManager's play-next path, so it also plays next under shuffle (B3)
             MediaManager.enqueue(mediaBrowserListenableFuture, songs, item.getItemId() == R.id.action_play_next);
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
             return true;
         }
 
@@ -241,7 +242,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavigationUtil.navigate(activity.navController, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                NavigationUtil.navigate(NavHostFragment.findNavController(AlbumPageFragment.this), R.id.action_albumPageFragment_to_artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });
@@ -269,7 +270,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
             if (bind != null && songs != null && !songs.isEmpty()) {
                 bind.albumPagePlayButton.setOnClickListener(v -> {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, albumSource());
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
 
                 // A shuffled copy: shuffling the list itself left the album out of order for
@@ -278,7 +279,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
                     List<Child> shuffled = new ArrayList<>(songs);
                     Collections.shuffle(shuffled);
                     MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, albumSource());
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
             }
 
@@ -342,7 +343,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     @Override
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), albumSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
 }

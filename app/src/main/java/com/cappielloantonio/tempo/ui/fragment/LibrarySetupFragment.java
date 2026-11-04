@@ -13,6 +13,7 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.work.WorkInfo;
 
@@ -31,7 +32,7 @@ import com.cappielloantonio.tempo.library.sync.SyncNotification;
 import com.cappielloantonio.tempo.library.sync.SyncProgress;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.repository.LastScan;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -46,7 +47,7 @@ import java.util.List;
 @OptIn(markerClass = UnstableApi.class)
 public class LibrarySetupFragment extends Fragment {
     private FragmentLibrarySetupBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
 
     @Nullable private List<WorkInfo> infos;
     @Nullable private SyncStateRow state;
@@ -54,9 +55,9 @@ public class LibrarySetupFragment extends Fragment {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentLibrarySetupBinding.inflate(inflater, container, false);
-        bind.librarySetupChangeTextView.setOnClickListener(v -> activity.navController.navigate(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY)));
+        bind.librarySetupChangeTextView.setOnClickListener(v -> NavHostFragment.findNavController(LibrarySetupFragment.this).navigate(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY)));
         return bind.getRoot();
     }
 
@@ -83,7 +84,7 @@ public class LibrarySetupFragment extends Fragment {
     public void onStart() {
         super.onStart();
         // Downloads and the player stay reachable while the library isn't synced
-        activity.setBottomNavigationBarVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
     }
 
     @Override

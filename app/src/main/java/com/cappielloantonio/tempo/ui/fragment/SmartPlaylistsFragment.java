@@ -7,6 +7,7 @@ import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
@@ -18,7 +19,7 @@ import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
 import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
 import com.cappielloantonio.tempo.smartplaylist.SmartLists;
 import com.cappielloantonio.tempo.repository.QueueRepository;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.NavigationUtil;
@@ -28,14 +29,14 @@ import com.cappielloantonio.tempo.util.UIUtil;
 @UnstableApi
 public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAdapter.Listener {
     private FragmentSmartPlaylistsBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentSmartPlaylistsBinding.inflate(inflater, container, false);
 
-        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        bind.toolbar.setNavigationOnClickListener(v -> NavHostFragment.findNavController(SmartPlaylistsFragment.this).navigateUp());
         // The page's name stays in the bar, scrolled or not (2026-10-30)
         bind.toolbar.setTitle(R.string.smart_section_title);
         bind.smartPlaylistsNew.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
@@ -59,7 +60,7 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
     @Override
     public void onStart() {
         super.onStart();
-        activity.setBottomNavigationBarVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
     }
 
     @Override

@@ -37,10 +37,10 @@ import java.util.concurrent.ExecutionException;
  * The one activity. Its parts are their own classes (code health UI-D): the player's sheet
  * ({@link PlayerSheetController}), the server check ({@link ServerReachability}), share links
  * ({@link ShareLinkHandler}) and the login ({@link SessionController}). The pages reach them through
- * the public methods here.
+ * {@link PlayerHost}, which this is.
  */
 @UnstableApi
-public class MainActivity extends BaseActivity {
+public class MainActivity extends BaseActivity implements PlayerHost {
     private static final String TAG = "MainActivityLogs";
 
     public ActivityMainBinding bind;
@@ -104,6 +104,7 @@ public class MainActivity extends BaseActivity {
     }
 
     /** Plays a share from the Shares section (getShares) from its first song, as its own queue. */
+    @Override
     public void playShare(@NonNull Share share) {
         shareLinks.play(share);
     }
@@ -138,26 +139,32 @@ public class MainActivity extends BaseActivity {
 
     // ---- The player's sheet (PlayerSheetController) ----
 
+    @Override
     public void setBottomSheetInPeek(Boolean isVisible) {
         sheet.setInPeek(isVisible);
     }
 
+    @Override
     public void setBottomSheetVisibility(boolean visibility) {
         sheet.setVisibility(visibility);
     }
 
+    @Override
     public void collapseBottomSheetDelayed() {
         sheet.collapseDelayed();
     }
 
+    @Override
     public void expandBottomSheet() {
         sheet.expand();
     }
 
+    @Override
     public void setBottomSheetDraggableState(Boolean isDraggable) {
         sheet.setDraggable(isDraggable);
     }
 
+    @Override
     public void setBottomNavigationBarVisibility(boolean visibility) {
         sheet.setNavigationVisibility(visibility);
     }
@@ -210,12 +217,20 @@ public class MainActivity extends BaseActivity {
         }, MoreExecutors.directExecutor());
     }
 
+    @NonNull
+    @Override
+    public View playerSheet() {
+        return bind.playerBottomSheet;
+    }
+
     // ---- The login (SessionController) ----
 
+    @Override
     public void goFromLogin() {
         session.goFromLogin();
     }
 
+    @Override
     public void quit() {
         session.quit();
     }

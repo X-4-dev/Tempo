@@ -24,7 +24,6 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistListPageBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -44,14 +43,12 @@ public class ArtistListPageFragment extends Fragment implements Navigates {
     // The page's name, in the bar
     private String pageTitle = "";
 
-    private MainActivity activity;
     private ArtistListPageViewModel artistListPageViewModel;
 
     private ArtistHorizontalAdapter artistHorizontalAdapter;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentArtistListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();

@@ -19,6 +19,7 @@ import android.widget.ToggleButton;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -35,7 +36,7 @@ import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
@@ -63,7 +64,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
     private static final int BIO_COLLAPSED_LINES = 4;
 
     private FragmentArtistPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private ArtistPageViewModel artistPageViewModel;
 
     private SongHorizontalAdapter songHorizontalAdapter;
@@ -106,7 +107,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
                 PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
             } else {
                 MediaManager.enqueue(mediaBrowserListenableFuture, songs, id == R.id.action_play_next);
-                activity.setBottomSheetInPeek(true);
+                host.showMiniPlayer();
             }
         });
         return true;
@@ -114,7 +115,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentArtistPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -161,7 +162,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST);
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistPageViewModel.getArtist());
-            NavigationUtil.navigate(activity.navController, R.id.action_artistPageFragment_to_songListPageFragment, bundle);
+            NavigationUtil.navigate(NavHostFragment.findNavController(ArtistPageFragment.this), R.id.action_artistPageFragment_to_songListPageFragment, bundle);
         });
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
@@ -258,7 +259,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
             artistPageViewModel.getArtistShuffleList().observe(getViewLifecycleOwner(), songs -> {
                 if (!songs.isEmpty()) {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle));
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 } else {
                     Toast.makeText(requireContext(), getString(R.string.artist_error_retrieving_tracks), Toast.LENGTH_SHORT).show();
                 }
@@ -268,8 +269,8 @@ public class ArtistPageFragment extends Fragment implements Navigates {
         bind.artistPageMixButton.setOnClickListener(v -> {
             // The mix outlives this page (the rest arrives later), so its toast must not touch the page.
             Context appContext = requireContext().getApplicationContext();
-            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
-                    () -> activity.setBottomSheetInPeek(true),
+            MediaManager.startArtistMix(host.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
+                    () -> host.showMiniPlayer(),
                     () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
         });
     }
@@ -367,7 +368,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
         List<Child> songs = topSongs != null ? topSongs : bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
         MediaManager.startQueue(mediaBrowserListenableFuture, songs, bundle.getInt(Constants.ITEM_POSITION),
                 artistSource(QueueSource.Type.ARTIST_TOP, R.string.queue_name_artist_top));
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
 }
