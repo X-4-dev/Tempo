@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import com.cappielloantonio.tempo.library.db.ScanKind
 import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
@@ -352,7 +353,7 @@ class SettingsFragmentTest {
     @Test
     fun deletingTheLocalLibraryAsksFirst() {
         InMemoryLibrary().use { library ->
-            LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+            TestLibrary.opener(InMemoryLibrary.fileOpener)
             Preferences.setNativeToken("srv-1", "test", "jwt")
             val settings = openSettingsWith(library)
             val delete = settings.findPreference<Preference>("local_library_delete")!!

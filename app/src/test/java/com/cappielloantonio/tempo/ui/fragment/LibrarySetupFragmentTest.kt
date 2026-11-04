@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import com.cappielloantonio.tempo.library.db.ScanKind
 import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
@@ -230,7 +231,7 @@ class LibrarySetupFragmentTest {
 
         assertEquals("neither Home nor the setup page yet", R.id.landingFragment, screen.destination)
 
-        LocalLibrary.get().pretendSetUpForTesting()
+        TestLibrary.pretendSetUp()
         screen.idle()
 
         assertEquals(R.id.homeFragment, screen.destination)
@@ -267,8 +268,8 @@ class LibrarySetupFragmentTest {
     fun afterDeletingTheLibraryTheSetupComesBack() {
         screen.signedIn()
         library = InMemoryLibrary()
-        LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
-        LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.opener(InMemoryLibrary.fileOpener)
         screen.launch()
         assertEquals(R.id.homeFragment, screen.destination)
         screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY))

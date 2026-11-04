@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs
@@ -51,7 +52,7 @@ class PlaylistSongsKeptFirstTest {
             listOf("a", "b", "c", "x", "y", "old", "new").forEach { song(com.cappielloantonio.tempo.library.db.SongRow(id = it, albumId = "al")) }
         }
         // Filtering answers in place, as the cache's executors here do
-        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
         files = PlaylistSongsCache.files
         mainThread = PlaylistSongsCache.mainThread
         PlaylistSongsCache.files = Executor { disk.addLast(it) }

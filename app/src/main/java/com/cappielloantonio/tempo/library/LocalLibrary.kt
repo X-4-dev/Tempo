@@ -30,8 +30,34 @@ import java.util.function.Consumer
  * Reads run on a few database threads of their own and answer on the main thread; a failed read answers
  * as a failure, never with a server request (plan deviation 20).
  */
-object LocalLibrary {
-    private const val TAG = "LocalLibrary"
+class LocalLibrary(
+    private val lanes: Lanes,
+    private val opener: Opener = Opener.ROOM,
+    private val contextSource: () -> android.content.Context? = { App.getContext() },
+) {
+    /**
+     * Where the library's work runs (code health LIB-X2): reads ([reads], a few at once: SQLite in
+     * WAL mode reads concurrently, and on one thread a slow read held every other page's reads up
+     * behind it), writes in order on a lane of their own (they used to take a reader thread, behind
+     * a sync's transactions), searches, and the main thread answers go to (LIB-T2).
+     */
+    interface Lanes {
+        val reads: Executor
+        val writes: Executor
+        val searches: Executor
+        val main: Executor
+    }
+
+    /** Opens a library file; [reads] and [writes] are the library's lanes, counted as its work. */
+    fun interface Opener {
+        fun open(context: android.content.Context, name: String, reads: Executor, writes: Executor): LibraryDatabase
+
+        companion object {
+            /** Room's own queries (LiveData, paging) run on the library's lanes, counted as its reads and writes. */
+            @JvmField
+            val ROOM = Opener { context, name, reads, writes -> LibraryDatabase.open(context, name, reads, writes) }
+        }
+    }
 
     private val lock = Any()
     // Opening, closing and deleting a library, one at a time (code health LIB-R3): two activations
@@ -48,60 +74,8 @@ object LocalLibrary {
     private var libraries: Set<Int>? = null
     private val setUpLive = MutableLiveData<Boolean?>(null)
 
-    // Several readers (SQLite in WAL mode reads concurrently): on one thread, a slow read held every
-    // other page's reads up behind it
-    // Reads (3 at once), writes (in order, on a lane of their own: they used to take a reader thread,
-    // behind a sync's transactions) and searches (code health LIB-T2)
-    private val defaultExecutor: Executor = AppExecutors.pool("local-library", 3, Thread.NORM_PRIORITY)
-    private val defaultWriteExecutor: Executor = AppExecutors.serial("local-library-write")
-    private val defaultSearchExecutor: Executor = AppExecutors.serial("local-library-search")
-    private val defaultMainThread: Executor = Executor { Handler(Looper.getMainLooper()).post(it) }
-    @Volatile private var executor: Executor = defaultExecutor
-    @Volatile private var writeExecutor: Executor = defaultWriteExecutor
-    @Volatile private var searchExecutor: Executor = defaultSearchExecutor
-    @Volatile private var mainThread: Executor = defaultMainThread
     private val latestSearch = java.util.concurrent.ConcurrentHashMap<String, AtomicLong>()
     private val inFlight = java.util.concurrent.atomic.AtomicInteger()
-    // Room's own queries (LiveData, paging) run on the same lanes, counted as the app's reads and writes
-    private val defaultOpener: (android.content.Context, String) -> LibraryDatabase = { context, name ->
-        LibraryDatabase.open(context, name, Executor { task -> counted(executor) { task.run() } }, Executor { task -> counted(writeExecutor) { task.run() } })
-    }
-    @Volatile private var opener = defaultOpener
-    // Tests on several threads set it: App's static mock answers only on the thread that made it
-    @Volatile private var contextSource: () -> android.content.Context? = { App.getContext() }
-
-    @JvmStatic
-    fun get(): LocalLibrary = this
-
-    /** `library_<server>_<user>.db`, each part kept to `[A-Za-z0-9_-]` (see [safe]). */
-    @JvmStatic
-    fun fileName(serverId: String, user: String): String = "library_${safe(serverId)}_${safe(user)}.db"
-
-    /**
-     * [text] with every character outside `[A-Za-z0-9_-]` replaced by `_`, plus a short hash of the
-     * exact text whenever something was replaced or it has capitals (file systems may ignore case),
-     * so two users never share a file.
-     */
-    private fun safe(text: String): String {
-        val kept = text.replace(Regex("[^A-Za-z0-9_-]"), "_")
-        if (kept == text && text.none { it.isUpperCase() }) return text
-        val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
-        return kept + "-" + digest.take(4).joinToString("") { "%02x".format(it) }
-    }
-
-    /**
-     * Whether two server addresses are the same server: trimmed, without a trailing `/`, scheme and
-     * host in lower case; the path as written.
-     */
-    @JvmStatic
-    fun sameAddress(a: String?, b: String?): Boolean = normalise(a) == normalise(b)
-
-    private fun normalise(address: String?): String? {
-        val trimmed = address?.trim()?.trimEnd('/') ?: return null
-        val url = trimmed.toHttpUrlOrNull() ?: return trimmed
-        val port = if (url.port == okhttp3.HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
-        return "${url.scheme}://${url.host}$port${url.encodedPath.trimEnd('/')}"
-    }
 
     /** Opens the library of [serverId] and [user] (closing another one); a null for either closes. */
     fun activate(serverId: String?, user: String?) = synchronized(lifecycle) {
@@ -110,14 +84,14 @@ object LocalLibrary {
         synchronized(lock) { if (active == pair && db != null) return }
         close()
         val context = contextSource() ?: return
-        val opened = opener(context, fileName(serverId, user))
+        val opened = opener.open(context, fileName(serverId, user), Executor { task -> counted(lanes.reads) { task.run() } }, Executor { task -> counted(lanes.writes) { task.run() } })
         val current = synchronized(lock) {
             active = pair
             db = opened
             ++generation
         }
         LibraryHealth.clear()
-        counted(executor) {
+        counted(lanes.reads) {
             // The folder index the server used to send was kept here (MusicIndexCache, replaced by
             // the local copy in plan deviation 26): gone once it is deleted
             File(context.cacheDir, "indexes").takeIf { it.exists() }?.deleteRecursively()
@@ -190,7 +164,7 @@ object LocalLibrary {
     }
 
     private fun publishSetUp(current: Long, value: Boolean?) {
-        mainThread.execute { if (synchronized(lock) { current == generation }) setUpLive.value = value }
+        lanes.main.execute { if (synchronized(lock) { current == generation }) setUpLive.value = value }
     }
 
     /** Closes the open library (a logout or a server switch); its file stays. */
@@ -240,25 +214,6 @@ object LocalLibrary {
         if (songsNow) onSongsReady?.run()
     }
 
-    // Scans running now: a count, as two can overlap (a stale account's scan ending, a debug run), and
-    // the first to end mustn't say none runs
-    private val syncRuns = java.util.concurrent.atomic.AtomicInteger()
-
-    /** Whether a sync is writing the library now: lists then refresh at most every few seconds (LIB-P11). */
-    @JvmStatic
-    val syncing: Boolean get() = syncRuns.get() > 0
-
-    /** A scan starts writing ([SyncEngine.run]); each start is ended by one [syncEnded]. */
-    @JvmStatic
-    fun syncStarted() {
-        syncRuns.incrementAndGet()
-    }
-
-    @JvmStatic
-    fun syncEnded() {
-        syncRuns.updateAndGet { maxOf(0, it - 1) }
-    }
-
     /** Runs when the songs become ready (generations waiting for the library); set at start-up. */
     @Volatile
     var onSongsReady: Runnable? = null
@@ -267,7 +222,7 @@ object LocalLibrary {
     fun reloadLibraries() {
         val (current, opened) = synchronized(lock) { generation to db }
         opened ?: return
-        counted(executor) {
+        counted(lanes.reads) {
             val synced = try {
                 opened.syncDao().syncedLibraryIds().toSet()
             } catch (e: Exception) {
@@ -370,7 +325,7 @@ object LocalLibrary {
     fun write(block: (LibraryDatabase) -> Unit) {
         val (current, opened) = synchronized(lock) { generation to db }
         opened ?: return
-        counted(writeExecutor) {
+        counted(lanes.writes) {
             // Not into a library closed meanwhile (an account switch): its file is another account's
             if (!isCurrent(current)) return@counted
             try {
@@ -402,7 +357,7 @@ object LocalLibrary {
             mainHandler.postDelayed({ genreRowidsStep(current, opened, after) }, 1_000)
             return
         }
-        writeExecutor.execute {
+        lanes.writes.execute {
             if (!isCurrent(current)) return@execute
             val next = try {
                 val db = opened.openHelper.writableDatabase
@@ -432,10 +387,10 @@ object LocalLibrary {
         // The library when asked: an answer from one that changed meanwhile (an account switch) is
         // another account's, so it answers as a failure (code health LIB-R4)
         val current = synchronized(lock) { generation }
-        counted(executor) {
+        counted(lanes.reads) {
             // Not run on a library closed meanwhile: Room would open its file again to answer
             if (!isCurrent(current)) {
-                mainThread.execute(onFailure)
+                lanes.main.execute(onFailure)
                 return@counted
             }
             val result = try {
@@ -443,10 +398,10 @@ object LocalLibrary {
             } catch (e: Exception) {
                 Log.w(TAG, "A local library read failed", e)
                 LibraryHealth.report(e)
-                mainThread.execute(onFailure)
+                lanes.main.execute(onFailure)
                 return@counted
             }
-            mainThread.execute { if (isCurrent(current)) onResult.accept(result) else onFailure.run() }
+            lanes.main.execute { if (isCurrent(current)) onResult.accept(result) else onFailure.run() }
         }
     }
 
@@ -463,18 +418,18 @@ object LocalLibrary {
         val cancelled = AtomicBoolean(false)
         val library = synchronized(lock) { generation }
         fun current() = !cancelled.get() && id == latest.get() && isCurrent(library)
-        counted(searchExecutor) {
+        counted(lanes.searches) {
             if (!current()) return@counted
             val result = try {
                 query.call()
             } catch (e: Exception) {
                 Log.w(TAG, "A local library search failed", e)
                 LibraryHealth.report(e)
-                if (onFailure != null) mainThread.execute { if (current()) onFailure.run() }
+                if (onFailure != null) lanes.main.execute { if (current()) onFailure.run() }
                 return@counted
             }
             if (!current()) return@counted
-            mainThread.execute { if (current()) onResult.accept(result) }
+            lanes.main.execute { if (current()) onResult.accept(result) }
         }
         return Cancellable { cancelled.set(true) }
     }
@@ -500,34 +455,13 @@ object LocalLibrary {
         }
     }
 
-    @VisibleForTesting
-    fun executorsForTesting(executor: Executor, mainThread: Executor, searchExecutor: Executor = executor) {
-        this.executor = executor
-        this.writeExecutor = executor
-        this.mainThread = mainThread
-        this.searchExecutor = searchExecutor
-    }
-
     /**
-     * Screen tests that sign in without a library stand for one that has finished a Full Scan, so
-     * Home opens. Call it on the main thread.
+     * Opens [db] (already open: a test's in-memory library) as the library, with [ready] stages
+     * ready and set up when all are. With [pretendSetUp], the test seams left besides [install] (LIB-X2).
      */
     @VisibleForTesting
-    fun pretendSetUpForTesting() {
-        synchronized(lock) { setUpValue = true }
-        setUpLive.value = true
-    }
-
-    /** Tests open files that allow queries on the main thread (their executors run in place). */
-    @VisibleForTesting
-    fun openerForTesting(open: (android.content.Context, String) -> LibraryDatabase) {
-        opener = open
-    }
-
-    @VisibleForTesting
-    fun installForTesting(db: LibraryDatabase, ready: Set<Stage>, executor: Executor, mainThread: Executor) {
+    internal fun open(db: LibraryDatabase, ready: Set<Stage>) {
         close()
-        executorsForTesting(executor, mainThread)
         val current = synchronized(lock) {
             active = "test" to "test"
             this.db = db
@@ -545,25 +479,95 @@ object LocalLibrary {
         publishSetUp(current, synchronized(lock) { setUpValue })
     }
 
+    /**
+     * Stands for a library that has finished a Full Scan, without a file: screen tests that sign in
+     * without a library, so Home opens. Call it on the main thread.
+     */
     @VisibleForTesting
-    fun contextForTesting(context: android.content.Context) {
-        contextSource = { context }
+    internal fun pretendSetUp() {
+        synchronized(lock) { setUpValue = true }
+        setUpLive.value = true
     }
 
-    @VisibleForTesting
-    fun resetForTesting() {
-        close()
-        contextSource = { App.getContext() }
-        onSongsReady = null
-        // At once, not posted: the next test must not see this one's state
-        setUpLive.value = null
-        executor = defaultExecutor
-        writeExecutor = defaultWriteExecutor
-        searchExecutor = defaultSearchExecutor
-        mainThread = defaultMainThread
-        latestSearch.clear()
-        // A test's held reads never run
-        inFlight.set(0)
-        opener = defaultOpener
+    companion object {
+        private const val TAG = "LocalLibrary"
+
+        private object Production : Lanes {
+            override val reads: Executor by lazy { AppExecutors.pool("local-library", 3, Thread.NORM_PRIORITY) }
+            override val writes: Executor by lazy { AppExecutors.serial("local-library-write") }
+            override val searches: Executor by lazy { AppExecutors.serial("local-library-search") }
+            override val main: Executor = Executor { Handler(Looper.getMainLooper()).post(it) }
+        }
+
+        /** The app's lanes, for a library built elsewhere (tests) that should run as the app's does. */
+        @JvmStatic
+        val productionLanes: Lanes get() = Production
+
+        @Volatile
+        private var instance: LocalLibrary? = null
+
+        /** The app's library: one for the process. */
+        @JvmStatic
+        fun get(): LocalLibrary = instance ?: synchronized(this) { instance ?: LocalLibrary(Production).also { instance = it } }
+
+        /**
+         * Makes [library] the app's, closing the one before; null goes back to a new production one
+         * at the next [get]. For tests, as `SmartPlaylistRepository.install` and `LastScan.install`.
+         */
+        @VisibleForTesting
+        @JvmStatic
+        fun install(library: LocalLibrary?) {
+            val before = synchronized(this) { instance.also { instance = library } }
+            if (before !== library) before?.close()
+        }
+
+        /** `library_<server>_<user>.db`, each part kept to `[A-Za-z0-9_-]` (see [safe]). */
+        @JvmStatic
+        fun fileName(serverId: String, user: String): String = "library_${safe(serverId)}_${safe(user)}.db"
+
+        /**
+         * [text] with every character outside `[A-Za-z0-9_-]` replaced by `_`, plus a short hash of the
+         * exact text whenever something was replaced or it has capitals (file systems may ignore case),
+         * so two users never share a file.
+         */
+        private fun safe(text: String): String {
+            val kept = text.replace(Regex("[^A-Za-z0-9_-]"), "_")
+            if (kept == text && text.none { it.isUpperCase() }) return text
+            val digest = MessageDigest.getInstance("SHA-256").digest(text.toByteArray(Charsets.UTF_8))
+            return kept + "-" + digest.take(4).joinToString("") { "%02x".format(it) }
+        }
+
+        /**
+         * Whether two server addresses are the same server: trimmed, without a trailing `/`, scheme and
+         * host in lower case; the path as written.
+         */
+        @JvmStatic
+        fun sameAddress(a: String?, b: String?): Boolean = normalise(a) == normalise(b)
+
+        private fun normalise(address: String?): String? {
+            val trimmed = address?.trim()?.trimEnd('/') ?: return null
+            val url = trimmed.toHttpUrlOrNull() ?: return trimmed
+            val port = if (url.port == okhttp3.HttpUrl.defaultPort(url.scheme)) "" else ":${url.port}"
+            return "${url.scheme}://${url.host}$port${url.encodedPath.trimEnd('/')}"
+        }
+
+        // Scans running now: a count, as two can overlap (a stale account's scan ending, a debug run), and
+        // the first to end mustn't say none runs
+        private val syncRuns = java.util.concurrent.atomic.AtomicInteger()
+
+        /** Whether a sync is writing the library now: lists then refresh at most every few seconds (LIB-P11). */
+        @JvmStatic
+        val syncing: Boolean get() = syncRuns.get() > 0
+
+        /** A scan starts writing ([SyncEngine.run]); each start is ended by one [syncEnded]. */
+        @JvmStatic
+        fun syncStarted() {
+            syncRuns.incrementAndGet()
+        }
+
+        @JvmStatic
+        fun syncEnded() {
+            syncRuns.updateAndGet { maxOf(0, it - 1) }
+        }
     }
 }

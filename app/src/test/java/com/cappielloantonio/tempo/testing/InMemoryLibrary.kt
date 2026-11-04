@@ -38,11 +38,11 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     private val held = ArrayDeque<Runnable>()
 
     init {
-        LocalLibrary.get().installForTesting(db, ready, Executor { it.run() }, mainThread)
+        TestLibrary.lanes(Executor { it.run() }, mainThread).open(db, ready)
     }
 
     /** From now on reads wait until [runHeldRead] runs them, so a test can act between two of them. */
-    fun holdReads() = LocalLibrary.get().executorsForTesting(Executor { held.addLast(it) }, mainThread)
+    fun holdReads() = TestLibrary.lanes(Executor { held.addLast(it) }, mainThread)
 
     /** Reads waiting (see [holdReads]). */
     val heldReads: Int get() = held.size
@@ -59,7 +59,7 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     }
 
     /** Reads, and their answers, run in place on the test's thread: a request test asserts right after its reply. */
-    fun answerInPlace() = LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
+    fun answerInPlace() = TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
 
     /** Runs the oldest waiting read and delivers its answer. */
     fun runHeldRead() {
@@ -82,7 +82,7 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     override fun close() {
-        LocalLibrary.get().resetForTesting()
+        TestLibrary.reset()
         db.close()
         work.close()
     }

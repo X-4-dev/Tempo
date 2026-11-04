@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.library
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.core.app.ApplicationProvider
@@ -39,7 +40,7 @@ class AccountSwitchTest {
     val app = AppRule()
 
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val library = LocalLibrary.get()
+    private val library: LocalLibrary get() = TestLibrary.library()
     private val direct = Executor { it.run() }
     private lateinit var work: RecordingWorkOps
 
@@ -49,15 +50,15 @@ class AccountSwitchTest {
 
     @Before
     fun setUp() {
-        library.resetForTesting()
-        library.executorsForTesting(direct, direct)
-        library.openerForTesting(InMemoryLibrary.fileOpener)
+        TestLibrary.reset()
+        TestLibrary.lanes(direct, direct)
+        TestLibrary.opener(InMemoryLibrary.fileOpener)
         work = RecordingWorkOps().install()
     }
 
     @After
     fun tearDown() {
-        library.resetForTesting()
+        TestLibrary.reset()
         work.close()
         context.getDatabasePath("x").parentFile!!.listFiles()?.filter { it.name.startsWith("library_") }?.forEach(File::delete)
     }
@@ -79,13 +80,13 @@ class AccountSwitchTest {
     fun anAnswerReadBeforeASwitchAnswersAsAFailureAfterIt() {
         // LIB-R4: it recorded no generation, and the previous account's songs reached the new one's screen
         openWithSong("s1", "on-s1")
-        library.executorsForTesting(direct, Executor { answers.addLast(it) })
+        TestLibrary.lanes(direct, Executor { answers.addLast(it) })
         val delivered = mutableListOf<List<String>>()
 
         val db = library.database()!!
         library.read({ songIds(db) }, { delivered.add(it) }, { delivered.add(listOf("failed")) })
 
-        library.executorsForTesting(direct, direct)
+        TestLibrary.lanes(direct, direct)
         openWithSong("s2", "on-s2")
         while (answers.isNotEmpty()) answers.removeFirst().run()
 
@@ -97,13 +98,13 @@ class AccountSwitchTest {
         // The switch closed its database, but Room opened the closed file again for the next query,
         // and the read answered the previous account's songs (LIB-R4)
         openWithSong("s1", "on-s1")
-        library.executorsForTesting(Executor { reads.addLast(it) }, direct)
+        TestLibrary.lanes(Executor { reads.addLast(it) }, direct)
         val delivered = mutableListOf<List<String>>()
 
         val db = library.database()!!
         library.read({ songIds(db) }, { delivered.add(it) }, { delivered.add(listOf("failed")) })
 
-        library.executorsForTesting(direct, direct)
+        TestLibrary.lanes(direct, direct)
         openWithSong("s2", "on-s2")
         var ran = false
         while (reads.isNotEmpty()) reads.removeFirst().run()
@@ -132,7 +133,7 @@ class AccountSwitchTest {
         val sync = mock(SyncDao::class.java)
         `when`(sync.state()).thenThrow(RuntimeException("database disk image is malformed"))
         `when`(broken.syncDao()).thenReturn(sync)
-        library.openerForTesting { _, _ -> broken }
+        TestLibrary.opener { _, _ -> broken }
 
         library.activate("s1", "bob")
 
@@ -148,11 +149,11 @@ class AccountSwitchTest {
     @Test
     fun aWriteForAClosedLibraryIsntMade() {
         openWithSong("s1", "on-s1")
-        library.executorsForTesting(Executor { reads.addLast(it) }, direct)
+        TestLibrary.lanes(Executor { reads.addLast(it) }, direct)
         var wrote = false
 
         library.write { wrote = true }
-        library.executorsForTesting(direct, direct)
+        TestLibrary.lanes(direct, direct)
         openWithSong("s2", "on-s2")
         while (reads.isNotEmpty()) reads.removeFirst().run()
 
@@ -164,8 +165,8 @@ class AccountSwitchTest {
         // LIB-R3: each could check, find none open and open the file: one connection pool leaked
         val opened = java.util.concurrent.atomic.AtomicInteger()
         // A slow open, as a real file can be: the window the race needs
-        library.openerForTesting { context, name -> opened.incrementAndGet(); Thread.sleep(50); InMemoryLibrary.fileOpener(context, name) }
-        library.contextForTesting(context)
+        TestLibrary.opener { context, name -> opened.incrementAndGet(); Thread.sleep(50); InMemoryLibrary.fileOpener(context, name) }
+        TestLibrary.context(context)
         val start = java.util.concurrent.CountDownLatch(1)
         val failures = java.util.concurrent.ConcurrentLinkedQueue<Throwable>()
         val threads = (1..4).map {

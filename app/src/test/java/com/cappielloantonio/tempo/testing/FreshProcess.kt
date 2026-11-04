@@ -8,7 +8,7 @@ object FreshProcess {
     @JvmStatic
     fun reset() {
         resetStarred()
-        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        TestLibrary.reset()
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(null)
         com.cappielloantonio.tempo.repository.LastScan.install(null)
