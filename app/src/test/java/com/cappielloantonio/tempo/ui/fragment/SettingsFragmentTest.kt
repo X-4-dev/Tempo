@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -263,7 +265,7 @@ class SettingsFragmentTest {
     fun theStatusIsOneLine() {
         InMemoryLibrary().use { library ->
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
-                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+                kind = ScanKind.FULL, result = ScanResult.DONE, lastSuccessKind = ScanKind.FULL, lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
             val settings = openSettingsWith(library)
 
             val status = settings.findPreference<Preference>("local_library_status")!!.summary.toString()
@@ -276,7 +278,7 @@ class SettingsFragmentTest {
         InMemoryLibrary().use { library ->
             library.seed { album(AlbumRow(id = "a1", name = "A")) }
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
-                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+                kind = ScanKind.FULL, result = ScanResult.DONE, lastSuccessKind = ScanKind.FULL, lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
             // Library statistics is on the topic list, above About (owner, 2026-10-31)
             val list = openTopicListWith(library)
             assertEquals("settings_root", list.preferenceScreen.key)

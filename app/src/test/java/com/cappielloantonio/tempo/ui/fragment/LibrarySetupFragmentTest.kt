@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -138,7 +140,7 @@ class LibrarySetupFragmentTest {
     @Test
     fun aStoppedFirstSyncOffersResume() {
         navidromeLastScanned("2026-10-11T21:50:03Z")
-        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+        val library = firstStart(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
 
         assertEquals("Stopped at songs 2 of 5", text(R.id.library_setup_status_text_view))
         assertEquals("Resume", text(R.id.library_setup_button))
@@ -149,7 +151,7 @@ class LibrarySetupFragmentTest {
     @Test
     fun aStoppedFirstSyncAfterANavidromeScanStartsAgain() {
         navidromeLastScanned("2026-10-12T08:00:00Z")
-        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+        val library = firstStart(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
 
         assertEquals("Sync now", text(R.id.library_setup_button))
         tap(R.id.library_setup_button)

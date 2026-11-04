@@ -124,8 +124,8 @@ class LibraryDatabaseTest {
     fun theSyncStateStartsEmptyAndKeepsOneRow() {
         assertNull(dao.state())
 
-        dao.saveState(SyncStateRow(kind = "full", scanId = 1, stage = "GENRES"))
-        dao.saveState(SyncStateRow(kind = "full", scanId = 1, stage = "SONGS", nextOffset = 10_000))
+        dao.saveState(SyncStateRow(kind = ScanKind.FULL, scanId = 1, stage = "GENRES"))
+        dao.saveState(SyncStateRow(kind = ScanKind.FULL, scanId = 1, stage = "SONGS", nextOffset = 10_000))
 
         assertEquals(1, count("SELECT COUNT(*) FROM sync_state"))
         assertEquals("SONGS", dao.state()!!.stage)
@@ -220,5 +220,27 @@ class LibraryDatabaseTest {
         dao.replaceArtistData(listOf(data("ar1", changedAt = 500), data("ar2", changedAt = 900), data("ar3", changedAt = 700)), 1)
 
         assertEquals(900L, dao.maxArtistDataChangedAt())
+    }
+
+    // LIB-D4: the sync state's result and kinds are enums, stored as the text they always were, so
+    // a library synced by an older build reads the same and the schema didn't change
+    @Test
+    fun theSyncStateKeepsItsTextColumns() {
+        dao.saveState(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.DONE_PARTIAL, lastSuccessKind = ScanKind.QUICK))
+
+        assertEquals("full", text("SELECT kind FROM sync_state"))
+        assertEquals("DONE_PARTIAL", text("SELECT result FROM sync_state"))
+        assertEquals("quick", text("SELECT last_success_kind FROM sync_state"))
+        assertEquals(ScanResult.DONE_PARTIAL, dao.state()!!.result)
+    }
+
+    @Test
+    fun aSyncResultNoBuildWritesReadsAsNone() {
+        dao.saveState(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.DONE))
+        db.openHelper.writableDatabase.execSQL("UPDATE sync_state SET result = 'SOMETHING_ELSE', kind = 'other'")
+
+        val state = dao.state()!!
+        assertNull(state.result)
+        assertNull(state.kind)
     }
 }

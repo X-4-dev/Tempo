@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library.sync
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -285,7 +287,7 @@ class FullScanTest {
 
         assertEquals("2026-10-11T21:50:03Z", state().lastScanAtStart)
         assertEquals(5_000L, state().startedAt)
-        assertEquals("full", state().kind)
+        assertEquals(ScanKind.FULL, state().kind)
     }
 
     @Test
@@ -319,7 +321,7 @@ class FullScanTest {
         assertEquals(0, count("SELECT COUNT(*) FROM album_artist WHERE album_id = 'a3'"))
         assertEquals(0, count("SELECT COUNT(*) FROM song_genre WHERE song_id = 's4'"))
         assertEquals(3, count("SELECT COUNT(*) FROM song"))
-        assertEquals("DONE", state().result)
+        assertEquals(ScanResult.DONE, state().result)
     }
 
     @Test
@@ -333,7 +335,7 @@ class FullScanTest {
         assertEquals(SyncOutcome.Done(setOf(Stage.SONGS)), outcome)
         assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
         assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
-        assertEquals("DONE_PARTIAL", state().result)
+        assertEquals(ScanResult.DONE_PARTIAL, state().result)
     }
 
     @Test
@@ -377,7 +379,7 @@ class FullScanTest {
         assertEquals(SyncOutcome.Done(Stage.values().toSet()), outcome)
         assertEquals(1, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
         assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
-        assertEquals("DONE_PARTIAL", state().result)
+        assertEquals(ScanResult.DONE_PARTIAL, state().result)
     }
 
     @Test
@@ -391,7 +393,7 @@ class FullScanTest {
 
         assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
         assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
-        assertEquals("DONE_PARTIAL", state().result)
+        assertEquals(ScanResult.DONE_PARTIAL, state().result)
     }
 
     @Test
@@ -434,11 +436,11 @@ class FullScanTest {
         val state = state()
         assertEquals(1_790_985_600_000L, state.watermark) // a2's importedAt, 2026-10-03T00:00:00Z
         assertEquals("2026-10-11T21:50:03Z", state.lastSuccessLastScan)
-        assertEquals("full", state.lastSuccessKind)
+        assertEquals(ScanKind.FULL, state.lastSuccessKind)
         assertEquals(7_000L, state.lastSuccessAt)
         assertEquals(7_000L, state.finishedAt)
         assertTrue(state.fullScanDone)
-        assertEquals("DONE", state.result)
+        assertEquals(ScanResult.DONE, state.result)
         assertEquals("FINISH", state.stage)
     }
 
@@ -463,7 +465,7 @@ class FullScanTest {
         assertEquals(SyncOutcome.Done(emptySet()), outcome)
         // Only the stages after songs (artist data) are fetched
         assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath.startsWith("/api/") && it.requestUrl!!.encodedPath !in setOf("/api/song", "/api/artistdata") })
-        assertEquals("DONE", state().result)
+        assertEquals(ScanResult.DONE, state().result)
     }
 
     // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------
@@ -527,7 +529,7 @@ class FullScanTest {
 
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), scan(resume = true))
         assertEquals(listOf("/rest/getScanStatus"), paths(before))
-        assertEquals("RUNNING", state().result) // still resumable
+        assertEquals(ScanResult.RUNNING, state().result) // still resumable
 
         fake.scanning = false
         assertTrue(scan(resume = true) is SyncOutcome.Done)

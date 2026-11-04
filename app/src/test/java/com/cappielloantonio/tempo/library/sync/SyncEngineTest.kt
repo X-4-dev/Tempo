@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library.sync
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.database.sqlite.SQLiteFullException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -87,7 +89,7 @@ class SyncEngineTest {
 
     /** Pages through the songs at size 2 inside [SyncEngine.run], as a scan's stage would. */
     private fun SyncEngine.songStage(write: (NativePage<SongItem>, SyncStateRow) -> Unit = storeSongs, size: Int = 2): SyncOutcome = run {
-        val state = state().apply { kind = "full"; stage = "SONGS"; result = "RUNNING" }
+        val state = state().apply { kind = ScanKind.FULL; stage = "SONGS"; result = ScanResult.RUNNING }
         save(state)
         pageThrough(Stage.SONGS, state, size, { start, end -> api.songs(start, end) }, write)
         SyncOutcome.Done(emptySet())
@@ -237,7 +239,7 @@ class SyncEngineTest {
         val outcome = engine(isStopped = { storedSongs() >= 2 }).songStage()
 
         assertEquals(SyncOutcome.Stopped(Stage.SONGS, 2, 5), outcome)
-        assertEquals("STOPPED", storedState().result)
+        assertEquals(ScanResult.STOPPED, storedState().result)
         assertEquals(2, storedState().nextOffset)
         assertEquals(2, storedSongs())
     }
@@ -249,7 +251,7 @@ class SyncEngineTest {
         val outcome = engine(isStopped = { storedSongs() >= 2 }, stopIsByUser = { false }).songStage()
 
         assertTrue(outcome is SyncOutcome.Retry)
-        assertEquals("RUNNING", storedState().result)
+        assertEquals(ScanResult.RUNNING, storedState().result)
         assertEquals(2, storedState().nextOffset)
     }
 
@@ -262,7 +264,7 @@ class SyncEngineTest {
         val outcome = engine().songStage()
 
         assertTrue(outcome is SyncOutcome.Retry)
-        assertEquals("RUNNING", storedState().result)
+        assertEquals(ScanResult.RUNNING, storedState().result)
         assertEquals(2, storedState().nextOffset)
         assertEquals(2, storedSongs())
     }
@@ -277,7 +279,7 @@ class SyncEngineTest {
 
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.RESPONSE_CHANGED, "0.58.0"), outcome)
         assertEquals(2, storedSongs())
-        assertEquals("FAILED", storedState().result)
+        assertEquals(ScanResult.FAILED, storedState().result)
         assertEquals("RESPONSE_CHANGED", storedState().failureReason)
         assertTrue(storedState().error!!.isNotEmpty())
     }
@@ -299,12 +301,12 @@ class SyncEngineTest {
         // (for the old account) is refused: that was saved as "Sign in again" on the old library,
         // and an interrupted first scan as failed instead of resumable
         val engine = engine(isStopped = { true }, stopIsByUser = { false })
-        engine.save(engine.state().apply { kind = "full"; stage = "SONGS"; result = "RUNNING" })
+        engine.save(engine.state().apply { kind = ScanKind.FULL; stage = "SONGS"; result = ScanResult.RUNNING })
 
         val outcome = engine.run { throw com.cappielloantonio.tempo.navidrome.NativeApiException.SignInAgain() }
 
         assertTrue(outcome.toString(), outcome is SyncOutcome.Retry)
-        assertEquals("RUNNING", storedState().result)
+        assertEquals(ScanResult.RUNNING, storedState().result)
         assertEquals(null, storedState().failureReason)
     }
 
@@ -315,7 +317,7 @@ class SyncEngineTest {
         val outcome = engine().songStage(write = { _, _ -> throw SQLiteFullException("database or disk is full") })
 
         assertEquals(SyncOutcome.Reason.DISK_FULL, (outcome as SyncOutcome.Failed).reason)
-        assertEquals("FAILED", storedState().result)
+        assertEquals(ScanResult.FAILED, storedState().result)
     }
 
     @Test
@@ -355,7 +357,7 @@ class SyncEngineTest {
             assertSame(bug, e)
         }
 
-        assertEquals("RUNNING", storedState().result)
+        assertEquals(ScanResult.RUNNING, storedState().result)
         assertEquals(2, storedState().nextOffset)
     }
 
@@ -382,7 +384,7 @@ class SyncEngineTest {
     fun aResumedStageStartsAtItsNextOffset() {
         songs(5)
         val engine = engine()
-        engine.save(engine.state().apply { kind = "full"; stage = "SONGS"; nextOffset = 2; stageReceived = 2; stageFirstTotal = 5; stageLastTotal = 5; result = "RUNNING" })
+        engine.save(engine.state().apply { kind = ScanKind.FULL; stage = "SONGS"; nextOffset = 2; stageReceived = 2; stageFirstTotal = 5; stageLastTotal = 5; result = ScanResult.RUNNING })
 
         engine.run {
             engine.pageThrough(Stage.SONGS, engine.state(), 2, { start, end -> api.songs(start, end) }, storeSongs)
@@ -397,13 +399,13 @@ class SyncEngineTest {
     @Test
     fun aScansOlderCopyOfTheStateKeepsTheListeningCheckedMark() {
         val engine = engine()
-        val state = engine.state().apply { kind = "quick" }
+        val state = engine.state().apply { kind = ScanKind.QUICK }
         engine.save(state)
 
         db.syncDao().setListeningChecked()
-        engine.save(state.apply { result = "DONE" })
+        engine.save(state.apply { result = ScanResult.DONE })
 
         assertEquals(true, storedState().listeningChecked)
-        assertEquals("DONE", storedState().result)
+        assertEquals(ScanResult.DONE, storedState().result)
     }
 }

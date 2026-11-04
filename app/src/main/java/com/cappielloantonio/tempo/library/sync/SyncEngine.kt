@@ -5,11 +5,14 @@ import android.database.sqlite.SQLiteFullException
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativePage
 import com.cappielloantonio.tempo.navidrome.NativeRules
+import com.cappielloantonio.tempo.navidrome.ScanState
 import com.cappielloantonio.tempo.util.Util
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
@@ -120,7 +123,7 @@ class SyncEngine(
             block()
         } catch (e: StopRequested) {
             if (!stopIsByUser()) return SyncOutcome.Retry(e)
-            save(state().apply { result = "STOPPED" })
+            save(state().apply { result = ScanResult.STOPPED })
             SyncOutcome.Stopped(e.stage, e.done, e.total)
         } catch (e: NativeApiException.Retryable) {
             SyncOutcome.Retry(e)
@@ -131,8 +134,8 @@ class SyncEngine(
             // the old account's): a stop, so a first scan stays resumable (code review 2026-11-03)
             if (isStopped()) {
                 if (!stopIsByUser()) return SyncOutcome.Retry(e)
-                val stage = state().stage?.let { runCatching { Stage.valueOf(it) }.getOrNull() } ?: Stage.GENRES
-                save(state().apply { result = "STOPPED" })
+                val stage = state().currentStage() ?: Stage.GENRES
+                save(state().apply { result = ScanResult.STOPPED })
                 return SyncOutcome.Stopped(stage, state().stageReceived, state().stageFirstTotal)
             }
             fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e.message ?: e.toString())
@@ -146,7 +149,7 @@ class SyncEngine(
     /** Records the sync as failed for [reason], with [error] (credentials removed) for the status line. */
     fun fail(reason: SyncOutcome.Reason, detail: String?, error: String): SyncOutcome {
         save(state().apply {
-            result = "FAILED"
+            result = ScanResult.FAILED
             failureReason = reason.name
             this.error = Util.redactCredentials(error)
             finishedAt = clock()
@@ -163,6 +166,57 @@ class SyncEngine(
     fun waitForServer(): SyncOutcome {
         save(state().apply { waitingForScan = true })
         return SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null)
+    }
+
+    /**
+     * Starts a new scan of [kind] in [state] (code health LIB-D3: Full and Quick Scan wrote this
+     * each): a new scan id, Navidrome's lastScan now, the first stage, nothing read of it yet, and
+     * no failure or wait left from the last run. [pendingWatermark] is where the new watermark
+     * starts: 0 for a Full Scan, the last one for a Quick Scan. Not saved: the caller saves.
+     */
+    fun beginScan(state: SyncStateRow, kind: ScanKind, scan: ScanState, pendingWatermark: Long) {
+        state.apply {
+            scanId += 1
+            this.kind = kind
+            lastScanAtStart = scan.lastScan
+            lastScanSeen = scan.lastScan
+            result = ScanResult.RUNNING
+            stage = Stage.GENRES.name
+            nextOffset = 0
+            stageReceived = 0
+            stageFirstTotal = -1
+            stageLastTotal = -1
+            sweepOk = ""
+            scanMoved = scan.scanning
+            this.pendingWatermark = pendingWatermark
+            failureReason = null
+            error = null
+            waitingForScan = false
+            startedAt = clock()
+            finishedAt = 0
+        }
+    }
+
+    /**
+     * Records a successful scan of [kind] ending with [result] (LIB-D3): the new watermark (no later
+     * than a scan Navidrome ran meanwhile: an album it re-imported after we read it can sit below
+     * newer ones read later, so the next Quick Scan starts from before that scan), the last success,
+     * and the artist data mark from [newestArtistData]; a Quick Scan's unfinished artist data pass is
+     * done with. Not saved: the caller saves.
+     */
+    fun finishScan(state: SyncStateRow, kind: ScanKind, result: ScanResult, newestArtistData: Long?) {
+        val now = clock()
+        state.apply {
+            watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
+            lastSuccessLastScan = lastScanAtStart
+            lastSuccessKind = kind
+            lastSuccessAt = now
+            finishedAt = now
+            this.result = result
+            artistDataMark = artistDataMark(this, newestArtistData)
+            artistDataPass = null
+            artistDataOffset = 0
+        }
     }
 
     /**

@@ -186,15 +186,7 @@ object LocalLibrary {
 
     private fun readyStages(state: SyncStateRow?): Set<Stage> {
         if (state == null) return emptySet()
-        return Stage.values().filter {
-            when (it) {
-                Stage.GENRES -> state.readyGenres
-                Stage.ARTISTS -> state.readyArtists
-                Stage.ALBUMS -> state.readyAlbums
-                Stage.SONGS -> state.readySongs
-                Stage.ARTIST_DATA -> state.readyArtistData
-            }
-        }.toSet()
+        return Stage.values().filter(state::isReady).toSet()
     }
 
     private fun publishSetUp(current: Long, value: Boolean?) {

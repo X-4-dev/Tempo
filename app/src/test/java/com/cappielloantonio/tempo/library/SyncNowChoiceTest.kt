@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -10,12 +12,12 @@ class SyncNowChoiceTest {
     private val lastScan = "2026-10-11T21:50:03Z"
     private val later = "2026-10-12T08:00:00Z"
 
-    private fun finished() = SyncStateRow(kind = "full", result = "DONE", fullScanDone = true, lastSuccessLastScan = lastScan, lastScanAtStart = lastScan)
+    private fun finished() = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.DONE, fullScanDone = true, lastSuccessLastScan = lastScan, lastScanAtStart = lastScan)
 
     @Test
     fun quickScanWaitsForAFullScan() {
         assertFalse(SyncNowChoice.options(null, lastScan).quickEnabled)
-        assertFalse(SyncNowChoice.options(SyncStateRow(kind = "full", result = "STOPPED"), lastScan).quickEnabled)
+        assertFalse(SyncNowChoice.options(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED), lastScan).quickEnabled)
         assertTrue(SyncNowChoice.options(finished(), later).quickEnabled)
     }
 
@@ -34,15 +36,15 @@ class SyncNowChoiceTest {
 
     @Test
     fun aStoppedFullScanOffersResumeWhileLastScanHolds() {
-        for (result in listOf("STOPPED", "FAILED", "RUNNING")) {
-            val state = SyncStateRow(kind = "full", result = result, lastScanAtStart = lastScan)
-            assertTrue(result, SyncNowChoice.options(state, lastScan).resume)
+        for (result in listOf(ScanResult.STOPPED, ScanResult.FAILED, ScanResult.RUNNING)) {
+            val state = SyncStateRow(kind = ScanKind.FULL, result = result, lastScanAtStart = lastScan)
+            assertTrue(result.name, SyncNowChoice.options(state, lastScan).resume)
         }
     }
 
     @Test
     fun aStoppedFullScanOffersNoResumeOnceNavidromeScanned() {
-        val state = SyncStateRow(kind = "full", result = "STOPPED", lastScanAtStart = lastScan)
+        val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, lastScanAtStart = lastScan)
 
         assertFalse(SyncNowChoice.options(state, later).resume)
     }
@@ -50,7 +52,7 @@ class SyncNowChoiceTest {
     @Test
     fun aFinishedOrQuickScanOffersNoResume() {
         assertFalse(SyncNowChoice.options(finished(), lastScan).resume)
-        assertFalse(SyncNowChoice.options(SyncStateRow(kind = "quick", result = "STOPPED", lastScanAtStart = lastScan), lastScan).resume)
+        assertFalse(SyncNowChoice.options(SyncStateRow(kind = ScanKind.QUICK, result = ScanResult.STOPPED, lastScanAtStart = lastScan), lastScan).resume)
     }
 
     @Test
@@ -59,6 +61,6 @@ class SyncNowChoiceTest {
 
         assertFalse(options.quickUpToDate)
         assertFalse(options.fullNeedsConfirm)
-        assertFalse(SyncNowChoice.options(SyncStateRow(kind = "full", result = "STOPPED", lastScanAtStart = null), null).resume)
+        assertFalse(SyncNowChoice.options(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, lastScanAtStart = null), null).resume)
     }
 }

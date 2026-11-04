@@ -69,12 +69,12 @@ public abstract class SyncDao {
 
     @Transaction
     public void deleteSongs(List<String> ids) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) deleteSongsChunk(chunk);
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteSongsChunk(chunk));
     }
 
     @Transaction
     public void deleteAlbums(List<String> ids) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) deleteAlbumsChunk(chunk);
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteAlbumsChunk(chunk));
     }
 
     /** These albums and their songs (songs have no foreign key to their album). */
@@ -94,78 +94,70 @@ public abstract class SyncDao {
      */
     @Transaction
     public void deleteSongsOfAlbumsNotSeen(List<String> albumIds, long scanId) {
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX - 1)) deleteSongsOfAlbumsNotSeenChunk(chunk, scanId);
+        Chunks.each(albumIds, Chunks.MAX - 1, chunk -> deleteSongsOfAlbumsNotSeenChunk(chunk, scanId));
     }
 
     /** The albums other than {@code albumIds} that these songs are stored under: where they moved from. */
     @Transaction
     public List<String> albumsSongsLeave(List<String> songIds, List<String> albumIds) {
-        List<String> left = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX - albumIds.size())) left.addAll(albumsSongsLeaveChunk(chunk, albumIds));
-        return left;
+        return Chunks.collect(songIds, Chunks.MAX - albumIds.size(), chunk -> albumsSongsLeaveChunk(chunk, albumIds));
     }
 
     /** The album artists these albums name, by their own column or the join. */
     @Transaction
     public List<String> albumArtistIdsOf(List<String> albumIds) {
-        List<String> ids = new ArrayList<>();
         // the query binds the ids twice
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX / 2)) ids.addAll(albumArtistIdsOfChunk(chunk));
-        return ids;
+        return Chunks.collect(albumIds, Chunks.MAX / 2, chunk -> albumArtistIdsOfChunk(chunk));
     }
 
     /** Those of these albums that no stored song belongs to. */
     @Transaction
     public List<String> albumsWithoutSongs(List<String> albumIds) {
-        List<String> ids = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) ids.addAll(albumsWithoutSongsChunk(chunk));
-        return ids;
+        return Chunks.collect(albumIds, Chunks.MAX, chunk -> albumsWithoutSongsChunk(chunk));
     }
 
     /** These albums' song count and duration, from their stored songs. */
     @Transaction
     public void recountAlbums(List<String> albumIds) {
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) recountAlbumsChunk(chunk);
+        Chunks.each(albumIds, Chunks.MAX, chunk -> recountAlbumsChunk(chunk));
     }
 
     /** Those of these artists that no stored album names. */
     @Transaction
     public List<String> unreferencedArtists(List<String> artistIds) {
-        List<String> ids = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(artistIds, Chunks.MAX)) ids.addAll(unreferencedArtistsChunk(chunk));
-        return ids;
+        return Chunks.collect(artistIds, Chunks.MAX, chunk -> unreferencedArtistsChunk(chunk));
     }
 
     @Transaction
     public void deleteArtists(List<String> ids) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) deleteArtistsChunk(chunk);
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteArtistsChunk(chunk));
     }
 
     @Transaction
     public void deleteAlbumGenres(List<String> albumIds) {
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) deleteAlbumGenresChunk(chunk);
+        Chunks.each(albumIds, Chunks.MAX, chunk -> deleteAlbumGenresChunk(chunk));
     }
 
     @Transaction
     public void deleteSongGenres(List<String> songIds) {
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) deleteSongGenresChunk(chunk);
+        Chunks.each(songIds, Chunks.MAX, chunk -> deleteSongGenresChunk(chunk));
     }
 
     @Transaction
     public void deleteAlbumArtists(List<String> albumIds) {
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) deleteAlbumArtistsChunk(chunk);
+        Chunks.each(albumIds, Chunks.MAX, chunk -> deleteAlbumArtistsChunk(chunk));
     }
 
     /** Marks these genres seen in this scan, so the sweep keeps them. */
     @Transaction
     public void touchGenres(List<String> ids, long scanId) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) touchGenresChunk(chunk, scanId);
+        Chunks.each(ids, Chunks.MAX, chunk -> touchGenresChunk(chunk, scanId));
     }
 
     /** Marks these artists seen in this scan, so the sweep keeps them. */
     @Transaction
     public void touchArtists(List<String> ids, long scanId) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) touchArtistsChunk(chunk, scanId);
+        Chunks.each(ids, Chunks.MAX, chunk -> touchArtistsChunk(chunk, scanId));
     }
 
     @Transaction
@@ -326,9 +318,7 @@ public abstract class SyncDao {
     /** The rowids of the stored songs among {@code ids}; songs not stored are left out. */
     @Transaction
     public List<SongRowid> rowidsOf(List<String> ids) {
-        List<SongRowid> rows = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) rows.addAll(rowidsOfChunk(chunk));
-        return rows;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> rowidsOfChunk(chunk));
     }
 
     @Upsert
@@ -342,12 +332,12 @@ public abstract class SyncDao {
 
     @Transaction
     public void deleteValuesOf(List<Long> rowids) {
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) deleteValuesOfChunk(chunk);
+        Chunks.each(rowids, Chunks.MAX, chunk -> deleteValuesOfChunk(chunk));
     }
 
     @Transaction
     public void deleteSongArtistsOf(List<Long> rowids) {
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) deleteSongArtistsOfChunk(chunk);
+        Chunks.each(rowids, Chunks.MAX, chunk -> deleteSongArtistsOfChunk(chunk));
     }
 
     @Query("DELETE FROM loved_artist")
@@ -401,7 +391,7 @@ public abstract class SyncDao {
 
     @Transaction
     public void zeroRatings(List<Long> rowids) {
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) zeroRatingsChunk(chunk);
+        Chunks.each(rowids, Chunks.MAX, chunk -> zeroRatingsChunk(chunk));
     }
 
     @Query("UPDATE song_facts SET rating = 0 WHERE song_rowid IN (:rowids)")
@@ -413,7 +403,7 @@ public abstract class SyncDao {
 
     @Transaction
     public void zeroAlbumRatings(List<String> ids) {
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) zeroAlbumRatingsChunk(chunk);
+        Chunks.each(ids, Chunks.MAX, chunk -> zeroAlbumRatingsChunk(chunk));
     }
 
     @Query("UPDATE album SET rating = 0 WHERE id IN (:ids)")
@@ -428,21 +418,15 @@ public abstract class SyncDao {
     // ---- The songs' join rows as stored, to write only what changed (RowWriter) ----
 
     public List<SongGenreRow> storedSongGenres(List<String> songIds) {
-        List<SongGenreRow> rows = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) rows.addAll(storedSongGenresChunk(chunk));
-        return rows;
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> storedSongGenresChunk(chunk));
     }
 
     public List<SongValueRow> storedValuesOf(List<Long> rowids) {
-        List<SongValueRow> rows = new ArrayList<>();
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) rows.addAll(storedValuesOfChunk(chunk));
-        return rows;
+        return Chunks.collect(rowids, Chunks.MAX, chunk -> storedValuesOfChunk(chunk));
     }
 
     public List<SongArtistRow> storedSongArtistsOf(List<Long> rowids) {
-        List<SongArtistRow> rows = new ArrayList<>();
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX)) rows.addAll(storedSongArtistsOfChunk(chunk));
-        return rows;
+        return Chunks.collect(rowids, Chunks.MAX, chunk -> storedSongArtistsOfChunk(chunk));
     }
 
     @Query("SELECT * FROM song_genre WHERE song_id IN (:songIds)")
