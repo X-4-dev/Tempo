@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -80,16 +81,21 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().queues(), AppContainer.get().favorites(), AppContainer.get().open(), AppContainer.get().lyrics(), AppContainer.get().starredSync());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlayerBottomSheetViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, QueueRepository queueRepository, FavoriteRepository favoriteRepository, OpenRepository openRepository, LyricsRepository lyricsRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
-        songRepository = new SongRepository();
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        queueRepository = new QueueRepository();
-        favoriteRepository = new FavoriteRepository();
-        openRepository = new OpenRepository();
-        lyricsRepository = new LyricsRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.songRepository = songRepository;
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.queueRepository = queueRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.openRepository = openRepository;
+        this.lyricsRepository = lyricsRepository;
+        this.starredSyncRepository = starredSyncRepository;
     }
 
     public LiveData<List<Queue>> getQueueSong() {

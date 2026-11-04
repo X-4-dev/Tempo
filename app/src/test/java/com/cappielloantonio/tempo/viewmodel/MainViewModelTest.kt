@@ -5,6 +5,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
+import com.cappielloantonio.tempo.repository.QueueRepository
 import com.cappielloantonio.tempo.repository.SystemRepository
 import com.cappielloantonio.tempo.subsonic.Subsonic
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
@@ -23,10 +24,8 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -38,7 +37,7 @@ class MainViewModelTest {
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
     private lateinit var database: FakeDatabase
-    private lateinit var systems: MockedConstruction<SystemRepository>
+    private val systems = mock(SystemRepository::class.java)
     private lateinit var viewModel: MainViewModel
 
     @Before
@@ -46,14 +45,12 @@ class MainViewModelTest {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
         database = FakeDatabase()
-        systems = mockConstruction(SystemRepository::class.java)
         Preferences.setServerId("server")
-        viewModel = MainViewModel(mock(Application::class.java))
+        viewModel = MainViewModel(mock(Application::class.java), systems, QueueRepository())
     }
 
     @After
     fun tearDown() {
-        systems.close()
         database.close()
         app.close()
     }
@@ -99,7 +96,7 @@ class MainViewModelTest {
 
         viewModel.probeLocalAddress(answer)
 
-        verify(systems.constructed()[0]).probe(local, ServerAddressCheck.PROBE_TIMEOUT_MS, answer)
+        verify(systems).probe(local, ServerAddressCheck.PROBE_TIMEOUT_MS, answer)
     }
 
     // The share loader's callbacks, answered when a test says so

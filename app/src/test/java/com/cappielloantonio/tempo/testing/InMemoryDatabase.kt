@@ -22,6 +22,8 @@ class InMemoryDatabase : AutoCloseable {
 
     init {
         instance.set(null, db)
+        // Repositories keep the database's DAOs: the app's are built again on this one (VM-1)
+        com.cappielloantonio.tempo.AppContainer.install(null)
         // The downloads in memory are read from this database on the next lookup
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
     }
@@ -29,6 +31,7 @@ class InMemoryDatabase : AutoCloseable {
     override fun close() {
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         instance.set(null, previous)
+        com.cappielloantonio.tempo.AppContainer.install(null)
         db.close()
     }
 

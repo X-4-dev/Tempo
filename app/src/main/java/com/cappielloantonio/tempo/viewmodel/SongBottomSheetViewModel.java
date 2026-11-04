@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -31,13 +32,18 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
     private Child song;
 
     public SongBottomSheetViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().sharing(), AppContainer.get().starredSync());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    SongBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, SharingRepository sharingRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        sharingRepository = new SharingRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.sharingRepository = sharingRepository;
+        this.starredSyncRepository = starredSyncRepository;
     }
 
     public Child getSong() {

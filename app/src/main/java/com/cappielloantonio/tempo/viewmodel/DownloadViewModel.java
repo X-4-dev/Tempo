@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.util.Log;
 
@@ -29,9 +30,14 @@ public class DownloadViewModel extends AndroidViewModel {
     private final MutableLiveData<ArrayList<DownloadStack>> viewStack = new MutableLiveData<>(null);
 
     public DownloadViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().downloads());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    DownloadViewModel(@NonNull Application application, DownloadRepository downloadRepository) {
         super(application);
 
-        downloadRepository = new DownloadRepository();
+        this.downloadRepository = downloadRepository;
 
         initViewStack(new DownloadStack(Preferences.getDefaultDownloadViewType(), null));
     }

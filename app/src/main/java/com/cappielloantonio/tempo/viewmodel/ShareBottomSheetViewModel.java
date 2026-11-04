@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -14,9 +15,14 @@ public class ShareBottomSheetViewModel extends AndroidViewModel {
     private Share share;
 
     public ShareBottomSheetViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().sharing());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    ShareBottomSheetViewModel(@NonNull Application application, SharingRepository sharingRepository) {
         super(application);
 
-        sharingRepository = new SharingRepository();
+        this.sharingRepository = sharingRepository;
     }
 
     public Share getShare() {

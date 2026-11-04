@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.widget.Toast;
 
@@ -29,9 +30,14 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
     private ArrayList<Child> toAdd = new ArrayList<>();
 
     public PlaylistChooserViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().playlists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlaylistChooserViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 
-        playlistRepository = new PlaylistRepository();
+        this.playlistRepository = playlistRepository;
     }
 
     public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {

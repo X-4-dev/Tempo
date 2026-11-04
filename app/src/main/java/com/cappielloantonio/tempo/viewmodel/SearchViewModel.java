@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.os.Handler;
 import android.os.Looper;
@@ -18,8 +19,6 @@ import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
-import com.cappielloantonio.tempo.repository.PlaylistRepository;
-import com.cappielloantonio.tempo.repository.SearchingRepository;
 import com.cappielloantonio.tempo.search.LocalSearch;
 import com.cappielloantonio.tempo.search.Overview;
 import com.cappielloantonio.tempo.search.RecentItem;
@@ -489,7 +488,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     private void askForPlaylists() {
         if (playlists != null || playlistsCall != null) return;
-        playlistsCall = new PlaylistRepository().getPlaylists(false, 0);
+        playlistsCall = AppContainer.get().playlists().getPlaylists(false, 0);
         playlistsCall.observeForever(playlistsObserver);
     }
 
@@ -512,7 +511,7 @@ public class SearchViewModel extends AndroidViewModel {
         // would otherwise wait for any writes queued before
         if (recentItems.neverKept()) {
             library.read(() -> {
-                recentItems.adopt(new SearchingRepository().getRecentSearchSuggestion());
+                recentItems.adopt(AppContainer.get().searching().getRecentSearchSuggestion());
                 return recentItems.all();
             }, recents::setValue, () -> { });
         }

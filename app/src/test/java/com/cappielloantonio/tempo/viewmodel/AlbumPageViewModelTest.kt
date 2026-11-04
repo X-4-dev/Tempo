@@ -25,11 +25,9 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
@@ -43,8 +41,8 @@ class AlbumPageViewModelTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private lateinit var albums: MockedConstruction<AlbumRepository>
-    private val others = mutableListOf<MockedConstruction<*>>()
+    private val albums = mock(AlbumRepository::class.java)
+    private val sync = mock(StarredSyncRepository::class.java)
 
     // getAlbumWithSongs requests waiting for their answer, by album id
     private val loads = mutableListOf<Pair<String, Consumer<AlbumWithSongsID3?>>>()
@@ -60,26 +58,19 @@ class AlbumPageViewModelTest {
     fun setUp() {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
-        albums = mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            doAnswer {
-                loads.add(it.getArgument<String>(0) to it.getArgument(1))
-                null
-            }.`when`(repository).getAlbumWithSongs(anyString(), any())
-            `when`(repository.getAlbumInfo(anyString())).thenAnswer { MutableLiveData<AlbumInfo>() }
-        }
-        others.add(mockConstruction(ArtistRepository::class.java))
-        others.add(mockConstruction(FavoriteRepository::class.java) { repository, _ ->
-            `when`(repository.toggleAlbum(any())).thenReturn(true)
-        })
-        others.add(mockConstruction(StarredSyncRepository::class.java))
+        doAnswer {
+            loads.add(it.getArgument<String>(0) to it.getArgument(1))
+            null
+        }.`when`(albums).getAlbumWithSongs(anyString(), any())
+        `when`(albums.getAlbumInfo(anyString())).thenAnswer { MutableLiveData<AlbumInfo>() }
+        val favorites = mock(FavoriteRepository::class.java)
+        `when`(favorites.toggleAlbum(any())).thenReturn(true)
 
-        viewModel = AlbumPageViewModel(mock(Application::class.java))
+        viewModel = AlbumPageViewModel(mock(Application::class.java), albums, mock(ArtistRepository::class.java), favorites, sync)
     }
 
     @After
     fun tearDown() {
-        others.forEach { it.close() }
-        albums.close()
         app.close()
     }
 
@@ -166,14 +157,13 @@ class AlbumPageViewModelTest {
         viewModel.setAlbum(owner, album("b"))
         viewModel.albumInfo
 
-        verify(albums.constructed()[0], times(1)).getAlbumInfo("a")
-        verify(albums.constructed()[0], times(1)).getAlbumInfo("b")
+        verify(albums, times(1)).getAlbumInfo("a")
+        verify(albums, times(1)).getAlbumInfo("b")
     }
 
     @Test
     fun starringSyncsTheAlbumOnlyWithAlbumSyncOn() {
         viewModel.setAlbum(owner, album("a"))
-        val sync = others[2].constructed()[0] as StarredSyncRepository
 
         viewModel.setFavorite()
         verify(sync, never()).syncAlbum(any(), any())

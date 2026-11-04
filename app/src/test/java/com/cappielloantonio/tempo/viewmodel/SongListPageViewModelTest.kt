@@ -28,10 +28,8 @@ import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.isNull
-import org.mockito.MockedConstruction
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
@@ -48,9 +46,9 @@ class SongListPageViewModelTest {
         val answer: AlbumRepository.YearAlbums, val onFailure: Runnable
     )
 
-    private lateinit var songs: MockedConstruction<SongRepository>
-    private lateinit var artists: MockedConstruction<ArtistRepository>
-    private lateinit var albums: MockedConstruction<AlbumRepository>
+    private val songs = mock(SongRepository::class.java)
+    private val artists = mock(ArtistRepository::class.java)
+    private val albums = mock(AlbumRepository::class.java)
 
     // What the page asked for, in order, for the test to answer
     private val genreRequests = mutableListOf<GenreRequest>()
@@ -66,33 +64,25 @@ class SongListPageViewModelTest {
 
     @Before
     fun setUp() {
-        songs = mockConstruction(SongRepository::class.java) { repository, _ ->
-            `when`(repository.getRandomSampleWithGenre(anyInt(), any(), any(), anyString(), any())).thenAnswer {
-                MutableLiveData<List<Child>>().also { answer -> genreRequests.add(GenreRequest(it.getArgument(0), answer, it.getArgument(4))) }
-            }
+        `when`(songs.getRandomSampleWithGenre(anyInt(), any(), any(), anyString(), any())).thenAnswer {
+            MutableLiveData<List<Child>>().also { answer -> genreRequests.add(GenreRequest(it.getArgument(0), answer, it.getArgument(4))) }
         }
-        artists = mockConstruction(ArtistRepository::class.java)
-        albums = mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            doAnswer {
-                trackRequests.add(it.getArgument(1))
-                null
-            }.`when`(repository).getTracksOfAlbums(anyList(), any())
-            doAnswer {
-                decadeRequests.add(DecadeRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), HashSet(it.getArgument<Set<String>>(3)), it.getArgument(4), it.getArgument(5)))
-                null
-            }.`when`(repository).getRandomAlbumsOfYears(anyInt(), anyInt(), anyInt(), any(), any(), any())
-        }
-        viewModel = SongListPageViewModel(mock(Application::class.java))
+        doAnswer {
+            trackRequests.add(it.getArgument(1))
+            null
+        }.`when`(albums).getTracksOfAlbums(anyList(), any())
+        doAnswer {
+            decadeRequests.add(DecadeRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), HashSet(it.getArgument<Set<String>>(3)), it.getArgument(4), it.getArgument(5)))
+            null
+        }.`when`(albums).getRandomAlbumsOfYears(anyInt(), anyInt(), anyInt(), any(), any(), any())
+        viewModel = SongListPageViewModel(mock(Application::class.java), songs, artists, albums)
     }
 
     @After
     fun tearDown() {
-        albums.close()
-        artists.close()
-        songs.close()
     }
 
-    private fun songRepository() = songs.constructed()[0]
+    private fun songRepository() = songs
 
     private fun songs(count: Int, from: Int = 1) = (from until from + count).map { Child(id = "$it") }
 
@@ -121,7 +111,7 @@ class SongListPageViewModelTest {
         viewModel.title = Constants.MEDIA_BY_ARTIST
         viewModel.clearSongList()
         viewModel.songList
-        verify(artists.constructed()[0]).getTopSongs("ar-1", 50)
+        verify(artists).getTopSongs("ar-1", 50)
 
         openDecade()
         viewModel.songList

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -33,9 +34,14 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().playlists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlaylistPageViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 
-        playlistRepository = new PlaylistRepository();
+        this.playlistRepository = playlistRepository;
     }
 
     /**

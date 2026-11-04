@@ -13,31 +13,23 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 
 class RatingViewModelTest {
-    private lateinit var songs: MockedConstruction<SongRepository>
-    private lateinit var albums: MockedConstruction<AlbumRepository>
-    private lateinit var artists: MockedConstruction<ArtistRepository>
+    private val songs = mock(SongRepository::class.java)
+    private val albums = mock(AlbumRepository::class.java)
+    private val artists = mock(ArtistRepository::class.java)
     private lateinit var viewModel: RatingViewModel
 
     @Before
     fun setUp() {
-        songs = mockConstruction(SongRepository::class.java)
-        albums = mockConstruction(AlbumRepository::class.java)
-        artists = mockConstruction(ArtistRepository::class.java)
-        viewModel = RatingViewModel(mock(Application::class.java))
+        viewModel = RatingViewModel(mock(Application::class.java), songs, albums, artists)
     }
 
     @After
     fun tearDown() {
-        artists.close()
-        albums.close()
-        songs.close()
     }
 
     @Test
@@ -47,8 +39,8 @@ class RatingViewModelTest {
 
         viewModel.rate(4)
 
-        verify(albums.constructed()[0]).setRating("al", 4)
-        verify(songs.constructed()[0], never()).setRating(anyString(), anyInt())
+        verify(albums).setRating("al", 4)
+        verify(songs, never()).setRating(anyString(), anyInt())
         assertNull(viewModel.song)
     }
 
@@ -59,8 +51,8 @@ class RatingViewModelTest {
         viewModel.setArtist(ArtistID3().apply { id = "ar" })
         viewModel.rate(5)
 
-        verify(songs.constructed()[0]).setRating("s", 3)
-        verify(artists.constructed()[0]).setRating("ar", 5)
+        verify(songs).setRating("s", 3)
+        verify(artists).setRating("ar", 5)
         assertNull(viewModel.album)
     }
 
@@ -68,9 +60,9 @@ class RatingViewModelTest {
     fun withNothingSetNothingIsSent() {
         viewModel.rate(1)
 
-        verify(songs.constructed()[0], never()).setRating(anyString(), anyInt())
-        verify(albums.constructed()[0], never()).setRating(anyString(), anyInt())
-        verify(artists.constructed()[0], never()).setRating(anyString(), anyInt())
+        verify(songs, never()).setRating(anyString(), anyInt())
+        verify(albums, never()).setRating(anyString(), anyInt())
+        verify(artists, never()).setRating(anyString(), anyInt())
     }
 
     @Test
@@ -82,8 +74,8 @@ class RatingViewModelTest {
         viewModel.setArtist(ArtistID3().apply { id = "ar" })
         viewModel.liveArtist
 
-        verify(songs.constructed()[0]).getSong("s")
-        verify(albums.constructed()[0]).getAlbum("al")
-        verify(artists.constructed()[0]).getArtist("ar")
+        verify(songs).getSong("s")
+        verify(albums).getAlbum("al")
+        verify(artists).getArtist("ar")
     }
 }

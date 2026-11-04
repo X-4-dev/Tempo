@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -21,9 +22,14 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
     private final MutableLiveData<List<Playlist>> playlistList = new MutableLiveData<>(null);
 
     public PlaylistCatalogueViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().playlists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlaylistCatalogueViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 
-        playlistRepository = new PlaylistRepository();
+        this.playlistRepository = playlistRepository;
     }
 
     public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {

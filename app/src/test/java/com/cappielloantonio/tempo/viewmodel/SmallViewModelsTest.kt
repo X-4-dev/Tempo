@@ -33,10 +33,8 @@ import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
@@ -54,7 +52,13 @@ class SmallViewModelsTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private val constructions = mutableListOf<MockedConstruction<*>>()
+    private val playlistRepository = mock(PlaylistRepository::class.java)
+    private val directoryRepository = mock(DirectoryRepository::class.java)
+    private val genreRepository = mock(GenreRepository::class.java)
+    private val downloadRepository = mock(DownloadRepository::class.java)
+    private val serverRepository = mock(ServerRepository::class.java)
+    private val sharingRepository = mock(SharingRepository::class.java)
+    private val mocks: Map<Class<*>, Any> get() = mapOf(PlaylistRepository::class.java to playlistRepository, DirectoryRepository::class.java to directoryRepository, GenreRepository::class.java to genreRepository, DownloadRepository::class.java to downloadRepository, ServerRepository::class.java to serverRepository, SharingRepository::class.java to sharingRepository)
 
     private val playlistAnswers = mutableListOf<MutableLiveData<List<Playlist>>>()
     private val folderAnswers = mutableListOf<MutableLiveData<List<MusicFolder>>>()
@@ -70,25 +74,14 @@ class SmallViewModelsTest {
     fun setUp() {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
-        constructions += mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer { MutableLiveData<List<Playlist>>().also(playlistAnswers::add) }
-        }
-        constructions += mockConstruction(DirectoryRepository::class.java) { repository, _ ->
-            `when`(repository.musicFolders).thenAnswer { MutableLiveData<List<MusicFolder>>().also(folderAnswers::add) }
-        }
-        constructions += mockConstruction(GenreRepository::class.java) { repository, _ ->
-            `when`(repository.getGenres(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<Genre>>().also(genreAnswers::add) }
-        }
-        constructions += mockConstruction(DownloadRepository::class.java) { repository, _ ->
-            `when`(repository.liveDownload).thenReturn(downloads)
-        }
-        constructions += mockConstruction(ServerRepository::class.java)
-        constructions += mockConstruction(SharingRepository::class.java)
+        `when`(playlistRepository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer { MutableLiveData<List<Playlist>>().also(playlistAnswers::add) }
+        `when`(directoryRepository.musicFolders).thenAnswer { MutableLiveData<List<MusicFolder>>().also(folderAnswers::add) }
+        `when`(genreRepository.getGenres(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<Genre>>().also(genreAnswers::add) }
+        `when`(downloadRepository.liveDownload).thenReturn(downloads)
     }
 
     @After
     fun tearDown() {
-        constructions.reversed().forEach { it.close() }
         app.close()
     }
 
@@ -96,13 +89,13 @@ class SmallViewModelsTest {
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> constructed(type: Class<T>): T =
-        constructions.first { it.constructed().firstOrNull()?.let(type::isInstance) == true }.constructed().last() as T
+        mocks.getValue(type) as T
 
     // ---- Playlists catalogue -------------------------------------------------------------------
 
     @Test
     fun thePlaylistCatalogueAsksOnce() {
-        val viewModel = PlaylistCatalogueViewModel(application)
+        val viewModel = PlaylistCatalogueViewModel(application, playlistRepository)
         val list = viewModel.getPlaylistList(owner)
         val answer = listOf(mock(Playlist::class.java))
         playlistAnswers.single().value = answer
@@ -114,7 +107,7 @@ class SmallViewModelsTest {
 
     @Test
     fun thePlaylistCatalogueRefetchesOnlyWhenThePlaylistsChanged() {
-        val viewModel = PlaylistCatalogueViewModel(application)
+        val viewModel = PlaylistCatalogueViewModel(application, playlistRepository)
         val list = viewModel.getPlaylistList(owner)
 
         viewModel.onPlaylistsChanged(owner, 3)
@@ -134,7 +127,7 @@ class SmallViewModelsTest {
     // SearchAndSettingsFragmentTest): the server is never asked, and with no library open there are none
     @Test
     fun settingsNeverAskTheServerForMusicFolders() {
-        val viewModel = SettingViewModel(application)
+        val viewModel = SettingViewModel(application, directoryRepository)
         val folders = viewModel.getMusicFolders(owner)
 
         assertSame(folders, viewModel.getMusicFolders(owner))
@@ -144,7 +137,7 @@ class SmallViewModelsTest {
 
     @Test
     fun theGenreCatalogueLoadsOnce() {
-        val viewModel = GenreCatalogueViewModel(application)
+        val viewModel = GenreCatalogueViewModel(application, genreRepository)
         viewModel.loadGenreList()
         val genres = viewModel.genreList
         viewModel.loadGenreList()
@@ -159,7 +152,7 @@ class SmallViewModelsTest {
 
     @Test
     fun deletingAServerRowDeletesThatRow() {
-        val viewModel = LoginViewModel(application)
+        val viewModel = LoginViewModel(application, serverRepository)
         viewModel.setServerToEdit(server("s1"))
         val other = server("s2")
 
@@ -173,7 +166,7 @@ class SmallViewModelsTest {
     fun deletingAServerRowForgetsItsLocalLibraryTokens() {
         store.edit().putString("native_token_s2_user", "jwt").putString("native_token_s2_other", "jwt").putString("native_token_s1_user", "kept").apply()
 
-        LoginViewModel(application).deleteServer(server("s2"))
+        LoginViewModel(application, serverRepository).deleteServer(server("s2"))
 
         assertNull(store.getString("native_token_s2_user", null))
         assertNull(store.getString("native_token_s2_other", null))
@@ -182,7 +175,7 @@ class SmallViewModelsTest {
 
     @Test
     fun deletingFromTheEditDialogDeletesTheRowBeingEdited() {
-        val viewModel = LoginViewModel(application)
+        val viewModel = LoginViewModel(application, serverRepository)
         val edited = server("s1")
         viewModel.setServerToEdit(edited)
 
@@ -193,7 +186,7 @@ class SmallViewModelsTest {
 
     @Test
     fun deletingWithNothingChosenDeletesNothing() {
-        LoginViewModel(application).deleteServer(null)
+        LoginViewModel(application, serverRepository).deleteServer(null)
 
         verify(constructed(ServerRepository::class.java), never()).delete(any())
     }
@@ -202,7 +195,7 @@ class SmallViewModelsTest {
 
     @Test
     fun theShareSheetEditsTheShareItShows() {
-        val viewModel = ShareBottomSheetViewModel(application)
+        val viewModel = ShareBottomSheetViewModel(application, sharingRepository)
         viewModel.share = Share().apply { id = "sh-9" }
 
         val onAnswered = Runnable { }
@@ -216,15 +209,15 @@ class SmallViewModelsTest {
 
     @Test
     fun theDownloadsTabOpensOnTheDefaultView() {
-        assertEquals(listOf(DownloadStack(Constants.DOWNLOAD_TYPE_TRACK, null)), DownloadViewModel(application).viewStack.value)
+        assertEquals(listOf(DownloadStack(Constants.DOWNLOAD_TYPE_TRACK, null)), DownloadViewModel(application, downloadRepository).viewStack.value)
 
         store.edit().putString("default_download_view_type", Constants.DOWNLOAD_TYPE_ALBUM).apply()
-        assertEquals(listOf(DownloadStack(Constants.DOWNLOAD_TYPE_ALBUM, null)), DownloadViewModel(application).viewStack.value)
+        assertEquals(listOf(DownloadStack(Constants.DOWNLOAD_TYPE_ALBUM, null)), DownloadViewModel(application, downloadRepository).viewStack.value)
     }
 
     @Test
     fun openingAndLeavingAFolderMovesThroughTheStack() {
-        val viewModel = DownloadViewModel(application)
+        val viewModel = DownloadViewModel(application, downloadRepository)
         val album = DownloadStack(Constants.DOWNLOAD_TYPE_TRACK, "al-1")
 
         viewModel.pushViewStack(album)
@@ -236,7 +229,7 @@ class SmallViewModelsTest {
 
     @Test
     fun theDownloadedTracksAreTheDownloadsAsSongs() {
-        val viewModel = DownloadViewModel(application)
+        val viewModel = DownloadViewModel(application, downloadRepository)
         val tracks = viewModel.getDownloadedTracks(owner)
 
         downloads.value = listOf(Download("s1"), Download("s2"))

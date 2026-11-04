@@ -24,9 +24,7 @@ import org.mockito.ArgumentMatchers.anyBoolean
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.nullable
-import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.`when`
 import java.util.Calendar
 import java.util.Date
@@ -44,9 +42,9 @@ class ListPageViewModelsTest {
     private val starredAlbums = MutableLiveData<List<AlbumID3>>()
     private val starredArtists = MutableLiveData<List<ArtistID3>>()
 
-    private lateinit var albumRepositories: MockedConstruction<AlbumRepository>
-    private lateinit var artistRepositories: MockedConstruction<ArtistRepository>
-    private lateinit var downloadRepositories: MockedConstruction<DownloadRepository>
+    private val albumRepositories = mock(AlbumRepository::class.java)
+    private val artistRepositories = mock(ArtistRepository::class.java)
+    private val downloadRepositories = mock(DownloadRepository::class.java)
 
     private val owner = object : LifecycleOwner {
         val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
@@ -55,26 +53,18 @@ class ListPageViewModelsTest {
 
     @Before
     fun setUp() {
-        albumRepositories = mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            `when`(repository.getAlbums(anyString(), anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType))).thenAnswer {
-                AlbumsRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), it.getArgument(3)).also(albumRequests::add).answer
-            }
-            `when`(repository.getStarredAlbums(anyBoolean(), anyInt())).thenReturn(starredAlbums)
+        `when`(albumRepositories.getAlbums(anyString(), anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType))).thenAnswer {
+            AlbumsRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), it.getArgument(3)).also(albumRequests::add).answer
         }
-        artistRepositories = mockConstruction(ArtistRepository::class.java) { repository, _ ->
-            `when`(repository.getStarredArtists(anyBoolean(), anyInt())).thenReturn(starredArtists)
-        }
-        downloadRepositories = mockConstruction(DownloadRepository::class.java)
+        `when`(albumRepositories.getStarredAlbums(anyBoolean(), anyInt())).thenReturn(starredAlbums)
+        `when`(artistRepositories.getStarredArtists(anyBoolean(), anyInt())).thenReturn(starredArtists)
     }
 
     @After
     fun tearDown() {
-        downloadRepositories.close()
-        artistRepositories.close()
-        albumRepositories.close()
     }
 
-    private fun albumPage(title: String) = AlbumListPageViewModel(mock(Application::class.java)).apply { this.title = title }
+    private fun albumPage(title: String) = AlbumListPageViewModel(mock(Application::class.java), albumRepositories, downloadRepositories).apply { this.title = title }
 
     private fun album(id: String, created: Date? = null) = AlbumID3().apply { this.id = id; this.created = created }
 
@@ -145,7 +135,7 @@ class ListPageViewModelsTest {
 
     @Test
     fun starredArtistsAreTheStarredListItself() {
-        val page = ArtistListPageViewModel(mock(Application::class.java)).apply { title = Constants.ARTIST_STARRED }
+        val page = ArtistListPageViewModel(mock(Application::class.java), artistRepositories).apply { title = Constants.ARTIST_STARRED }
 
         assertSame(starredArtists, page.getArtistList(owner))
     }

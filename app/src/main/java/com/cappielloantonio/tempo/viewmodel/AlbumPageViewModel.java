@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -42,12 +43,17 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private AlbumWithSongsID3 loadedAlbum;
 
     public AlbumPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().starredSync());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    AlbumPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.starredSyncRepository = starredSyncRepository;
     }
 
     /**

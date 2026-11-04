@@ -22,10 +22,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -38,11 +36,11 @@ class BottomSheetViewModelsTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private lateinit var albums: MockedConstruction<AlbumRepository>
-    private lateinit var favorites: MockedConstruction<FavoriteRepository>
-    private lateinit var syncs: MockedConstruction<StarredSyncRepository>
-    private lateinit var shares: MockedConstruction<SharingRepository>
-    private lateinit var artists: MockedConstruction<ArtistRepository>
+    private val albums = mock(AlbumRepository::class.java)
+    private val favorites = mock(FavoriteRepository::class.java)
+    private val syncs = mock(StarredSyncRepository::class.java)
+    private val shares = mock(SharingRepository::class.java)
+    private val artists = mock(ArtistRepository::class.java)
 
     private val trackRequests = mutableListOf<MutableLiveData<List<Child>>>()
     private var starredNow = true
@@ -52,36 +50,24 @@ class BottomSheetViewModelsTest {
     fun setUp() {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
-        albums = mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            `when`(repository.getAlbumTracks(anyString())).thenAnswer { MutableLiveData<List<Child>>().also(trackRequests::add) }
-        }
-        favorites = mockConstruction(FavoriteRepository::class.java) { repository, _ ->
-            `when`(repository.toggleSong(any())).thenAnswer { starredNow }
-            `when`(repository.toggleAlbum(any())).thenAnswer { starredNow }
-            `when`(repository.toggleArtist(any())).thenAnswer { starredNow }
-        }
-        syncs = mockConstruction(StarredSyncRepository::class.java)
-        shares = mockConstruction(SharingRepository::class.java)
-        artists = mockConstruction(ArtistRepository::class.java)
+        `when`(albums.getAlbumTracks(anyString())).thenAnswer { MutableLiveData<List<Child>>().also(trackRequests::add) }
+        `when`(favorites.toggleSong(any())).thenAnswer { starredNow }
+        `when`(favorites.toggleAlbum(any())).thenAnswer { starredNow }
+        `when`(favorites.toggleArtist(any())).thenAnswer { starredNow }
     }
 
     @After
     fun tearDown() {
-        artists.close()
-        shares.close()
-        syncs.close()
-        favorites.close()
-        albums.close()
         app.close()
     }
 
-    private fun sync() = syncs.constructed().last()
+    private fun sync() = syncs
 
     private fun syncOn(key: String) = store.edit().putBoolean(key, true).apply()
 
     @Test
     fun aSongStarredOnlineIsDownloadedWithTrackSyncOn() {
-        val viewModel = SongBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
         val song = Child(id = "s", title = "Song", albumId = "al", artistId = "ar")
         viewModel.song = song
 
@@ -99,21 +85,21 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun theSongMenuLooksUpItsAlbumArtistAndShare() {
-        val viewModel = SongBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
         viewModel.song = Child(id = "s", title = "Song", albumId = "al", artistId = "ar")
 
         viewModel.album
         viewModel.artist
         viewModel.shareTrack()
 
-        verify(albums.constructed().last()).getAlbum("al")
-        verify(artists.constructed().last()).getArtistInfo("ar") // answers null when it can't read the artist: Go to artist then says so
-        verify(shares.constructed().last()).createShare("s", "Song", null)
+        verify(albums).getAlbum("al")
+        verify(artists).getArtistInfo("ar") // answers null when it can't read the artist: Go to artist then says so
+        verify(shares).createShare("s", "Song", null)
     }
 
     @Test
     fun theAlbumMenuSharesOneTrackRequest() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
         viewModel.album = AlbumID3().apply { id = "al"; name = "Album" }
 
         val first = viewModel.albumTracks
@@ -124,7 +110,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun aFailedTrackRequestIsAskedForAgain() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
         viewModel.album = AlbumID3().apply { id = "al" }
 
         val first = viewModel.albumTracks
@@ -135,7 +121,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun anAlbumStarredWithAlbumSyncOnIsDownloaded() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
         val album = AlbumID3().apply { id = "al"; name = "Album" }
         viewModel.album = album
 
@@ -144,12 +130,12 @@ class BottomSheetViewModelsTest {
         viewModel.shareAlbum()
 
         verify(sync()).syncAlbum(context, album)
-        verify(shares.constructed().last()).createShare("al", "Album", null)
+        verify(shares).createShare("al", "Album", null)
     }
 
     @Test
     fun anArtistStarredWithArtistSyncOnIsDownloaded() {
-        val viewModel = ArtistBottomSheetViewModel(mock(Application::class.java))
+        val viewModel = ArtistBottomSheetViewModel(mock(Application::class.java), artists, favorites, syncs)
         viewModel.artist = ArtistID3().apply { id = "ar" }
 
         viewModel.setFavorite(context)

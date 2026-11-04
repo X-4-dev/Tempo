@@ -9,6 +9,8 @@ object FreshProcess {
     fun reset() {
         resetStarred()
         TestLibrary.reset()
+        // The repositories, built again for the next test (VM-1)
+        com.cappielloantonio.tempo.AppContainer.install(null)
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(null)
         com.cappielloantonio.tempo.repository.LastScan.install(null)

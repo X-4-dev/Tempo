@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -23,9 +24,14 @@ public class ArtistListPageViewModel extends AndroidViewModel {
     private MutableLiveData<List<ArtistID3>> artistList;
 
     public ArtistListPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().artists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    ArtistListPageViewModel(@NonNull Application application, ArtistRepository artistRepository) {
         super(application);
 
-        artistRepository = new ArtistRepository();
+        this.artistRepository = artistRepository;
     }
 
     public LiveData<List<ArtistID3>> getArtistList(LifecycleOwner owner) {

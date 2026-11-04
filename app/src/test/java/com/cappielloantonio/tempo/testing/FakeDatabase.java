@@ -43,6 +43,8 @@ public final class FakeDatabase implements AutoCloseable {
         });
         database = mockStatic(AppDatabase.class);
         database.when(AppDatabase::getInstance).thenReturn(instance);
+        // Repositories keep the database's DAOs: the app's are built again on this one (VM-1)
+        com.cappielloantonio.tempo.AppContainer.install(null);
         databaseThread = DatabaseWorker.replaceExecutorForTesting(MoreExecutors.newDirectExecutorService());
         // Reads answer in place too, and from the test's thread, which may be the main one
         mainThread = DatabaseWorker.replaceMainThreadForTesting(MoreExecutors.directExecutor());
@@ -63,5 +65,6 @@ public final class FakeDatabase implements AutoCloseable {
         DatabaseWorker.failOnMainThreadForTesting(failOnMainThread);
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting();
         database.close();
+        com.cappielloantonio.tempo.AppContainer.install(null);
     }
 }

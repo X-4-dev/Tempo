@@ -39,10 +39,8 @@ import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.isNull
 import org.mockito.ArgumentMatchers.nullable
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -64,7 +62,14 @@ class HomeViewModelSectionsTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private val constructions = mutableListOf<MockedConstruction<*>>()
+    private val chronologyRepository = mock(ChronologyRepository::class.java)
+    private val albumRepository = mock(AlbumRepository::class.java)
+    private val songRepository = mock(SongRepository::class.java)
+    private val favoriteRepository = mock(FavoriteRepository::class.java)
+    private val artistRepository = mock(ArtistRepository::class.java)
+    private val playlistRepository = mock(PlaylistRepository::class.java)
+    private val starredSyncRepository = mock(StarredSyncRepository::class.java)
+    private val mocks: Map<Class<*>, Any> get() = mapOf(ChronologyRepository::class.java to chronologyRepository, AlbumRepository::class.java to albumRepository, SongRepository::class.java to songRepository, FavoriteRepository::class.java to favoriteRepository, ArtistRepository::class.java to artistRepository, PlaylistRepository::class.java to playlistRepository, StarredSyncRepository::class.java to starredSyncRepository)
 
     private class TopSongsRequest(val server: String?, val start: Long, val end: Long) {
         val answer = MutableLiveData<List<Chronology>>()
@@ -92,43 +97,31 @@ class HomeViewModelSectionsTest {
             answerInPlace()
         }
 
-        constructions += mockConstruction(ChronologyRepository::class.java) { repository, _ ->
-            `when`(repository.getChronology(nullable(String::class.java), anyLong(), anyLong(), anyInt())).thenAnswer {
-                TopSongsRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2)).also(topSongsRequests::add).answer
-            }
+        `when`(chronologyRepository.getChronology(nullable(String::class.java), anyLong(), anyLong(), anyInt())).thenAnswer {
+            TopSongsRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2)).also(topSongsRequests::add).answer
         }
-        constructions += mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            `when`(repository.getAlbums(anyString(), anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType))).thenAnswer {
-                (it.getArgument<String>(0) to MutableLiveData<List<AlbumID3>>()).also(albumRequests::add).second
-            }
-            `when`(repository.decades).thenAnswer { MutableLiveData<List<Int>>().also(decadeRequests::add) }
-            `when`(repository.getStarredAlbums(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<AlbumID3>>() }
+        `when`(albumRepository.getAlbums(anyString(), anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType))).thenAnswer {
+            (it.getArgument<String>(0) to MutableLiveData<List<AlbumID3>>()).also(albumRequests::add).second
         }
-        constructions += mockConstruction(SongRepository::class.java) { repository, _ ->
-            `when`(repository.getStarredSongs(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>() }
-            `when`(repository.getRandomSample(anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType)))
-                .thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>().also(randomSampleRequests::add) }
-        }
-        constructions += mockConstruction(FavoriteRepository::class.java) { repository, _ ->
-            `when`(repository.favorites).thenAnswer { queuedStars }
-        }
-        constructions += mockConstruction(ArtistRepository::class.java)
-        constructions += mockConstruction(PlaylistRepository::class.java)
-        constructions += mockConstruction(StarredSyncRepository::class.java)
+        `when`(albumRepository.decades).thenAnswer { MutableLiveData<List<Int>>().also(decadeRequests::add) }
+        `when`(albumRepository.getStarredAlbums(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<AlbumID3>>() }
+        `when`(songRepository.getStarredSongs(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>() }
+        `when`(songRepository.getRandomSample(anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType)))
+            .thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>().also(randomSampleRequests::add) }
+        `when`(favoriteRepository.favorites).thenAnswer { queuedStars }
     }
 
     @After
     fun tearDown() {
         library.close()
-        constructions.reversed().forEach { it.close() }
         app.close()
     }
 
-    private fun viewModel() = HomeViewModel(mock(Application::class.java))
+    private fun viewModel() = HomeViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, chronologyRepository, favoriteRepository, playlistRepository, starredSyncRepository)
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> repository(type: Class<T>): T =
-        constructions.first { it.constructed().firstOrNull()?.let(type::isInstance) == true }.constructed().last() as T
+        mocks.getValue(type) as T
 
     private fun played(id: String) = Chronology(id)
 

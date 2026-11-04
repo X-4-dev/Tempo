@@ -21,10 +21,8 @@ import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -34,7 +32,7 @@ class PlaylistPageViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private lateinit var playlists: MockedConstruction<PlaylistRepository>
+    private val playlists = mock(PlaylistRepository::class.java)
     private val songs = MutableLiveData<ShownPlaylist>()
     private val pins = MutableLiveData<List<Playlist>>()
     // removeSongFromPlaylist calls waiting for the server
@@ -54,19 +52,17 @@ class PlaylistPageViewModelTest {
 
     @Before
     fun setUp() {
-        playlists = mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getShownPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
-                val current = it.getArgument<Runnable>(1)
-                if (serverAnswersAtOnce) current.run() else onCurrent.add(current)
-                songs
-            }
-            `when`(repository.getPinnedPlaylists()).thenReturn(pins)
-            doAnswer {
-                removals.add(it.getArgument(3))
-                null
-            }.`when`(repository).removeSongFromPlaylist(anyString(), any(), anyInt(), any())
+        `when`(playlists.getShownPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
+            val current = it.getArgument<Runnable>(1)
+            if (serverAnswersAtOnce) current.run() else onCurrent.add(current)
+            songs
         }
-        viewModel = PlaylistPageViewModel(mock(Application::class.java))
+        `when`(playlists.getPinnedPlaylists()).thenReturn(pins)
+        doAnswer {
+            removals.add(it.getArgument(3))
+            null
+        }.`when`(playlists).removeSongFromPlaylist(anyString(), any(), anyInt(), any())
+        viewModel = PlaylistPageViewModel(mock(Application::class.java), playlists)
         viewModel.setPlaylist(playlist)
         // The page observes its list
         viewModel.playlistSongLiveList.observeForever { }
@@ -74,10 +70,9 @@ class PlaylistPageViewModelTest {
 
     @After
     fun tearDown() {
-        playlists.close()
     }
 
-    private fun repository() = playlists.constructed()[0]
+    private fun repository() = playlists
 
     // A playlist whose songs are all synced: rows and server positions are the same
     private fun shown(songs: List<Child>) = ShownPlaylist.of(songs, songs)

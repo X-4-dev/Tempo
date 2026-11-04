@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -15,9 +16,14 @@ public class StarredSyncViewModel extends AndroidViewModel {
     private final StarredSyncRepository starredSyncRepository;
 
     public StarredSyncViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().starredSync());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    StarredSyncViewModel(@NonNull Application application, StarredSyncRepository starredSyncRepository) {
         super(application);
 
-        starredSyncRepository = new StarredSyncRepository();
+        this.starredSyncRepository = starredSyncRepository;
     }
 
     /** The starred items of the kind with their songs, fetched anew on each call. */

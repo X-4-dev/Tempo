@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -23,11 +24,16 @@ public class RatingViewModel extends AndroidViewModel {
     private ArtistID3 artist;
 
     public RatingViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    RatingViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository) {
         super(application);
 
-        songRepository = new SongRepository();
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
+        this.songRepository = songRepository;
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
     }
 
     public Child getSong() {

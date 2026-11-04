@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -20,11 +21,16 @@ public class ArtistBottomSheetViewModel extends AndroidViewModel {
     private ArtistID3 artist;
 
     public ArtistBottomSheetViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().starredSync());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    ArtistBottomSheetViewModel(@NonNull Application application, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.artistRepository = artistRepository;
+        this.favoriteRepository = favoriteRepository;
+        this.starredSyncRepository = starredSyncRepository;
     }
 
     public ArtistID3 getArtist() {

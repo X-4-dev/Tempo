@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -25,9 +26,14 @@ public class SettingViewModel extends AndroidViewModel {
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);
 
     public SettingViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().directories());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    SettingViewModel(@NonNull Application application, DirectoryRepository directoryRepository) {
         super(application);
 
-        directoryRepository = new DirectoryRepository();
+        this.directoryRepository = directoryRepository;
     }
 
     /** The music libraries with synced albums, from the local copy (plan deviation 25); the server isn't asked. */

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.os.SystemClock;
 
@@ -65,19 +66,22 @@ public class LibraryViewModel extends AndroidViewModel {
     static final int SAMPLE_SIZE = 10;
 
     public LibraryViewModel(@NonNull Application application) {
-        this(application, SystemClock::elapsedRealtime);
+        this(application, SystemClock::elapsedRealtime, AppContainer.get().directories(), AppContainer.get().albums(), AppContainer.get().artists(),
+                AppContainer.get().genres(), AppContainer.get().playlists(), AppContainer.get().sharing());
     }
 
-    LibraryViewModel(@NonNull Application application, LongSupplier clock) {
+    /** With its clock and repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    LibraryViewModel(@NonNull Application application, LongSupplier clock, DirectoryRepository directoryRepository, AlbumRepository albumRepository,
+                     ArtistRepository artistRepository, GenreRepository genreRepository, PlaylistRepository playlistRepository, SharingRepository sharingRepository) {
         super(application);
         requests = new RequestGate(clock);
 
-        directoryRepository = new DirectoryRepository();
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        genreRepository = new GenreRepository();
-        playlistRepository = new PlaylistRepository();
-        sharingRepository = new SharingRepository();
+        this.directoryRepository = directoryRepository;
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.genreRepository = genreRepository;
+        this.playlistRepository = playlistRepository;
+        this.sharingRepository = sharingRepository;
     }
 
     /**
