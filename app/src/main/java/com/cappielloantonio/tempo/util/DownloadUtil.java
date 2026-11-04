@@ -19,6 +19,8 @@ import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.RenderersFactory;
+import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
@@ -153,8 +155,53 @@ public final class DownloadUtil {
                 : DownloadManager.DEFAULT_REQUIREMENTS;
     }
 
+    /**
+     * After the first frame (code health ST-2): on the io lane, the download cache (the storage
+     * volumes, the cache's own files and its database: the slow part); then on the main thread the
+     * manager itself, whose handlers run there and whose requirements (Wi-Fi only) must be set there
+     * before its first downloads are weighed; then, once it has read its downloads, {@code startService}
+     * only if one is still to do (queued, downloading, waiting for Wi-Fi or stopped). Last, on io, the
+     * tracker's cursor over the downloads. Adding or removing a download starts the service itself.
+     * All of it was done on the main thread on every launch.
+     */
+    public static void startServiceIfPending(Context context, Runnable startService) {
+        Context app = context.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            getDownloadCache(app);
+            AppExecutors.main().execute(() -> {
+                startIfPending(getDownloadManager(app), startService);
+                AppExecutors.io().execute(() -> getDownloadTracker(app));
+            });
+        });
+    }
+
+    /** Runs {@code startService} once {@code manager} has read its downloads, if one is still to do. On the main thread. */
+    @VisibleForTesting
+    static void startIfPending(DownloadManager manager, Runnable startService) {
+        // Its current downloads are those not completed and not failed
+        whenInitialized(manager, () -> {
+            if (!manager.getCurrentDownloads().isEmpty()) startService.run();
+        });
+    }
+
+    // The manager reads its index on its own thread; its listeners are called on the main thread
+    private static void whenInitialized(DownloadManager manager, Runnable then) {
+        if (manager.isInitialized()) {
+            then.run();
+            return;
+        }
+        manager.addListener(new DownloadManager.Listener() {
+            @Override
+            public void onInitialized(@NonNull DownloadManager downloadManager) {
+                downloadManager.removeListener(this);
+                then.run();
+            }
+        });
+    }
+
     public static synchronized DownloaderManager getDownloadTracker(Context context) {
         ensureDownloadManagerInitialized(context);
+        if (downloaderManager == null) downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
         return downloaderManager;
     }
 
@@ -190,6 +237,8 @@ public final class DownloadUtil {
         return streamingCache;
     }
 
+    // The manager alone: its tracker reads every download with a cursor, so it is made when first asked
+    // for (getDownloadTracker), on the io lane at start-up (startServiceIfPending)
     private static synchronized void ensureDownloadManagerInitialized(Context context) {
         if (downloadManager == null) {
             downloadManager = new DownloadManager(
@@ -203,8 +252,6 @@ public final class DownloadUtil {
 
             // B18: with "Download only on Wi-Fi", downloads wait for an unmetered network
             downloadManager.setRequirements(downloadRequirements());
-
-            downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
         }
     }
 

@@ -120,7 +120,7 @@ public class SearchSmartSheet extends BottomSheetDialogFragment {
     private void showRules() {
         SearchRules.Result result = SearchRules.from(spec, limit);
         bind.smartRules.removeAllViews();
-        for (Card card : result.form.getCards()) addLine(rule(card), R.drawable.ic_check_circle, com.google.android.material.R.attr.colorPrimary);
+        for (Card card : result.form.getCards()) addLine(rule(card), R.drawable.ic_check_circle, androidx.appcompat.R.attr.colorPrimary);
         addLine(getString(R.string.search_smart_order, getString(SmartLabels.order(result.form.getOrder()))), 0, 0);
         for (SearchRules.LeftOut left : result.leftOut) addLine(leftOut(left), R.drawable.ic_close, com.google.android.material.R.attr.colorOnSurfaceVariant);
         if (!result.canSave()) addLine(getString(R.string.search_smart_nothing), 0, 0);

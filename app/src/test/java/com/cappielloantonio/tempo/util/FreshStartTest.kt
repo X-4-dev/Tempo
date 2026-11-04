@@ -123,6 +123,29 @@ class FreshStartTest {
         assertFalse(leftover.exists())
     }
 
+    // ST-1: on a launch that resets nothing, only the epoch is read on the calling thread; looking for
+    // leftover trash (every volume's files dirs, their parents' listings) waits for the background lane
+    @Test
+    fun aCurrentInstallLooksForTrashOffTheCallingThread() {
+        storeEpoch(1)
+        val leftover = seed(context.filesDir.parentFile!!, ".files-fresh-start-trash-1/z").parentFile!!
+        var volumeLookups = 0
+        val counting = object : ContextWrapper(context) {
+            override fun getExternalFilesDirs(type: String?): Array<File> {
+                volumeLookups++
+                return super.getExternalFilesDirs(type)
+            }
+        }
+        val held = ArrayDeque<Runnable>()
+
+        assertFalse(FreshStart.runIfDue(counting, 1, cancelWork) { held.add(it) })
+
+        assertEquals(0, volumeLookups)
+        assertTrue(leftover.exists())
+        while (held.isNotEmpty()) held.removeFirst().run()
+        assertFalse(leftover.exists())
+    }
+
     @Test
     fun everyStorageVolumeIsWiped() {
         // Robolectric has one volume: a removable card is a second files dir next to the first

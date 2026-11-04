@@ -6,6 +6,8 @@ buildscript {
     dependencies {
         classpath 'com.android.tools.build:gradle:8.8.0'
         classpath 'org.jetbrains.kotlin:kotlin-gradle-plugin:2.2.21'
+        // The Baseline Profile plugin (code health BLD-1, owner approved 2026-10-31)
+        classpath 'androidx.benchmark:benchmark-baseline-profile-gradle-plugin:1.3.4'
     }
 }
 

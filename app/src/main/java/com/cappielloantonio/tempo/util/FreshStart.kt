@@ -14,7 +14,8 @@ import java.util.concurrent.Executors
  * in `App.onCreate`, before anything reads a preference or opens a database.
  *
  * Big folders are moved aside at once and deleted on a background thread; whatever an interrupted
- * delete left behind goes on the next launch.
+ * delete left behind goes on the next launch, also found on the background thread (a launch that
+ * resets nothing reads only the epoch on the main thread).
  */
 object FreshStart {
     /** Raise in a release to reset every install again. */
@@ -35,11 +36,16 @@ object FreshStart {
     /** Whether it reset. */
     @VisibleForTesting
     fun runIfDue(context: Context, epoch: Int, cancelWork: (Context) -> Unit, deleter: Executor): Boolean {
+        val marker = context.getSharedPreferences(MARKER, Context.MODE_PRIVATE)
+        if (marker.getInt(KEY, 0) >= epoch) {
+            // Nothing to reset: only the epoch is read here. Finding the volumes and an interrupted
+            // delete's leftovers reads the disk, so it waits for the background lane (code health ST-1)
+            deleter.execute { clearTrash(roots(context), deleter) }
+            return false
+        }
+
         val roots = roots(context)
         clearTrash(roots, deleter)
-
-        val marker = context.getSharedPreferences(MARKER, Context.MODE_PRIVATE)
-        if (marker.getInt(KEY, 0) >= epoch) return false
 
         Log.i(TAG, "Resetting the app (epoch $epoch)")
         deletePreferences(context)

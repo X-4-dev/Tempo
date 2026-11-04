@@ -19,6 +19,7 @@ import androidx.media3.session.MediaBrowser;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.dialog.BatteryOptimizationDialog;
+import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -33,7 +34,9 @@ public class BaseActivity extends AppCompatActivity {
         // After the first frame (code health PERF-3): the download service (DownloadManager, its cache
         // and a cursor over the downloads, ST-2) and the playback service (ST-3) were made before it
         afterFirstFrame(() -> {
-            initializeDownloader();
+            // Built off the main thread, and the service started only for downloads still to do (ST-2)
+            android.content.Context app = getApplicationContext();
+            DownloadUtil.startServiceIfPending(app, () -> initializeDownloader(app));
             MediaManager.firstFrameDrawn();
         });
         checkBatteryOptimization();
@@ -104,12 +107,14 @@ public class BaseActivity extends AppCompatActivity {
         return PlayerConnection.of(this).browser();
     }
 
-    private void initializeDownloader() {
+    // Possibly after this activity has gone (it waits for the downloads to be read): the application's
+    // context, and static so the wait doesn't hold the activity
+    private static void initializeDownloader(android.content.Context app) {
         try {
-            DownloadService.start(this, DownloaderService.class);
+            DownloadService.start(app, DownloaderService.class);
         } catch (IllegalStateException e) {
             try {
-                DownloadService.startForeground(this, DownloaderService.class);
+                DownloadService.startForeground(app, DownloaderService.class);
             } catch (RuntimeException notAllowed) {
                 // Android 12+ refuses a foreground service started from the background
                 // (ForegroundServiceStartNotAllowedException); downloads resume with the next start
