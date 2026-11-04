@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import com.cappielloantonio.tempo.interfaces.MediaCallback
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo
 import com.cappielloantonio.tempo.subsonic.models.AlbumList2
@@ -133,11 +132,9 @@ class AlbumRepositoryRequestsTest {
     fun anUnknownAlbumsInstantMixCallsBackEmptyWithoutARequest() {
         // The mix reads the synced artist data (LocalReadsTest, LocalArtistDataTest)
         var answer: List<*>? = null
-        repository.getInstantMix(album("unknown"), 10, object : MediaCallback {
-            override fun onLoadMedia(media: List<*>) {
-                answer = media
-            }
-        })
+        repository.getInstantMix(album("unknown"), 10) { media ->
+            answer = media
+        }
 
         assertEquals(emptyList<Any>(), answer)
         assertEquals(0, server.count("getSimilarSongs2"))

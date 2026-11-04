@@ -168,6 +168,34 @@ class SettingsFragmentTest {
         assertTrue(timeout.summary.toString().startsWith("Wait 2 s "))
     }
 
+    // ---- Settings: storage dialogs -------------------------------------------------------------
+
+    // Code health ARCH-4: the storage dialogs answered through a constructor callback, which a
+    // dialog re-created after a rotation (no-argument constructor) no longer had, so the row kept
+    // its old summary. The choice now comes back as a fragment result.
+    @Test
+    fun aStorageDialogMadeAgainStillUpdatesTheRow() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_storage"))
+        val storage = screen.page<PreferenceFragmentCompat>()
+        val row = storage.findPreference<Preference>("streaming_cache_storage")!!
+
+        row.performClick()
+        screen.idle()
+        assertTrue("the row opens its dialog on the page",
+            storage.childFragmentManager.fragments.any { it is com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog })
+
+        // What the fragment manager does after a rotation: the dialog again, with no arguments
+        storage.childFragmentManager.fragments.forEach { (it as? androidx.fragment.app.DialogFragment)?.dismissNow() }
+        com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog().showNow(storage.childFragmentManager, null)
+        screen.idle()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        assertEquals(1, Preferences.getStreamingCacheStoragePreference())
+        assertEquals(storage.getString(R.string.streaming_cache_storage_external_dialog_positive_button), row.summary.toString())
+    }
+
     // ---- Settings: Log out ---------------------------------------------------------------------
 
     @Test

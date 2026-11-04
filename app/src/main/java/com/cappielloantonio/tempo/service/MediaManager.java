@@ -25,7 +25,6 @@ import androidx.media3.session.SessionToken;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueResume;
@@ -63,6 +62,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -906,9 +906,9 @@ public class MediaManager {
         });
     }
 
-    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaIndexCallback callback) {
+    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, IntConsumer callback) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
-            callback.onRecovery(browser.getCurrentMediaItemIndex());
+            callback.accept(browser.getCurrentMediaItemIndex());
         });
     }
 

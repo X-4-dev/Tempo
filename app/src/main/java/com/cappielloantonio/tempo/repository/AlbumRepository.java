@@ -20,7 +20,6 @@ import com.cappielloantonio.tempo.library.read.UserFields;
 import com.cappielloantonio.tempo.subsonic.api.InFolder;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
@@ -261,12 +260,12 @@ public class AlbumRepository {
      * The album's instant mix from the synced artist data (never the server), leaning towards the
      * album's genres and years. Calls back once: an empty list when there's nothing to mix.
      */
-    public void getInstantMix(AlbumID3 album, int count, MediaCallback callback) {
+    public void getInstantMix(AlbumID3 album, int count, Consumer<List<Child>> callback) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
 
         library.read(() -> db == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.albumMix(db, album.getId(), count), FavoriteRegistry.Kind.SONG),
-                callback::onLoadMedia, () -> callback.onLoadMedia(new ArrayList<Child>()));
+                callback::accept, () -> callback.accept(new ArrayList<>()));
     }
 
     /**

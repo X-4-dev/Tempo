@@ -39,7 +39,6 @@ import kotlin.Unit;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
-import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
@@ -102,6 +101,26 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         super.onCreate(savedInstanceState);
 
         listenForStarredSyncCancel();
+        listenForStorageChanges();
+    }
+
+    // The storage dialogs' choice, as a result so a dialog re-created after a rotation still
+    // updates the summary (code health ARCH-4)
+    private void listenForStorageChanges() {
+        getChildFragmentManager().setFragmentResultListener(StreamingCacheStorageDialog.RESULT, this, (requestKey, result) -> {
+            Preference preference = findPreference("streaming_cache_storage");
+            if (preference == null) return;
+            preference.setSummary(result.getBoolean(StreamingCacheStorageDialog.EXTERNAL)
+                    ? R.string.streaming_cache_storage_external_dialog_positive_button
+                    : R.string.streaming_cache_storage_internal_dialog_negative_button);
+        });
+        getChildFragmentManager().setFragmentResultListener(DownloadStorageDialog.RESULT, this, (requestKey, result) -> {
+            Preference preference = findPreference("download_storage");
+            if (preference == null) return;
+            preference.setSummary(result.getBoolean(DownloadStorageDialog.EXTERNAL)
+                    ? R.string.download_storage_external_dialog_positive_button
+                    : R.string.download_storage_internal_dialog_negative_button);
+        });
     }
 
     @Override
@@ -593,18 +612,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionChangeStreamingCacheStorage() {
         if (findPreference("streaming_cache_storage") == null) return;
         findPreference("streaming_cache_storage").setOnPreferenceClickListener(preference -> {
-            StreamingCacheStorageDialog dialog = new StreamingCacheStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_external_dialog_positive_button);
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_internal_dialog_negative_button);
-                }
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            new StreamingCacheStorageDialog().show(getChildFragmentManager(), null);
             return true;
         });
     }
@@ -612,18 +620,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionChangeDownloadStorage() {
         if (findPreference("download_storage") == null) return;
         findPreference("download_storage").setOnPreferenceClickListener(preference -> {
-            DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_external_dialog_positive_button);
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_internal_dialog_negative_button);
-                }
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            new DownloadStorageDialog().show(getChildFragmentManager(), null);
             return true;
         });
     }

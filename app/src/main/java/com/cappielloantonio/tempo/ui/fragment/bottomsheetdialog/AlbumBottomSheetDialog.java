@@ -18,7 +18,6 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.MediaCallback;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
@@ -189,34 +188,22 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         return true;
     }
 
-    // The server's mix for the album, started when it answers
+    // The album's mix (from the synced artist data), started when it's read
     private void instantMix() {
-        new AlbumRepository().getInstantMix(album, 20, new MediaCallback() {
-            @Override
-            public void onError(Exception exception) {
-                // Said and closed, as the song's and artist's mixes do: the tap seemed to do nothing
-                android.util.Log.w("AlbumBottomSheetDialog", "Instant mix failed", exception);
-                if (!isAdded()) return;
+        // Answers once, an empty list when there's nothing to mix or the read failed
+        new AlbumRepository().getInstantMix(album, 20, media -> {
+            // The sheet was closed before the mix came: requireActivity() threw
+            if (!isAdded()) return;
+
+            List<Child> songs = new ArrayList<>(media);
+            RatingRepository.filterByMinimum(songs);
+            if (!songs.isEmpty()) {
+                MediaActions.play(requireActivity(), songs,
+                        new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName())));
+            } else {
                 Toast.makeText(requireContext(), R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
-                dismiss();
             }
-
-            @Override
-            @SuppressWarnings("unchecked")
-            public void onLoadMedia(List<?> media) {
-                // The sheet was closed before the mix came: requireActivity() threw
-                if (!isAdded()) return;
-
-                ArrayList<Child> songs = (ArrayList<Child>) media;
-                RatingRepository.filterByMinimum(songs);
-                if (!songs.isEmpty()) {
-                    MediaActions.play(requireActivity(), songs,
-                            new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName())));
-                } else {
-                    Toast.makeText(requireContext(), R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
-                }
-                dismiss();
-            }
+            dismiss();
         });
     }
 }

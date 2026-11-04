@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.adapter
 
 import android.os.Bundle
+import java.util.function.IntConsumer
 import android.os.Looper
 import android.view.View
 import androidx.media3.common.Player
@@ -8,7 +9,6 @@ import androidx.media3.session.MediaBrowser
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.google.common.util.concurrent.Futures
 import com.cappielloantonio.tempo.interfaces.ClickCallback
-import com.cappielloantonio.tempo.interfaces.MediaIndexCallback
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.Screens
@@ -73,7 +73,7 @@ class QueueAndDownloadAdaptersTest {
     fun theSongsBeforeThePlayingOneAreDimmed() {
         mockStatic(MediaManager::class.java).use { media ->
             media.`when`<Unit> { MediaManager.getCurrentIndex(any(), any()) }
-                .thenAnswer { it.getArgument<MediaIndexCallback>(1).onRecovery(2); null }
+                .thenAnswer { it.getArgument<IntConsumer>(1).accept(2); null }
             val adapter = PlayerSongQueueAdapter(click).apply { setItems((0 until 4).map { song("s$it") }) }
 
             val rows = with(screens) { list(adapter) }
@@ -91,7 +91,7 @@ class QueueAndDownloadAdaptersTest {
         var playing = 1
         mockStatic(MediaManager::class.java).use { media ->
             media.`when`<Unit> { MediaManager.getCurrentIndex(any(), any()) }
-                .thenAnswer { it.getArgument<MediaIndexCallback>(1).onRecovery(playing); null }
+                .thenAnswer { it.getArgument<IntConsumer>(1).accept(playing); null }
             val browser = mock(MediaBrowser::class.java)
             val adapter = PlayerSongQueueAdapter(click).apply {
                 setItems((0 until 4).map { song("s$it") })
