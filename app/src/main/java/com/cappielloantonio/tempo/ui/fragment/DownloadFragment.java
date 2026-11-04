@@ -200,9 +200,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
 
         DownloadStack lastLevel = stack.get(stack.size() - 1);
 
-        // An artist opened shows its albums; every other group opened shows its songs
-        String rows = Constants.DOWNLOAD_TYPE_ARTIST.equals(lastLevel.getId()) ? Constants.DOWNLOAD_TYPE_ALBUM : Constants.DOWNLOAD_TYPE_TRACK;
-        downloadHorizontalAdapter.setItems(rows, lastLevel.getId(), lastLevel.getView(), downloadedSongs);
+        // The view model groups and counts them (an artist opened shows its albums, any other group its songs)
+        downloadHorizontalAdapter.setRows(downloadViewModel.rows(lastLevel, downloadedSongs));
 
         if (restoredSelection != null) {
             ArrayList<String> keys = restoredSelection;

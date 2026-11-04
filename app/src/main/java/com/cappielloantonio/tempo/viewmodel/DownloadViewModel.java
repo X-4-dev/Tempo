@@ -12,10 +12,12 @@ import androidx.lifecycle.MutableLiveData;
 import com.cappielloantonio.tempo.model.DownloadStack;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class DownloadViewModel extends AndroidViewModel {
@@ -43,6 +45,27 @@ public class DownloadViewModel extends AndroidViewModel {
             downloadedTrackSample.postValue(songs);
         });
         return downloadedTrackSample;
+    }
+
+    // The last rows worked out, and for which downloads and level
+    private DownloadRows rows;
+    private List<Child> rowsSongs;
+
+    /**
+     * The rows of the level shown over {@code songs} (code health UI-D: the adapter grouped and counted
+     * them): an artist opened shows its albums, any other group its songs, the first level its grouping.
+     * Worked out again only when the downloads or the level change (a rotation, a pick, the header
+     * asking again reuse them).
+     */
+    public DownloadRows rows(DownloadStack level, List<Child> songs) {
+        String shown = Constants.DOWNLOAD_TYPE_ARTIST.equals(level.getId()) ? Constants.DOWNLOAD_TYPE_ALBUM : Constants.DOWNLOAD_TYPE_TRACK;
+        DownloadRows next = rows;
+        if (next == null || songs != rowsSongs || !Objects.equals(next.filterKey, level.getId()) || !Objects.equals(next.filterValue, level.getView())) {
+            next = DownloadRows.of(shown, level.getId(), level.getView(), songs);
+            rows = next;
+            rowsSongs = songs;
+        }
+        return next;
     }
 
     public LiveData<ArrayList<DownloadStack>> getViewStack() {

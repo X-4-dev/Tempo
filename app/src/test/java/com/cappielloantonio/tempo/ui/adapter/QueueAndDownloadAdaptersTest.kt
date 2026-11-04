@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.viewmodel.DownloadRows
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -162,7 +163,7 @@ class QueueAndDownloadAdaptersTest {
     )
 
     private fun downloads(view: String, filterKey: String, filterValue: String?) =
-        DownloadHorizontalAdapter(click).apply { setItems(view, filterKey, filterValue, library) }
+        DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(view, filterKey, filterValue, library)) }
 
     private fun DownloadHorizontalAdapter.titles(): List<String> {
         val rows = with(screens) { list(this@titles) }
@@ -178,7 +179,7 @@ class QueueAndDownloadAdaptersTest {
     fun everyRowSharesOneViewTypeSoRowsAreReused() {
         val many = (1..200).map { song("s$it", album = "Album ${it / 10}") }
         for (view in listOf(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, Constants.DOWNLOAD_TYPE_ARTIST)) {
-            val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, view, null, many) }
+            val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, view, null, many)) }
             assertEquals(view, 1, (0 until adapter.itemCount).map { adapter.getItemViewType(it) }.toSet().size)
         }
     }
@@ -191,7 +192,7 @@ class QueueAndDownloadAdaptersTest {
         assertEquals("Miles Davis", first().downloadedItemPreTextView.text.toString())
 
         // The same rows, now grouped by genre: the album row's artist line must not stay behind
-        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library)
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library))
         with(screens) { rows.layOut() }
 
         assertEquals("Jazz", first().downloadedItemTitleTextView.text.toString())
@@ -222,7 +223,7 @@ class QueueAndDownloadAdaptersTest {
             song("h1", album = "Greatest Hits", artist = "Queen").apply { albumId = "al-queen" },
             song("h2", album = "Greatest Hits", artist = "ABBA").apply { albumId = "al-abba" },
         )
-        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, hits) }
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, hits)) }
 
         assertEquals(listOf(true, true), (0 until adapter.itemCount).map { adapter.startsGroup(it) })
     }
@@ -230,7 +231,7 @@ class QueueAndDownloadAdaptersTest {
     @Test
     fun anAlbumGroupShowsItsCoverOnceAndTrackNumbersInTheRows() {
         val songs = listOf(song("a1").apply { track = 1 }, song("a2").apply { track = 2 })
-        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs) }
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs)) }
         val rows = with(screens) { list(adapter) }
         val row = { i: Int -> with(screens) { rows.row<DownloadHorizontalAdapter.ViewHolder>(i) }.item }
 
@@ -245,7 +246,7 @@ class QueueAndDownloadAdaptersTest {
             song("d1").apply { discNumber = 1; track = 1 }, song("d2").apply { discNumber = 2; track = 1 },
             song("o1", album = "Blue Train").apply { discNumber = 1; track = 1 },
         )
-        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs) }
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs)) }
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>()
 
         assertEquals(listOf("1-1", "2-1", "1"), (0..2).map { adapter.trackLabel(context, it) })
@@ -278,7 +279,7 @@ class QueueAndDownloadAdaptersTest {
     @Test
     fun songsWithoutAGenreOrYearArentGrouped() {
         val adapter = DownloadHorizontalAdapter(click).apply {
-            setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, listOf(song("x", genre = null), song("y")))
+            setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, listOf(song("x", genre = null), song("y"))))
         }
 
         assertEquals(listOf("Jazz"), adapter.titles())
@@ -326,7 +327,7 @@ class QueueAndDownloadAdaptersTest {
     fun insideAnArtistTheirAlbumsShow() {
         val more = library + song("a9", album = "Sketches of Spain")
         val adapter = DownloadHorizontalAdapter(click).apply {
-            setItems(Constants.DOWNLOAD_TYPE_ALBUM, Constants.DOWNLOAD_TYPE_ARTIST, "ar-Miles Davis", more)
+            setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_ALBUM, Constants.DOWNLOAD_TYPE_ARTIST, "ar-Miles Davis", more))
         }
 
         assertEquals(listOf("Kind of Blue", "Sketches of Spain"), adapter.titles())
@@ -434,16 +435,16 @@ class QueueAndDownloadAdaptersTest {
         changes = 0
 
         // b1 removed (from another sheet): the others stay picked, in their order
-        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" })
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" }))
         assertTrue(adapter.isSelecting)
         assertEquals(listOf("a1", "c1"), adapter.selectedSongs.map { it.id })
         assertEquals(1, changes)
 
         // The downloads changing without touching the selection says nothing
-        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" })
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "b1" }))
         assertEquals(1, changes)
 
-        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library)
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library))
         assertTrue(!adapter.isSelecting)
         assertTrue(adapter.selectedSongs.isEmpty())
         assertEquals(listOf<String?>(null, null, null), adapter.badges())
@@ -456,7 +457,7 @@ class QueueAndDownloadAdaptersTest {
         adapter.press(0, long = true)
         assertEquals(listOf("a1", "a2"), adapter.selectedSongs.map { it.id })
 
-        adapter.setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library.filter { it.id != "a2" })
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, library.filter { it.id != "a2" }))
 
         assertEquals(listOf("a1"), adapter.selectedSongs.map { it.id })
     }
@@ -488,7 +489,7 @@ class QueueAndDownloadAdaptersTest {
 
     @Test
     fun downloadsThatNeverLoadedAreEmpty() {
-        val adapter = DownloadHorizontalAdapter(click).apply { setItems(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, null) }
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, null)) }
 
         assertEquals(0, adapter.itemCount)
         assertTrue(adapter.shuffling.isEmpty())
