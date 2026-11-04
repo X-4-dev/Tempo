@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -99,7 +101,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
             MediaActions.artistMix(requireActivity(), artist);
             dismiss();
         } else if (id == R.id.sheet_shuffle) {
-            LiveDataUtils.observeFirst(new ArtistRepository().getRandomSong(artist, 50), getViewLifecycleOwner(), songs -> {
+            LiveDataUtils.observeFirst(AppContainer.get().artists().getRandomSong(artist, 50), getViewLifecycleOwner(), songs -> {
                 RatingRepository.filterByMinimum(songs);
                 if (!songs.isEmpty()) {
                     MediaActions.play(requireActivity(), songs, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artist.getId(),
@@ -121,7 +123,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
         showRows();
         Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
 
-        LiveDataUtils.observeFirst(new ArtistRepository().getArtistAllSongs(artist.getId()), getViewLifecycleOwner(), songs -> {
+        LiveDataUtils.observeFirst(AppContainer.get().artists().getArtistAllSongs(artist.getId()), getViewLifecycleOwner(), songs -> {
             if (songs == null || songs.isEmpty()) {
                 Toast.makeText(requireContext(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
             } else if (action == R.id.sheet_add_to_playlist) {

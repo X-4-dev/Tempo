@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import androidx.annotation.NonNull;
 
 import com.cappielloantonio.tempo.App;
@@ -39,7 +41,7 @@ public final class DownloadLyrics {
                         Lyrics lyrics = answer.getLyrics();
                         LyricsList lyricsList = answer.getLyricsList();
                         LyricsCache cache = OfflineLyrics.toCache(songId, artist, title, lyrics != null ? lyrics.getValue() : null, lyricsList);
-                        if (cache != null) new LyricsRepository().insert(cache);
+                        if (cache != null) AppContainer.get().lyrics().insert(cache);
                     }
 
                     @Override

@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.service;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import com.cappielloantonio.tempo.util.AppExecutors;
 import android.content.ComponentName;
 import android.content.Context;
@@ -1029,19 +1031,19 @@ public class MediaManager {
     }
 
     private static QueueRepository getQueueRepository() {
-        return new QueueRepository();
+        return AppContainer.get().queues();
     }
 
     private static SongRepository getSongRepository() {
-        return new SongRepository();
+        return AppContainer.get().songs();
     }
 
     private static ArtistRepository getArtistRepository() {
-        return new ArtistRepository();
+        return AppContainer.get().artists();
     }
 
     private static ChronologyRepository getChronologyRepository() {
-        return new ChronologyRepository();
+        return AppContainer.get().chronology();
     }
 
     // Queue table writes go through backgroundExecutor, so they stay in order with the mapping

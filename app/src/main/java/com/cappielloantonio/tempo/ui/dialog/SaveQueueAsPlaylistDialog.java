@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -48,7 +50,7 @@ public final class SaveQueueAsPlaylistDialog {
         Executor main = ContextCompat.getMainExecutor(activity);
 
         MediaManager.runInBackground(() -> {
-            List<Child> rows = new QueueRepository().getMedia(queueId);
+            List<Child> rows = AppContainer.get().queues().getMedia(queueId);
             main.execute(() -> {
                 if (activity.isFinishing() || activity.isDestroyed() || rows.isEmpty()) return;
 

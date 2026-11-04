@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.util.Log;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.MutableLiveData;
@@ -39,7 +41,12 @@ public class ArtistRepository {
     private final AlbumRepository albumRepository;
 
     public ArtistRepository() {
-        this.albumRepository = new AlbumRepository();
+        this(AppContainer.get().albums());
+    }
+
+    /** With its album repository given: the container's (see {@link AppContainer}). */
+    public ArtistRepository(AlbumRepository albumRepository) {
+        this.albumRepository = albumRepository;
     }
 
     public interface ArtistSongsCallback {

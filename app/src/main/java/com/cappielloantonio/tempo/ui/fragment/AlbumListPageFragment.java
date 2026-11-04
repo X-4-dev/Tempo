@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import com.cappielloantonio.tempo.search.SearchType;
 import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
@@ -241,7 +243,7 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
         List<AlbumID3> albums = new ArrayList<>();
         for (int i = 0; i < albumHorizontalAdapter.getItemCount(); i++) albums.add(albumHorizontalAdapter.getItem(i));
         String name = String.valueOf(pageTitle);
-        new AlbumRepository().getTracksOfAlbums(albums, songs -> {
+        AppContainer.get().albums().getTracksOfAlbums(albums, songs -> {
             if (bind == null || songs.isEmpty()) return;
             List<Child> shuffled = new ArrayList<>(songs);
             Collections.shuffle(shuffled);

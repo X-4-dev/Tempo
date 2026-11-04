@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -191,7 +193,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
     // The album's mix (from the synced artist data), started when it's read
     private void instantMix() {
         // Answers once, an empty list when there's nothing to mix or the read failed
-        new AlbumRepository().getInstantMix(album, 20, media -> {
+        AppContainer.get().albums().getInstantMix(album, 20, media -> {
             // The sheet was closed before the mix came: requireActivity() threw
             if (!isAdded()) return;
 

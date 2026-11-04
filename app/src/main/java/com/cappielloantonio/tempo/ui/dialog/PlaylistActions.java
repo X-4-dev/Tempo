@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.Menu;
@@ -47,7 +49,7 @@ public final class PlaylistActions {
      * 100 ms after the dialog closed, which raced the write (code health UI-B8).
      */
     public static void showMenu(Fragment host, Playlist playlist) {
-        PlaylistRepository repository = new PlaylistRepository();
+        PlaylistRepository repository = AppContainer.get().playlists();
         // Pin or unpin: whichever applies, so the pinned list is read first (from the database, at once)
         once(repository.getPinnedPlaylists(), host.getViewLifecycleOwner(), pinned -> {
             if (!host.isAdded()) return;

@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
@@ -64,7 +66,7 @@ public class DeleteShareDialog extends DialogFragment {
         // Both outlive this dialog, which closes as the request goes
         LibraryViewModel library = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
         Context app = requireContext().getApplicationContext();
-        new SharingRepository().deleteShare(share.getId(), library::refreshShares,
+        AppContainer.get().sharing().deleteShare(share.getId(), library::refreshShares,
                 () -> Toast.makeText(app, R.string.share_delete_failed, Toast.LENGTH_SHORT).show());
     }
 }

@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.service;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import static androidx.media3.common.util.Assertions.checkNotNull;
 
 import android.content.Context;
@@ -144,7 +146,7 @@ public class DownloaderManager {
     }
 
     private static DownloadRepository getDownloadRepository() {
-        return new DownloadRepository();
+        return AppContainer.get().downloads();
     }
 
     private static void insertDatabase(com.cappielloantonio.tempo.model.Download download) {
