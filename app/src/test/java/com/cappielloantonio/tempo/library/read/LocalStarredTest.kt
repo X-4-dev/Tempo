@@ -23,14 +23,7 @@ class LocalStarredTest {
     fun setUp() {
         server = FakeSubsonic()
         // The loader is process-wide: a request left unanswered by another test would hold this one's load
-        val loader = StarredLoader.getInstance()
-        fun field(name: String) = loader.javaClass.getDeclaredField(name).apply { isAccessible = true }
-        synchronized(loader) {
-            (field("waiting").get(loader) as MutableList<*>).clear()
-            field("requestSent").setBoolean(loader, false)
-            field("answer").set(loader, null)
-            field("generation").setInt(loader, field("generation").getInt(loader) + 1)
-        }
+        StarredLoader.getInstance().reset()
         LocalStarred.clear()
         FavoriteRegistry.clear()
     }

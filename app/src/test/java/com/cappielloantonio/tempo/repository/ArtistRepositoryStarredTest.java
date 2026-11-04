@@ -56,16 +56,7 @@ public class ArtistRepositoryStarredTest {
     @Before
     public void setUp() {
         // Every getArtist goes through ArtistRepository's static memo; start and end without one.
-        StarredLoader loader = new StarredLoader(requests::add, new StarredLoader.MainThread() {
-            @Override
-            public void post(Runnable task) {
-                task.run();
-            }
-
-            @Override
-            public void postDelayed(Runnable task, long delayMs) {
-            }
-        });
+        StarredLoader loader = new StarredLoader(requests::add, Runnable::run, () -> 0L);
         loaders = mockStatic(StarredLoader.class);
         loaders.when(StarredLoader::getInstance).thenReturn(loader);
         // The starred artists are synced: the starred list shows only those (plan deviation 22)

@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 /**
  * The songs last loaded for each playlist, kept on disk, so a large playlist's page shows them at
  * once, even after a restart, while the server sends the current ones. A cold getPlaylist for 2,000
- * songs (2.5 MB) took the server 8 s. One file per server and playlist in the cache folder, the
+ * songs (2.5 MB) took the server 8 s. One file per server, user and playlist in the cache folder, the
  * least recently used removed past 50 MB. Files are read and written on a thread of their own and
  * answered on the main thread.
  */

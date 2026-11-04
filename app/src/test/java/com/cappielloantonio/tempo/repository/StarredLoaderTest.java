@@ -14,32 +14,23 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.concurrent.Executor;
+import java.util.function.LongSupplier;
 
 import retrofit2.Callback;
 import retrofit2.Response;
 
 public class StarredLoaderTest {
     private final List<Callback<ApiResponse>> requests = new ArrayList<>();
-    // Stands in for the main thread: posts run at once, delayed posts wait until the test runs them.
-    private final List<Runnable> delayed = new ArrayList<>();
-    private final StarredLoader.MainThread mainThread = new StarredLoader.MainThread() {
-        @Override
-        public void post(Runnable task) {
-            task.run();
-        }
-
-        @Override
-        public void postDelayed(Runnable task, long delayMs) {
-            assertEquals(StarredLoader.SHARE_FOR_MS, delayMs);
-            delayed.add(task);
-        }
-    };
+    // Stands in for the main thread: posts run at once
+    private final Executor mainThread = Runnable::run;
+    private long now = 0;
+    private final LongSupplier clock = () -> now;
 
     private void windowEnds() {
-        for (Runnable task : new ArrayList<>(delayed)) task.run();
-        delayed.clear();
+        now += StarredLoader.SHARE_FOR_MS;
     }
-    private final StarredLoader loader = new StarredLoader(requests::add, mainThread);
+    private final StarredLoader loader = new StarredLoader(requests::add, mainThread, clock);
 
     private final List<Starred2> answers = new ArrayList<>();
 
@@ -121,17 +112,7 @@ public class StarredLoaderTest {
     @Test
     public void reusedAnswerArrivesThroughTheMainThread() {
         List<Runnable> posted = new ArrayList<>();
-        StarredLoader.MainThread queued = new StarredLoader.MainThread() {
-            @Override
-            public void post(Runnable task) {
-                posted.add(task);
-            }
-
-            @Override
-            public void postDelayed(Runnable task, long delayMs) {
-            }
-        };
-        StarredLoader queuedLoader = new StarredLoader(requests::add, queued);
+        StarredLoader queuedLoader = new StarredLoader(requests::add, posted::add, clock);
         queuedLoader.load(answers::add);
         requests.get(0).onResponse(null, responseWith(new Starred2()));
         answers.clear();
@@ -147,12 +128,13 @@ public class StarredLoaderTest {
     public void windowEndingFromAnOlderAnswerKeepsTheNewerOne() {
         loader.load(answers::add);
         answer(0, new Starred2());
+        now += 6_000;
         loader.invalidate();
         loader.load(answers::add);
         answer(1, new Starred2());
 
         // The first answer's window ends while the second one's is still running.
-        delayed.remove(0).run();
+        now += 5_000;
         loader.load(answers::add);
 
         assertEquals(2, requests.size());
@@ -173,7 +155,7 @@ public class StarredLoaderTest {
     // ---- From the local copy once a listening check has run (FOLLOWUPS 1.13, 2) --------------------
 
     private final List<java.util.function.Consumer<Starred2>> localReads = new ArrayList<>();
-    private final StarredLoader localFirst = new StarredLoader(localReads::add, requests::add, mainThread);
+    private final StarredLoader localFirst = new StarredLoader(localReads::add, requests::add, mainThread, clock);
 
     @Test
     public void theLocalCopysLovesAnswerWithoutARequest() {
