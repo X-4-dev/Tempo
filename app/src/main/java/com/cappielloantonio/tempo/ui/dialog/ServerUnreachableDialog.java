@@ -19,6 +19,7 @@ import java.util.Objects;
 
 @OptIn(markerClass = UnstableApi.class)
 public class ServerUnreachableDialog extends DialogFragment {
+    public static final String TAG = "ServerUnreachableDialog";
 
     @NonNull
     @Override

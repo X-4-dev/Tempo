@@ -53,6 +53,9 @@ class MainScreen : AutoCloseable {
     private var controller: ActivityController<MainActivity>? = null
     val activity: MainActivity get() = controller!!.get()
 
+    /** The activity's lifecycle and intents, driven by hand. */
+    fun controller(): ActivityController<MainActivity> = controller!!
+
     init {
         freshProcess()
         // Lists work out their diffs at once: on their own lane they raced the checks after idle()

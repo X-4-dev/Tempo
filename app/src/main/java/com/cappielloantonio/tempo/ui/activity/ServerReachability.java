@@ -1,0 +1,159 @@
+package com.cappielloantonio.tempo.ui.activity;
+
+import android.os.Handler;
+import android.os.Looper;
+import android.widget.Toast;
+
+import androidx.annotation.NonNull;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.FragmentManager;
+import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.LifecycleOwner;
+
+import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
+import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.viewmodel.MainViewModel;
+
+/**
+ * Whether the server answers (code health UI-D, out of MainActivity), checked as the activity starts
+ * and comes back: the local address tried first when there is one, the one in use otherwise. A server
+ * that doesn't answer asks the user once (ServerUnreachableDialog); one that isn't Navidrome logs out.
+ * A lifecycle observer of the activity: it checks on start and on resume, and stops on destroy.
+ */
+final class ServerReachability implements DefaultLifecycleObserver {
+    private final AppCompatActivity activity;
+    private final MainViewModel mainViewModel;
+    private final Runnable logOut;
+    // Run once each start's address check has settled (the restored queue's stream URLs carry the address)
+    private final Runnable onStartSettled;
+
+    private final Handler handler = new Handler(Looper.getMainLooper());
+    private final ServerAddressCheck addressCheck = new ServerAddressCheck(handler::postDelayed);
+    private boolean inFlight;
+
+    ServerReachability(@NonNull AppCompatActivity activity, @NonNull MainViewModel mainViewModel, @NonNull Runnable logOut, @NonNull Runnable onStartSettled) {
+        this.activity = activity;
+        this.mainViewModel = mainViewModel;
+        this.logOut = logOut;
+        this.onStartSettled = onStartSettled;
+    }
+
+    @Override
+    public void onStart(@NonNull LifecycleOwner owner) {
+        // First, so what waits for the address check waits for the one this starts. onResume's
+        // check then finds it outstanding and sends nothing.
+        check();
+        addressCheck.runWhenSettled(onStartSettled, ServerAddressCheck.PROBE_TIMEOUT_MS + 1000);
+    }
+
+    @Override
+    public void onResume(@NonNull LifecycleOwner owner) {
+        check();
+    }
+
+    @Override
+    public void onDestroy(@NonNull LifecycleOwner owner) {
+        handler.removeCallbacksAndMessages(null);
+    }
+
+    /** Checks the server now, unless a check is under way or none is due. */
+    void check() {
+        String localAddress = Preferences.getLocalAddress();
+        boolean localConfigured = localAddress != null && !localAddress.isEmpty();
+
+        ServerAddressCheck.Action action = ServerAddressCheck.decide(
+                SessionController.hasCredentials(),
+                inFlight,
+                localConfigured,
+                localConfigured && Preferences.isInUseServerAddressLocal(),
+                Preferences.isServerSwitchable());
+
+        switch (action) {
+            case PROBE_LOCAL:
+                probeLocalAddress();
+                break;
+            case PING_IN_USE:
+                pingInUseAddress();
+                break;
+            default:
+                break;
+        }
+    }
+
+    // The local address is tested through its own client and becomes the one in use only once it
+    // answers. Switching onto it first to find out sent every request to an address with no route
+    // while away from home, and a queue restored meanwhile was built with dead stream URLs.
+    private void probeLocalAddress() {
+        inFlight = true;
+        addressCheck.begin();
+
+        mainViewModel.probeLocalAddress(response -> {
+            inFlight = false;
+            // Stamped on the answer, not when sent: the window outlives the activity and a probe
+            // does not, so stamping at send could leave a recreated activity unable to probe
+            Preferences.setServerSwitchableTimer();
+
+            if (response != null) {
+                if (refuseIfNotNavidrome(response)) return;
+                if (!Preferences.isInUseServerAddressLocal()) {
+                    Preferences.switchInUseServerAddress();
+                    App.refreshSubsonicClient();
+                }
+                Preferences.setOpenSubsonic(response.getOpenSubsonic() != null && response.getOpenSubsonic());
+                addressCheck.settle();
+            } else {
+                if (Preferences.isInUseServerAddressLocal()) {
+                    Preferences.switchInUseServerAddress();
+                    App.refreshSubsonicClient();
+                }
+                addressCheck.settle();
+                // The local address is out of reach; ask the public one itself
+                pingInUseAddress();
+            }
+        });
+    }
+
+    private void pingInUseAddress() {
+        inFlight = true;
+
+        mainViewModel.ping().observe(activity, subsonicResponse -> {
+            inFlight = false;
+
+            if (subsonicResponse == null) {
+                if (Preferences.showServerUnreachableDialog()) askAboutTheServer();
+            } else {
+                if (refuseIfNotNavidrome(subsonicResponse)) return;
+                Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
+            }
+        });
+    }
+
+    /**
+     * The question about an unreachable server, once: not over one still up (back from another app,
+     * a second check asked again), nor once the activity's state is saved (it couldn't be shown).
+     */
+    private void askAboutTheServer() {
+        FragmentManager fragments = activity.getSupportFragmentManager();
+        if (fragments.isStateSaved() || fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        new ServerUnreachableDialog().showNow(fragments, ServerUnreachableDialog.TAG);
+    }
+
+    /**
+     * Tempo works with Navidrome only: a saved server that turns out to be something else says so
+     * and logs out (plan deviation 14). Otherwise keeps the server's version.
+     */
+    private boolean refuseIfNotNavidrome(SubsonicResponse response) {
+        String refusal = SystemRepository.notNavidromeMessage(activity, response);
+        if (refusal == null) {
+            Preferences.setServerVersion(response.getServerVersion());
+            return false;
+        }
+        Toast.makeText(activity.getApplicationContext(), refusal, Toast.LENGTH_LONG).show();
+        logOut.run();
+        return true;
+    }
+}

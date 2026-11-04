@@ -1,0 +1,174 @@
+package com.cappielloantonio.tempo.ui.activity
+
+import android.content.Intent
+import android.net.Uri
+import android.view.View
+import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
+import com.cappielloantonio.tempo.util.Preferences
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.SQLiteMode
+import org.robolectric.shadows.ShadowToast
+
+/**
+ * What MainActivity's parts do (code health UI-D: pinned before they left the activity for
+ * PlayerSheetController, ServerReachability, ShareLinkHandler and SessionController): the server
+ * check on start, share links, the player sheet and Back, logging out.
+ */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class MainActivityPartsTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    private lateinit var screen: MainScreen
+    private val SERVER_UNREACHABLE = "server_unreachable"
+
+    @Before
+    fun setUp() {
+        screen = MainScreen()
+        // Asked at most once a day: the clock here starts near 0, so "never asked" is a day before it
+        screen.store.edit().putLong(SERVER_UNREACHABLE, -2 * 86_400_000L).apply()
+    }
+
+    @After
+    fun tearDown() {
+        screen.close()
+    }
+
+    private fun unreachableDialogs() =
+        screen.activity.supportFragmentManager.fragments.filterIsInstance<ServerUnreachableDialog>()
+
+    private fun sheet() = BottomSheetBehavior.from(screen.activity.findViewById<View>(R.id.player_bottom_sheet))
+
+    // ---- The server check ----
+
+    @Test
+    fun aServerThatDoesntAnswerSaysSo() {
+        screen.signedIn().launch()
+
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, unreachableDialogs().size)
+    }
+
+    @Test
+    fun aNavidromeAnswerKeepsItsVersionAndOpenSubsonic() {
+        screen.signedIn().launch()
+
+        screen.server.last("ping").reply { it.type = "navidrome"; it.serverVersion = "0.53.3"; it.openSubsonic = true }
+        screen.idle()
+
+        assertEquals("0.53.3", Preferences.getServerVersion())
+        assertTrue(Preferences.isOpenSubsonic())
+        assertTrue(unreachableDialogs().isEmpty())
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun aServerThatIsntNavidromeLogsOut() {
+        screen.signedIn().launch()
+
+        screen.server.last("ping").reply { it.type = "gonic" }
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertNull(Preferences.getPassword())
+        assertTrue(ShadowToast.getTextOfLatestToast().contains("gonic"))
+    }
+
+    // Bug fix (UI-D): back from another app with the question still up, a second failed check
+    // put a second question over it
+    @Test
+    fun aSecondFailedCheckDoesntStackASecondQuestion() {
+        screen.signedIn().launch()
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        screen.controller().pause().stop()
+        screen.controller().start().resume()
+        screen.idle()
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, unreachableDialogs().size)
+    }
+
+    // ---- Share links ----
+
+    @Test
+    fun textSentToTempoThatIsntAShareLinkSaysSo() {
+        screen.signedIn().launch()
+
+        screen.controller().newIntent(Intent(Intent.ACTION_SEND).putExtra(Intent.EXTRA_TEXT, "just some words"))
+        screen.idle()
+
+        assertEquals(screen.activity.getString(R.string.share_link_not_a_share), ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun aShareLinkOpenedSignedOutAsksToLogIn() {
+        screen.launch()
+
+        screen.controller().newIntent(Intent(Intent.ACTION_VIEW, Uri.parse("https://music.example.com/share/abc123")))
+        screen.idle()
+
+        assertEquals(screen.activity.getString(R.string.share_link_login), ShadowToast.getTextOfLatestToast())
+    }
+
+    // ---- The player sheet ----
+
+    @Test
+    fun backWithThePlayerOpenClosesItToTheMiniPlayer() {
+        screen.signedIn().launch()
+        screen.activity.setBottomSheetInPeek(true)
+        screen.activity.expandBottomSheet()
+        screen.idle()
+        assertEquals(BottomSheetBehavior.STATE_EXPANDED, sheet().state)
+
+        screen.activity.onBackPressed()
+        shadowOf(android.os.Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+
+        assertEquals(BottomSheetBehavior.STATE_COLLAPSED, sheet().state)
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun noQueueHidesTheMiniPlayer() {
+        screen.signedIn().launch()
+        screen.activity.setBottomSheetInPeek(true)
+
+        screen.activity.setBottomSheetInPeek(false)
+        screen.idle()
+
+        assertEquals(BottomSheetBehavior.STATE_HIDDEN, sheet().state)
+    }
+
+    // ---- Logging out ----
+
+    @Test
+    fun loggingOutForgetsTheLoginAndOpensTheLoginPage() {
+        screen.signedIn().launch()
+
+        screen.activity.quit()
+        screen.idle()
+
+        assertNull(Preferences.getPassword())
+        assertNull(Preferences.getServer())
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals(View.GONE, screen.activity.bind.bottomNavigation.visibility)
+    }
+}
