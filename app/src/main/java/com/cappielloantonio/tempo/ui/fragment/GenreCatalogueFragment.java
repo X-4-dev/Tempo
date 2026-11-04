@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -103,33 +102,16 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.genreListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_genre_popup_menu));
+        SortPopup.on(bind.genreListSortImageView, R.menu.sort_genre_popup_menu)
+                .order(R.id.menu_genre_sort_name, Constants.GENRE_ORDER_BY_NAME)
+                .order(R.id.menu_genre_sort_random, Constants.GENRE_ORDER_BY_RANDOM)
+                .onSort(order -> genreCatalogueAdapter.sort(order))
+                .attach();
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         SearchFragment.open(this, null, SearchType.GENRES);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_genre_sort_name) {
-                genreCatalogueAdapter.sort(Constants.GENRE_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_genre_sort_random) {
-                genreCatalogueAdapter.sort(Constants.GENRE_ORDER_BY_RANDOM);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
 }

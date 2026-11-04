@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -115,7 +114,17 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_album_popup_menu));
+        SortPopup.on(bind.albumListSortImageView, R.menu.sort_album_popup_menu)
+                .order(R.id.menu_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_album_sort_artist, Constants.ALBUM_ORDER_BY_ARTIST)
+                .order(R.id.menu_album_sort_year, Constants.ALBUM_ORDER_BY_YEAR)
+                .order(R.id.menu_album_sort_random, Constants.ALBUM_ORDER_BY_RANDOM)
+                .order(R.id.menu_album_sort_recently_added, Constants.ALBUM_ORDER_BY_RECENTLY_ADDED)
+                .order(R.id.menu_album_sort_recently_played, Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED)
+                .order(R.id.menu_album_sort_most_played, Constants.ALBUM_ORDER_BY_MOST_PLAYED)
+                .onChosen(title -> albumCatalogueViewModel.sortLabel = title)
+                .onSort(order -> albumCatalogueViewModel.setSort(order))
+                .attach();
         if (albumCatalogueViewModel.sortLabel != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.sortLabel);
     }
 
@@ -132,43 +141,6 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         SearchFragment.open(this, null, SearchType.ALBUMS);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            albumCatalogueViewModel.sortLabel = menuItem.getTitle();
-            if (menuItem.getItemId() == R.id.menu_album_sort_name) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_artist) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_ARTIST);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_year) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_YEAR);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_random) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RANDOM);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_added) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_ADDED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_played) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_most_played) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_MOST_PLAYED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
 }

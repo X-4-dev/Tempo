@@ -11,7 +11,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -239,7 +238,12 @@ public class SongListPageFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.songListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_song_popup_menu));
+        SortPopup.on(bind.songListSortImageView, R.menu.sort_song_popup_menu)
+                .order(R.id.menu_song_sort_name, Constants.MEDIA_BY_TITLE)
+                .order(R.id.menu_song_sort_most_recently_starred, Constants.MEDIA_MOST_RECENTLY_STARRED)
+                .order(R.id.menu_song_sort_least_recently_starred, Constants.MEDIA_LEAST_RECENTLY_STARRED)
+                .onSort(order -> songHorizontalAdapter.sort(order))
+                .attach();
 
         // A genre's or decade's random songs: a long press on the title brings a new batch, from the
         // top. Scrolled once the batch is in: scrolled before, the list kept its place on an old row
@@ -304,30 +308,6 @@ public class SongListPageFragment extends Fragment implements Navigates {
 
     private void openSearchOn(SearchFilters filters) {
         SearchFragment.open(this, new SearchSpec("", SearchType.SONGS, filters, SearchSort.BEST_MATCH, null), false);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_song_sort_name) {
-                songHorizontalAdapter.sort(Constants.MEDIA_BY_TITLE);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_song_sort_most_recently_starred) {
-                songHorizontalAdapter.sort(Constants.MEDIA_MOST_RECENTLY_STARRED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_song_sort_least_recently_starred) {
-                songHorizontalAdapter.sort(Constants.MEDIA_LEAST_RECENTLY_STARRED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
     // The page's list answered null (a starred list that couldn't load)

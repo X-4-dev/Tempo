@@ -11,7 +11,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -116,7 +115,12 @@ public class ArtistListPageFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.artistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_horizontal_artist_popup_menu));
+        SortPopup.on(bind.artistListSortImageView, R.menu.sort_horizontal_artist_popup_menu)
+                .order(R.id.menu_horizontal_artist_sort_name, Constants.ARTIST_ORDER_BY_NAME)
+                .order(R.id.menu_horizontal_artist_sort_most_recently_starred, Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED)
+                .order(R.id.menu_horizontal_artist_sort_least_recently_starred, Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED)
+                .onSort(order -> artistHorizontalAdapter.sort(order))
+                .attach();
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
@@ -129,30 +133,6 @@ public class ArtistListPageFragment extends Fragment implements Navigates {
         List<String> ids = new ArrayList<>();
         for (ArtistID3 artist : artistHorizontalAdapter.getItems()) if (artist.getId() != null) ids.add(artist.getId());
         SearchFragment.open(this, SearchScope.artists(getString(R.string.artist_list_page_title), ids), null);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_horizontal_artist_sort_name) {
-                artistHorizontalAdapter.sort(Constants.ARTIST_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_artist_sort_most_recently_starred) {
-                artistHorizontalAdapter.sort(Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_artist_sort_least_recently_starred) {
-                artistHorizontalAdapter.sort(Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
     private void setArtistListPageSubtitle(List<ArtistID3> artists) {

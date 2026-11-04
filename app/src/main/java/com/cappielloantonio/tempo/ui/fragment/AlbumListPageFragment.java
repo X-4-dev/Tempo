@@ -11,7 +11,6 @@ import android.view.LayoutInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.OptIn;
@@ -153,7 +152,22 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, rankedOrderName() != 0 ? R.menu.sort_ranked_album_popup_menu : R.menu.sort_horizontal_album_popup_menu));
+        SortPopup.on(bind.albumListSortImageView, () -> rankedOrderName() != 0 ? R.menu.sort_ranked_album_popup_menu : R.menu.sort_horizontal_album_popup_menu)
+                .order(R.id.menu_ranked_album_sort_ranked, AlbumHorizontalAdapter.ORDER_AS_LISTED)
+                .order(R.id.menu_horizontal_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_ranked_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_ranked_album_sort_artist, Constants.ALBUM_ORDER_BY_ARTIST)
+                .order(R.id.menu_ranked_album_sort_year, Constants.ALBUM_ORDER_BY_YEAR)
+                .order(R.id.menu_horizontal_album_sort_most_recently_starred, Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED)
+                .order(R.id.menu_horizontal_album_sort_least_recently_starred, Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED)
+                .prepare(menu -> {
+                    // The ranked lists' own order comes first, named as the page has it
+                    MenuItem asListed = menu.findItem(R.id.menu_ranked_album_sort_ranked);
+                    if (asListed != null) asListed.setTitle(rankedOrderName());
+                })
+                .onChosen(title -> sortChosen = true)
+                .onSort(order -> albumHorizontalAdapter.sort(order))
+                .attach();
         bind.albumListShuffleButton.setOnClickListener(view -> shuffleAlbums());
     }
 
@@ -173,43 +187,6 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
         List<String> ids = new ArrayList<>();
         for (AlbumID3 album : albumHorizontalAdapter.getItems()) if (album.getId() != null) ids.add(album.getId());
         SearchFragment.open(this, SearchScope.albums(String.valueOf(pageTitle), ids), null);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-        // The ranked lists' own order comes first, named as the page has it
-        MenuItem asListed = popup.getMenu().findItem(R.id.menu_ranked_album_sort_ranked);
-        if (asListed != null) asListed.setTitle(rankedOrderName());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            sortChosen = true;
-            if (menuItem.getItemId() == R.id.menu_ranked_album_sort_ranked) {
-                albumHorizontalAdapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_name || menuItem.getItemId() == R.id.menu_ranked_album_sort_name) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_ranked_album_sort_artist) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_ARTIST);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_ranked_album_sort_year) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_YEAR);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_most_recently_starred) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_least_recently_starred) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
     private void setAlbumListPageSubtitle(List<AlbumID3> albums) {

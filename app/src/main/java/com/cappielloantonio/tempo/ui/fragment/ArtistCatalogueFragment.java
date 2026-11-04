@@ -6,7 +6,6 @@ import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -108,35 +107,18 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
             return false;
         });
 
-        bind.artistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_artist_popup_menu));
+        SortPopup.on(bind.artistListSortImageView, R.menu.sort_artist_popup_menu)
+                .order(R.id.menu_artist_sort_name, Constants.ARTIST_ORDER_BY_NAME)
+                .order(R.id.menu_artist_sort_random, Constants.ARTIST_ORDER_BY_RANDOM)
+                .onChosen(title -> artistCatalogueViewModel.sortLabel = title)
+                .onSort(order -> artistCatalogueViewModel.setSort(order))
+                .attach();
         if (artistCatalogueViewModel.sortLabel != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.sortLabel);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         SearchFragment.open(this, null, SearchType.ARTISTS);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            artistCatalogueViewModel.sortLabel = menuItem.getTitle();
-            if (menuItem.getItemId() == R.id.menu_artist_sort_name) {
-                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_artist_sort_random) {
-                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_RANDOM);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
 }
