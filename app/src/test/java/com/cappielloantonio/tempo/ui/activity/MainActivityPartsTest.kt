@@ -15,6 +15,7 @@ import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -110,6 +111,36 @@ class MainActivityPartsTest {
 
         assertEquals(R.id.homeFragment, screen.activity.navController.currentDestination?.id)
         assertNull(screen.activity.navController.previousBackStackEntry)
+    }
+
+    // The page on show, its scroll and all, stays: popping to Home first rebuilt it on every tap
+    @Test
+    fun theTabOnShowTappedAgainStaysAsItIs() {
+        screen.signedIn().launch()
+        tab(R.id.libraryFragment)
+        val page = screen.activity.navController.currentBackStackEntry
+
+        tab(R.id.libraryFragment)
+
+        assertSame(page, screen.activity.navController.currentBackStackEntry)
+    }
+
+    // Library opens once the first sync has ended, on a stack that doesn't have Home yet
+    @Test
+    fun tabsDontPileUpAboveTheSetupPage() {
+        screen.signedIn().launch()
+        screen.activity.navController.navigate(
+            R.id.librarySetupFragment, null,
+            androidx.navigation.NavOptions.Builder().setPopUpTo(R.id.nav_graph, true).build()
+        )
+        screen.idle()
+
+        tab(R.id.downloadFragment)
+        tab(R.id.libraryFragment)
+        tab(R.id.downloadFragment)
+        back()
+
+        assertEquals(R.id.librarySetupFragment, screen.activity.navController.currentDestination?.id)
     }
 
     // The style set "background", which a TextView ignores: dark text straight on the dark page

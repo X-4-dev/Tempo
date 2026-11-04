@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import androidx.media3.common.C
+import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -87,6 +88,12 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
             stop()
             skips = 0
         }
+    }
+
+    // What ended too soon was at that place in the queue: another song there, or this one much later
+    // (repeat all), hasn't had its retry
+    override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
+        songEndedTooSoon = C.INDEX_UNSET
     }
 
     fun release() {

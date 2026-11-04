@@ -22,8 +22,10 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
@@ -151,6 +153,21 @@ class SmallViewModelsTest {
 
         assertSame(genres, viewModel.genreList)
         assertEquals(1, genreAnswers.size)
+    }
+
+    // The view model outlives the page: the list stayed the first library's
+    @Test
+    fun theGenreCatalogueFollowsTheMusicLibrary() {
+        Preferences.setServerId("s1")
+        val viewModel = GenreCatalogueViewModel(application)
+        viewModel.loadGenreList()
+        val genres = viewModel.genreList
+
+        Preferences.setActiveMusicFolderId("2")
+        viewModel.loadGenreList()
+
+        assertNotSame(genres, viewModel.genreList)
+        assertEquals(2, genreAnswers.size)
     }
 
     // ---- Login: server rows --------------------------------------------------------------------

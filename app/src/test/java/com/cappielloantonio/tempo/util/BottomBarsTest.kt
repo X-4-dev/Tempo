@@ -138,4 +138,42 @@ class BottomBarsTest {
 
         assertEquals(500, page.scrollY)
     }
+
+    class Page : androidx.fragment.app.Fragment() {
+        override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: android.os.Bundle?): View =
+            LinearLayout(requireContext()).apply { tag = BottomBars.PADDING }
+    }
+
+    /** As NavHostFragment after a rotation: its page's view is inside its own when it is reported. */
+    class Host : androidx.fragment.app.Fragment() {
+        override fun onCreateView(inflater: android.view.LayoutInflater, container: ViewGroup?, state: android.os.Bundle?): View =
+            android.widget.FrameLayout(requireContext()).apply { id = PAGES }
+
+        override fun onViewCreated(view: View, state: android.os.Bundle?) {
+            childFragmentManager.beginTransaction().add(PAGES, Page()).commitNow()
+        }
+    }
+
+    // After a rotation the host followed its page's views too, under its own long lifecycle: the
+    // cover (in a view model) then held the page's list, and through it the page, once it had gone
+    @Test
+    fun aPageGoneFromItsHostIsNoLongerFollowed() {
+        val activity = Robolectric.buildActivity(ThemedActivity::class.java).setup().get()
+        BottomBars.install(activity, cover)
+        val host = Host()
+        activity.supportFragmentManager.beginTransaction().add(android.R.id.content, host).commitNow()
+        idle()
+        val child = host.childFragmentManager.fragments.single()
+        assertEquals(true, child.requireView().parent != null)
+        assertEquals(true, cover.hasObservers())
+
+        host.childFragmentManager.beginTransaction().remove(child).commitNow()
+        idle()
+
+        assertEquals(false, cover.hasObservers())
+    }
+
+    private companion object {
+        const val PAGES = 0x7f0f0001
+    }
 }

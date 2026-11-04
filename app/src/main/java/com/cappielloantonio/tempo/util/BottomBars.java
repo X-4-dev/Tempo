@@ -38,19 +38,28 @@ public final class BottomBars {
         activity.getSupportFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
             @Override
             public void onFragmentViewCreated(@NonNull FragmentManager manager, @NonNull Fragment fragment, @NonNull View view, @Nullable Bundle savedInstanceState) {
-                follow(fragment.getViewLifecycleOwner(), cover, view);
+                follow(fragment.getViewLifecycleOwner(), cover, view, fragment);
             }
         }, true);
     }
 
     /** Applies the space to the marked views under {@code root} while {@code owner} lives. */
     public static void follow(LifecycleOwner owner, LiveData<Integer> cover, View root) {
-        if (PADDING.equals(root.getTag())) keepClear(owner, cover, root, false);
-        else if (MARGIN.equals(root.getTag())) keepClear(owner, cover, root, true);
+        follow(owner, cover, root, null);
+    }
+
+    // Only {@code page}'s own views, when given. A nested fragment's view can already be inside its
+    // parent's (every page in the NavHostFragment after a rotation), and it follows its own views: the
+    // parent's longer lifecycle kept the page's list, and so the page, after it had gone
+    private static void follow(LifecycleOwner owner, LiveData<Integer> cover, View root, @Nullable Fragment page) {
+        boolean marked = PADDING.equals(root.getTag()) || MARGIN.equals(root.getTag());
+        if (marked && (page == null || FragmentManager.findFragment(root) == page)) {
+            keepClear(owner, cover, root, MARGIN.equals(root.getTag()));
+        }
 
         if (root instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) root;
-            for (int i = 0; i < group.getChildCount(); i++) follow(owner, cover, group.getChildAt(i));
+            for (int i = 0; i < group.getChildCount(); i++) follow(owner, cover, group.getChildAt(i), page);
         }
     }
 

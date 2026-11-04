@@ -225,12 +225,9 @@ public class LibraryViewModel extends AndroidViewModel {
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
         // What's shown stays until the new library's answer replaces it, and an answer still on its
         // way for the library left is dropped
-        Observer<List<Genre>> setGenres = musicFolder.setIfCurrent(sampleGenres);
-        if (genresStale) {
+        if (genresStale || sampleGenres.getValue() == null) {
             genresStale = false;
-            send(sampleGenres, () -> genreRepository.getGenres(true, 15), setGenres);
-        } else {
-            requestIfNeeded(sampleGenres, owner, () -> genreRepository.getGenres(true, 15), setGenres);
+            send(sampleGenres, () -> genreRepository.getGenres(true, 15), musicFolder.setIfCurrent(sampleGenres));
         }
         return sampleGenres;
     }

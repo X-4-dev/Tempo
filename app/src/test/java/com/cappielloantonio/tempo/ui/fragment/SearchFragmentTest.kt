@@ -182,6 +182,23 @@ class SearchFragmentTest {
         org.junit.Assert.assertSame(adapter, (view(R.id.search_results) as RecyclerView).adapter)
     }
 
+    // The same for the top genres, which only the start page shows: a late answer rebuilt the results
+    @Test
+    fun theTopGenresAnsweringLateLeaveTheResultsAsTheyAre() {
+        synced()
+        openSearch()
+        type("blue")
+        val adapter = (view(R.id.search_results) as RecyclerView).adapter
+        val model = SearchFragment::class.java.getDeclaredField("viewModel").apply { isAccessible = true }.get(screen.page)
+        val genres = SearchViewModel::class.java.getDeclaredField("topGenres").apply { isAccessible = true }.get(model)
+
+        @Suppress("UNCHECKED_CAST")
+        (genres as androidx.lifecycle.MutableLiveData<List<String>>).value = listOf("Jazz")
+        settle()
+
+        org.junit.Assert.assertSame(adapter, (view(R.id.search_results) as RecyclerView).adapter)
+    }
+
     @Test
     fun anAlbumOpenedFromTheResultsIsRemembered() {
         synced()

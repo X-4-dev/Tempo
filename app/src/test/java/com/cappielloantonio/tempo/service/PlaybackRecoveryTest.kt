@@ -176,6 +176,19 @@ class PlaybackRecoveryTest {
         verify(player).seekToNextMediaItem()
     }
 
+    // The place in the queue is another song's by then, or the same song much later (repeat all):
+    // one cut stream isn't a truncated file
+    @Test
+    fun aSongEndingTooSoonAfterThePlayerMovedOnGetsItsOwnTry() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+        recovery.onPlayerError(endOfFile())
+        recovery.onMediaItemTransition(null, Player.MEDIA_ITEM_TRANSITION_REASON_PLAYLIST_CHANGED)
+
+        recovery.onPlayerError(endOfFile())
+
+        verify(player, never()).seekToNextMediaItem()
+    }
+
     @Test
     fun theNextSongEndingTooSoonGetsItsOwnTry() {
         `when`(player.hasNextMediaItem()).thenReturn(true)

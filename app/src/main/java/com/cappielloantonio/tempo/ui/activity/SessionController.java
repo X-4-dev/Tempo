@@ -5,6 +5,7 @@ import android.view.View;
 import androidx.annotation.NonNull;
 import androidx.media3.common.util.UnstableApi;
 import androidx.navigation.NavController;
+import androidx.navigation.NavDestination;
 import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
@@ -78,15 +79,22 @@ final class SessionController {
      * popped nothing, and every tab tap stayed on the back stack.
      */
     private boolean goToTab(int tab) {
-        // Home isn't there yet on the setup page's stack: Home tapped after the first sync is the root
-        boolean homeBecomesRoot = tab == R.id.homeFragment && !homeOnTheStack();
+        // The page on show stays as it is: the pop below runs first, so single top would rebuild it
+        NavDestination shown = nav().getCurrentDestination();
+        if (shown != null && shown.getId() == tab) return true;
+
+        // Home isn't there yet on the setup page's stack: Home tapped after the first sync is the
+        // root, and any other tab replaces whatever is above the setup page
+        boolean homeThere = homeOnTheStack();
+        boolean homeBecomesRoot = tab == R.id.homeFragment && !homeThere;
+        int root = homeThere ? R.id.homeFragment : R.id.librarySetupFragment;
         nav().navigate(tab, null, new NavOptions.Builder()
                 .setLaunchSingleTop(true)
                 .setEnterAnim(androidx.navigation.ui.R.animator.nav_default_enter_anim)
                 .setExitAnim(androidx.navigation.ui.R.animator.nav_default_exit_anim)
                 .setPopEnterAnim(androidx.navigation.ui.R.animator.nav_default_pop_enter_anim)
                 .setPopExitAnim(androidx.navigation.ui.R.animator.nav_default_pop_exit_anim)
-                .setPopUpTo(homeBecomesRoot ? R.id.nav_graph : R.id.homeFragment, homeBecomesRoot)
+                .setPopUpTo(homeBecomesRoot ? R.id.nav_graph : root, homeBecomesRoot)
                 .build());
         return true;
     }
