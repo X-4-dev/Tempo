@@ -305,10 +305,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         if (showRatings) {
-            boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-            holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
-
-            holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
+            bindStar(holder, song);
             holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
             if (song.getUserRating() != null) {
@@ -318,6 +315,57 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         } else {
             holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
         }
+    }
+
+    // The row's star, as resolved now (the server's, under the user's own stars on their way)
+    private void bindStar(ViewHolder holder, Child song) {
+        boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
+        holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
+        holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        if (!payloads.isEmpty() && payloads.stream().allMatch(STAR::equals)) {
+            if (showRatings) bindStar(holder, songs.get(position));
+        } else {
+            onBindViewHolder(holder, position);
+        }
+    }
+
+    /*
+     * A star changed elsewhere (a row's sheet, the player) redraws the rows showing that song while
+     * this list is on screen (code health LIB-D1, J8): before, a shown list kept the old star until
+     * the row was bound again.
+     */
+    private static final Object STAR = new Object();
+    private RecyclerView recyclerView; // while shown
+    private final FavoriteRegistry.Listener starChanged = (kind, id) -> {
+        if (kind == FavoriteRegistry.Kind.SONG) AppExecutors.main().execute(() -> {
+            if (recyclerView != null) redrawStar(id);
+        });
+    };
+
+    @VisibleForTesting
+    void redrawStar(String id) {
+        List<Child> shown = songs;
+        for (int i = 0; i < shown.size(); i++) {
+            if (Objects.equals(shown.get(i).getId(), id)) notifyItemChanged(i, STAR);
+        }
+    }
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        this.recyclerView = recyclerView;
+        FavoriteRegistry.listen(starChanged);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        FavoriteRegistry.unlisten(starChanged);
+        this.recyclerView = null;
     }
 
     @Override

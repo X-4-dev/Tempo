@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.util.FavoriteRegistry
 import com.cappielloantonio.tempo.subsonic.models.DiscTitle
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.Constants
@@ -265,6 +266,25 @@ class SongHorizontalAdapterTest {
             assertEquals(View.VISIBLE, ratingBarLayout.visibility)
             assertEquals(listOf(true, true, true, false, false),
                 listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).map { it.filled() })
+        }
+    }
+
+    // J8 (LIB-D1): unstarring from a row's sheet left the shown row's star until it was bound again
+    @Test
+    fun aShownRowFollowsAStarChangedElsewhere() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1").apply { starred = Date() }, song("s2"))) }
+        val rows = list(adapter)
+        try {
+            FavoriteRegistry.set(FavoriteRegistry.Kind.SONG, "s1", false)
+            FavoriteRegistry.set(FavoriteRegistry.Kind.SONG, "s2", true)
+            settle()
+            with(screens) { rows.layOut() }
+
+            assertEquals(View.GONE, rows.at(0).item.preferredIcon.visibility)
+            assertEquals(View.VISIBLE, rows.at(1).item.preferredIcon.visibility)
+        } finally {
+            FavoriteRegistry.clear()
         }
     }
 
