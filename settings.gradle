@@ -1,2 +1,4 @@
 include ':app'
+// The Baseline Profile's generator and the start-up benchmark (BLD-1): run on a device
+include ':baselineprofile'
 rootProject.name = "Tempo"
