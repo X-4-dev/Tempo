@@ -39,7 +39,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
@@ -651,7 +651,7 @@ public class MediaManager {
     public static void startGenreMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String genre, Runnable onStarted, Runnable onEmpty) {
         getSongRepository().getGenreMix(genre, GENRE_MIX_SIZE, songs -> {
             List<Child> mix = new ArrayList<>(songs);
-            MusicUtil.ratingFilter(mix);
+            RatingRepository.filterByMinimum(mix);
             if (mix.isEmpty()) {
                 onEmpty.run();
                 return;
@@ -716,7 +716,7 @@ public class MediaManager {
      */
     public static void backfillMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first, List<Child> rest, Runnable onEmpty) {
         List<Child> songs = new ArrayList<>(rest);
-        MusicUtil.ratingFilter(songs);
+        RatingRepository.filterByMinimum(songs);
         if (songs.isEmpty()) {
             onEmpty.run();
             return;

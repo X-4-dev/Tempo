@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cappielloantonio.tempo.databinding.ItemHorizontalPlaylistDialogTrackBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -35,7 +35,7 @@ public class PlaylistDialogSongHorizontalAdapter extends RecyclerView.Adapter<Pl
 
         holder.item.playlistDialogSongTitleTextView.setText(song.getTitle());
         holder.item.playlistDialogAlbumArtistTextView.setText(song.getArtist());
-        holder.item.playlistDialogSongDurationTextView.setText(MusicUtil.getReadableDurationString(song.getDuration(), false));
+        holder.item.playlistDialogSongDurationTextView.setText(MediaText.getReadableDurationString(song.getDuration(), false));
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)

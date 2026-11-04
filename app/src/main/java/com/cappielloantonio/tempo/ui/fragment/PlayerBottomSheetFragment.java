@@ -29,7 +29,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.fragment.pager.PlayerControllerVerticalPager;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ProgressTicker;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -159,7 +159,7 @@ public class PlayerBottomSheetFragment extends Fragment {
             playerBottomSheetViewModel.setLiveArtist(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("artistId"));
 
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(mediaMetadata.extras.getString("title"));
-            bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(MusicUtil.getArtistLine(mediaMetadata));
+            bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(MediaText.getArtistLine(mediaMetadata));
 
             CustomGlideRequest.Builder
                     .from(requireContext(), mediaMetadata.extras.getString("coverArtId"), CustomGlideRequest.ResourceType.Song)

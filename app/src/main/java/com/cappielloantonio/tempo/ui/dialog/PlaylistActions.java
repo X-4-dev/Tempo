@@ -23,7 +23,7 @@ import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -63,7 +63,7 @@ public final class PlaylistActions {
         menu.findItem(R.id.playlist_unpin).setVisible(isPinned);
 
         String subtitle = context.getString(R.string.playlist_counted_tracks, playlist.getSongCount(),
-                MusicUtil.getReadableDurationString(playlist.getDuration(), false));
+                MediaText.getReadableDurationString(playlist.getDuration(), false));
         ActionSheet.show(context, playlist.getName(), subtitle,
                 art -> CustomGlideRequest.Builder.from(context, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist).build().into(art),
                 menu, item -> {

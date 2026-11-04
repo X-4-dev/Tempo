@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
@@ -244,9 +245,9 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         boolean byTheAlbumsArtist = album != null && song.getArtist() != null && song.getArtist().equals(album.getArtist());
         holder.item.trackDurationTextView.setVisibility(byTheAlbumsArtist ? View.VISIBLE : View.GONE);
         if (byTheAlbumsArtist) {
-            String quality = MusicUtil.getReadableAudioQualityString(song).trim();
+            String quality = MediaText.getReadableAudioQualityString(song).trim();
             if (quality.startsWith("·")) quality = quality.substring(1).trim();
-            holder.item.trackDurationTextView.setText(MusicUtil.getReadableDurationString(song.getDuration(), false));
+            holder.item.trackDurationTextView.setText(MediaText.getReadableDurationString(song.getDuration(), false));
             holder.item.searchResultSongSubtitleTextView.setText(quality);
             holder.item.searchResultSongSubtitleTextView.setVisibility(quality.isEmpty() ? View.GONE : View.VISIBLE);
         } else {
@@ -257,13 +258,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                             this.showAlbum ?
                                     song.getAlbum() :
                                     song.getArtist(),
-                            MusicUtil.getReadableDurationString(song.getDuration(), false),
-                            MusicUtil.getReadableAudioQualityString(song)
+                            MediaText.getReadableDurationString(song.getDuration(), false),
+                            MediaText.getReadableAudioQualityString(song)
                     )
             );
         }
 
-        holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
+        holder.item.trackNumberTextView.setText(MediaText.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
 
         holder.item.rankTextView.setVisibility(showRanks ? View.VISIBLE : View.GONE);
         if (showRanks) holder.item.rankTextView.setText(String.valueOf(shownFirstRank + position));
@@ -386,10 +387,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     // reused for another song, and scrolling a large list kept inflating new rows until it ran
     // out of memory.
 
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
 
     public Child getItem(int id) {
         return songs.get(id);

@@ -21,7 +21,7 @@ import androidx.media3.exoplayer.offline.DownloadService;
 import com.cappielloantonio.tempo.repository.DownloadLyrics;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.StreamPolicy;
 
 import java.io.IOException;
 import java.util.Collection;
@@ -80,7 +80,7 @@ public class DownloaderManager {
     }
 
     public void download(MediaItem mediaItem, com.cappielloantonio.tempo.model.Download download) {
-        MusicUtil.applyTranscodedDownloadMetadata(download);
+        StreamPolicy.applyTranscodedDownloadMetadata(download);
 
         download.setDownloadUri(mediaItem.requestMetadata.mediaUri.toString());
 

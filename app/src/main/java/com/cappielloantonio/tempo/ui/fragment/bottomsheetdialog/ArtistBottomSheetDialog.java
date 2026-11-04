@@ -26,7 +26,7 @@ import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
@@ -100,7 +100,7 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
             dismiss();
         } else if (id == R.id.sheet_shuffle) {
             LiveDataUtils.observeFirst(new ArtistRepository().getRandomSong(artist, 50), getViewLifecycleOwner(), songs -> {
-                MusicUtil.ratingFilter(songs);
+                RatingRepository.filterByMinimum(songs);
                 if (!songs.isEmpty()) {
                     MediaActions.play(requireActivity(), songs, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artist.getId(),
                             getString(R.string.queue_name_artist_shuffle, artist.getName())));

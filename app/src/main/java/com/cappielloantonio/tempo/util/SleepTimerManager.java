@@ -11,7 +11,6 @@ import androidx.media3.common.Player;
 
 import com.cappielloantonio.tempo.App;
 
-import java.util.Locale;
 
 /**
  * The sleep timer (Tempus #617, #730): a countdown, or "end of track" (stop after the current
@@ -163,7 +162,7 @@ public class SleepTimerManager {
     static String formatRemaining(long ms) {
         // Rounded up, so the label reads 0:01 (not 0:00) in the last second
         long seconds = (ms + 999) / 1000;
-        return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
+        return Durations.minutesSeconds(seconds);
     }
 
     /** Attaches the player screen; it is told the current state at once. Pass null in onStop. */

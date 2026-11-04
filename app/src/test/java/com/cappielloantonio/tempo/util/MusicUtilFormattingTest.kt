@@ -48,25 +48,25 @@ class MusicUtilFormattingTest {
 
     @Test
     fun durationsInSecondsOrMilliseconds() {
-        assertEquals("0:00", MusicUtil.getReadableDurationString(null as Long?, false))
-        assertEquals("3:05", MusicUtil.getReadableDurationString(185L, false))
-        assertEquals("3:05", MusicUtil.getReadableDurationString(185_000L, true))
-        assertEquals("1:01:01", MusicUtil.getReadableDurationString(3661, false))
-        assertEquals("0:00", MusicUtil.getReadableDurationString(null as Int?, true))
+        assertEquals("0:00", MediaText.getReadableDurationString(null as Long?, false))
+        assertEquals("3:05", MediaText.getReadableDurationString(185L, false))
+        assertEquals("3:05", MediaText.getReadableDurationString(185_000L, true))
+        assertEquals("1:01:01", MediaText.getReadableDurationString(3661, false))
+        assertEquals("0:00", MediaText.getReadableDurationString(null as Int?, true))
     }
 
     @Test
     fun byteCountsInBinaryUnits() {
-        assertEquals("512 B", MusicUtil.getReadableByteCount(512))
-        assertEquals("1.5 KB", MusicUtil.getReadableByteCount(1_536))
-        assertEquals("3.0 MB", MusicUtil.getReadableByteCount(3L * 1024 * 1024))
-        assertEquals("-2.0 KB", MusicUtil.getReadableByteCount(-2_048))
+        assertEquals("512 B", MediaText.getReadableByteCount(512))
+        assertEquals("1.5 KB", MediaText.getReadableByteCount(1_536))
+        assertEquals("3.0 MB", MediaText.getReadableByteCount(3L * 1024 * 1024))
+        assertEquals("-2.0 KB", MediaText.getReadableByteCount(-2_048))
     }
 
     @Test
     fun lyricsEntitiesAreDecoded() {
-        assertEquals("\"a\" 'b'\n", MusicUtil.getReadableLyrics("&#34;a&#34; &#39;b&#39;&#xA;"))
-        assertEquals("", MusicUtil.getReadableLyrics(null))
+        assertEquals("\"a\" 'b'\n", MediaText.getReadableLyrics("&#34;a&#34; &#39;b&#39;&#xA;"))
+        assertEquals("", MediaText.getReadableLyrics(null))
     }
 
     @Test

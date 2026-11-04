@@ -28,7 +28,7 @@ import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -208,7 +208,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
                 if (!isAdded()) return;
 
                 ArrayList<Child> songs = (ArrayList<Child>) media;
-                MusicUtil.ratingFilter(songs);
+                RatingRepository.filterByMinimum(songs);
                 if (!songs.isEmpty()) {
                     MediaActions.play(requireActivity(), songs,
                             new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName())));

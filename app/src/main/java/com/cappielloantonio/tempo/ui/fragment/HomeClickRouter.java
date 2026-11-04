@@ -18,7 +18,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -58,7 +58,7 @@ final class HomeClickRouter implements Navigates {
     void playFromStart(@Nullable List<Child> songs, QueueSource source) {
         if (songs == null) return;
 
-        MusicUtil.ratingFilter(songs);
+        RatingRepository.filterByMinimum(songs);
         if (!songs.isEmpty()) {
             MediaManager.startQueue(browser.get(), songs, 0, source);
             activity().showMiniPlayer();

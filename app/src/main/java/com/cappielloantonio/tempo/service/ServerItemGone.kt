@@ -14,12 +14,12 @@ import java.io.ByteArrayOutputStream
  * A song the server no longer has (plan Task 4.8). A synced row stays until the next scan removes it
  * (deviation 23), so the player can be asked for one: Navidrome answers its stream with HTTP 200 and
  * a Subsonic error 70 document (or a 404), which ExoPlayer failed to parse, and the player stopped
- * (emulator pass 2026-10-17). The stream now fails as [Exception], and [Skipper] moves on.
+ * (emulator pass 2026-10-17). The stream now fails as [GoneException], and [Skipper] moves on.
  */
 @UnstableApi
 object ServerItemGone {
     /** The stream of a song the server doesn't know: file not found, which PlaybackRecovery doesn't retry. */
-    class Exception(dataSpec: DataSpec) : HttpDataSource.HttpDataSourceException(
+    class GoneException(dataSpec: DataSpec) : HttpDataSource.HttpDataSourceException(
         "No longer on the server", dataSpec, PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, TYPE_OPEN,
     )
 
@@ -41,7 +41,7 @@ object ServerItemGone {
         }
     }
 
-    /** [upstream], with a 404 or a Subsonic error 70 answer turned into [Exception] at open. */
+    /** [upstream], with a 404 or a Subsonic error 70 answer turned into [GoneException] at open. */
     class DataSource(private val upstream: HttpDataSource) : HttpDataSource by upstream {
         // A document's bytes, read to check it, then served to the reader as they came
         private var document: ByteArray? = null
@@ -52,7 +52,7 @@ object ServerItemGone {
             val length = try {
                 upstream.open(dataSpec)
             } catch (e: HttpDataSource.InvalidResponseCodeException) {
-                if (e.responseCode == 404) throw Exception(dataSpec)
+                if (e.responseCode == 404) throw GoneException(dataSpec)
                 throw e
             }
             if (!isDocument(upstream.responseHeaders)) return length
@@ -60,7 +60,7 @@ object ServerItemGone {
             val body = readUpTo(MAX_DOCUMENT)
             if (NOT_FOUND.containsMatchIn(String(body, Charsets.UTF_8))) {
                 upstream.close()
-                throw Exception(dataSpec)
+                throw GoneException(dataSpec)
             }
             document = body
             position = 0
@@ -113,7 +113,7 @@ object ServerItemGone {
     fun isGone(error: Throwable?): Boolean {
         var cause = error
         while (cause != null) {
-            if (cause is Exception) return true
+            if (cause is GoneException) return true
             cause = cause.cause
         }
         return false

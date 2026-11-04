@@ -24,7 +24,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -112,8 +112,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
                 holder.itemView.getContext().getString(
                         R.string.song_subtitle_formatter,
                         song.getArtist(),
-                        MusicUtil.getReadableDurationString(song.getDuration(), false),
-                        MusicUtil.getReadableAudioQualityString(song)
+                        MediaText.getReadableDurationString(song.getDuration(), false),
+                        MediaText.getReadableAudioQualityString(song)
                 )
         );
 
@@ -173,10 +173,6 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         return songs.size();
     }
 
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
 
     /** The tinted player's colours for the rows (UI refresh §4); null keeps the theme's. */
     public void setColors(PlayerColors colors) {

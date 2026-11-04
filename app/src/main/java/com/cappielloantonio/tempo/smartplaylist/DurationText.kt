@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.smartplaylist
 
+import com.cappielloantonio.tempo.util.Durations
+
 /** The Length field's text: m:ss (or whole minutes) in, seconds out. */
 object DurationText {
     private val MINUTES_SECONDS = Regex("""(\d+):([0-5]\d)""")
@@ -15,5 +17,5 @@ object DurationText {
     }
 
     @JvmStatic
-    fun format(seconds: Long): String = "%d:%02d".format(seconds / 60, seconds % 60)
+    fun format(seconds: Long): String = Durations.minutesSeconds(seconds)
 }

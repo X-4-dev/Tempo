@@ -77,7 +77,7 @@ class ServerItemGoneTest {
         try {
             ServerItemGone.DataSource(answer).open(spec)
             fail("expected the song to be gone")
-        } catch (e: ServerItemGone.Exception) {
+        } catch (e: ServerItemGone.GoneException) {
             assertEquals(PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND, e.reason)
         }
     }
@@ -151,12 +151,12 @@ class ServerItemGoneTest {
     fun aGoneSongIsNotAskedForAgain() {
         val policy = ServerItemGone.LoadErrorPolicy()
 
-        assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(loadError(ServerItemGone.Exception(spec))))
+        assertEquals(C.TIME_UNSET, policy.getRetryDelayMsFor(loadError(ServerItemGone.GoneException(spec))))
         assertTrue("a network error is still retried", policy.getRetryDelayMsFor(loadError(IOException("reset"))) != C.TIME_UNSET)
     }
 
     private fun gone(): PlaybackException =
-        ExoPlaybackException.createForSource(ServerItemGone.Exception(spec), PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
+        ExoPlaybackException.createForSource(ServerItemGone.GoneException(spec), PlaybackException.ERROR_CODE_IO_FILE_NOT_FOUND)
 
     @Test
     fun theNextSongPlaysAndThePlayerSaysWhy() {

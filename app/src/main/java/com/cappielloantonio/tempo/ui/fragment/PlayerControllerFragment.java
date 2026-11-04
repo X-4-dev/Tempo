@@ -42,6 +42,8 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MediaInfoLine;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.StreamPolicy;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -262,7 +264,7 @@ public class PlayerControllerFragment extends Fragment {
 
     private void setMetadata(MediaMetadata mediaMetadata) {
         playerMediaTitleLabel.setText(String.valueOf(mediaMetadata.title));
-        playerArtistNameLabel.setText(MusicUtil.getArtistLine(mediaMetadata));
+        playerArtistNameLabel.setText(MediaText.getArtistLine(mediaMetadata));
         playerAlbumNameLabel.setText(mediaMetadata.albumTitle != null ? mediaMetadata.albumTitle : "");
 
         playerMediaTitleLabel.setSelected(true);
@@ -348,9 +350,9 @@ public class PlayerControllerFragment extends Fragment {
         if (format == null) return;
 
         Bundle extras = browser.getMediaMetadata().extras;
-        String actual = MusicUtil.audioFormatLabel(format.sampleMimeType);
+        String actual = StreamPolicy.audioFormatLabel(format.sampleMimeType);
         String original = extras != null ? extras.getString("suffix", null) : null;
-        boolean transcoded = MusicUtil.isTranscodedFormat(actual, original);
+        boolean transcoded = StreamPolicy.isTranscodedFormat(actual, original);
 
         if (actual != null && !actual.isEmpty()) {
             infoFormat = actual;
@@ -364,8 +366,8 @@ public class PlayerControllerFragment extends Fragment {
             infoSampleRateHz = 0;
             if (decoderKnowsBitrate) {
                 infoBitrateKbps = format.bitrate / 1000;
-            } else if (transcoded && !MusicUtil.getBitratePreference().equals("0")) {
-                infoBitrateKbps = parseKbps(MusicUtil.getBitratePreference());
+            } else if (transcoded && !StreamPolicy.getBitratePreference().equals("0")) {
+                infoBitrateKbps = parseKbps(StreamPolicy.getBitratePreference());
             } else {
                 infoBitrateKbps = 0;
             }

@@ -50,7 +50,7 @@ import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
@@ -284,7 +284,7 @@ public class HomeTabMusicFragment extends Fragment {
                 new HomeSection(Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, () -> carousel(
                         Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, bind.similarTracksRecyclerView,
                         R.layout.item_home_similar_track, 0, null, new SimilarTrackAdapter(clicks),
-                        homeViewModel.getStarredTracksSample(owner), MusicUtil::ratingFilter)),
+                        homeViewModel.getStarredTracksSample(owner), RatingRepository::filterByMinimum)),
                 new HomeSection(Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, () -> carousel(
                         Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, bind.radioArtistRecyclerView,
                         R.layout.item_library_artist, 0, null, new ArtistAdapter(clicks, true, false),
@@ -393,7 +393,7 @@ public class HomeTabMusicFragment extends Fragment {
         RecyclerView discoverPages = (RecyclerView) bind.discoverSongViewPager.getChildAt(0);
         OutlineFrames.frame(bind.homeDiscoverSector, discoverPages, R.layout.item_home_discover_song, Constants.HOME_SECTOR_DISCOVERY, 1);
         homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
-            MusicUtil.ratingFilter(songs);
+            RatingRepository.filterByMinimum(songs);
             if (OutlineFrames.show(bind.homeDiscoverSector, discoverPages, Constants.HOME_SECTOR_DISCOVERY, songs, 1)) adapter.setItems(songs);
         });
 
