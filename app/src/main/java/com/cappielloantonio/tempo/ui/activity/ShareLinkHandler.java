@@ -27,12 +27,15 @@ import java.util.function.Supplier;
 @UnstableApi
 final class ShareLinkHandler {
     private final AppCompatActivity activity;
-    private final MainViewModel mainViewModel;
+    private final Supplier<MainViewModel> mainViewModel;
+    // The answers followed (observe), so a second observe follows the new view model's only
+    @Nullable
+    private androidx.lifecycle.LiveData<?> followed;
     private final Supplier<ListenableFuture<MediaBrowser>> browser;
     // The mini player comes up once a share plays
     private final Runnable showPlayer;
 
-    ShareLinkHandler(@NonNull AppCompatActivity activity, @NonNull MainViewModel mainViewModel,
+    ShareLinkHandler(@NonNull AppCompatActivity activity, @NonNull Supplier<MainViewModel> mainViewModel,
                      @NonNull Supplier<ListenableFuture<MediaBrowser>> browser, @NonNull Runnable showPlayer) {
         this.activity = activity;
         this.mainViewModel = mainViewModel;
@@ -46,10 +49,13 @@ final class ShareLinkHandler {
      * stopped. Not when it waited long for that (MainViewModel.isStale).
      */
     void observe() {
-        mainViewModel.getShareLinkAnswer().observe(activity, answer -> {
+        if (followed != null) followed.removeObservers(activity);
+        MainViewModel model = mainViewModel.get();
+        followed = model.getShareLinkAnswer();
+        model.getShareLinkAnswer().observe(activity, answer -> {
             if (answer == null) return;
-            mainViewModel.shareLinkHandled();
-            if (mainViewModel.isStale(answer)) return;
+            model.shareLinkHandled();
+            if (model.isStale(answer)) return;
             if (answer.share == null) {
                 Toast.makeText(activity, R.string.share_link_not_found, Toast.LENGTH_SHORT).show();
                 return;
@@ -81,7 +87,7 @@ final class ShareLinkHandler {
             return;
         }
 
-        mainViewModel.openShareLink(id);
+        mainViewModel.get().openShareLink(id);
     }
 
     /** Plays a share from the Shares section (getShares) from its first song, as its own queue. */
@@ -90,7 +96,7 @@ final class ShareLinkHandler {
         // getShares lists an album share's albums, not their songs, and an album's id can't be
         // streamed: their songs come from the server, then play as a share link's answer does
         if (share.getEntries().stream().anyMatch(Child::isDir)) {
-            mainViewModel.openShare(share);
+            mainViewModel.get().openShare(share);
             return;
         }
         startQueue(share);

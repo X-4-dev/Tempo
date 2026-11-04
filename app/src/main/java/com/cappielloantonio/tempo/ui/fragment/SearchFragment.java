@@ -13,6 +13,7 @@ import android.view.inputmethod.InputMethodManager;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -32,11 +33,8 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet;
-import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.ui.search.FilterPart;
 import com.cappielloantonio.tempo.ui.search.SearchRenderer;
@@ -60,8 +58,14 @@ import java.util.Objects;
  */
 @UnstableApi
 public class SearchFragment extends Fragment implements SearchRowBinders.Actions {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentSearchBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private SearchViewModel viewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
@@ -94,7 +98,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentSearchBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(SearchViewModel.class);
 
@@ -151,7 +155,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     private void initBar() {
         bind.searchBack.setOnClickListener(v -> {
             hideKeyboard();
-            activity.navController.navigateUp();
+            NavHostFragment.findNavController(SearchFragment.this).navigateUp();
         });
         bind.searchClear.setOnClickListener(v -> {
             bind.searchInput.setText("");
@@ -298,7 +302,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     private void showPlayer() {
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
     @Override
@@ -382,11 +386,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
-
-    @Override
     public void onAlbumClick(Bundle bundle) {
         AlbumID3 album = bundle.getParcelable(Constants.ALBUM_OBJECT);
         if (album != null && album.getId() != null) {
@@ -394,11 +393,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         }
         hideKeyboard();
         NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
@@ -412,29 +406,13 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
-
-    @Override
     public void onPlaylistClick(Bundle bundle) {
         Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
         if (playlist != null) {
             viewModel.remember(new RecentItem(RecentItem.Kind.PLAYLIST, playlist.getId(), Objects.toString(playlist.getName(), ""), null, playlist.getCoverArtId()));
         }
         hideKeyboard();
-        bundle.putBoolean("is_offline", false);
         NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        hideKeyboard();
-        // A smart playlist opens its rules instead (smart playlists spec §2)
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
     }
 
     @Override
@@ -445,11 +423,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         }
         hideKeyboard();
         NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-    }
-
-    @Override
-    public void onGenreLongClick(Bundle bundle) {
-        GenreMixMenu.show(this, bundle);
     }
 
     // ---- Keyboard ----

@@ -219,10 +219,10 @@ class AlbumPageFragmentTest {
         openAlbum()
         val page = screen.page<AlbumPageFragment>()
 
-        page.onOptionsItemSelected(RoboMenuItem(R.id.action_play_next))
+        screen.activity.onMenuItemSelected(android.view.Window.FEATURE_OPTIONS_PANEL, RoboMenuItem(R.id.action_play_next))
         screen.media.verify { MediaManager.enqueue(any(), org.mockito.ArgumentMatchers.argThat<List<Child>> { it.map { song -> song.id } == trackIds }, eq(true)) }
 
-        page.onOptionsItemSelected(RoboMenuItem(R.id.action_add_to_queue))
+        screen.activity.onMenuItemSelected(android.view.Window.FEATURE_OPTIONS_PANEL, RoboMenuItem(R.id.action_add_to_queue))
         screen.media.verify { MediaManager.enqueue(any(), org.mockito.ArgumentMatchers.argThat<List<Child>> { it.map { song -> song.id } == trackIds }, eq(false)) }
     }
 
@@ -254,7 +254,7 @@ class AlbumPageFragmentTest {
         val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue" }
         screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
 
-        screen.page<AlbumPageFragment>().onOptionsItemSelected(RoboMenuItem(R.id.action_play_next))
+        screen.activity.onMenuItemSelected(android.view.Window.FEATURE_OPTIONS_PANEL, RoboMenuItem(R.id.action_play_next))
 
         screen.media.verify({ MediaManager.enqueue(any(), any<List<Child>>(), anyBoolean()) }, org.mockito.Mockito.never())
         screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt(), any()) }, org.mockito.Mockito.never())

@@ -12,29 +12,25 @@ import androidx.annotation.Nullable;
 import androidx.appcompat.widget.TooltipCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
-import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
-import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentDownloadBinding;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.DownloadStack;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.DownloadHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.ui.dialog.RemoveDownloadsDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -45,15 +41,20 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
-import java.util.Objects;
 import java.util.stream.Collectors;
 
 @UnstableApi
-public class DownloadFragment extends Fragment implements ClickCallback {
+public class DownloadFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "DownloadFragment";
 
     private FragmentDownloadBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private DownloadViewModel downloadViewModel;
 
     private DownloadHorizontalAdapter downloadHorizontalAdapter;
@@ -74,7 +75,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentDownloadBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -102,8 +103,8 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         super.onStart();
 
         initializeMediaBrowser();
-        activity.setBottomNavigationBarVisibility(true);
-        activity.setBottomSheetVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
+        host.setBottomSheetVisibility(true);
     }
 
     @Override
@@ -126,8 +127,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     private void initAppBar() {
         materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
-        activity.setSupportActionBar(materialToolbar);
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        PageChrome.tabBar(this, materialToolbar);
     }
 
     private void initDownloadedView() {
@@ -262,7 +262,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
             List<Child> songs = downloadHorizontalAdapter.getSelectedSongs();
             if (songs.isEmpty()) return;
             MediaManager.enqueue(mediaBrowserListenableFuture, songs, true);
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
             downloadHorizontalAdapter.stopSelecting();
         });
 
@@ -307,7 +307,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
         if (songs != null && !songs.isEmpty()) {
             Collections.shuffle(songs);
             MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, downloadsSource());
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
         }
     }
 
@@ -411,12 +411,7 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     @Override
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), downloadsSource());
-        activity.setBottomSheetInPeek(true);
-    }
-
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
+        host.showMiniPlayer();
     }
 
     @Override

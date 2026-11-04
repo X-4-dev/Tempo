@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.library.db.LibraryCounts;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
@@ -37,7 +36,7 @@ import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Share;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
 import com.cappielloantonio.tempo.ui.adapter.GenreAdapter;
@@ -50,10 +49,7 @@ import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
 import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
 import com.cappielloantonio.tempo.smartplaylist.SmartLists;
 import com.cappielloantonio.tempo.repository.QueueRepository;
-import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.IntentUtil;
@@ -72,11 +68,16 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 @UnstableApi
-public class LibraryFragment extends Fragment implements ClickCallback, SmartPlaylistAdapter.Listener {
+public class LibraryFragment extends Fragment implements Navigates, SmartPlaylistAdapter.Listener {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     /** Rows the Smart playlists section shows; the rest are behind "See all", as Playlists' sample. */
     private static final int SMART_PLAYLIST_ROWS = 10;
 
@@ -95,7 +96,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     static final String LAST_ALBUM_COUNT = "LIBRARY_ALBUM_COUNT";
 
     private FragmentLibraryBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private LibraryViewModel libraryViewModel;
     private MainViewModel mainViewModel;
 
@@ -117,7 +118,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentLibraryBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -149,7 +150,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     @Override
     public void onStart() {
         super.onStart();
-        activity.setBottomNavigationBarVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
     }
 
     @Override
@@ -205,13 +206,13 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     }
 
     private void init() {
-        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_albumCatalogueFragment));
-        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_artistCatalogueFragment));
-        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_genreCatalogueFragment));
+        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_albumCatalogueFragment, null));
+        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_artistCatalogueFragment, null));
+        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_genreCatalogueFragment, null));
         bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
+            NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
         });
 
         bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
@@ -239,8 +240,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private void initAppBar() {
         materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
-        activity.setSupportActionBar(materialToolbar);
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        PageChrome.tabBar(this, materialToolbar);
     }
 
     /**
@@ -349,7 +349,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
         Bundle bundle = new Bundle();
         if (letter != null) bundle.putString(Constants.ARTIST_INDEX_LETTER, letter);
         bundle.putBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER, focusFilter);
-        NavigationUtil.navigate(activity.navController, R.id.action_libraryFragment_to_artistIndexFragment, bundle);
+        NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_artistIndexFragment, bundle);
     }
 
     private void initAlbumView() {
@@ -537,54 +537,11 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     }
 
     @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onGenreClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-    }
-
-    @Override
-    public void onGenreLongClick(Bundle bundle) {
-        GenreMixMenu.show(this, bundle);
-    }
-
-    @Override
-    public void onPlaylistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
-    }
-
-    @Override
     public void onShareClick(Bundle bundle) {
         // Plays here: the share's link opens Tempo anyway (MainActivity.openShareLink)
         Share share = bundle.getParcelable(Constants.SHARE_OBJECT);
         if (share == null) return;
-        if (share.getEntries() != null && !share.getEntries().isEmpty()) activity.playShare(share);
+        if (share.getEntries() != null && !share.getEntries().isEmpty()) host.playShare(share);
         else IntentUtil.openUrl(requireContext(), share.getUrl());
     }
 

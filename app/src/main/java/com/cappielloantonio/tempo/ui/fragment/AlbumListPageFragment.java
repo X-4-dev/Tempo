@@ -8,16 +8,11 @@ import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -31,16 +26,14 @@ import com.cappielloantonio.tempo.databinding.FragmentAlbumListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumListPageViewModel;
 
@@ -49,24 +42,24 @@ import java.util.Collections;
 import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
-public class AlbumListPageFragment extends Fragment implements ClickCallback {
+public class AlbumListPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentAlbumListPageBinding bind;
     // The page's name, in the bar
     private String pageTitle = "";
 
-    private MainActivity activity;
+    private PlayerHost host;
     private AlbumListPageViewModel albumListPageViewModel;
     private AlbumHorizontalAdapter albumHorizontalAdapter;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentAlbumListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -115,20 +108,15 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.artist_list_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, pageTitle);
+        PageChrome.title(this, bind.toolbar, pageTitle);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -164,23 +152,23 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             return false;
         });
 
-        bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, rankedOrderName() != 0 ? R.menu.sort_ranked_album_popup_menu : R.menu.sort_horizontal_album_popup_menu));
+        SortPopup.on(bind.albumListSortImageView, () -> rankedOrderName() != 0 ? R.menu.sort_ranked_album_popup_menu : R.menu.sort_horizontal_album_popup_menu)
+                .order(R.id.menu_ranked_album_sort_ranked, AlbumHorizontalAdapter.ORDER_AS_LISTED)
+                .order(R.id.menu_horizontal_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_ranked_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_ranked_album_sort_artist, Constants.ALBUM_ORDER_BY_ARTIST)
+                .order(R.id.menu_ranked_album_sort_year, Constants.ALBUM_ORDER_BY_YEAR)
+                .order(R.id.menu_horizontal_album_sort_most_recently_starred, Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED)
+                .order(R.id.menu_horizontal_album_sort_least_recently_starred, Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED)
+                .prepare(menu -> {
+                    // The ranked lists' own order comes first, named as the page has it
+                    MenuItem asListed = menu.findItem(R.id.menu_ranked_album_sort_ranked);
+                    if (asListed != null) asListed.setTitle(rankedOrderName());
+                })
+                .onChosen(title -> sortChosen = true)
+                .onSort(order -> albumHorizontalAdapter.sort(order))
+                .attach();
         bind.albumListShuffleButton.setOnClickListener(view -> shuffleAlbums());
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.artist_list_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
@@ -199,43 +187,6 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
         List<String> ids = new ArrayList<>();
         for (AlbumID3 album : albumHorizontalAdapter.getItems()) if (album.getId() != null) ids.add(album.getId());
         SearchFragment.open(this, SearchScope.albums(String.valueOf(pageTitle), ids), null);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-        // The ranked lists' own order comes first, named as the page has it
-        MenuItem asListed = popup.getMenu().findItem(R.id.menu_ranked_album_sort_ranked);
-        if (asListed != null) asListed.setTitle(rankedOrderName());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            sortChosen = true;
-            if (menuItem.getItemId() == R.id.menu_ranked_album_sort_ranked) {
-                albumHorizontalAdapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_name || menuItem.getItemId() == R.id.menu_ranked_album_sort_name) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_ranked_album_sort_artist) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_ARTIST);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_ranked_album_sort_year) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_YEAR);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_most_recently_starred) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_horizontal_album_sort_least_recently_starred) {
-                albumHorizontalAdapter.sort(Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
     private void setAlbumListPageSubtitle(List<AlbumID3> albums) {
@@ -294,18 +245,9 @@ public class AlbumListPageFragment extends Fragment implements ClickCallback {
             if (bind == null || songs.isEmpty()) return;
             List<Child> shuffled = new ArrayList<>(songs);
             Collections.shuffle(shuffled);
-            MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), shuffled, 0, new QueueSource(QueueSource.Type.SONG_LIST, albumListPageViewModel.title, name));
-            activity.setBottomSheetInPeek(true);
+            MediaManager.startQueue(host.getMediaBrowserListenableFuture(), shuffled, 0, new QueueSource(QueueSource.Type.SONG_LIST, albumListPageViewModel.title, name));
+            host.showMiniPlayer();
         });
     }
 
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
 }

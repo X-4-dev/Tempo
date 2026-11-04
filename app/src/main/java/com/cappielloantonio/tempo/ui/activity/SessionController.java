@@ -20,6 +20,8 @@ import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 
+import java.util.function.Supplier;
+
 import java.util.Collections;
 import java.util.Objects;
 
@@ -33,25 +35,23 @@ import androidx.core.view.OneShotPreDrawListener;
 @UnstableApi
 final class SessionController {
     private final MainActivity activity;
-    private final MainViewModel mainViewModel;
+    private final Supplier<MainViewModel> mainViewModel;
     private final PlayerSheetController sheet;
+    // Asked again once logged in (goFromLogin)
+    private final ServerReachability reachability;
     private boolean librarySetUpWatched = false;
-    // Set once the navigation is (attach)
-    private ServerReachability reachability;
 
-    SessionController(@NonNull MainActivity activity, @NonNull MainViewModel mainViewModel, @NonNull PlayerSheetController sheet) {
+    SessionController(@NonNull MainActivity activity, @NonNull Supplier<MainViewModel> mainViewModel, @NonNull PlayerSheetController sheet,
+                      @NonNull ServerReachability reachability) {
         this.activity = activity;
         this.mainViewModel = mainViewModel;
         this.sheet = sheet;
+        this.reachability = reachability;
     }
 
     /** Password login, or token login (a token is only usable with its salt). */
     static boolean hasCredentials() {
         return Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
-    }
-
-    void reachability(@NonNull ServerReachability reachability) {
-        this.reachability = reachability;
     }
 
     private NavController nav() {
@@ -118,13 +118,13 @@ final class SessionController {
     }
 
     void goFromLogin() {
-        mainViewModel.isQueueLoaded(queueLoaded -> {
+        mainViewModel.get().isQueueLoaded(queueLoaded -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             sheet.showForQueue(queueLoaded);
         });
         // Star changes made offline, sent once (they were Home's view model's job): init() runs again
         // on every rotation, and a replay still on its way would be sent twice
-        mainViewModel.replayQueuedFavoritesOnce();
+        mainViewModel.get().replayQueuedFavoritesOnce();
         if (LocalLibrary.get().isSetUp()) {
             goToHome();
         } else if (Boolean.FALSE.equals(LocalLibrary.get().setUp().getValue())) {
@@ -147,6 +147,7 @@ final class SessionController {
         // The queues belong to the server being left
         MediaManager.forgetAllQueues();
         activity.getViewModelStore().clear();
+        activity.viewModelsCleared();
         goToLogin();
     }
 
@@ -225,7 +226,7 @@ final class SessionController {
 
     private void getOpenSubsonicExtensions() {
         if (hasCredentials()) {
-            mainViewModel.getOpenSubsonicExtensions().observe(activity, openSubsonicExtensions -> {
+            mainViewModel.get().getOpenSubsonicExtensions().observe(activity, openSubsonicExtensions -> {
                 if (openSubsonicExtensions != null) {
                     Preferences.setOpenSubsonicExtensions(openSubsonicExtensions);
                 }

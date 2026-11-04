@@ -2,8 +2,6 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -27,7 +25,7 @@ import com.cappielloantonio.tempo.model.Server;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.navidrome.NavidromeLogin;
 import com.cappielloantonio.tempo.repository.SystemRepository;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.LoginViewModel;
@@ -39,27 +37,15 @@ public class LoginFragment extends Fragment implements ClickCallback {
     private static final String TAG = "LoginFragment";
 
     private FragmentLoginBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private LoginViewModel loginViewModel;
 
     private ServerAdapter serverAdapter;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.login_page_menu, menu);
-    }
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         loginViewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
         bind = FragmentLoginBinding.inflate(inflater, container, false);
@@ -78,7 +64,8 @@ public class LoginFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
+        PageChrome.bar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.login_page_menu, this::onMenuItem);
 
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
@@ -109,11 +96,10 @@ public class LoginFragment extends Fragment implements ClickCallback {
         });
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_add) {
             ServerSignupDialog dialog = new ServerSignupDialog();
-            dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         }
 
@@ -139,7 +125,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
                     if (failure == null) {
                         // Only a proven login gets a local library file (plan deviation 18)
                         LocalLibrary.get().activate(server.getServerId(), server.getUsername());
-                        activity.goFromLogin();
+                        host.goFromLogin();
                     } else {
                         failLogin(failure);
                     }
@@ -159,7 +145,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
     public void onServerLongClick(Bundle bundle) {
         ServerSignupDialog dialog = new ServerSignupDialog();
         dialog.setArguments(bundle);
-        dialog.show(activity.getSupportFragmentManager(), null);
+        dialog.show(requireActivity().getSupportFragmentManager(), null);
     }
 
     private void saveServerPreference(String serverId, String server, String localAddress, String user, String password) {

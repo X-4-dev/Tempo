@@ -16,6 +16,7 @@ import androidx.activity.OnBackPressedCallback;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.navigation.NavDestination;
@@ -37,7 +38,7 @@ import com.cappielloantonio.tempo.smartplaylist.RulesWriter;
 import com.cappielloantonio.tempo.smartplaylist.SmartFields;
 import com.cappielloantonio.tempo.smartplaylist.SmartLabels;
 import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ConditionCardAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PickOnlyAdapter;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
@@ -68,14 +69,14 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             Order.MOST_PLAYED, Order.HIGHEST_RATED, Order.RECENTLY_PLAYED, Order.TITLE);
 
     private FragmentSmartPlaylistBuilderBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private SmartPlaylistBuilderViewModel viewModel;
     private ConditionCardAdapter adapter;
     private boolean rendering;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentSmartPlaylistBuilderBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(SmartPlaylistBuilderViewModel.class);
 
@@ -87,11 +88,11 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
         viewModel.getLoadFailed().observe(getViewLifecycleOwner(), failed -> {
             if (!Boolean.TRUE.equals(failed)) return;
             Toast.makeText(requireContext().getApplicationContext(), R.string.smart_load_failed, Toast.LENGTH_SHORT).show();
-            activity.navController.navigateUp();
+            NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp();
         });
         viewModel.getChanges().observe(getViewLifecycleOwner(), changes -> render());
         viewModel.getDone().observe(getViewLifecycleOwner(), done -> {
-            if (Boolean.TRUE.equals(done)) activity.navController.navigateUp();
+            if (Boolean.TRUE.equals(done)) NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp();
         });
         Bundle args = getArguments();
         Long generatorId = args != null && args.containsKey(Constants.GENERATOR_ID) ? Long.valueOf(args.getLong(Constants.GENERATOR_ID)) : null;
@@ -103,15 +104,15 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     @Override
     public void onStart() {
         super.onStart();
-        activity.setBottomNavigationBarVisibility(false);
-        activity.setBottomSheetVisibility(false);
+        host.setBottomNavigationBarVisibility(false);
+        host.setBottomSheetVisibility(false);
     }
 
     @Override
     public void onStop() {
         super.onStop();
-        NavDestination shown = activity.navController.getCurrentDestination();
-        if (shown == null || shown.getId() != R.id.smartPlaylistBuilderFragment) activity.setBottomSheetVisibility(true);
+        NavDestination shown = NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).getCurrentDestination();
+        if (shown == null || shown.getId() != R.id.smartPlaylistBuilderFragment) host.setBottomSheetVisibility(true);
     }
 
     @Override
@@ -396,12 +397,12 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     private void confirmLeave() {
         GeneratorBuilderState state = viewModel.getGeneratorState();
         if (state == null || !state.isDirty()) {
-            activity.navController.navigateUp();
+            NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp();
             return;
         }
         new MaterialAlertDialogBuilder(requireContext())
                 .setTitle(R.string.smart_discard_title)
-                .setPositiveButton(R.string.smart_discard, (dialog, which) -> activity.navController.navigateUp())
+                .setPositiveButton(R.string.smart_discard, (dialog, which) -> NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp())
                 .setNegativeButton(R.string.smart_keep_editing, null)
                 .show();
     }

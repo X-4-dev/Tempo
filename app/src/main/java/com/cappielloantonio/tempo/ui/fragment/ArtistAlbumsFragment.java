@@ -20,10 +20,8 @@ import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentArtistAlbumsBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAlbumsAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
@@ -39,9 +37,15 @@ import com.google.common.util.concurrent.ListenableFuture;
  * Shuffle and a link to the artist page, then the albums as a cover grid, newest first.
  */
 @UnstableApi
-public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
+public class ArtistAlbumsFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentArtistAlbumsBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private ArtistAlbumsViewModel viewModel;
     private ArtistAlbumsAdapter adapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -50,7 +54,7 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentArtistAlbumsBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -84,16 +88,11 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        PageChrome.upBar(this, bind.toolbar);
 
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
-            UIUtil.setPageTitle(activity, bind.toolbar, UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
+            PageChrome.title(this, bind.toolbar, UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
         });
     }
 
@@ -146,13 +145,9 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
     }
 
     private void play(boolean shuffle) {
-        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
-            if (isAdded()) activity.setBottomSheetInPeek(true);
+        ArtistPlay.play(mediaBrowserListenableFuture, host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
+            if (isAdded()) host.showMiniPlayer();
         });
     }
 
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
 }

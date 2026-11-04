@@ -11,19 +11,14 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
 import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
-import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MusicUtil;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.HomeViewModel;
 import com.google.android.material.snackbar.Snackbar;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -34,10 +29,10 @@ import java.util.function.Supplier;
 /**
  * Where each of Home's taps goes (code health UI-D, out of HomeTabMusicFragment): a song plays its
  * list from it, a mix or an artist's radio and Best of play, an album, artist, decade or playlist
- * opens its page, a long press opens its sheet. Every section's adapter is given this one.
+ * opens its page, a long press opens its sheet (Navigates). Every section's adapter is given this one.
  */
 @UnstableApi
-final class HomeClickRouter implements ClickCallback {
+final class HomeClickRouter implements Navigates {
     private final Fragment home;
     private final HomeViewModel viewModel;
     // The browser Home took on start (null before)
@@ -49,8 +44,14 @@ final class HomeClickRouter implements ClickCallback {
         this.browser = browser;
     }
 
-    private MainActivity activity() {
-        return (MainActivity) home.requireActivity();
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return home;
+    }
+
+    private PlayerHost activity() {
+        return PlayerHost.of(home);
     }
 
     /** Plays the songs from the first, those the rating filter lets through; Shuffle all's answer too. */
@@ -60,16 +61,16 @@ final class HomeClickRouter implements ClickCallback {
         MusicUtil.ratingFilter(songs);
         if (!songs.isEmpty()) {
             MediaManager.startQueue(browser.get(), songs, 0, source);
-            activity().setBottomSheetInPeek(true);
+            activity().showMiniPlayer();
         }
     }
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MainActivity activity = activity();
+        PlayerHost activity = activity();
         if (bundle.containsKey(Constants.MEDIA_MIX)) {
             Child track = bundle.getParcelable(Constants.TRACK_OBJECT);
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
 
             // The similar songs can arrive after the user has left Home, so the mix goes
             // through the activity's browser rather than this fragment's.
@@ -83,42 +84,27 @@ final class HomeClickRouter implements ClickCallback {
             List<Child> media = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
             MediaManager.startQueue(browser.get(), media, bundle.getInt(Constants.ITEM_POSITION),
                     new QueueSource(QueueSource.Type.SONG_LIST, "top_songs", home.getString(R.string.home_title_top_songs)));
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
         } else {
             List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
             int position = bundle.getInt(Constants.ITEM_POSITION);
             MediaManager.startQueue(browser.get(), tracks, position, QueueSource.tappedSong(tracks.get(position)));
-            activity.setBottomSheetInPeek(true);
+            activity.showMiniPlayer();
         }
-    }
-
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.songBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.albumBottomSheetDialog, bundle);
     }
 
     @Override
     public void onArtistClick(Bundle bundle) {
         if (bundle.containsKey(Constants.MEDIA_MIX) && bundle.getBoolean(Constants.MEDIA_MIX)) {
             Snackbar.make(home.requireView(), R.string.artist_adapter_radio_station_starting, Snackbar.LENGTH_LONG)
-                    .setAnchorView(activity().bind.playerBottomSheet)
+                    .setAnchorView(activity().playerSheet())
                     .show();
 
             playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));
         } else if (bundle.containsKey(Constants.MEDIA_BEST_OF) && bundle.getBoolean(Constants.MEDIA_BEST_OF)) {
             playArtistTopSongs(bundle.getParcelable(Constants.ARTIST_OBJECT));
         } else {
-            NavigationUtil.navigate(home, R.id.artistPageFragment, bundle);
+            open(R.id.artistPageFragment, bundle);
         }
     }
 
@@ -130,27 +116,4 @@ final class HomeClickRouter implements ClickCallback {
                 new QueueSource(QueueSource.Type.ARTIST_TOP, artist.getId(), home.getString(R.string.queue_name_artist_top, artist.getName()))));
     }
 
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.artistBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onYearClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.songListPageFragment, bundle);
-    }
-
-    @Override
-    public void onPlaylistClick(Bundle bundle) {
-        NavigationUtil.navigate(home, R.id.playlistPageFragment, bundle);
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        // A smart playlist opens its rules instead (smart playlists spec §2)
-        SmartPlaylistActions.onLongPress(home, bundle, () -> {
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(home, playlist);
-        });
-    }
 }

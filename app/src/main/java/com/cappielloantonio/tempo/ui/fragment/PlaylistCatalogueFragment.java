@@ -4,16 +4,10 @@ import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -22,35 +16,27 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistCatalogueBinding;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
-import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistCatalogueViewModel;
 
 @UnstableApi
-public class PlaylistCatalogueFragment extends Fragment implements ClickCallback {
+public class PlaylistCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentPlaylistCatalogueBinding bind;
-    private MainActivity activity;
     private PlaylistCatalogueViewModel playlistCatalogueViewModel;
 
     private PlaylistHorizontalAdapter playlistHorizontalAdapter;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentPlaylistCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -84,21 +70,15 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
-
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, R.string.playlist_catalogue_title_expanded);
+        PageChrome.title(this, bind.toolbar, R.string.playlist_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -123,22 +103,11 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             return false;
         });
 
-        bind.playlistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_playlist_popup_menu));
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+        SortPopup.on(bind.playlistListSortImageView, R.menu.sort_playlist_popup_menu)
+                .order(R.id.menu_playlist_sort_name, Constants.PLAYLIST_ORDER_BY_NAME)
+                .order(R.id.menu_playlist_sort_random, Constants.PLAYLIST_ORDER_BY_RANDOM)
+                .onSort(order -> playlistHorizontalAdapter.sort(order))
+                .attach();
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
@@ -146,42 +115,4 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         SearchFragment.open(this, null, SearchType.PLAYLISTS);
     }
 
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_playlist_sort_name) {
-                playlistHorizontalAdapter.sort(Constants.PLAYLIST_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_playlist_sort_random) {
-                playlistHorizontalAdapter.sort(Constants.PLAYLIST_ORDER_BY_RANDOM);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
-    }
-
-    @Override
-    public void onPlaylistClick(Bundle bundle) {
-        bundle.putBoolean("is_offline", false);
-        NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        UIUtil.hideKeyboard(requireView());
-        // A smart playlist opens its rules instead (smart playlists spec §2)
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            // The list follows PlaylistRepository's change signal, so there is nothing to refresh by hand
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
-    }
 }

@@ -19,6 +19,7 @@ import androidx.core.os.LocaleListCompat;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.lifecycle.Observer;
 import androidx.navigation.NavDestination;
+import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.offline.DownloadService;
@@ -39,7 +40,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
 import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.ui.dialog.DeleteDownloadStorageDialog;
@@ -84,7 +85,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         return args;
     }
 
-    private MainActivity activity;
+    private PlayerHost host;
     private SettingViewModel settingViewModel;
     private MainViewModel mainViewModel;
 
@@ -105,7 +106,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         FragmentSettingsBinding bind = FragmentSettingsBinding.inflate(inflater, container, false);
         View list = super.onCreateView(inflater, bind.settingsListContainer, savedInstanceState);
@@ -124,7 +125,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
 
         // The page's name beside Back, on the bar's panel, as on the See all pages
         bind.settingsToolbar.setTitle(getPreferenceScreen().getTitle());
-        bind.settingsToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        bind.settingsToolbar.setNavigationOnClickListener(v -> NavHostFragment.findNavController(SettingsFragment.this).navigateUp());
 
         return bind.getRoot();
     }
@@ -132,8 +133,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     @Override
     public void onStart() {
         super.onStart();
-        activity.setBottomNavigationBarVisibility(false);
-        activity.setBottomSheetVisibility(false);
+        host.setBottomNavigationBarVisibility(false);
+        host.setBottomSheetVisibility(false);
     }
 
     @Override
@@ -176,9 +177,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     public void onStop() {
         super.onStop();
         // Going from one Settings screen to another, the next one keeps the mini player hidden
-        NavDestination shown = activity.navController.getCurrentDestination();
+        NavDestination shown = NavHostFragment.findNavController(SettingsFragment.this).getCurrentDestination();
         if (shown == null || shown.getId() != R.id.settingsFragment) {
-            activity.setBottomSheetVisibility(true);
+            host.setBottomSheetVisibility(true);
         }
     }
 
@@ -498,7 +499,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionLogout() {
         if (findPreference("logout") == null) return;
         findPreference("logout").setOnPreferenceClickListener(preference -> {
-            activity.quit();
+            host.quit();
             return true;
         });
     }
@@ -513,7 +514,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     .setTitle("Library Full Scan")
                     .setItems(new CharSequence[]{"First 100,000 songs", "All songs", "Resume the last run"}, (dialog, which) ->
                             DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, which == 2, message -> {
-                                activity.runOnUiThread(() -> {
+                                // Off the main thread; the page may be gone by then
+                                android.app.Activity activity = getActivity();
+                                if (activity != null) activity.runOnUiThread(() -> {
                                     if (!isViewGone()) preference.setSummary(message);
                                 });
                                 return Unit.INSTANCE;
@@ -601,7 +604,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_internal_dialog_negative_button);
                 }
             });
-            dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         });
     }
@@ -620,7 +623,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
                     findPreference("download_storage").setSummary(R.string.download_storage_internal_dialog_negative_button);
                 }
             });
-            dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         });
     }
@@ -629,7 +632,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (findPreference("delete_download_storage") == null) return;
         findPreference("delete_download_storage").setOnPreferenceClickListener(preference -> {
             DeleteDownloadStorageDialog dialog = new DeleteDownloadStorageDialog();
-            dialog.show(activity.getSupportFragmentManager(), null);
+            dialog.show(requireActivity().getSupportFragmentManager(), null);
             return true;
         });
     }
@@ -647,9 +650,9 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         findPreference("always_on_display").setOnPreferenceChangeListener((preference, newValue) -> {
             if (newValue instanceof Boolean) {
                 if ((Boolean) newValue) {
-                    activity.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    requireActivity().getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 } else {
-                    activity.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                    requireActivity().getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 }
             }
             return true;

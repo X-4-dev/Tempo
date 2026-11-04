@@ -38,18 +38,19 @@ import java.util.concurrent.ExecutionException;
  * The one activity. Its parts are their own classes (code health UI-D): the player's sheet
  * ({@link PlayerSheetController}), the server check ({@link ServerReachability}), share links
  * ({@link ShareLinkHandler}) and the login ({@link SessionController}). The pages reach them through
- * the public methods here.
+ * {@link PlayerHost}, which this is.
  */
 @UnstableApi
-public class MainActivity extends BaseActivity {
+public class MainActivity extends BaseActivity implements PlayerHost {
     private static final String TAG = "MainActivityLogs";
 
     public ActivityMainBinding bind;
     public NavController navController;
 
+    // The activity's view models, taken again after logging out cleared them (viewModelsCleared)
     private MainViewModel mainViewModel;
+    private PlayerTintViewModel playerTintViewModel;
     private PlayerSheetController sheet;
-    private ServerReachability reachability;
     private ShareLinkHandler shareLinks;
     private SessionController session;
 
@@ -62,21 +63,20 @@ public class MainActivity extends BaseActivity {
         bind = ActivityMainBinding.inflate(getLayoutInflater());
         setContentView(bind.getRoot());
 
-        mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        takeViewModels();
         // Every page ends just above the bottom navigation and the mini-player (publishBottomCover)
-        BottomBars.install(this, mainViewModel.getBottomCover());
+        BottomBars.install(this, () -> mainViewModel.getBottomCover());
         ReleaseLists.install(this);
 
-        sheet = new PlayerSheetController(this, bind, mainViewModel, new ViewModelProvider(this).get(PlayerTintViewModel.class),
-                () -> MediaManager.reset(getMediaBrowserListenableFuture()));
-        shareLinks = new ShareLinkHandler(this, mainViewModel, this::getMediaBrowserListenableFuture, () -> setBottomSheetInPeek(true));
+        sheet = new PlayerSheetController(this, bind, this::mainViewModel, () -> MediaManager.reset(getMediaBrowserListenableFuture()));
+        sheet.follow(playerTintViewModel);
+        shareLinks = new ShareLinkHandler(this, this::mainViewModel, this::getMediaBrowserListenableFuture, () -> setBottomSheetInPeek(true));
         shareLinks.observe();
-        session = new SessionController(this, mainViewModel, sheet);
         // The restored queue's stream URLs carry the server address, so they are not built from
         // one that is still being tested
-        reachability = new ServerReachability(this, mainViewModel, this::quit, () -> MediaManager.check(getMediaBrowserListenableFuture()));
-        session.reachability(reachability);
+        ServerReachability reachability = new ServerReachability(this, this::mainViewModel, this::quit, () -> MediaManager.check(getMediaBrowserListenableFuture()));
         getLifecycle().addObserver(reachability);
+        session = new SessionController(this, this::mainViewModel, sheet, reachability);
 
         // The offline line follows the network (NetworkMonitor, code health NET-4)
         NetworkMonitor.getLive().observe(this, network ->
@@ -97,6 +97,27 @@ public class MainActivity extends BaseActivity {
         }
     }
 
+    private void takeViewModels() {
+        mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
+        playerTintViewModel = new ViewModelProvider(this).get(PlayerTintViewModel.class);
+    }
+
+    MainViewModel mainViewModel() {
+        return mainViewModel;
+    }
+
+    /**
+     * Logging out cleared the activity's view models (SessionController.quit): the activity's parts
+     * follow the new ones, and the player is made again so its screens take them too. Kept, the old
+     * ones went on being followed while the pages and the player wrote to the new ones.
+     */
+    void viewModelsCleared() {
+        takeViewModels();
+        sheet.follow(playerTintViewModel);
+        shareLinks.observe();
+        sheet.replacePlayer(getSupportFragmentManager());
+    }
+
     // A share link while Tempo runs (singleTask brings this activity back instead of starting another)
     @Override
     protected void onNewIntent(Intent intent) {
@@ -106,6 +127,7 @@ public class MainActivity extends BaseActivity {
     }
 
     /** Plays a share from the Shares section (getShares) from its first song, as its own queue. */
+    @Override
     public void playShare(@NonNull Share share) {
         shareLinks.play(share);
     }
@@ -140,26 +162,32 @@ public class MainActivity extends BaseActivity {
 
     // ---- The player's sheet (PlayerSheetController) ----
 
-    public void setBottomSheetInPeek(Boolean isVisible) {
+    @Override
+    public void setBottomSheetInPeek(boolean isVisible) {
         sheet.setInPeek(isVisible);
     }
 
+    @Override
     public void setBottomSheetVisibility(boolean visibility) {
         sheet.setVisibility(visibility);
     }
 
+    @Override
     public void collapseBottomSheetDelayed() {
         sheet.collapseDelayed();
     }
 
+    @Override
     public void expandBottomSheet() {
         sheet.expand();
     }
 
-    public void setBottomSheetDraggableState(Boolean isDraggable) {
+    @Override
+    public void setBottomSheetDraggableState(boolean isDraggable) {
         sheet.setDraggable(isDraggable);
     }
 
+    @Override
     public void setBottomNavigationBarVisibility(boolean visibility) {
         sheet.setNavigationVisibility(visibility);
     }
@@ -212,12 +240,20 @@ public class MainActivity extends BaseActivity {
         }, MoreExecutors.directExecutor());
     }
 
+    @NonNull
+    @Override
+    public View playerSheet() {
+        return bind.playerBottomSheet;
+    }
+
     // ---- The login (SessionController) ----
 
+    @Override
     public void goFromLogin() {
         session.goFromLogin();
     }
 
+    @Override
     public void quit() {
         session.quit();
     }

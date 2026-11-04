@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.text.Layout;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,7 +18,6 @@ import android.widget.ToggleButton;
 
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -34,11 +32,10 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.AlbumCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCatalogueAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
@@ -56,11 +53,17 @@ import java.util.ArrayList;
 import java.util.List;
 
 @UnstableApi
-public class ArtistPageFragment extends Fragment implements ClickCallback {
+public class ArtistPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final int BIO_COLLAPSED_LINES = 4;
 
     private FragmentArtistPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private ArtistPageViewModel artistPageViewModel;
 
     private SongHorizontalAdapter songHorizontalAdapter;
@@ -71,23 +74,13 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     // Set while the artist's songs are being fetched for a menu action, so taps don't stack up
     private boolean loadingAllSongs;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.artist_page_menu, menu);
+    private void onMenuCreated(@NonNull Menu menu) {
         searchItem = menu.findItem(R.id.action_search);
         showToolbarIcons(toolbarCollapsed);
     }
 
     /** Play next, Add to queue or Add to playlist with all of the artist's songs (B9). */
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_search) {
             ArtistID3 artist = artistPageViewModel.getArtist();
@@ -113,7 +106,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
                 PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
             } else {
                 MediaManager.enqueue(mediaBrowserListenableFuture, songs, id == R.id.action_play_next);
-                activity.setBottomSheetInPeek(true);
+                host.showMiniPlayer();
             }
         });
         return true;
@@ -121,7 +114,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentArtistPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -168,7 +161,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST);
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistPageViewModel.getArtist());
-            NavigationUtil.navigate(activity.navController, R.id.action_artistPageFragment_to_songListPageFragment, bundle);
+            NavigationUtil.navigate(ArtistPageFragment.this, R.id.action_artistPageFragment_to_songListPageFragment, bundle);
         });
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
@@ -181,12 +174,10 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.animToolbar);
-        if (activity.getSupportActionBar() != null)
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        PageChrome.upBar(this, bind.animToolbar, false);
+        PageChrome.menu(this, R.menu.artist_page_menu, this::onMenuCreated, this::onMenuItem);
 
         bind.collapsingToolbar.setTitle(artistPageViewModel.getArtist().getName());
-        bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
         bind.collapsingToolbar.setExpandedTitleColor(getResources().getColor(R.color.white, null));
         // The back and menu buttons sit on dark circles, readable on any photo and on the collapsed bar
         // Once the photo has scrolled away the bar is plain, so are the buttons
@@ -267,7 +258,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
             artistPageViewModel.getArtistShuffleList().observe(getViewLifecycleOwner(), songs -> {
                 if (!songs.isEmpty()) {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle));
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 } else {
                     Toast.makeText(requireContext(), getString(R.string.artist_error_retrieving_tracks), Toast.LENGTH_SHORT).show();
                 }
@@ -277,8 +268,8 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         bind.artistPageMixButton.setOnClickListener(v -> {
             // The mix outlives this page (the rest arrives later), so its toast must not touch the page.
             Context appContext = requireContext().getApplicationContext();
-            MediaManager.startArtistMix(activity.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
-                    () -> activity.setBottomSheetInPeek(true),
+            MediaManager.startArtistMix(host.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
+                    () -> host.showMiniPlayer(),
                     () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
         });
     }
@@ -376,31 +367,7 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         List<Child> songs = topSongs != null ? topSongs : bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
         MediaManager.startQueue(mediaBrowserListenableFuture, songs, bundle.getInt(Constants.ITEM_POSITION),
                 artistSource(QueueSource.Type.ARTIST_TOP, R.string.queue_name_artist_top));
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
 }

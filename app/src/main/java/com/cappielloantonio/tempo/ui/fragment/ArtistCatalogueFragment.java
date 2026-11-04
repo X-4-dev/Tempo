@@ -4,13 +4,8 @@ import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -28,19 +23,21 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistCatalogueBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistCatalogueViewModel;
 
 @UnstableApi
-public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
+public class ArtistCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "ArtistCatalogueFragment";
 
     private FragmentArtistCatalogueBinding bind;
-    private MainActivity activity;
     private ArtistCatalogueViewModel artistCatalogueViewModel;
 
     private ArtistCataloguePagingAdapter artistAdapter;
@@ -48,14 +45,12 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
 
         initData();
     }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentArtistCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -77,21 +72,15 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
-
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, R.string.artist_catalogue_title_expanded);
+        PageChrome.title(this, bind.toolbar, R.string.artist_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -115,23 +104,13 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             return false;
         });
 
-        bind.artistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_artist_popup_menu));
+        SortPopup.on(bind.artistListSortImageView, R.menu.sort_artist_popup_menu)
+                .order(R.id.menu_artist_sort_name, Constants.ARTIST_ORDER_BY_NAME)
+                .order(R.id.menu_artist_sort_random, Constants.ARTIST_ORDER_BY_RANDOM)
+                .onChosen(title -> artistCatalogueViewModel.sortLabel = title)
+                .onSort(order -> artistCatalogueViewModel.setSort(order))
+                .attach();
         if (artistCatalogueViewModel.sortLabel != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.sortLabel);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
@@ -139,36 +118,4 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         SearchFragment.open(this, null, SearchType.ARTISTS);
     }
 
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            artistCatalogueViewModel.sortLabel = menuItem.getTitle();
-            if (menuItem.getItemId() == R.id.menu_artist_sort_name) {
-                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_artist_sort_random) {
-                artistCatalogueViewModel.setSort(Constants.ARTIST_ORDER_BY_RANDOM);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
 }

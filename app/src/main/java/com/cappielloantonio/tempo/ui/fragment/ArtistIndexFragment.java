@@ -34,12 +34,11 @@ import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
-import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -56,7 +55,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     private static final int OUTLINE_ROWS = 10;
 
     private FragmentArtistIndexBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private ArtistIndexViewModel viewModel;
     private ArtistIndexAdapter adapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -79,7 +78,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentArtistIndexBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(ArtistIndexViewModel.class);
@@ -105,13 +104,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
-        }
-        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.title(this, bind.toolbar, R.string.artist_index_title);
     }
 
     private void initList() {
@@ -231,8 +225,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onArtistPlay(IndexArtist artist) {
-        ArtistPlay.play(mediaBrowserListenableFuture, activity.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
-            if (isAdded()) activity.setBottomSheetInPeek(true);
+        ArtistPlay.play(mediaBrowserListenableFuture, host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
+            if (isAdded()) host.showMiniPlayer();
         });
     }
 
@@ -251,6 +245,6 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     private void play(List<Child> songs, AlbumRow album) {
         if (!isAdded() || bind == null || songs.isEmpty()) return;
         MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), album.getName() != null ? album.getName() : ""));
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 }

@@ -269,4 +269,26 @@ class MainActivityPartsTest {
         assertEquals(R.id.loginFragment, screen.destination)
         assertEquals(View.GONE, screen.activity.bind.bottomNavigation.visibility)
     }
+
+    // Logging out clears the activity's view models: what the activity's parts and the player
+    // follow must be the ones the pages get afterwards (code review of UI-D; before, the sheet, the
+    // share links, the server check and the player kept the cleared ones, so after logging in again
+    // the player's colours went to a model nothing watched)
+    @Test
+    fun afterLoggingOutAndInThePlayerAndTheSheetFollowTheNewViewModels() {
+        screen.signedIn().launch()
+        screen.activity.quit()
+        screen.idle()
+        screen.signedIn()
+        screen.activity.goFromLogin()
+        screen.idle()
+
+        val tint = androidx.lifecycle.ViewModelProvider(screen.activity)[com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel::class.java]
+        assertTrue("the sheet and the player watch the new colours", tint.colors.hasObservers())
+
+        screen.activity.setBottomSheetInPeek(true)
+        screen.idle()
+        val main = androidx.lifecycle.ViewModelProvider(screen.activity)[com.cappielloantonio.tempo.viewmodel.MainViewModel::class.java]
+        assertEquals(sheet().peekHeight.coerceAtLeast(screen.activity.bind.bottomNavigation.layoutParams.height), main.bottomCover.value)
+    }
 }

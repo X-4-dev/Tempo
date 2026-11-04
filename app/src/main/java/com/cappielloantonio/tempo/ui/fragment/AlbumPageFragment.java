@@ -4,8 +4,6 @@ import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +11,6 @@ import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
@@ -29,13 +26,12 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentAlbumPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.service.MediaManager;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.AlbumYearGenresLine;
@@ -57,9 +53,15 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 @UnstableApi
-public class AlbumPageFragment extends Fragment implements ClickCallback {
+public class AlbumPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentAlbumPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private AlbumPageViewModel albumPageViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -68,20 +70,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     private Observer<ArtistID3> pendingArtistObserver;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.album_page_menu, menu);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentAlbumPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -127,8 +117,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         pendingArtistObserver = null;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
             AlbumID3 album = albumPageViewModel.getAlbum().getValue();
             if (album != null && album.getId() != null) SearchFragment.open(this, SearchScope.album(album.getName() != null ? album.getName() : "", album.getId()), null);
@@ -158,7 +147,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (songs == null || songs.isEmpty()) return true;
             // Play next goes through MediaManager's play-next path, so it also plays next under shuffle (B3)
             MediaManager.enqueue(mediaBrowserListenableFuture, songs, item.getItemId() == R.id.action_play_next);
-            activity.setBottomSheetInPeek(true);
+            host.showMiniPlayer();
             return true;
         }
 
@@ -183,13 +172,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.animToolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-
-        }
+        PageChrome.upBar(this, bind.animToolbar);
+        PageChrome.menu(this, R.menu.album_page_menu, this::onMenuItem);
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
@@ -228,18 +212,16 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         // The header already shows the album's name; the toolbar takes it over only once the header
         // has scrolled out of sight. Nothing at rest, as on the playlist page, rather than the
         // activity's "Tempo" until the first scroll
-        UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+        PageChrome.title(this, bind.animToolbar, R.string.empty_string);
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
             if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
-                UIUtil.setPageTitle(activity, bind.animToolbar, bind.albumNameLabel.getText());
+                PageChrome.title(this, bind.animToolbar, bind.albumNameLabel.getText());
             } else {
-                UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+                PageChrome.title(this, bind.animToolbar, R.string.empty_string);
             }
         });
-
-        bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }
@@ -259,7 +241,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavigationUtil.navigate(activity.navController, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                NavigationUtil.navigate(AlbumPageFragment.this, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });
@@ -287,7 +269,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
             if (bind != null && songs != null && !songs.isEmpty()) {
                 bind.albumPagePlayButton.setOnClickListener(v -> {
                     MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, albumSource());
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
 
                 // A shuffled copy: shuffling the list itself left the album out of order for
@@ -296,7 +278,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
                     List<Child> shuffled = new ArrayList<>(songs);
                     Collections.shuffle(shuffled);
                     MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, albumSource());
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
             }
 
@@ -360,11 +342,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), albumSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
 }

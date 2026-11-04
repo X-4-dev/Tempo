@@ -11,7 +11,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
@@ -24,7 +24,8 @@ public final class GenreMixMenu {
         Genre genre = bundle.getParcelable(Constants.GENRE_OBJECT);
         if (genre == null || genre.getGenre() == null) return;
 
-        MainActivity activity = (MainActivity) fragment.requireActivity();
+        androidx.fragment.app.FragmentActivity activity = fragment.requireActivity();
+        PlayerHost host = PlayerHost.of(fragment);
         // The mix outlives the menu and the page, so it uses the activity's browser and the
         // application context for its toasts
         Context appContext = activity.getApplicationContext();
@@ -33,8 +34,8 @@ public final class GenreMixMenu {
                 .setTitle(genre.getGenre())
                 .setItems(new CharSequence[]{activity.getString(R.string.song_bottom_sheet_instant_mix)}, (dialog, which) -> {
                     Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-                    MediaManager.startGenreMix(activity.getMediaBrowserListenableFuture(), genre.getGenre(),
-                            () -> activity.setBottomSheetInPeek(true),
+                    MediaManager.startGenreMix(host.getMediaBrowserListenableFuture(), genre.getGenre(),
+                            host::showMiniPlayer,
                             () -> Toast.makeText(appContext, R.string.genre_mix_empty, Toast.LENGTH_SHORT).show());
                 })
                 .show();

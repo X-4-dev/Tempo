@@ -14,7 +14,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.BottomSheetManageQueuesBinding;
 import com.cappielloantonio.tempo.service.MediaManager;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.QueueListAdapter;
 import com.cappielloantonio.tempo.ui.dialog.QueueActions;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -34,16 +34,17 @@ public class ManageQueuesBottomSheet extends BottomSheetDialogFragment {
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
         bind = BottomSheetManageQueuesBinding.inflate(inflater, container, false);
-        MainActivity activity = (MainActivity) requireActivity();
+        androidx.fragment.app.FragmentActivity activity = requireActivity();
+        PlayerHost host = PlayerHost.of(this);
         PlayerBottomSheetViewModel viewModel = new ViewModelProvider(activity).get(PlayerBottomSheetViewModel.class);
 
         QueueListAdapter adapter = new QueueListAdapter(
                 id -> {
-                    MediaManager.switchQueue(activity.getMediaBrowserListenableFuture(), id);
+                    MediaManager.switchQueue(host.getMediaBrowserListenableFuture(), id);
                     dismiss();
                 },
-                (anchor, queue) -> QueueActions.show(anchor, activity, activity.getMediaBrowserListenableFuture(), queue,
-                        queue.info.getId().equals(currentId), () -> activity.setBottomSheetInPeek(false)));
+                (anchor, queue) -> QueueActions.show(anchor, activity, host.getMediaBrowserListenableFuture(), queue,
+                        queue.info.getId().equals(currentId), () -> host.setBottomSheetInPeek(false)));
         bind.manageQueuesList.setLayoutManager(new LinearLayoutManager(requireContext()));
         bind.manageQueuesList.setAdapter(adapter);
 
@@ -61,7 +62,7 @@ public class ManageQueuesBottomSheet extends BottomSheetDialogFragment {
                 .setTitle(R.string.queue_delete_all)
                 .setMessage(R.string.queue_delete_all_confirm)
                 .setPositiveButton(R.string.queue_delete_queues, (dialog, which) -> {
-                    MediaManager.deleteAllQueues(activity.getMediaBrowserListenableFuture(), () -> activity.setBottomSheetInPeek(false));
+                    MediaManager.deleteAllQueues(host.getMediaBrowserListenableFuture(), () -> host.setBottomSheetInPeek(false));
                     if (isAdded()) dismiss();
                 })
                 .setNegativeButton(android.R.string.cancel, null)

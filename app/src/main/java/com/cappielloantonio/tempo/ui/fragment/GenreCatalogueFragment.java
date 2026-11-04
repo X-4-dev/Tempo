@@ -7,16 +7,10 @@ import com.cappielloantonio.tempo.search.SearchSpec;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
@@ -29,31 +23,25 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentGenreCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.GenreCatalogueAdapter;
-import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.GenreCatalogueViewModel;
 
 @OptIn(markerClass = UnstableApi.class)
-public class GenreCatalogueFragment extends Fragment implements ClickCallback {
+public class GenreCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentGenreCatalogueBinding bind;
-    private MainActivity activity;
     private GenreCatalogueViewModel genreCatalogueViewModel;
 
     private GenreCatalogueAdapter genreCatalogueAdapter;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentGenreCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -79,20 +67,15 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, R.string.genre_catalogue_title_expanded);
+        PageChrome.title(this, bind.toolbar, R.string.genre_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -116,22 +99,11 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
             return false;
         });
 
-        bind.genreListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_genre_popup_menu));
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
+        SortPopup.on(bind.genreListSortImageView, R.menu.sort_genre_popup_menu)
+                .order(R.id.menu_genre_sort_name, Constants.GENRE_ORDER_BY_NAME)
+                .order(R.id.menu_genre_sort_random, Constants.GENRE_ORDER_BY_RANDOM)
+                .onSort(order -> genreCatalogueAdapter.sort(order))
+                .attach();
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */
@@ -139,35 +111,4 @@ public class GenreCatalogueFragment extends Fragment implements ClickCallback {
         SearchFragment.open(this, null, SearchType.GENRES);
     }
 
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_genre_sort_name) {
-                genreCatalogueAdapter.sort(Constants.GENRE_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_genre_sort_random) {
-                genreCatalogueAdapter.sort(Constants.GENRE_ORDER_BY_RANDOM);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
-    }
-
-    @Override
-    public void onGenreClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onGenreLongClick(Bundle bundle) {
-        GenreMixMenu.show(this, bundle);
-    }
 }

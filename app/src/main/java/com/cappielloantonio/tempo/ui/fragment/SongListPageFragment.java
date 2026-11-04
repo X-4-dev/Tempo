@@ -9,16 +9,10 @@ import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -31,13 +25,11 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.PaginationScrollListener;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -48,11 +40,17 @@ import java.util.List;
 import java.util.Random;
 
 @UnstableApi
-public class SongListPageFragment extends Fragment implements ClickCallback {
+public class SongListPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "SongListPageFragment";
 
     private FragmentSongListPageBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
     private SongListPageViewModel songListPageViewModel;
 
     private SongHorizontalAdapter songHorizontalAdapter;
@@ -62,14 +60,8 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     private boolean isLoading = true;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
 
         bind = FragmentSongListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -144,20 +136,15 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, songListPageViewModel.toolbarTitle);
+        PageChrome.title(this, bind.toolbar, songListPageViewModel.toolbarTitle);
     }
 
     private static final int MAX_SHUFFLED = 500;
@@ -179,7 +166,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
         // The rest can arrive after the user has left the page: it goes through the activity's
         // browser, as Home's Instant Mix does
-        ListenableFuture<MediaBrowser> lateBrowser = activity.getMediaBrowserListenableFuture();
+        ListenableFuture<MediaBrowser> lateBrowser = host.getMediaBrowserListenableFuture();
         songListPageViewModel.whenFirstPageLoaded(all -> {
             List<Child> rest = new ArrayList<>();
             for (Child song : all) {
@@ -205,7 +192,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
                         Collections.shuffle(songs);
                         MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0, queueSource());
                     }
-                    activity.setBottomSheetInPeek(true);
+                    host.showMiniPlayer();
                 });
             }
         });
@@ -251,7 +238,12 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
             return false;
         });
 
-        bind.songListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_song_popup_menu));
+        SortPopup.on(bind.songListSortImageView, R.menu.sort_song_popup_menu)
+                .order(R.id.menu_song_sort_name, Constants.MEDIA_BY_TITLE)
+                .order(R.id.menu_song_sort_most_recently_starred, Constants.MEDIA_MOST_RECENTLY_STARRED)
+                .order(R.id.menu_song_sort_least_recently_starred, Constants.MEDIA_LEAST_RECENTLY_STARRED)
+                .onSort(order -> songHorizontalAdapter.sort(order))
+                .attach();
 
         // A genre's or decade's random songs: a long press on the title brings a new batch, from the
         // top. Scrolled once the batch is in: scrolled before, the list kept its place on an old row
@@ -290,20 +282,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         }
     }
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         // A genre, decade or the starred songs load a page at a time: their search looks at all of
@@ -330,30 +308,6 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
 
     private void openSearchOn(SearchFilters filters) {
         SearchFragment.open(this, new SearchSpec("", SearchType.SONGS, filters, SearchSort.BEST_MATCH, null), false);
-    }
-
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            if (menuItem.getItemId() == R.id.menu_song_sort_name) {
-                songHorizontalAdapter.sort(Constants.MEDIA_BY_TITLE);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_song_sort_most_recently_starred) {
-                songHorizontalAdapter.sort(Constants.MEDIA_MOST_RECENTLY_STARRED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_song_sort_least_recently_starred) {
-                songHorizontalAdapter.sort(Constants.MEDIA_LEAST_RECENTLY_STARRED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
     }
 
     // The page's list answered null (a starred list that couldn't load)
@@ -431,11 +385,7 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
     public void onMediaClick(Bundle bundle) {
         UIUtil.hideKeyboard(requireView());
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), queueSource());
-        activity.setBottomSheetInPeek(true);
+        host.showMiniPlayer();
     }
 
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
 }

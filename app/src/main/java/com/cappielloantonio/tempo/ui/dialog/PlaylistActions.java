@@ -19,7 +19,7 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
@@ -71,8 +71,8 @@ public final class PlaylistActions {
                     if (id == R.id.playlist_play) withSongs(host, repository, playlist, songs -> play(host, playlist, songs, false));
                     else if (id == R.id.playlist_shuffle) withSongs(host, repository, playlist, songs -> play(host, playlist, songs, true));
                     else if (id == R.id.playlist_add_to_queue) withSongs(host, repository, playlist, songs -> {
-                        MediaManager.enqueue(((MainActivity) host.requireActivity()).getMediaBrowserListenableFuture(), songs, false);
-                        ((MainActivity) host.requireActivity()).setBottomSheetInPeek(true);
+                        MediaManager.enqueue(PlayerHost.of(host).getMediaBrowserListenableFuture(), songs, false);
+                        PlayerHost.of(host).showMiniPlayer();
                     });
                     else if (id == R.id.playlist_download) withSongs(host, repository, playlist, songs -> download(host, playlist, songs));
                     else if (id == R.id.playlist_pin) repository.insert(playlist);
@@ -94,10 +94,10 @@ public final class PlaylistActions {
     private static void play(Fragment host, Playlist playlist, List<Child> songs, boolean shuffle) {
         List<Child> queue = new ArrayList<>(songs);
         if (shuffle) Collections.shuffle(queue);
-        MainActivity activity = (MainActivity) host.requireActivity();
-        MediaManager.startQueue(activity.getMediaBrowserListenableFuture(), queue, 0,
+        PlayerHost player = PlayerHost.of(host);
+        MediaManager.startQueue(player.getMediaBrowserListenableFuture(), queue, 0,
                 new QueueSource(QueueSource.Type.PLAYLIST, playlist.getId(), playlist.getName() != null ? playlist.getName() : ""));
-        activity.setBottomSheetInPeek(true);
+        player.showMiniPlayer();
     }
 
     /** As the playlist page's Download: each song remembers the playlist it came with. */

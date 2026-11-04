@@ -4,13 +4,8 @@ import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
-import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -30,19 +25,21 @@ import com.cappielloantonio.tempo.databinding.FragmentAlbumCatalogueBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.AlbumCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumCatalogueViewModel;
 
 @OptIn(markerClass = UnstableApi.class)
-public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
+public class AlbumCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "ArtistCatalogueFragment";
 
     private FragmentAlbumCatalogueBinding bind;
-    private MainActivity activity;
     private AlbumCatalogueViewModel albumCatalogueViewModel;
 
     private AlbumCataloguePagingAdapter albumAdapter;
@@ -50,7 +47,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
 
         initData();
     }
@@ -62,7 +58,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
 
         bind = FragmentAlbumCatalogueBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
@@ -85,21 +80,15 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
-
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, R.string.album_catalogue_title_expanded);
+        PageChrome.title(this, bind.toolbar, R.string.album_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -122,7 +111,17 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
             return false;
         });
 
-        bind.albumListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_album_popup_menu));
+        SortPopup.on(bind.albumListSortImageView, R.menu.sort_album_popup_menu)
+                .order(R.id.menu_album_sort_name, Constants.ALBUM_ORDER_BY_NAME)
+                .order(R.id.menu_album_sort_artist, Constants.ALBUM_ORDER_BY_ARTIST)
+                .order(R.id.menu_album_sort_year, Constants.ALBUM_ORDER_BY_YEAR)
+                .order(R.id.menu_album_sort_random, Constants.ALBUM_ORDER_BY_RANDOM)
+                .order(R.id.menu_album_sort_recently_added, Constants.ALBUM_ORDER_BY_RECENTLY_ADDED)
+                .order(R.id.menu_album_sort_recently_played, Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED)
+                .order(R.id.menu_album_sort_most_played, Constants.ALBUM_ORDER_BY_MOST_PLAYED)
+                .onChosen(title -> albumCatalogueViewModel.sortLabel = title)
+                .onSort(order -> albumCatalogueViewModel.setSort(order))
+                .attach();
         if (albumCatalogueViewModel.sortLabel != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.sortLabel);
     }
 
@@ -136,71 +135,9 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
         });
     }
 
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
-    }
-
     /** The unified search, on this page's kind or inside its list (board 6). */
     private void openSearch() {
         SearchFragment.open(this, null, SearchType.ALBUMS);
     }
 
-    private void showPopupMenu(View view, int menuResource) {
-        PopupMenu popup = new PopupMenu(requireContext(), view);
-        popup.getMenuInflater().inflate(menuResource, popup.getMenu());
-
-        popup.setOnMenuItemClickListener(menuItem -> {
-            // The Sort button names the order chosen ("Year", "Most played"), as the See all mock showed
-            if (view instanceof android.widget.TextView) ((android.widget.TextView) view).setText(menuItem.getTitle());
-            albumCatalogueViewModel.sortLabel = menuItem.getTitle();
-            if (menuItem.getItemId() == R.id.menu_album_sort_name) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_NAME);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_artist) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_ARTIST);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_year) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_YEAR);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_random) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RANDOM);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_added) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_ADDED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_recently_played) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED);
-                return true;
-            } else if (menuItem.getItemId() == R.id.menu_album_sort_most_played) {
-                albumCatalogueViewModel.setSort(Constants.ALBUM_ORDER_BY_MOST_PLAYED);
-                return true;
-            }
-
-            return false;
-        });
-
-        popup.show();
-    }
-
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
 }

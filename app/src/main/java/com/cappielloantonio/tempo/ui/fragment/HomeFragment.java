@@ -12,22 +12,21 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentHomeBinding;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
+import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.google.android.material.appbar.MaterialToolbar;
 
-import java.util.Objects;
 
 @UnstableApi
 public class HomeFragment extends Fragment {
     private static final String TAG = "HomeFragment";
 
     private FragmentHomeBinding bind;
-    private MainActivity activity;
+    private PlayerHost host;
 
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
+        host = PlayerHost.of(this);
         bind = FragmentHomeBinding.inflate(inflater, container, false);
         return bind.getRoot();
     }
@@ -43,8 +42,8 @@ public class HomeFragment extends Fragment {
     public void onStart() {
         super.onStart();
 
-        activity.setBottomNavigationBarVisibility(true);
-        activity.setBottomSheetVisibility(true);
+        host.setBottomNavigationBarVisibility(true);
+        host.setBottomSheetVisibility(true);
     }
 
     @Override
@@ -56,7 +55,6 @@ public class HomeFragment extends Fragment {
     private void initAppBar() {
         MaterialToolbar materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
-        activity.setSupportActionBar(materialToolbar);
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        PageChrome.tabBar(this, materialToolbar);
     }
 }

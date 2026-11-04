@@ -35,10 +35,15 @@ public final class BottomBars {
 
     /** Applies the space to the marked views of every fragment the activity shows, nested ones too. */
     public static void install(FragmentActivity activity, LiveData<Integer> cover) {
+        install(activity, () -> cover);
+    }
+
+    /** As {@link #install(FragmentActivity, LiveData)}, each new view following the space {@code cover} gives then. */
+    public static void install(FragmentActivity activity, java.util.function.Supplier<LiveData<Integer>> cover) {
         activity.getSupportFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
             @Override
             public void onFragmentViewCreated(@NonNull FragmentManager manager, @NonNull Fragment fragment, @NonNull View view, @Nullable Bundle savedInstanceState) {
-                follow(fragment.getViewLifecycleOwner(), cover, view, fragment);
+                follow(fragment.getViewLifecycleOwner(), cover.get(), view, fragment);
             }
         }, true);
     }

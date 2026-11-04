@@ -17,7 +17,6 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentToolbarBinding;
 import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
-import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -36,7 +35,6 @@ public class ToolbarFragment extends Fragment {
     private static final int NO_CHECKED_ITEM = -1;
 
     private FragmentToolbarBinding bind;
-    private MainActivity activity;
     private LibraryViewModel libraryViewModel;
     private MainViewModel mainViewModel;
 
@@ -48,8 +46,6 @@ public class ToolbarFragment extends Fragment {
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
-        activity = (MainActivity) getActivity();
-
         bind = FragmentToolbarBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
 
@@ -77,7 +73,7 @@ public class ToolbarFragment extends Fragment {
     /** The cog sits in the title row so it lines up with the logo and the name. */
     private void initSettingsButton() {
         TooltipCompat.setTooltipText(bind.actionSettings, getString(R.string.menu_settings_button));
-        bind.actionSettings.setOnClickListener(v -> NavigationUtil.navigate(activity.navController, R.id.settingsFragment));
+        bind.actionSettings.setOnClickListener(v -> NavigationUtil.navigate(ToolbarFragment.this, R.id.settingsFragment, null));
     }
 
     /** The search bar (unified search, board 1): everywhere, or the downloads on Downloads. */
