@@ -450,13 +450,6 @@
             app:summary="@string/settings_version_summary"
             app:title="@string/settings_version_title" />
 
-        <!-- Debug builds only (SettingsFragment shows it): the library sync prototype's measuring run -->
-        <Preference
-            android:key="library_debug_full_scan"
-            app:isPreferenceVisible="false"
-            app:summary="Measure a Full Scan into library_debug.db (tag LibraryProto)"
-            app:title="Debug: library Full Scan" />
-
         <Preference
             app:summary="@string/settings_github_summary"
             app:title="@string/settings_github_title">

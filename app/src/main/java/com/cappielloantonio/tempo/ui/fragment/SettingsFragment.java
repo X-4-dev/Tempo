@@ -33,9 +33,8 @@ import androidx.preference.PreferenceScreen;
 import androidx.preference.TwoStatePreference;
 
 import com.cappielloantonio.tempo.BuildConfig;
-import com.cappielloantonio.tempo.library.sync.DebugSync;
+import com.cappielloantonio.tempo.DebugTools;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import kotlin.Unit;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
@@ -177,7 +176,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setValueSummaries();
 
         actionLogout();
-        actionDebugFullScan();
+        // Debug builds' rows (the library sync's measuring run); none in a release build
+        DebugTools.addSettingsRows(this);
         bindLocalLibrary();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
@@ -519,28 +519,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (findPreference("logout") == null) return;
         findPreference("logout").setOnPreferenceClickListener(preference -> {
             host.quit();
-            return true;
-        });
-    }
-
-    // The library sync prototype's measuring run, in debug builds only (DebugSync)
-    private void actionDebugFullScan() {
-        Preference preference = findPreference("library_debug_full_scan");
-        if (preference == null || !BuildConfig.DEBUG) return;
-        preference.setVisible(true);
-        preference.setOnPreferenceClickListener(p -> {
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Library Full Scan")
-                    .setItems(new CharSequence[]{"First 100,000 songs", "All songs", "Resume the last run"}, (dialog, which) ->
-                            DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, which == 2, message -> {
-                                // Off the main thread; the page may be gone by then
-                                android.app.Activity activity = getActivity();
-                                if (activity != null) activity.runOnUiThread(() -> {
-                                    if (!isViewGone()) preference.setSummary(message);
-                                });
-                                return Unit.INSTANCE;
-                            }))
-                    .show();
             return true;
         });
     }
