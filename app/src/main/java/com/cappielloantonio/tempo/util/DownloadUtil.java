@@ -19,6 +19,8 @@ import androidx.media3.datasource.cache.SimpleCache;
 import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.RenderersFactory;
+import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
 import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
@@ -151,6 +153,46 @@ public final class DownloadUtil {
         return Preferences.isDownloadWifiOnly()
                 ? new Requirements(Requirements.NETWORK_UNMETERED)
                 : DownloadManager.DEFAULT_REQUIREMENTS;
+    }
+
+    /**
+     * After the first frame: builds the download manager (its cache, database and a cursor over the
+     * downloads) on the io lane, then, on the main thread once it has read its downloads, runs
+     * {@code startService} only if one is still to do (queued, downloading, waiting for Wi-Fi or
+     * stopped). Adding or removing a download starts the service itself. Both were done on the main
+     * thread on every launch (code health ST-2).
+     */
+    public static void startServiceIfPending(Context context, Runnable startService) {
+        Context app = context.getApplicationContext();
+        AppExecutors.io().execute(() -> {
+            getDownloadTracker(app);
+            DownloadManager manager = getDownloadManager(app);
+            AppExecutors.main().execute(() -> startIfPending(manager, startService));
+        });
+    }
+
+    /** Runs {@code startService} once {@code manager} has read its downloads, if one is still to do. On the main thread. */
+    @VisibleForTesting
+    static void startIfPending(DownloadManager manager, Runnable startService) {
+        // Its current downloads are those not completed and not failed
+        whenInitialized(manager, () -> {
+            if (!manager.getCurrentDownloads().isEmpty()) startService.run();
+        });
+    }
+
+    // The manager reads its index on its own thread; its listeners are called on the main thread
+    private static void whenInitialized(DownloadManager manager, Runnable then) {
+        if (manager.isInitialized()) {
+            then.run();
+            return;
+        }
+        manager.addListener(new DownloadManager.Listener() {
+            @Override
+            public void onInitialized(@NonNull DownloadManager downloadManager) {
+                downloadManager.removeListener(this);
+                then.run();
+            }
+        });
     }
 
     public static synchronized DownloaderManager getDownloadTracker(Context context) {
