@@ -79,7 +79,7 @@ class SmartPlaylistEntryPointsTest {
     fun longPressOnASmartPlaylistOnHomeOpensItsBuilder() {
         screen.launch()
 
-        musicTab().onPlaylistLongClick(held("s1"))
+        musicTab().clicks().onPlaylistLongClick(held("s1"))
         screen.idle()
 
         assertFalse(editorShown())
@@ -91,7 +91,7 @@ class SmartPlaylistEntryPointsTest {
     fun longPressOnAnOrdinaryPlaylistOpensItsActionSheet() {
         screen.launch()
 
-        musicTab().onPlaylistLongClick(held("o1"))
+        musicTab().clicks().onPlaylistLongClick(held("o1"))
         screen.idle()
 
         assertFalse(editorShown())

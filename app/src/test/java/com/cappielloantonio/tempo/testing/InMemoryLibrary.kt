@@ -93,6 +93,9 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         fun library(id: Int, name: String = "Library $id") = dao.replaceLibraries(listOf(LibraryRow(id, name)))
         fun genre(id: String, name: String) = dao.upsertGenres(listOf(GenreRow(id = id, name = name)))
         fun artist(row: ArtistRow) = dao.upsertArtists(listOf(row))
+        /** The artist's facts from Navidrome's own API: its top songs, in order. */
+        fun artistData(artistId: String, topSongs: List<String> = emptyList()) =
+            dao.replaceArtistData(listOf(com.cappielloantonio.tempo.navidrome.ArtistDataItem(artistId, null, emptyList(), topSongs, 0, null)), 0)
         fun album(row: AlbumRow, genres: List<String> = emptyList(), artists: List<String> = listOfNotNull(row.albumArtistId)) {
             dao.upsertAlbums(listOf(row))
             dao.insertIgnoreAlbumGenres(genres.map { AlbumGenreRow(row.id, it) })
