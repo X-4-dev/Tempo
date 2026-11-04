@@ -198,6 +198,20 @@ class SettingsFragmentTest {
         assertEquals(storage.getString(R.string.streaming_cache_storage_external_dialog_positive_button), row.summary.toString())
     }
 
+    // LIB-X1: the debug build's measuring run is added by DebugTools (src/debug), under the version
+    @Test
+    fun aDebugBuildShowsTheMeasuringRunUnderTheVersion() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_about"))
+        val about = screen.page<PreferenceFragmentCompat>().preferenceScreen
+
+        val rows = (0 until about.preferenceCount).map { about.getPreference(it) }.sortedBy { it.order }
+        val version = rows.indexOfFirst { it.key == "version" }
+        assertEquals("library_debug_full_scan", rows[version + 1].key)
+        assertTrue(rows[version + 1].isVisible)
+        assertEquals(1, rows.count { it.key == "library_debug_full_scan" })
+    }
+
     // ---- Settings: Log out ---------------------------------------------------------------------
 
     @Test
