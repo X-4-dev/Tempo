@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.repository;
 import androidx.lifecycle.MutableLiveData;
 import android.util.Log;
 
-import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
@@ -121,14 +120,6 @@ public class AlbumRepository {
         });
 
         return starredAlbums;
-    }
-
-    public void setRating(String id, int rating) {
-        LocalListening.albumRated(id, rating);
-        App.getSubsonicClientInstance(false)
-                .getMediaAnnotationClient()
-                .setRating(id, rating)
-                .enqueue(SubsonicCallbacks.IGNORED);
     }
 
     /** The album's tracks from the local copy; an empty list when it isn't synced or the read fails. */

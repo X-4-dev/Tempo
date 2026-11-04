@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.SharingRepository
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
@@ -67,7 +68,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun aSongStarredOnlineIsDownloadedWithTrackSyncOn() {
-        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
+        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs), shares)
         val song = Child(id = "s", title = "Song", albumId = "al", artistId = "ar")
         viewModel.song = song
 
@@ -85,7 +86,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun theSongMenuLooksUpItsAlbumArtistAndShare() {
-        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
+        val viewModel = SongBottomSheetViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs), shares)
         viewModel.song = Child(id = "s", title = "Song", albumId = "al", artistId = "ar")
 
         viewModel.album
@@ -99,7 +100,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun theAlbumMenuSharesOneTrackRequest() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs), shares)
         viewModel.album = AlbumID3().apply { id = "al"; name = "Album" }
 
         val first = viewModel.albumTracks
@@ -110,7 +111,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun aFailedTrackRequestIsAskedForAgain() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs), shares)
         viewModel.album = AlbumID3().apply { id = "al" }
 
         val first = viewModel.albumTracks
@@ -121,7 +122,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun anAlbumStarredWithAlbumSyncOnIsDownloaded() {
-        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, favorites, shares, syncs)
+        val viewModel = AlbumBottomSheetViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs), shares)
         val album = AlbumID3().apply { id = "al"; name = "Album" }
         viewModel.album = album
 
@@ -135,7 +136,7 @@ class BottomSheetViewModelsTest {
 
     @Test
     fun anArtistStarredWithArtistSyncOnIsDownloaded() {
-        val viewModel = ArtistBottomSheetViewModel(mock(Application::class.java), artists, favorites, syncs)
+        val viewModel = ArtistBottomSheetViewModel(mock(Application::class.java), artists, FavoriteToggle(favorites, syncs))
         viewModel.artist = ArtistID3().apply { id = "ar" }
 
         viewModel.setFavorite(context)

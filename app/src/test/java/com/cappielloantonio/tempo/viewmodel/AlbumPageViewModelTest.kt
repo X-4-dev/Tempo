@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo
@@ -66,7 +67,7 @@ class AlbumPageViewModelTest {
         val favorites = mock(FavoriteRepository::class.java)
         `when`(favorites.toggleAlbum(any())).thenReturn(true)
 
-        viewModel = AlbumPageViewModel(mock(Application::class.java), albums, mock(ArtistRepository::class.java), favorites, sync)
+        viewModel = AlbumPageViewModel(mock(Application::class.java), albums, mock(ArtistRepository::class.java), FavoriteToggle(favorites, sync))
     }
 
     @After

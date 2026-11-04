@@ -11,22 +11,19 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.KeyedRequest;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.List;
 
 public class ArtistPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
-    private final StarredSyncRepository starredSyncRepository;
+    private final FavoriteToggle favoriteToggle;
 
     private ArtistID3 artist;
     private String refreshedId;
@@ -41,17 +38,16 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>();
 
     public ArtistPageViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    ArtistPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, StarredSyncRepository starredSyncRepository) {
+    ArtistPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
-        this.favoriteRepository = favoriteRepository;
-        this.starredSyncRepository = starredSyncRepository;
+        this.favoriteToggle = favoriteToggle;
     }
 
     /**
@@ -121,8 +117,6 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (favoriteRepository.toggleArtist(artist) && Preferences.isStarredArtistsSyncEnabled()) {
-            starredSyncRepository.syncArtist(context, artist.getId());
-        }
+        favoriteToggle.artist(context, artist);
     }
 }

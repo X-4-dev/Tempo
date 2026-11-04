@@ -18,12 +18,11 @@ import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.repository.LyricsRepository;
 import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -47,10 +46,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final QueueRepository queueRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavoriteToggle favoriteToggle;
     private final OpenRepository openRepository;
     private final LyricsRepository lyricsRepository;
-    private final StarredSyncRepository starredSyncRepository;
     private final MutableLiveData<String> lyricsLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<LyricsList> lyricsListLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> lyricsCachedLiveData = new MutableLiveData<>(false);
@@ -81,21 +79,20 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().queues(), AppContainer.get().favorites(), AppContainer.get().open(), AppContainer.get().lyrics(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().queues(), AppContainer.get().favoriteToggle(), AppContainer.get().open(), AppContainer.get().lyrics());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    PlayerBottomSheetViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, QueueRepository queueRepository, FavoriteRepository favoriteRepository, OpenRepository openRepository, LyricsRepository lyricsRepository, StarredSyncRepository starredSyncRepository) {
+    PlayerBottomSheetViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, QueueRepository queueRepository, FavoriteToggle favoriteToggle, OpenRepository openRepository, LyricsRepository lyricsRepository) {
         super(application);
 
         this.songRepository = songRepository;
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
         this.queueRepository = queueRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.favoriteToggle = favoriteToggle;
         this.openRepository = openRepository;
         this.lyricsRepository = lyricsRepository;
-        this.starredSyncRepository = starredSyncRepository;
     }
 
     public LiveData<List<Queue>> getQueueSong() {
@@ -115,9 +112,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     public void setFavorite(Context context, Child media) {
         if (media == null) return;
 
-        if (favoriteRepository.toggleSong(media) && Preferences.isStarredSyncEnabled()) {
-            starredSyncRepository.syncSong(context, media);
-        }
+        favoriteToggle.song(context, media);
     }
 
     public LiveData<String> getLiveLyrics() {

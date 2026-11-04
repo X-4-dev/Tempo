@@ -10,11 +10,13 @@ import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.DirectoryRepository;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.repository.LyricsRepository;
 import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.repository.SearchingRepository;
 import com.cappielloantonio.tempo.repository.ServerRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
@@ -56,11 +58,13 @@ public class AppContainer {
     private final Lazy<DirectoryRepository> directories = new Lazy<>(DirectoryRepository::new);
     private final Lazy<DownloadRepository> downloads = new Lazy<>(DownloadRepository::new);
     private final Lazy<FavoriteRepository> favorites = new Lazy<>(FavoriteRepository::new);
+    private final Lazy<FavoriteToggle> favoriteToggle = new Lazy<>(() -> new FavoriteToggle(favorites(), starredSync()));
     private final Lazy<GenreRepository> genres = new Lazy<>(GenreRepository::new);
     private final Lazy<LyricsRepository> lyrics = new Lazy<>(LyricsRepository::new);
     private final Lazy<OpenRepository> open = new Lazy<>(OpenRepository::new);
     private final Lazy<PlaylistRepository> playlists = new Lazy<>(PlaylistRepository::new);
     private final Lazy<QueueRepository> queues = new Lazy<>(QueueRepository::new);
+    private final Lazy<RatingRepository> ratings = new Lazy<>(RatingRepository::new);
     private final Lazy<SearchingRepository> searching = new Lazy<>(SearchingRepository::new);
     private final Lazy<ServerRepository> servers = new Lazy<>(ServerRepository::new);
     private final Lazy<SharingRepository> sharing = new Lazy<>(SharingRepository::new);
@@ -74,11 +78,13 @@ public class AppContainer {
     public DirectoryRepository directories() { return directories.get(); }
     public DownloadRepository downloads() { return downloads.get(); }
     public FavoriteRepository favorites() { return favorites.get(); }
+    public FavoriteToggle favoriteToggle() { return favoriteToggle.get(); }
     public GenreRepository genres() { return genres.get(); }
     public LyricsRepository lyrics() { return lyrics.get(); }
     public OpenRepository open() { return open.get(); }
     public PlaylistRepository playlists() { return playlists.get(); }
     public QueueRepository queues() { return queues.get(); }
+    public RatingRepository ratings() { return ratings.get(); }
     public SearchingRepository searching() { return searching.get(); }
     public ServerRepository servers() { return servers.get(); }
     public SharingRepository sharing() { return sharing.get(); }

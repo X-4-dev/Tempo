@@ -71,21 +71,16 @@ class SongRepositoryRequestsTest {
     }
 
     @Test
-    fun scrobbleAndRatingAreSent() {
+    fun scrobbleIsSent() {
         repository.scrobble("song", true)
-        repository.setRating("song", 4)
 
         val scrobble = server.only("scrobble")
         assertEquals("song", scrobble.arg<String>(0))
         assertEquals(true, scrobble.arg<Boolean>(1))
         assertTrue(scrobble.isSent)
-        val rating = server.only("setRating")
-        assertEquals(4, rating.arg<Int>(1))
-        assertTrue(rating.isSent)
 
-        // Nobody waits for these answers
+        // Nobody waits for the answer
         scrobble.fail()
-        rating.reply { }
     }
 
     @Test

@@ -170,14 +170,6 @@ public class SongRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    public void setRating(String id, int rating) {
-        LocalListening.songRated(id, rating);
-        App.getSubsonicClientInstance(false)
-                .getMediaAnnotationClient()
-                .setRating(id, rating)
-                .enqueue(SubsonicCallbacks.IGNORED);
-    }
-
     /** The song; null when the reply has none or the request fails. */
     public MutableLiveData<Child> getSong(String id) {
         MutableLiveData<Child> song = new MutableLiveData<>();

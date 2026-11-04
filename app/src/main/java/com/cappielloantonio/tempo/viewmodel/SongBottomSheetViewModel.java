@@ -12,38 +12,34 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.repository.SharingRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
-import com.cappielloantonio.tempo.util.Preferences;
 
 @UnstableApi
 public class SongBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavoriteToggle favoriteToggle;
     private final SharingRepository sharingRepository;
-    private final StarredSyncRepository starredSyncRepository;
 
     private Child song;
 
     public SongBottomSheetViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().sharing(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle(), AppContainer.get().sharing());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    SongBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, SharingRepository sharingRepository, StarredSyncRepository starredSyncRepository) {
+    SongBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle, SharingRepository sharingRepository) {
         super(application);
 
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.favoriteToggle = favoriteToggle;
         this.sharingRepository = sharingRepository;
-        this.starredSyncRepository = starredSyncRepository;
     }
 
     public Child getSong() {
@@ -55,9 +51,7 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (favoriteRepository.toggleSong(song) && Preferences.isStarredSyncEnabled()) {
-            starredSyncRepository.syncSong(context, song);
-        }
+        favoriteToggle.song(context, song);
     }
 
     public LiveData<AlbumID3> getAlbum() {

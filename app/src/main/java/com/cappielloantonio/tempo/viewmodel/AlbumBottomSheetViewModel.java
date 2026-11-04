@@ -11,24 +11,21 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.repository.SharingRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.KeyedRequest;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.List;
 
 public class AlbumBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavoriteToggle favoriteToggle;
     private final SharingRepository sharingRepository;
-    private final StarredSyncRepository starredSyncRepository;
 
     private AlbumID3 album;
     // One getAlbum shared by the whole menu, which reads the tracks twice when it opens and again on
@@ -38,18 +35,17 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
             tracks -> tracks != null && !tracks.isEmpty());
 
     public AlbumBottomSheetViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().sharing(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle(), AppContainer.get().sharing());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    AlbumBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, SharingRepository sharingRepository, StarredSyncRepository starredSyncRepository) {
+    AlbumBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle, SharingRepository sharingRepository) {
         super(application);
 
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
-        this.favoriteRepository = favoriteRepository;
+        this.favoriteToggle = favoriteToggle;
         this.sharingRepository = sharingRepository;
-        this.starredSyncRepository = starredSyncRepository;
     }
 
     public AlbumID3 getAlbum() {
@@ -74,9 +70,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (favoriteRepository.toggleAlbum(album) && Preferences.isStarredAlbumsSyncEnabled()) {
-            starredSyncRepository.syncAlbum(context, album);
-        }
+        favoriteToggle.album(context, album);
     }
 
     public MutableLiveData<Share> shareAlbum() {

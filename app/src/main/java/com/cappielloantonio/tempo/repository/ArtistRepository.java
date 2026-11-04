@@ -202,13 +202,6 @@ public class ArtistRepository {
         return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
     }
 
-    public void setRating(String id, int rating) {
-        App.getSubsonicClientInstance(false)
-                .getMediaAnnotationClient()
-                .setRating(id, rating)
-                .enqueue(SubsonicCallbacks.IGNORED);
-    }
-
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();

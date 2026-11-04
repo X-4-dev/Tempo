@@ -11,15 +11,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.KeyedRequest;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -28,8 +26,7 @@ import java.util.Objects;
 public class AlbumPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
-    private final StarredSyncRepository starredSyncRepository;
+    private final FavoriteToggle favoriteToggle;
     private String albumId;
 
     // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking again.
@@ -43,17 +40,16 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private AlbumWithSongsID3 loadedAlbum;
 
     public AlbumPageViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favorites(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    AlbumPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteRepository favoriteRepository, StarredSyncRepository starredSyncRepository) {
+    AlbumPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
-        this.favoriteRepository = favoriteRepository;
-        this.starredSyncRepository = starredSyncRepository;
+        this.favoriteToggle = favoriteToggle;
     }
 
     /**
@@ -111,9 +107,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
         AlbumID3 currentAlbum = album.getValue();
         if (currentAlbum == null) return;
 
-        if (favoriteRepository.toggleAlbum(currentAlbum) && Preferences.isStarredAlbumsSyncEnabled()) {
-            starredSyncRepository.syncAlbum(getApplication(), currentAlbum);
-        }
+        favoriteToggle.album(getApplication(), currentAlbum);
         album.postValue(currentAlbum);
     }
 

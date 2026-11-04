@@ -144,14 +144,6 @@ class AlbumRepositoryRequestsTest {
     private fun firstAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(3) == 1900 }
     private fun lastAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(4) == 1900 }
 
-    @Test
-    fun ratingIsSent() {
-        repository.setRating("a", 3)
-
-        assertEquals(3, server.only("setRating").arg<Int>(1))
-        assertTrue(server.only("setRating").isSent)
-    }
-
     // ---- Home's listening sections from the local copy once a listening check has run (FOLLOWUPS 1.13, 2)
 
     @Test

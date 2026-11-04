@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
@@ -61,7 +62,7 @@ class ArtistPageViewModelTest {
         `when`(artists.getArtistFullInfo(anyString())).thenAnswer { MutableLiveData<Any>() }
         `when`(favorites.toggleArtist(any())).thenReturn(true)
 
-        viewModel = ArtistPageViewModel(mock(Application::class.java), albums, artists, favorites, syncs)
+        viewModel = ArtistPageViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs))
         viewModel.setArtist(artist("a"))
     }
 

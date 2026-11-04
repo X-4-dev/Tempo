@@ -3,6 +3,8 @@ package com.cappielloantonio.tempo.viewmodel
 import android.app.Application
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
+import com.cappielloantonio.tempo.repository.RatingRepository
+import com.cappielloantonio.tempo.repository.RatingRepository.Kind
 import com.cappielloantonio.tempo.repository.SongRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
@@ -13,19 +15,22 @@ import org.junit.Before
 import org.junit.Test
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
+import org.mockito.ArgumentMatchers.eq
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
+import org.mockito.Mockito.verifyNoInteractions
 
 class RatingViewModelTest {
     private val songs = mock(SongRepository::class.java)
     private val albums = mock(AlbumRepository::class.java)
     private val artists = mock(ArtistRepository::class.java)
+    private val ratings = mock(RatingRepository::class.java)
     private lateinit var viewModel: RatingViewModel
 
     @Before
     fun setUp() {
-        viewModel = RatingViewModel(mock(Application::class.java), songs, albums, artists)
+        viewModel = RatingViewModel(mock(Application::class.java), songs, albums, artists, ratings)
     }
 
     @After
@@ -39,8 +44,8 @@ class RatingViewModelTest {
 
         viewModel.rate(4)
 
-        verify(albums).setRating("al", 4)
-        verify(songs, never()).setRating(anyString(), anyInt())
+        verify(ratings).rate(Kind.ALBUM, "al", 4)
+        verify(ratings, never()).rate(eq(Kind.SONG), anyString(), anyInt())
         assertNull(viewModel.song)
     }
 
@@ -51,8 +56,8 @@ class RatingViewModelTest {
         viewModel.setArtist(ArtistID3().apply { id = "ar" })
         viewModel.rate(5)
 
-        verify(songs).setRating("s", 3)
-        verify(artists).setRating("ar", 5)
+        verify(ratings).rate(Kind.SONG, "s", 3)
+        verify(ratings).rate(Kind.ARTIST, "ar", 5)
         assertNull(viewModel.album)
     }
 
@@ -60,9 +65,7 @@ class RatingViewModelTest {
     fun withNothingSetNothingIsSent() {
         viewModel.rate(1)
 
-        verify(songs, never()).setRating(anyString(), anyInt())
-        verify(albums, never()).setRating(anyString(), anyInt())
-        verify(artists, never()).setRating(anyString(), anyInt())
+        verifyNoInteractions(ratings)
     }
 
     @Test

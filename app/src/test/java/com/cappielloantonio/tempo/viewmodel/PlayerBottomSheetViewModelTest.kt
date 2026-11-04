@@ -12,6 +12,7 @@ import com.cappielloantonio.tempo.model.LyricsCache
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.LyricsRepository
 import com.cappielloantonio.tempo.repository.OpenRepository
 import com.cappielloantonio.tempo.repository.QueueRepository
@@ -103,7 +104,7 @@ class PlayerBottomSheetViewModelTest {
             .`when`(queueRepository).getMedia(any<java.util.function.Consumer<List<Child>>>())
         `when`(favoriteRepository.toggleSong(any())).thenAnswer { starredNow }
 
-        viewModel = PlayerBottomSheetViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, queueRepository, favoriteRepository, openRepository, lyricsRepository, starredSyncRepository)
+        viewModel = PlayerBottomSheetViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, queueRepository, FavoriteToggle(favoriteRepository, starredSyncRepository), openRepository, lyricsRepository)
     }
 
     @After
