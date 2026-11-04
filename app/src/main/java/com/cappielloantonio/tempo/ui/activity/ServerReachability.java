@@ -9,6 +9,7 @@ import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
+import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.repository.SystemRepository;
@@ -24,6 +25,7 @@ import com.cappielloantonio.tempo.viewmodel.MainViewModel;
  * that doesn't answer asks the user once (ServerUnreachableDialog); one that isn't Navidrome logs out.
  * A lifecycle observer of the activity: it checks on start and on resume, and stops on destroy.
  */
+@UnstableApi
 final class ServerReachability implements DefaultLifecycleObserver {
     private final AppCompatActivity activity;
     private final MainViewModel mainViewModel;
