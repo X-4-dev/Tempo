@@ -21,6 +21,7 @@ public class ArtistAlbumsViewModel extends AndroidViewModel {
     }
 
     /** The artist's albums in the active library, newest first; none without a local copy. */
+    @NonNull
     public LiveData<List<AlbumRow>> getAlbums(String artistId) {
         MutableLiveData<List<AlbumRow>> albums = new MutableLiveData<>();
         LocalLibrary library = LocalLibrary.get();
@@ -33,6 +34,7 @@ public class ArtistAlbumsViewModel extends AndroidViewModel {
     }
 
     /** The span of the albums' years ("1955–1965", one year "1961"), ignoring unknown years; "" without any. */
+    @NonNull
     public static String years(List<AlbumRow> albums) {
         int first = Integer.MAX_VALUE;
         int last = 0;

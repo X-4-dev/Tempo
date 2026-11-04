@@ -95,16 +95,19 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         this.lyricsRepository = lyricsRepository;
     }
 
+    @NonNull
     public LiveData<List<Queue>> getQueueSong() {
         return queueRepository.getLiveQueue();
     }
 
     /** Every queue, pinned first, then the most recently used: the chip row and the Manage sheet. */
+    @NonNull
     public LiveData<List<QueueSummary>> getQueues() {
         return queueRepository.getQueuesLive();
     }
 
     /** The current queue's id, following switches. */
+    @NonNull
     public LiveData<String> getCurrentQueueId() {
         return QueueRepository.currentQueueIdLive();
     }
@@ -115,10 +118,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         favoriteToggle.song(context, media);
     }
 
+    @NonNull
     public LiveData<String> getLiveLyrics() {
         return lyricsLiveData;
     }
 
+    @NonNull
     public LiveData<LyricsList> getLiveLyricsList() {
         return lyricsListLiveData;
     }
@@ -222,10 +227,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     /** Whether the current song's lyrics are saved for offline use. */
+    @NonNull
     public LiveData<Boolean> getLyricsCachedState() {
         return lyricsCachedLiveData;
     }
 
+    @NonNull
     public LiveData<Child> getLiveMedia() {
         return liveMedia;
     }
@@ -252,6 +259,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<AlbumID3> getLiveAlbum() {
         return liveAlbum;
     }
@@ -270,6 +278,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<ArtistID3> getLiveArtist() {
         return liveArtist;
     }
@@ -292,10 +301,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
      * Songs similar to {@code media}, from a new request on every call. One LiveData used to be
      * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
      */
+    @NonNull
     public LiveData<List<Child>> getMediaInstantMix(Child media) {
         return songRepository.getInstantMix(media.getId(), 20);
     }
 
+    @NonNull
     public LiveData<PlayQueue> getPlayQueue() {
         return queueRepository.getPlayQueue();
     }

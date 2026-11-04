@@ -93,7 +93,7 @@ class AlbumPageViewModelTest {
         answer(0, loaded("a", "1", "2"))
 
         assertEquals("loaded a", viewModel.album.value?.name)
-        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList.value?.map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList!!.value?.map { it.id })
         assertEquals(1, loads.size)
     }
 
@@ -105,7 +105,7 @@ class AlbumPageViewModelTest {
         answer(0, loaded("a", "1", "2").apply { userRating = 4 })
 
         assertEquals(4, viewModel.album.value?.userRating)
-        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList.value?.map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList!!.value?.map { it.id })
 
         viewModel.setAlbum(owner, album("a"))
 
@@ -117,15 +117,15 @@ class AlbumPageViewModelTest {
     fun returningToTheLastAlbumDrawsItFromMemory() {
         viewModel.setAlbum(owner, album("a"))
         answer(0, loaded("a", "1", "2"))
-        val firstSongs = viewModel.albumSongLiveList.value
+        val firstSongs = viewModel.albumSongLiveList!!.value
 
         viewModel.setAlbum(owner, album("a"))
 
         assertEquals(1, loads.size)
         assertEquals("loaded a", viewModel.album.value?.name)
-        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList.value?.map { it.id })
+        assertEquals(listOf("1", "2"), viewModel.albumSongLiveList!!.value?.map { it.id })
         // A copy each time: Shuffle reorders the page's list
-        assertNotSame(firstSongs, viewModel.albumSongLiveList.value)
+        assertNotSame(firstSongs, viewModel.albumSongLiveList!!.value)
     }
 
     @Test
@@ -136,7 +136,7 @@ class AlbumPageViewModelTest {
         answer(0, loaded("a", "1"))
 
         assertEquals("shown b", viewModel.album.value?.name)
-        assertEquals(null, viewModel.albumSongLiveList.value)
+        assertEquals(null, viewModel.albumSongLiveList!!.value)
     }
 
     @Test
@@ -146,7 +146,7 @@ class AlbumPageViewModelTest {
         answer(0, null)
 
         assertEquals("shown a", viewModel.album.value?.name)
-        assertEquals(emptyList<Child>(), viewModel.albumSongLiveList.value)
+        assertEquals(emptyList<Child>(), viewModel.albumSongLiveList!!.value)
     }
 
     @Test

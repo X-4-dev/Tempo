@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -25,6 +27,7 @@ public class ShareBottomSheetViewModel extends AndroidViewModel {
         this.sharingRepository = sharingRepository;
     }
 
+    @Nullable
     public Share getShare() {
         return share;
     }

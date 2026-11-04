@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import com.cappielloantonio.tempo.AppContainer;
 
 import android.util.Log;
@@ -53,6 +55,7 @@ public class ArtistRepository {
         void onSongsCollected(List<Child> songs);
     }
 
+    @NonNull
     public MutableLiveData<List<ArtistID3>> getStarredArtists(boolean random, int size) {
         // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
         // Home's outlined sections at once
@@ -109,6 +112,7 @@ public class ArtistRepository {
      * leave enough). Artists with more albums are a little more likely to be picked. Before the
      * artists and albums are synced, none.
      */
+    @NonNull
     public MutableLiveData<List<ArtistID3>> getRandomArtists(int size) {
         return LocalQuery.load((db, lib) -> {
             List<String> ids = new ArrayList<>();
@@ -124,6 +128,7 @@ public class ArtistRepository {
      * As {@link #getRandomArtists(int)}, from random albums the caller already has: Library's album
      * sample and artist sample share one random album list. Artists that aren't synced are left out.
      */
+    @NonNull
     public MutableLiveData<List<ArtistID3>> getArtistsOfAlbums(List<AlbumID3> albums, int size) {
         List<String> ids = sampleArtistIds(albums, size);
         return LocalQuery.load((db, lib) -> artistsByIds(db, ids), new ArrayList<>(), Stage.ARTISTS);
@@ -195,6 +200,7 @@ public class ArtistRepository {
     }
 
     /** The artist, or null when it isn't synced or the read fails. */
+    @NonNull
     public MutableLiveData<ArtistID3> getArtistInfo(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
         fetchArtist(id, artist::setValue);
@@ -205,11 +211,13 @@ public class ArtistRepository {
      * The artist page's bio and similar artists, from the synced artist data (never the server);
      * null before the artist data is synced, for an artist without any, or for a failed read.
      */
+    @NonNull
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
         return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
     }
 
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */
+    @NonNull
     public MutableLiveData<ArtistID3> getArtist(String id) {
         MutableLiveData<ArtistID3> artist = new MutableLiveData<>();
         fetchArtist(id, answer -> {
@@ -239,6 +247,7 @@ public class ArtistRepository {
      * As {@link #getRandomSong(ArtistID3, int)}, from an album list the caller already has, such
      * as the artist page's, so the artist is not asked for again.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getRandomSong(List<AlbumID3> albums, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
         randomSongsFromAlbums(new ArrayList<>(albums), count, randomSongs);
@@ -270,6 +279,7 @@ public class ArtistRepository {
         });
     }
 
+    @NonNull
     public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
 
@@ -292,6 +302,7 @@ public class ArtistRepository {
      * within each, and on compilations only the artist's own tracks. Answers an empty list when the
      * artist isn't synced.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getArtistAllSongs(String artistId) {
         MutableLiveData<List<Child>> allSongs = new MutableLiveData<>();
         getArtistAllSongs(artistId, allSongs::setValue);
@@ -313,6 +324,7 @@ public class ArtistRepository {
     }
 
     /** The artist's synced top songs, in the server's order, from the synced artist data (never the server); null for a failed read. */
+    @NonNull
     public MutableLiveData<List<Child>> getTopSongs(String artistId, int count) {
         MutableLiveData<List<Child>> topSongs = new MutableLiveData<>(new ArrayList<>());
         // A new list even when empty, so callers can tell the answer from the placeholder

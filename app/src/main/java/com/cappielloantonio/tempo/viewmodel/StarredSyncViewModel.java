@@ -27,6 +27,7 @@ public class StarredSyncViewModel extends AndroidViewModel {
     }
 
     /** The starred items of the kind with their songs, fetched anew on each call. */
+    @NonNull
     public LiveData<List<StarredSync.Group>> getGroups(StarredSync.Kind kind) {
         return starredSyncRepository.getGroups(kind);
     }

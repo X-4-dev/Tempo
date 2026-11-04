@@ -76,6 +76,7 @@ public final class DownloadRows {
      * when a value is given (an artist opened shows its albums, any other group its songs). With no
      * value, {@code filterKey} is the grouping shown.
      */
+    @NonNull
     public static DownloadRows of(String view, @Nullable String filterKey, @Nullable String filterValue, @Nullable List<Child> songs) {
         String shown = filterValue != null ? view : filterKey;
         if (songs == null) songs = Collections.emptyList();

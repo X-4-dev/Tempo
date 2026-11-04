@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
@@ -54,6 +56,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
      * The artist's albums, asked for once per artist. The page asked again on every redraw; only a
      * new artist, or an earlier request that never answered, sends getArtist now.
      */
+    @NonNull
     public LiveData<List<AlbumID3>> getAlbumList() {
         String id = artist.getId();
         return artistAlbums.get(id, () -> albumRepository.getArtistAlbums(id));
@@ -63,17 +66,20 @@ public class ArtistPageViewModel extends AndroidViewModel {
      * The artist's info: bio, image and similar artists. The page reads it twice, for the bio and
      * for Similar artists, and each read used to send its own getArtistInfo2.
      */
+    @NonNull
     public LiveData<ArtistInfo2> getArtistInfo(String id) {
         return artistInfo.get(id, () -> artistRepository.getArtistFullInfo(id));
     }
 
     /** The current artist's top songs, asked for once per artist. */
+    @NonNull
     public LiveData<List<Child>> getArtistTopSongList() {
         String id = artist.getId();
         return topSongs.get(id, () -> artistRepository.getTopSongs(id, 20));
     }
 
     /** Shuffles from the albums the page has loaded, without asking for the artist again. */
+    @NonNull
     public LiveData<List<Child>> getArtistShuffleList() {
         List<AlbumID3> albums = artistAlbums.answer(artist.getId());
         if (albums != null && !albums.isEmpty()) {
@@ -83,15 +89,18 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     /** All of the artist's songs, album by album (B9): for Play next, Add to queue and Add to playlist. */
+    @NonNull
     public LiveData<List<Child>> getArtistAllSongs() {
         return artistRepository.getArtistAllSongs(artist.getId());
     }
 
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }
 
     /** The artist with the server's star, once the background refresh has answered. */
+    @NonNull
     public LiveData<ArtistID3> getRefreshedArtist() {
         return refreshedArtist;
     }

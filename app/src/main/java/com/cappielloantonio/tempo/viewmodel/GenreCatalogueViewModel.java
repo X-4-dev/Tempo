@@ -33,6 +33,7 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<List<Genre>> getGenreList() {
         return genres;
     }

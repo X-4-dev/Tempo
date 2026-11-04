@@ -68,6 +68,7 @@ public class MainViewModel extends AndroidViewModel {
      * id can be stale after a server switch, because the stored choice is keyed per server while
      * this lives as long as the activity.
      */
+    @NonNull
     public LiveData<String> getActiveMusicFolderId() {
         return activeMusicFolderId;
     }
@@ -83,6 +84,7 @@ public class MainViewModel extends AndroidViewModel {
      * How much of the screen's foot the bottom navigation and the mini-player cover now, in pixels,
      * so a page can end just above them (owner, 2026-10-22: a fixed allowance left a gap).
      */
+    @NonNull
     public LiveData<Integer> getBottomCover() {
         return bottomCover;
     }
@@ -99,6 +101,7 @@ public class MainViewModel extends AndroidViewModel {
      * it is handled once, and leave it alone when {@link #isStale} (the user went elsewhere while it
      * loaded).
      */
+    @NonNull
     public LiveData<ShareLinkAnswer> getShareLinkAnswer() {
         return shareLinkAnswer;
     }
@@ -188,6 +191,7 @@ public class MainViewModel extends AndroidViewModel {
         new com.cappielloantonio.tempo.repository.FavoriteRepository().replayQueued();
     }
 
+    @NonNull
     public LiveData<SubsonicResponse> ping() {
         return systemRepository.ping();
     }
@@ -197,6 +201,7 @@ public class MainViewModel extends AndroidViewModel {
         systemRepository.probe(App.getSubsonicClientFor(Preferences.getLocalAddress()), ServerAddressCheck.PROBE_TIMEOUT_MS, answer);
     }
 
+    @NonNull
     public LiveData<List<OpenSubsonicExtension>> getOpenSubsonicExtensions() {
         return systemRepository.getOpenSubsonicExtensions();
     }

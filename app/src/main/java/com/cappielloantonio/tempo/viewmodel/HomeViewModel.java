@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -108,6 +110,7 @@ public class HomeViewModel extends AndroidViewModel {
         this.starredSyncRepository = starredSyncRepository;
     }
 
+    @NonNull
     public LiveData<List<Child>> getDiscoverSongSample(LifecycleOwner owner) {
         if (needed(dicoverSongSample)) {
             songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
@@ -116,10 +119,12 @@ public class HomeViewModel extends AndroidViewModel {
         return dicoverSongSample;
     }
 
+    @NonNull
     public LiveData<List<Child>> getRandomShuffleSample() {
         return songRepository.getRandomSample(100, null, null);
     }
 
+    @NonNull
     public LiveData<List<Chronology>> getChronologySample(LifecycleOwner owner) {
         // A new view shows last week, as its menu label does
         chronologyPeriod = 0;
@@ -152,6 +157,7 @@ public class HomeViewModel extends AndroidViewModel {
         source.observe(owner, topSongsObserver);
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums(LifecycleOwner owner) {
         if (needed(newReleasedAlbum)) {
             fetchRecentlyReleasedAlbums(owner, 0);
@@ -175,6 +181,7 @@ public class HomeViewModel extends AndroidViewModel {
         });
     }
 
+    @NonNull
     public LiveData<List<Child>> getStarredTracksSample(LifecycleOwner owner) {
         if (needed(starredTracksSample)) {
             songRepository.getStarredSongs(true, 10).observe(owner, starredTracksSample::postValue);
@@ -183,6 +190,7 @@ public class HomeViewModel extends AndroidViewModel {
         return starredTracksSample;
     }
 
+    @NonNull
     public LiveData<List<ArtistID3>> getStarredArtistsSample(LifecycleOwner owner) {
         if (needed(starredArtistsSample)) {
             artistRepository.getStarredArtists(true, 10).observe(owner, starredArtistsSample::postValue);
@@ -191,6 +199,7 @@ public class HomeViewModel extends AndroidViewModel {
         return starredArtistsSample;
     }
 
+    @NonNull
     public LiveData<List<ArtistID3>> getBestOfArtists(LifecycleOwner owner) {
         if (needed(bestOfArtists)) {
             artistRepository.getStarredArtists(true, 20).observe(owner, bestOfArtists::postValue);
@@ -199,6 +208,7 @@ public class HomeViewModel extends AndroidViewModel {
         return bestOfArtists;
     }
 
+    @NonNull
     public LiveData<List<Child>> getStarredTracks(LifecycleOwner owner) {
         if (needed(starredTracks)) {
             songRepository.getStarredSongs(true, 20).observe(owner, starredTracks::postValue);
@@ -207,6 +217,7 @@ public class HomeViewModel extends AndroidViewModel {
         return starredTracks;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getStarredAlbums(LifecycleOwner owner) {
         if (needed(starredAlbums)) {
             albumRepository.getStarredAlbums(true, 20).observe(owner, starredAlbums::postValue);
@@ -215,6 +226,7 @@ public class HomeViewModel extends AndroidViewModel {
         return starredAlbums;
     }
 
+    @NonNull
     public LiveData<List<ArtistID3>> getStarredArtists(LifecycleOwner owner) {
         if (needed(starredArtists)) {
             artistRepository.getStarredArtists(true, 20).observe(owner, starredArtists::postValue);
@@ -223,6 +235,7 @@ public class HomeViewModel extends AndroidViewModel {
         return starredArtists;
     }
 
+    @NonNull
     public LiveData<List<Integer>> getYearList(LifecycleOwner owner) {
         if (needed(years)) {
             albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
@@ -231,6 +244,7 @@ public class HomeViewModel extends AndroidViewModel {
         return years;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getMostPlayedAlbums(LifecycleOwner owner) {
         if (needed(mostPlayedAlbumSample)) {
             albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
@@ -239,6 +253,7 @@ public class HomeViewModel extends AndroidViewModel {
         return mostPlayedAlbumSample;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums(LifecycleOwner owner) {
         if (needed(recentlyAddedAlbumSample)) {
             albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
@@ -247,6 +262,7 @@ public class HomeViewModel extends AndroidViewModel {
         return recentlyAddedAlbumSample;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList(LifecycleOwner owner) {
         if (needed(recentlyPlayedAlbumSample)) {
             albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
@@ -260,6 +276,7 @@ public class HomeViewModel extends AndroidViewModel {
      * play. Both used to share one LiveData per kind, so every earlier tap's observer started the
      * queue again on the next answer.
      */
+    @NonNull
     public LiveData<List<Child>> getArtistTopSongs(ArtistID3 artist) {
         return artistRepository.getTopSongs(artist.getId(), 10);
     }
@@ -269,6 +286,7 @@ public class HomeViewModel extends AndroidViewModel {
      * Room observer inside the answer, each keeping its own old server list, so every refresh left
      * one more pair behind; now one Room source and the latest answer.
      */
+    @NonNull
     public LiveData<List<Playlist>> getPinnedPlaylists(LifecycleOwner owner) {
         if (!followingPins) {
             followingPins = true;
@@ -309,6 +327,7 @@ public class HomeViewModel extends AndroidViewModel {
      * session, since an artist takes a request per album; an empty answer (also what a failed
      * fetch gives) is fetched again next time.
      */
+    @NonNull
     public LiveData<List<StarredSync.Group>> getStarredToSync(StarredSync.Kind kind) {
         LiveData<List<StarredSync.Group>> groups = starredToSync.get(kind);
         if (groups == null || (groups.getValue() != null && groups.getValue().isEmpty())) {
@@ -351,6 +370,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     /** The plays counted for a period (0 last week, 1 last month, 2 last year): now, and back then. */
+    @NonNull
     public static long[] chronologyRange(int period) {
         Calendar cal = Calendar.getInstance();
         int currentWeek = cal.get(Calendar.WEEK_OF_YEAR);
@@ -579,6 +599,7 @@ public class HomeViewModel extends AndroidViewModel {
         }
     }
 
+    @Nullable
     public List<HomeSector> getHomeSectorList() {
         return sectors;
     }

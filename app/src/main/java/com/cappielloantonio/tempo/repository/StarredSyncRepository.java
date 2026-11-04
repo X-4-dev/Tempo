@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import com.cappielloantonio.tempo.AppContainer;
 
 import android.content.Context;
@@ -40,6 +42,7 @@ public class StarredSyncRepository {
      * their own tracks, as for B9), in the server's order. An empty list when the server can't be
      * reached.
      */
+    @NonNull
     public LiveData<List<StarredSync.Group>> getGroups(StarredSync.Kind kind) {
         MutableLiveData<List<StarredSync.Group>> groups = new MutableLiveData<>();
 

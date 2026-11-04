@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.App;
@@ -10,6 +12,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SharingRepository {
+    @NonNull
     public MutableLiveData<List<Share>> getShares() {
         MutableLiveData<List<Share>> shares = new MutableLiveData<>(new ArrayList<>());
 
@@ -32,6 +35,7 @@ public class SharingRepository {
         return shares;
     }
 
+    @NonNull
     public MutableLiveData<Share> createShare(String id, String description, Long expires) {
         MutableLiveData<Share> share = new MutableLiveData<>();
 

@@ -135,27 +135,33 @@ public class SearchViewModel extends AndroidViewModel {
         run();
     }
 
+    @NonNull
     public LiveData<SearchSpec> getSpec() {
         return spec;
     }
 
+    @NonNull
     public SearchSpec current() {
         SearchSpec value = spec.getValue();
         return value != null ? value : new SearchSpec();
     }
 
+    @NonNull
     public LiveData<Status> getStatus() {
         return status;
     }
 
+    @NonNull
     public LiveData<Results> getResults() {
         return results;
     }
 
+    @NonNull
     public LiveData<List<RecentItem>> getRecents() {
         return recents;
     }
 
+    @NonNull
     public LiveData<List<String>> getTopGenres() {
         return topGenres;
     }

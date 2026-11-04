@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 
 import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
@@ -205,6 +207,7 @@ public class FavoriteRepository {
     }
 
     /** The queued star changes. Blocks until the writes asked for before have landed. */
+    @NonNull
     public List<Favorite> getFavorites() {
         return DatabaseWorker.read(favoriteDao::getAll, new ArrayList<>());
     }

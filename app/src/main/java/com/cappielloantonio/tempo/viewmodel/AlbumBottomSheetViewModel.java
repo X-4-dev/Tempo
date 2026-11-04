@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
@@ -48,6 +50,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         this.sharingRepository = sharingRepository;
     }
 
+    @Nullable
     public AlbumID3 getAlbum() {
         return album;
     }
@@ -60,10 +63,12 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
      * The artist, for Go to artist; null when it can't be read (getArtist answered nothing then, and
      * the sheet waited for good with no message).
      */
+    @NonNull
     public LiveData<ArtistID3> getArtist() {
         return artistRepository.getArtistInfo(album.getArtistId());
     }
 
+    @NonNull
     public LiveData<List<Child>> getAlbumTracks() {
         String id = album.getId();
         return albumTracks.get(id, () -> albumRepository.getAlbumTracks(id));
@@ -73,6 +78,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         favoriteToggle.album(context, album);
     }
 
+    @NonNull
     public MutableLiveData<Share> shareAlbum() {
         return sharingRepository.createShare(album.getId(), album.getName(), null);
     }

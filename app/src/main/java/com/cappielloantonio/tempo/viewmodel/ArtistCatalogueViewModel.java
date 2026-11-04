@@ -19,6 +19,7 @@ public class ArtistCatalogueViewModel extends CatalogueViewModel<ArtistID3> {
         super(application, Constants.ARTIST_ORDER_BY_NAME, Constants.ARTIST_ORDER_BY_RANDOM);
     }
 
+    @NonNull
     public LiveData<PagingData<ArtistID3>> getArtists() {
         return pages();
     }

@@ -22,6 +22,7 @@ public class AlbumCatalogueViewModel extends CatalogueViewModel<AlbumID3> {
         super(application, Constants.ALBUM_ORDER_BY_NAME, Constants.ALBUM_ORDER_BY_RANDOM);
     }
 
+    @NonNull
     public LiveData<PagingData<AlbumID3>> getAlbums() {
         return pages();
     }

@@ -37,6 +37,7 @@ public class SettingViewModel extends AndroidViewModel {
     }
 
     /** The music libraries with synced albums, from the local copy (plan deviation 25); the server isn't asked. */
+    @NonNull
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         if (musicFolders.getValue() == null) {
             LibraryDatabase db = LocalLibrary.get().database();

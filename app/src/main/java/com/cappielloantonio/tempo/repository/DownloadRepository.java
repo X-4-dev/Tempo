@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
+
+import androidx.annotation.NonNull;
+
 import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.database.AppDatabase;
@@ -13,11 +17,13 @@ import java.util.List;
 public class DownloadRepository {
     private final DownloadDao downloadDao = AppDatabase.getInstance().downloadDao();
 
+    @NonNull
     public LiveData<List<Download>> getLiveDownload() {
         return downloadDao.getAll();
     }
 
     /** The row for this song, or null; from memory (DownloadIndex), never blocking the main thread. */
+    @Nullable
     public Download getDownload(String id) {
         return DownloadIndex.row(id);
     }

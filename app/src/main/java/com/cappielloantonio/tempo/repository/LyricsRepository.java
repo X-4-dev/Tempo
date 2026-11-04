@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.database.AppDatabase;
@@ -12,6 +14,7 @@ public class LyricsRepository {
     private final LyricsDao lyricsDao = AppDatabase.getInstance().lyricsDao();
 
     /** The song's saved lyrics, null when none; updates when they are saved. */
+    @NonNull
     public LiveData<LyricsCache> observeLyrics(String songId) {
         return lyricsDao.observeOne(songId);
     }

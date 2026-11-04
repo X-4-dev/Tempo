@@ -147,6 +147,7 @@ public class LibraryViewModel extends AndroidViewModel {
         });
     }
 
+    @NonNull
     public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
         requestIfNeeded(musicFolders, owner, directoryRepository::getMusicFolders, musicFolders::postValue);
         return musicFolders;
@@ -156,6 +157,7 @@ public class LibraryViewModel extends AndroidViewModel {
      * The active library's album artists and albums, for the artist browser's card (UI refresh
      * §3a), from the local copy; read again on each call, since a sync may have added some.
      */
+    @NonNull
     public LiveData<LibraryCounts> getLibraryCounts(LifecycleOwner owner) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
@@ -167,11 +169,13 @@ public class LibraryViewModel extends AndroidViewModel {
         return libraryCounts;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
         requestRandomAlbums(owner);
         return sampleAlbum;
     }
 
+    @NonNull
     public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
         requestRandomAlbums(owner);
         return sampleArtist;
@@ -217,11 +221,13 @@ public class LibraryViewModel extends AndroidViewModel {
         LiveDataUtils.observeAnswer(artistRepository.getArtistsOfAlbums(forArtists, SAMPLE_SIZE), setArtists::onChanged);
     }
 
+    @NonNull
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
         requestIfNeeded(sampleGenres, owner, () -> genreRepository.getGenres(true, 15), sampleGenres::postValue);
         return sampleGenres;
     }
 
+    @NonNull
     public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
         requestIfNeeded(playlistSample, owner, () -> playlistRepository.getOrdinaryPlaylists(true, 10, false), playlistSample::postValue);
         return playlistSample;
@@ -245,6 +251,7 @@ public class LibraryViewModel extends AndroidViewModel {
 
     // getShares starts with an empty placeholder, which hid the section until the answer on every
     // resume; only the answer is taken
+    @NonNull
     public LiveData<List<Share>> getShares(LifecycleOwner owner) {
         if (shares.getValue() == null) {
             LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);

@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.library.LocalLibrary;
@@ -18,6 +20,7 @@ public class GenreRepository {
      * All genres sorted by name, or {@code size} random ones, from the local copy (never the
      * server: plan deviation 20). Before the genres are synced, none; null when the read fails.
      */
+    @NonNull
     public MutableLiveData<List<Genre>> getGenres(boolean random, int size) {
         return LocalQuery.load((db, lib) -> {
             List<Genre> genreList = new ArrayList<>();

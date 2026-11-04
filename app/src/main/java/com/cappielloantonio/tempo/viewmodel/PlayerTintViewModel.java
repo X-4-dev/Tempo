@@ -64,6 +64,7 @@ public class PlayerTintViewModel extends AndroidViewModel {
         this.dataSaving = dataSaving;
     }
 
+    @NonNull
     public LiveData<PlayerColors> getColors() {
         return colors;
     }

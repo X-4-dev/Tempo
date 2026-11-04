@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
@@ -29,6 +31,7 @@ public class ArtistBottomSheetViewModel extends AndroidViewModel {
         this.favoriteToggle = favoriteToggle;
     }
 
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }

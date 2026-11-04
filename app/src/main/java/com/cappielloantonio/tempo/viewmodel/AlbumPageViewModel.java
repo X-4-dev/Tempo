@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -57,10 +59,12 @@ public class AlbumPageViewModel extends AndroidViewModel {
      * call used to start a new request, so the page fetched them twice and the menu's getValue()
      * always found nothing (B11).
      */
+    @Nullable
     public LiveData<List<Child>> getAlbumSongLiveList() {
         return albumTracks;
     }
 
+    @NonNull
     public MutableLiveData<AlbumID3> getAlbum() {
         return album;
     }
@@ -111,6 +115,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
         album.postValue(currentAlbum);
     }
 
+    @NonNull
     public LiveData<ArtistID3> getArtist() {
         return artistRepository.getArtistInfo(artistId);
     }
@@ -119,6 +124,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
      * The album's notes from getAlbumInfo2, asked for once per album. Navidrome answers it from
      * external sources, and every redraw of the page used to ask again.
      */
+    @NonNull
     public LiveData<AlbumInfo> getAlbumInfo() {
         String id = albumId;
         return albumInfo.get(id, () -> albumRepository.getAlbumInfo(id));

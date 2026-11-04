@@ -40,6 +40,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         this.playlistRepository = playlistRepository;
     }
 
+    @NonNull
     public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {
         playlistRepository.getOrdinaryPlaylists(false, -1, true).observe(owner, playlists::postValue);
         return playlists;
@@ -97,6 +98,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         toAdd = songs != null ? songs : new ArrayList<>();
     }
 
+    @NonNull
     public ArrayList<Child> getSongsToAdd() {
         return toAdd;
     }

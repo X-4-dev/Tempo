@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import androidx.annotation.Nullable;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -50,6 +52,7 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** The current queue's id, followed by the queue page so it shows switches. */
+    @NonNull
     public static LiveData<String> currentQueueIdLive() {
         return currentQueueIdHolder();
     }
@@ -66,6 +69,7 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** The current queue's songs, following switches. */
+    @NonNull
     public LiveData<List<Queue>> getLiveQueue() {
         return Transformations.switchMap(currentQueueIdLive(), id -> id == null
                 ? new MutableLiveData<>(Collections.emptyList())
@@ -73,11 +77,13 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** Every queue, pinned first, then the most recently used. */
+    @NonNull
     public LiveData<List<QueueSummary>> getQueuesLive() {
         return queueListDao.getAllLive();
     }
 
     /** The current queue in track order. Blocks until the writes asked for before have landed. */
+    @NonNull
     public List<Child> getMedia() {
         String id = currentQueueId();
         if (id == null) return new ArrayList<>();
@@ -85,11 +91,13 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** One queue's songs in track order. Blocks until the writes asked for before have landed. */
+    @NonNull
     public List<Child> getMedia(String queueId) {
         List<Queue> rows = DB.read(() -> queueDao.getAllSimple(queueId), Collections.emptyList());
         return new ArrayList<>(rows);
     }
 
+    @NonNull
     public MutableLiveData<PlayQueue> getPlayQueue() {
         MutableLiveData<PlayQueue> playQueue = new MutableLiveData<>();
 
@@ -276,12 +284,14 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** The current queue's song to resume, or null when there is none. */
+    @Nullable
     public QueueResume getLastPlayedMedia() {
         String queueId = currentQueueId();
         if (queueId == null) return null;
         return getLastPlayedMedia(queueId);
     }
 
+    @Nullable
     public QueueResume getLastPlayedMedia(String queueId) {
         return DB.read(() -> queueDao.getLastPlayed(queueId), null);
     }
@@ -289,6 +299,7 @@ public class QueueRepository implements QueueManager.Store {
     // ---- QueueManager.Store: blocking, on the caller's thread (MediaManager's background) ------
 
     @Override
+    @NonNull
     public List<QueueInfo> all() {
         return DB.read(queueListDao::getAll, Collections.emptyList());
     }

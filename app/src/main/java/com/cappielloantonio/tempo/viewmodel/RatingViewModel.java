@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -39,10 +41,12 @@ public class RatingViewModel extends AndroidViewModel {
         this.ratingRepository = ratingRepository;
     }
 
+    @Nullable
     public Child getSong() {
         return song;
     }
 
+    @NonNull
     public LiveData<Child> getLiveSong() {
         return songRepository.getSong(song.getId());
     }
@@ -53,10 +57,12 @@ public class RatingViewModel extends AndroidViewModel {
         this.artist = null;
     }
 
+    @Nullable
     public AlbumID3 getAlbum() {
         return album;
     }
 
+    @NonNull
     public LiveData<AlbumID3> getLiveAlbum() {
         return albumRepository.getAlbum(album.getId());
     }
@@ -67,10 +73,12 @@ public class RatingViewModel extends AndroidViewModel {
         this.artist = null;
     }
 
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }
 
+    @NonNull
     public LiveData<ArtistID3> getLiveArtist() {
         return artistRepository.getArtist(artist.getId());
     }

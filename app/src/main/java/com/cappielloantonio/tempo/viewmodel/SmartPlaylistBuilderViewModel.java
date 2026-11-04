@@ -102,15 +102,18 @@ public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
     }
 
     /** Set again after every change, so the page redraws. */
+    @NonNull
     public LiveData<Long> getChanges() {
         return changes;
     }
 
+    @NonNull
     public LiveData<Boolean> getLoadFailed() {
         return loadFailed;
     }
 
     /** True once a save has landed: the builder closes (a page re-created by a rotation too). */
+    @NonNull
     public LiveData<Boolean> getDone() {
         return done;
     }

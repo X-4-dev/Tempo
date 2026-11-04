@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
+
 import android.content.Context;
 import android.util.Log;
 
@@ -31,6 +33,7 @@ public class SystemRepository {
      * Why a server can't be used: null for Navidrome (in any case), else "Tempo works with Navidrome
      * only" with the server's type, or "unknown" when it gives none.
      */
+    @Nullable
     public static String notNavidromeMessage(Context context, SubsonicResponse response) {
         String type = response.getType();
         if ("navidrome".equalsIgnoreCase(type)) return null;
@@ -104,6 +107,7 @@ public class SystemRepository {
      * emulator) and showed "server unreachable" for a server that was answering, while the
      * connection it waited for was open by then. Any other failure answers at once.
      */
+    @NonNull
     public MutableLiveData<SubsonicResponse> ping() {
         MutableLiveData<SubsonicResponse> pingResult = new MutableLiveData<>();
         ping(pingResult, true);
@@ -122,6 +126,7 @@ public class SystemRepository {
         }));
     }
 
+    @NonNull
     public MutableLiveData<List<OpenSubsonicExtension>> getOpenSubsonicExtensions() {
         MutableLiveData<List<OpenSubsonicExtension>> extensionsResult = new MutableLiveData<>();
 

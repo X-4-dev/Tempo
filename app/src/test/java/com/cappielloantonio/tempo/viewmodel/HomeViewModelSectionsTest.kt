@@ -270,7 +270,7 @@ class HomeViewModelSectionsTest {
         assertFalse(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY))
         assertTrue(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK))
         assertTrue(viewModel.checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES))
-        assertEquals(listOf(Constants.HOME_SECTOR_DISCOVERY, Constants.HOME_SECTOR_FLASHBACK), viewModel.homeSectorList.map { it.id })
+        assertEquals(listOf(Constants.HOME_SECTOR_DISCOVERY, Constants.HOME_SECTOR_FLASHBACK), viewModel.homeSectorList!!.map { it.id })
     }
 
     // ---- After a library change ----------------------------------------------------------------

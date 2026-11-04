@@ -124,6 +124,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * True once the page's genre or decade list failed to load (no reply, a timeout, an HTTP error
      * or the server's refusal): those requests answer nothing then, and the page waited for ever.
      */
+    @NonNull
     public LiveData<Boolean> getSongListFailed() {
         return songListFailed;
     }
@@ -140,6 +141,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * page reads the list twice (its buttons and its list), so each genre or decade page sent two
      * 500-song random requests and Shuffle played a different sample from the one on screen.
      */
+    @NonNull
     public LiveData<List<Child>> getSongList() {
         if (songList != null) return songList;
 

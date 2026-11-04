@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import androidx.lifecycle.MutableLiveData;
 import android.util.Log;
 
@@ -43,6 +45,7 @@ import java.util.function.Consumer;
 public class AlbumRepository {
     private static final String TAG = "AlbumRepository";
 
+    @NonNull
     public MutableLiveData<List<AlbumID3>> getAlbums(String type, int size, Integer fromYear, Integer toYear) {
         // Library's samples and Home's library sections come from the local copy (plan deviation 16);
         // the lists the server ranks by plays from the server
@@ -97,6 +100,7 @@ public class AlbumRepository {
         return response != null && response.getAlbumList2() != null ? response.getAlbumList2().getAlbums() : null;
     }
 
+    @NonNull
     public MutableLiveData<List<AlbumID3>> getStarredAlbums(boolean random, int size) {
         // No initial value, as in getAlbums: an empty list before the answer hid Home's outlined
         // sections at once
@@ -123,6 +127,7 @@ public class AlbumRepository {
     }
 
     /** The album's tracks from the local copy; an empty list when it isn't synced or the read fails. */
+    @NonNull
     public MutableLiveData<List<Child>> getAlbumTracks(String id) {
         MutableLiveData<List<Child>> albumTracks = new MutableLiveData<>();
         getTracksOfAlbumIds(Collections.singletonList(id), albumTracks::setValue);
@@ -165,6 +170,7 @@ public class AlbumRepository {
         }, callback::onSongsCollected, () -> callback.onSongsCollected(new ArrayList<>()));
     }
 
+    @NonNull
     public MutableLiveData<List<AlbumID3>> getArtistAlbums(String id) {
         MutableLiveData<List<AlbumID3>> artistsAlbum = new MutableLiveData<>(new ArrayList<>());
 
@@ -227,6 +233,7 @@ public class AlbumRepository {
     }
 
     /** The album from the local copy (plan deviation 24); null when it isn't synced or the read fails. */
+    @NonNull
     public MutableLiveData<AlbumID3> getAlbum(String id) {
         return LocalQuery.load((db, lib) -> {
             AlbumRow row = id != null ? db.browseDao().album(id) : null;
@@ -236,6 +243,7 @@ public class AlbumRepository {
     }
 
     /** The album's notes and links; null when there are none or the request fails. */
+    @NonNull
     public MutableLiveData<AlbumInfo> getAlbumInfo(String id) {
         MutableLiveData<AlbumInfo> albumInfo = new MutableLiveData<>();
 
@@ -263,6 +271,7 @@ public class AlbumRepository {
      * Flashback's decades (plan deviation 16), from the local copy: those from 1920 to this year
      * that have an album, oldest first. No answer without albums, as for an empty reply.
      */
+    @NonNull
     public MutableLiveData<List<Integer>> getDecades() {
         int thisYear = Calendar.getInstance().get(Calendar.YEAR);
         // An empty list when there are none (or none yet): Home's Flashback stays hidden

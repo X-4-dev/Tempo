@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -29,6 +31,7 @@ public class LoginViewModel extends AndroidViewModel {
         this.serverRepository = serverRepository;
     }
 
+    @NonNull
     public LiveData<List<Server>> getServerList() {
         return serverRepository.getLiveServer();
     }
@@ -54,6 +57,7 @@ public class LoginViewModel extends AndroidViewModel {
         toEdit = server;
     }
 
+    @Nullable
     public Server getServerToEdit() {
         return toEdit;
     }

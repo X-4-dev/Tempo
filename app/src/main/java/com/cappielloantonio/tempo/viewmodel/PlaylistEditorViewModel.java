@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -72,6 +74,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         if (toEdit != null) playlistRepository.deletePlaylist(toEdit.getId());
     }
 
+    @Nullable
     public ArrayList<Child> getSongsToAdd() {
         return songsToAdd;
     }
@@ -80,6 +83,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         this.songsToAdd = songs;
     }
 
+    @Nullable
     public Playlist getPlaylistToEdit() {
         return toEdit;
     }
@@ -102,6 +106,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<List<Child>> getPlaylistSongLiveList() {
         return songLiveList;
     }
@@ -136,6 +141,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         return new ArrayList<>(PlaylistOrder.merge(all, playlistShown.hiddenIndexes(), edited));
     }
 
+    @NonNull
     public MutableLiveData<Share> sharePlaylist() {
         return sharingRepository.createShare(toEdit.getId(), toEdit.getName(), null);
     }

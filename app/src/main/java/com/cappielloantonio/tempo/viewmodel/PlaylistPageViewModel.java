@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
@@ -50,10 +52,12 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * playlist several times over, and when one of them failed the Play buttons stayed disabled
      * beside a filled song list.
      */
+    @NonNull
     public LiveData<List<Child>> getPlaylistSongLiveList() {
         return songLiveList;
     }
 
+    @Nullable
     public Playlist getPlaylist() {
         return playlist;
     }
@@ -137,6 +141,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         });
     }
 
+    @NonNull
     public LiveData<Boolean> isPinned(LifecycleOwner owner) {
         MutableLiveData<Boolean> isPinnedLive = new MutableLiveData<>();
 

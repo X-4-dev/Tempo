@@ -91,6 +91,7 @@ public class ArtistIndexViewModel extends AndroidViewModel {
     }
 
     /** Every album artist of the active library, A–Z; read once. */
+    @NonNull
     public LiveData<List<IndexArtist>> getArtists() {
         if (!loading) {
             loading = true;
@@ -130,6 +131,7 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<Results> getResults() {
         return results;
     }

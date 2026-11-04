@@ -34,6 +34,7 @@ public class ArtistListPageViewModel extends AndroidViewModel {
         this.artistRepository = artistRepository;
     }
 
+    @NonNull
     public LiveData<List<ArtistID3>> getArtistList(LifecycleOwner owner) {
         artistList = new MutableLiveData<>(new ArrayList<>());
 

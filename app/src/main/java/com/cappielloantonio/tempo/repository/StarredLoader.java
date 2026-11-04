@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import android.os.Handler;
 import android.os.Looper;
 
@@ -81,6 +83,7 @@ public final class StarredLoader {
         com.cappielloantonio.tempo.util.AccountScope.onSwitch(() -> INSTANCE.invalidate());
     }
 
+    @NonNull
     public static StarredLoader getInstance() {
         return INSTANCE;
     }

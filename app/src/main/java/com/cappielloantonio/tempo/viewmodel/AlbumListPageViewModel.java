@@ -42,6 +42,7 @@ public class AlbumListPageViewModel extends AndroidViewModel {
         this.downloadRepository = downloadRepository;
     }
 
+    @NonNull
     public LiveData<List<AlbumID3>> getAlbumList(LifecycleOwner owner) {
         albumList = new MutableLiveData<>(new ArrayList<>());
 
