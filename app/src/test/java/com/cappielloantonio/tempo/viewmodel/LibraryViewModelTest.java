@@ -36,6 +36,7 @@ import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
@@ -75,6 +76,7 @@ public class LibraryViewModelTest {
     // Whether each playlist request was sent in the background lane
     private final List<Boolean> playlistRequestsInBackground = new ArrayList<>();
     private final List<MutableLiveData<List<MusicFolder>>> folderRequests = new ArrayList<>();
+    private final List<MutableLiveData<List<Genre>>> genreRequests = new ArrayList<>();
     private final List<MutableLiveData<List<ArtistID3>>> artistRequests = new ArrayList<>();
     // The albums each artist sample was asked to take its artists from
     private final List<List<AlbumID3>> artistSources = new ArrayList<>();
@@ -113,7 +115,11 @@ public class LibraryViewModelTest {
                     return request;
                 }));
         genreRepositories = mockConstruction(GenreRepository.class, (repository, context) ->
-                when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> new MutableLiveData<>()));
+                when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> {
+                    MutableLiveData<List<Genre>> request = new MutableLiveData<>();
+                    genreRequests.add(request);
+                    return request;
+                }));
         playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
                 when(repository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer(i -> {
                     playlistRequestsInBackground.add(SubsonicHttpClient.isInBackground());
@@ -271,6 +277,44 @@ public class LibraryViewModelTest {
         viewModel.getArtistSample(owner);
 
         verify(albumRepository(), times(2)).getAlbums("random", 20, null, null);
+    }
+
+    // Genres are read from the local library, by music library: the list stayed as first read, so
+    // back on All libraries Library still showed only the last library's genres (F6)
+    @Test
+    public void aNewLibraryReadsTheGenresAgain() {
+        viewModel.getGenreSample(owner);
+        genreRequests.get(0).setValue(new ArrayList<>());
+        preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
+
+        // As the page opens: this takes the change, before anything re-reads
+        viewModel.clearCacheIfMusicFolderChanged();
+        viewModel.getGenreSample(owner);
+
+        assertEquals(2, genreRequests.size());
+    }
+
+    @Test
+    public void aNewLibraryAloneAsksForNoGenres() {
+        viewModel.getGenreSample(owner);
+        genreRequests.get(0).setValue(new ArrayList<>());
+        preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
+
+        viewModel.reloadIfMusicFolderChanged(owner, false);
+
+        assertEquals("only a section on show asks", 1, genreRequests.size());
+    }
+
+    @Test
+    public void genresReadForTheLibraryLeftAreDropped() {
+        viewModel.getGenreSample(owner);
+        preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
+        viewModel.clearCacheIfMusicFolderChanged();
+
+        genreRequests.get(0).setValue(new ArrayList<>());
+
+        assertNull(viewModel.getGenreSample(owner).getValue());
+        assertEquals(2, genreRequests.size());
     }
 
     @Test

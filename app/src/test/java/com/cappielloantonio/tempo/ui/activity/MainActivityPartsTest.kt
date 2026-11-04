@@ -9,9 +9,11 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
 import com.cappielloantonio.tempo.util.Preferences
+import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -52,6 +54,71 @@ class MainActivityPartsTest {
         screen.activity.supportFragmentManager.fragments.filterIsInstance<ServerUnreachableDialog>()
 
     private fun sheet() = BottomSheetBehavior.from(screen.activity.findViewById<View>(R.id.player_bottom_sheet))
+
+    // ---- Tabs and Back ----
+
+    private fun tab(id: Int) {
+        screen.activity.findViewById<BottomNavigationView>(R.id.bottom_navigation).selectedItemId = id
+        screen.idle()
+    }
+
+    private fun back() {
+        screen.activity.onBackPressedDispatcher.onBackPressed()
+        screen.idle()
+    }
+
+    // Each tab tap used to stay on the back stack: 21 Back presses after 10 Home and Library rounds
+    @Test
+    fun tabsDontPileUpOnTheBackStack() {
+        screen.signedIn().launch()
+
+        repeat(3) {
+            tab(R.id.libraryFragment)
+            tab(R.id.homeFragment)
+        }
+        tab(R.id.libraryFragment)
+        back()
+
+        assertEquals(R.id.homeFragment, screen.activity.navController.currentDestination?.id)
+        assertNull(screen.activity.navController.previousBackStackEntry)
+    }
+
+    @Test
+    fun aTabTappedOnADeepPageGoesBackToHome() {
+        screen.signedIn().launch()
+        screen.open(R.id.settingsFragment)
+
+        tab(R.id.libraryFragment)
+        back()
+
+        assertEquals(R.id.homeFragment, screen.activity.navController.currentDestination?.id)
+        assertNull(screen.activity.navController.previousBackStackEntry)
+    }
+
+    // The setup page is the root until the first sync ends: Home isn't there to go back to
+    @Test
+    fun homeTappedAfterTheFirstSyncIsTheRoot() {
+        screen.signedIn().launch()
+        screen.activity.navController.navigate(
+            R.id.librarySetupFragment, null,
+            androidx.navigation.NavOptions.Builder().setPopUpTo(R.id.nav_graph, true).build()
+        )
+        screen.idle()
+        tab(R.id.downloadFragment)
+
+        tab(R.id.homeFragment)
+
+        assertEquals(R.id.homeFragment, screen.activity.navController.currentDestination?.id)
+        assertNull(screen.activity.navController.previousBackStackEntry)
+    }
+
+    // The style set "background", which a TextView ignores: dark text straight on the dark page
+    @Test
+    fun theOfflineLineHasItsBackground() {
+        screen.signedIn().launch()
+
+        assertNotNull(screen.activity.findViewById<View>(R.id.offline_mode_text_view).background)
+    }
 
     // ---- The server check ----
 

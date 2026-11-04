@@ -3,20 +3,24 @@ package com.cappielloantonio.tempo.ui.adapter
 import android.os.Bundle
 import android.os.Looper
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
 import androidx.appcompat.content.res.AppCompatResources
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.interfaces.ClickCallback
+import com.cappielloantonio.tempo.service.DownloadChanges
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.DiscTitle
 import com.cappielloantonio.tempo.testing.Screens
+import com.cappielloantonio.tempo.testing.ThemedActivity
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +48,8 @@ class SongHorizontalAdapterTest {
 
     @After
     fun tearDown() {
+        // The change signal is static: a list left on screen would go on listening in the next test
+        hosts.forEach { it.clear() }
         screens.close()
     }
 
@@ -193,6 +199,124 @@ class SongHorizontalAdapterTest {
 
         assertEquals(View.GONE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
         assertEquals(View.VISIBLE, rows.at(1).item.searchResultDownloadIndicatorImageView.visibility)
+    }
+
+    private val hosts = mutableListOf<ThemedActivity>()
+
+    private fun onScreen(rows: RecyclerView): ThemedActivity =
+        screens.activity().get().also { it.setContentView(rows); hosts += it }
+
+    private fun ThemedActivity.clear() = findViewById<ViewGroup>(android.R.id.content).removeAllViews()
+
+    // A row read the mark only when bound: a finished download showed once the page was opened again
+    @Test
+    fun theDownloadMarkFollowsADownloadOnAShownRow() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        val rows = list(adapter)
+        onScreen(rows)
+        assertEquals(View.GONE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
+
+        screens.downloaded += "s1"
+        DownloadChanges.changed()
+        settle()
+        with(screens) { rows.layOut() }
+
+        assertEquals(View.VISIBLE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
+    }
+
+    @Test
+    fun aBurstOfDownloadChangesRedrawsOnce() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        onScreen(list(adapter))
+        settle()
+        var redraws = 0
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) { redraws++ }
+        })
+
+        repeat(5) { DownloadChanges.changed() }
+        settle()
+
+        assertEquals(1, redraws)
+    }
+
+    // Payloads add up between layouts: two marks are still only a mark, not a whole new row
+    @Test
+    fun twoDownloadChangesBeforeALayoutLeaveTheRowAlone() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        val rows = list(adapter)
+        onScreen(rows)
+        with(screens) { rows.layOut() }
+        rows.at(0).item.searchResultSongTitleTextView.text = "not rebound"
+
+        DownloadChanges.changed()
+        settle()
+        DownloadChanges.changed()
+        settle()
+        with(screens) { rows.layOut() }
+
+        assertEquals("not rebound", rows.at(0).item.searchResultSongTitleTextView.text.toString())
+    }
+
+    // A diff only inserts or removes rows, and a fixed-size list isn't measured again for those
+    @Test
+    fun aFixedSizeListThatChangesLengthIsMeasuredAgain() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        val rows = RecyclerView(screens.context).apply {
+            layoutManager = androidx.recyclerview.widget.LinearLayoutManager(context)
+            setHasFixedSize(true)
+            this.adapter = adapter
+        }
+        screens.activity().get().also {
+            it.setContentView(rows, ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT))
+            hosts += it
+        }
+        settle()
+        val oneRow = rows.height
+        assertTrue("a row to start with: $oneRow", oneRow > 0)
+
+        adapter.show(listOf(song("s1"), song("s2")))
+        settle()
+
+        assertTrue("grew from $oneRow to ${rows.height}", rows.height > oneRow)
+    }
+
+    // The change signal is static: a list that went on listening kept its page's whole view tree
+    @Test
+    fun aListLeavingTheScreenStopsListeningForDownloads() {
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        val rows = list(adapter)
+        val host = onScreen(rows)
+        var redraws = 0
+        adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) { redraws++ }
+        })
+
+        DownloadChanges.changed()
+        settle()
+        assertEquals("on screen, it listens", 1, redraws)
+
+        host.clear()
+        DownloadChanges.changed()
+        settle()
+
+        assertEquals("off screen, it doesn't", 1, redraws)
+    }
+
+    @Test
+    fun theDownloadMarkGoesWithARemovedDownload() {
+        screens.downloaded += "s1"
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) }
+        val rows = list(adapter)
+        onScreen(rows)
+        assertEquals(View.VISIBLE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
+
+        screens.downloaded -= "s1"
+        DownloadChanges.changed()
+        settle()
+        with(screens) { rows.layOut() }
+
+        assertEquals(View.GONE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
     }
 
     // ---- Disc headers on an album page ---------------------------------------------------------

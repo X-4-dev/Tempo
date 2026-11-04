@@ -50,8 +50,8 @@ public class PlaylistHorizontalAdapter extends BindingListAdapter<Playlist, Item
     @Override
     protected void bind(@NonNull Holder<ItemHorizontalPlaylistBinding> holder, @NonNull Playlist playlist) {
         holder.item.playlistTitleTextView.setText(playlist.getName());
-        holder.item.playlistSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks,
-                playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        holder.item.playlistSubtitleTextView.setText(holder.itemView.getContext().getResources().getQuantityString(R.plurals.playlist_counted_tracks,
+                playlist.getSongCount(), playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
         cover(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist, holder.item.playlistCoverImageView);
     }
 

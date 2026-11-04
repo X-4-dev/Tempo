@@ -42,8 +42,8 @@ public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist
     @Override
     protected void bind(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder, @NonNull Playlist playlist) {
         holder.item.playlistDialogTitleTextView.setText(playlist.getName());
-        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getString(R.string.playlist_counted_tracks,
-                playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getResources().getQuantityString(R.plurals.playlist_counted_tracks,
+                playlist.getSongCount(), playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
         cover(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist, holder.item.playlistDialogCoverImageView);
     }
 

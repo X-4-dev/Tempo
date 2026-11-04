@@ -510,7 +510,7 @@ public class SearchViewModel extends AndroidViewModel {
         LocalLibrary library = LocalLibrary.get();
         // The old searches, brought over once, from the app database: off the main thread, which
         // would otherwise wait for any writes queued before
-        if (recentItems.neverKept()) {
+        if (recentItems.neverKept() && Preferences.mayAdoptOldSearches()) {
             library.read(() -> {
                 recentItems.adopt(new SearchingRepository().getRecentSearchSuggestion());
                 return recentItems.all();

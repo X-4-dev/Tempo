@@ -68,7 +68,6 @@
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s · %2$s items</string>
-    <string name="download_item_single_subtitle_formatter">%1$s items</string>
     <string name="download_shuffle_all_subtitle">Shuffle all</string>
     <string name="download_storage_dialog_sub_summary">Applies after a restart.</string>
     <string name="download_storage_dialog_summary">Switching deletes the songs downloaded to the other location.</string>
@@ -200,7 +199,6 @@
     <string name="playlist_chooser_dialog_empty">No playlists yet</string>
     <string name="playlist_chooser_dialog_new">New playlist</string>
     <string name="playlist_chooser_dialog_title">Add to playlist</string>
-    <string name="playlist_counted_tracks">%1$d songs · %2$s</string>
     <string name="playlist_duration">Duration · %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Name</string>
     <string name="playlist_editor_dialog_negative_button">Cancel</string>
@@ -261,10 +259,10 @@
     <string name="share_bottom_sheet_delete">Delete link</string>
     <string name="share_bottom_sheet_update">Edit link</string>
     <string name="share_delete_confirm">Delete this link? Anyone who has it can no longer open it.</string>
+    <string name="share_create_failed">Couldn\'t make the link</string>
     <string name="share_delete_failed">Couldn\'t delete the link</string>
     <string name="share_subtitle_item">Expires %1$s</string>
     <string name="share_no_expiration">Never</string>
-    <string name="share_unsupported_error">Sharing is off on your server</string>
     <string name="share_link_login">Log in to play this link</string>
     <string name="share_link_not_found">This link doesn\'t work on your server</string>
     <string name="share_link_not_a_share">That isn\'t a share link</string>
@@ -355,6 +353,14 @@
     <string name="sleep_timer_dialog_end_of_track_active">Stop after this song</string>
     <string name="sleep_timer_end_of_track_label">End of song</string>
     <string name="sleep_timer_custom">Custom…</string>
+    <plurals name="download_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
+    <plurals name="playlist_counted_tracks">
+        <item quantity="one">%1$d song · %2$s</item>
+        <item quantity="other">%1$d songs · %2$s</item>
+    </plurals>
     <plurals name="sleep_timer_minutes">
         <item quantity="one">%d minute</item>
         <item quantity="other">%d minutes</item>

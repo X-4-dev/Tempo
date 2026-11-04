@@ -68,8 +68,36 @@ final class SessionController {
                 goToLibrarySetup();
                 return false;
             }
-            return NavigationUI.onNavDestinationSelected(item, nav());
+            return goToTab(item.getItemId());
         });
+    }
+
+    /**
+     * A tab replaces whatever is above Home, so Back from any tab lands on Home, and from Home leaves
+     * the app. NavigationUI pops to the graph's start, the landing page, which has gone by then: it
+     * popped nothing, and every tab tap stayed on the back stack.
+     */
+    private boolean goToTab(int tab) {
+        // Home isn't there yet on the setup page's stack: Home tapped after the first sync is the root
+        boolean homeBecomesRoot = tab == R.id.homeFragment && !homeOnTheStack();
+        nav().navigate(tab, null, new NavOptions.Builder()
+                .setLaunchSingleTop(true)
+                .setEnterAnim(androidx.navigation.ui.R.animator.nav_default_enter_anim)
+                .setExitAnim(androidx.navigation.ui.R.animator.nav_default_exit_anim)
+                .setPopEnterAnim(androidx.navigation.ui.R.animator.nav_default_pop_enter_anim)
+                .setPopExitAnim(androidx.navigation.ui.R.animator.nav_default_pop_exit_anim)
+                .setPopUpTo(homeBecomesRoot ? R.id.nav_graph : R.id.homeFragment, homeBecomesRoot)
+                .build());
+        return true;
+    }
+
+    private boolean homeOnTheStack() {
+        try {
+            nav().getBackStackEntry(R.id.homeFragment);
+            return true;
+        } catch (IllegalArgumentException notThere) {
+            return false;
+        }
     }
 
     /** Where the app opens: from the login once there are credentials, else the login page. */

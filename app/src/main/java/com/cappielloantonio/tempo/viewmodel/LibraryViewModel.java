@@ -81,8 +81,8 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     /**
-     * Same reasoning as HomeViewModel. Genres, playlists and the folder list take no folder id, so
-     * they stay.
+     * Same reasoning as HomeViewModel. Playlists and the folder list take no folder id, so they stay;
+     * genres are read by music library, so the next ask reads them again.
      */
     public boolean clearCacheIfMusicFolderChanged() {
         if (!musicFolder.changed()) return false;
@@ -90,6 +90,8 @@ public class LibraryViewModel extends AndroidViewModel {
         // Read again on the next ask; what they show stays until the new answer replaces it (null
         // is "couldn't load", which hides a section)
         samplesStale = true;
+        genresStale = true;
+        requests.forget(sampleGenres);
         // An answer still on its way belongs to the old folder and is dropped, so ask again.
         requests.forget(randomAlbums);
 
@@ -101,9 +103,11 @@ public class LibraryViewModel extends AndroidViewModel {
      * section shown uses the random albums: they are then asked for when one is shown again.
      */
     public void reloadIfMusicFolderChanged(LifecycleOwner owner, boolean refetch) {
-        if (!clearCacheIfMusicFolderChanged() || !refetch) return;
+        if (!clearCacheIfMusicFolderChanged()) return;
 
-        requestRandomAlbums(owner);
+        // The artist card's counts are per library: read once as the page opens, they stayed the old one's
+        if (libraryCounts.hasObservers()) getLibraryCounts(owner);
+        if (refetch) requestRandomAlbums(owner);
     }
 
     /**
@@ -128,10 +132,15 @@ public class LibraryViewModel extends AndroidViewModel {
      */
     // The album and artist samples were read under a music library left since
     private boolean samplesStale;
+    // The same for the genres, which a section on show asks for again
+    private boolean genresStale;
 
     private <T> void requestIfNeeded(MutableLiveData<T> target, LifecycleOwner owner, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
         if (target.getValue() != null) return;
+        send(target, request, onAnswer);
+    }
 
+    private <T> void send(MutableLiveData<T> target, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
         Long sentAt = requests.trySend(target);
         if (sentAt == null) return;
 
@@ -214,7 +223,15 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
-        requestIfNeeded(sampleGenres, owner, () -> genreRepository.getGenres(true, 15), sampleGenres::postValue);
+        // What's shown stays until the new library's answer replaces it, and an answer still on its
+        // way for the library left is dropped
+        Observer<List<Genre>> setGenres = musicFolder.setIfCurrent(sampleGenres);
+        if (genresStale) {
+            genresStale = false;
+            send(sampleGenres, () -> genreRepository.getGenres(true, 15), setGenres);
+        } else {
+            requestIfNeeded(sampleGenres, owner, () -> genreRepository.getGenres(true, 15), setGenres);
+        }
         return sampleGenres;
     }
 
@@ -232,7 +249,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     public void refreshGenreSample(LifecycleOwner owner) {
-        genreRepository.getGenres(true, 15).observe(owner, sampleGenres::postValue);
+        genreRepository.getGenres(true, 15).observe(owner, musicFolder.setIfCurrent(sampleGenres));
     }
 
     public void refreshPlaylistSample(LifecycleOwner owner) {

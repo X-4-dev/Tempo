@@ -42,6 +42,8 @@ import java.util.function.Predicate;
  * again for inserted rows, so laid out empty it would keep no height.
  */
 public abstract class BindingListAdapter<T, VB extends ViewBinding> extends RecyclerView.Adapter<BindingListAdapter.Holder<VB>> {
+    private final List<RecyclerView> lists = new ArrayList<>();
+
     /** A row: its binding, built once. */
     public static class Holder<VB extends ViewBinding> extends RecyclerView.ViewHolder {
         public final VB item;
@@ -112,7 +114,7 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
         if (old.size() + fresh.size() <= DIFF_AT_ONCE_LIMIT) {
             DiffUtil.DiffResult diff = diff(old, fresh);
             items = fresh;
-            diff.dispatchUpdatesTo(this);
+            show(diff, old.size());
             return;
         }
         differ.execute(() -> {
@@ -120,11 +122,31 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
             mainThread.execute(() -> {
                 if (asked != generation) return;
                 // Rows changed since the diff was worked out (an item removed): worked out again
+                int before = items.size();
                 DiffUtil.DiffResult apply = items == old ? diff : diff(items, fresh);
                 items = fresh;
-                apply.dispatchUpdatesTo(this);
+                show(apply, before);
             });
         });
+    }
+
+    // A diff only inserts and removes rows, and a list of a fixed size isn't measured again for those:
+    // one that wraps its rows kept its height, the new row cut off or a gap under a shorter list
+    private void show(DiffUtil.DiffResult diff, int rowsBefore) {
+        diff.dispatchUpdatesTo(this);
+        if (rowsBefore != items.size()) for (RecyclerView list : lists) list.requestLayout();
+    }
+
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        lists.add(recyclerView);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        lists.remove(recyclerView);
     }
 
     /** The items shown. Don't change it: set a new list. */

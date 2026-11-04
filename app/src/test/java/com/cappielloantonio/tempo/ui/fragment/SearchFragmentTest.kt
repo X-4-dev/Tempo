@@ -167,6 +167,21 @@ class SearchFragmentTest {
         assertTrue(texts.toString(), texts.containsAll(listOf("Recent", "zappa", "Browse", "Starred", "Downloaded")))
     }
 
+    // P10: a tapped song is remembered, and a new recent rebuilt the results: the list went back to its top
+    @Test
+    fun aSongTappedInTheResultsLeavesTheListAsItIs() {
+        synced()
+        openSearch()
+        type("blue")
+        val adapter = (view(R.id.search_results) as RecyclerView).adapter
+
+        row("Blue in Green").performClick()
+        settle()
+
+        assertTrue(Preferences.getSearchRecents()!!.contains("\"s1\""))
+        org.junit.Assert.assertSame(adapter, (view(R.id.search_results) as RecyclerView).adapter)
+    }
+
     @Test
     fun anAlbumOpenedFromTheResultsIsRemembered() {
         synced()

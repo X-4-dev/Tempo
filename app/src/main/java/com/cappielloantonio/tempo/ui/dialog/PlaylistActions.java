@@ -62,7 +62,7 @@ public final class PlaylistActions {
         menu.findItem(R.id.playlist_pin).setVisible(!isPinned);
         menu.findItem(R.id.playlist_unpin).setVisible(isPinned);
 
-        String subtitle = context.getString(R.string.playlist_counted_tracks, playlist.getSongCount(),
+        String subtitle = context.getResources().getQuantityString(R.plurals.playlist_counted_tracks, playlist.getSongCount(), playlist.getSongCount(),
                 MusicUtil.getReadableDurationString(playlist.getDuration(), false));
         ActionSheet.show(context, playlist.getName(), subtitle,
                 art -> CustomGlideRequest.Builder.from(context, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist).build().into(art),

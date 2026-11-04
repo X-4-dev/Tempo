@@ -170,8 +170,11 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
 
     // B15: a library chosen from the toolbar refetches this screen's library scoped sections
     private void initMusicFolderChangeListener() {
-        mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
-                libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner(), usesRandomAlbums()));
+        mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId -> {
+            libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner(), usesRandomAlbums());
+            // A library chosen with the page open: a hidden section stays unread
+            if (setUp.contains(Constants.LIBRARY_SECTOR_GENRES)) libraryViewModel.getGenreSample(getViewLifecycleOwner());
+        });
     }
 
     // The artist card's avatars, and the album and artist rows, come from the random albums

@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.ui.activity.base.BaseActivity;
 import com.cappielloantonio.tempo.ui.dialog.ConnectionAlertDialog;
 import com.cappielloantonio.tempo.util.BottomBars;
 import com.cappielloantonio.tempo.util.NetworkMonitor;
+import com.cappielloantonio.tempo.util.ReleaseLists;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
@@ -64,6 +65,7 @@ public class MainActivity extends BaseActivity {
         mainViewModel = new ViewModelProvider(this).get(MainViewModel.class);
         // Every page ends just above the bottom navigation and the mini-player (publishBottomCover)
         BottomBars.install(this, mainViewModel.getBottomCover());
+        ReleaseLists.install(this);
 
         sheet = new PlayerSheetController(this, bind, mainViewModel, new ViewModelProvider(this).get(PlayerTintViewModel.class),
                 () -> MediaManager.reset(getMediaBrowserListenableFuture()));

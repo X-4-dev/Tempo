@@ -30,6 +30,46 @@ class PreferencesTest {
         app.close()
     }
 
+    // One list for every login: an account saw what another had searched for
+    @Test
+    fun recentSearchesBelongToTheAccount() {
+        store.edit().putString("server_id", "s").putString("user", "one").apply()
+        Preferences.setSearchRecents("one's")
+
+        store.edit().putString("user", "two").apply()
+        assertNull(Preferences.getSearchRecents())
+        Preferences.setSearchRecents("two's")
+
+        store.edit().putString("user", "one").apply()
+        assertEquals("one's", Preferences.getSearchRecents())
+    }
+
+    @Test
+    fun theOneOldListGoesToTheFirstAccountToReadIt() {
+        store.edit().putString("search_recents", "old").putString("server_id", "s").putString("user", "one").apply()
+
+        assertEquals("old", Preferences.getSearchRecents())
+
+        store.edit().putString("user", "two").apply()
+        assertNull(Preferences.getSearchRecents())
+    }
+
+    @Test
+    fun theOldSearchesAreAdoptedOnce() {
+        store.edit().putString("server_id", "s").putString("user", "one").apply()
+
+        assertTrue(Preferences.mayAdoptOldSearches())
+        assertFalse(Preferences.mayAdoptOldSearches())
+    }
+
+    @Test
+    fun anOldListMovedLeavesNoOldSearchesToAdopt() {
+        store.edit().putString("search_recents", "old").putString("server_id", "s").putString("user", "one").apply()
+        Preferences.getSearchRecents()
+
+        assertFalse(Preferences.mayAdoptOldSearches())
+    }
+
     @Test
     fun storedNumbersAreRead() {
         store.edit().putString("image_cache_size", "750").putString("streaming_cache_size", " 1024 ")

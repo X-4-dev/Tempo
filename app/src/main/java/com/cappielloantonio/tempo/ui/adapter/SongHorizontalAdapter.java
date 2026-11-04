@@ -21,6 +21,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.DiscTitle;
 import com.cappielloantonio.tempo.util.AppExecutors;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.service.DownloadChanges;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
@@ -36,6 +37,24 @@ import java.util.Optional;
 
 @UnstableApi
 public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAdapter.ViewHolder> {
+    private static final Object DOWNLOAD_MARK = new Object();
+
+    private RecyclerView list;
+    private final Runnable redrawDownloadMarks = () -> notifyItemRangeChanged(0, getItemCount(), DOWNLOAD_MARK);
+    private final View.OnAttachStateChangeListener onScreen = new View.OnAttachStateChangeListener() {
+        @Override
+        public void onViewAttachedToWindow(@NonNull View list) {
+            DownloadChanges.listen(redrawDownloadMarks);
+            // Back on screen: something may have changed while it was away
+            redrawDownloadMarks.run();
+        }
+
+        @Override
+        public void onViewDetachedFromWindow(@NonNull View list) {
+            DownloadChanges.stop(redrawDownloadMarks);
+        }
+    };
+
     private final ClickCallback click;
     private final boolean showCoverArt;
     private final boolean showAlbum;
@@ -94,6 +113,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                 : diff(old, oldFirstRank, fresh, published.firstRank);
         songs = fresh;
         diff.dispatchUpdatesTo(SongHorizontalAdapter.this);
+        // A list of a fixed size isn't measured again for inserted or removed rows
+        if (list != null && old.size() != fresh.size()) list.requestLayout();
     }
 
     /** A list set: the rows to show, sorted by {@code order}, and the diff from the rows shown when it was set. */
@@ -232,6 +253,39 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         return new ViewHolder(view);
     }
 
+    private void showDownloadMark(ViewHolder holder, Child song) {
+        boolean downloaded = DownloadUtil.getDownloadTracker(holder.itemView.getContext()).isDownloaded(song.getId());
+        holder.item.searchResultDownloadIndicatorImageView.setVisibility(downloaded ? View.VISIBLE : View.GONE);
+    }
+
+    // Rows on show follow finished and removed downloads: a row read its mark only when bound. Only
+    // while on screen: the signal is static, and onDetachedFromRecyclerView doesn't come for a page
+    // that goes, so listening until then kept the page's whole view tree
+    @Override
+    public void onAttachedToRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onAttachedToRecyclerView(recyclerView);
+        list = recyclerView;
+        recyclerView.addOnAttachStateChangeListener(onScreen);
+        if (recyclerView.isAttachedToWindow()) DownloadChanges.listen(redrawDownloadMarks);
+    }
+
+    @Override
+    public void onDetachedFromRecyclerView(@NonNull RecyclerView recyclerView) {
+        super.onDetachedFromRecyclerView(recyclerView);
+        list = null;
+        recyclerView.removeOnAttachStateChangeListener(onScreen);
+        DownloadChanges.stop(redrawDownloadMarks);
+    }
+
+    @Override
+    public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
+        // Payloads add up between layouts: any number of marks is still only a mark
+        boolean onlyTheMark = !payloads.isEmpty();
+        for (Object payload : payloads) onlyTheMark &= payload == DOWNLOAD_MARK;
+        if (onlyTheMark) showDownloadMark(holder, songs.get(position));
+        else onBindViewHolder(holder, position);
+    }
+
     @Override
     public void onBindViewHolder(ViewHolder holder, int position) {
         Child song = songs.get(position);
@@ -268,11 +322,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         holder.item.rankTextView.setVisibility(showRanks ? View.VISIBLE : View.GONE);
         if (showRanks) holder.item.rankTextView.setText(String.valueOf(shownFirstRank + position));
 
-        if (DownloadUtil.getDownloadTracker(holder.itemView.getContext()).isDownloaded(song.getId())) {
-            holder.item.searchResultDownloadIndicatorImageView.setVisibility(View.VISIBLE);
-        } else {
-            holder.item.searchResultDownloadIndicatorImageView.setVisibility(View.GONE);
-        }
+        showDownloadMark(holder, song);
 
         if (showCoverArt) CustomGlideRequest.Builder
                 .from(holder, song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)

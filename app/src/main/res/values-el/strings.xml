@@ -69,7 +69,6 @@
     <string name="download_info_empty_subtitle">Τα τραγούδια που κατεβάζετε θα εμφανίζονται εδώ</string>
     <string name="download_info_empty_title">Καμία λήψη ακόμα</string>
     <string name="download_item_multiple_subtitle_formatter">%1$s · %2$s στοιχεία</string>
-    <string name="download_item_single_subtitle_formatter">%1$s στοιχεία</string>
     <string name="download_shuffle_all_subtitle">Όλα σε τυχαία σειρά</string>
     <string name="download_storage_dialog_sub_summary">Ισχύει μετά από επανεκκίνηση.</string>
     <string name="download_storage_dialog_summary">Η αλλαγή διαγράφει τα τραγούδια που κατεβάσατε στην άλλη θέση.</string>
@@ -196,7 +195,6 @@
     <string name="playlist_chooser_dialog_empty">Δεν υπάρχουν λίστες ακόμα</string>
     <string name="playlist_chooser_dialog_new">Νέα λίστα αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_title">Προσθήκη σε λίστα αναπαραγωγής</string>
-    <string name="playlist_counted_tracks">%1$d τραγούδια · %2$s</string>
     <string name="playlist_duration">Διάρκεια · %1$s</string>
     <string name="playlist_editor_dialog_hint_name">Όνομα</string>
     <string name="playlist_editor_dialog_negative_button">Άκυρο</string>
@@ -256,10 +254,10 @@
     <string name="share_bottom_sheet_delete">Διαγραφή συνδέσμου</string>
     <string name="share_bottom_sheet_update">Επεξεργασία συνδέσμου</string>
     <string name="share_delete_confirm">Διαγραφή αυτού του συνδέσμου; Όσοι τον έχουν δεν θα μπορούν πλέον να τον ανοίξουν.</string>
+    <string name="share_create_failed">Δεν ήταν δυνατή η δημιουργία του συνδέσμου</string>
     <string name="share_delete_failed">Δεν ήταν δυνατή η διαγραφή του συνδέσμου</string>
     <string name="share_subtitle_item">Λήγει %1$s</string>
     <string name="share_no_expiration">Ποτέ</string>
-    <string name="share_unsupported_error">Η κοινοποίηση είναι ανενεργή στον διακομιστή σας</string>
     <string name="share_link_login">Συνδεθείτε για να παίξετε αυτόν τον σύνδεσμο</string>
     <string name="share_link_not_found">Αυτός ο σύνδεσμος δεν λειτουργεί στον διακομιστή σας</string>
     <string name="share_link_not_a_share">Αυτός δεν είναι σύνδεσμος κοινοποίησης</string>
@@ -349,6 +347,14 @@
     <string name="sleep_timer_dialog_end_of_track_active">Διακοπή μετά από αυτό το τραγούδι</string>
     <string name="sleep_timer_end_of_track_label">Τέλος τραγουδιού</string>
     <string name="sleep_timer_custom">Προσαρμογή…</string>
+    <plurals name="download_item_count">
+        <item quantity="one">%1$d στοιχείο</item>
+        <item quantity="other">%1$d στοιχεία</item>
+    </plurals>
+    <plurals name="playlist_counted_tracks">
+        <item quantity="one">%1$d τραγούδι · %2$s</item>
+        <item quantity="other">%1$d τραγούδια · %2$s</item>
+    </plurals>
     <plurals name="sleep_timer_minutes">
         <item quantity="one">%d λεπτό</item>
         <item quantity="other">%d λεπτά</item>

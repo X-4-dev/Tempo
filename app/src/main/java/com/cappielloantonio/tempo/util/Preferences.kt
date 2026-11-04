@@ -12,6 +12,7 @@ object Preferences {
     const val THEME = "theme"
     private const val SERVER = "server"
     private const val SEARCH_RECENTS = "search_recents"
+    private const val SEARCH_RECENTS_ADOPTED = "search_recents_adopted"
     private const val SECTION_ROWS = "section_rows_"
     private const val USER = "user"
     private const val PASSWORD = "password"
@@ -100,12 +101,35 @@ object Preferences {
 
     /** The search's recent items as JSON (search.RecentItems); null before the first. */
     @JvmStatic
-    fun getSearchRecents(): String? = App.getInstance().preferences.getString(SEARCH_RECENTS, null)
+    fun getSearchRecents(): String? {
+        val preferences = App.getInstance().preferences
+        // The one list from before they were per account goes to the first account to read it
+        preferences.getString(SEARCH_RECENTS, null)?.let { old ->
+            preferences.edit().remove(SEARCH_RECENTS).putBoolean(SEARCH_RECENTS_ADOPTED, true)
+                .putString(searchRecentsKey(), old).apply()
+        }
+        return preferences.getString(searchRecentsKey(), null)
+    }
+
+    /**
+     * Whether the old recent_search table may become this account's list: once, for whoever comes
+     * first. The table has no account, so a second one would be shown another's searches.
+     */
+    @JvmStatic
+    fun mayAdoptOldSearches(): Boolean {
+        val preferences = App.getInstance().preferences
+        if (preferences.getBoolean(SEARCH_RECENTS_ADOPTED, false)) return false
+        preferences.edit().putBoolean(SEARCH_RECENTS_ADOPTED, true).apply()
+        return true
+    }
 
     @JvmStatic
     fun setSearchRecents(json: String) {
-        App.getInstance().preferences.edit().putString(SEARCH_RECENTS, json).apply()
+        App.getInstance().preferences.edit().putString(searchRecentsKey(), json).apply()
     }
+
+    // Each login its own: one list showed an account what another had searched for
+    private fun searchRecentsKey(): String = "${SEARCH_RECENTS}_${getServerId()}_${getUser()}"
 
     /**
      * A folder id means nothing on a server that did not issue it, so each server keeps its own.

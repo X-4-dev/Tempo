@@ -119,7 +119,10 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         viewModel.getSpec().observe(getViewLifecycleOwner(), this::showSpec);
         viewModel.getStatus().observe(getViewLifecycleOwner(), status -> render());
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> render());
-        viewModel.getRecents().observe(getViewLifecycleOwner(), recents -> render());
+        // Only the start page shows them: results rebuilt for a song just remembered went back to their top
+        viewModel.getRecents().observe(getViewLifecycleOwner(), recents -> {
+            if (viewModel.getStatus().getValue() == Status.START) render();
+        });
         viewModel.getTopGenres().observe(getViewLifecycleOwner(), genres -> render());
     }
 

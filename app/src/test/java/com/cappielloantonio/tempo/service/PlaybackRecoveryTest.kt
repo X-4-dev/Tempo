@@ -153,6 +153,41 @@ class PlaybackRecoveryTest {
         verify(player).prepare()
     }
 
+    // A truncated file: the extractor runs out of bytes, reported as a plain read error, and it was
+    // retried for five minutes (H13). A cut stream with no length looks the same, so it gets one try
+    private fun endOfFile() = PlaybackException("test", java.io.EOFException(), PlaybackException.ERROR_CODE_IO_UNSPECIFIED)
+
+    @Test
+    fun aFileThatEndsTooSoonIsTriedOnceMore() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+
+        recovery.onPlayerError(endOfFile())
+
+        verify(player, never()).seekToNextMediaItem()
+    }
+
+    @Test
+    fun aFileThatEndsTooSoonTwiceIsSkipped() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+
+        recovery.onPlayerError(endOfFile())
+        recovery.onPlayerError(endOfFile())
+
+        verify(player).seekToNextMediaItem()
+    }
+
+    @Test
+    fun theNextSongEndingTooSoonGetsItsOwnTry() {
+        `when`(player.hasNextMediaItem()).thenReturn(true)
+        recovery.onPlayerError(endOfFile())
+        recovery.onPlayerError(endOfFile())
+        `when`(player.currentMediaItemIndex).thenReturn(1)
+
+        recovery.onPlayerError(endOfFile())
+
+        verify(player).seekToNextMediaItem()
+    }
+
     @Test
     fun unreadableSongsAreSkippedAtMostThreeInARowUntilOnePlays() {
         `when`(player.hasNextMediaItem()).thenReturn(true)

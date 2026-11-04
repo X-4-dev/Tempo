@@ -86,6 +86,19 @@ class LibraryFragmentTest {
 
     private fun arguments() = screen.activity.navController.currentBackStackEntry!!.arguments!!
 
+    // A Library on the back stack kept its adapters, and through them its whole old view tree
+    @Test
+    fun leavingLibraryLetsGoOfItsLists() {
+        synced()
+        open()
+        val adapter = view(R.id.album_recycler_view).let { it as androidx.recyclerview.widget.RecyclerView }.adapter!!
+
+        screen.open(R.id.downloadFragment)
+        screen.idle()
+
+        assertTrue(!adapter.hasObservers())
+    }
+
     @Test
     fun theCardCountsTheLibrary() {
         synced()
@@ -93,6 +106,26 @@ class LibraryFragmentTest {
 
         assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
         assertEquals("3\u00A0artists\u00A0· 5\u00A0albums", (view(R.id.library_artists_caption) as TextView).text.toString())
+    }
+
+    // P9: with the page open, the albums and artists followed the new library and the card kept the old counts
+    @Test
+    fun aLibraryChosenWithThePageOpenCountsAgain() {
+        synced()
+        open()
+        // A choice that isn't a synced library is dropped, so this one has to be real
+        library.seed {
+            library(2)
+            artist(ArtistRow(id = "nina", name = "Nina Simone", sortName = "nina simone", albumCount = 1))
+            album(AlbumRow(id = "nina-1", name = "Nina Simone 1", albumArtistId = "nina", libraryId = 2))
+        }
+        library.idle()
+
+        ViewModelProvider(screen.activity)[MainViewModel::class.java].setActiveMusicFolderId("2")
+        library.idle()
+        screen.idle()
+
+        assertEquals("4 artists · 6 albums", (view(R.id.library_artists_caption) as TextView).text.toString())
     }
 
     @Test

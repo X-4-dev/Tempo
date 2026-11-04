@@ -265,7 +265,7 @@ class QueueAndDownloadAdaptersTest {
 
         assertEquals(listOf("Kind of Blue", "Blue Train", "Head Hunters"), adapter.titles())
         assertEquals("2 items", adapter.subtitle(0))
-        assertEquals("1 items", adapter.subtitle(1))
+        assertEquals("1 item", adapter.subtitle(1))
     }
 
     @Test

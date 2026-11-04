@@ -72,10 +72,17 @@ public final class BottomBars {
             if (change == 0) return;
 
             View scroller = scrollerOf(view);
-            boolean atEnd = scroller != null && !scroller.canScrollVertically(1);
+            // Within the gap counts as at the end: six rows on Downloads were all in sight with 8 px left
+            // to scroll, and the player then covered the last one
+            int left = scroller == null ? 0 : Math.max(0, distanceToEnd(scroller));
+            boolean atEnd = scroller != null && left <= gap;
             view.setPadding(view.getPaddingLeft(), view.getPaddingTop(), view.getPaddingRight(), bottom);
-            // A page scrolled to its end stays at its end, its last item above the player
-            if (atEnd && change > 0) scroller.post(() -> scrollBy(scroller, change));
+            // A page at its end stays there, its last item above the player. Only if the end is no further
+            // than this space, though: a page still loading has nothing to scroll either, and Home
+            // opened scrolled by the player's height once its sections came
+            if (atEnd && change > 0) scroller.post(() -> {
+                if (distanceToEnd(scroller) <= change + left) scrollBy(scroller, change + left);
+            });
         });
     }
 
@@ -88,6 +95,15 @@ public final class BottomBars {
             current = parent instanceof View ? (View) parent : null;
         }
         return null;
+    }
+
+    private static int distanceToEnd(View scroller) {
+        if (scroller instanceof RecyclerView) {
+            RecyclerView list = (RecyclerView) scroller;
+            return list.computeVerticalScrollRange() - list.computeVerticalScrollOffset() - list.computeVerticalScrollExtent();
+        }
+        ViewGroup page = (ViewGroup) scroller;
+        return page.getChildAt(0).getHeight() - page.getHeight() - page.getScrollY();
     }
 
     private static void scrollBy(View scroller, int pixels) {

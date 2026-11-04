@@ -167,7 +167,8 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
                     MediaActions.copyLink(requireContext(), shared.getUrl());
                     libraryViewModel.refreshShares(requireActivity());
                 } else {
-                    Toast.makeText(requireContext(), R.string.share_unsupported_error, Toast.LENGTH_SHORT).show();
+                    // Through the application: from the sheet, it went as the sheet closed
+                    Toast.makeText(requireContext().getApplicationContext(), R.string.share_create_failed, Toast.LENGTH_SHORT).show();
                 }
                 dismiss();
             });

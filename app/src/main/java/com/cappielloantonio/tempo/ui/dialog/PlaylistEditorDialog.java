@@ -132,7 +132,7 @@ public class PlaylistEditorDialog extends DialogFragment {
             playlistEditorViewModel.sharePlaylist().observe(this, sharedPlaylist -> {
                 // As the song and album sheets: a failed share answers null
                 if (sharedPlaylist == null) {
-                    Toast.makeText(requireContext(), getString(R.string.share_unsupported_error), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(requireContext(), getString(R.string.share_create_failed), Toast.LENGTH_SHORT).show();
                     return;
                 }
                 ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);

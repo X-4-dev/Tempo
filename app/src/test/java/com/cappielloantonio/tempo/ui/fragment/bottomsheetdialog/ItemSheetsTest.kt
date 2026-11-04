@@ -445,6 +445,23 @@ class ItemSheetsTest {
         assertEquals(1, screen.server.count("createShare"))
     }
 
+    // The row shows only with sharing on, so "Sharing is off on your server" was never the reason
+    @Test
+    fun aFailedShareSaysItFailed() {
+        screen.store.edit().putBoolean("share", true).apply()
+        openSong()
+        tap(R.string.song_bottom_sheet_share)
+
+        screen.server.last("createShare").fail()
+        settle()
+
+        assertEquals(context.getString(R.string.share_create_failed), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        // Through the application: from the sheet, it went within a second as the sheet closed
+        val toastContext = org.robolectric.util.ReflectionHelpers.getField<android.content.Context>(
+            org.robolectric.shadows.ShadowToast.getLatestToast(), "mContext")
+        assertTrue(toastContext is android.app.Application)
+    }
+
     // Review of UI-B3: an album not synced yet has no songs, and Shuffle replaced the queue with an empty one
     @Test
     fun anAlbumWithNoSongsStartsNoQueue() {

@@ -4,11 +4,13 @@ import android.content.Context
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.cappielloantonio.tempo.util.NetworkMonitor
+import java.io.EOFException
 
 /**
  * Gets playback going again after a network error (e.g. a Wi-Fi <-> mobile switch or a dead zone)
@@ -32,6 +34,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     private var recovering = false
     private var attempt = 0
     private var skips = 0
+    private var songEndedTooSoon = C.INDEX_UNSET
 
     private val retry = Runnable { tryRecover() }
 
@@ -122,17 +125,27 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         else -> false
     }
 
-    private fun isSongUnreadable(error: PlaybackException): Boolean = error.errorCode in UNREADABLE
+    private fun isSongUnreadable(error: PlaybackException): Boolean =
+        error.errorCode in UNREADABLE || endedTooSoonAgain(error)
+
+    // A truncated file: the extractor runs out of bytes, which Media3 reports as a plain read error.
+    // A cut stream with no length ends the same way, so the song gets one retry, and only then is
+    // it the song
+    private fun endedTooSoonAgain(error: PlaybackException): Boolean {
+        if (error.errorCode != PlaybackException.ERROR_CODE_IO_UNSPECIFIED) return false
+        if (causes(error).none { it is EOFException }) return false
+
+        val song = player.currentMediaItemIndex
+        val again = song == songEndedTooSoon
+        songEndedTooSoon = song
+        return again
+    }
+
+    private fun causes(error: Throwable) = generateSequence(error) { it.cause }
 
     // The HTTP status a bad-status error carries, or null
-    private fun responseCode(error: Throwable): Int? {
-        var cause: Throwable? = error
-        while (cause != null) {
-            if (cause is HttpDataSource.InvalidResponseCodeException) return cause.responseCode
-            cause = cause.cause
-        }
-        return null
-    }
+    private fun responseCode(error: Throwable): Int? =
+        causes(error).filterIsInstance<HttpDataSource.InvalidResponseCodeException>().firstOrNull()?.responseCode
 
     companion object {
         private const val TAG = "PlaybackRecovery"

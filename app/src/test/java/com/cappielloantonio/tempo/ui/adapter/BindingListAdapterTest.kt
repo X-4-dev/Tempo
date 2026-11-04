@@ -1,18 +1,24 @@
 package com.cappielloantonio.tempo.ui.adapter
 
+import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.databinding.ItemLibraryGenreBinding
+import com.cappielloantonio.tempo.testing.ThemedActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import java.util.concurrent.Executor
 
 /**
@@ -69,6 +75,44 @@ class BindingListAdapterTest {
 
         assertEquals(listOf("all", "all"), events)
         assertEquals(0, adapter.itemCount)
+    }
+
+    private fun laidOut(adapter: Names) = RecyclerView(
+        ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme)
+    ).apply {
+        layoutManager = LinearLayoutManager(context)
+        setHasFixedSize(true)
+        this.adapter = adapter
+        // In a window: only then does a fixed-size list skip the layout
+        Robolectric.buildActivity(ThemedActivity::class.java).setup().get().setContentView(this)
+        measure(
+            View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(4000, View.MeasureSpec.AT_MOST)
+        )
+        layout(0, 0, 1080, measuredHeight)
+    }
+
+    // A diff only inserts or removes rows, and a fixed-size list isn't measured again for those: a
+    // wrap_content list kept its height (a new server's row cut off, a gap under a shorter list)
+    @Test
+    fun aListThatChangesLengthIsMeasuredAgain() {
+        val adapter = Names().apply { setItems(listOf("a:Alpha", "b:Bravo")) }
+        val list = laidOut(adapter)
+        assertFalse(list.isLayoutRequested)
+
+        adapter.setItems(listOf("a:Alpha", "b:Bravo", "c:Charlie"))
+
+        assertTrue(list.isLayoutRequested)
+    }
+
+    @Test
+    fun aListOfTheSameLengthIsNotMeasuredAgain() {
+        val adapter = Names().apply { setItems(listOf("a:Alpha", "b:Bravo")) }
+        val list = laidOut(adapter)
+
+        adapter.setItems(listOf("a:Alpha", "b:Bravo (live)"))
+
+        assertFalse(list.isLayoutRequested)
     }
 
     @Test

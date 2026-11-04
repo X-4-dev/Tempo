@@ -106,6 +106,7 @@ public class DownloaderManager {
             deleteDatabase(id);
             downloads.remove(id);
         }
+        DownloadChanges.changed();
     }
 
     public void removeAll() {
@@ -133,6 +134,7 @@ public class DownloaderManager {
     public static void updateRequestDownload(Download download) {
         updateDatabase(download.request.id);
         downloads.put(download.request.id, download);
+        DownloadChanges.changed();
 
         com.cappielloantonio.tempo.model.Download row = getDownloadRepository().getDownload(download.request.id);
         if (row != null) DownloadLyrics.save(row.getId(), row.getArtist(), row.getTitle());
@@ -141,6 +143,7 @@ public class DownloaderManager {
     public static void removeRequestDownload(Download download) {
         deleteDatabase(download.request.id);
         downloads.remove(download.request.id);
+        DownloadChanges.changed();
     }
 
     private static DownloadRepository getDownloadRepository() {

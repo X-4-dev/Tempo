@@ -271,8 +271,9 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         return position;
     }
 
-    private static String groupCount(DownloadRows.Row row) {
-        return String.valueOf(row.songs.size());
+    private static String groupCount(android.content.Context context, DownloadRows.Row row) {
+        int songs = row.songs.size();
+        return context.getResources().getQuantityString(R.plurals.download_item_count, songs, songs);
     }
 
     private void initTrackLayout(ViewHolder holder, int position) {
@@ -313,7 +314,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
         Child song = row.item;
 
         holder.item.downloadedItemTitleTextView.setText(song.getAlbum());
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(row)));
+        holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
         holder.item.downloadedItemPreTextView.setText(song.getArtist());
 
         CustomGlideRequest.Builder
@@ -335,7 +336,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         holder.item.downloadedItemTitleTextView.setText(song.getArtist());
         holder.item.downloadedItemPreTextView.setText(null);
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(row)));
+        holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
         CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
@@ -353,7 +354,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         holder.item.downloadedItemTitleTextView.setText(song.getGenre());
         holder.item.downloadedItemPreTextView.setText(null);
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(row)));
+        holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
         holder.item.itemCoverImageView.setVisibility(View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
@@ -366,7 +367,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
 
         holder.item.downloadedItemTitleTextView.setText(String.valueOf(song.getYear()));
         holder.item.downloadedItemPreTextView.setText(null);
-        holder.item.downloadedItemSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.download_item_single_subtitle_formatter, groupCount(row)));
+        holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
         holder.item.itemCoverImageView.setVisibility(View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
