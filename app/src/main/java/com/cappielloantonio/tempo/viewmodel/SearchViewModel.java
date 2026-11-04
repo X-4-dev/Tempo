@@ -18,8 +18,6 @@ import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
-import com.cappielloantonio.tempo.model.Download;
-import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SearchingRepository;
 import com.cappielloantonio.tempo.search.LocalSearch;
@@ -33,6 +31,10 @@ import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
 import com.cappielloantonio.tempo.search.SearchSql;
 import com.cappielloantonio.tempo.search.SearchType;
+import com.cappielloantonio.tempo.model.QueueSource;
+import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -40,7 +42,14 @@ import com.cappielloantonio.tempo.util.Preferences;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 import java.util.function.Consumer;
+import java.util.function.Supplier;
+
+import androidx.media3.common.util.UnstableApi;
+import androidx.media3.session.MediaBrowser;
+
+import com.google.common.util.concurrent.ListenableFuture;
 
 /**
  * The unified search (boards 2–6): one search, its words, kind, filters, order and scope in a
@@ -395,6 +404,85 @@ public class SearchViewModel extends AndroidViewModel {
             for (SongRow row : db.browseDao().songsOfAlbums(Collections.singletonList(albumId))) songs.add(LocalMapping.song(row));
             return songs;
         }, onSongs::accept, () -> { });
+    }
+
+    // ---- Plays (they were the page's: code health UI-D) ----
+    //
+    // Each starts a queue on [browser]'s answer, then runs [onStarted] (the page shows the mini player).
+    // [browser] answers null once the page has no view: a play whose songs come after that starts nothing.
+
+    /** Plays (or shuffles) the songs found, named for the words, else the scope, else [fallbackName]. */
+    @UnstableApi
+    public void playFound(Supplier<ListenableFuture<MediaBrowser>> browser, boolean shuffle, String fallbackName, Runnable onStarted) {
+        SearchSpec spec = current();
+        songsToPlay(songs -> {
+            if (songs.isEmpty()) return;
+            List<Child> queue = new ArrayList<>(songs);
+            if (shuffle) Collections.shuffle(queue);
+            String name = !spec.getText().trim().isEmpty() ? spec.getText().trim()
+                    : spec.getScope() != null ? spec.getScope().getTitle() : fallbackName;
+            start(browser, queue, 0, new QueueSource(QueueSource.Type.SONG_LIST, null, name), onStarted);
+        });
+    }
+
+    /** A song result tapped: the results from it, the song remembered. */
+    @UnstableApi
+    public void playTapped(Supplier<ListenableFuture<MediaBrowser>> browser, List<Child> tracks, int position, Runnable onStarted) {
+        if (tracks == null || position >= tracks.size()) return;
+        Child song = tracks.get(position);
+        rememberSong(song);
+        start(browser, tracks, position, QueueSource.tappedSong(song), onStarted);
+    }
+
+    /** One song on its own (the top result), remembered. */
+    @UnstableApi
+    public void playSong(Supplier<ListenableFuture<MediaBrowser>> browser, Child song, Runnable onStarted) {
+        ListenableFuture<MediaBrowser> future = browser.get();
+        if (future == null) return;
+        rememberSong(song);
+        MediaManager.startQueue(future, song, QueueSource.tappedSong(song));
+        onStarted.run();
+    }
+
+    /** A remembered song, as the local copy has it now (nothing if it's no longer there). */
+    @UnstableApi
+    public void playRecentSong(Supplier<ListenableFuture<MediaBrowser>> browser, String id, Runnable onStarted) {
+        localSong(id, song -> {
+            if (song != null && browser.get() != null) playSong(browser, song, onStarted);
+        });
+    }
+
+    /** An album's synced songs, in album order. */
+    @UnstableApi
+    public void playAlbum(Supplier<ListenableFuture<MediaBrowser>> browser, AlbumID3 album, Runnable onStarted) {
+        albumSongs(album.getId(), songs -> {
+            if (songs.isEmpty()) return;
+            start(browser, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), Objects.toString(album.getName(), "")), onStarted);
+        });
+    }
+
+    /** An artist's songs (as many as Play all queues), shuffled. */
+    @UnstableApi
+    public void playArtist(Supplier<ListenableFuture<MediaBrowser>> browser, ArtistID3 artist, Runnable onStarted) {
+        SearchScope scope = SearchScope.artist(Objects.toString(artist.getName(), ""), artist.getId());
+        songsToPlay(new SearchSpec("", SearchType.SONGS, new SearchFilters(), SearchSort.MOST_PLAYED, scope), found -> {
+            if (found.isEmpty()) return;
+            List<Child> queue = new ArrayList<>(found);
+            Collections.shuffle(queue);
+            start(browser, queue, 0, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, scope.getIds().get(0), scope.getTitle()), onStarted);
+        });
+    }
+
+    @UnstableApi
+    private static void start(Supplier<ListenableFuture<MediaBrowser>> browser, List<Child> songs, int position, QueueSource source, Runnable onStarted) {
+        ListenableFuture<MediaBrowser> future = browser.get();
+        if (future == null) return;
+        MediaManager.startQueue(future, songs, position, source);
+        onStarted.run();
+    }
+
+    private void rememberSong(Child song) {
+        remember(new RecentItem(RecentItem.Kind.SONG, song.getId(), Objects.toString(song.getTitle(), ""), song.getArtist(), song.getCoverArtId()));
     }
 
     // ---- Playlists, from the server ----

@@ -356,4 +356,49 @@ class SearchViewModelTest {
         viewModel.forgetAll()
         assertEquals(emptyList<RecentItem>(), viewModel.recents.value)
     }
+
+    // ---- Plays (UI-D: the page's, before) ----
+
+    @Test
+    fun anAlbumsPlayStartsItsSongsInOrderOnceRead() {
+        library()
+        viewModel.start(null, null, null)
+        val media = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.service.MediaManager::class.java)
+        try {
+            val browser = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaBrowser>()
+            var shown = 0
+            viewModel.playAlbum({ browser }, AlbumID3().apply { id = "q2"; name = "Queen II" }) { shown++ }
+            runSearches()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            media.verify {
+                com.cappielloantonio.tempo.service.MediaManager.startQueue(org.mockito.ArgumentMatchers.eq(browser),
+                    org.mockito.ArgumentMatchers.argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s0", "s1", "s2") },
+                    org.mockito.ArgumentMatchers.eq(0),
+                    org.mockito.ArgumentMatchers.eq(com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.ALBUM, "q2", "Queen II")))
+            }
+            assertEquals(1, shown)
+        } finally {
+            media.close()
+        }
+    }
+
+    @Test
+    fun aPlayWhoseSongsComeAfterThePageHasGoneStartsNothing() {
+        library()
+        viewModel.start(null, null, null)
+        val media = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.service.MediaManager::class.java)
+        try {
+            var shown = 0
+            // The page answers no browser once its view is gone
+            viewModel.playArtist({ null }, ArtistID3().apply { id = "queen"; name = "Queen" }) { shown++ }
+            runSearches()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            media.verifyNoInteractions()
+            assertEquals(0, shown)
+        } finally {
+            media.close()
+        }
+    }
 }
