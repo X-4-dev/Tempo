@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.util.Log;
 
@@ -29,13 +30,19 @@ public class DownloadViewModel extends AndroidViewModel {
     private final MutableLiveData<ArrayList<DownloadStack>> viewStack = new MutableLiveData<>(null);
 
     public DownloadViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().downloads());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    DownloadViewModel(@NonNull Application application, DownloadRepository downloadRepository) {
         super(application);
 
-        downloadRepository = new DownloadRepository();
+        this.downloadRepository = downloadRepository;
 
         initViewStack(new DownloadStack(Preferences.getDefaultDownloadViewType(), null));
     }
 
+    @NonNull
     public LiveData<List<Child>> getDownloadedTracks(LifecycleOwner owner) {
         // Each download is a song: the list is handed on as it is, not copied on the main thread (VM-3).
         // Room gives a new list per change, which nothing adds to.
@@ -68,6 +75,7 @@ public class DownloadViewModel extends AndroidViewModel {
         return next;
     }
 
+    @NonNull
     public LiveData<ArrayList<DownloadStack>> getViewStack() {
         return viewStack;
     }

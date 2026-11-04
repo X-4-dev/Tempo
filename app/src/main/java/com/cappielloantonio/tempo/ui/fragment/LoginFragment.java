@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -111,7 +113,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
         Server server = bundle.getParcelable("server_object");
         saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), server.getPassword());
 
-        SystemRepository systemRepository = new SystemRepository();
+        SystemRepository systemRepository = AppContainer.get().system();
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {

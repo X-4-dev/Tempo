@@ -16,7 +16,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.viewmodel.DownloadRows;
 
 import java.util.ArrayList;
@@ -261,15 +261,11 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     String trackLabel(Context context, int position) {
         DownloadRows.Row row = rows.get(position);
         Child song = row.item;
-        String track = MusicUtil.getReadableTrackNumber(context, song.getTrack());
+        String track = MediaText.getReadableTrackNumber(context, song.getTrack());
         if (song.getDiscNumber() == null || !row.severalDiscs) return track;
         return song.getDiscNumber() + "-" + track;
     }
 
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
 
     private static String groupCount(android.content.Context context, DownloadRows.Row row) {
         int songs = row.songs.size();
@@ -285,8 +281,8 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
                 holder.itemView.getContext().getString(
                         R.string.song_subtitle_formatter,
                         song.getArtist(),
-                        MusicUtil.getReadableDurationString(song.getDuration(), false),
-                        MusicUtil.getReadableAudioQualityString(song)
+                        MediaText.getReadableDurationString(song.getDuration(), false),
+                        MediaText.getReadableAudioQualityString(song)
                 )
         );
 

@@ -19,9 +19,7 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.eq
 import org.mockito.ArgumentMatchers.isNull
-import org.mockito.MockedConstruction
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -30,27 +28,22 @@ class PlaylistEditorViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private lateinit var playlists: MockedConstruction<PlaylistRepository>
-    private lateinit var shares: MockedConstruction<SharingRepository>
+    private val playlists = mock(PlaylistRepository::class.java)
+    private val shares = mock(SharingRepository::class.java)
     private val songs = MutableLiveData<ShownPlaylist>()
     private lateinit var viewModel: PlaylistEditorViewModel
 
     @Before
     fun setUp() {
-        playlists = mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getShownPlaylistSongs(anyString())).thenReturn(songs)
-        }
-        shares = mockConstruction(SharingRepository::class.java)
-        viewModel = PlaylistEditorViewModel(mock(Application::class.java))
+        `when`(playlists.getShownPlaylistSongs(anyString())).thenReturn(songs)
+        viewModel = PlaylistEditorViewModel(mock(Application::class.java), playlists, shares)
     }
 
     @After
     fun tearDown() {
-        shares.close()
-        playlists.close()
     }
 
-    private fun repository() = playlists.constructed()[0]
+    private fun repository() = playlists
 
     // All synced: the editor shows every song
     private fun shown(list: List<Child>) = ShownPlaylist.of(list, list)
@@ -161,6 +154,6 @@ class PlaylistEditorViewModelTest {
 
         viewModel.sharePlaylist()
 
-        verify(shares.constructed()[0]).createShare("p", "Old", null)
+        verify(shares).createShare("p", "Old", null)
     }
 }

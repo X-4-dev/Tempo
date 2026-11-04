@@ -1,5 +1,10 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
+
+import androidx.annotation.NonNull;
+import androidx.annotation.VisibleForTesting;
+
 import android.os.SystemClock;
 import android.widget.Toast;
 
@@ -19,7 +24,7 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
-import com.cappielloantonio.tempo.util.SharedAnswer;
+import com.cappielloantonio.tempo.util.AnswerCache;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -34,6 +39,7 @@ public class PlaylistRepository {
     // server has applied the change (refreshing when the editor closes raced the write)
     private static final MutableLiveData<Integer> playlistsChanged = new MutableLiveData<>(0);
 
+    @NonNull
     public static LiveData<Integer> getPlaylistsChanged() {
         return playlistsChanged;
     }
@@ -41,7 +47,7 @@ public class PlaylistRepository {
     /** Also called after a smart playlist is created, edited or deleted (SmartPlaylistRepository). */
     public static void notifyPlaylistsChanged() {
         // The next read must see the change
-        allPlaylists.forget();
+        allPlaylists.invalidate();
         Integer version = playlistsChanged.getValue();
         playlistsChanged.setValue(version == null ? 1 : version + 1);
     }
@@ -50,14 +56,21 @@ public class PlaylistRepository {
      * One getPlaylists answer serves every list that asks within 30 s: on a cold start Home's pinned
      * playlists and Library's sample each sent one, and Home and Library sent another each time they
      * were shown again. A change made in the app is seen at once (notifyPlaylistsChanged); one made
-     * elsewhere within 30 s.
+     * elsewhere within 30 s. Another account's are never handed out.
      */
     private static final long PLAYLISTS_KEPT_MS = 30_000;
-    private static final SharedAnswer<List<Playlist>> allPlaylists = new SharedAnswer<>(PLAYLISTS_KEPT_MS, SystemClock::elapsedRealtime);
+    private static final AnswerCache<List<Playlist>> allPlaylists = new AnswerCache<List<Playlist>>(
+            PLAYLISTS_KEPT_MS, SystemClock::elapsedRealtime, Runnable::run, PlaylistRepository::fetchPlaylists).clearedOnAccountSwitch();
 
     /** The next read asks the server: a refresh the user asked for, or a test. */
     public static void forgetPlaylists() {
-        allPlaylists.forget();
+        allPlaylists.invalidate();
+    }
+
+    /** Forgets the shared playlists and those waiting: for a test, as a new server (see {@link AnswerCache#reset}). */
+    @VisibleForTesting
+    public static void resetPlaylists() {
+        allPlaylists.reset();
     }
 
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
@@ -67,10 +80,11 @@ public class PlaylistRepository {
      * AlbumRepository.getAlbums: an empty list handed out before the answer hid Library's playlist
      * section on every visit and flashed "No playlists created" in the playlist chooser.
      */
+    @NonNull
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
 
-        allPlaylists.get(App.getSubsonicClientInstance(false), PlaylistRepository::fetchPlaylists, all -> {
+        allPlaylists.get(all -> {
             // A copy: the answer is shared, and a sample is shuffled
             List<Playlist> playlists = all != null ? new ArrayList<>(all) : new ArrayList<>();
             if (random) {
@@ -89,17 +103,19 @@ public class PlaylistRepository {
      * spec §1); with {@code editableOnly}, also without the ones the server won't let this user change.
      * Waits until the smart playlists are known, so none slips into a list shown before.
      */
+    @NonNull
     public MutableLiveData<List<Playlist>> getOrdinaryPlaylists(boolean random, int size, boolean editableOnly) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
         SmartPlaylistRepository smart = SmartPlaylistRepository.get();
 
-        smart.whenIdsKnown(() -> allPlaylists.get(App.getSubsonicClientInstance(false), PlaylistRepository::fetchPlaylists, all ->
+        smart.whenIdsKnown(() -> allPlaylists.get(all ->
                 listLivePlaylists.setValue(ordinary(all != null ? all : new ArrayList<>(), smart::isSmart, editableOnly, random, size))));
 
         return listLivePlaylists;
     }
 
     /** The playlists that aren't smart (and, if asked, aren't read-only), then sampled: left out first, so a sample stays full. */
+    @NonNull
     public static List<Playlist> ordinary(List<Playlist> all, Predicate<Playlist> isSmart, boolean editableOnly, boolean random, int size) {
         List<Playlist> playlists = new ArrayList<>();
         for (Playlist playlist : all) {
@@ -127,6 +143,7 @@ public class PlaylistRepository {
                 }));
     }
 
+    @NonNull
     public MutableLiveData<List<Child>> getPlaylistSongs(String id) {
         MutableLiveData<List<Child>> listLivePlaylistSongs = new MutableLiveData<>();
 
@@ -152,6 +169,7 @@ public class PlaylistRepository {
      * 22). Null when the request fails. Never from a kept copy: the editor saves what it has back
      * to the server.
      */
+    @NonNull
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongs(String id) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
 
@@ -178,6 +196,7 @@ public class PlaylistRepository {
      * the kept songs stay; with none shown, it answers null. Only for showing a playlist: the editor
      * must never start from a stale copy.
      */
+    @NonNull
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
         boolean[] current = {false};
@@ -395,6 +414,7 @@ public class PlaylistRepository {
     }
 
     /** The "public" value that leaves a playlist's visibility as it is (for {@link #renameAndReplaceSongs}). */
+    @Nullable
     public static Boolean keepVisibility(Boolean isPublic) {
         return visibility(isPublic);
     }
@@ -413,6 +433,7 @@ public class PlaylistRepository {
         Toast.makeText(App.getContext(), messageRes, Toast.LENGTH_SHORT).show();
     }
 
+    @NonNull
     public LiveData<List<Playlist>> getPinnedPlaylists() {
         return playlistDao.getAll();
     }

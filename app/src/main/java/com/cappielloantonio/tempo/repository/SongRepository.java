@@ -35,6 +35,7 @@ import retrofit2.Response;
 
 public class SongRepository {
 
+    @NonNull
     public MutableLiveData<List<Child>> getStarredSongs(boolean random, int size) {
         // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
         // Home's outlined sections at once
@@ -65,6 +66,7 @@ public class SongRepository {
      * callers (Continuous Play, the player's mix button) add it after the song playing. Null when
      * there's nothing to mix (an unknown song, no library) or the read fails.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getInstantMix(String id, int count) {
         MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
 
@@ -99,6 +101,7 @@ public class SongRepository {
      * none before the songs are synced. Years, when given, keep only the sampled songs of those
      * years. Null when the read fails.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear) {
         return LocalQuery.load((db, lib) -> starred(ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear)),
                 new ArrayList<>(), Stage.SONGS);
@@ -109,6 +112,7 @@ public class SongRepository {
      * genre mix); none before the songs are synced. Years, when given, keep only the sampled songs
      * of those years. Answers nothing when the read fails.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre) {
         return getRandomSampleWithGenre(number, fromYear, toYear, genre, () -> {
         });
@@ -118,6 +122,7 @@ public class SongRepository {
      * As {@link #getRandomSampleWithGenre(int, Integer, Integer, String)}, for a page that tells the
      * user when its list can't load: a failed read runs {@code onFailure} instead.
      */
+    @NonNull
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Runnable onFailure) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
         readGenreSample(number, fromYear, toYear, genre, randomSongsSample::setValue, onFailure);
@@ -170,15 +175,8 @@ public class SongRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    public void setRating(String id, int rating) {
-        LocalListening.songRated(id, rating);
-        App.getSubsonicClientInstance(false)
-                .getMediaAnnotationClient()
-                .setRating(id, rating)
-                .enqueue(SubsonicCallbacks.IGNORED);
-    }
-
     /** The song; null when the reply has none or the request fails. */
+    @NonNull
     public MutableLiveData<Child> getSong(String id) {
         MutableLiveData<Child> song = new MutableLiveData<>();
 
@@ -190,6 +188,7 @@ public class SongRepository {
         return song;
     }
 
+    @NonNull
     public MutableLiveData<String> getSongLyrics(Child song) {
         MutableLiveData<String> lyrics = new MutableLiveData<>(null);
 

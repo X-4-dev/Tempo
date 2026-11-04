@@ -12,6 +12,7 @@ import com.cappielloantonio.tempo.model.LyricsCache
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.LyricsRepository
 import com.cappielloantonio.tempo.repository.OpenRepository
 import com.cappielloantonio.tempo.repository.QueueRepository
@@ -40,10 +41,8 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -60,7 +59,15 @@ class PlayerBottomSheetViewModelTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private val constructions = mutableListOf<MockedConstruction<*>>()
+    private val songRepository = mock(SongRepository::class.java)
+    private val albumRepository = mock(AlbumRepository::class.java)
+    private val artistRepository = mock(ArtistRepository::class.java)
+    private val openRepository = mock(OpenRepository::class.java)
+    private val lyricsRepository = mock(LyricsRepository::class.java)
+    private val queueRepository = mock(QueueRepository::class.java)
+    private val favoriteRepository = mock(FavoriteRepository::class.java)
+    private val starredSyncRepository = mock(StarredSyncRepository::class.java)
+    private val mocks: Map<Class<*>, Any> get() = mapOf(SongRepository::class.java to songRepository, AlbumRepository::class.java to albumRepository, ArtistRepository::class.java to artistRepository, OpenRepository::class.java to openRepository, LyricsRepository::class.java to lyricsRepository, QueueRepository::class.java to queueRepository, FavoriteRepository::class.java to favoriteRepository, StarredSyncRepository::class.java to starredSyncRepository)
 
     private val songRequests = mutableListOf<Pair<String, MutableLiveData<Child>>>()
     private val albumRequests = mutableListOf<Pair<String, MutableLiveData<AlbumID3>>>()
@@ -85,45 +92,29 @@ class PlayerBottomSheetViewModelTest {
     fun setUp() {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
-        constructions += mockConstruction(SongRepository::class.java) { repository, _ ->
-            `when`(repository.getSong(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<Child>()).also(songRequests::add).second }
-            `when`(repository.getSongLyrics(any())).thenAnswer { (it.getArgument<Child>(0).id to MutableLiveData<String>()).also(lyricsRequests::add).second }
-            `when`(repository.getInstantMix(anyString(), anyInt())).thenAnswer { MutableLiveData<List<Child>>() }
-        }
-        constructions += mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            `when`(repository.getAlbum(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<AlbumID3>()).also(albumRequests::add).second }
-        }
-        constructions += mockConstruction(ArtistRepository::class.java) { repository, _ ->
-            `when`(repository.getArtist(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<ArtistID3>()).also(artistRequests::add).second }
-        }
-        constructions += mockConstruction(OpenRepository::class.java) { repository, _ ->
-            `when`(repository.getLyricsBySongId(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<LyricsList>()).also(structuredRequests::add).second }
-        }
-        constructions += mockConstruction(LyricsRepository::class.java) { repository, _ ->
-            `when`(repository.observeLyrics(anyString())).thenAnswer { savedLyrics.getOrPut(it.getArgument(0)) { MutableLiveData() } }
-        }
-        constructions += mockConstruction(QueueRepository::class.java) { repository, _ ->
-            `when`(repository.media).thenAnswer { queueMedia }
-            org.mockito.Mockito.doAnswer { it.getArgument<java.util.function.Consumer<List<Child>>>(0).accept(queueMedia); null }
-                .`when`(repository).getMedia(any<java.util.function.Consumer<List<Child>>>())
-        }
-        constructions += mockConstruction(FavoriteRepository::class.java) { repository, _ ->
-            `when`(repository.toggleSong(any())).thenAnswer { starredNow }
-        }
-        constructions += mockConstruction(StarredSyncRepository::class.java)
+        `when`(songRepository.getSong(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<Child>()).also(songRequests::add).second }
+        `when`(songRepository.getSongLyrics(any())).thenAnswer { (it.getArgument<Child>(0).id to MutableLiveData<String>()).also(lyricsRequests::add).second }
+        `when`(songRepository.getInstantMix(anyString(), anyInt())).thenAnswer { MutableLiveData<List<Child>>() }
+        `when`(albumRepository.getAlbum(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<AlbumID3>()).also(albumRequests::add).second }
+        `when`(artistRepository.getArtist(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<ArtistID3>()).also(artistRequests::add).second }
+        `when`(openRepository.getLyricsBySongId(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<LyricsList>()).also(structuredRequests::add).second }
+        `when`(lyricsRepository.observeLyrics(anyString())).thenAnswer { savedLyrics.getOrPut(it.getArgument(0)) { MutableLiveData() } }
+        `when`(queueRepository.media).thenAnswer { queueMedia }
+        org.mockito.Mockito.doAnswer { it.getArgument<java.util.function.Consumer<List<Child>>>(0).accept(queueMedia); null }
+            .`when`(queueRepository).getMedia(any<java.util.function.Consumer<List<Child>>>())
+        `when`(favoriteRepository.toggleSong(any())).thenAnswer { starredNow }
 
-        viewModel = PlayerBottomSheetViewModel(mock(Application::class.java))
+        viewModel = PlayerBottomSheetViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, queueRepository, FavoriteToggle(favoriteRepository, starredSyncRepository), openRepository, lyricsRepository)
     }
 
     @After
     fun tearDown() {
-        constructions.reversed().forEach { it.close() }
         app.close()
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> repository(type: Class<T>): T =
-        constructions.first { it.constructed().firstOrNull()?.let(type::isInstance) == true }.constructed().single() as T
+        mocks.getValue(type) as T
 
     private fun song(id: String) = Child(id).apply { title = "Title $id"; artist = "Artist $id" }
 

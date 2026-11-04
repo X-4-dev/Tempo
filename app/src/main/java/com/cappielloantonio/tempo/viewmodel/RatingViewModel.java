@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -8,6 +11,7 @@ import androidx.lifecycle.LiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -17,23 +21,32 @@ public class RatingViewModel extends AndroidViewModel {
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
+    private final RatingRepository ratingRepository;
 
     private Child song;
     private AlbumID3 album;
     private ArtistID3 artist;
 
     public RatingViewModel(@NonNull Application application) {
-        super(application);
-
-        songRepository = new SongRepository();
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().ratings());
     }
 
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    RatingViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, RatingRepository ratingRepository) {
+        super(application);
+
+        this.songRepository = songRepository;
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.ratingRepository = ratingRepository;
+    }
+
+    @Nullable
     public Child getSong() {
         return song;
     }
 
+    @NonNull
     public LiveData<Child> getLiveSong() {
         return songRepository.getSong(song.getId());
     }
@@ -44,10 +57,12 @@ public class RatingViewModel extends AndroidViewModel {
         this.artist = null;
     }
 
+    @Nullable
     public AlbumID3 getAlbum() {
         return album;
     }
 
+    @NonNull
     public LiveData<AlbumID3> getLiveAlbum() {
         return albumRepository.getAlbum(album.getId());
     }
@@ -58,10 +73,12 @@ public class RatingViewModel extends AndroidViewModel {
         this.artist = null;
     }
 
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }
 
+    @NonNull
     public LiveData<ArtistID3> getLiveArtist() {
         return artistRepository.getArtist(artist.getId());
     }
@@ -74,11 +91,11 @@ public class RatingViewModel extends AndroidViewModel {
 
     public void rate(int star) {
         if (song != null) {
-            songRepository.setRating(song.getId(), star);
+            ratingRepository.rate(RatingRepository.Kind.SONG, song.getId(), star);
         } else if (album != null) {
-            albumRepository.setRating(album.getId(), star);
+            ratingRepository.rate(RatingRepository.Kind.ALBUM, album.getId(), star);
         } else if (artist != null) {
-            artistRepository.setRating(artist.getId(), star);
+            ratingRepository.rate(RatingRepository.Kind.ARTIST, artist.getId(), star);
         }
     }
 }

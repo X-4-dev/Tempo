@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -33,9 +36,14 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().playlists());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlaylistPageViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 
-        playlistRepository = new PlaylistRepository();
+        this.playlistRepository = playlistRepository;
     }
 
     /**
@@ -44,10 +52,12 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * playlist several times over, and when one of them failed the Play buttons stayed disabled
      * beside a filled song list.
      */
+    @NonNull
     public LiveData<List<Child>> getPlaylistSongLiveList() {
         return songLiveList;
     }
 
+    @Nullable
     public Playlist getPlaylist() {
         return playlist;
     }
@@ -131,6 +141,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         });
     }
 
+    @NonNull
     public LiveData<Boolean> isPinned(LifecycleOwner owner) {
         MutableLiveData<Boolean> isPinnedLive = new MutableLiveData<>();
 

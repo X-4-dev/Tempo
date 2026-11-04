@@ -1,6 +1,8 @@
 package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativeRules
@@ -40,7 +42,7 @@ class QuickScan(
         if (scan.scanning) return@run engine.waitForServer()
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
         if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) {
-            state.result = "UP_TO_DATE"
+            state.result = ScanResult.UP_TO_DATE
             state.waitingForScan = false
             engine.save(state)
             return@run SyncOutcome.UpToDate
@@ -95,26 +97,7 @@ class QuickScan(
     }
 
     private fun start(state: SyncStateRow, scan: ScanState) {
-        state.apply {
-            scanId += 1
-            kind = KIND
-            lastScanAtStart = scan.lastScan
-            lastScanSeen = scan.lastScan
-            result = "RUNNING"
-            stage = Stage.GENRES.name
-            nextOffset = 0
-            stageReceived = 0
-            stageFirstTotal = -1
-            stageLastTotal = -1
-            sweepOk = ""
-            scanMoved = scan.scanning
-            pendingWatermark = watermark
-            failureReason = null
-            error = null
-            waitingForScan = false
-            startedAt = engine.clock()
-            finishedAt = 0
-        }
+        engine.beginScan(state, KIND, scan, pendingWatermark = state.watermark)
         engine.save(state)
     }
 
@@ -261,19 +244,7 @@ class QuickScan(
 
     private fun finish(state: SyncStateRow): SyncOutcome {
         dao.recountGenres()
-        val now = engine.clock()
-        state.apply {
-            // as Full Scan: no later than a scan Navidrome ran meanwhile
-            watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
-            lastSuccessLastScan = lastScanAtStart
-            lastSuccessKind = KIND
-            lastSuccessAt = now
-            finishedAt = now
-            result = "DONE"
-            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt() ?: artistDataMark)
-            artistDataPass = null
-            artistDataOffset = 0
-        }
+        engine.finishScan(state, KIND, ScanResult.DONE, dao.maxArtistDataChangedAt() ?: state.artistDataMark)
         // A library synced before artist data existed has it from its first Quick Scan
         val artistDataNow = !state.readyArtistData
         state.readyArtistData = true
@@ -283,6 +254,6 @@ class QuickScan(
     }
 
     private companion object {
-        const val KIND = "quick"
+        val KIND = ScanKind.QUICK
     }
 }

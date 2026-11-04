@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
@@ -35,7 +37,7 @@ class SyncStatusTextTest {
     private fun describe(state: SyncStateRow?, live: LiveStatus = idle, version: String? = null) =
         SyncStatusText.describe(context, state, live, zone, version)
 
-    private fun done(result: String = "DONE", kind: String = "full") =
+    private fun done(result: ScanResult = ScanResult.DONE, kind: ScanKind = ScanKind.FULL) =
         SyncStateRow(kind = kind, result = result, lastSuccessKind = kind, lastSuccessAt = at, finishedAt = at, fullScanDone = true)
 
     @Test
@@ -49,7 +51,7 @@ class SyncStatusTextTest {
     fun aFinishedSyncIsOneLineOfWhenAndWhat() {
         // The counts moved behind Size (owner, 2026-10-30)
         assertEquals("Last sync: ${date(at)}, Full sync", describe(done()))
-        assertEquals("Last sync: ${date(at)}, Quick sync", describe(done(kind = "quick")))
+        assertEquals("Last sync: ${date(at)}, Quick sync", describe(done(kind = ScanKind.QUICK)))
     }
 
     @Test
@@ -59,7 +61,7 @@ class SyncStatusTextTest {
 
     @Test
     fun aSweepSkippedSyncSaysToRunFullScanAgain() {
-        val text = describe(done(result = "DONE_PARTIAL"))
+        val text = describe(done(result = ScanResult.DONE_PARTIAL))
 
         assertTrue(text, text.contains("Your library changed during the sync. Run a full sync to finish."))
         assertTrue(text.startsWith("Last sync: ${date(at)}, Full sync\n"))
@@ -68,7 +70,7 @@ class SyncStatusTextTest {
     @Test
     fun aFailedSyncSaysWhy() {
         fun failed(reason: SyncOutcome.Reason, error: String? = null) =
-            describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = reason.name, error = error, finishedAt = at), version = "0.58.0")
+            describe(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.FAILED, failureReason = reason.name, error = error, finishedAt = at), version = "0.58.0")
 
         assertTrue(failed(SyncOutcome.Reason.RESPONSE_CHANGED).endsWith("Sync stopped: this server version (0.58.0) needs a newer Tempo."))
         assertTrue(failed(SyncOutcome.Reason.SIGN_IN_AGAIN).endsWith("Sign in again."))
@@ -91,28 +93,28 @@ class SyncStatusTextTest {
     @Test
     fun aFailureStaysExplainedWhileTheSyncWaitsForAScan() {
         // Waiting for the scan mustn't hide what the user has to do about the failure
-        val failed = SyncStateRow(kind = "full", result = "FAILED", failureReason = SyncOutcome.Reason.SIGN_IN_AGAIN.name, finishedAt = at, waitingForScan = true)
+        val failed = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.FAILED, failureReason = SyncOutcome.Reason.SIGN_IN_AGAIN.name, finishedAt = at, waitingForScan = true)
 
         assertEquals("Last sync: ${date(at)}, Full sync, failed\nSign in again.\nYour server is still updating. Sync again later.", describe(failed))
     }
 
     @Test
     fun anUnknownServerVersionIsSaidSo() {
-        val text = describe(SyncStateRow(kind = "full", result = "FAILED", failureReason = "RESPONSE_CHANGED", finishedAt = at))
+        val text = describe(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.FAILED, failureReason = "RESPONSE_CHANGED", finishedAt = at))
 
         assertTrue(text, text.endsWith("Sync stopped: this server version (unknown) needs a newer Tempo."))
     }
 
     @Test
     fun aStoppedSyncSaysWhereItStopped() {
-        val state = SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 412_000, stageFirstTotal = 1_441_246)
+        val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, stage = "SONGS", stageReceived = 412_000, stageFirstTotal = 1_441_246)
 
         assertEquals("Stopped at songs 412,000 of 1,441,246", describe(state))
     }
 
     @Test
     fun anInterruptedSyncThatIsNotQueuedCountsAsStopped() {
-        val state = SyncStateRow(kind = "full", result = "RUNNING", stage = "ALBUMS", stageReceived = 2_000, stageFirstTotal = 149_208)
+        val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.RUNNING, stage = "ALBUMS", stageReceived = 2_000, stageFirstTotal = 149_208)
 
         assertEquals("Stopped at albums 2,000 of 149,208", describe(state))
     }
@@ -143,7 +145,7 @@ class SyncStatusTextTest {
 
     @Test
     fun aRetryInBackoffIsNotShownAsWaiting() {
-        val state = SyncStateRow(kind = "full", result = "RUNNING", stage = "SONGS", stageReceived = 10_000, stageFirstTotal = 1_441_246)
+        val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.RUNNING, stage = "SONGS", stageReceived = 10_000, stageFirstTotal = 1_441_246)
         val infos = listOf(RecordingWorkOps.info(WorkInfo.State.ENQUEUED, runAttemptCount = 1))
 
         val live = SyncStatusText.liveStatus(infos, state, "wifi_charging")

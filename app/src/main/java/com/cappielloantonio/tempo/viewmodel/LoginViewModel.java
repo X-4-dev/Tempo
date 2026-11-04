@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -18,11 +21,17 @@ public class LoginViewModel extends AndroidViewModel {
     private Server toEdit = null;
 
     public LoginViewModel(@NonNull Application application) {
-        super(application);
-
-        serverRepository = new ServerRepository();
+        this(application, AppContainer.get().servers());
     }
 
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    LoginViewModel(@NonNull Application application, ServerRepository serverRepository) {
+        super(application);
+
+        this.serverRepository = serverRepository;
+    }
+
+    @NonNull
     public LiveData<List<Server>> getServerList() {
         return serverRepository.getLiveServer();
     }
@@ -48,6 +57,7 @@ public class LoginViewModel extends AndroidViewModel {
         toEdit = server;
     }
 
+    @Nullable
     public Server getServerToEdit() {
         return toEdit;
     }

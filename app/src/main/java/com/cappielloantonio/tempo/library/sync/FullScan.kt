@@ -2,13 +2,14 @@ package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.AlbumItem
 import com.cappielloantonio.tempo.navidrome.ArtistDataItem
 import com.cappielloantonio.tempo.navidrome.ArtistItem
 import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativePage
-import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.ScanState
 import com.cappielloantonio.tempo.navidrome.SongItem
 
@@ -29,7 +30,7 @@ class FullScan(private val engine: SyncEngine) {
         val scan = api.scanStatus()
         if (scan.scanning) return@run engine.waitForServer()
         if (resume && isResumable(state)) {
-            state.result = "RUNNING"
+            state.result = ScanResult.RUNNING
             state.waitingForScan = false
             engine.save(state)
             if (engine.lastScanMoved(state)) restartStage(state)
@@ -95,48 +96,20 @@ class FullScan(private val engine: SyncEngine) {
     private fun finish(state: SyncStateRow): SyncOutcome {
         val skipped = Stage.values().filter { it.name !in sweptStages(state) }.toSet()
         dao.recountGenres()
-        val now = engine.clock()
+        engine.finishScan(state, KIND, if (skipped.isEmpty()) ScanResult.DONE else ScanResult.DONE_PARTIAL, dao.maxArtistDataChangedAt())
         state.apply {
-            // An album that Navidrome's scan re-imported after we read it can sit below newer ones read
-            // later: the next Quick Scan then starts from before that scan
-            watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
-            lastSuccessLastScan = lastScanAtStart
-            lastSuccessKind = KIND
-            lastSuccessAt = now
             fullScanDone = true
-            artistDataMark = engine.artistDataMark(this, dao.maxArtistDataChangedAt())
-            // Everything was read: a Quick Scan's unfinished artist data pass is done with
-            artistDataPass = null
-            artistDataOffset = 0
             // Every song's listening data was just written: the listening check starts from here
             listeningMark = startedAt
-            finishedAt = now
-            result = if (skipped.isEmpty()) "DONE" else "DONE_PARTIAL"
         }
         engine.save(state)
         return SyncOutcome.Done(skipped)
     }
 
-    private fun isResumable(state: SyncStateRow) =
-        state.kind == KIND && state.result in setOf("RUNNING", "STOPPED", "FAILED")
+    private fun isResumable(state: SyncStateRow) = state.isInterruptedFullScan()
 
     private fun startNewScan(state: SyncStateRow, scan: ScanState) {
-        state.apply {
-            scanId += 1
-            kind = KIND
-            lastScanAtStart = scan.lastScan
-            lastScanSeen = scan.lastScan
-            result = "RUNNING"
-            stage = Stage.GENRES.name
-            sweepOk = ""
-            scanMoved = scan.scanning
-            pendingWatermark = 0
-            failureReason = null
-            error = null
-            waitingForScan = false
-            startedAt = engine.clock()
-            finishedAt = 0
-        }
+        engine.beginScan(state, KIND, scan, pendingWatermark = 0)
         restartStage(state)
     }
 
@@ -199,7 +172,7 @@ class FullScan(private val engine: SyncEngine) {
      * to write with them, 8.2 s without, the build after included). A library that has songs keeps them.
      */
     private fun dropIndexesForAFirstScan(state: SyncStateRow) {
-        if (isReady(state, Stage.SONGS) || state.nextOffset != 0) return
+        if (state.isReady(Stage.SONGS) || state.nextOffset != 0) return
         val db = engine.db.openHelper.writableDatabase
         val empty = db.query("SELECT NOT EXISTS (SELECT 1 FROM song)").use { it.moveToFirst() && it.getInt(0) == 1 }
         if (empty) LibraryDatabase.dropSongIndexes(db)
@@ -214,30 +187,15 @@ class FullScan(private val engine: SyncEngine) {
         if (countsHeld) ok += stage.name
         state.sweepOk = ok.joinToString(",")
 
-        val newlyReady = !isReady(state, stage)
-        if (newlyReady) setReady(state, stage)
+        val newlyReady = !state.isReady(stage)
+        if (newlyReady) state.setReady(stage)
         engine.save(state)
         if (newlyReady) engine.onReady(stage)
     }
 
-    private fun isReady(state: SyncStateRow, stage: Stage) = when (stage) {
-        Stage.GENRES -> state.readyGenres
-        Stage.ARTISTS -> state.readyArtists
-        Stage.ALBUMS -> state.readyAlbums
-        Stage.SONGS -> state.readySongs
-        Stage.ARTIST_DATA -> state.readyArtistData
-    }
-
-    private fun setReady(state: SyncStateRow, stage: Stage) = when (stage) {
-        Stage.GENRES -> state.readyGenres = true
-        Stage.ARTISTS -> state.readyArtists = true
-        Stage.ALBUMS -> state.readyAlbums = true
-        Stage.SONGS -> state.readySongs = true
-        Stage.ARTIST_DATA -> state.readyArtistData = true
-    }
 
     private companion object {
-        const val KIND = "full"
+        val KIND = ScanKind.FULL
         const val SWEEP = "SWEEP"
         const val FINISH = "FINISH"
         val STEPS = Stage.values().map { it.name } + listOf(SWEEP, FINISH)

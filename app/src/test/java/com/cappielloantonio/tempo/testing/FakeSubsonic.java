@@ -54,6 +54,8 @@ public final class FakeSubsonic implements AutoCloseable {
         this.ownsApp = ownsApp;
         app.when(() -> App.getSubsonicClientInstance(anyBoolean())).thenReturn(subsonic);
         app.when(App::getSubsonicPublicClientInstance).thenReturn(subsonic);
+        // A new server: no other server's playlists, and no request left waiting on one
+        com.cappielloantonio.tempo.repository.PlaylistRepository.resetPlaylists();
     }
 
     private Object client(Class<?> type) {

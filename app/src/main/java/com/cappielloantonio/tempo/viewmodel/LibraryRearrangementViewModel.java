@@ -24,6 +24,7 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
     }
 
     /** The list being rearranged while the dialog is open, else the saved arrangement. */
+    @NonNull
     public List<HomeSector> getLibrarySectorList() {
         if (sectors == null || sectors.isEmpty()) sectors = arrangement(getApplication());
         return sectors;
@@ -49,6 +50,7 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
      * The saved arrangement, every section in it: one saved before a section existed gets it at the
      * end, shown, and one no longer known is dropped. Titles follow the current language.
      */
+    @NonNull
     public static List<HomeSector> arrangement(Application application) {
         List<HomeSector> standard = standard(application);
         List<HomeSector> chosen = saved();

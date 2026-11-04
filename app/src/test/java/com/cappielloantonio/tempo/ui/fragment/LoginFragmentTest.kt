@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import android.view.View
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.recyclerview.widget.RecyclerView
@@ -55,8 +56,8 @@ class LoginFragmentTest {
         NavidromeLogin.mainThread = Executor { it.run() }
         NavidromeLogin.addressOverride = navidrome.baseUrl
         // A login opens its local library: in place, on files the test thread may query
-        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
-        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.opener(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
     }
 
     @After
@@ -67,7 +68,7 @@ class LoginFragmentTest {
         NavidromeLogin.mainThread = savedMainThread
         NavidromeLogin.addressOverride = null
         navidrome.close()
-        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        TestLibrary.reset()
         androidx.test.core.app.ApplicationProvider.getApplicationContext<android.content.Context>().getDatabasePath("x").parentFile?.listFiles()?.filter { it.name.startsWith("library_") }?.forEach { it.delete() }
     }
 
@@ -142,8 +143,8 @@ class LoginFragmentTest {
 
     @Test
     fun aSignedInServerOpensItsLocalLibraryAndLogoutClosesItButKeepsTheFile() {
-        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
-        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.opener(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
         screen.database.db.serverDao().insert(home)
         screen.launch()
         tapServer(0)
@@ -163,8 +164,8 @@ class LoginFragmentTest {
 
     @Test
     fun aFailedLoginLeavesNoLibraryFile() {
-        com.cappielloantonio.tempo.library.LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
-        com.cappielloantonio.tempo.library.LocalLibrary.get().openerForTesting(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.opener(com.cappielloantonio.tempo.testing.InMemoryLibrary.fileOpener)
         screen.database.db.serverDao().insert(home)
         screen.launch()
 

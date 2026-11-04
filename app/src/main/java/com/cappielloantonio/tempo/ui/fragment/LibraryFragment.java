@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.os.Bundle;
 import android.graphics.drawable.GradientDrawable;
 import android.view.Gravity;
@@ -448,7 +450,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         bind.smartPlaylistAdd.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistBuilderFragment, null));
         bind.smartPlaylistSeeAll.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.smartPlaylistsFragment, null));
 
-        SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list())
+        SmartLists.live(GeneratorStore.get().live(), AppContainer.get().queues().getQueuesLive(), SmartPlaylistRepository.get().list())
                 .observe(getViewLifecycleOwner(), shown -> {
                     if (bind == null) return;
                     List<SmartListItem> items = shown.getItems();

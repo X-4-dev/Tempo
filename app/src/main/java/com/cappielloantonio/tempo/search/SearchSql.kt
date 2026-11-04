@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.search
 
+import com.cappielloantonio.tempo.library.db.LibrarySql
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.cappielloantonio.tempo.library.db.SongValueRow
 import com.cappielloantonio.tempo.library.read.FtsQuery
@@ -174,7 +175,7 @@ object SearchSql {
     private fun placeholders(count: Int) = List(count) { "?" }.joinToString(",")
 
     /** [text] for a LIKE prefix test, its wildcards escaped with `\`. */
-    private fun likePrefix(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
+    private fun likePrefix(text: String) = LibrarySql.escapeLike(text) + "%"
 
     // The words as an FTS match; text without words matches nothing ("0"), as the old search did
     private fun Query.words(spec: SearchSpec, table: String) {
@@ -570,7 +571,7 @@ object SearchSql {
         val text = spec.text.isNotBlank()
         val q = Query(if (text) "artist_fts CROSS JOIN artist ON artist.rowid = artist_fts.rowid" else "artist")
         q.words(spec, "artist_fts")
-        if (lib != null) q.where("EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id WHERE aa.artist_id = artist.id AND a.library_id = ?)", lib)
+        if (lib != null) q.where(LibrarySql.ARTIST_IN_LIB_ARG, lib)
         val filters = spec.filters
         // Filters an artist has no answer to leave no artists (SearchFilters.appliesTo keeps them out of the results)
         if (!filters.appliesTo(SearchType.ARTISTS)) q.where("0")

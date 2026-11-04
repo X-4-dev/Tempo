@@ -33,13 +33,11 @@ import androidx.preference.PreferenceScreen;
 import androidx.preference.TwoStatePreference;
 
 import com.cappielloantonio.tempo.BuildConfig;
-import com.cappielloantonio.tempo.library.sync.DebugSync;
+import com.cappielloantonio.tempo.DebugTools;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
-import kotlin.Unit;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentSettingsBinding;
 import com.cappielloantonio.tempo.helper.ThemeHelper;
-import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.service.DownloaderService;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
@@ -102,6 +100,26 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         super.onCreate(savedInstanceState);
 
         listenForStarredSyncCancel();
+        listenForStorageChanges();
+    }
+
+    // The storage dialogs' choice, as a result so a dialog re-created after a rotation still
+    // updates the summary (code health ARCH-4)
+    private void listenForStorageChanges() {
+        getChildFragmentManager().setFragmentResultListener(StreamingCacheStorageDialog.RESULT, this, (requestKey, result) -> {
+            Preference preference = findPreference("streaming_cache_storage");
+            if (preference == null) return;
+            preference.setSummary(result.getBoolean(StreamingCacheStorageDialog.EXTERNAL)
+                    ? R.string.streaming_cache_storage_external_dialog_positive_button
+                    : R.string.streaming_cache_storage_internal_dialog_negative_button);
+        });
+        getChildFragmentManager().setFragmentResultListener(DownloadStorageDialog.RESULT, this, (requestKey, result) -> {
+            Preference preference = findPreference("download_storage");
+            if (preference == null) return;
+            preference.setSummary(result.getBoolean(DownloadStorageDialog.EXTERNAL)
+                    ? R.string.download_storage_external_dialog_positive_button
+                    : R.string.download_storage_internal_dialog_negative_button);
+        });
     }
 
     @Override
@@ -158,7 +176,8 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         setValueSummaries();
 
         actionLogout();
-        actionDebugFullScan();
+        // Debug builds' rows (the library sync's measuring run); none in a release build
+        DebugTools.addSettingsRows(this);
         bindLocalLibrary();
         actionDownloadWifiOnly();
         actionNetworkPingTimeout();
@@ -504,28 +523,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
-    // The library sync prototype's measuring run, in debug builds only (DebugSync)
-    private void actionDebugFullScan() {
-        Preference preference = findPreference("library_debug_full_scan");
-        if (preference == null || !BuildConfig.DEBUG) return;
-        preference.setVisible(true);
-        preference.setOnPreferenceClickListener(p -> {
-            new MaterialAlertDialogBuilder(requireContext())
-                    .setTitle("Library Full Scan")
-                    .setItems(new CharSequence[]{"First 100,000 songs", "All songs", "Resume the last run"}, (dialog, which) ->
-                            DebugSync.INSTANCE.runFullScan(requireContext(), which == 0 ? 100_000 : null, which == 2, message -> {
-                                // Off the main thread; the page may be gone by then
-                                android.app.Activity activity = getActivity();
-                                if (activity != null) activity.runOnUiThread(() -> {
-                                    if (!isViewGone()) preference.setSummary(message);
-                                });
-                                return Unit.INSTANCE;
-                            }))
-                    .show();
-            return true;
-        });
-    }
-
     // B18 (Tempus 0a80e9ed): running and queued downloads follow the switch at once. The value is
     // saved by the switch itself; the download service gets it here, and DownloadUtil at start
     private void actionDownloadWifiOnly() {
@@ -593,18 +590,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionChangeStreamingCacheStorage() {
         if (findPreference("streaming_cache_storage") == null) return;
         findPreference("streaming_cache_storage").setOnPreferenceClickListener(preference -> {
-            StreamingCacheStorageDialog dialog = new StreamingCacheStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_external_dialog_positive_button);
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("streaming_cache_storage").setSummary(R.string.streaming_cache_storage_internal_dialog_negative_button);
-                }
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            new StreamingCacheStorageDialog().show(getChildFragmentManager(), null);
             return true;
         });
     }
@@ -612,18 +598,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     private void actionChangeDownloadStorage() {
         if (findPreference("download_storage") == null) return;
         findPreference("download_storage").setOnPreferenceClickListener(preference -> {
-            DownloadStorageDialog dialog = new DownloadStorageDialog(new DialogClickCallback() {
-                @Override
-                public void onPositiveClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_external_dialog_positive_button);
-                }
-
-                @Override
-                public void onNegativeClick() {
-                    findPreference("download_storage").setSummary(R.string.download_storage_internal_dialog_negative_button);
-                }
-            });
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            new DownloadStorageDialog().show(getChildFragmentManager(), null);
             return true;
         });
     }

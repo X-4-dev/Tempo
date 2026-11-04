@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.service.DownloadChanges;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
@@ -267,6 +268,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         list = recyclerView;
         recyclerView.addOnAttachStateChangeListener(onScreen);
         if (recyclerView.isAttachedToWindow()) DownloadChanges.listen(redrawDownloadMarks);
+        FavoriteRegistry.listen(starChanged);
     }
 
     @Override
@@ -275,15 +277,20 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         list = null;
         recyclerView.removeOnAttachStateChangeListener(onScreen);
         DownloadChanges.stop(redrawDownloadMarks);
+        FavoriteRegistry.unlisten(starChanged);
     }
 
     @Override
     public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
-        // Payloads add up between layouts: any number of marks is still only a mark
-        boolean onlyTheMark = !payloads.isEmpty();
-        for (Object payload : payloads) onlyTheMark &= payload == DOWNLOAD_MARK;
-        if (onlyTheMark) showDownloadMark(holder, songs.get(position));
-        else onBindViewHolder(holder, position);
+        // Payloads add up between layouts: any number of marks and stars is still only those
+        boolean partly = !payloads.isEmpty();
+        for (Object payload : payloads) partly &= payload == DOWNLOAD_MARK || payload == STAR;
+        if (!partly) {
+            onBindViewHolder(holder, position);
+            return;
+        }
+        if (payloads.contains(DOWNLOAD_MARK)) showDownloadMark(holder, songs.get(position));
+        if (payloads.contains(STAR) && showRatings) bindStar(holder, songs.get(position));
     }
 
     @Override
@@ -298,9 +305,9 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         boolean byTheAlbumsArtist = album != null && song.getArtist() != null && song.getArtist().equals(album.getArtist());
         holder.item.trackDurationTextView.setVisibility(byTheAlbumsArtist ? View.VISIBLE : View.GONE);
         if (byTheAlbumsArtist) {
-            String quality = MusicUtil.getReadableAudioQualityString(song).trim();
+            String quality = MediaText.getReadableAudioQualityString(song).trim();
             if (quality.startsWith("·")) quality = quality.substring(1).trim();
-            holder.item.trackDurationTextView.setText(MusicUtil.getReadableDurationString(song.getDuration(), false));
+            holder.item.trackDurationTextView.setText(MediaText.getReadableDurationString(song.getDuration(), false));
             holder.item.searchResultSongSubtitleTextView.setText(quality);
             holder.item.searchResultSongSubtitleTextView.setVisibility(quality.isEmpty() ? View.GONE : View.VISIBLE);
         } else {
@@ -311,13 +318,13 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
                             this.showAlbum ?
                                     song.getAlbum() :
                                     song.getArtist(),
-                            MusicUtil.getReadableDurationString(song.getDuration(), false),
-                            MusicUtil.getReadableAudioQualityString(song)
+                            MediaText.getReadableDurationString(song.getDuration(), false),
+                            MediaText.getReadableAudioQualityString(song)
                     )
             );
         }
 
-        holder.item.trackNumberTextView.setText(MusicUtil.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
+        holder.item.trackNumberTextView.setText(MediaText.getReadableTrackNumber(holder.itemView.getContext(), song.getTrack()));
 
         holder.item.rankTextView.setVisibility(showRanks ? View.VISIBLE : View.GONE);
         if (showRanks) holder.item.rankTextView.setText(String.valueOf(shownFirstRank + position));
@@ -354,10 +361,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         }
 
         if (showRatings) {
-            boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-            holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
-
-            holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
+            bindStar(holder, song);
             holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
 
             if (song.getUserRating() != null) {
@@ -366,6 +370,33 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             }
         } else {
             holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
+        }
+    }
+
+    // The row's star, as resolved now (the server's, under the user's own stars on their way)
+    private void bindStar(ViewHolder holder, Child song) {
+        boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
+        holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
+        holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
+    }
+
+    /*
+     * A star changed elsewhere (a row's sheet, the player) redraws the rows showing that song while
+     * this list is on screen (code health LIB-D1, J8): before, a shown list kept the old star until
+     * the row was bound again.
+     */
+    private static final Object STAR = new Object();
+    private final FavoriteRegistry.Listener starChanged = (kind, id) -> {
+        if (kind == FavoriteRegistry.Kind.SONG) AppExecutors.main().execute(() -> {
+            if (list != null) redrawStar(id);
+        });
+    };
+
+    @VisibleForTesting
+    void redrawStar(String id) {
+        List<Child> shown = songs;
+        for (int i = 0; i < shown.size(); i++) {
+            if (Objects.equals(shown.get(i).getId(), id)) notifyItemChanged(i, STAR);
         }
     }
 
@@ -436,10 +467,6 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     // reused for another song, and scrolling a large list kept inflating new rows until it ran
     // out of memory.
 
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
 
     public Child getItem(int id) {
         return songs.get(id);

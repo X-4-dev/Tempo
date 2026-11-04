@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.library.db;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.Consumer;
+import java.util.function.Function;
 
 /**
  * Splits lists bound into SQL so that no statement binds more than {@link #MAX} values: Android 11
@@ -21,5 +23,17 @@ public final class Chunks {
             chunks.add(list.subList(start, Math.min(list.size(), start + size)));
         }
         return chunks;
+    }
+
+    /** {@code read} of each chunk of at most {@code size} items, the answers in order (code health LIB-D6). */
+    public static <T, R> List<R> collect(List<T> items, int size, Function<List<T>, List<R>> read) {
+        List<R> all = new ArrayList<>();
+        for (List<T> chunk : of(items, size)) all.addAll(read.apply(chunk));
+        return all;
+    }
+
+    /** {@code write} for each chunk of at most {@code size} items. */
+    public static <T> void each(List<T> items, int size, Consumer<List<T>> write) {
+        for (List<T> chunk : of(items, size)) write.accept(chunk);
     }
 }

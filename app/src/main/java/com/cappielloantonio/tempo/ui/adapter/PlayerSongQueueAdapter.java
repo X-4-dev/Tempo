@@ -19,12 +19,11 @@ import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.databinding.ItemPlayerQueueSongBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -92,14 +91,11 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
 
     /** Dims the songs before the playing one. */
     private void showPlayed(ViewHolder holder) {
-        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, new MediaIndexCallback() {
-            @Override
-            public void onRecovery(int index) {
-                float alpha = holder.getLayoutPosition() < index ? 0.2f : 1.0f;
-                holder.item.queueSongTitleTextView.setAlpha(alpha);
-                holder.item.queueSongSubtitleTextView.setAlpha(alpha);
-                holder.item.ratingIndicatorImageView.setAlpha(alpha);
-            }
+        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, index -> {
+            float alpha = holder.getLayoutPosition() < index ? 0.2f : 1.0f;
+            holder.item.queueSongTitleTextView.setAlpha(alpha);
+            holder.item.queueSongSubtitleTextView.setAlpha(alpha);
+            holder.item.ratingIndicatorImageView.setAlpha(alpha);
         });
     }
 
@@ -112,8 +108,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
                 holder.itemView.getContext().getString(
                         R.string.song_subtitle_formatter,
                         song.getArtist(),
-                        MusicUtil.getReadableDurationString(song.getDuration(), false),
-                        MusicUtil.getReadableAudioQualityString(song)
+                        MediaText.getReadableDurationString(song.getDuration(), false),
+                        MediaText.getReadableAudioQualityString(song)
                 )
         );
 
@@ -173,10 +169,6 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         return songs.size();
     }
 
-    @Override
-    public long getItemId(int position) {
-        return position;
-    }
 
     /** The tinted player's colours for the rows (UI refresh §4); null keeps the theme's. */
     public void setColors(PlayerColors colors) {

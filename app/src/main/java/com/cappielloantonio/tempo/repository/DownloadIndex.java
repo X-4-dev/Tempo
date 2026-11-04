@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import android.util.Log;
 
 import androidx.annotation.Nullable;
@@ -105,6 +107,7 @@ public final class DownloadIndex {
     }
 
     /** The ids of the songs whose download has finished. */
+    @NonNull
     public static List<String> finishedIds() {
         ensureLoaded();
         List<String> ids = new ArrayList<>();

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -17,12 +18,11 @@ import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueSummary;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.repository.LyricsRepository;
 import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -46,10 +46,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final QueueRepository queueRepository;
-    private final FavoriteRepository favoriteRepository;
+    private final FavoriteToggle favoriteToggle;
     private final OpenRepository openRepository;
     private final LyricsRepository lyricsRepository;
-    private final StarredSyncRepository starredSyncRepository;
     private final MutableLiveData<String> lyricsLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<LyricsList> lyricsListLiveData = new MutableLiveData<>(null);
     private final MutableLiveData<Boolean> lyricsCachedLiveData = new MutableLiveData<>(false);
@@ -80,28 +79,35 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
 
     public PlayerBottomSheetViewModel(@NonNull Application application) {
-        super(application);
-
-        songRepository = new SongRepository();
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        queueRepository = new QueueRepository();
-        favoriteRepository = new FavoriteRepository();
-        openRepository = new OpenRepository();
-        lyricsRepository = new LyricsRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().queues(), AppContainer.get().favoriteToggle(), AppContainer.get().open(), AppContainer.get().lyrics());
     }
 
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlayerBottomSheetViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, QueueRepository queueRepository, FavoriteToggle favoriteToggle, OpenRepository openRepository, LyricsRepository lyricsRepository) {
+        super(application);
+
+        this.songRepository = songRepository;
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.queueRepository = queueRepository;
+        this.favoriteToggle = favoriteToggle;
+        this.openRepository = openRepository;
+        this.lyricsRepository = lyricsRepository;
+    }
+
+    @NonNull
     public LiveData<List<Queue>> getQueueSong() {
         return queueRepository.getLiveQueue();
     }
 
     /** Every queue, pinned first, then the most recently used: the chip row and the Manage sheet. */
+    @NonNull
     public LiveData<List<QueueSummary>> getQueues() {
         return queueRepository.getQueuesLive();
     }
 
     /** The current queue's id, following switches. */
+    @NonNull
     public LiveData<String> getCurrentQueueId() {
         return QueueRepository.currentQueueIdLive();
     }
@@ -109,15 +115,15 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     public void setFavorite(Context context, Child media) {
         if (media == null) return;
 
-        if (favoriteRepository.toggleSong(media) && Preferences.isStarredSyncEnabled()) {
-            starredSyncRepository.syncSong(context, media);
-        }
+        favoriteToggle.song(context, media);
     }
 
+    @NonNull
     public LiveData<String> getLiveLyrics() {
         return lyricsLiveData;
     }
 
+    @NonNull
     public LiveData<LyricsList> getLiveLyricsList() {
         return lyricsListLiveData;
     }
@@ -221,10 +227,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     /** Whether the current song's lyrics are saved for offline use. */
+    @NonNull
     public LiveData<Boolean> getLyricsCachedState() {
         return lyricsCachedLiveData;
     }
 
+    @NonNull
     public LiveData<Child> getLiveMedia() {
         return liveMedia;
     }
@@ -251,6 +259,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<AlbumID3> getLiveAlbum() {
         return liveAlbum;
     }
@@ -269,6 +278,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<ArtistID3> getLiveArtist() {
         return liveArtist;
     }
@@ -291,10 +301,12 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
      * Songs similar to {@code media}, from a new request on every call. One LiveData used to be
      * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
      */
+    @NonNull
     public LiveData<List<Child>> getMediaInstantMix(Child media) {
         return songRepository.getInstantMix(media.getId(), 20);
     }
 
+    @NonNull
     public LiveData<PlayQueue> getPlayQueue() {
         return queueRepository.getPlayQueue();
     }

@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -33,10 +36,15 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     private MediatorLiveData<List<Child>> songLiveList = new MediatorLiveData<>();
 
     public PlaylistEditorViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().playlists(), AppContainer.get().sharing());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    PlaylistEditorViewModel(@NonNull Application application, PlaylistRepository playlistRepository, SharingRepository sharingRepository) {
         super(application);
 
-        playlistRepository = new PlaylistRepository();
-        sharingRepository = new SharingRepository();
+        this.playlistRepository = playlistRepository;
+        this.sharingRepository = sharingRepository;
     }
 
     /** Creates a playlist with the songs to add, public or private as chosen in the editor (B10). */
@@ -66,6 +74,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         if (toEdit != null) playlistRepository.deletePlaylist(toEdit.getId());
     }
 
+    @Nullable
     public ArrayList<Child> getSongsToAdd() {
         return songsToAdd;
     }
@@ -74,6 +83,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         this.songsToAdd = songs;
     }
 
+    @Nullable
     public Playlist getPlaylistToEdit() {
         return toEdit;
     }
@@ -96,6 +106,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         }
     }
 
+    @NonNull
     public LiveData<List<Child>> getPlaylistSongLiveList() {
         return songLiveList;
     }
@@ -130,6 +141,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         return new ArrayList<>(PlaylistOrder.merge(all, playlistShown.hiddenIndexes(), edited));
     }
 
+    @NonNull
     public MutableLiveData<Share> sharePlaylist() {
         return sharingRepository.createShare(toEdit.getId(), toEdit.getName(), null);
     }

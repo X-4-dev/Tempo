@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.service;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import com.cappielloantonio.tempo.util.AppExecutors;
 import android.content.ComponentName;
 import android.content.Context;
@@ -25,7 +27,6 @@ import androidx.media3.session.SessionToken;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.interfaces.MediaIndexCallback;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueResume;
@@ -39,7 +40,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.FutureCallback;
 import com.google.common.util.concurrent.Futures;
@@ -63,6 +64,7 @@ import java.util.concurrent.Executor;
 import java.util.concurrent.Executors;
 import java.util.function.Consumer;
 import java.util.function.Function;
+import java.util.function.IntConsumer;
 import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
@@ -651,7 +653,7 @@ public class MediaManager {
     public static void startGenreMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String genre, Runnable onStarted, Runnable onEmpty) {
         getSongRepository().getGenreMix(genre, GENRE_MIX_SIZE, songs -> {
             List<Child> mix = new ArrayList<>(songs);
-            MusicUtil.ratingFilter(mix);
+            RatingRepository.filterByMinimum(mix);
             if (mix.isEmpty()) {
                 onEmpty.run();
                 return;
@@ -716,7 +718,7 @@ public class MediaManager {
      */
     public static void backfillMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child first, List<Child> rest, Runnable onEmpty) {
         List<Child> songs = new ArrayList<>(rest);
-        MusicUtil.ratingFilter(songs);
+        RatingRepository.filterByMinimum(songs);
         if (songs.isEmpty()) {
             onEmpty.run();
             return;
@@ -906,9 +908,9 @@ public class MediaManager {
         });
     }
 
-    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, MediaIndexCallback callback) {
+    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, IntConsumer callback) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
-            callback.onRecovery(browser.getCurrentMediaItemIndex());
+            callback.accept(browser.getCurrentMediaItemIndex());
         });
     }
 
@@ -1029,19 +1031,19 @@ public class MediaManager {
     }
 
     private static QueueRepository getQueueRepository() {
-        return new QueueRepository();
+        return AppContainer.get().queues();
     }
 
     private static SongRepository getSongRepository() {
-        return new SongRepository();
+        return AppContainer.get().songs();
     }
 
     private static ArtistRepository getArtistRepository() {
-        return new ArtistRepository();
+        return AppContainer.get().artists();
     }
 
     private static ChronologyRepository getChronologyRepository() {
-        return new ChronologyRepository();
+        return AppContainer.get().chronology();
     }
 
     // Queue table writes go through backgroundExecutor, so they stay in order with the mapping

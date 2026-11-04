@@ -91,7 +91,7 @@ class MainScreen : AutoCloseable {
      * library state is unknown until a test installs one (the library setup page, plan deviation 21).
      */
     fun signedIn(setUp: Boolean = true): MainScreen = apply {
-        if (setUp) com.cappielloantonio.tempo.library.LocalLibrary.get().pretendSetUpForTesting()
+        if (setUp) TestLibrary.pretendSetUp()
         store.edit()
             .putString("server_id", "srv-1")
             .putString("server", "https://music.example")

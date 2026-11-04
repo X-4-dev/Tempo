@@ -8,7 +8,9 @@ object FreshProcess {
     @JvmStatic
     fun reset() {
         resetStarred()
-        com.cappielloantonio.tempo.library.LocalLibrary.get().resetForTesting()
+        TestLibrary.reset()
+        // The repositories, built again for the next test (VM-1)
+        com.cappielloantonio.tempo.AppContainer.install(null)
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(null)
         com.cappielloantonio.tempo.repository.LastScan.install(null)
@@ -22,14 +24,7 @@ object FreshProcess {
      */
     @JvmStatic
     fun resetStarred() {
-        val loader = com.cappielloantonio.tempo.repository.StarredLoader.getInstance()
-        fun field(name: String) = loader.javaClass.getDeclaredField(name).apply { isAccessible = true }
-        synchronized(loader) {
-            (field("waiting").get(loader) as MutableList<*>).clear()
-            field("requestSent").setBoolean(loader, false)
-            field("answer").set(loader, null)
-            field("generation").setInt(loader, field("generation").getInt(loader) + 1)
-        }
+        com.cappielloantonio.tempo.repository.StarredLoader.getInstance().reset()
         com.cappielloantonio.tempo.util.FavoriteRegistry.clear()
         com.cappielloantonio.tempo.library.read.LocalStarred.clear()
     }

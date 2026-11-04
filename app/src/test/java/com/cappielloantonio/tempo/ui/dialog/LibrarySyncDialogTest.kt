@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
 import android.view.ViewGroup
 import android.widget.RadioButton
@@ -196,7 +198,7 @@ class LibrarySyncDialogTest {
     fun syncNowWithNothingRunningAsksNavidromeAndOffersTheChoice() {
         // The in-memory library is installed as server "test", user "test"
         screens.store.edit().putString("server_id", "test").putString("user", "test").apply()
-        library.db.syncDao().saveState(SyncStateRow(kind = "full", result = "STOPPED", lastScanAtStart = "2026-10-11T21:50:03Z"))
+        library.db.syncDao().saveState(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, lastScanAtStart = "2026-10-11T21:50:03Z"))
         var shown = 0
         val navidrome = FakeNavidrome().apply { lastScan = "2026-10-11T21:50:03Z" }
         val direct = java.util.concurrent.Executor { it.run() }

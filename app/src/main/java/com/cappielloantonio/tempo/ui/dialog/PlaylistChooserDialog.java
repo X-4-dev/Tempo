@@ -139,7 +139,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, playlistChooserViewModel.getSongsToAdd());
 
-        PlaylistEditorDialog dialog = new PlaylistEditorDialog(null);
+        PlaylistEditorDialog dialog = new PlaylistEditorDialog();
         dialog.setArguments(bundle);
         dialog.show(requireActivity().getSupportFragmentManager(), null);
 

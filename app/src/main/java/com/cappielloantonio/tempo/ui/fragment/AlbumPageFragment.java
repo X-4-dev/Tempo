@@ -40,7 +40,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.AlbumPageViewModel;
@@ -250,7 +250,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private void initAlbumNotes() {
         albumPageViewModel.getAlbumInfo().observe(getViewLifecycleOwner(), albumInfo -> {
             // The About panel only when there is something to say
-            String notes = albumInfo != null ? MusicUtil.forceReadableString(albumInfo.getNotes()) : null;
+            String notes = albumInfo != null ? MediaText.forceReadableString(albumInfo.getNotes()) : null;
             if (notes != null && !notes.trim().isEmpty()) {
                 if (bind != null) bind.albumNotesSector.setVisibility(View.VISIBLE);
                 if (bind != null) bind.albumNotesTextview.setText(notes);

@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.testing.TestLibrary
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
 import android.widget.TextView
 import androidx.appcompat.app.AlertDialog
@@ -138,7 +141,7 @@ class LibrarySetupFragmentTest {
     @Test
     fun aStoppedFirstSyncOffersResume() {
         navidromeLastScanned("2026-10-11T21:50:03Z")
-        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+        val library = firstStart(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
 
         assertEquals("Stopped at songs 2 of 5", text(R.id.library_setup_status_text_view))
         assertEquals("Resume", text(R.id.library_setup_button))
@@ -149,7 +152,7 @@ class LibrarySetupFragmentTest {
     @Test
     fun aStoppedFirstSyncAfterANavidromeScanStartsAgain() {
         navidromeLastScanned("2026-10-12T08:00:00Z")
-        val library = firstStart(SyncStateRow(kind = "full", result = "STOPPED", stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
+        val library = firstStart(SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, stage = "SONGS", stageReceived = 2, stageFirstTotal = 5, lastScanAtStart = "2026-10-11T21:50:03Z"))
 
         assertEquals("Sync now", text(R.id.library_setup_button))
         tap(R.id.library_setup_button)
@@ -228,7 +231,7 @@ class LibrarySetupFragmentTest {
 
         assertEquals("neither Home nor the setup page yet", R.id.landingFragment, screen.destination)
 
-        LocalLibrary.get().pretendSetUpForTesting()
+        TestLibrary.pretendSetUp()
         screen.idle()
 
         assertEquals(R.id.homeFragment, screen.destination)
@@ -265,8 +268,8 @@ class LibrarySetupFragmentTest {
     fun afterDeletingTheLibraryTheSetupComesBack() {
         screen.signedIn()
         library = InMemoryLibrary()
-        LocalLibrary.get().executorsForTesting(Executor { it.run() }, Executor { it.run() })
-        LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+        TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
+        TestLibrary.opener(InMemoryLibrary.fileOpener)
         screen.launch()
         assertEquals(R.id.homeFragment, screen.destination)
         screen.open(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY))

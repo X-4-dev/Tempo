@@ -1,9 +1,6 @@
 package com.cappielloantonio.tempo.util;
 
-import android.content.Context;
-import android.net.NetworkCapabilities;
 import android.net.Uri;
-import android.text.Html;
 
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
@@ -15,251 +12,19 @@ import androidx.media3.common.Tracks;
 import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.App;
-import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 
-import java.text.CharacterIterator;
-import java.text.DecimalFormat;
-import java.text.DecimalFormatSymbols;
-import java.text.StringCharacterIterator;
 import java.util.List;
-import java.util.Locale;
-import java.util.stream.Collectors;
 
+/**
+ * What the player is playing and how much of a list it is given. Text for the screen is
+ * {@link MediaText}, the transcode choice {@link StreamPolicy}, addresses {@link MediaUrls}, and
+ * the minimum-rating filter {@code RatingRepository.filterByMinimum} (code health ARCH-3).
+ */
 public class MusicUtil {
-    private static final String TAG = "MusicUtil";
-
-    public static String getReadableDurationString(Long duration, boolean millis) {
-        long lenght = duration != null ? duration : 0;
-
-        long minutes;
-        long seconds;
-
-        if (millis) {
-            minutes = (lenght / 1000) / 60;
-            seconds = (lenght / 1000) % 60;
-        } else {
-            minutes = lenght / 60;
-            seconds = lenght % 60;
-        }
-
-        if (minutes < 60) {
-            return String.format(Locale.getDefault(), "%01d:%02d", minutes, seconds);
-        } else {
-            long hours = minutes / 60;
-            minutes = minutes % 60;
-            return String.format(Locale.getDefault(), "%d:%02d:%02d", hours, minutes, seconds);
-        }
-    }
-
-    public static String getReadableDurationString(Integer duration, boolean millis) {
-        long lenght = duration != null ? duration : 0;
-        return getReadableDurationString(lenght, millis);
-    }
-
-    public static String getReadableAudioQualityString(Child child) {
-        if (!Preferences.showAudioQuality()) return "";
-
-        return formatAudioQuality(child.getBitrate(), child.getBitDepth(), child.getSamplingRate(), child.getSuffix());
-    }
-
-    /**
-     * The quality badge, e.g. "· 1411kbps · 16/44 flac" or "· 320kbps · 44.1kHz mp3": the bitrate,
-     * then bit depth/sample rate (or either alone) and the format, each part left out when
-     * unknown (B21, Tempus 181af686 and be9576fc). A transcode with no bitrate ceiling still shows
-     * its format. Empty when neither the bitrate nor the format is known.
-     */
-    static String formatAudioQuality(Integer bitrate, Integer bitDepth, Integer samplingRate, String suffix) {
-        boolean hasBitrate = bitrate != null && bitrate != 0;
-        boolean hasSuffix = suffix != null && !suffix.isEmpty();
-        if (!hasBitrate && !hasSuffix) return "";
-
-        boolean hasSamplingRate = samplingRate != null && samplingRate != 0;
-        boolean hasBitDepth = bitDepth != null && bitDepth != 0;
-        String detail = hasBitDepth && hasSamplingRate
-                ? bitDepth + "/" + samplingRate / 1000
-                : hasBitDepth ? bitDepth + "b"
-                : hasSamplingRate ? new DecimalFormat("0.#", DecimalFormatSymbols.getInstance(Locale.ROOT)).format(samplingRate / 1000.0) + "kHz" : "";
-
-        if (hasSuffix) {
-            detail = detail.isEmpty() ? suffix : detail + " " + suffix;
-        }
-
-        return "· " +
-                (hasBitrate ? bitrate + "kbps" : "") +
-                (hasBitrate && !detail.isEmpty() ? " · " : "") +
-                detail;
-    }
-
-    public static String getReadableTrackNumber(Context context, Integer trackNumber) {
-        if (trackNumber != null) {
-            return String.valueOf(trackNumber);
-        }
-
-        return context.getString(R.string.label_placeholder);
-    }
-
-    public static String getReadableString(String string) {
-        if (string != null) {
-            return Html.fromHtml(string, Html.FROM_HTML_MODE_COMPACT).toString();
-        }
-
-        return "";
-    }
-
-    public static String forceReadableString(String string) {
-        if (string != null) {
-            return getReadableString(string)
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
-                    .replaceAll("<a\\s+([^>]+)>((?:.(?!</a>))*.)</a>", "");
-        }
-
-        return "";
-    }
-
-    public static String getReadableLyrics(String string) {
-        if (string != null) {
-            return string
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
-                    .replaceAll("&#xA;", "\n");
-        }
-
-        return "";
-    }
-
-    public static String getReadableByteCount(long bytes) {
-        long absB = bytes == Long.MIN_VALUE ? Long.MAX_VALUE : Math.abs(bytes);
-
-        if (absB < 1024) {
-            return bytes + " B";
-        }
-
-        long value = absB;
-
-        CharacterIterator ci = new StringCharacterIterator("KMGTPE");
-
-        for (int i = 40; i >= 0 && absB > 0xfffccccccccccccL >> i; i -= 10) {
-            value >>= 10;
-            ci.next();
-        }
-
-        value *= Long.signum(bytes);
-
-        // MB, GB as people read them, though counted in 1024s like the rest of the app (2026-10-30)
-        return String.format("%.1f %cB", value / 1024.0, ci.current());
-    }
-
-    // The network's transport now (NetworkMonitor, code health NET-4); a stream asks once when it opens
-    private static int getActiveTransport() {
-        return NetworkMonitor.state().getTransport();
-    }
-
-    /**
-     * A client transcode leaves a Download row's inherited metadata describing the source, not the
-     * file on disk: give it the transcode's format, and its bitrate ceiling when one is set. Sample
-     * rate and bit depth are cleared, since a lossy transcode no longer has the source's. Call
-     * before the row is inserted (B21, Tempus be9576fc, #502).
-     */
-    public static void applyTranscodedDownloadMetadata(Download download) {
-        if (download == null) return;
-        if (!Preferences.preferTranscodedDownload() || Preferences.isServerPrioritizedInTranscodedDownload())
-            return;
-
-        String format = getTranscodingFormatPreferenceForDownload();
-        if (format == null || format.equals("raw")) return;
-
-        download.setSuffix(format);
-        // Moves with the suffix, since the track info dialog shows it
-        String mime = audioMimeTypeForFormat(format);
-        if (mime != null) download.setContentType(mime);
-        download.setSamplingRate(null);
-        download.setBitDepth(null);
-
-        // The configured ceiling; "0" means no limit, so the real bitrate is unknown
-        Integer bitrate = null;
-        try {
-            int parsed = Integer.parseInt(getBitratePreferenceForDownload());
-            if (parsed > 0) bitrate = parsed;
-        } catch (NumberFormatException ignored) {
-        }
-        download.setBitrate(bitrate);
-    }
-
-    /** The mime type of a transcode format; null for one not known here, so callers keep theirs. */
-    public static String audioMimeTypeForFormat(String format) {
-        if (format == null) return null;
-        switch (format.toLowerCase(Locale.ROOT)) {
-            case "opus":
-                return "audio/opus";
-            case "aac":
-                return "audio/aac";
-            case "mp3":
-                return "audio/mpeg";
-            case "flac":
-                return "audio/flac";
-            default:
-                return null;
-        }
-    }
-
-    /**
-     * A short label ("flac", "aac") for a decoder's sample mime type ("audio/flac",
-     * "audio/mp4a-latm"), to show the format actually playing rather than the one requested
-     * (B21, Tempus 29c9d79b). Null for a null mime.
-     */
-    public static String audioFormatLabel(String sampleMimeType) {
-        if (sampleMimeType == null) return null;
-        String mime = sampleMimeType.toLowerCase(Locale.ROOT);
-        if (mime.contains("flac")) return "flac";
-        if (mime.contains("opus")) return "opus";
-        if (mime.contains("vorbis")) return "vorbis";
-        if (mime.contains("mp4a") || mime.contains("aac")) return "aac";
-        if (mime.contains("mpeg") || mime.contains("mp3")) return "mp3";
-        if (mime.contains("alac")) return "alac";
-        // eac3 before ac3, which it contains
-        if (mime.contains("eac3")) return "eac3";
-        if (mime.contains("ac3")) return "ac3";
-        if (mime.contains("pcm") || mime.contains("raw") || mime.contains("wav")) return "wav";
-        if (mime.contains("ogg")) return "ogg";
-        int slash = mime.indexOf('/');
-        return slash >= 0 && slash < mime.length() - 1 ? mime.substring(slash + 1) : mime;
-    }
-
-    /**
-     * Whether the decoded codec differs from the source. The source suffix is often a container
-     * (m4a, ogg) that holds the decoded codec (aac, vorbis), which is not a transcode
-     * (Tempus 29c9d79b). False when either is unknown.
-     */
-    public static boolean isTranscodedFormat(String decodedLabel, String sourceSuffix) {
-        if (decodedLabel == null || decodedLabel.isEmpty()) return false;
-        if (sourceSuffix == null || sourceSuffix.isEmpty()) return false;
-        if (decodedLabel.equalsIgnoreCase(sourceSuffix)) return false;
-        switch (sourceSuffix.toLowerCase(Locale.ROOT)) {
-            case "m4a":
-            case "m4b":
-            case "mp4":
-                return !decodedLabel.equals("aac") && !decodedLabel.equals("alac");
-            case "ogg":
-            case "oga":
-                return !decodedLabel.equals("vorbis") && !decodedLabel.equals("opus") && !decodedLabel.equals("flac");
-            default:
-                return true;
-        }
-    }
-
     /** Whether a queue item is a song from the server. */
     public static boolean isMusic(@Nullable MediaMetadata metadata) {
         return metadata != null && metadata.extras != null && Constants.MEDIA_TYPE_MUSIC.equals(metadata.extras.getString("type"));
-    }
-
-    /** The line under a playing item's title: its artist, or nothing rather than "null". */
-    public static CharSequence getArtistLine(MediaMetadata metadata) {
-        return metadata.artist != null ? metadata.artist : "";
     }
 
     /** Whether the current item plays from a content: or file: uri on the device, not from the server. */
@@ -297,43 +62,6 @@ public class MusicUtil {
         return firstAudio;
     }
 
-    public static String getBitratePreference() {
-        return getBitratePreference(getActiveTransport());
-    }
-
-    /** For [transport] (NetworkMonitor), read once by a caller that also asks the format. */
-    public static String getBitratePreference(int transport) {
-        if (getTranscodingFormatPreference(transport).equals("raw") || transport == NetworkMonitor.TRANSPORT_NONE)
-            return "0";
-        if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
-            return Preferences.getMaxBitrateMobile();
-        return Preferences.getMaxBitrateWifi();
-    }
-
-    public static String getTranscodingFormatPreference() {
-        return getTranscodingFormatPreference(getActiveTransport());
-    }
-
-    public static String getTranscodingFormatPreference(int transport) {
-        if (transport == NetworkMonitor.TRANSPORT_NONE) return "raw";
-        if (transport == NetworkCapabilities.TRANSPORT_CELLULAR)
-            return Preferences.getAudioTranscodeFormatMobile();
-        return Preferences.getAudioTranscodeFormatWifi();
-    }
-
-    public static String getBitratePreferenceForDownload() {
-        String audioTranscodeFormat = getTranscodingFormatPreferenceForDownload();
-
-        if (audioTranscodeFormat.equals("raw"))
-            return "0";
-
-        return Preferences.getBitrateTranscodedDownload();
-    }
-
-    public static String getTranscodingFormatPreferenceForDownload() {
-        return Preferences.getAudioTranscodeFormatTranscodedDownload();
-    }
-
     public static List<Child> limitPlayableMedia(List<Child> toLimit, int position) {
         if (!toLimit.isEmpty() && toLimit.size() > Constants.PLAYABLE_MEDIA_LIMIT) {
             int from = position < Constants.PRE_PLAYABLE_MEDIA ? 0 : position - Constants.PRE_PLAYABLE_MEDIA;
@@ -351,18 +79,5 @@ public class MusicUtil {
         }
 
         return position;
-    }
-
-    public static void ratingFilter(List<Child> toFilter) {
-        if (toFilter == null || toFilter.isEmpty()) return;
-
-        List<Child> filtered = toFilter
-                .stream()
-                .filter(child -> (child.getUserRating() != null && child.getUserRating() >= Preferences.getMinStarRatingAccepted()) || (child.getUserRating() == null))
-                .collect(Collectors.toList());
-
-        toFilter.clear();
-
-        toFilter.addAll(filtered);
     }
 }

@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -7,26 +10,28 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
-import com.cappielloantonio.tempo.util.Preferences;
 
 public class ArtistBottomSheetViewModel extends AndroidViewModel {
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
-    private final StarredSyncRepository starredSyncRepository;
+    private final FavoriteToggle favoriteToggle;
 
     private ArtistID3 artist;
 
     public ArtistBottomSheetViewModel(@NonNull Application application) {
-        super(application);
-
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this(application, AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    ArtistBottomSheetViewModel(@NonNull Application application, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
+        super(application);
+
+        this.artistRepository = artistRepository;
+        this.favoriteToggle = favoriteToggle;
+    }
+
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }
@@ -36,8 +41,6 @@ public class ArtistBottomSheetViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (favoriteRepository.toggleArtist(artist) && Preferences.isStarredArtistsSyncEnabled()) {
-            starredSyncRepository.syncArtist(context, artist.getId());
-        }
+        favoriteToggle.artist(context, artist);
     }
 }

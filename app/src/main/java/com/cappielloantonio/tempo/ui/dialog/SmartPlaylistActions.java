@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.Menu;
@@ -230,7 +232,7 @@ public final class SmartPlaylistActions {
 
     private static void playServer(Fragment host, SmartPlaylistRow row, boolean shuffle) {
         PlayerHost player = PlayerHost.of(host);
-        new PlaylistRepository().getPlaylistSongs(row.getId()).observe(host.getViewLifecycleOwner(), songs -> {
+        AppContainer.get().playlists().getPlaylistSongs(row.getId()).observe(host.getViewLifecycleOwner(), songs -> {
             if (songs == null || songs.isEmpty()) return;
             List<Child> queue = new ArrayList<>(songs);
             if (shuffle) Collections.shuffle(queue);

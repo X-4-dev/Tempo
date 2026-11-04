@@ -792,11 +792,9 @@ class LocalReadsTest {
         library().mixLibrary()
         val mixes = mutableListOf<List<*>>()
 
-        AlbumRepository().getInstantMix(AlbumID3().apply { id = "al1"; artistId = "ar1" }, 20, object : com.cappielloantonio.tempo.interfaces.MediaCallback {
-            override fun onLoadMedia(media: List<*>) {
-                mixes += media
-            }
-        })
+        AlbumRepository().getInstantMix(AlbumID3().apply { id = "al1"; artistId = "ar1" }, 20) { media ->
+            mixes += media
+        }
         library!!.idle()
 
         assertEquals(setOf("s1", "s2", "t1", "t2"), mixes.single().map { (it as Child).id }.toSet())

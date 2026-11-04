@@ -20,7 +20,7 @@ object SyncNowChoice {
     @JvmStatic
     fun options(state: SyncStateRow?, lastScanNow: String?): SyncNowOptions {
         val unchanged = lastScanNow != null && lastScanNow == state?.lastSuccessLastScan
-        val resumable = state != null && state.kind == "full" && state.result in setOf("STOPPED", "FAILED", "RUNNING") &&
+        val resumable = state != null && state.isInterruptedFullScan() &&
             lastScanNow != null && state.lastScanAtStart == lastScanNow
         return SyncNowOptions(
             resume = resumable,

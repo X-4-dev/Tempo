@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
 import com.cappielloantonio.tempo.repository.FavoriteRepository
+import com.cappielloantonio.tempo.repository.FavoriteToggle
 import com.cappielloantonio.tempo.repository.StarredSyncRepository
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
@@ -23,10 +24,8 @@ import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
@@ -39,10 +38,10 @@ class ArtistPageViewModelTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var store: FakePreferences
-    private lateinit var albums: MockedConstruction<AlbumRepository>
-    private lateinit var artists: MockedConstruction<ArtistRepository>
-    private lateinit var favorites: MockedConstruction<FavoriteRepository>
-    private lateinit var syncs: MockedConstruction<StarredSyncRepository>
+    private val albums = mock(AlbumRepository::class.java)
+    private val artists = mock(ArtistRepository::class.java)
+    private val favorites = mock(FavoriteRepository::class.java)
+    private val syncs = mock(StarredSyncRepository::class.java)
 
     private val albumRequests = mutableListOf<MutableLiveData<List<AlbumID3>>>()
     private val topSongRequests = mutableListOf<MutableLiveData<List<Child>>>()
@@ -53,39 +52,28 @@ class ArtistPageViewModelTest {
     fun setUp() {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
-        albums = mockConstruction(AlbumRepository::class.java) { repository, _ ->
-            `when`(repository.getArtistAlbums(anyString())).thenAnswer {
-                // A placeholder, as AlbumRepository.getArtistAlbums starts with
-                MutableLiveData<List<AlbumID3>>(ArrayList()).also(albumRequests::add)
-            }
+        `when`(albums.getArtistAlbums(anyString())).thenAnswer {
+            // A placeholder, as AlbumRepository.getArtistAlbums starts with
+            MutableLiveData<List<AlbumID3>>(ArrayList()).also(albumRequests::add)
         }
-        artists = mockConstruction(ArtistRepository::class.java) { repository, _ ->
-            `when`(repository.getTopSongs(anyString(), anyInt())).thenAnswer {
-                MutableLiveData<List<Child>>(ArrayList()).also(topSongRequests::add)
-            }
-            `when`(repository.getArtistFullInfo(anyString())).thenAnswer { MutableLiveData<Any>() }
+        `when`(artists.getTopSongs(anyString(), anyInt())).thenAnswer {
+            MutableLiveData<List<Child>>(ArrayList()).also(topSongRequests::add)
         }
-        favorites = mockConstruction(FavoriteRepository::class.java) { repository, _ ->
-            `when`(repository.toggleArtist(any())).thenReturn(true)
-        }
-        syncs = mockConstruction(StarredSyncRepository::class.java)
+        `when`(artists.getArtistFullInfo(anyString())).thenAnswer { MutableLiveData<Any>() }
+        `when`(favorites.toggleArtist(any())).thenReturn(true)
 
-        viewModel = ArtistPageViewModel(mock(Application::class.java))
+        viewModel = ArtistPageViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs))
         viewModel.setArtist(artist("a"))
     }
 
     @After
     fun tearDown() {
-        syncs.close()
-        favorites.close()
-        artists.close()
-        albums.close()
         app.close()
     }
 
     private fun artist(id: String) = ArtistID3().apply { this.id = id; name = "Artist $id" }
 
-    private fun artistRepository() = artists.constructed()[0]
+    private fun artistRepository() = artists
 
     @Test
     fun theAlbumsAreAskedForOncePerArtist() {
@@ -95,8 +83,8 @@ class ArtistPageViewModelTest {
         viewModel.setArtist(artist("b"))
         assertNotSame(first, viewModel.albumList)
 
-        verify(albums.constructed()[0], times(1)).getArtistAlbums("a")
-        verify(albums.constructed()[0], times(1)).getArtistAlbums("b")
+        verify(albums, times(1)).getArtistAlbums("a")
+        verify(albums, times(1)).getArtistAlbums("b")
     }
 
     // The bio is optional: an artist without one isn't asked for again on every redraw (review of Phases 2-3)
@@ -172,11 +160,11 @@ class ArtistPageViewModelTest {
         val context = mock(Context::class.java)
 
         viewModel.setFavorite(context)
-        verify(syncs.constructed()[0], never()).syncArtist(any(), anyString())
+        verify(syncs, never()).syncArtist(any(), anyString())
 
         store.edit().putBoolean("sync_starred_artists_for_offline_use", true).apply()
         viewModel.setFavorite(context)
-        verify(syncs.constructed()[0]).syncArtist(context, "a")
+        verify(syncs).syncArtist(context, "a")
     }
 
     // The local artist is shown at once; the server's star arrives in the background (plan deviation 23)

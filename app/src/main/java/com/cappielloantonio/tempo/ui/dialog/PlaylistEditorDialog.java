@@ -18,7 +18,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogPlaylistEditorBinding;
-import com.cappielloantonio.tempo.interfaces.PlaylistCallback;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogSongHorizontalAdapter;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
@@ -36,20 +35,13 @@ public class PlaylistEditorDialog extends DialogFragment {
     private DialogPlaylistEditorBinding bind;
     private PlaylistEditorViewModel playlistEditorViewModel;
 
-    private final PlaylistCallback playlistCallback;
-
     private String playlistName;
     private boolean viewSetUp;
     private PlaylistDialogSongHorizontalAdapter playlistDialogSongHorizontalAdapter;
 
-    // For the fragment manager, which re-creates a dialog left open across a rotation or a theme
-    // change with no arguments: it threw without one. The callback is gone then.
+    // The fragment manager re-creates a dialog left open across a rotation or a theme change
+    // with no arguments, so it has no other constructor (code health ARCH-4)
     public PlaylistEditorDialog() {
-        this(null);
-    }
-
-    public PlaylistEditorDialog(PlaylistCallback playlistCallback) {
-        this.playlistCallback = playlistCallback;
     }
 
     @NonNull
@@ -216,8 +208,5 @@ public class PlaylistEditorDialog extends DialogFragment {
 
     private void dialogDismiss() {
         Objects.requireNonNull(getDialog()).dismiss();
-        if (playlistCallback != null) {
-            playlistCallback.onDismiss();
-        }
     }
 }

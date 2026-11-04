@@ -29,7 +29,7 @@ object SetupStates {
         state?.fullScanDone == true -> SetupState.Done
         work == WorkInfo.State.RUNNING || (work == WorkInfo.State.ENQUEUED && runAttemptCount > 0) -> SetupState.Running(progress)
         work == WorkInfo.State.ENQUEUED -> SetupState.Waiting(waitingSetting ?: SyncConstraints.WIFI_CHARGING)
-        state != null && state.kind == "full" && state.result in setOf("STOPPED", "FAILED", "RUNNING") -> SetupState.Interrupted(state)
+        state != null && state.isInterruptedFullScan() -> SetupState.Interrupted(state)
         else -> SetupState.Invite
     }
 }

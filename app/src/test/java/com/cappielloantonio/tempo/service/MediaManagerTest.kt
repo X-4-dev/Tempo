@@ -29,11 +29,9 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyLong
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.same
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.doAnswer
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -90,14 +88,15 @@ class MediaManagerTest {
 
     private lateinit var app: MockedStatic<App>
     private lateinit var prefs: FakePreferences
-    private lateinit var songRepositories: MockedConstruction<SongRepository>
+    // The app's song and artist repositories (AppContainer), mocks the mix code is checked against
+    private val songs = mock(SongRepository::class.java)
 
     // What the mix code asked the song repositories for; each test answers them itself
     private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
     private val genreAnswers = mutableListOf<Pair<String, SongRepository.SimilarSongsCallback>>()
     private val mixRequests = mutableListOf<String>()
 
-    private lateinit var artistRepositories: MockedConstruction<ArtistRepository>
+    private val artists = mock(ArtistRepository::class.java)
 
     // What the mix code asked the artist repositories for; each test answers them itself
     private val artistMixes = mutableListOf<ArtistRepository.ArtistMixCallbacks>()
@@ -173,7 +172,7 @@ class MediaManagerTest {
         app = mockStatic(App::class.java)
         prefs = FakePreferences.installOn(app)
         app.`when`<Context> { App.getContext() }.thenReturn(androidx.test.core.app.ApplicationProvider.getApplicationContext())
-        songRepositories = mockConstruction(SongRepository::class.java) { repository, _ ->
+        songs.let { repository ->
             doAnswer {
                 similarAnswers.add(it.getArgument(2))
                 null
@@ -187,12 +186,16 @@ class MediaManagerTest {
                 androidx.lifecycle.MutableLiveData<List<Child>>()
             }.`when`(repository).getInstantMix(anyString(), anyInt())
         }
-        artistRepositories = mockConstruction(ArtistRepository::class.java) { repository, _ ->
+        artists.let { repository ->
             doAnswer {
                 artistMixes.add(it.getArgument(1))
                 null
             }.`when`(repository).getArtistMix(any(), any())
         }
+        com.cappielloantonio.tempo.AppContainer.install(object : com.cappielloantonio.tempo.AppContainer() {
+            override fun songs() = this@MediaManagerTest.songs
+            override fun artists() = this@MediaManagerTest.artists
+        })
     }
 
     @After
@@ -202,8 +205,7 @@ class MediaManagerTest {
         MediaManager.queueManager = null
         MediaManager.shownQueueId = null
         MediaManager.shownVersion = 0
-        songRepositories.close()
-        artistRepositories.close()
+        com.cappielloantonio.tempo.AppContainer.install(null)
         app.close()
         MediaManager.backgroundExecutor = originalBackground
         MediaManager.mainThread = originalMain
@@ -411,7 +413,7 @@ class MediaManagerTest {
         val top = artistTracks("a1", "a2")
 
         MediaManager.startArtistMix(future, pageArtist, { started++ }) {}
-        verify(artistRepositories.constructed()[0]).getArtistMix(same(pageArtist), any())
+        verify(artists).getArtistMix(same(pageArtist), any())
 
         val mix = artistMixes.single()
         mix.onFirst(top[0])

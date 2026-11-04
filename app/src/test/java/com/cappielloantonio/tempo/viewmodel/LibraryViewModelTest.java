@@ -11,7 +11,6 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.Mockito.mock;
-import static org.mockito.Mockito.mockConstruction;
 import static org.mockito.Mockito.mockStatic;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
@@ -47,7 +46,6 @@ import org.junit.After;
 import org.junit.Before;
 import org.junit.Rule;
 import org.junit.Test;
-import org.mockito.MockedConstruction;
 import org.mockito.MockedStatic;
 
 import java.util.ArrayList;
@@ -61,12 +59,12 @@ public class LibraryViewModelTest {
 
     private MockedStatic<Preferences> preferences;
     private MockedStatic<NetworkUtil> connectivity;
-    private MockedConstruction<AlbumRepository> albumRepositories;
-    private MockedConstruction<ArtistRepository> artistRepositories;
-    private MockedConstruction<DirectoryRepository> directoryRepositories;
-    private MockedConstruction<GenreRepository> genreRepositories;
-    private MockedConstruction<PlaylistRepository> playlistRepositories;
-    private MockedConstruction<SharingRepository> sharingRepositories;
+    private final AlbumRepository albumRepositories = mock(AlbumRepository.class);
+    private final ArtistRepository artistRepositories = mock(ArtistRepository.class);
+    private final DirectoryRepository directoryRepositories = mock(DirectoryRepository.class);
+    private final GenreRepository genreRepositories = mock(GenreRepository.class);
+    private final PlaylistRepository playlistRepositories = mock(PlaylistRepository.class);
+    private final SharingRepository sharingRepositories = mock(SharingRepository.class);
     private final List<MutableLiveData<List<Share>>> shareRequests = new ArrayList<>();
 
     // Unanswered requests: the repositories hand these back and the test decides when they answer.
@@ -94,67 +92,56 @@ public class LibraryViewModelTest {
         connectivity = mockStatic(NetworkUtil.class);
         connectivity.when(NetworkUtil::isOffline).thenReturn(false);
 
-        albumRepositories = mockConstruction(AlbumRepository.class, (repository, context) ->
-                when(repository.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> {
-                    MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
-                    albumRequests.add(request);
-                    albumRequestsInBackground.add(SubsonicHttpClient.isInBackground());
-                    return request;
-                }));
-        artistRepositories = mockConstruction(ArtistRepository.class, (repository, context) ->
-                when(repository.getArtistsOfAlbums(anyList(), anyInt())).thenAnswer(i -> {
-                    artistSources.add(new ArrayList<>((List<AlbumID3>) i.getArgument(0)));
-                    MutableLiveData<List<ArtistID3>> request = new MutableLiveData<>();
-                    artistRequests.add(request);
-                    return request;
-                }));
-        directoryRepositories = mockConstruction(DirectoryRepository.class, (repository, context) ->
-                when(repository.getMusicFolders()).thenAnswer(i -> {
-                    MutableLiveData<List<MusicFolder>> request = new MutableLiveData<>();
-                    folderRequests.add(request);
-                    return request;
-                }));
-        genreRepositories = mockConstruction(GenreRepository.class, (repository, context) ->
-                when(repository.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> {
-                    MutableLiveData<List<Genre>> request = new MutableLiveData<>();
-                    genreRequests.add(request);
-                    return request;
-                }));
-        playlistRepositories = mockConstruction(PlaylistRepository.class, (repository, context) ->
-                when(repository.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer(i -> {
-                    playlistRequestsInBackground.add(SubsonicHttpClient.isInBackground());
-                    return new MutableLiveData<>();
-                }));
+        when(albumRepositories.getAlbums(anyString(), anyInt(), isNull(), isNull())).thenAnswer(i -> {
+            MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
+            albumRequests.add(request);
+            albumRequestsInBackground.add(SubsonicHttpClient.isInBackground());
+            return request;
+        });
+        when(artistRepositories.getArtistsOfAlbums(anyList(), anyInt())).thenAnswer(i -> {
+            artistSources.add(new ArrayList<>((List<AlbumID3>) i.getArgument(0)));
+            MutableLiveData<List<ArtistID3>> request = new MutableLiveData<>();
+            artistRequests.add(request);
+            return request;
+        });
+        when(directoryRepositories.getMusicFolders()).thenAnswer(i -> {
+            MutableLiveData<List<MusicFolder>> request = new MutableLiveData<>();
+            folderRequests.add(request);
+            return request;
+        });
+        when(genreRepositories.getGenres(anyBoolean(), anyInt())).thenAnswer(i -> {
+            MutableLiveData<List<Genre>> request = new MutableLiveData<>();
+            genreRequests.add(request);
+            return request;
+        });
+        when(playlistRepositories.getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean())).thenAnswer(i -> {
+            playlistRequestsInBackground.add(SubsonicHttpClient.isInBackground());
+            return new MutableLiveData<>();
+        });
 
-        sharingRepositories = mockConstruction(SharingRepository.class, (repository, context) ->
-                // The repository's LiveData starts with an empty placeholder before the answer
-                when(repository.getShares()).thenAnswer(i -> {
-                    MutableLiveData<List<Share>> request = new MutableLiveData<>(new ArrayList<>());
-                    shareRequests.add(request);
-                    return request;
-                }));
+        // The repository's LiveData starts with an empty placeholder before the answer
+        when(sharingRepositories.getShares()).thenAnswer(i -> {
+            MutableLiveData<List<Share>> request = new MutableLiveData<>(new ArrayList<>());
+            shareRequests.add(request);
+            return request;
+        });
 
-        viewModel = new LibraryViewModel(mock(Application.class), () -> now);
+        viewModel = new LibraryViewModel(mock(Application.class), () -> now, directoryRepositories, albumRepositories, artistRepositories,
+                genreRepositories, playlistRepositories, sharingRepositories);
     }
 
     @After
     public void tearDown() {
-        sharingRepositories.close();
-        playlistRepositories.close();
-        genreRepositories.close();
-        directoryRepositories.close();
-        artistRepositories.close();
-        albumRepositories.close();
         connectivity.close();
         preferences.close();
     }
 
     private AlbumRepository albumRepository() {
-        return albumRepositories.constructed().get(0);
+        return albumRepositories;
     }
 
     private ArtistRepository artistRepository() {
-        return artistRepositories.constructed().get(0);
+        return artistRepositories;
     }
 
     private static List<AlbumID3> albums(int count) {
@@ -175,10 +162,10 @@ public class LibraryViewModelTest {
     public void prefetchAsksOnlyForThePlaylists() {
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0)).getOrdinaryPlaylists(true, 10, false);
+        verify(playlistRepositories).getOrdinaryPlaylists(true, 10, false);
         verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
-        verify(genreRepositories.constructed().get(0), never()).getGenres(anyBoolean(), anyInt());
-        verify(directoryRepositories.constructed().get(0), never()).getMusicFolders();
+        verify(genreRepositories, never()).getGenres(anyBoolean(), anyInt());
+        verify(directoryRepositories, never()).getMusicFolders();
     }
 
     @Test
@@ -254,7 +241,7 @@ public class LibraryViewModelTest {
 
         viewModel.getPlaylistSample(owner);
 
-        verify(playlistRepositories.constructed().get(0), times(1)).getOrdinaryPlaylists(true, 10, false);
+        verify(playlistRepositories, times(1)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test
@@ -265,7 +252,7 @@ public class LibraryViewModelTest {
 
         viewModel.getPlaylistSample(owner);
 
-        verify(playlistRepositories.constructed().get(0), times(1)).getOrdinaryPlaylists(true, 10, false);
+        verify(playlistRepositories, times(1)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test
@@ -350,7 +337,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0), never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
+        verify(playlistRepositories, never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
 
     @Test
@@ -359,7 +346,7 @@ public class LibraryViewModelTest {
 
         viewModel.prefetch(owner);
 
-        verify(playlistRepositories.constructed().get(0), never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
+        verify(playlistRepositories, never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
 
     // ---- Shares, moved here from Home ----------------------------------------------------------

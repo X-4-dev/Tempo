@@ -33,8 +33,7 @@ public abstract class BrowseDao {
     static final String ALBUMS_BY_ARTIST = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY album_artist_sort, sort_name, id";
     static final String ALBUMS_BY_YEAR = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY max_year, sort_name, id";
     static final String ALBUMS_NEWEST = "SELECT * FROM album WHERE (:lib IS NULL OR library_id = :lib) ORDER BY created_at DESC, id DESC";
-    static final String ARTISTS_BY_NAME = "SELECT * FROM artist WHERE (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY sort_name, id";
+    static final String ARTISTS_BY_NAME = "SELECT * FROM artist WHERE " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY sort_name, id";
     // album_artist rows go with their album (ON DELETE CASCADE): without a library no album is read
     static final String ALBUM_ARTISTS_ALL = "SELECT * FROM artist WHERE EXISTS (SELECT 1 FROM album_artist aa WHERE aa.artist_id = artist.id) ORDER BY sort_name, id";
     static final String SONGS_OF_ALBUM = "SELECT * FROM song WHERE album_id = :albumId ORDER BY disc, track, title COLLATE NOCASE, id";
@@ -55,10 +54,8 @@ public abstract class BrowseDao {
             + "WHERE (:lib IS NULL OR library_id = :lib) ORDER BY " + RANDOM_KEY + " LIMIT :limit OFFSET :offset) ORDER BY " + RANDOM_KEY;
     // The name index holds the id the library's EXISTS needs: no artist row is read for the sort
     static final String ARTISTS_RANDOM = "SELECT * FROM artist WHERE rowid IN (SELECT rowid FROM artist INDEXED BY index_artist_sort_name_id "
-            + "WHERE (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY " + RANDOM_KEY + " LIMIT :limit OFFSET :offset) ORDER BY " + RANDOM_KEY;
-    static final String ARTIST_COUNT ="SELECT COUNT(*) FROM artist WHERE :lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)";
+            + "WHERE " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY " + RANDOM_KEY + " LIMIT :limit OFFSET :offset) ORDER BY " + RANDOM_KEY;
+    static final String ARTIST_COUNT ="SELECT COUNT(*) FROM artist WHERE " + LibrarySql.ARTIST_IN_LIB_OR_ALL;
 
     /** The music libraries that have synced albums, by name (the only ones offered, plan deviation 25). */
     @Query(SYNCED_LIBRARIES)
@@ -118,35 +115,25 @@ public abstract class BrowseDao {
     public abstract List<String> moodSongIdsBefore(String mood, long from, int limit);
 
     public List<ArtistRow> artistsByIds(List<String> ids) {
-        List<ArtistRow> artists = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) artists.addAll(artistsByIdsChunk(chunk));
-        return artists;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> artistsByIdsChunk(chunk));
     }
 
     /** The songs' genre ids, as {@link SongTag#getValue()}. */
     public List<SongTag> genresOfSongs(List<String> songIds) {
-        List<SongTag> tags = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) tags.addAll(genresOfSongsChunk(chunk));
-        return tags;
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> genresOfSongsChunk(chunk));
     }
 
     public List<SongTag> moodsOfSongs(List<String> songIds) {
-        List<SongTag> tags = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) tags.addAll(moodsOfSongsChunk(chunk));
-        return tags;
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> moodsOfSongsChunk(chunk));
     }
 
     public List<SongNumber> bpmsOfSongs(List<String> songIds) {
-        List<SongNumber> bpms = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) bpms.addAll(bpmsOfSongsChunk(chunk));
-        return bpms;
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> bpmsOfSongsChunk(chunk));
     }
 
     /** The user's ratings of the songs rated (1 to 5). */
     public List<SongNumber> ratingsOfSongs(List<String> songIds) {
-        List<SongNumber> ratings = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(songIds, Chunks.MAX)) ratings.addAll(ratingsOfSongsChunk(chunk));
-        return ratings;
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> ratingsOfSongsChunk(chunk));
     }
 
     @Query("SELECT * FROM artist WHERE id IN (:ids)")
@@ -196,21 +183,15 @@ public abstract class BrowseDao {
 
     /** The songs of these albums, album by album in disc and track order. */
     public List<SongRow> songsOfAlbums(List<String> albumIds) {
-        List<SongRow> songs = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(albumIds, Chunks.MAX)) songs.addAll(songsOfAlbumsChunk(chunk));
-        return songs;
+        return Chunks.collect(albumIds, Chunks.MAX, chunk -> songsOfAlbumsChunk(chunk));
     }
 
     public List<AlbumRow> albumsByIds(List<String> ids) {
-        List<AlbumRow> albums = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) albums.addAll(albumsByIdsChunk(chunk));
-        return albums;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> albumsByIdsChunk(chunk));
     }
 
     public List<SongRow> songsByIds(List<String> ids) {
-        List<SongRow> songs = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) songs.addAll(songsByIdsChunk(chunk));
-        return songs;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> songsByIdsChunk(chunk));
     }
 
     /** Albums whose name matches [match] (the name column alone: the index holds the album artist too), by name. */
@@ -219,8 +200,7 @@ public abstract class BrowseDao {
     public abstract List<AlbumRow> searchAlbums(String match, Integer lib, int limit);
 
     @Query("SELECT artist.* FROM artist JOIN artist_fts ON artist_fts.rowid = artist.rowid WHERE artist_fts MATCH :match "
-            + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib)) ORDER BY artist.sort_name, artist.id LIMIT :limit")
+            + "AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY artist.sort_name, artist.id LIMIT :limit")
     public abstract List<ArtistRow> searchArtists(String match, Integer lib, int limit);
 
     /** The decades from 1920 to [maxYear] that have an album (a mistagged year 5, 1900 or 2099 adds none), oldest first. */
@@ -237,8 +217,7 @@ public abstract class BrowseDao {
     @Query(ALBUM_ARTISTS_ALL)
     protected abstract List<ArtistRow> albumArtistsAll();
 
-    @Query("SELECT * FROM artist WHERE EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib) ORDER BY sort_name, id")
+    @Query("SELECT * FROM artist WHERE " + LibrarySql.ARTIST_IN_LIB + " ORDER BY sort_name, id")
     protected abstract List<ArtistRow> albumArtistsIn(int lib);
 
     /** An artist's albums as its folder lists them, as Navidrome does: by year, then release date. */
@@ -294,9 +273,6 @@ public abstract class BrowseDao {
 
     // ---- The artist catalogue (ArtistPagingSources) ----
 
-    static final String ARTIST_LIB = "(:lib IS NULL OR EXISTS (SELECT 1 FROM album_artist aa JOIN album a ON a.id = aa.album_id "
-            + "WHERE aa.artist_id = artist.id AND a.library_id = :lib))";
-
     @Query(ARTIST_COUNT)
     public abstract int artistCount(Integer lib);
 
@@ -310,21 +286,15 @@ public abstract class BrowseDao {
     // ---- What the local copy has (LocalFilter) ----
 
     public List<String> storedAlbumIds(List<String> ids) {
-        List<String> stored = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedAlbumIdsChunk(chunk));
-        return stored;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> storedAlbumIdsChunk(chunk));
     }
 
     public List<String> storedArtistIds(List<String> ids) {
-        List<String> stored = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedArtistIdsChunk(chunk));
-        return stored;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> storedArtistIdsChunk(chunk));
     }
 
     public List<String> storedSongIds(List<String> ids) {
-        List<String> stored = new ArrayList<>();
-        for (List<String> chunk : Chunks.of(ids, Chunks.MAX)) stored.addAll(storedSongIdsChunk(chunk));
-        return stored;
+        return Chunks.collect(ids, Chunks.MAX, chunk -> storedSongIdsChunk(chunk));
     }
 
     @Query("SELECT id FROM album WHERE id IN (:ids)")
@@ -360,15 +330,11 @@ public abstract class BrowseDao {
     public abstract Long maxAlbumRowid();
 
     public List<SongRow> songsByRowids(List<Long> rowids, Integer lib) {
-        List<SongRow> songs = new ArrayList<>();
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX - 1)) songs.addAll(songsByRowidsChunk(chunk, lib));
-        return songs;
+        return Chunks.collect(rowids, Chunks.MAX - 1, chunk -> songsByRowidsChunk(chunk, lib));
     }
 
     public List<AlbumRow> albumsByRowids(List<Long> rowids, Integer lib) {
-        List<AlbumRow> albums = new ArrayList<>();
-        for (List<Long> chunk : Chunks.of(rowids, Chunks.MAX - 1)) albums.addAll(albumsByRowidsChunk(chunk, lib));
-        return albums;
+        return Chunks.collect(rowids, Chunks.MAX - 1, chunk -> albumsByRowidsChunk(chunk, lib));
     }
 
     /** Every song id in the library, for one sampling pass (from an index alone without a library). */

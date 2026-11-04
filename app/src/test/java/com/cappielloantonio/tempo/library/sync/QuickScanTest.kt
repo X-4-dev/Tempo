@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.library.sync
 
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.database.sqlite.SQLiteException
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
@@ -179,7 +181,7 @@ class QuickScanTest {
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.TOO_MANY_CHANGES, "4"), outcome)
         assertEquals(4, count("SELECT COUNT(*) FROM album WHERE id LIKE 'n%'"))
         assertEquals(watermark, state().watermark)
-        assertEquals("FAILED", state().result)
+        assertEquals(ScanResult.FAILED, state().result)
         assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
         assertEquals("4", state().error)
     }
@@ -204,7 +206,7 @@ class QuickScanTest {
         val outcome = quickScan(serverScanned = false)
 
         assertEquals(SyncOutcome.UpToDate, outcome)
-        assertEquals("UP_TO_DATE", state().result)
+        assertEquals(ScanResult.UP_TO_DATE, state().result)
         assertEquals(0, fake.requests.drop(mark).count { it.requestUrl!!.encodedPath.startsWith("/api/") })
     }
 
@@ -244,7 +246,7 @@ class QuickScanTest {
 
         assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
         assertEquals(2, requestsSince(mark, "/api/genre"))
-        assertEquals("DONE", state().result)
+        assertEquals(ScanResult.DONE, state().result)
     }
 
     @Test
@@ -323,7 +325,7 @@ class QuickScanTest {
         assertEquals(listOf("/rest/getScanStatus"), fake.requests.drop(mark).map { it.requestUrl!!.encodedPath })
         assertEquals("2026-10-11T21:50:03.085972352Z", state().lastSuccessLastScan)
         // The finished Full Scan stays finished: not offered for resuming
-        assertEquals("DONE", state().result)
+        assertEquals(ScanResult.DONE, state().result)
         assertTrue(state().waitingForScan)
 
         fake.scanning = false
@@ -340,7 +342,7 @@ class QuickScanTest {
 
         quickScan()
 
-        assertEquals("FAILED", state().result)
+        assertEquals(ScanResult.FAILED, state().result)
         assertEquals(SyncOutcome.Reason.TOO_MANY_CHANGES.name, state().failureReason)
         assertEquals("4", state().error)
         assertTrue(state().waitingForScan)
@@ -580,10 +582,10 @@ class QuickScanTest {
         assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
         state().apply {
             assertTrue(fullScanDone && readyGenres && readyArtists && readyAlbums && readySongs)
-            assertEquals("quick", lastSuccessKind)
+            assertEquals(ScanKind.QUICK, lastSuccessKind)
             assertEquals("2026-10-12T08:00:00Z", lastSuccessLastScan)
             assertEquals(now, lastSuccessAt)
-            assertEquals("DONE", result)
+            assertEquals(ScanResult.DONE, result)
         }
         assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
     }

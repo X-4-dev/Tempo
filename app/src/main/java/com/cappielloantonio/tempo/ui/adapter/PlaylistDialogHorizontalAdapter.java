@@ -13,7 +13,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 
 /** The playlists to add songs to (the playlist chooser). */
 public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist, ItemHorizontalPlaylistDialogBinding> {
@@ -43,7 +43,7 @@ public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist
     protected void bind(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder, @NonNull Playlist playlist) {
         holder.item.playlistDialogTitleTextView.setText(playlist.getName());
         holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getResources().getQuantityString(R.plurals.playlist_counted_tracks,
-                playlist.getSongCount(), playlist.getSongCount(), MusicUtil.getReadableDurationString(playlist.getDuration(), false)));
+                playlist.getSongCount(), playlist.getSongCount(), MediaText.getReadableDurationString(playlist.getDuration(), false)));
         cover(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist, holder.item.playlistDialogCoverImageView);
     }
 

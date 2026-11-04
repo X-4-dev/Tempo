@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -10,15 +13,13 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.AlbumInfo;
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.KeyedRequest;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -27,8 +28,7 @@ import java.util.Objects;
 public class AlbumPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
-    private final StarredSyncRepository starredSyncRepository;
+    private final FavoriteToggle favoriteToggle;
     private String albumId;
 
     // One album's getAlbumInfo2 answer, kept so returning to the page draws it without asking again.
@@ -42,12 +42,16 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private AlbumWithSongsID3 loadedAlbum;
 
     public AlbumPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    AlbumPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.favoriteToggle = favoriteToggle;
     }
 
     /**
@@ -55,10 +59,12 @@ public class AlbumPageViewModel extends AndroidViewModel {
      * call used to start a new request, so the page fetched them twice and the menu's getValue()
      * always found nothing (B11).
      */
+    @Nullable
     public LiveData<List<Child>> getAlbumSongLiveList() {
         return albumTracks;
     }
 
+    @NonNull
     public MutableLiveData<AlbumID3> getAlbum() {
         return album;
     }
@@ -105,12 +111,11 @@ public class AlbumPageViewModel extends AndroidViewModel {
         AlbumID3 currentAlbum = album.getValue();
         if (currentAlbum == null) return;
 
-        if (favoriteRepository.toggleAlbum(currentAlbum) && Preferences.isStarredAlbumsSyncEnabled()) {
-            starredSyncRepository.syncAlbum(getApplication(), currentAlbum);
-        }
+        favoriteToggle.album(getApplication(), currentAlbum);
         album.postValue(currentAlbum);
     }
 
+    @NonNull
     public LiveData<ArtistID3> getArtist() {
         return artistRepository.getArtistInfo(artistId);
     }
@@ -119,6 +124,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
      * The album's notes from getAlbumInfo2, asked for once per album. Navidrome answers it from
      * external sources, and every redraw of the page used to ask again.
      */
+    @NonNull
     public LiveData<AlbumInfo> getAlbumInfo() {
         String id = albumId;
         return albumInfo.get(id, () -> albumRepository.getAlbumInfo(id));

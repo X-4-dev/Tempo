@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -45,7 +47,7 @@ public class SmartPlaylistsFragment extends Fragment implements SmartPlaylistAda
         bind.smartPlaylistsRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
         ListPanelDecoration.apply(bind.smartPlaylistsRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_md));
         bind.smartPlaylistsRecyclerView.setAdapter(adapter);
-        SmartLists.live(GeneratorStore.get().live(), new QueueRepository().getQueuesLive(), SmartPlaylistRepository.get().list()).observe(getViewLifecycleOwner(), shown -> {
+        SmartLists.live(GeneratorStore.get().live(), AppContainer.get().queues().getQueuesLive(), SmartPlaylistRepository.get().list()).observe(getViewLifecycleOwner(), shown -> {
             if (bind == null) return;
             adapter.setItems(shown.getItems());
             UIUtil.showCount(bind.smartPlaylistsCountLabel, R.plurals.list_count_playlists, shown.getItems().size());

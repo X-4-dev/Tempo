@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.app.Dialog;
 import android.content.DialogInterface;
 import android.os.Bundle;
@@ -58,6 +60,6 @@ public class DeletePlaylistDialog extends DialogFragment {
 
     private static void delete(@Nullable Playlist playlist) {
         if (playlist == null || playlist.getId() == null) return;
-        new PlaylistRepository().deletePlaylist(playlist.getId());
+        AppContainer.get().playlists().deletePlaylist(playlist.getId());
     }
 }

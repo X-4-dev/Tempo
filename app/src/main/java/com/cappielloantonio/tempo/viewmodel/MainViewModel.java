@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.os.SystemClock;
 
@@ -30,6 +31,7 @@ public class MainViewModel extends AndroidViewModel {
     private static final String TAG = "SearchViewModel";
 
     private final SystemRepository systemRepository;
+    private final QueueRepository queueRepository;
 
     private final MutableLiveData<String> activeMusicFolderId =
             new MutableLiveData<>(Preferences.getActiveMusicFolderId());
@@ -46,9 +48,15 @@ public class MainViewModel extends AndroidViewModel {
     private final Set<String> openingShares = new HashSet<>();
 
     public MainViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().system(), AppContainer.get().queues());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    MainViewModel(@NonNull Application application, SystemRepository systemRepository, QueueRepository queueRepository) {
         super(application);
 
-        systemRepository = new SystemRepository();
+        this.systemRepository = systemRepository;
+        this.queueRepository = queueRepository;
     }
 
     /**
@@ -60,6 +68,7 @@ public class MainViewModel extends AndroidViewModel {
      * id can be stale after a server switch, because the stored choice is keyed per server while
      * this lives as long as the activity.
      */
+    @NonNull
     public LiveData<String> getActiveMusicFolderId() {
         return activeMusicFolderId;
     }
@@ -75,6 +84,7 @@ public class MainViewModel extends AndroidViewModel {
      * How much of the screen's foot the bottom navigation and the mini-player cover now, in pixels,
      * so a page can end just above them (owner, 2026-10-22: a fixed allowance left a gap).
      */
+    @NonNull
     public LiveData<Integer> getBottomCover() {
         return bottomCover;
     }
@@ -91,6 +101,7 @@ public class MainViewModel extends AndroidViewModel {
      * it is handled once, and leave it alone when {@link #isStale} (the user went elsewhere while it
      * loaded).
      */
+    @NonNull
     public LiveData<ShareLinkAnswer> getShareLinkAnswer() {
         return shareLinkAnswer;
     }
@@ -167,7 +178,7 @@ public class MainViewModel extends AndroidViewModel {
 
     /** Whether a queue is loaded, answered on the main thread (the read waits behind queued writes). */
     public void isQueueLoaded(java.util.function.Consumer<Boolean> onAnswer) {
-        new QueueRepository().hasSongs(onAnswer);
+        queueRepository.hasSongs(onAnswer);
     }
 
     // The offline star changes were sent for this activity (a rotation re-creates it, not this)
@@ -180,6 +191,7 @@ public class MainViewModel extends AndroidViewModel {
         new com.cappielloantonio.tempo.repository.FavoriteRepository().replayQueued();
     }
 
+    @NonNull
     public LiveData<SubsonicResponse> ping() {
         return systemRepository.ping();
     }
@@ -189,6 +201,7 @@ public class MainViewModel extends AndroidViewModel {
         systemRepository.probe(App.getSubsonicClientFor(Preferences.getLocalAddress()), ServerAddressCheck.PROBE_TIMEOUT_MS, answer);
     }
 
+    @NonNull
     public LiveData<List<OpenSubsonicExtension>> getOpenSubsonicExtensions() {
         return systemRepository.getOpenSubsonicExtensions();
     }

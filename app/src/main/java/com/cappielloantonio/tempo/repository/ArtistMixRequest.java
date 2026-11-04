@@ -6,7 +6,6 @@ import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.ArtistMix;
-import com.cappielloantonio.tempo.util.MusicUtil;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -44,7 +43,7 @@ final class ArtistMixRequest {
     // Without the songs below the minimum rating, before any is picked to play first
     private static List<Child> allowed(List<Child> tracks) {
         List<Child> songs = new ArrayList<>(tracks);
-        MusicUtil.ratingFilter(songs);
+        RatingRepository.filterByMinimum(songs);
         return songs;
     }
 }

@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 import android.os.Bundle;
 import android.view.Menu;
@@ -23,7 +25,7 @@ import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -47,7 +49,7 @@ public final class PlaylistActions {
      * 100 ms after the dialog closed, which raced the write (code health UI-B8).
      */
     public static void showMenu(Fragment host, Playlist playlist) {
-        PlaylistRepository repository = new PlaylistRepository();
+        PlaylistRepository repository = AppContainer.get().playlists();
         // Pin or unpin: whichever applies, so the pinned list is read first (from the database, at once)
         once(repository.getPinnedPlaylists(), host.getViewLifecycleOwner(), pinned -> {
             if (!host.isAdded()) return;
@@ -63,7 +65,7 @@ public final class PlaylistActions {
         menu.findItem(R.id.playlist_unpin).setVisible(isPinned);
 
         String subtitle = context.getResources().getQuantityString(R.plurals.playlist_counted_tracks, playlist.getSongCount(), playlist.getSongCount(),
-                MusicUtil.getReadableDurationString(playlist.getDuration(), false));
+                MediaText.getReadableDurationString(playlist.getDuration(), false));
         ActionSheet.show(context, playlist.getName(), subtitle,
                 art -> CustomGlideRequest.Builder.from(context, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist).build().into(art),
                 menu, item -> {

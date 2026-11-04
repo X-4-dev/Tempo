@@ -36,7 +36,7 @@ import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
-import com.cappielloantonio.tempo.util.MusicUtil;
+import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistPageViewModel;
@@ -184,7 +184,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         bind.playlistNameLabel.setText(playlistPageViewModel.getPlaylist().getName());
         int songCount = playlistPageViewModel.getPlaylist().getSongCount();
         bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songCount, songCount)));
-        bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
+        bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MediaText.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }
@@ -303,7 +303,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
                 long seconds = 0;
                 for (Child song : songs) seconds += song.getDuration() != null ? song.getDuration() : 0;
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size())));
-                bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(seconds, false)));
+                bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MediaText.getReadableDurationString(seconds, false)));
             }
         });
     }

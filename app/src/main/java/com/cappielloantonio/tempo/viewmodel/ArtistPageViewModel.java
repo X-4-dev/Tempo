@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
+
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.content.Context;
 
@@ -10,22 +13,19 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
-import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.repository.FavoriteToggle;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.KeyedRequest;
-import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.List;
 
 public class ArtistPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
-    private final FavoriteRepository favoriteRepository;
-    private final StarredSyncRepository starredSyncRepository;
+    private final FavoriteToggle favoriteToggle;
 
     private ArtistID3 artist;
     private String refreshedId;
@@ -40,18 +40,23 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>();
 
     public ArtistPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    ArtistPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 
-        albumRepository = new AlbumRepository();
-        artistRepository = new ArtistRepository();
-        favoriteRepository = new FavoriteRepository();
-        starredSyncRepository = new StarredSyncRepository();
+        this.albumRepository = albumRepository;
+        this.artistRepository = artistRepository;
+        this.favoriteToggle = favoriteToggle;
     }
 
     /**
      * The artist's albums, asked for once per artist. The page asked again on every redraw; only a
      * new artist, or an earlier request that never answered, sends getArtist now.
      */
+    @NonNull
     public LiveData<List<AlbumID3>> getAlbumList() {
         String id = artist.getId();
         return artistAlbums.get(id, () -> albumRepository.getArtistAlbums(id));
@@ -61,17 +66,20 @@ public class ArtistPageViewModel extends AndroidViewModel {
      * The artist's info: bio, image and similar artists. The page reads it twice, for the bio and
      * for Similar artists, and each read used to send its own getArtistInfo2.
      */
+    @NonNull
     public LiveData<ArtistInfo2> getArtistInfo(String id) {
         return artistInfo.get(id, () -> artistRepository.getArtistFullInfo(id));
     }
 
     /** The current artist's top songs, asked for once per artist. */
+    @NonNull
     public LiveData<List<Child>> getArtistTopSongList() {
         String id = artist.getId();
         return topSongs.get(id, () -> artistRepository.getTopSongs(id, 20));
     }
 
     /** Shuffles from the albums the page has loaded, without asking for the artist again. */
+    @NonNull
     public LiveData<List<Child>> getArtistShuffleList() {
         List<AlbumID3> albums = artistAlbums.answer(artist.getId());
         if (albums != null && !albums.isEmpty()) {
@@ -81,15 +89,18 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     /** All of the artist's songs, album by album (B9): for Play next, Add to queue and Add to playlist. */
+    @NonNull
     public LiveData<List<Child>> getArtistAllSongs() {
         return artistRepository.getArtistAllSongs(artist.getId());
     }
 
+    @Nullable
     public ArtistID3 getArtist() {
         return artist;
     }
 
     /** The artist with the server's star, once the background refresh has answered. */
+    @NonNull
     public LiveData<ArtistID3> getRefreshedArtist() {
         return refreshedArtist;
     }
@@ -115,8 +126,6 @@ public class ArtistPageViewModel extends AndroidViewModel {
     }
 
     public void setFavorite(Context context) {
-        if (favoriteRepository.toggleArtist(artist) && Preferences.isStarredArtistsSyncEnabled()) {
-            starredSyncRepository.syncArtist(context, artist.getId());
-        }
+        favoriteToggle.artist(context, artist);
     }
 }

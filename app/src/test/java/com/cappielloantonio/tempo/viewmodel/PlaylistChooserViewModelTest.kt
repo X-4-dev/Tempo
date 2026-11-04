@@ -20,10 +20,8 @@ import org.junit.Test
 import org.mockito.ArgumentMatchers.any
 import org.mockito.ArgumentMatchers.anyList
 import org.mockito.ArgumentMatchers.anyString
-import org.mockito.MockedConstruction
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
-import org.mockito.Mockito.mockConstruction
 import org.mockito.Mockito.mockStatic
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -38,7 +36,7 @@ class PlaylistChooserViewModelTest {
     private lateinit var store: FakePreferences
     private lateinit var network: MockedStatic<NetworkUtil>
     private lateinit var toasts: MockedStatic<Toast>
-    private lateinit var repositories: MockedConstruction<PlaylistRepository>
+    private val playlists = mock(PlaylistRepository::class.java)
 
     private val playlistSongs = MutableLiveData<List<Child>>()
     private val shown = mutableListOf<Int>()
@@ -57,23 +55,20 @@ class PlaylistChooserViewModelTest {
             (it.arguments.getOrNull(1) as? Int)?.let(shown::add)
             toast
         })
-        repositories = mockConstruction(PlaylistRepository::class.java) { repository, _ ->
-            `when`(repository.getPlaylistSongs(anyString())).thenReturn(playlistSongs)
-        }
+        `when`(playlists.getPlaylistSongs(anyString())).thenReturn(playlistSongs)
 
-        viewModel = PlaylistChooserViewModel(mock(Application::class.java))
+        viewModel = PlaylistChooserViewModel(mock(Application::class.java), playlists)
         viewModel.setSongsToAdd(arrayListOf(Child(id = "a"), Child(id = "b"), Child(id = "c")))
     }
 
     @After
     fun tearDown() {
-        repositories.close()
         toasts.close()
         network.close()
         app.close()
     }
 
-    private fun repository() = repositories.constructed()[0]
+    private fun repository() = playlists
 
     private fun playlist() = Playlist("p").apply { isUniversal = true }
 

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.library
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import android.app.Application
 import android.content.Context
 import android.database.sqlite.SQLiteException
@@ -49,7 +50,7 @@ class LocalLibraryTest {
     private lateinit var store: FakePreferences
     private lateinit var work: RecordingWorkOps
     private val context: Context = ApplicationProvider.getApplicationContext()
-    private val library = LocalLibrary.get()
+    private val library: LocalLibrary get() = TestLibrary.library()
     private val direct = Executor { it.run() }
 
     @Before
@@ -57,15 +58,15 @@ class LocalLibraryTest {
         app = mockStatic(App::class.java)
         store = FakePreferences.installOn(app)
         app.`when`<Context> { App.getContext() }.thenReturn(context)
-        library.resetForTesting()
-        library.executorsForTesting(direct, direct)
-        library.openerForTesting(InMemoryLibrary.fileOpener)
+        TestLibrary.reset()
+        TestLibrary.lanes(direct, direct)
+        TestLibrary.opener(InMemoryLibrary.fileOpener)
         work = RecordingWorkOps().install()
     }
 
     @After
     fun tearDown() {
-        library.resetForTesting()
+        TestLibrary.reset()
         work.close()
         databaseDir().listFiles()?.filter { it.name.startsWith("library_") }?.forEach { it.delete() }
         app.close()
@@ -159,7 +160,7 @@ class LocalLibraryTest {
         library.database()!!.syncDao().saveState(SyncStateRow(fullScanDone = true))
         library.close()
         val queued = mutableListOf<Runnable>()
-        library.executorsForTesting(Executor { queued += it }, direct)
+        TestLibrary.lanes(Executor { queued += it }, direct)
 
         library.activate("s1", "bob")
         assertNull(library.setUp().value)
@@ -179,7 +180,7 @@ class LocalLibraryTest {
         library.database()!!.openHelper.writableDatabase.execSQL("DROP INDEX ${com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX}")
         library.close()
         val queued = mutableListOf<Runnable>()
-        library.executorsForTesting(Executor { queued += it }, direct)
+        TestLibrary.lanes(Executor { queued += it }, direct)
 
         library.activate("s1", "bob")
         val staleLoad = queued.removeAt(0)
@@ -328,7 +329,7 @@ class LocalLibraryTest {
         Preferences.setServerId("s1")
         Preferences.setActiveMusicFolderId("2")
         val queued = mutableListOf<Runnable>()
-        library.executorsForTesting(Executor { queued += it }, direct)
+        TestLibrary.lanes(Executor { queued += it }, direct)
         library.activate("s1", "bob")
 
         assertNull(library.libraryFilter())
@@ -399,7 +400,7 @@ class LocalLibraryTest {
     fun aReadAnswersOnTheMainThread() {
         val posted = mutableListOf<Runnable>()
         library.activate("s1", "bob")
-        library.executorsForTesting(direct, Executor { posted += it })
+        TestLibrary.lanes(direct, Executor { posted += it })
         val answers = mutableListOf<Int>()
 
         library.read({ 42 }, { answers += it }, { answers += -1 })
@@ -423,7 +424,7 @@ class LocalLibraryTest {
     // Home and Library up for ~9.5 s behind them on the one reader thread
     @Test
     fun aSlowReadDoesntHoldUpTheOthers() {
-        library.resetForTesting() // the app's own reader threads
+        TestLibrary.reset() // the app's own reader threads
         val release = CountDownLatch(1)
         val fastRan = CountDownLatch(1)
         try {
@@ -439,7 +440,7 @@ class LocalLibraryTest {
     @Test
     fun aSupersededSearchNeverRuns() {
         val searches = Executors.newSingleThreadExecutor()
-        library.executorsForTesting(direct, direct, searches)
+        TestLibrary.lanes(direct, direct, searches)
         val firstStarted = CountDownLatch(1)
         val release = CountDownLatch(1)
         val ran = java.util.Collections.synchronizedList(mutableListOf<String>())
@@ -460,7 +461,7 @@ class LocalLibraryTest {
     @Test
     fun aCancelledSearchNeverAnswers() {
         val queued = mutableListOf<Runnable>()
-        library.executorsForTesting(direct, direct, Executor { queued += it })
+        TestLibrary.lanes(direct, direct, Executor { queued += it })
         val answered = mutableListOf<String>()
 
         val search = library.search({ "a" }, { answered += it })
@@ -476,7 +477,7 @@ class LocalLibraryTest {
     fun busyWhileAReadOrWriteIsWaitingOrRunning() {
         library.activate("s1", "bob")
         val held = ArrayDeque<Runnable>()
-        library.executorsForTesting(Executor { held.addLast(it) }, direct)
+        TestLibrary.lanes(Executor { held.addLast(it) }, direct)
         assertFalse(library.busy())
 
         library.read({ 1 }, {}, {})

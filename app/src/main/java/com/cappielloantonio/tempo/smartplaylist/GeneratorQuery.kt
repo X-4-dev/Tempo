@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.smartplaylist
 
+import com.cappielloantonio.tempo.library.db.LibrarySql
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.cappielloantonio.tempo.library.db.SongArtistRow
 import com.cappielloantonio.tempo.library.db.SongValueRow
@@ -147,7 +148,7 @@ object GeneratorQuery {
     private fun lower(text: String) = text.lowercase(Locale.ROOT)
 
     /** `%`, `_` and `\` matched literally, with `\` as the escape. */
-    private fun escape(text: String) = text.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+    private fun escape(text: String) = LibrarySql.escapeLike(text)
 
     /**
      * Case-insensitive: SQLite's LIKE and NOCASE fold ASCII only, so each test also compares the

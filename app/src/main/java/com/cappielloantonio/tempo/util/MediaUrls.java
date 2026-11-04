@@ -83,8 +83,8 @@ public final class MediaUrls {
         if (!Preferences.isServerPrioritized()) {
             // One read of the network for both, so they can't disagree
             int transport = NetworkMonitor.state().getTransport();
-            parameters.append("&maxBitRate=").append(MusicUtil.getBitratePreference(transport));
-            parameters.append("&format=").append(MusicUtil.getTranscodingFormatPreference(transport));
+            parameters.append("&maxBitRate=").append(StreamPolicy.getBitratePreference(transport));
+            parameters.append("&format=").append(StreamPolicy.getTranscodingFormatPreference(transport));
         }
         if (Preferences.askForEstimateContentLength())
             parameters.append("&estimateContentLength=true");
@@ -111,8 +111,8 @@ public final class MediaUrls {
     public static Uri transcodedDownload(String id) {
         StringBuilder uri = authenticated("stream");
         if (!Preferences.isServerPrioritizedInTranscodedDownload()) {
-            uri.append("&maxBitRate=").append(MusicUtil.getBitratePreferenceForDownload());
-            uri.append("&format=").append(MusicUtil.getTranscodingFormatPreferenceForDownload());
+            uri.append("&maxBitRate=").append(StreamPolicy.getBitratePreferenceForDownload());
+            uri.append("&format=").append(StreamPolicy.getTranscodingFormatPreferenceForDownload());
         }
         return logged("transcodedDownload", uri.append("&id=").append(id).toString());
     }

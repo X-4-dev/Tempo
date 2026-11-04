@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
+import com.cappielloantonio.tempo.AppContainer;
+
 import android.content.Context;
 
 import androidx.annotation.OptIn;
@@ -30,14 +34,15 @@ import java.util.concurrent.atomic.AtomicInteger;
  * placeholder for the server's answer.
  */
 public class StarredSyncRepository {
-    private final AlbumRepository albumRepository = new AlbumRepository();
-    private final ArtistRepository artistRepository = new ArtistRepository();
+    private final AlbumRepository albumRepository = AppContainer.get().albums();
+    private final ArtistRepository artistRepository = AppContainer.get().artists();
 
     /**
      * Every starred item of the kind with its songs (a track is its own song; an artist's are only
      * their own tracks, as for B9), in the server's order. An empty list when the server can't be
      * reached.
      */
+    @NonNull
     public LiveData<List<StarredSync.Group>> getGroups(StarredSync.Kind kind) {
         MutableLiveData<List<StarredSync.Group>> groups = new MutableLiveData<>();
 

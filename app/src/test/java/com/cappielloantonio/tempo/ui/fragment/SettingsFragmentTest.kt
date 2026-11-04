@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.ui.fragment
 
+import com.cappielloantonio.tempo.testing.TestLibrary
+import com.cappielloantonio.tempo.library.db.ScanKind
+import com.cappielloantonio.tempo.library.db.ScanResult
 import android.view.View
 import android.view.ViewGroup
 import android.widget.TextView
@@ -168,6 +171,48 @@ class SettingsFragmentTest {
         assertTrue(timeout.summary.toString().startsWith("Wait 2 s "))
     }
 
+    // ---- Settings: storage dialogs -------------------------------------------------------------
+
+    // Code health ARCH-4: the storage dialogs answered through a constructor callback, which a
+    // dialog re-created after a rotation (no-argument constructor) no longer had, so the row kept
+    // its old summary. The choice now comes back as a fragment result.
+    @Test
+    fun aStorageDialogMadeAgainStillUpdatesTheRow() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_storage"))
+        val storage = screen.page<PreferenceFragmentCompat>()
+        val row = storage.findPreference<Preference>("streaming_cache_storage")!!
+
+        row.performClick()
+        screen.idle()
+        assertTrue("the row opens its dialog on the page",
+            storage.childFragmentManager.fragments.any { it is com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog })
+
+        // What the fragment manager does after a rotation: the dialog again, with no arguments
+        storage.childFragmentManager.fragments.forEach { (it as? androidx.fragment.app.DialogFragment)?.dismissNow() }
+        com.cappielloantonio.tempo.ui.dialog.StreamingCacheStorageDialog().showNow(storage.childFragmentManager, null)
+        screen.idle()
+        (ShadowDialog.getLatestDialog() as AlertDialog).getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+
+        assertEquals(1, Preferences.getStreamingCacheStoragePreference())
+        assertEquals(storage.getString(R.string.streaming_cache_storage_external_dialog_positive_button), row.summary.toString())
+    }
+
+    // LIB-X1: the debug build's measuring run is added by DebugTools (src/debug), under the version
+    @Test
+    fun aDebugBuildShowsTheMeasuringRunUnderTheVersion() {
+        screen.launch()
+        screen.open(R.id.settingsFragment, SettingsFragment.argsFor("settings_about"))
+        val about = screen.page<PreferenceFragmentCompat>().preferenceScreen
+
+        val rows = (0 until about.preferenceCount).map { about.getPreference(it) }.sortedBy { it.order }
+        val version = rows.indexOfFirst { it.key == "version" }
+        assertEquals("library_debug_full_scan", rows[version + 1].key)
+        assertTrue(rows[version + 1].isVisible)
+        assertEquals(1, rows.count { it.key == "library_debug_full_scan" })
+    }
+
     // ---- Settings: Log out ---------------------------------------------------------------------
 
     @Test
@@ -235,7 +280,7 @@ class SettingsFragmentTest {
     fun theStatusIsOneLine() {
         InMemoryLibrary().use { library ->
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
-                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+                kind = ScanKind.FULL, result = ScanResult.DONE, lastSuccessKind = ScanKind.FULL, lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
             val settings = openSettingsWith(library)
 
             val status = settings.findPreference<Preference>("local_library_status")!!.summary.toString()
@@ -248,7 +293,7 @@ class SettingsFragmentTest {
         InMemoryLibrary().use { library ->
             library.seed { album(AlbumRow(id = "a1", name = "A")) }
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
-                kind = "full", result = "DONE", lastSuccessKind = "full", lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
+                kind = ScanKind.FULL, result = ScanResult.DONE, lastSuccessKind = ScanKind.FULL, lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
             // Library statistics is on the topic list, above About (owner, 2026-10-31)
             val list = openTopicListWith(library)
             assertEquals("settings_root", list.preferenceScreen.key)
@@ -308,7 +353,7 @@ class SettingsFragmentTest {
     @Test
     fun deletingTheLocalLibraryAsksFirst() {
         InMemoryLibrary().use { library ->
-            LocalLibrary.get().openerForTesting(InMemoryLibrary.fileOpener)
+            TestLibrary.opener(InMemoryLibrary.fileOpener)
             Preferences.setNativeToken("srv-1", "test", "jwt")
             val settings = openSettingsWith(library)
             val delete = settings.findPreference<Preference>("local_library_delete")!!

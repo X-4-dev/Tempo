@@ -298,4 +298,24 @@ class PreferencesTest {
         Preferences.setCurrentQueueId(null)
         assertNull(Preferences.getCurrentQueueId())
     }
+
+    // ARCH-2's delegates write what the Settings screens read: numbers as text (a ListPreference's
+    // value), and an unset value as no key at all
+    @Test
+    fun settersStoreNumbersAsTextAndNullAsNoKey() {
+        Preferences.setDownloadStoragePreference(1)
+        Preferences.setStreamingCacheStoragePreference(1)
+        assertEquals("1", store.getString("download_storage", null))
+        assertEquals("1", store.getString("streaming_cache_storage", null))
+
+        Preferences.setServer("https://music.example")
+        Preferences.setServer(null)
+        assertFalse(store.contains("server"))
+
+        Preferences.setNativeToken("srv", "me", "jwt")
+        Preferences.setNativeToken("srv", "other", "jwt2")
+        Preferences.clearNativeTokens("srv")
+        assertNull(Preferences.getNativeToken("srv", "me"))
+        assertNull(Preferences.getNativeToken("srv", "other"))
+    }
 }

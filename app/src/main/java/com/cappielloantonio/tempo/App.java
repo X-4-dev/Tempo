@@ -71,6 +71,9 @@ public class App extends Application implements androidx.work.Configuration.Prov
 
         // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
         LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
+
+        // The build type's own start-up work: a release build clears what a debug build left (LIB-X1)
+        DebugTools.onAppStart(context);
     }
 
     public static App getInstance() {

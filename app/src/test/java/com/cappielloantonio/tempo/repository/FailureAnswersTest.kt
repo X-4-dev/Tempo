@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.testing.TestLibrary
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.LiveData
 import com.cappielloantonio.tempo.library.LocalLibrary
@@ -50,12 +51,12 @@ class FailureAnswersTest {
         PlaylistRepository.forgetPlaylists()
         // Local reads (the filter of server lists) run and answer in place
         val inPlace = Executor { it.run() }
-        LocalLibrary.get().executorsForTesting(inPlace, inPlace)
+        TestLibrary.lanes(inPlace, inPlace)
     }
 
     @After
     fun tearDown() {
-        LocalLibrary.get().resetForTesting()
+        TestLibrary.reset()
         database.close()
         server.close()
         FreshProcess.resetStarred()
@@ -176,7 +177,7 @@ class FailureAnswersTest {
         `when`(db.browseDao()).thenThrow(RuntimeException("disk I/O error"))
         `when`(db.syncDao()).thenThrow(RuntimeException("disk I/O error"))
         val inPlace = Executor { it.run() }
-        LocalLibrary.get().installForTesting(db, Stage.values().toSet(), inPlace, inPlace)
+        TestLibrary.lanes(inPlace, inPlace).open(db, Stage.values().toSet())
     }
 
     @Test

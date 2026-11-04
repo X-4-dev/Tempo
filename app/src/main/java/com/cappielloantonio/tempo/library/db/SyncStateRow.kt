@@ -4,14 +4,14 @@ import androidx.annotation.Keep
 import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
+import com.cappielloantonio.tempo.library.Stage
 
 /** Where the last or running sync stands; a single row. */
 @Keep
 @Entity(tableName = "sync_state")
 data class SyncStateRow(
     @PrimaryKey @ColumnInfo(name = "id") var id: Int = 1,
-    /** "full" or "quick". */
-    @ColumnInfo(name = "kind") var kind: String? = null,
+    @ColumnInfo(name = "kind") var kind: ScanKind? = null,
     @ColumnInfo(name = "scan_id") var scanId: Long = 0,
     /** A [com.cappielloantonio.tempo.library.Stage] name, "SWEEP" or "FINISH". */
     @ColumnInfo(name = "stage") var stage: String? = null,
@@ -34,14 +34,13 @@ data class SyncStateRow(
     @ColumnInfo(name = "ready_artists") var readyArtists: Boolean = false,
     @ColumnInfo(name = "ready_albums") var readyAlbums: Boolean = false,
     @ColumnInfo(name = "ready_songs") var readySongs: Boolean = false,
-    /** "RUNNING", "DONE", "DONE_PARTIAL", "STOPPED", "FAILED" or "UP_TO_DATE". */
-    @ColumnInfo(name = "result") var result: String? = null,
+    @ColumnInfo(name = "result") var result: ScanResult? = null,
     /** A SyncOutcome.Reason name. */
     @ColumnInfo(name = "failure_reason") var failureReason: String? = null,
     /** The failure's detail, without credentials. */
     @ColumnInfo(name = "error") var error: String? = null,
     @ColumnInfo(name = "full_scan_done") var fullScanDone: Boolean = false,
-    @ColumnInfo(name = "last_success_kind") var lastSuccessKind: String? = null,
+    @ColumnInfo(name = "last_success_kind") var lastSuccessKind: ScanKind? = null,
     @ColumnInfo(name = "last_success_at") var lastSuccessAt: Long = 0,
     @ColumnInfo(name = "last_success_last_scan") var lastSuccessLastScan: String? = null,
     /** Listening data is fresh up to this time (ms): the start of the last sync that wrote it, or of the last complete listening check. */
@@ -56,4 +55,29 @@ data class SyncStateRow(
     /** Quick Scan's artist data phase: the listing pass it was reading (its mark and Navidrome's lastScan) and how far it got, so a killed run carries on. */
     @ColumnInfo(name = "artist_data_pass") var artistDataPass: String? = null,
     @ColumnInfo(name = "artist_data_offset", defaultValue = "0") var artistDataOffset: Int = 0,
-)
+) {
+    /** Whether [stage] has been fully read once, so its lists can be read locally. */
+    fun isReady(stage: Stage): Boolean = when (stage) {
+        Stage.GENRES -> readyGenres
+        Stage.ARTISTS -> readyArtists
+        Stage.ALBUMS -> readyAlbums
+        Stage.SONGS -> readySongs
+        Stage.ARTIST_DATA -> readyArtistData
+    }
+
+    fun setReady(stage: Stage) {
+        when (stage) {
+            Stage.GENRES -> readyGenres = true
+            Stage.ARTISTS -> readyArtists = true
+            Stage.ALBUMS -> readyAlbums = true
+            Stage.SONGS -> readySongs = true
+            Stage.ARTIST_DATA -> readyArtistData = true
+        }
+    }
+
+    /** The stage the scan is in or stopped in; null before a scan, and at its sweep and finish steps. */
+    fun currentStage(): Stage? = Stage.values().firstOrNull { it.name == stage }
+
+    /** A Full Scan that stopped, failed, or was cut off while running: one that can be resumed. */
+    fun isInterruptedFullScan(): Boolean = kind == ScanKind.FULL && result?.interrupted == true
+}

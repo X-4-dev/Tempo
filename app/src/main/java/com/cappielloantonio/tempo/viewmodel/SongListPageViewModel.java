@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -13,7 +14,6 @@ import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
-import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -78,11 +78,16 @@ public class SongListPageViewModel extends AndroidViewModel {
     public int decadePageAlbums = 25;
 
     public SongListPageViewModel(@NonNull Application application) {
+        this(application, AppContainer.get().songs(), AppContainer.get().artists(), AppContainer.get().albums());
+    }
+
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    SongListPageViewModel(@NonNull Application application, SongRepository songRepository, ArtistRepository artistRepository, AlbumRepository albumRepository) {
         super(application);
 
-        songRepository = new SongRepository();
-        artistRepository = new ArtistRepository();
-        albumRepository = new AlbumRepository();
+        this.songRepository = songRepository;
+        this.artistRepository = artistRepository;
+        this.albumRepository = albumRepository;
     }
 
     /**
@@ -119,6 +124,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * True once the page's genre or decade list failed to load (no reply, a timeout, an HTTP error
      * or the server's refusal): those requests answer nothing then, and the page waited for ever.
      */
+    @NonNull
     public LiveData<Boolean> getSongListFailed() {
         return songListFailed;
     }
@@ -135,6 +141,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * page reads the list twice (its buttons and its list), so each genre or decade page sent two
      * 500-song random requests and Shuffle played a different sample from the one on screen.
      */
+    @NonNull
     public LiveData<List<Child>> getSongList() {
         if (songList != null) return songList;
 
@@ -168,7 +175,7 @@ public class SongListPageViewModel extends AndroidViewModel {
     /** Your top songs for the period, in the local copy only, as Home has them (UI polish, 2026-10-28). */
     private MutableLiveData<List<Child>> topSongs() {
         long[] range = HomeViewModel.chronologyRange(chronologyPeriod);
-        LiveData<List<Chronology>> plays = new ChronologyRepository().getChronology(Preferences.getServerId(), range[0], range[1], TOP_SONGS_LIMIT);
+        LiveData<List<Chronology>> plays = AppContainer.get().chronology().getChronology(Preferences.getServerId(), range[0], range[1], TOP_SONGS_LIMIT);
         MediatorLiveData<List<Child>> songs = new MediatorLiveData<>();
         songs.addSource(plays, played -> {
             if (played == null) songs.setValue(null);

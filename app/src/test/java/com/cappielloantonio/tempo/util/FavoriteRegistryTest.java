@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.util;
 
+import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertTrue;
 
@@ -290,5 +291,27 @@ public class FavoriteRegistryTest {
         FavoriteRegistry.clear();
 
         assertFalse(FavoriteRegistry.resolve(Kind.ALBUM, "1", false));
+    }
+
+    // ---- Listeners (LIB-D1, J8): a shown list follows a star set elsewhere ----
+
+    @Test
+    public void listenersHearEveryChangeToAnItemsStarUntilTheyStop() {
+        java.util.List<String> heard = new java.util.ArrayList<>();
+        FavoriteRegistry.Listener listener = (kind, id) -> heard.add(kind + ":" + id);
+        FavoriteRegistry.listen(listener);
+        try {
+            FavoriteRegistry.Record starred = FavoriteRegistry.set(Kind.SONG, "s", true);
+            FavoriteRegistry.strike(starred);
+            FavoriteRegistry.Record again = FavoriteRegistry.set(Kind.ALBUM, "a", true);
+            FavoriteRegistry.accept(again);
+            FavoriteRegistry.withdraw(FavoriteRegistry.set(Kind.ARTIST, "r", false));
+            FavoriteRegistry.supersede(Kind.SONG, "s", false);
+        } finally {
+            FavoriteRegistry.unlisten(listener);
+        }
+        FavoriteRegistry.set(Kind.SONG, "after", true);
+
+        assertEquals(java.util.Arrays.asList("SONG:s", "SONG:s", "ALBUM:a", "ALBUM:a", "ARTIST:r", "ARTIST:r", "SONG:s"), heard);
     }
 }

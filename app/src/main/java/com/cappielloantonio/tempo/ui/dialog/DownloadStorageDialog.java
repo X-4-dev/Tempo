@@ -11,23 +11,27 @@ import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogDownloadStorageBinding;
-import com.cappielloantonio.tempo.interfaces.DialogClickCallback;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 @OptIn(markerClass = UnstableApi.class)
 public class DownloadStorageDialog extends DialogFragment {
-    private final DialogClickCallback dialogClickCallback;
+    /**
+     * The fragment result sent on the activity's fragment manager when the storage changes, with
+     * {@link #EXTERNAL}: a result, not a callback, so a dialog re-created after a rotation still
+     * reaches Settings (code health ARCH-4; the callback was lost then).
+     */
+    public static final String RESULT = "download_storage_changed";
+    public static final String EXTERNAL = "external";
 
-    // For the fragment manager, which re-creates a dialog left open across a rotation or a
-    // theme change with no arguments: it threw without one. The callback is gone then.
     public DownloadStorageDialog() {
-        this(null);
     }
 
-    public DownloadStorageDialog(DialogClickCallback dialogClickCallback) {
-        this.dialogClickCallback = dialogClickCallback;
+    private void changed(boolean external) {
+        Bundle result = new Bundle();
+        result.putBoolean(EXTERNAL, external);
+        getParentFragmentManager().setFragmentResult(RESULT, result);
     }
 
     @NonNull
@@ -61,7 +65,7 @@ public class DownloadStorageDialog extends DialogFragment {
                 if (currentPreference != newPreference) {
                     Preferences.setDownloadStoragePreference(newPreference);
                     DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    if (dialogClickCallback != null) dialogClickCallback.onPositiveClick();
+                    changed(true);
                 }
 
                 dialog.dismiss();
@@ -75,7 +79,7 @@ public class DownloadStorageDialog extends DialogFragment {
                 if (currentPreference != newPreference) {
                     Preferences.setDownloadStoragePreference(newPreference);
                     DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    if (dialogClickCallback != null) dialogClickCallback.onNegativeClick();
+                    changed(false);
                 }
 
                 dialog.dismiss();

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
@@ -30,12 +31,18 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     public int maxNumber = 500;
 
     public AlbumListPageViewModel(@NonNull Application application) {
-        super(application);
-
-        albumRepository = new AlbumRepository();
-        downloadRepository = new DownloadRepository();
+        this(application, AppContainer.get().albums(), AppContainer.get().downloads());
     }
 
+    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    AlbumListPageViewModel(@NonNull Application application, AlbumRepository albumRepository, DownloadRepository downloadRepository) {
+        super(application);
+
+        this.albumRepository = albumRepository;
+        this.downloadRepository = downloadRepository;
+    }
+
+    @NonNull
     public LiveData<List<AlbumID3>> getAlbumList(LifecycleOwner owner) {
         albumList = new MutableLiveData<>(new ArrayList<>());
 

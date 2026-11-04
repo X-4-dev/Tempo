@@ -13,6 +13,7 @@ import retrofit2.Callback;
 import retrofit2.Response;
 
 public class OpenRepository {
+    @NonNull
     public MutableLiveData<LyricsList> getLyricsBySongId(String id) {
         MutableLiveData<LyricsList> lyricsList = new MutableLiveData<>();
 

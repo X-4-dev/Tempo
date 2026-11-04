@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
+
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.RecentSearchDao;
@@ -15,6 +17,7 @@ public class SearchingRepository {
     private final RecentSearchDao recentSearchDao = AppDatabase.getInstance().recentSearchDao();
 
     /** The old list, newest first. Blocks until the writes asked for before have landed. */
+    @NonNull
     public List<String> getRecentSearchSuggestion() {
         return DatabaseWorker.read(recentSearchDao::getRecent, new ArrayList<>());
     }
