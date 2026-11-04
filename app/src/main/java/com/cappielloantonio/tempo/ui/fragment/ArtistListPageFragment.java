@@ -9,16 +9,11 @@ import com.cappielloantonio.tempo.search.SearchScope;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -30,7 +25,6 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistListPageBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistHorizontalAdapter;
@@ -51,12 +45,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     private ArtistListPageViewModel artistListPageViewModel;
 
     private ArtistHorizontalAdapter artistHorizontalAdapter;
-
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -93,20 +81,15 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, pageTitle);
+        PageChrome.title(this, bind.toolbar, pageTitle);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -130,21 +113,6 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         });
 
         bind.artistListSortImageView.setOnClickListener(view -> showPopupMenu(view, R.menu.sort_horizontal_artist_popup_menu));
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */

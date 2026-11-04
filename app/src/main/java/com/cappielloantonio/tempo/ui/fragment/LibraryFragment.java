@@ -72,7 +72,6 @@ import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
-import java.util.Objects;
 import java.util.Set;
 
 @UnstableApi
@@ -236,8 +235,7 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
     private void initAppBar() {
         materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
-        activity.setSupportActionBar(materialToolbar);
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        PageChrome.tabBar(this, materialToolbar);
     }
 
     /**

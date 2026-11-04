@@ -9,7 +9,6 @@ import android.os.Bundle;
 import android.text.Layout;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -19,7 +18,6 @@ import android.widget.ToggleButton;
 
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -71,23 +69,13 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     // Set while the artist's songs are being fetched for a menu action, so taps don't stack up
     private boolean loadingAllSongs;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.artist_page_menu, menu);
+    private void onMenuCreated(@NonNull Menu menu) {
         searchItem = menu.findItem(R.id.action_search);
         showToolbarIcons(toolbarCollapsed);
     }
 
     /** Play next, Add to queue or Add to playlist with all of the artist's songs (B9). */
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.action_search) {
             ArtistID3 artist = artistPageViewModel.getArtist();
@@ -181,12 +169,10 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.animToolbar);
-        if (activity.getSupportActionBar() != null)
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
+        PageChrome.upBar(this, bind.animToolbar, false);
+        PageChrome.menu(this, R.menu.artist_page_menu, this::onMenuCreated, this::onMenuItem);
 
         bind.collapsingToolbar.setTitle(artistPageViewModel.getArtist().getName());
-        bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
         bind.collapsingToolbar.setExpandedTitleColor(getResources().getColor(R.color.white, null));
         // The back and menu buttons sit on dark circles, readable on any photo and on the collapsed bar
         // Once the photo has scrolled away the bar is plain, so are the buttons

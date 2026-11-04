@@ -15,7 +15,6 @@ import com.cappielloantonio.tempo.databinding.FragmentHomeBinding;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.google.android.material.appbar.MaterialToolbar;
 
-import java.util.Objects;
 
 @UnstableApi
 public class HomeFragment extends Fragment {
@@ -56,7 +55,6 @@ public class HomeFragment extends Fragment {
     private void initAppBar() {
         MaterialToolbar materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
-        activity.setSupportActionBar(materialToolbar);
-        Objects.requireNonNull(materialToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
+        PageChrome.tabBar(this, materialToolbar);
     }
 }

@@ -21,7 +21,6 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistAlbumsBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
-import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAlbumsAdapter;
@@ -84,16 +83,11 @@ public class ArtistAlbumsFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        PageChrome.upBar(this, bind.toolbar);
 
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
-            UIUtil.setPageTitle(activity, bind.toolbar, UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
+            PageChrome.title(this, bind.toolbar, UIUtil.isHeaderScrolledAway(bind.artistAlbumsInfoSector, verticalOffset) ? artist.getName() : getString(R.string.empty_string));
         });
     }
 

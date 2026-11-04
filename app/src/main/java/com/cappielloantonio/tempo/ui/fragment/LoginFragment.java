@@ -2,8 +2,6 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -44,18 +42,6 @@ public class LoginFragment extends Fragment implements ClickCallback {
 
     private ServerAdapter serverAdapter;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.login_page_menu, menu);
-    }
-
     @Nullable
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, @Nullable ViewGroup container, @Nullable Bundle savedInstanceState) {
@@ -78,7 +64,8 @@ public class LoginFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
+        PageChrome.bar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.login_page_menu, this::onMenuItem);
 
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
@@ -109,8 +96,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
         });
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_add) {
             ServerSignupDialog dialog = new ServerSignupDialog();
             dialog.show(activity.getSupportFragmentManager(), null);

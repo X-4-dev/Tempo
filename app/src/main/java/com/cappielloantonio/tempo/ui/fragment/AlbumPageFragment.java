@@ -4,8 +4,6 @@ import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
@@ -13,7 +11,6 @@ import android.widget.Toast;
 import android.widget.ToggleButton;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.LiveData;
@@ -68,18 +65,6 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     private Observer<ArtistID3> pendingArtistObserver;
 
     @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        super.onCreateOptionsMenu(menu, inflater);
-        inflater.inflate(R.menu.album_page_menu, menu);
-    }
-
-    @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         activity = (MainActivity) getActivity();
 
@@ -127,8 +112,7 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         pendingArtistObserver = null;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
             AlbumID3 album = albumPageViewModel.getAlbum().getValue();
             if (album != null && album.getId() != null) SearchFragment.open(this, SearchScope.album(album.getName() != null ? album.getName() : "", album.getId()), null);
@@ -183,13 +167,8 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.animToolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-
-        }
+        PageChrome.upBar(this, bind.animToolbar);
+        PageChrome.menu(this, R.menu.album_page_menu, this::onMenuItem);
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (bind != null && album != null) {
@@ -228,18 +207,16 @@ public class AlbumPageFragment extends Fragment implements ClickCallback {
         // The header already shows the album's name; the toolbar takes it over only once the header
         // has scrolled out of sight. Nothing at rest, as on the playlist page, rather than the
         // activity's "Tempo" until the first scroll
-        UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+        PageChrome.title(this, bind.animToolbar, R.string.empty_string);
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
             if ((bind.albumInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
-                UIUtil.setPageTitle(activity, bind.animToolbar, bind.albumNameLabel.getText());
+                PageChrome.title(this, bind.animToolbar, bind.albumNameLabel.getText());
             } else {
-                UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+                PageChrome.title(this, bind.animToolbar, R.string.empty_string);
             }
         });
-
-        bind.animToolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }

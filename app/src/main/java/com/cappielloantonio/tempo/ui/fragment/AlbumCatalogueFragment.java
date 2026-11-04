@@ -4,12 +4,8 @@ import com.cappielloantonio.tempo.search.SearchType;
 import android.annotation.SuppressLint;
 import android.os.Bundle;
 import android.view.LayoutInflater;
-import android.view.Menu;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 import android.widget.PopupMenu;
 
 import androidx.annotation.NonNull;
@@ -50,7 +46,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
 
         initData();
     }
@@ -85,21 +80,16 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
-
-        bind.toolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.menu(this, R.menu.toolbar_menu, item -> {
+            if (item.getItemId() != R.id.action_search) return false;
+            openSearch();
+            return true;
         });
 
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
-        UIUtil.setPageTitle(activity, bind.toolbar, R.string.album_catalogue_title_expanded);
+        PageChrome.title(this, bind.toolbar, R.string.album_catalogue_title_expanded);
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -134,21 +124,6 @@ public class AlbumCatalogueFragment extends Fragment implements ClickCallback {
             bind.albumListProgressLoader.setVisibility(loading ? View.VISIBLE : View.GONE);
             return null;
         });
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.toolbar_menu, menu);
-    }
-
-
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
-        if (item.getItemId() == R.id.action_search) {
-            openSearch();
-            return true;
-        }
-        return super.onOptionsItemSelected(item);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */

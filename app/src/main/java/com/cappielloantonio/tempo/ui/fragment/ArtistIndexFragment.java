@@ -39,7 +39,6 @@ import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
-import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
@@ -105,13 +104,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.toolbar);
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-            activity.getSupportActionBar().setTitle(R.string.artist_index_title);
-        }
-        bind.toolbar.setNavigationOnClickListener(v -> activity.navController.navigateUp());
+        PageChrome.upBar(this, bind.toolbar);
+        PageChrome.title(this, bind.toolbar, R.string.artist_index_title);
     }
 
     private void initList() {

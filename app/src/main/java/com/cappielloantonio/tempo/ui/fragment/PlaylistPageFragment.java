@@ -6,14 +6,11 @@ import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.Menu;
-import android.view.MenuInflater;
 import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.inputmethod.EditorInfo;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
@@ -62,16 +59,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    @Override
-    public void onCreate(@Nullable Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
-        setHasOptionsMenu(true);
-    }
-
-    @Override
-    public void onCreateOptionsMenu(@NonNull Menu menu, @NonNull MenuInflater inflater) {
-        inflater.inflate(R.menu.playlist_page_menu, menu);
-
+    private void onMenuCreated(@NonNull Menu menu) {
         // Not when the page is leaving for lost arguments: the view model then has no playlist
         if (playlistPageViewModel != null && playlistPageViewModel.getPlaylist() != null && getView() != null) {
             initMenuOption(menu);
@@ -115,8 +103,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         bind = null;
     }
 
-    @Override
-    public boolean onOptionsItemSelected(@NonNull MenuItem item) {
+    private boolean onMenuItem(@NonNull MenuItem item) {
         if (item.getItemId() == R.id.action_search) {
             // The unified search inside this playlist's songs (board 6)
             Playlist playlist = playlistPageViewModel.getPlaylist();
@@ -178,23 +165,19 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initAppBar() {
-        activity.setSupportActionBar(bind.animToolbar);
-
-        if (activity.getSupportActionBar() != null) {
-            activity.getSupportActionBar().setDisplayHomeAsUpEnabled(true);
-            activity.getSupportActionBar().setDisplayShowHomeEnabled(true);
-        }
+        PageChrome.upBar(this, bind.animToolbar);
+        PageChrome.menu(this, R.menu.playlist_page_menu, this::onMenuCreated, this::onMenuItem);
 
         // The header already shows the playlist's name, as the album page's; the toolbar takes it
         // over only once the header has scrolled out of sight
-        UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+        PageChrome.title(this, bind.animToolbar, R.string.empty_string);
         bind.appBarLayout.addOnOffsetChangedListener((appBarLayout, verticalOffset) -> {
             if (bind == null) return;
 
             if ((bind.playlistInfoSector.getHeight() + verticalOffset) < (2 * ViewCompat.getMinimumHeight(bind.animToolbar))) {
-                UIUtil.setPageTitle(activity, bind.animToolbar, bind.playlistNameLabel.getText());
+                PageChrome.title(this, bind.animToolbar, bind.playlistNameLabel.getText());
             } else {
-                UIUtil.setPageTitle(activity, bind.animToolbar, R.string.empty_string);
+                PageChrome.title(this, bind.animToolbar, R.string.empty_string);
             }
         });
 
@@ -202,11 +185,6 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
         int songCount = playlistPageViewModel.getPlaylist().getSongCount();
         bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songCount, songCount)));
         bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MusicUtil.getReadableDurationString(playlistPageViewModel.getPlaylist().getDuration(), false)));
-
-        bind.animToolbar.setNavigationOnClickListener(v -> {
-            UIUtil.hideKeyboard(v);
-            activity.navController.navigateUp();
-        });
 
         Objects.requireNonNull(bind.animToolbar.getOverflowIcon()).setTint(requireContext().getResources().getColor(R.color.titleTextColor, null));
     }

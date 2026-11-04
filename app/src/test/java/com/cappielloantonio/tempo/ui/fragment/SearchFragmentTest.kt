@@ -317,7 +317,7 @@ class SearchFragmentTest {
         })
         screen.idle()
 
-        screen.page.onOptionsItemSelected(RoboMenuItem(R.id.action_search))
+        screen.activity.onMenuItemSelected(android.view.Window.FEATURE_OPTIONS_PANEL, RoboMenuItem(R.id.action_search))
         screen.idle()
 
         assertEquals(R.id.searchFragment, screen.destination)
@@ -332,7 +332,7 @@ class SearchFragmentTest {
         screen.open(R.id.albumCatalogueFragment)
         screen.idle()
 
-        screen.page.onOptionsItemSelected(RoboMenuItem(R.id.action_search))
+        screen.activity.onMenuItemSelected(android.view.Window.FEATURE_OPTIONS_PANEL, RoboMenuItem(R.id.action_search))
         screen.idle()
 
         assertEquals(R.id.searchFragment, screen.destination)
