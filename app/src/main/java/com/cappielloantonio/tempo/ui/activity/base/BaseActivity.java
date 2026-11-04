@@ -35,7 +35,8 @@ public class BaseActivity extends AppCompatActivity {
         // and a cursor over the downloads, ST-2) and the playback service (ST-3) were made before it
         afterFirstFrame(() -> {
             // Built off the main thread, and the service started only for downloads still to do (ST-2)
-            DownloadUtil.startServiceIfPending(this, this::initializeDownloader);
+            android.content.Context app = getApplicationContext();
+            DownloadUtil.startServiceIfPending(app, () -> initializeDownloader(app));
             MediaManager.firstFrameDrawn();
         });
         checkBatteryOptimization();
@@ -106,9 +107,9 @@ public class BaseActivity extends AppCompatActivity {
         return PlayerConnection.of(this).browser();
     }
 
-    // Possibly after this activity has gone (it waits for the downloads to be read): the application's context
-    private void initializeDownloader() {
-        android.content.Context app = getApplicationContext();
+    // Possibly after this activity has gone (it waits for the downloads to be read): the application's
+    // context, and static so the wait doesn't hold the activity
+    private static void initializeDownloader(android.content.Context app) {
         try {
             DownloadService.start(app, DownloaderService.class);
         } catch (IllegalStateException e) {

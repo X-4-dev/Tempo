@@ -156,18 +156,22 @@ public final class DownloadUtil {
     }
 
     /**
-     * After the first frame: builds the download manager (its cache, database and a cursor over the
-     * downloads) on the io lane, then, on the main thread once it has read its downloads, runs
-     * {@code startService} only if one is still to do (queued, downloading, waiting for Wi-Fi or
-     * stopped). Adding or removing a download starts the service itself. Both were done on the main
-     * thread on every launch (code health ST-2).
+     * After the first frame (code health ST-2): on the io lane, the download cache (the storage
+     * volumes, the cache's own files and its database: the slow part); then on the main thread the
+     * manager itself, whose handlers run there and whose requirements (Wi-Fi only) must be set there
+     * before its first downloads are weighed; then, once it has read its downloads, {@code startService}
+     * only if one is still to do (queued, downloading, waiting for Wi-Fi or stopped). Last, on io, the
+     * tracker's cursor over the downloads. Adding or removing a download starts the service itself.
+     * All of it was done on the main thread on every launch.
      */
     public static void startServiceIfPending(Context context, Runnable startService) {
         Context app = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
-            getDownloadTracker(app);
-            DownloadManager manager = getDownloadManager(app);
-            AppExecutors.main().execute(() -> startIfPending(manager, startService));
+            getDownloadCache(app);
+            AppExecutors.main().execute(() -> {
+                startIfPending(getDownloadManager(app), startService);
+                AppExecutors.io().execute(() -> getDownloadTracker(app));
+            });
         });
     }
 
@@ -197,6 +201,7 @@ public final class DownloadUtil {
 
     public static synchronized DownloaderManager getDownloadTracker(Context context) {
         ensureDownloadManagerInitialized(context);
+        if (downloaderManager == null) downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
         return downloaderManager;
     }
 
@@ -232,6 +237,8 @@ public final class DownloadUtil {
         return streamingCache;
     }
 
+    // The manager alone: its tracker reads every download with a cursor, so it is made when first asked
+    // for (getDownloadTracker), on the io lane at start-up (startServiceIfPending)
     private static synchronized void ensureDownloadManagerInitialized(Context context) {
         if (downloadManager == null) {
             downloadManager = new DownloadManager(
@@ -245,8 +252,6 @@ public final class DownloadUtil {
 
             // B18: with "Download only on Wi-Fi", downloads wait for an unmetered network
             downloadManager.setRequirements(downloadRequirements());
-
-            downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
         }
     }
 
