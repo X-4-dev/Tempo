@@ -33,7 +33,7 @@ class ThemeColoursTest {
 
     private fun primary(): Int {
         val value = TypedValue()
-        screen.activity.theme.resolveAttribute(com.google.android.material.R.attr.colorPrimary, value, true)
+        screen.activity.theme.resolveAttribute(androidx.appcompat.R.attr.colorPrimary, value, true)
         return value.data
     }
 

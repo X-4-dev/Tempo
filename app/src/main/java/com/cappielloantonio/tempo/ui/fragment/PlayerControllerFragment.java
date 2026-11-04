@@ -189,7 +189,7 @@ public class PlayerControllerFragment extends Fragment {
     private int quickActionColor(View view, boolean highlighted) {
         if (tint != null) return highlighted ? tint.getButton() : tint.getInk();
         return MaterialColors.getColor(view, highlighted
-                ? com.google.android.material.R.attr.colorPrimary
+                ? androidx.appcompat.R.attr.colorPrimary
                 : com.google.android.material.R.attr.colorOnSurface);
     }
 
