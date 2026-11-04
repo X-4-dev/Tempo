@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -171,7 +170,7 @@ public class HomeTabMusicFragment extends Fragment {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_CHRONOLOGY, Constants.MEDIA_CHRONOLOGY);
             bundle.putInt(Constants.CHRONOLOGY_PERIOD, homeViewModel.getChronologyPeriod());
-            NavigationUtil.navigate(NavHostFragment.findNavController(HomeTabMusicFragment.this), R.id.action_homeFragment_to_songListPageFragment, bundle);
+            NavigationUtil.navigate(HomeTabMusicFragment.this, R.id.action_homeFragment_to_songListPageFragment, bundle);
         });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
@@ -486,7 +485,7 @@ public class HomeTabMusicFragment extends Fragment {
     private void openList(int action, String kind) {
         Bundle bundle = new Bundle();
         bundle.putString(kind, kind);
-        NavigationUtil.navigate(NavHostFragment.findNavController(HomeTabMusicFragment.this), action, bundle);
+        NavigationUtil.navigate(HomeTabMusicFragment.this, action, bundle);
     }
 
     // The paged horizontal grids: up to maxRows rows, as many as the items fill

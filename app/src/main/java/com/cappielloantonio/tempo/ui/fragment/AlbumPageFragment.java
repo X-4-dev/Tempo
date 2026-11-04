@@ -13,7 +13,6 @@ import android.widget.ToggleButton;
 import androidx.annotation.NonNull;
 import androidx.core.view.ViewCompat;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
@@ -242,7 +241,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
 
                 Bundle bundle = new Bundle();
                 bundle.putParcelable(Constants.ARTIST_OBJECT, artist);
-                NavigationUtil.navigate(NavHostFragment.findNavController(AlbumPageFragment.this), R.id.action_albumPageFragment_to_artistPageFragment, bundle);
+                NavigationUtil.navigate(AlbumPageFragment.this, R.id.action_albumPageFragment_to_artistPageFragment, bundle);
             };
             pendingArtist.observe(getViewLifecycleOwner(), pendingArtistObserver);
         });

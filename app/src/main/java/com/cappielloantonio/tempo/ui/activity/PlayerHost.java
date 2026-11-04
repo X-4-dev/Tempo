@@ -33,7 +33,7 @@ public interface PlayerHost {
     ListenableFuture<MediaBrowser> getMediaBrowserListenableFuture();
 
     /** Shows the mini player (collapsed) or hides it. */
-    void setBottomSheetInPeek(Boolean isVisible);
+    void setBottomSheetInPeek(boolean isVisible);
 
     /** Shows the mini player: what a page does once it has started something playing. */
     default void showMiniPlayer() {
@@ -49,7 +49,7 @@ public interface PlayerHost {
 
     void expandBottomSheet();
 
-    void setBottomSheetDraggableState(Boolean isDraggable);
+    void setBottomSheetDraggableState(boolean isDraggable);
 
     /** The player's sheet, to anchor a snackbar above it. */
     @NonNull

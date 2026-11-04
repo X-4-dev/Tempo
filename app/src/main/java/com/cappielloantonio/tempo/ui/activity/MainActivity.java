@@ -48,7 +48,6 @@ public class MainActivity extends BaseActivity implements PlayerHost {
 
     private MainViewModel mainViewModel;
     private PlayerSheetController sheet;
-    private ServerReachability reachability;
     private ShareLinkHandler shareLinks;
     private SessionController session;
 
@@ -69,12 +68,11 @@ public class MainActivity extends BaseActivity implements PlayerHost {
                 () -> MediaManager.reset(getMediaBrowserListenableFuture()));
         shareLinks = new ShareLinkHandler(this, mainViewModel, this::getMediaBrowserListenableFuture, () -> setBottomSheetInPeek(true));
         shareLinks.observe();
-        session = new SessionController(this, mainViewModel, sheet);
         // The restored queue's stream URLs carry the server address, so they are not built from
         // one that is still being tested
-        reachability = new ServerReachability(this, mainViewModel, this::quit, () -> MediaManager.check(getMediaBrowserListenableFuture()));
-        session.reachability(reachability);
+        ServerReachability reachability = new ServerReachability(this, mainViewModel, this::quit, () -> MediaManager.check(getMediaBrowserListenableFuture()));
         getLifecycle().addObserver(reachability);
+        session = new SessionController(this, mainViewModel, sheet, reachability);
 
         // The offline line follows the network (NetworkMonitor, code health NET-4)
         NetworkMonitor.getLive().observe(this, network ->
@@ -140,7 +138,7 @@ public class MainActivity extends BaseActivity implements PlayerHost {
     // ---- The player's sheet (PlayerSheetController) ----
 
     @Override
-    public void setBottomSheetInPeek(Boolean isVisible) {
+    public void setBottomSheetInPeek(boolean isVisible) {
         sheet.setInPeek(isVisible);
     }
 
@@ -160,7 +158,7 @@ public class MainActivity extends BaseActivity implements PlayerHost {
     }
 
     @Override
-    public void setBottomSheetDraggableState(Boolean isDraggable) {
+    public void setBottomSheetDraggableState(boolean isDraggable) {
         sheet.setDraggable(isDraggable);
     }
 

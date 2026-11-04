@@ -406,7 +406,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
             viewModel.remember(new RecentItem(RecentItem.Kind.PLAYLIST, playlist.getId(), Objects.toString(playlist.getName(), ""), null, playlist.getCoverArtId()));
         }
         hideKeyboard();
-        bundle.putBoolean("is_offline", false);
         NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
     }
 

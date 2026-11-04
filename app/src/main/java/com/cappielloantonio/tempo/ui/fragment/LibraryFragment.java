@@ -14,7 +14,6 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -204,13 +203,13 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     }
 
     private void init() {
-        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_albumCatalogueFragment));
-        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_artistCatalogueFragment));
-        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_genreCatalogueFragment));
+        bind.albumCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_albumCatalogueFragment, null));
+        bind.artistCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_artistCatalogueFragment, null));
+        bind.genreCatalogueTextViewClickable.setOnClickListener(v -> NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_genreCatalogueFragment, null));
         bind.playlistCatalogueTextViewClickable.setOnClickListener(v -> {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.PLAYLIST_ALL, Constants.PLAYLIST_ALL);
-            NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
+            NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_playlistCatalogueFragment, bundle);
         });
 
         bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
@@ -347,7 +346,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         Bundle bundle = new Bundle();
         if (letter != null) bundle.putString(Constants.ARTIST_INDEX_LETTER, letter);
         bundle.putBoolean(Constants.ARTIST_INDEX_FOCUS_FILTER, focusFilter);
-        NavigationUtil.navigate(NavHostFragment.findNavController(LibraryFragment.this), R.id.action_libraryFragment_to_artistIndexFragment, bundle);
+        NavigationUtil.navigate(LibraryFragment.this, R.id.action_libraryFragment_to_artistIndexFragment, bundle);
     }
 
     private void initAlbumView() {

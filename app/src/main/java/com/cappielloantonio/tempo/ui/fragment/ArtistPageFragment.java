@@ -19,7 +19,6 @@ import android.widget.ToggleButton;
 import androidx.appcompat.content.res.AppCompatResources;
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -162,7 +161,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
             Bundle bundle = new Bundle();
             bundle.putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST);
             bundle.putParcelable(Constants.ARTIST_OBJECT, artistPageViewModel.getArtist());
-            NavigationUtil.navigate(NavHostFragment.findNavController(ArtistPageFragment.this), R.id.action_artistPageFragment_to_songListPageFragment, bundle);
+            NavigationUtil.navigate(ArtistPageFragment.this, R.id.action_artistPageFragment_to_songListPageFragment, bundle);
         });
 
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);

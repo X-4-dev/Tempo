@@ -34,23 +34,21 @@ final class SessionController {
     private final MainActivity activity;
     private final MainViewModel mainViewModel;
     private final PlayerSheetController sheet;
+    // Asked again once logged in (goFromLogin)
+    private final ServerReachability reachability;
     private boolean librarySetUpWatched = false;
-    // Set once the navigation is (attach)
-    private ServerReachability reachability;
 
-    SessionController(@NonNull MainActivity activity, @NonNull MainViewModel mainViewModel, @NonNull PlayerSheetController sheet) {
+    SessionController(@NonNull MainActivity activity, @NonNull MainViewModel mainViewModel, @NonNull PlayerSheetController sheet,
+                      @NonNull ServerReachability reachability) {
         this.activity = activity;
         this.mainViewModel = mainViewModel;
         this.sheet = sheet;
+        this.reachability = reachability;
     }
 
     /** Password login, or token login (a token is only usable with its salt). */
     static boolean hasCredentials() {
         return Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
-    }
-
-    void reachability(@NonNull ServerReachability reachability) {
-        this.reachability = reachability;
     }
 
     private NavController nav() {
