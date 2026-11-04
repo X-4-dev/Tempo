@@ -24,15 +24,19 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistCatalogueBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistCataloguePagingAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistCatalogueViewModel;
 
 @UnstableApi
-public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
+public class ArtistCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "ArtistCatalogueFragment";
 
     private FragmentArtistCatalogueBinding bind;
@@ -78,7 +82,6 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
             openSearch();
             return true;
         });
-
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
         PageChrome.title(this, bind.toolbar, R.string.artist_catalogue_title_expanded);
@@ -136,14 +139,4 @@ public class ArtistCatalogueFragment extends Fragment implements ClickCallback {
         popup.show();
     }
 
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
 }

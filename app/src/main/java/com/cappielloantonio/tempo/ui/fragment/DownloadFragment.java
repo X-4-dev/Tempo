@@ -22,7 +22,6 @@ import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.PanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentDownloadBinding;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.model.DownloadStack;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -45,7 +44,13 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 @UnstableApi
-public class DownloadFragment extends Fragment implements ClickCallback {
+public class DownloadFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "DownloadFragment";
 
     private FragmentDownloadBinding bind;
@@ -407,11 +412,6 @@ public class DownloadFragment extends Fragment implements ClickCallback {
     public void onMediaClick(Bundle bundle) {
         MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), downloadsSource());
         activity.setBottomSheetInPeek(true);
-    }
-
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
     }
 
     @Override

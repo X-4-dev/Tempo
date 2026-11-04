@@ -24,19 +24,23 @@ import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentArtistListPageBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.ArtistHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistListPageViewModel;
 
 import java.util.List;
 
 @UnstableApi
-public class ArtistListPageFragment extends Fragment implements ClickCallback {
+public class ArtistListPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentArtistListPageBinding bind;
     // The page's name, in the bar
     private String pageTitle = "";
@@ -171,13 +175,4 @@ public class ArtistListPageFragment extends Fragment implements ClickCallback {
         }
     }
 
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
 }

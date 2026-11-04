@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.DotsIndicatorDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.FittedColumnsLayoutManager;
 import com.cappielloantonio.tempo.helper.recyclerview.OutlineFrames;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.library.db.LibraryCounts;
 import com.cappielloantonio.tempo.library.read.ArtistIndex;
@@ -50,10 +49,7 @@ import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
 import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
 import com.cappielloantonio.tempo.smartplaylist.SmartLists;
 import com.cappielloantonio.tempo.repository.QueueRepository;
-import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.LibraryRearrangementDialog;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.IntentUtil;
@@ -75,7 +71,13 @@ import java.util.Map;
 import java.util.Set;
 
 @UnstableApi
-public class LibraryFragment extends Fragment implements ClickCallback, SmartPlaylistAdapter.Listener {
+public class LibraryFragment extends Fragment implements Navigates, SmartPlaylistAdapter.Listener {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     /** Rows the Smart playlists section shows; the rest are behind "See all", as Playlists' sample. */
     private static final int SMART_PLAYLIST_ROWS = 10;
 
@@ -529,49 +531,6 @@ public class LibraryFragment extends Fragment implements ClickCallback, SmartPla
      */
     public static void prefetch(FragmentActivity activity) {
         new ViewModelProvider(activity).get(LibraryViewModel.class).prefetch(activity);
-    }
-
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onGenreClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-    }
-
-    @Override
-    public void onGenreLongClick(Bundle bundle) {
-        GenreMixMenu.show(this, bundle);
-    }
-
-    @Override
-    public void onPlaylistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
     }
 
     @Override

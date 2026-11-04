@@ -16,7 +16,7 @@ import androidx.fragment.app.Fragment;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
+import com.cappielloantonio.tempo.ui.fragment.Navigates;
 import com.cappielloantonio.tempo.search.RecentItem;
 import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchSort;
@@ -52,8 +52,8 @@ import java.util.Objects;
  * taps do is the page's ({@link Actions}).
  */
 public final class SearchRowBinders {
-    /** What the rows' taps ask of the page; its ClickCallback opens what a row shows. */
-    public interface Actions extends ClickCallback {
+    /** What the rows' taps ask of the page; it opens what a row shows (Navigates). */
+    public interface Actions extends Navigates {
         void openFilters();
 
         /** Plays (or shuffles) the songs found. */

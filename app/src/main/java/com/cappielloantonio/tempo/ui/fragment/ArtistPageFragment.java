@@ -32,7 +32,6 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistPageBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
@@ -54,7 +53,13 @@ import java.util.ArrayList;
 import java.util.List;
 
 @UnstableApi
-public class ArtistPageFragment extends Fragment implements ClickCallback {
+public class ArtistPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final int BIO_COLLAPSED_LINES = 4;
 
     private FragmentArtistPageBinding bind;
@@ -365,28 +370,4 @@ public class ArtistPageFragment extends Fragment implements ClickCallback {
         activity.setBottomSheetInPeek(true);
     }
 
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onAlbumClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumPageFragment, bundle);
-    }
-
-    @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
-    public void onArtistClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
-    }
 }

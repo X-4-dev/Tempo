@@ -26,13 +26,11 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.PaginationScrollListener;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -43,7 +41,13 @@ import java.util.List;
 import java.util.Random;
 
 @UnstableApi
-public class SongListPageFragment extends Fragment implements ClickCallback {
+public class SongListPageFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private static final String TAG = "SongListPageFragment";
 
     private FragmentSongListPageBinding bind;
@@ -404,8 +408,4 @@ public class SongListPageFragment extends Fragment implements ClickCallback {
         activity.setBottomSheetInPeek(true);
     }
 
-    @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
 }

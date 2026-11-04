@@ -17,20 +17,21 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentPlaylistCatalogueBinding;
-import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
-import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.PlaylistCatalogueViewModel;
 
 @UnstableApi
-public class PlaylistCatalogueFragment extends Fragment implements ClickCallback {
+public class PlaylistCatalogueFragment extends Fragment implements Navigates {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentPlaylistCatalogueBinding bind;
     private MainActivity activity;
     private PlaylistCatalogueViewModel playlistCatalogueViewModel;
@@ -79,7 +80,6 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
             openSearch();
             return true;
         });
-
 
         // The page's name stays in the bar, scrolled or not (2026-10-30)
         PageChrome.title(this, bind.toolbar, R.string.playlist_catalogue_title_expanded);
@@ -136,21 +136,4 @@ public class PlaylistCatalogueFragment extends Fragment implements ClickCallback
         popup.show();
     }
 
-    @Override
-    public void onPlaylistClick(Bundle bundle) {
-        bundle.putBoolean("is_offline", false);
-        NavigationUtil.navigate(this, R.id.playlistPageFragment, bundle);
-        UIUtil.hideKeyboard(requireView());
-    }
-
-    @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        UIUtil.hideKeyboard(requireView());
-        // A smart playlist opens its rules instead (smart playlists spec §2)
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            // The list follows PlaylistRepository's change signal, so there is nothing to refresh by hand
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
-    }
 }

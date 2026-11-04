@@ -33,10 +33,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.activity.MainActivity;
-import com.cappielloantonio.tempo.ui.dialog.GenreMixMenu;
 import com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet;
-import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
-import com.cappielloantonio.tempo.ui.dialog.PlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.ui.search.FilterPart;
 import com.cappielloantonio.tempo.ui.search.SearchRenderer;
@@ -60,6 +57,12 @@ import java.util.Objects;
  */
 @UnstableApi
 public class SearchFragment extends Fragment implements SearchRowBinders.Actions {
+    @NonNull
+    @Override
+    public Fragment navigatingFrom() {
+        return this;
+    }
+
     private FragmentSearchBinding bind;
     private MainActivity activity;
     private SearchViewModel viewModel;
@@ -376,11 +379,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     @Override
-    public void onMediaLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.songBottomSheetDialog, bundle);
-    }
-
-    @Override
     public void onAlbumClick(Bundle bundle) {
         AlbumID3 album = bundle.getParcelable(Constants.ALBUM_OBJECT);
         if (album != null && album.getId() != null) {
@@ -391,11 +389,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     @Override
-    public void onAlbumLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.albumBottomSheetDialog, bundle);
-    }
-
-    @Override
     public void onArtistClick(Bundle bundle) {
         ArtistID3 artist = bundle.getParcelable(Constants.ARTIST_OBJECT);
         if (artist != null && artist.getId() != null) {
@@ -403,11 +396,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         }
         hideKeyboard();
         NavigationUtil.navigate(this, R.id.artistPageFragment, bundle);
-    }
-
-    @Override
-    public void onArtistLongClick(Bundle bundle) {
-        NavigationUtil.navigate(this, R.id.artistBottomSheetDialog, bundle);
     }
 
     @Override
@@ -422,16 +410,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     }
 
     @Override
-    public void onPlaylistLongClick(Bundle bundle) {
-        hideKeyboard();
-        // A smart playlist opens its rules instead (smart playlists spec §2)
-        SmartPlaylistActions.onLongPress(this, bundle, () -> {
-            Playlist playlist = bundle.getParcelable(Constants.PLAYLIST_OBJECT);
-            if (playlist != null) PlaylistActions.showMenu(this, playlist);
-        });
-    }
-
-    @Override
     public void onGenreClick(Bundle bundle) {
         Genre genre = bundle.getParcelable(Constants.GENRE_OBJECT);
         if (genre != null && genre.getGenre() != null) {
@@ -439,11 +417,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         }
         hideKeyboard();
         NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
-    }
-
-    @Override
-    public void onGenreLongClick(Bundle bundle) {
-        GenreMixMenu.show(this, bundle);
     }
 
     // ---- Keyboard ----
