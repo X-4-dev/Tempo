@@ -338,4 +338,104 @@ class SearchFragmentTest {
         assertEquals(R.id.searchFragment, screen.destination)
         assertEquals(SearchType.ALBUMS.name, screen.activity.navController.currentBackStackEntry!!.arguments!!.getString(Constants.SEARCH_TYPE))
     }
+
+    // ---- What the plays queue (pinned before playback moved into the view model, UI-D) ----
+
+    private fun queued(): Triple<List<String>, Int, com.cappielloantonio.tempo.model.QueueSource> {
+        @Suppress("UNCHECKED_CAST")
+        val songs = org.mockito.ArgumentCaptor.forClass(List::class.java) as org.mockito.ArgumentCaptor<List<Child>>
+        val start = org.mockito.ArgumentCaptor.forClass(Int::class.java)
+        val source = org.mockito.ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.QueueSource::class.java)
+        screen.media.verify { MediaManager.startQueue(any(), songs.capture(), start.capture(), source.capture()) }
+        return Triple(songs.value.map { it.id }, start.value, source.value)
+    }
+
+    @Test
+    fun aSongResultPlaysTheResultsFromItAndIsRemembered() {
+        synced()
+        openSearch()
+        type("blue")
+        chip(R.id.search_type_chips, "Songs").performClick()
+        settle()
+
+        row("Blue in Green").performClick()
+        settle()
+
+        val (ids, start, source) = queued()
+        assertEquals(listOf("s1"), ids)
+        assertEquals(0, start)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource.Type.SEARCH_SONG, source.type)
+        assertTrue(Preferences.getSearchRecents()!!.contains("\"s1\""))
+        assertEquals(View.VISIBLE, screen.activity.findViewById<View>(R.id.player_bottom_sheet).visibility)
+    }
+
+    @Test
+    fun anArtistTopResultsPlayShufflesTheArtistsSongs() {
+        synced()
+        openSearch()
+        type("miles davis")
+
+        view(R.id.search_results).findViewById<View>(R.id.search_top_play).performClick()
+        settle()
+
+        val (ids, start, source) = queued()
+        assertEquals(setOf("s1", "s2"), ids.toSet())
+        assertEquals(0, start)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource.Type.ARTIST_SHUFFLE, source.type)
+        assertEquals("miles", source.id)
+        assertEquals("Miles Davis", source.name)
+    }
+
+    @Test
+    fun anAlbumTopResultsPlayPlaysTheAlbumInOrder() {
+        synced()
+        openSearch()
+        type("kind of blue")
+
+        view(R.id.search_results).findViewById<View>(R.id.search_top_play).performClick()
+        settle()
+
+        val (ids, start, source) = queued()
+        assertEquals(2, ids.size)
+        assertEquals(0, start)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.ALBUM, "kob", "Kind of Blue"), source)
+    }
+
+    @Test
+    fun shuffleOnTheSongsListPlaysWhatWasFoundNamedForTheWords() {
+        synced()
+        openSearch()
+        type("blue")
+        chip(R.id.search_type_chips, "Songs").performClick()
+        settle()
+
+        view(R.id.search_results).findViewById<View>(R.id.search_summary_shuffle).performClick()
+        settle()
+
+        val (ids, _, source) = queued()
+        assertEquals(listOf("s1"), ids)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource(com.cappielloantonio.tempo.model.QueueSource.Type.SONG_LIST, null, "blue"), source)
+    }
+
+    @Test
+    fun aRememberedSongPlaysAsTheLocalCopyHasIt() {
+        synced()
+        openSearch()
+        type("blue")
+        row("Blue in Green").performClick()
+        settle()
+        screen.media.clearInvocations()
+        (view(R.id.search_input) as EditText).setText("")
+        settle()
+
+        row("Blue in Green").performClick()
+        settle()
+
+        // One song, as the local copy has it, named for itself
+        val source = org.mockito.ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.QueueSource::class.java)
+        val song = org.mockito.ArgumentCaptor.forClass(Child::class.java)
+        screen.media.verify { MediaManager.startQueue(any(), song.capture(), source.capture()) }
+        assertEquals("s1", song.value.id)
+        assertEquals(com.cappielloantonio.tempo.model.QueueSource.Type.SEARCH_SONG, source.value.type)
+    }
 }
