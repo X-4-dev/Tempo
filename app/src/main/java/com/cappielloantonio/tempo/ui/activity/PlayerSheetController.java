@@ -22,6 +22,8 @@ import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.color.MaterialColors;
 
+import java.util.function.Supplier;
+
 /**
  * The player's bottom sheet (code health UI-D, out of MainActivity): hidden, the mini player's peek,
  * or open; the bottom navigation sliding away as it opens; the system bars in the player's colours
@@ -33,8 +35,9 @@ final class PlayerSheetController {
 
     private final AppCompatActivity activity;
     private final ActivityMainBinding bind;
-    private final MainViewModel mainViewModel;
-    private final PlayerTintViewModel playerTintViewModel;
+    private final Supplier<MainViewModel> mainViewModel;
+    // The colours followed (follow): taken again after logging out cleared the activity's view models
+    private PlayerTintViewModel playerTintViewModel;
     // The theme's, given back when the player closes (the player tints the window, see updateSystemBars)
     private final Drawable windowBackground;
     // What hiding the sheet ends: the queue's session
@@ -46,19 +49,29 @@ final class PlayerSheetController {
     // The bottom navigation counts once it is set up (MainActivity.initNavigation)
     private boolean navigationReady;
 
-    PlayerSheetController(@NonNull AppCompatActivity activity, @NonNull ActivityMainBinding bind, @NonNull MainViewModel mainViewModel,
-                          @NonNull PlayerTintViewModel playerTintViewModel, @NonNull Runnable onHidden) {
+    PlayerSheetController(@NonNull AppCompatActivity activity, @NonNull ActivityMainBinding bind, @NonNull Supplier<MainViewModel> mainViewModel,
+                          @NonNull Runnable onHidden) {
         this.activity = activity;
         this.bind = bind;
         this.mainViewModel = mainViewModel;
-        this.playerTintViewModel = playerTintViewModel;
         this.windowBackground = activity.getWindow().getDecorView().getBackground();
         this.onHidden = onHidden;
 
-        // A new song's colours reach the bars too while the player is open
-        playerTintViewModel.getColors().observe(activity, colors -> {
+    }
+
+    /** Follows these colours (the player's): a new song's reach the bars too while the player is open. */
+    void follow(@NonNull PlayerTintViewModel tint) {
+        if (playerTintViewModel != null) playerTintViewModel.getColors().removeObservers(activity);
+        playerTintViewModel = tint;
+        tint.getColors().observe(activity, colors -> {
             if (behavior != null && behavior.getState() == BottomSheetBehavior.STATE_EXPANDED) updateSystemBars(true);
         });
+    }
+
+    /** A new player in the sheet, whose screens take the activity's view models as they are now. */
+    void replacePlayer(FragmentManager fragmentManager) {
+        if (fragmentManager.isStateSaved()) return;
+        fragmentManager.beginTransaction().replace(R.id.player_bottom_sheet, new PlayerBottomSheetFragment(), TAG).commit();
     }
 
     /** Puts the player in its sheet, and the sheet as it was before a rotation once the queue is known. */
@@ -143,11 +156,11 @@ final class PlayerSheetController {
         if (playerShown && bind.playerBottomSheet.getVisibility() == View.VISIBLE) {
             cover = Math.max(cover, behavior.getPeekHeight());
         }
-        mainViewModel.setBottomCover(cover);
+        mainViewModel.get().setBottomCover(cover);
     }
 
     private void restoreAfterStateChanged() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> mainViewModel.isQueueLoaded(queueLoaded -> {
+        new Handler(Looper.getMainLooper()).postDelayed(() -> mainViewModel.get().isQueueLoaded(queueLoaded -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             // After a rotation the sheet comes back open: it stays open, with what opening it does
             // (the bars tinted, the mini-player and the bottom navigation out of the way)
@@ -209,7 +222,7 @@ final class PlayerSheetController {
      */
     private void updateSystemBars(boolean playerOpen) {
         boolean dark = (activity.getResources().getConfiguration().uiMode & Configuration.UI_MODE_NIGHT_MASK) == Configuration.UI_MODE_NIGHT_YES;
-        PlayerColors colors = playerTintViewModel.getColors().getValue();
+        PlayerColors colors = playerTintViewModel != null ? playerTintViewModel.getColors().getValue() : null;
         if (playerOpen && colors != null) {
             PlayerTintApplier.systemBars(activity.getWindow(), colors, dark);
             return;

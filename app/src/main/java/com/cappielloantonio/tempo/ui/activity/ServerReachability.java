@@ -19,6 +19,8 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 
+import java.util.function.Supplier;
+
 /**
  * Whether the server answers (code health UI-D, out of MainActivity), checked as the activity starts
  * and comes back: the local address tried first when there is one, the one in use otherwise. A server
@@ -28,7 +30,7 @@ import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 @UnstableApi
 final class ServerReachability implements DefaultLifecycleObserver {
     private final AppCompatActivity activity;
-    private final MainViewModel mainViewModel;
+    private final Supplier<MainViewModel> mainViewModel;
     private final Runnable logOut;
     // Run once each start's address check has settled (the restored queue's stream URLs carry the address)
     private final Runnable onStartSettled;
@@ -37,7 +39,7 @@ final class ServerReachability implements DefaultLifecycleObserver {
     private final ServerAddressCheck addressCheck = new ServerAddressCheck(handler::postDelayed);
     private boolean inFlight;
 
-    ServerReachability(@NonNull AppCompatActivity activity, @NonNull MainViewModel mainViewModel, @NonNull Runnable logOut, @NonNull Runnable onStartSettled) {
+    ServerReachability(@NonNull AppCompatActivity activity, @NonNull Supplier<MainViewModel> mainViewModel, @NonNull Runnable logOut, @NonNull Runnable onStartSettled) {
         this.activity = activity;
         this.mainViewModel = mainViewModel;
         this.logOut = logOut;
@@ -93,14 +95,18 @@ final class ServerReachability implements DefaultLifecycleObserver {
         inFlight = true;
         addressCheck.begin();
 
-        mainViewModel.probeLocalAddress(response -> {
+        mainViewModel.get().probeLocalAddress(response -> {
             inFlight = false;
             // Stamped on the answer, not when sent: the window outlives the activity and a probe
             // does not, so stamping at send could leave a recreated activity unable to probe
             Preferences.setServerSwitchableTimer();
 
             if (response != null) {
-                if (refuseIfNotNavidrome(response)) return;
+                if (refuseIfNotNavidrome(response)) {
+                    // Logged out: the queue's restore waiting on this check is for the login just left
+                    addressCheck.abandon();
+                    return;
+                }
                 if (!Preferences.isInUseServerAddressLocal()) {
                     Preferences.switchInUseServerAddress();
                     App.refreshSubsonicClient();
@@ -122,7 +128,7 @@ final class ServerReachability implements DefaultLifecycleObserver {
     private void pingInUseAddress() {
         inFlight = true;
 
-        mainViewModel.ping().observe(activity, subsonicResponse -> {
+        mainViewModel.get().ping().observe(activity, subsonicResponse -> {
             inFlight = false;
 
             if (subsonicResponse == null) {

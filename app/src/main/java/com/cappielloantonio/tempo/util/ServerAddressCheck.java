@@ -69,6 +69,15 @@ public final class ServerAddressCheck {
         for (Runnable task : ready) task.run();
     }
 
+    /**
+     * The check ended with no address to use (the server isn't Navidrome, and the app logs out):
+     * what was waiting is dropped, not run for a login that is gone.
+     */
+    public void abandon() {
+        settling = false;
+        waiting.clear();
+    }
+
     public boolean isSettling() {
         return settling;
     }

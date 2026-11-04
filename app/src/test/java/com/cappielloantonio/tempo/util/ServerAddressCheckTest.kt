@@ -80,6 +80,22 @@ class ServerAddressCheckTest {
         assertEquals(1, runs)
     }
 
+    // Code review of UI-D: a check that ends in a logout (the server isn't Navidrome) drops what waited
+    @Test
+    fun anAbandonedCheckRunsNothingThatWaited() {
+        var runs = 0
+        check.begin()
+        check.runWhenSettled({ runs++ }, 1000)
+
+        check.abandon()
+        scheduled.forEach { it.run() }
+
+        assertEquals(0, runs)
+        // a later check runs its own tasks at once
+        check.runWhenSettled({ runs++ }, 1000)
+        assertEquals(1, runs)
+    }
+
     // B19: the connection check's deadline
 
     @Test
