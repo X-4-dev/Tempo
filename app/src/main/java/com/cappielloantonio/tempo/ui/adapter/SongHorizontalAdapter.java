@@ -255,7 +255,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     }
 
     private void showDownloadMark(ViewHolder holder, Child song) {
-        boolean downloaded = DownloadUtil.getDownloadTracker(holder.itemView.getContext()).isDownloaded(song.getId());
+        boolean downloaded = DownloadUtil.isDownloadedIfTracked(song.getId());
         holder.item.searchResultDownloadIndicatorImageView.setVisibility(downloaded ? View.VISIBLE : View.GONE);
     }
 

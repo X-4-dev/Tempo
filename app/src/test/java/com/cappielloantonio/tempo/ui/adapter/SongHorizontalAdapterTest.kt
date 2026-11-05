@@ -202,6 +202,17 @@ class SongHorizontalAdapterTest {
         assertEquals(View.VISIBLE, rows.at(1).item.searchResultDownloadIndicatorImageView.visibility)
     }
 
+    // The first song row on Home built the tracker on the main thread, cursor read included (W5)
+    @Test
+    fun drawingARowLeavesTheTrackerToItsStartUpRead() {
+        screens.downloaded += "s1"
+
+        val rows = list(SongHorizontalAdapter(click, true, false, null).apply { show(listOf(song("s1"))) })
+
+        assertEquals(View.VISIBLE, rows.at(0).item.searchResultDownloadIndicatorImageView.visibility)
+        screens.downloads.verify({ com.cappielloantonio.tempo.util.DownloadUtil.getDownloadTracker(org.mockito.ArgumentMatchers.any()) }, org.mockito.Mockito.never())
+    }
+
     private val hosts = mutableListOf<ThemedActivity>()
 
     private fun onScreen(rows: RecyclerView): ThemedActivity =

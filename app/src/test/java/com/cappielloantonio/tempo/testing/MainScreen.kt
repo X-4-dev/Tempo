@@ -75,6 +75,7 @@ class MainScreen : AutoCloseable {
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
         `when`(tracker.isAnyDownloaded(any())).thenAnswer { it.getArgument<Collection<String>>(0).any { id -> id in downloaded } }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
+        downloads.`when`<Boolean> { DownloadUtil.isDownloadedIfTracked(any()) }.thenAnswer { it.getArgument<String>(0) in downloaded }
 
         // No prompts at start: battery optimisation, the update check, the unreachable server
         val now = System.currentTimeMillis()

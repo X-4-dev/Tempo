@@ -31,7 +31,7 @@ class Screens : AutoCloseable {
 
     val app: MockedStatic<App> = mockStatic(App::class.java)
     val store: FakePreferences = FakePreferences.installOn(app)
-    private val downloads: MockedStatic<DownloadUtil> = mockStatic(DownloadUtil::class.java)
+    val downloads: MockedStatic<DownloadUtil> = mockStatic(DownloadUtil::class.java)
     /** Stands in for WorkManager: what the app enqueued and cancelled. */
     val work = RecordingWorkOps().install()
 
@@ -52,6 +52,7 @@ class Screens : AutoCloseable {
         val tracker = mock(DownloaderManager::class.java)
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
+        downloads.`when`<Boolean> { DownloadUtil.isDownloadedIfTracked(any()) }.thenAnswer { it.getArgument<String>(0) in downloaded }
     }
 
     /** A vertical list showing [adapter], measured and laid out with room for every row. */

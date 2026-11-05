@@ -25,6 +25,7 @@ import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
 import androidx.media3.exoplayer.scheduler.Requirements;
 
+import com.cappielloantonio.tempo.service.DownloadChanges;
 import com.cappielloantonio.tempo.service.DownloaderManager;
 import com.cappielloantonio.tempo.service.ServerItemGone;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
@@ -52,7 +53,7 @@ public final class DownloadUtil {
     private static Cache downloadCache;
     private static SimpleCache streamingCache;
     private static DownloadManager downloadManager;
-    private static DownloaderManager downloaderManager;
+    private static volatile DownloaderManager downloaderManager;
     private static DownloadNotificationHelper downloadNotificationHelper;
 
     public static boolean useExtensionRenderers() {
@@ -168,6 +169,8 @@ public final class DownloadUtil {
         Context app = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
             getDownloadCache(app);
+            // Here, or the first play would read its folder on the main thread (W5)
+            getStreamingCache(app);
             AppExecutors.main().execute(() -> {
                 startIfPending(getDownloadManager(app), startService);
                 AppExecutors.io().execute(() -> getDownloadTracker(app));
@@ -199,9 +202,22 @@ public final class DownloadUtil {
         });
     }
 
+    /**
+     * Whether the song is downloaded, for a row being drawn: from memory, never building the tracker,
+     * which reads every download with a cursor (W5). Not marked until the tracker has been read on
+     * the io lane at start-up, and {@link DownloadChanges} then redraws the marks on show.
+     */
+    public static boolean isDownloadedIfTracked(String songId) {
+        DownloaderManager tracker = downloaderManager;
+        return tracker != null && tracker.isDownloaded(songId);
+    }
+
     public static synchronized DownloaderManager getDownloadTracker(Context context) {
         ensureDownloadManagerInitialized(context);
-        if (downloaderManager == null) downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
+        if (downloaderManager == null) {
+            downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
+            DownloadChanges.changed();
+        }
         return downloaderManager;
     }
 
