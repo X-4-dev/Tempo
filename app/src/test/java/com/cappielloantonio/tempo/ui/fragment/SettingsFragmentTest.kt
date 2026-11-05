@@ -173,6 +173,18 @@ class SettingsFragmentTest {
 
     // ---- Settings: storage dialogs -------------------------------------------------------------
 
+    // The streaming cache's row read the download location, so it went back to it on the next visit (W1)
+    @Test
+    fun theStreamingCacheRowShowsItsOwnLocation() {
+        Preferences.setDownloadStoragePreference(0)
+        Preferences.setStreamingCacheStoragePreference(1)
+        assertEquals(R.string.streaming_cache_storage_external_dialog_positive_button, SettingsFragment.cacheStorageSummary())
+
+        Preferences.setDownloadStoragePreference(1)
+        Preferences.setStreamingCacheStoragePreference(0)
+        assertEquals(R.string.streaming_cache_storage_internal_dialog_negative_button, SettingsFragment.cacheStorageSummary())
+    }
+
     // Code health ARCH-4: the storage dialogs answered through a constructor callback, which a
     // dialog re-created after a rotation (no-argument constructor) no longer had, so the row kept
     // its old summary. The choice now comes back as a fragment result.

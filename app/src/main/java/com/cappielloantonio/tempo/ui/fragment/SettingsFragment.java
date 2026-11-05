@@ -11,6 +11,7 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.StringRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.annotation.StringRes;
@@ -327,11 +328,18 @@ public class SettingsFragment extends PreferenceFragmentCompat {
             if (requireContext().getExternalFilesDirs(null)[1] == null) {
                 storage.setVisible(false);
             } else {
-                storage.setSummary(Preferences.getDownloadStoragePreference() == 0 ? R.string.download_storage_internal_dialog_negative_button : R.string.download_storage_external_dialog_positive_button);
+                storage.setSummary(cacheStorageSummary());
             }
         } catch (Exception exception) {
             storage.setVisible(false);
         }
+    }
+
+    @StringRes
+    static int cacheStorageSummary() {
+        return Preferences.getStreamingCacheStoragePreference() == 0
+                ? R.string.streaming_cache_storage_internal_dialog_negative_button
+                : R.string.streaming_cache_storage_external_dialog_positive_button;
     }
 
     private void checkStorage() {
