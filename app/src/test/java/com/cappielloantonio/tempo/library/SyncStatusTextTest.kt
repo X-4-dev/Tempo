@@ -113,6 +113,16 @@ class SyncStatusTextTest {
     }
 
     @Test
+    fun aSyncStoppedBeforeItsFirstPageSaysWhenItStarted() {
+        // A stopped sync never finished: its finish time is 0, which read "1/1/70" (W6)
+        val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, startedAt = at)
+
+        val text = describe(state)
+
+        assertTrue(text, text.contains(date(at)))
+    }
+
+    @Test
     fun anInterruptedSyncThatIsNotQueuedCountsAsStopped() {
         val state = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.RUNNING, stage = "ALBUMS", stageReceived = 2_000, stageFirstTotal = 149_208)
 

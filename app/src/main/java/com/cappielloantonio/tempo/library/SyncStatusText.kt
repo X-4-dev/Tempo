@@ -94,7 +94,11 @@ object SyncStatusText {
     /** A sync that stopped, or that was interrupted and isn't queued: where it got to. */
     private fun stopped(context: Context, state: SyncStateRow, zone: ZoneId, numbers: NumberFormat): String {
         val stage = state.currentStage()
-        if (stage == null || state.stageFirstTotal < 0) return lastSync(context, state.kind, state.finishedAt, R.string.library_result_stopped, zone)
+        if (stage == null || state.stageFirstTotal < 0) {
+            // A stopped sync never finished, so it has no finish time: when it started
+            val at = if (state.finishedAt > 0) state.finishedAt else state.startedAt
+            return lastSync(context, state.kind, at, R.string.library_result_stopped, zone)
+        }
         return context.getString(R.string.library_stopped_at, SyncNotification.stageName(context, stage), numbers.format(state.stageReceived), numbers.format(state.stageFirstTotal))
     }
 
