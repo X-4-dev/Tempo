@@ -88,7 +88,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         return toEdit;
     }
 
-    public void setPlaylistToEdit(Playlist playlist) {
+    public void setPlaylistToEdit(@Nullable Playlist playlist) {
         this.toEdit = playlist;
 
         MediatorLiveData<List<Child>> songs = new MediatorLiveData<>();

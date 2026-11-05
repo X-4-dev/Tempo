@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
 import com.cappielloantonio.tempo.util.AppExecutors;
 import android.os.Handler;
 import android.os.Looper;
@@ -79,7 +80,7 @@ public final class PlaylistSongsCache {
     }
 
     /** The songs kept for {@code playlistId}, or null when there are none or they can't be read. */
-    public static void read(String playlistId, Consumer<List<Child>> onSongs) {
+    public static void read(String playlistId, @NonNull Consumer<List<Child>> onSongs) {
         files.execute(() -> {
             List<Child> songs = null;
             try {

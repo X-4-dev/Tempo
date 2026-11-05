@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.NonNull;
 import android.content.Context;
 
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
@@ -22,21 +23,21 @@ public class FavoriteToggle {
     }
 
     /** Toggles the song's star; true when it is now starred. */
-    public boolean song(Context context, Child song) {
+    public boolean song(@NonNull Context context, Child song) {
         boolean starred = favorites.toggleSong(song);
         if (starred && Preferences.isStarredSyncEnabled()) starredSync.syncSong(context, song);
         return starred;
     }
 
     /** As {@link #song}, for an album. */
-    public boolean album(Context context, AlbumID3 album) {
+    public boolean album(@NonNull Context context, AlbumID3 album) {
         boolean starred = favorites.toggleAlbum(album);
         if (starred && Preferences.isStarredAlbumsSyncEnabled()) starredSync.syncAlbum(context, album);
         return starred;
     }
 
     /** As {@link #song}, for an artist. */
-    public boolean artist(Context context, ArtistID3 artist) {
+    public boolean artist(@NonNull Context context, @NonNull ArtistID3 artist) {
         boolean starred = favorites.toggleArtist(artist);
         if (starred && Preferences.isStarredArtistsSyncEnabled()) starredSync.syncArtist(context, artist.getId());
         return starred;

@@ -66,6 +66,7 @@ abstract class CatalogueViewModel<T> extends AndroidViewModel {
         return pages;
     }
 
+    @NonNull
     public String getSort() {
         return current().sort;
     }

@@ -36,7 +36,7 @@ public class LoginViewModel extends AndroidViewModel {
         return serverRepository.getLiveServer();
     }
 
-    public void addServer(Server server) {
+    public void addServer(@NonNull Server server) {
         // An edited server keeps its id: at a new address it may be another Navidrome, so its local
         // library goes (plan deviation 19). A new local address, name, user or password keeps it.
         if (toEdit != null && toEdit.getServerId().equals(server.getServerId())
@@ -46,7 +46,7 @@ public class LoginViewModel extends AndroidViewModel {
         serverRepository.insert(server);
     }
 
-    public void deleteServer(Server server) {
+    public void deleteServer(@Nullable Server server) {
         Server deleted = server != null ? server : toEdit;
         if (deleted == null) return;
         serverRepository.delete(deleted);

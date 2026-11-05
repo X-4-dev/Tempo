@@ -178,7 +178,7 @@ public class SearchViewModel extends AndroidViewModel {
     }
 
     /** Words to search now (a recent search, the keyboard's search key). */
-    public void searchNow(String text) {
+    public void searchNow(@NonNull String text) {
         typing.removeCallbacksAndMessages(null);
         SearchSpec now = current();
         spec.setValue(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
@@ -209,7 +209,7 @@ public class SearchViewModel extends AndroidViewModel {
     }
 
     /** Replaces the whole search (a browse tile, a genre chip). */
-    public void apply(SearchSpec next) {
+    public void apply(@NonNull SearchSpec next) {
         typing.removeCallbacksAndMessages(null);
         if (!next.types().contains(next.getType())) next = withType(next, next.types().get(0));
         spec.setValue(next);
@@ -223,7 +223,7 @@ public class SearchViewModel extends AndroidViewModel {
     // ---- Running it ----
 
     /** Whether [spec] is a song list without words, filter or scope: a hint instead of every song by name. */
-    public static boolean needsNarrowing(SearchSpec spec) {
+    public static boolean needsNarrowing(@NonNull SearchSpec spec) {
         return spec.getType() == SearchType.SONGS && spec.getText().trim().isEmpty() && spec.getFilters().isEmpty() && spec.getScope() == null;
     }
 
@@ -332,7 +332,7 @@ public class SearchViewModel extends AndroidViewModel {
      * How many results [candidate] has, for the filter sheet's "Show N" (the kind's count, or every
      * kind's in "All"); -1 when it can't tell.
      */
-    public void count(SearchSpec candidate, Consumer<Integer> onCount) {
+    public void count(@NonNull SearchSpec candidate, @NonNull Consumer<Integer> onCount) {
         LocalLibrary library = LocalLibrary.get();
         if (!ready(library) || needsNarrowing(candidate)) {
             onCount.accept(-1);
@@ -377,7 +377,7 @@ public class SearchViewModel extends AndroidViewModel {
     }
 
     /** As {@link #songsToPlay(Consumer)}, for another search (the top result's artist). */
-    public void songsToPlay(SearchSpec spec, Consumer<List<Child>> onSongs) {
+    public void songsToPlay(SearchSpec spec, @NonNull Consumer<List<Child>> onSongs) {
         LocalLibrary library = LocalLibrary.get();
         if (!ready(library)) return;
         SearchSpec songs = withType(spec, SearchType.SONGS);
@@ -390,7 +390,7 @@ public class SearchViewModel extends AndroidViewModel {
     // ---- Songs to play, from the local copy (they were read by the page itself: code health UI-C6) ----
 
     /** A song as the local copy has it now, or null if it isn't there; on the main thread. */
-    public void localSong(String id, Consumer<Child> onSong) {
+    public void localSong(String id, @NonNull Consumer<Child> onSong) {
         LocalLibrary library = LocalLibrary.get();
         library.read(() -> {
             LibraryDatabase db = library.database();
@@ -400,7 +400,7 @@ public class SearchViewModel extends AndroidViewModel {
     }
 
     /** An album's songs from the local copy, in album order (empty if there are none); on the main thread. */
-    public void albumSongs(String albumId, Consumer<List<Child>> onSongs) {
+    public void albumSongs(String albumId, @NonNull Consumer<List<Child>> onSongs) {
         LocalLibrary library = LocalLibrary.get();
         library.read(() -> {
             List<Child> songs = new ArrayList<>();
@@ -432,7 +432,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** A song result tapped: the results from it, the song remembered. */
     @UnstableApi
-    public void playTapped(Supplier<ListenableFuture<MediaBrowser>> browser, List<Child> tracks, int position, Runnable onStarted) {
+    public void playTapped(Supplier<ListenableFuture<MediaBrowser>> browser, @Nullable List<Child> tracks, int position, Runnable onStarted) {
         if (tracks == null || position >= tracks.size()) return;
         Child song = tracks.get(position);
         rememberSong(song);
@@ -441,7 +441,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** One song on its own (the top result), remembered. */
     @UnstableApi
-    public void playSong(Supplier<ListenableFuture<MediaBrowser>> browser, Child song, Runnable onStarted) {
+    public void playSong(@NonNull Supplier<ListenableFuture<MediaBrowser>> browser, Child song, @NonNull Runnable onStarted) {
         ListenableFuture<MediaBrowser> future = browser.get();
         if (future == null) return;
         rememberSong(song);
@@ -451,7 +451,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** A remembered song, as the local copy has it now (nothing if it's no longer there). */
     @UnstableApi
-    public void playRecentSong(Supplier<ListenableFuture<MediaBrowser>> browser, String id, Runnable onStarted) {
+    public void playRecentSong(@NonNull Supplier<ListenableFuture<MediaBrowser>> browser, String id, Runnable onStarted) {
         localSong(id, song -> {
             if (song != null && browser.get() != null) playSong(browser, song, onStarted);
         });
@@ -459,7 +459,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** An album's synced songs, in album order. */
     @UnstableApi
-    public void playAlbum(Supplier<ListenableFuture<MediaBrowser>> browser, AlbumID3 album, Runnable onStarted) {
+    public void playAlbum(Supplier<ListenableFuture<MediaBrowser>> browser, @NonNull AlbumID3 album, Runnable onStarted) {
         albumSongs(album.getId(), songs -> {
             if (songs.isEmpty()) return;
             start(browser, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), Objects.toString(album.getName(), "")), onStarted);
@@ -468,7 +468,7 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** An artist's songs (as many as Play all queues), shuffled. */
     @UnstableApi
-    public void playArtist(Supplier<ListenableFuture<MediaBrowser>> browser, ArtistID3 artist, Runnable onStarted) {
+    public void playArtist(Supplier<ListenableFuture<MediaBrowser>> browser, @NonNull ArtistID3 artist, Runnable onStarted) {
         SearchScope scope = SearchScope.artist(Objects.toString(artist.getName(), ""), artist.getId());
         songsToPlay(new SearchSpec("", SearchType.SONGS, new SearchFilters(), SearchSort.MOST_PLAYED, scope), found -> {
             if (found.isEmpty()) return;

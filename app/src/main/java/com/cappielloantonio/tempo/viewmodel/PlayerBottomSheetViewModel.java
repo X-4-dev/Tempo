@@ -111,7 +111,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return QueueRepository.currentQueueIdLive();
     }
 
-    public void setFavorite(Context context, Child media) {
+    public void setFavorite(@NonNull Context context, @Nullable Child media) {
         if (media == null) return;
 
         favoriteToggle.song(context, media);
@@ -314,7 +314,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
      * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
      */
     @NonNull
-    public LiveData<List<Child>> getMediaInstantMix(Child media) {
+    public LiveData<List<Child>> getMediaInstantMix(@NonNull Child media) {
         return songRepository.getInstantMix(media.getId(), 20);
     }
 

@@ -151,7 +151,7 @@ class ArtistPageViewModelTest {
 
         viewModel.artistShuffleList
 
-        verify(artistRepository()).getRandomSong(viewModel.artist, 50)
+        verify(artistRepository()).getRandomSong(viewModel.artist!!, 50)
         verify(artistRepository(), never()).getRandomSong(anyList(), anyInt())
     }
 
@@ -171,7 +171,7 @@ class ArtistPageViewModelTest {
     @Test
     fun theServersStarIsRefreshedOncePerArtist() {
         val captor = org.mockito.ArgumentCaptor.forClass(java.util.function.Consumer::class.java)
-        verify(artistRepository()).refreshArtistFields(org.mockito.ArgumentMatchers.eq(viewModel.artist), captor.capture() as java.util.function.Consumer<ArtistID3>?)
+        verify(artistRepository()).refreshArtistFields(org.mockito.ArgumentMatchers.eq(viewModel.artist), (captor.capture() as java.util.function.Consumer<ArtistID3>?) ?: java.util.function.Consumer { })
         val starred = ArtistID3().apply { id = "a"; name = "Artist a"; this.starred = java.util.Date(5) }
 
         @Suppress("UNCHECKED_CAST")

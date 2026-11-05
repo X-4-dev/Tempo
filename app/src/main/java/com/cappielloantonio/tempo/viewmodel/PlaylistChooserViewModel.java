@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.viewmodel;
 
+import androidx.annotation.Nullable;
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
 import android.widget.Toast;
@@ -52,7 +53,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
      * earlier Tempus version set it from a switch on this dialog, so adding a song to a private
      * playlist could publish it.
      */
-    public void addSongsToPlaylist(Playlist playlist) {
+    public void addSongsToPlaylist(@NonNull Playlist playlist) {
         if (NetworkUtil.isOffline()) {
             Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
             return;
@@ -85,7 +86,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
      * Makes the songs the playlist's whole contents, in order and duplicates included (a queue
      * saved as it is), keeping its name and visibility.
      */
-    public void replaceSongsOfPlaylist(Playlist playlist) {
+    public void replaceSongsOfPlaylist(@NonNull Playlist playlist) {
         if (NetworkUtil.isOffline()) {
             Toast.makeText(getApplication(), R.string.playlist_chooser_dialog_toast_add_failure, Toast.LENGTH_SHORT).show();
             return;
@@ -94,7 +95,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         playlistRepository.renameAndReplaceSongs(playlist.getId(), null, PlaylistRepository.keepVisibility(playlist.isUniversal()), songIds, null);
     }
 
-    public void setSongsToAdd(ArrayList<Child> songs) {
+    public void setSongsToAdd(@Nullable ArrayList<Child> songs) {
         toAdd = songs != null ? songs : new ArrayList<>();
     }
 

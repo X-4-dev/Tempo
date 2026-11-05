@@ -40,7 +40,7 @@ public class ArtistBottomSheetViewModel extends AndroidViewModel {
         this.artist = artist;
     }
 
-    public void setFavorite(Context context) {
+    public void setFavorite(@NonNull Context context) {
         favoriteToggle.artist(context, artist);
     }
 }

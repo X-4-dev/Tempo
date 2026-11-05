@@ -64,7 +64,8 @@ public class DownloadViewModel extends AndroidViewModel {
      * Worked out again only when the downloads or the level change (a rotation, a pick, the header
      * asking again reuse them).
      */
-    public DownloadRows rows(DownloadStack level, List<Child> songs) {
+    @NonNull
+    public DownloadRows rows(@NonNull DownloadStack level, List<Child> songs) {
         String shown = Constants.DOWNLOAD_TYPE_ARTIST.equals(level.getId()) ? Constants.DOWNLOAD_TYPE_ALBUM : Constants.DOWNLOAD_TYPE_TRACK;
         DownloadRows next = rows;
         if (next == null || songs != rowsSongs || !Objects.equals(next.filterKey, level.getId()) || !Objects.equals(next.filterValue, level.getView())) {

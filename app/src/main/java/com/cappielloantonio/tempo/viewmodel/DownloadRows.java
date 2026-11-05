@@ -103,12 +103,13 @@ public final class DownloadRows {
         return rows.size();
     }
 
+    @NonNull
     public Row get(int position) {
         return rows.get(position);
     }
 
     /** Whether these rows are for the same page as {@code other} (a grouping, a group opened). */
-    public boolean samePage(DownloadRows other) {
+    public boolean samePage(@NonNull DownloadRows other) {
         return Objects.equals(view, other.view) && Objects.equals(filterKey, other.filterKey) && Objects.equals(filterValue, other.filterValue);
     }
 

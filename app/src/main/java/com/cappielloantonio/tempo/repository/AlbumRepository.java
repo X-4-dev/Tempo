@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
 
 import androidx.lifecycle.MutableLiveData;
@@ -143,7 +144,7 @@ public class AlbumRepository {
      * disc and track within. An album that isn't synced adds nothing (plan deviation 22). Answered
      * once, on the main thread.
      */
-    public void getTracksOfAlbums(List<AlbumID3> albums, AlbumsTracksCallback callback) {
+    public void getTracksOfAlbums(@Nullable List<AlbumID3> albums, AlbumsTracksCallback callback) {
         List<String> ids = new ArrayList<>();
         if (albums != null) for (AlbumID3 album : albums) ids.add(album.getId());
         getTracksOfAlbumIds(ids, callback);
@@ -203,7 +204,7 @@ public class AlbumRepository {
      * fails. Then, in the background lane, one getAlbum whose stars, rating and play counts are
      * merged into it and answered again (plan deviation 23); a failed refresh answers nothing more.
      */
-    public void getAlbumWithSongs(String id, Consumer<AlbumWithSongsID3> onResult) {
+    public void getAlbumWithSongs(String id, @NonNull Consumer<AlbumWithSongsID3> onResult) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.ALBUMS) && library.isReady(Stage.SONGS);
@@ -234,7 +235,7 @@ public class AlbumRepository {
 
     /** The album from the local copy (plan deviation 24); null when it isn't synced or the read fails. */
     @NonNull
-    public MutableLiveData<AlbumID3> getAlbum(String id) {
+    public MutableLiveData<AlbumID3> getAlbum(@Nullable String id) {
         return LocalQuery.load((db, lib) -> {
             AlbumRow row = id != null ? db.browseDao().album(id) : null;
             if (row == null) return null;
@@ -259,7 +260,7 @@ public class AlbumRepository {
      * The album's instant mix from the synced artist data (never the server), leaning towards the
      * album's genres and years. Calls back once: an empty list when there's nothing to mix.
      */
-    public void getInstantMix(AlbumID3 album, int count, Consumer<List<Child>> callback) {
+    public void getInstantMix(@NonNull AlbumID3 album, int count, @NonNull Consumer<List<Child>> callback) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
 
@@ -287,7 +288,7 @@ public class AlbumRepository {
      * none of {@code exclude} (the decade page's albums so far), in random order; none before the
      * albums are synced. {@code onFailure} for a failed read. Answers on the main thread.
      */
-    public void getRandomAlbumsOfYears(int fromYear, int toYear, int count, Set<String> exclude, YearAlbums onAlbums, Runnable onFailure) {
+    public void getRandomAlbumsOfYears(int fromYear, int toYear, int count, Set<String> exclude, @NonNull YearAlbums onAlbums, Runnable onFailure) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.ALBUMS);

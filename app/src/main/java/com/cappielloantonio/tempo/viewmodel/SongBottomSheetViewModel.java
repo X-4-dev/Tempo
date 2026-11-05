@@ -53,7 +53,7 @@ public class SongBottomSheetViewModel extends AndroidViewModel {
         this.song = song;
     }
 
-    public void setFavorite(Context context) {
+    public void setFavorite(@NonNull Context context) {
         favoriteToggle.song(context, song);
     }
 

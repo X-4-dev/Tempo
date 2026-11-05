@@ -109,7 +109,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
      * Shows {@code artist} (from the local copy) and asks the server for its star once per artist
      * (plan deviation 23); the page coming back to the same artist keeps the refreshed one.
      */
-    public void setArtist(ArtistID3 artist) {
+    public void setArtist(@Nullable ArtistID3 artist) {
         ArtistID3 refreshed = refreshedArtist.getValue();
         boolean same = artist != null && refreshedId != null && refreshedId.equals(artist.getId());
         this.artist = same && refreshed != null ? refreshed : artist;
@@ -125,7 +125,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
         });
     }
 
-    public void setFavorite(Context context) {
+    public void setFavorite(@NonNull Context context) {
         favoriteToggle.artist(context, artist);
     }
 }

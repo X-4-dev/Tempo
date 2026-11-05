@@ -34,14 +34,14 @@ public class SystemRepository {
      * only" with the server's type, or "unknown" when it gives none.
      */
     @Nullable
-    public static String notNavidromeMessage(Context context, SubsonicResponse response) {
+    public static String notNavidromeMessage(@NonNull Context context, @NonNull SubsonicResponse response) {
         String type = response.getType();
         if ("navidrome".equalsIgnoreCase(type)) return null;
         String shown = type == null || type.isEmpty() ? context.getString(R.string.login_server_type_unknown) : type;
         return context.getString(R.string.login_not_navidrome, shown);
     }
 
-    public void checkUserCredential(SystemCallback callback) {
+    public void checkUserCredential(@NonNull SystemCallback callback) {
         App.getSubsonicClientInstance(false)
                 .getSystemClient()
                 .ping()
@@ -91,7 +91,7 @@ public class SystemRepository {
      * Pings through {@code client} rather than the shared one, giving up after {@code timeoutMs}.
      * Answers on the main thread, exactly once.
      */
-    public void probe(Subsonic client, long timeoutMs, PingAnswer answer) {
+    public void probe(@NonNull Subsonic client, long timeoutMs, @NonNull PingAnswer answer) {
         Call<ApiResponse> call = client.getSystemClient().ping();
         call.timeout().timeout(timeoutMs, TimeUnit.MILLISECONDS);
         call.enqueue(SubsonicCallbacks.onAnswer(answer::onAnswer));

@@ -28,7 +28,7 @@ public class ChronologyRepository {
     }
 
     /** Records a play, and drops the plays older than {@link #KEEP_PLAYS_MS} that aren't a song's latest. */
-    public void insert(Chronology item) {
+    public void insert(@NonNull Chronology item) {
         DatabaseWorker.write(() -> chronologyDao.insertPlay(item, item.getTimestamp() - KEEP_PLAYS_MS));
     }
 }

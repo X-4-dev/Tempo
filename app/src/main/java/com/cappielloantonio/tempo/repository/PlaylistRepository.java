@@ -116,7 +116,7 @@ public class PlaylistRepository {
 
     /** The playlists that aren't smart (and, if asked, aren't read-only), then sampled: left out first, so a sample stays full. */
     @NonNull
-    public static List<Playlist> ordinary(List<Playlist> all, Predicate<Playlist> isSmart, boolean editableOnly, boolean random, int size) {
+    public static List<Playlist> ordinary(List<Playlist> all, @NonNull Predicate<Playlist> isSmart, boolean editableOnly, boolean random, int size) {
         List<Playlist> playlists = new ArrayList<>();
         for (Playlist playlist : all) {
             if (isSmart.test(playlist)) continue;
@@ -197,7 +197,7 @@ public class PlaylistRepository {
      * must never start from a stale copy.
      */
     @NonNull
-    public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, Runnable onCurrent) {
+    public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, @NonNull Runnable onCurrent) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
         boolean[] current = {false};
 
@@ -245,7 +245,7 @@ public class PlaylistRepository {
      *                 make a playlist private when "public" is omitted, so a known-public playlist
      *                 must send true; sending a hardcoded true would publish private playlists.
      */
-    public void addSongsToPlaylist(String playlistId, Boolean isPublic, List<String> songIds) {
+    public void addSongsToPlaylist(String playlistId, Boolean isPublic, @NonNull List<String> songIds) {
         int count = songIds.size();
         addBatches(playlistId, visibility(isPublic), PlaylistSongIds.batches(songIds), 0,
                 R.string.playlist_chooser_dialog_toast_add_failure,
@@ -314,7 +314,7 @@ public class PlaylistRepository {
      * Removes the song at {@code index} (its position in the whole playlist) (B8). Keeps the
      * playlist's visibility, where Tempus sent public=true on every removal.
      */
-    public void removeSongFromPlaylist(String playlistId, Boolean isPublic, int index, java.util.function.Consumer<Boolean> onDone) {
+    public void removeSongFromPlaylist(String playlistId, Boolean isPublic, int index, @NonNull java.util.function.Consumer<Boolean> onDone) {
         ArrayList<Integer> indexes = new ArrayList<>(Collections.singletonList(index));
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
@@ -337,7 +337,7 @@ public class PlaylistRepository {
      *                    visibility, or true/false when the user changed it in the editor
      * @param songsId the new contents in order; null leaves the contents untouched
      */
-    public void renameAndReplaceSongs(String playlistId, String name, Boolean publicParam, ArrayList<String> songsId, Runnable onRenamed) {
+    public void renameAndReplaceSongs(String playlistId, String name, Boolean publicParam, ArrayList<String> songsId, @Nullable Runnable onRenamed) {
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .updatePlaylist(playlistId, name, publicParam, null, null)

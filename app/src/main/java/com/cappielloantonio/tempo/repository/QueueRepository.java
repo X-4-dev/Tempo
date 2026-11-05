@@ -232,7 +232,7 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** Whether the current queue has songs, answered on the main thread (code health DATA-2). */
-    public void hasSongs(java.util.function.Consumer<Boolean> onAnswer) {
+    public void hasSongs(@NonNull java.util.function.Consumer<Boolean> onAnswer) {
         String id = currentQueueId();
         if (id == null) {
             onAnswer.accept(false);
@@ -242,7 +242,7 @@ public class QueueRepository implements QueueManager.Store {
     }
 
     /** The current queue's songs in track order, answered on the main thread. */
-    public void getMedia(java.util.function.Consumer<List<Child>> onAnswer) {
+    public void getMedia(@NonNull java.util.function.Consumer<List<Child>> onAnswer) {
         String id = currentQueueId();
         if (id == null) {
             onAnswer.accept(new ArrayList<>());

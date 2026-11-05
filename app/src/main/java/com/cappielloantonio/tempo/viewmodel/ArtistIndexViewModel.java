@@ -137,7 +137,7 @@ public class ArtistIndexViewModel extends AndroidViewModel {
     }
 
     /** Filters by {@code text} after a short pause in typing; only the latest text's answer is shown. */
-    public void setFilter(String text) {
+    public void setFilter(@NonNull String text) {
         this.text = text;
         int current = ++generation;
         if (pending != null) handler.removeCallbacks(pending);
@@ -187,7 +187,7 @@ public class ArtistIndexViewModel extends AndroidViewModel {
     }
 
     /** An album's songs, in track order. */
-    public void albumSongs(String albumId, Consumer<List<Child>> onSongs) {
+    public void albumSongs(String albumId, @NonNull Consumer<List<Child>> onSongs) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         library.read(() -> {

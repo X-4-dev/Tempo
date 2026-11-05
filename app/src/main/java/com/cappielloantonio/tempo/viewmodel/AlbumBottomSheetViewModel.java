@@ -74,7 +74,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         return albumTracks.get(id, () -> albumRepository.getAlbumTracks(id));
     }
 
-    public void setFavorite(Context context) {
+    public void setFavorite(@NonNull Context context) {
         favoriteToggle.album(context, album);
     }
 

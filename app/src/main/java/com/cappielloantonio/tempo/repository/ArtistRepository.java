@@ -189,7 +189,7 @@ public class ArtistRepository {
      * One getArtist in the background lane, for the star of an artist the page shows from the local
      * copy: answers {@code local} with the server's star (plan deviation 23); a failure answers nothing.
      */
-    public void refreshArtistFields(ArtistID3 local, Consumer<ArtistID3> onFields) {
+    public void refreshArtistFields(@Nullable ArtistID3 local, @NonNull Consumer<ArtistID3> onFields) {
         if (local == null || local.getId() == null) return;
         SubsonicHttpClient.runInBackground(() -> App.getSubsonicClientInstance(false)
                 .getBrowsingClient()
@@ -280,7 +280,7 @@ public class ArtistRepository {
     }
 
     @NonNull
-    public MutableLiveData<List<Child>> getRandomSong(ArtistID3 artist, int count) {
+    public MutableLiveData<List<Child>> getRandomSong(@NonNull ArtistID3 artist, int count) {
         MutableLiveData<List<Child>> randomSongs = new MutableLiveData<>();
 
         fetchArtist(artist.getId(), answer -> {
@@ -310,7 +310,7 @@ public class ArtistRepository {
     }
 
     /** As {@link #getArtistAllSongs(String)}, answered once on the main thread. */
-    public void getArtistAllSongs(String artistId, ArtistSongsCallback callback) {
+    public void getArtistAllSongs(String artistId, @NonNull ArtistSongsCallback callback) {
         fetchArtist(artistId, artist -> {
             if (artist == null || artist.getAlbums() == null || artist.getAlbums().isEmpty()) {
                 callback.onSongsCollected(new ArrayList<>());
@@ -325,7 +325,7 @@ public class ArtistRepository {
 
     /** The artist's synced top songs, in the server's order, from the synced artist data (never the server); null for a failed read. */
     @NonNull
-    public MutableLiveData<List<Child>> getTopSongs(String artistId, int count) {
+    public MutableLiveData<List<Child>> getTopSongs(@Nullable String artistId, int count) {
         MutableLiveData<List<Child>> topSongs = new MutableLiveData<>(new ArrayList<>());
         // A new list even when empty, so callers can tell the answer from the placeholder
         LocalQuery.into(topSongs, (db, lib) -> artistId == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.topSongs(db, artistId, count), FavoriteRegistry.Kind.SONG),

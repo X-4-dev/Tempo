@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
 
 
@@ -57,7 +58,7 @@ public class FavoriteRepository {
      * @return whether the song was starred and the star sent now (online), the case in which the
      *         caller downloads it for starred sync; an offline star only queues, as it always did
      */
-    public boolean toggleSong(Child song) {
+    public boolean toggleSong(@NonNull Child song) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
         boolean sent = setStarred(song.getId(), null, null, toStar);
         song.setStarred(toStar ? new Date() : null);
@@ -65,7 +66,7 @@ public class FavoriteRepository {
     }
 
     /** As {@link #toggleSong(Child)}, for an album. */
-    public boolean toggleAlbum(AlbumID3 album) {
+    public boolean toggleAlbum(@NonNull AlbumID3 album) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, album.getId(), album.getStarred() != null);
         boolean sent = setStarred(null, album.getId(), null, toStar);
         album.setStarred(toStar ? new Date() : null);
@@ -73,7 +74,7 @@ public class FavoriteRepository {
     }
 
     /** As {@link #toggleSong(Child)}, for an artist. */
-    public boolean toggleArtist(ArtistID3 artist) {
+    public boolean toggleArtist(@NonNull ArtistID3 artist) {
         boolean toStar = !FavoriteRegistry.resolve(FavoriteRegistry.Kind.ARTIST, artist.getId(), artist.getStarred() != null);
         boolean sent = setStarred(null, null, artist.getId(), toStar);
         artist.setStarred(toStar ? new Date() : null);
@@ -212,7 +213,7 @@ public class FavoriteRepository {
         return DatabaseWorker.read(favoriteDao::getAll, new ArrayList<>());
     }
 
-    public void starLater(String id, String albumId, String artistId, boolean toStar) {
+    public void starLater(@Nullable String id, String albumId, String artistId, boolean toStar) {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.SONG, id, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ALBUM, albumId, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ARTIST, artistId, toStar);

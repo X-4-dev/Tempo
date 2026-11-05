@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.repository;
 
+import androidx.annotation.Nullable;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -29,7 +30,7 @@ public class RatingRepository {
     }
 
     /** Drops, in place, the songs rated below the "minimum star rating" setting; unrated songs stay. */
-    public static void filterByMinimum(List<Child> toFilter) {
+    public static void filterByMinimum(@Nullable List<Child> toFilter) {
         if (toFilter == null || toFilter.isEmpty()) return;
 
         List<Child> filtered = toFilter

@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
 
+import androidx.annotation.Nullable;
 import androidx.annotation.NonNull;
 import androidx.lifecycle.MutableLiveData;
 
@@ -88,7 +89,7 @@ public class SongRepository {
      * data (never the server). Always calls back exactly once, with an empty list when nothing was
      * found or the read fails, so callers can tell the user.
      */
-    public void getSimilarToTrack(Child seed, int count, SimilarSongsCallback callback) {
+    public void getSimilarToTrack(@NonNull Child seed, int count, @NonNull SimilarSongsCallback callback) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
 
@@ -134,7 +135,7 @@ public class SongRepository {
      * mix. Always calls back exactly once, on the main thread: an empty list when the songs aren't
      * synced, the genre is unknown or the read fails.
      */
-    public void getGenreMix(String genre, int count, SimilarSongsCallback callback) {
+    public void getGenreMix(String genre, int count, @NonNull SimilarSongsCallback callback) {
         readGenreSample(count, null, null, genre, callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
     }
 
@@ -166,7 +167,7 @@ public class SongRepository {
         return LocalStarred.apply(songs, FavoriteRegistry.Kind.SONG);
     }
 
-    public void scrobble(String id, boolean submission) {
+    public void scrobble(@Nullable String id, boolean submission) {
         // The server counts a play only for a submission; so does the local copy
         if (submission && id != null) LocalListening.played(id, System.currentTimeMillis());
         App.getSubsonicClientInstance(false)
@@ -189,7 +190,7 @@ public class SongRepository {
     }
 
     @NonNull
-    public MutableLiveData<String> getSongLyrics(Child song) {
+    public MutableLiveData<String> getSongLyrics(@NonNull Child song) {
         MutableLiveData<String> lyrics = new MutableLiveData<>(null);
 
         App.getSubsonicClientInstance(false)

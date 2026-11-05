@@ -347,7 +347,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * first page arrives (or fails, with nothing). For Shuffle, which plays the whole page. Nothing
      * is handed over if the page is left first.
      */
-    public void whenFirstPageLoaded(Consumer<List<Child>> onLoaded) {
+    public void whenFirstPageLoaded(@NonNull Consumer<List<Child>> onLoaded) {
         if (loadingFirstPage) {
             onFirstPageLoaded.add(onLoaded);
         } else {

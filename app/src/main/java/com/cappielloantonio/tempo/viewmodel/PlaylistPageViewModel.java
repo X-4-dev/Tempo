@@ -76,7 +76,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * songs kept from the last visit show first (a large playlist took the server seconds), then
      * the server's.
      */
-    public void setPlaylist(Playlist playlist) {
+    public void setPlaylist(@Nullable Playlist playlist) {
         // This model is the activity's: another playlist must not show the last one's songs (with
         // Play on) until its own arrive. The same one, set again when its page is made again, keeps them.
         boolean another = this.playlist == null || !Objects.equals(this.playlist.getId(), playlist.getId());
@@ -101,7 +101,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * the server's list. Not while the page shows the songs kept from a last visit: the playlist
      * may have changed since, and a removal goes by position.
      */
-    public int indexInPlaylist(Child song) {
+    public int indexInPlaylist(@Nullable Child song) {
         ShownPlaylist playlistShown = shown != null ? shown.getValue() : null;
         if (playlistShown == null || song == null || removing || !current) return -1;
         List<Child> songs = playlistShown.getSongs();
@@ -121,7 +121,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     }
 
     /** Removes the song at {@code index} of the playlist on the server, then from the page's list (B8). */
-    public void removeSong(int index, Runnable onRemoved) {
+    public void removeSong(int index, @Nullable Runnable onRemoved) {
         if (removing) return;
         removing = true;
         Playlist removingFrom = playlist;

@@ -74,19 +74,19 @@ public class StarredSyncRepository {
 
     /** Downloads the song: for a song starred while starred-track sync is on. */
     @OptIn(markerClass = UnstableApi.class)
-    public void syncSong(Context context, Child song) {
+    public void syncSong(@NonNull Context context, Child song) {
         DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownload(song), new Download(song));
     }
 
     /** Downloads the album's songs not downloaded yet: for an album starred while its sync is on. */
-    public void syncAlbum(Context context, AlbumID3 album) {
+    public void syncAlbum(@NonNull Context context, @NonNull AlbumID3 album) {
         Context appContext = context.getApplicationContext();
         albumRepository.getTracksOfAlbums(Collections.singletonList(album), songs ->
                 downloadMissing(appContext, Collections.singletonList(new StarredSync.Group(album.getName(), songs))));
     }
 
     /** Downloads the artist's own songs not downloaded yet: for an artist starred while its sync is on. */
-    public void syncArtist(Context context, String artistId) {
+    public void syncArtist(@NonNull Context context, String artistId) {
         Context appContext = context.getApplicationContext();
         artistRepository.getArtistAllSongs(artistId, songs ->
                 downloadMissing(appContext, Collections.singletonList(new StarredSync.Group(null, songs))));
@@ -94,7 +94,7 @@ public class StarredSyncRepository {
 
     /** Starts the download of every song of [groups] not downloaded yet; answers how many. */
     @OptIn(markerClass = UnstableApi.class)
-    public static int downloadMissing(Context context, List<StarredSync.Group> groups) {
+    public static int downloadMissing(@NonNull Context context, List<StarredSync.Group> groups) {
         DownloaderManager manager = DownloadUtil.getDownloadTracker(context);
         List<Child> missing = StarredSync.missing(groups, manager::isDownloaded);
         for (Child song : missing) {

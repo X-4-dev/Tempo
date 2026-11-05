@@ -25,6 +25,7 @@ public class HomeRearrangementViewModel extends AndroidViewModel {
         super(application);
     }
 
+    @NonNull
     public List<HomeSector> getHomeSectorList() {
         if (sectors != null && !sectors.isEmpty()) return sectors;
 

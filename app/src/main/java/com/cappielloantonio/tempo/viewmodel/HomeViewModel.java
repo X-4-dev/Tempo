@@ -229,7 +229,7 @@ public class HomeViewModel extends AndroidViewModel {
      * queue again on the next answer.
      */
     @NonNull
-    public LiveData<List<Child>> getArtistTopSongs(ArtistID3 artist) {
+    public LiveData<List<Child>> getArtistTopSongs(@NonNull ArtistID3 artist) {
         return artistRepository.getTopSongs(artist.getId(), 10);
     }
 
