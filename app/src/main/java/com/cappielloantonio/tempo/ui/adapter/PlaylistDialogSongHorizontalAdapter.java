@@ -2,76 +2,54 @@ package com.cappielloantonio.tempo.ui.adapter;
 
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
+import android.widget.ImageView;
 
+import androidx.media3.common.util.UnstableApi;
+import androidx.annotation.OptIn;
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemHorizontalPlaylistDialogTrackBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.MediaText;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class PlaylistDialogSongHorizontalAdapter extends RecyclerView.Adapter<PlaylistDialogSongHorizontalAdapter.ViewHolder> {
-    private List<Child> songs;
-
-    public PlaylistDialogSongHorizontalAdapter() {
-        this.songs = Collections.emptyList();
-    }
-
+/** The songs in the playlist editor, dragged to reorder (code health UI-B1). */
+@OptIn(markerClass = UnstableApi.class)
+public class PlaylistDialogSongHorizontalAdapter extends BindingListAdapter<Child, ItemHorizontalPlaylistDialogTrackBinding> {
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHorizontalPlaylistDialogTrackBinding view = ItemHorizontalPlaylistDialogTrackBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHorizontalPlaylistDialogTrackBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHorizontalPlaylistDialogTrackBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        Child song = songs.get(position);
+    protected void onCreated(@NonNull Holder<ItemHorizontalPlaylistDialogTrackBinding> holder) {
+        holder.item.playlistDialogSongTitleTextView.setSelected(true);
+    }
 
+    @Override
+    protected void bind(@NonNull Holder<ItemHorizontalPlaylistDialogTrackBinding> holder, @NonNull Child song) {
         holder.item.playlistDialogSongTitleTextView.setText(song.getTitle());
         holder.item.playlistDialogAlbumArtistTextView.setText(song.getArtist());
         holder.item.playlistDialogSongDurationTextView.setText(MediaText.getReadableDurationString(song.getDuration(), false));
 
-        CustomGlideRequest.Builder
-                .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
-                .build()
-                .into(holder.item.playlistDialogSongCoverImageView);
+        cover(holder, song.getCoverArtId(), CustomGlideRequest.ResourceType.Song, holder.item.playlistDialogSongCoverImageView);
+    }
+
+    @NonNull
+    @Override
+    protected Object idOf(@NonNull Child song) {
+        return song.getId();
     }
 
     @Override
-    public int getItemCount() {
-        return songs.size();
+    protected boolean sameContents(@NonNull Child before, @NonNull Child after) {
+        return SongHorizontalAdapter.sameRow(before, after);
     }
 
-    public List<Child> getItems() {
-        return this.songs;
-    }
-
-    public void setItems(List<Child> songs) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        if (songs == null) songs = new ArrayList<>();
-        this.songs = songs;
-        notifyDataSetChanged();
-    }
-
-    public Child getItem(int id) {
-        return songs.get(id);
-    }
-
-    public static class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHorizontalPlaylistDialogTrackBinding item;
-
-        ViewHolder(ItemHorizontalPlaylistDialogTrackBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            item.playlistDialogSongTitleTextView.setSelected(true);
-        }
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull Holder<ItemHorizontalPlaylistDialogTrackBinding> holder) {
+        return new ImageView[]{holder.item.playlistDialogSongCoverImageView};
     }
 }

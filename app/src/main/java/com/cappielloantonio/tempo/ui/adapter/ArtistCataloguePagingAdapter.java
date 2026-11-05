@@ -20,17 +20,8 @@ import java.util.Objects;
 
 /** The artist catalogue's list, page by page (plan Task 3.9); rows as ArtistCatalogueAdapter's. */
 public class ArtistCataloguePagingAdapter extends PagingDataAdapter<ArtistID3, ArtistCataloguePagingAdapter.ViewHolder> {
-    private static final DiffUtil.ItemCallback<ArtistID3> DIFF = new DiffUtil.ItemCallback<ArtistID3>() {
-        @Override
-        public boolean areItemsTheSame(@NonNull ArtistID3 oldItem, @NonNull ArtistID3 newItem) {
-            return Objects.equals(oldItem.getId(), newItem.getId());
-        }
-
-        @Override
-        public boolean areContentsTheSame(@NonNull ArtistID3 oldItem, @NonNull ArtistID3 newItem) {
-            return Objects.equals(oldItem.getName(), newItem.getName()) && Objects.equals(oldItem.getCoverArtId(), newItem.getCoverArtId());
-        }
-    };
+    private static final DiffUtil.ItemCallback<ArtistID3> DIFF = new RowCallback<>(ArtistID3::getId, (a, b) ->
+            Objects.equals(a.getName(), b.getName()) && Objects.equals(a.getCoverArtId(), b.getCoverArtId()));
 
     private final ClickCallback click;
 

@@ -189,6 +189,17 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
         notifyItemRemoved(position);
     }
 
+    /** Swaps a dragged row with the one at {@code to}: the list isn't set again until it is dropped. */
+    @MainThread
+    public final void moveItem(int from, int to) {
+        if (from < 0 || to < 0 || from >= items.size() || to >= items.size()) return;
+        List<T> moved = new ArrayList<>(items);
+        Collections.swap(moved, from, to);
+        items = moved;
+        generation++;
+        notifyItemMoved(from, to);
+    }
+
     private DiffUtil.DiffResult diff(List<T> old, List<T> fresh) {
         return DiffUtil.calculateDiff(new DiffUtil.Callback() {
             @Override

@@ -24,6 +24,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Objects;
 
 public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
@@ -79,9 +80,16 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
     // Shown at once: it went through a filter nothing used, on another thread, so a sort right after
     // sorted the old list (code health UI-A7). A copy, since sort() reorders it.
     public void setItems(List<AlbumID3> albums) {
+        List<AlbumID3> before = this.albums;
         this.albumsFull = albums != null ? albums : Collections.emptyList();
         this.albums = new ArrayList<>(albumsFull);
-        notifyDataSetChanged();
+        RowDiff.show(this, before, this.albums, AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
+    }
+
+    private static boolean sameRow(AlbumID3 a, AlbumID3 b) {
+        return a == b || (Objects.equals(a.getName(), b.getName())
+                && Objects.equals(a.getArtist(), b.getArtist())
+                && Objects.equals(a.getCoverArtId(), b.getCoverArtId()));
     }
 
     /** Every album set, in the order it came (a page opens the search with them). */

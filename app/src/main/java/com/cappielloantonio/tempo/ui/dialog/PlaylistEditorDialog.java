@@ -28,7 +28,6 @@ import com.cappielloantonio.tempo.viewmodel.PlaylistEditorViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Objects;
 
 public class PlaylistEditorDialog extends DialogFragment {
@@ -163,8 +162,7 @@ public class PlaylistEditorDialog extends DialogFragment {
                 // A row being laid out again has no position: swap(-1) threw
                 if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
-                Collections.swap(playlistDialogSongHorizontalAdapter.getItems(), fromPosition, toPosition);
-                Objects.requireNonNull(recyclerView.getAdapter()).notifyItemMoved(fromPosition, toPosition);
+                playlistDialogSongHorizontalAdapter.moveItem(fromPosition, toPosition);
 
                 return false;
             }
@@ -177,7 +175,8 @@ public class PlaylistEditorDialog extends DialogFragment {
                  * Qui vado a riscivere tutta la table Queue, quando teoricamente potrei solo swappare l'ordine degli elementi interessati
                  * Nel caso la coda contenesse parecchi brani, potrebbero verificarsi rallentamenti pesanti
                  */
-                playlistEditorViewModel.orderPlaylistSongLiveListAfterSwap(playlistDialogSongHorizontalAdapter.getItems());
+                // A copy: the view model's list is changed in place by a removal
+                playlistEditorViewModel.orderPlaylistSongLiveListAfterSwap(new ArrayList<>(playlistDialogSongHorizontalAdapter.getItems()));
 
                 originalPosition = -1;
                 fromPosition = -1;
@@ -188,8 +187,8 @@ public class PlaylistEditorDialog extends DialogFragment {
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getBindingAdapterPosition();
                 if (position == RecyclerView.NO_POSITION) return;
+                // The view model publishes its shorter list, and the row goes with it
                 playlistEditorViewModel.removeFromPlaylistSongLiveList(position);
-                Objects.requireNonNull(bind.playlistSongRecyclerView.getAdapter()).notifyItemRemoved(position);
             }
         }
         ).attachToRecyclerView(bind.playlistSongRecyclerView);

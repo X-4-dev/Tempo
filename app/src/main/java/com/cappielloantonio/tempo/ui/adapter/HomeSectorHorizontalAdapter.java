@@ -1,84 +1,44 @@
 package com.cappielloantonio.tempo.ui.adapter;
 
-import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.databinding.ItemHorizontalHomeSectorBinding;
-import com.cappielloantonio.tempo.databinding.ItemHorizontalPlaylistDialogTrackBinding;
-import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.HomeSector;
-import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.MusicUtil;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
-
-public class HomeSectorHorizontalAdapter extends RecyclerView.Adapter<HomeSectorHorizontalAdapter.ViewHolder> {
-    private List<HomeSector> sectors;
-
-    public HomeSectorHorizontalAdapter() {
-        this.sectors = Collections.emptyList();
-    }
-
+/** The sections in the Reorganize dialogs, dragged to reorder and ticked (code health UI-B1). */
+public class HomeSectorHorizontalAdapter extends BindingListAdapter<HomeSector, ItemHorizontalHomeSectorBinding> {
     @NonNull
     @Override
-    public ViewHolder onCreateViewHolder(@NonNull ViewGroup parent, int viewType) {
-        ItemHorizontalHomeSectorBinding view = ItemHorizontalHomeSectorBinding.inflate(LayoutInflater.from(parent.getContext()), parent, false);
-        return new ViewHolder(view);
+    protected ItemHorizontalHomeSectorBinding inflate(@NonNull LayoutInflater inflater, @NonNull ViewGroup parent) {
+        return ItemHorizontalHomeSectorBinding.inflate(inflater, parent, false);
     }
 
     @Override
-    public void onBindViewHolder(ViewHolder holder, int position) {
-        HomeSector sector = sectors.get(position);
+    protected void onCreated(@NonNull Holder<ItemHorizontalHomeSectorBinding> holder) {
+        holder.item.homeSectorTitleCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> {
+            // Tapped as the list changed (an item removed, a refresh): the row has no item then
+            HomeSector sector = itemAt(holder);
+            if (sector != null) sector.setVisible(isChecked);
+        });
+    }
 
+    @Override
+    protected void bind(@NonNull Holder<ItemHorizontalHomeSectorBinding> holder, @NonNull HomeSector sector) {
         holder.item.homeSectorTitleCheckBox.setText(sector.getSectorTitle());
         holder.item.homeSectorTitleCheckBox.setChecked(sector.isVisible());
     }
 
+    @NonNull
     @Override
-    public int getItemCount() {
-        return sectors.size();
+    protected Object idOf(@NonNull HomeSector sector) {
+        return sector.getId();
     }
 
-    public List<HomeSector> getItems() {
-        return this.sectors;
-    }
-
-    public void setItems(List<HomeSector> sectors) {
-        // A failed request answers null, which getItemCount() then threw on during layout
-        if (sectors == null) sectors = new ArrayList<>();
-        this.sectors = sectors;
-        notifyDataSetChanged();
-    }
-
-    public HomeSector getItem(int id) {
-        return sectors.get(id);
-    }
-
-    public class ViewHolder extends RecyclerView.ViewHolder {
-        ItemHorizontalHomeSectorBinding item;
-
-        ViewHolder(ItemHorizontalHomeSectorBinding item) {
-            super(item.getRoot());
-
-            this.item = item;
-
-            this.item.homeSectorTitleCheckBox.setOnCheckedChangeListener((buttonView, isChecked) -> onCheck(isChecked));
-        }
-
-        private void onCheck(boolean isChecked) {
-            // Tapped as the list changed (an item removed, a refresh): the row has no
-            // position then, and the list lookup below threw
-            int position = getBindingAdapterPosition();
-            if (position == RecyclerView.NO_POSITION) return;
-
-            sectors.get(position).setVisible(isChecked);
-        }
+    @Override
+    protected boolean sameContents(@NonNull HomeSector before, @NonNull HomeSector after) {
+        return before.equals(after);
     }
 }

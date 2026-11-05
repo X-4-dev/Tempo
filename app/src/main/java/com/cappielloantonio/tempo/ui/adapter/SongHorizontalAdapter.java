@@ -171,7 +171,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     }
 
     /** Whether two songs (one id) show the same row: Child has no equals, and lists come as new objects. */
-    private static boolean sameRow(Child a, Child b) {
+    static boolean sameRow(Child a, Child b) {
         return a == b || (Objects.equals(a.getTitle(), b.getTitle())
                 && Objects.equals(a.getArtist(), b.getArtist())
                 && Objects.equals(a.getAlbum(), b.getAlbum())

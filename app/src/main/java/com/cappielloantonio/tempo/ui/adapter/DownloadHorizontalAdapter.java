@@ -114,6 +114,7 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
     /** Shows these rows; the same page's rows changing keeps the picks still shown. */
     public void setRows(DownloadRows rows) {
         boolean samePage = this.rows.samePage(rows);
+        DownloadRows before = this.rows;
         this.rows = rows;
         this.selectedSongs = null;
 
@@ -128,8 +129,14 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             selected.clear();
         }
 
-        notifyDataSetChanged();
+        if (samePage) RowDiff.show(this, before.rows, rows.rows, row -> row.key, DownloadHorizontalAdapter::sameRow);
+        else notifyDataSetChanged();
         if (selectionChanged) selectionChanged();
+    }
+
+    private static boolean sameRow(DownloadRows.Row a, DownloadRows.Row b) {
+        return SongHorizontalAdapter.sameRow(a.item, b.item) && a.songs.size() == b.songs.size()
+                && a.startsGroup == b.startsGroup && a.severalDiscs == b.severalDiscs;
     }
 
     private Set<String> shownKeys() {

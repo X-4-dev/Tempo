@@ -6,7 +6,6 @@ import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.ui.adapter.HomeSectorHorizontalAdapter;
 
-import java.util.Collections;
 
 /** The rearrangement dialogs' rows (Home, Library), dragged up and down into a new order. */
 public final class SectorDrag {
@@ -23,8 +22,7 @@ public final class SectorDrag {
                 // A row being laid out again has no position: swap(-1) threw
                 if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
-                Collections.swap(adapter.getItems(), fromPosition, toPosition);
-                adapter.notifyItemMoved(fromPosition, toPosition);
+                adapter.moveItem(fromPosition, toPosition);
 
                 return false;
             }

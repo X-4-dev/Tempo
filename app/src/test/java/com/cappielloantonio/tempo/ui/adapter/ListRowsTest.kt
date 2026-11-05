@@ -7,8 +7,11 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.interfaces.ClickCallback
+import com.cappielloantonio.tempo.model.HomeSector
+import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.Share
@@ -19,6 +22,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mockStatic
 import org.robolectric.Shadows.shadowOf
 import java.util.Date
 
@@ -144,6 +148,65 @@ class ListRowsTest {
         adapter.sort(Constants.PLAYLIST_ORDER_BY_RANDOM)
         settle()
         assertEquals("nothing lost or repeated", listOf("A", "B", "C"), adapter.items.mapNotNull { it.name }.sorted())
+    }
+
+    // ---- UI-B1: the lists dragged in place ------------------------------------------------------
+
+    private fun sector(id: String, shown: Boolean = true) = HomeSector(id, "Section $id", shown, 0)
+
+    @Test
+    fun aDraggedRowMoves() {
+        val adapter = HomeSectorHorizontalAdapter().apply { setItems(listOf(sector("a"), sector("b"), sector("c"))) }
+
+        adapter.moveItem(0, 1)
+
+        assertEquals(listOf("b", "a", "c"), adapter.items.map { it.id })
+    }
+
+    @Test
+    fun aRowWithNoPositionDoesntMove() {
+        // A row being laid out again has no position
+        val adapter = HomeSectorHorizontalAdapter().apply { setItems(listOf(sector("a"), sector("b"))) }
+
+        adapter.moveItem(-1, 1)
+        adapter.moveItem(0, 2)
+
+        assertEquals(listOf("a", "b"), adapter.items.map { it.id })
+    }
+
+    @Test
+    fun tickingASectionChangesTheOneInTheList() {
+        val shown = sector("a")
+        val row = firstRow(HomeSectorHorizontalAdapter().apply { setItems(listOf(shown)) })
+
+        row.findViewById<View>(R.id.home_sector_title_check_box).performClick()
+
+        assertEquals(false, shown.isVisible)
+    }
+
+    @Test
+    fun aPlaylistEditorRowShowsItsSong() {
+        val row = firstRow(PlaylistDialogSongHorizontalAdapter().apply { setItems(listOf(Child("s1", title = "A song", artist = "Someone"))) })
+
+        assertEquals("A song", row.findViewById<android.widget.TextView>(R.id.playlist_dialog_song_title_text_view).text.toString())
+        assertEquals("Someone", row.findViewById<android.widget.TextView>(R.id.playlist_dialog_album_artist_text_view).text.toString())
+    }
+
+    // ---- UI-A5: the player queue's emissions ---------------------------------------------------
+
+    @Test
+    fun theSameQueueAgainRedrawsNoSong() {
+        mockStatic(MediaManager::class.java).use {
+            val adapter = PlayerSongQueueAdapter(click).apply { setItems(listOf(Child("s1", title = "One"), Child("s2", title = "Two"))) }
+            val whole = mutableListOf<String>()
+            adapter.registerAdapterDataObserver(object : RecyclerView.AdapterDataObserver() {
+                override fun onChanged() { whole += "everything" }
+            })
+
+            adapter.setItems(listOf(Child("s1", title = "One"), Child("s2", title = "Two")))
+
+            assertEquals(emptyList<String>(), whole)
+        }
     }
 
     // ---- K19: taps, long presses and the ⋮ -----------------------------------------------------

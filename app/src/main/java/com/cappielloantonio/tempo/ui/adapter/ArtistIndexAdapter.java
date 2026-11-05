@@ -55,9 +55,28 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
     }
 
     public void setItems(List<IndexArtist> artists, List<AlbumRow> albums) {
+        List<Object> before = rows();
         this.artists = artists != null ? artists : new ArrayList<>();
         this.albums = albums != null ? albums : new ArrayList<>();
-        notifyDataSetChanged();
+        RowDiff.show(this, before, rows(), ArtistIndexAdapter::rowId, Object::equals);
+    }
+
+    // What each row shows, as getItemViewType has them
+    private List<Object> rows() {
+        List<Object> rows = new ArrayList<>(artists);
+        if (!albums.isEmpty()) {
+            rows.add(ALBUMS_HEADER);
+            rows.addAll(albums);
+        }
+        return rows;
+    }
+
+    private static final Object ALBUMS_HEADER = new Object();
+
+    private static Object rowId(Object row) {
+        if (row instanceof IndexArtist) return "artist:" + ((IndexArtist) row).getId();
+        if (row instanceof AlbumRow) return "album:" + ((AlbumRow) row).getId();
+        return row;
     }
 
     @Override
