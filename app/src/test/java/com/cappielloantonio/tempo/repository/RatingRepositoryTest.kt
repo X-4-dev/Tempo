@@ -8,6 +8,8 @@ import com.cappielloantonio.tempo.repository.RatingRepository.Kind
 import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.testing.callStatic
+import com.cappielloantonio.tempo.util.RatingRegistry
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
@@ -16,6 +18,9 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.verifyNoInteractions
 
 class RatingRepositoryTest {
+    @After
+    fun tearDown() = RatingRegistry.clear()
+
     private fun rated(kind: Kind, id: String, rating: Int, check: (FakeSubsonic, org.mockito.MockedStatic<LocalListening>) -> Unit) {
         withSaved { server, local, _ ->
             RatingRepository().rate(kind, id, rating)
@@ -39,8 +44,9 @@ class RatingRepositoryTest {
     }
 
     @Test
-    fun aSongRatingReachesItsSavedCopies() = withSaved { _, _, database ->
+    fun anAcceptedRatingReachesTheSavedCopies() = withSaved { server, _, database ->
         RatingRepository().rate(Kind.SONG, "s", 4)
+        server.only("setRating").reply { }
 
         verify(database.dao(QueueDao::class.java)).setUserRating("s", 4)
         verify(database.dao(ChronologyDao::class.java)).setUserRating("s", 4)
@@ -48,12 +54,38 @@ class RatingRepositoryTest {
     }
 
     @Test
-    fun aClearedRatingLeavesTheSavedCopiesUnrated() = withSaved { _, _, database ->
+    fun aClearedRatingLeavesTheSavedCopiesUnrated() = withSaved { server, _, database ->
         RatingRepository().rate(Kind.SONG, "s", 0)
+        server.only("setRating").reply { }
 
         verify(database.dao(QueueDao::class.java)).setUserRating("s", null)
         verify(database.dao(ChronologyDao::class.java)).setUserRating("s", null)
         verify(database.dao(DownloadDao::class.java)).setUserRating("s", null)
+    }
+
+    @Test
+    fun aRatingTheServerRefusedStaysOutOfTheSavedCopies() = withSaved { server, _, database ->
+        RatingRepository().rate(Kind.SONG, "s", 4)
+        server.only("setRating").refuse(50, "not allowed")
+
+        verifyNoInteractions(database.dao(QueueDao::class.java))
+        assertEquals(2, RatingRegistry.resolve("s", 2))
+    }
+
+    @Test
+    fun aRatingThatGotNoAnswerStaysOutOfTheSavedCopies() = withSaved { server, _, database ->
+        RatingRepository().rate(Kind.SONG, "s", 4)
+        server.only("setRating").fail()
+
+        verifyNoInteractions(database.dao(QueueDao::class.java))
+    }
+
+    @Test
+    fun anAcceptedRatingIsKeptForSongsAlreadyLoaded() = withSaved { server, _, _ ->
+        RatingRepository().rate(Kind.SONG, "s", 4)
+        server.only("setRating").reply { }
+
+        assertEquals(4, RatingRegistry.resolve("s", null))
     }
 
     @Test

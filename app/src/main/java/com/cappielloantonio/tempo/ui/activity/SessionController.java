@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.fragment.LibraryFragment;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.RatingRegistry;
 import com.cappielloantonio.tempo.util.PlaybackSpeed;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
@@ -236,6 +237,7 @@ final class SessionController {
 
     private void resetUserSession() {
         FavoriteRegistry.clear();
+        RatingRegistry.clear();
 
         // The local library closes but stays on disk for the next login; the native token goes with the login
         LocalLibrary.get().close();

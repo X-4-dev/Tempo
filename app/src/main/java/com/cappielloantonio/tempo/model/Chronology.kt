@@ -8,6 +8,7 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.util.Preferences
+import com.cappielloantonio.tempo.util.RatingRegistry
 import kotlinx.parcelize.Parcelize
 import java.util.*
 
@@ -52,7 +53,7 @@ class Chronology(override val id: String) : Child(id) {
         bitDepth = mediaItem.mediaMetadata.extras!!.getInt("bitDepth").takeIf { it != 0 }
         path = mediaItem.mediaMetadata.extras!!.getString("path")
         isVideo = mediaItem.mediaMetadata.extras!!.getBoolean("isVideo")
-        userRating = mediaItem.mediaMetadata.extras!!.getInt("userRating").takeIf { it != 0 }
+        userRating = RatingRegistry.resolve(mediaItem.mediaId, mediaItem.mediaMetadata.extras!!.getInt("userRating").takeIf { it != 0 })
         averageRating = mediaItem.mediaMetadata.extras!!.getDouble("averageRating")
         playCount = mediaItem.mediaMetadata.extras!!.getLong("playCount")
         discNumber = mediaItem.mediaMetadata.extras!!.getInt("discNumber")
