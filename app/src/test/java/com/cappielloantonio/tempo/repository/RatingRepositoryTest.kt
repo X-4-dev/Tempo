@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.repository
 
+import com.cappielloantonio.tempo.database.dao.ChronologyDao
+import com.cappielloantonio.tempo.database.dao.DownloadDao
 import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.library.LocalListening
 import com.cappielloantonio.tempo.repository.RatingRepository.Kind
@@ -15,7 +17,7 @@ import org.mockito.Mockito.verifyNoInteractions
 
 class RatingRepositoryTest {
     private fun rated(kind: Kind, id: String, rating: Int, check: (FakeSubsonic, org.mockito.MockedStatic<LocalListening>) -> Unit) {
-        withQueue { server, local, _ ->
+        withSaved { server, local, _ ->
             RatingRepository().rate(kind, id, rating)
 
             val call = server.only("setRating")
@@ -26,35 +28,41 @@ class RatingRepositoryTest {
         }
     }
 
-    private fun withQueue(check: (FakeSubsonic, org.mockito.MockedStatic<LocalListening>, QueueDao) -> Unit) {
+    private fun withSaved(check: (FakeSubsonic, org.mockito.MockedStatic<LocalListening>, FakeDatabase) -> Unit) {
         FakeSubsonic().use { server ->
             FakeDatabase().use { database ->
                 mockStatic(LocalListening::class.java).use { local ->
-                    check(server, local, database.dao(QueueDao::class.java))
+                    check(server, local, database)
                 }
             }
         }
     }
 
     @Test
-    fun aSongRatingReachesItsQueuedCopies() = withQueue { _, _, queue ->
+    fun aSongRatingReachesItsSavedCopies() = withSaved { _, _, database ->
         RatingRepository().rate(Kind.SONG, "s", 4)
 
-        verify(queue).setUserRating("s", 4)
+        verify(database.dao(QueueDao::class.java)).setUserRating("s", 4)
+        verify(database.dao(ChronologyDao::class.java)).setUserRating("s", 4)
+        verify(database.dao(DownloadDao::class.java)).setUserRating("s", 4)
     }
 
     @Test
-    fun aClearedRatingLeavesTheQueuedCopiesUnrated() = withQueue { _, _, queue ->
+    fun aClearedRatingLeavesTheSavedCopiesUnrated() = withSaved { _, _, database ->
         RatingRepository().rate(Kind.SONG, "s", 0)
 
-        verify(queue).setUserRating("s", null)
+        verify(database.dao(QueueDao::class.java)).setUserRating("s", null)
+        verify(database.dao(ChronologyDao::class.java)).setUserRating("s", null)
+        verify(database.dao(DownloadDao::class.java)).setUserRating("s", null)
     }
 
     @Test
-    fun anAlbumRatingLeavesTheQueuesAlone() = withQueue { _, _, queue ->
+    fun anAlbumRatingLeavesTheSavedSongsAlone() = withSaved { _, _, database ->
         RatingRepository().rate(Kind.ALBUM, "al", 3)
 
-        verifyNoInteractions(queue)
+        verifyNoInteractions(database.dao(QueueDao::class.java))
+        verifyNoInteractions(database.dao(ChronologyDao::class.java))
+        verifyNoInteractions(database.dao(DownloadDao::class.java))
     }
 
     @Test

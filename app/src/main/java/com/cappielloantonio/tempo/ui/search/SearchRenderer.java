@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.ui.adapter.PlaylistHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SearchRowsAdapter;
 import com.cappielloantonio.tempo.ui.adapter.SearchRowsAdapter.Row;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
+import com.cappielloantonio.tempo.util.ReleaseLists;
 import com.cappielloantonio.tempo.viewmodel.SearchViewModel;
 import com.cappielloantonio.tempo.viewmodel.SearchViewModel.Results;
 import com.cappielloantonio.tempo.viewmodel.SearchViewModel.Status;
@@ -198,9 +199,7 @@ public final class SearchRenderer {
 
     /** The view goes: the list lets go of the parts, and they of their observers. */
     public void release() {
-        // With the activity going (a rotation), the list goes with it, and rows recycled now would
-        // ask Glide for a destroyed activity, which throws (as in ReleaseLists)
-        if (page.getActivity() != null && !page.getActivity().isDestroyed()) list.setAdapter(null);
+        if (ReleaseLists.canRecycleRows(page)) list.setAdapter(null);
         release(concat);
         concat = null;
         shown = null;

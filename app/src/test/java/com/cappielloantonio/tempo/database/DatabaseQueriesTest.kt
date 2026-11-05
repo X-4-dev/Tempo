@@ -154,6 +154,28 @@ class DatabaseQueriesTest {
         Chronology(id).apply { timestamp = at; this.server = server; title = "Song $id" }
 
     @Test
+    fun aRatingReachesEveryPlayOfTheSongAndItsDownloadAndNoOther() {
+        repeat(2) { db.chronologyDao().insert(played("rated", 5 * DAY + it)) }
+        db.chronologyDao().insert(played("other", 5 * DAY))
+        db.downloadDao().insertAll(listOf(download("rated", "A", "B", 1, 1), download("other", "A", "B", 1, 2)))
+
+        fun playedRatings() = db.chronologyDao().getAllFrom(6 * DAY, 4 * DAY, "srv-1").answer()!!.associate { it.id to it.userRating }
+
+        db.chronologyDao().setUserRating("rated", 4)
+        db.downloadDao().setUserRating("rated", 4)
+
+        assertEquals(mapOf("rated" to 4, "other" to null), playedRatings())
+        assertEquals(4, db.downloadDao().getOne("rated").userRating)
+        assertNull(db.downloadDao().getOne("other").userRating)
+
+        db.chronologyDao().setUserRating("rated", null)
+        db.downloadDao().setUserRating("rated", null)
+
+        assertEquals(mapOf("rated" to null, "other" to null), playedRatings())
+        assertNull(db.downloadDao().getOne("rated").userRating)
+    }
+
+    @Test
     fun topSongsCoverTheWeekBeforeNowOnThisServer() {
         // HomeViewModel asks with start = now and end = a week earlier
         val now = 10 * DAY

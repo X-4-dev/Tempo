@@ -17,16 +17,20 @@ private const val BACK_MS = 2_000L
  * reached fails the run: skipping it left a profile of Home alone, and a build that passed.
  */
 fun MacrobenchmarkScope.firstMinutes() {
-    device.wait(Until.findObject(By.res(PACKAGE, "homeFragment")), WAIT_MS) ?: return
+    if (!device.wait(Until.hasObject(By.res(PACKAGE, "homeFragment")), WAIT_MS)) {
+        if (device.hasObject(By.res(PACKAGE, "login_navidrome_only_text_view"))) return
+        error("Neither Home nor the login page on screen")
+    }
     device.waitForIdle()
 
     // First, while the box is on screen: scrolling Home takes it away
     onScreen("toolbar_search_bar").click()
     onScreen("search_input").text = "love"
     device.waitForIdle()
-    // One Back when the keyboard is closed already; a second then would leave the app
+    // One Back when the keyboard is closed already; a second then would leave the app, so what
+    // decides is Search going, not how soon Home has drawn
     device.pressBack()
-    if (!device.wait(Until.hasObject(By.res(PACKAGE, "toolbar_search_bar")), BACK_MS)) device.pressBack()
+    if (!device.wait(Until.gone(By.res(PACKAGE, "search_input")), BACK_MS)) device.pressBack()
     onScreen("toolbar_search_bar")
 
     scrollDown()

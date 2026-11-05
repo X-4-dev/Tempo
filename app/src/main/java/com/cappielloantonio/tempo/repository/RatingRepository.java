@@ -24,7 +24,7 @@ public class RatingRepository {
     public void rate(Kind kind, String id, int rating) {
         if (kind == Kind.SONG) {
             LocalListening.songRated(id, rating);
-            toQueuedCopies(id, rating);
+            toSavedSongs(id, rating);
         } else if (kind == Kind.ALBUM) {
             LocalListening.albumRated(id, rating);
         }
@@ -35,11 +35,17 @@ public class RatingRepository {
                 .enqueue(SubsonicCallbacks.IGNORED);
     }
 
-    // The queues keep their own copy of a song, which their rows show. A rating of 0 clears it.
-    private static void toQueuedCopies(String id, int rating) {
+    // Queues, the play history and downloads each keep their own copy of a song, which their rows
+    // show. A rating of 0 clears it.
+    private static void toSavedSongs(String id, int rating) {
         Integer kept = rating > 0 ? rating : null;
         AppDatabase database = AppDatabase.getInstance();
-        DatabaseWorker.write(() -> database.queueDao().setUserRating(id, kept));
+        // On the queues' lane, so a rewrite of their rows asked for before this can't overwrite it
+        DatabaseWorker.queue().write(() -> database.queueDao().setUserRating(id, kept));
+        DatabaseWorker.write(() -> database.runInTransaction(() -> {
+            database.chronologyDao().setUserRating(id, kept);
+            database.downloadDao().setUserRating(id, kept);
+        }));
     }
 
     /** Drops, in place, the songs rated below the "minimum star rating" setting; unrated songs stay. */
