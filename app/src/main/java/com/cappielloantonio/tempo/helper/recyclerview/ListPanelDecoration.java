@@ -1,13 +1,11 @@
 package com.cappielloantonio.tempo.helper.recyclerview;
 
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
 
 import androidx.annotation.NonNull;
-import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
@@ -20,16 +18,12 @@ import com.google.android.material.color.MaterialColors;
  * scrolls past the screen's edge runs its panel off that edge, so the rounded ends show only at the
  * list's real top and bottom. Lists split into groups use {@link PanelDecoration} instead.
  */
-public final class ListPanelDecoration extends RecyclerView.ItemDecoration {
-    private final int margin;
+public final class ListPanelDecoration extends PanelBase {
     private final int inner;
-    private final float radius;
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     private ListPanelDecoration(RecyclerView list, int inner) {
-        this.margin = list.getResources().getDimensionPixelSize(R.dimen.spacing_lg);
+        super(list.getResources());
         this.inner = inner;
-        this.radius = 12 * list.getResources().getDisplayMetrics().density;
     }
 
     /**
@@ -44,15 +38,6 @@ public final class ListPanelDecoration extends RecyclerView.ItemDecoration {
         list.addItemDecoration(new ListPanelDecoration(list, inner));
     }
 
-    /** The row of the grid {@code position} is on; a plain list's rows are its items. */
-    private static int row(RecyclerView parent, int position) {
-        if (parent.getLayoutManager() instanceof GridLayoutManager) {
-            GridLayoutManager grid = (GridLayoutManager) parent.getLayoutManager();
-            return grid.getSpanSizeLookup().getSpanGroupIndex(position, grid.getSpanCount());
-        }
-        return position;
-    }
-
     private static int lastRow(RecyclerView parent) {
         RecyclerView.Adapter<?> adapter = parent.getAdapter();
         int count = adapter != null ? adapter.getItemCount() : 0;
@@ -61,37 +46,16 @@ public final class ListPanelDecoration extends RecyclerView.ItemDecoration {
 
     // RecyclerView keeps a row's offsets until told otherwise, so a page of rows appended to a
     // catalogue would leave the old last row's bottom padding as a gap mid-list
-    private RecyclerView.Adapter<?> observed;
     private RecyclerView observedList;
-    private final RecyclerView.AdapterDataObserver ends = new RecyclerView.AdapterDataObserver() {
-        @Override
-        public void onItemRangeInserted(int positionStart, int itemCount) {
-            refresh();
-        }
 
-        @Override
-        public void onItemRangeRemoved(int positionStart, int itemCount) {
-            refresh();
-        }
-
-        @Override
-        public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
-            refresh();
-        }
-
-        private void refresh() {
-            RecyclerView list = observedList;
-            if (list != null) list.post(list::invalidateItemDecorations);
-        }
-    };
+    @Override
+    protected void rowsMoved() {
+        RecyclerView list = observedList;
+        if (list != null) list.post(list::invalidateItemDecorations);
+    }
 
     private void observe(RecyclerView parent) {
-        RecyclerView.Adapter<?> adapter = parent.getAdapter();
-        if (adapter == observed) return;
-        if (observed != null) observed.unregisterAdapterDataObserver(ends);
-        if (adapter != null) adapter.registerAdapterDataObserver(ends);
-        observed = adapter;
-        observedList = parent;
+        if (follow(parent.getAdapter())) observedList = parent;
     }
 
     @Override

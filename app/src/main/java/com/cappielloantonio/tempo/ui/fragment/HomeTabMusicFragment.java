@@ -497,10 +497,7 @@ public class HomeTabMusicFragment extends Fragment {
     }
 
     private void addDotsIndicator(RecyclerView recyclerView) {
-        int radius = getResources().getDimensionPixelSize(R.dimen.radius);
-        int color = requireContext().getResources().getColor(R.color.titleTextColor, null);
-        recyclerView.addItemDecoration(new DotsIndicatorDecoration(
-                radius, radius * 4, getResources().getDimensionPixelSize(R.dimen.dots_height), color, color));
+        recyclerView.addItemDecoration(DotsIndicatorDecoration.forPages(requireContext()));
     }
 
     private void setSlideViewOffset(ViewPager2 viewPager, float pageOffset, float pageMargin) {

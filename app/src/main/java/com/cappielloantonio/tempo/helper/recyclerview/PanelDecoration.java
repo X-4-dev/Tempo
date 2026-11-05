@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.helper.recyclerview;
 
 import android.content.Context;
 import android.graphics.Canvas;
-import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.RectF;
 import android.view.View;
@@ -23,13 +22,10 @@ import com.google.android.material.color.MaterialColors;
  * grids too, a grid row's tiles sharing the row's place in the panel (panel consistency, 2026-10-29).
  * A list that is one panel throughout uses {@link ListPanelDecoration}.
  */
-public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
-    private final int margin;
+public abstract class PanelDecoration extends PanelBase {
     private final int innerTop;
     private final int innerBottom;
     private final int gap;
-    private final float radius;
-    private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
 
     /**
      * @param innerTop    the panel's padding above its first row
@@ -37,11 +33,10 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
      * @param gap   between two panels with nothing between them
      */
     protected PanelDecoration(Context context, int innerTop, int innerBottom, int gap) {
-        this.margin = context.getResources().getDimensionPixelSize(R.dimen.spacing_lg);
+        super(context.getResources());
         this.innerTop = innerTop;
         this.innerBottom = innerBottom;
         this.gap = gap;
-        this.radius = 12 * context.getResources().getDisplayMetrics().density;
     }
 
     /** Each row's panel by adapter position, numbered from 0; -1 for a row on no panel. */
@@ -51,43 +46,19 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
     // for every row laid out and every frame drawn (Downloads can hold thousands of rows)
     @Nullable
     private int[] cached;
-    @Nullable
-    private RecyclerView.Adapter<?> observed;
-    private final RecyclerView.AdapterDataObserver invalidate = new RecyclerView.AdapterDataObserver() {
-        @Override
-        public void onChanged() {
-            cached = null;
-        }
 
-        @Override
-        public void onItemRangeChanged(int positionStart, int itemCount) {
-            cached = null;
-        }
+    @Override
+    protected void rowsRedrawn() {
+        cached = null;
+    }
 
-        @Override
-        public void onItemRangeInserted(int positionStart, int itemCount) {
-            cached = null;
-        }
-
-        @Override
-        public void onItemRangeRemoved(int positionStart, int itemCount) {
-            cached = null;
-        }
-
-        @Override
-        public void onItemRangeMoved(int fromPosition, int toPosition, int itemCount) {
-            cached = null;
-        }
-    };
+    @Override
+    protected void rowsMoved() {
+        cached = null;
+    }
 
     private int[] cachedPanels(@NonNull RecyclerView parent) {
-        RecyclerView.Adapter<?> adapter = parent.getAdapter();
-        if (adapter != observed) {
-            if (observed != null) observed.unregisterAdapterDataObserver(invalidate);
-            if (adapter != null) adapter.registerAdapterDataObserver(invalidate);
-            observed = adapter;
-            cached = null;
-        }
+        if (follow(parent.getAdapter())) cached = null;
         if (cached == null) {
             cached = panels(parent);
             // Each position's panel's first and last item, for a grid's rows
@@ -101,15 +72,6 @@ public abstract class PanelDecoration extends RecyclerView.ItemDecoration {
 
     private int[] cachedStarts = new int[0];
     private int[] cachedEnds = new int[0];
-
-    /** The grid row a position is on (Search's album and genre grids); a plain list's rows are its items. */
-    private static int row(RecyclerView parent, int position) {
-        if (parent.getLayoutManager() instanceof GridLayoutManager) {
-            GridLayoutManager grid = (GridLayoutManager) parent.getLayoutManager();
-            return grid.getSpanSizeLookup().getSpanGroupIndex(position, grid.getSpanCount());
-        }
-        return position;
-    }
 
     @Override
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {

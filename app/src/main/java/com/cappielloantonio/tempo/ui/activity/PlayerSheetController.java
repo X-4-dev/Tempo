@@ -2,8 +2,6 @@ package com.cappielloantonio.tempo.ui.activity;
 
 import android.content.res.Configuration;
 import android.graphics.drawable.Drawable;
-import android.os.Handler;
-import android.os.Looper;
 import android.view.View;
 
 import androidx.annotation.NonNull;
@@ -128,7 +126,7 @@ final class PlayerSheetController {
     }
 
     void collapseDelayed() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> behavior.setState(BottomSheetBehavior.STATE_COLLAPSED), 100);
+        bind.playerBottomSheet.post(() -> behavior.setState(BottomSheetBehavior.STATE_COLLAPSED));
     }
 
     void collapse() {
@@ -160,7 +158,8 @@ final class PlayerSheetController {
     }
 
     private void restoreAfterStateChanged() {
-        new Handler(Looper.getMainLooper()).postDelayed(() -> mainViewModel.get().isQueueLoaded(queueLoaded -> {
+        // Runs once the sheet is attached, so after the state a rotation saved has been restored
+        bind.playerBottomSheet.post(() -> mainViewModel.get().isQueueLoaded(queueLoaded -> {
             if (activity.isFinishing() || activity.isDestroyed()) return;
             // After a rotation the sheet comes back open: it stays open, with what opening it does
             // (the bars tinted, the mini-player and the bottom navigation out of the way)
@@ -172,7 +171,7 @@ final class PlayerSheetController {
             } else {
                 setInPeek(queueLoaded);
             }
-        }), 100);
+        }));
     }
 
     private PlayerBottomSheetFragment player() {

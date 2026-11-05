@@ -431,10 +431,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         }
 
         new PagerSnapHelper().attachToRecyclerView(bind.sharesRecyclerView);
-        int radius = getResources().getDimensionPixelSize(R.dimen.radius);
-        int color = requireContext().getResources().getColor(R.color.titleTextColor, null);
-        bind.sharesRecyclerView.addItemDecoration(new DotsIndicatorDecoration(
-                radius, radius * 4, getResources().getDimensionPixelSize(R.dimen.dots_height), color, color));
+        bind.sharesRecyclerView.addItemDecoration(DotsIndicatorDecoration.forPages(requireContext()));
     }
 
     private void refreshSharesView() {

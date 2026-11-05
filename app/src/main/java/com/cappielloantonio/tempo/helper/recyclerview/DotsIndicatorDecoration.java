@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.helper.recyclerview;
 
+import android.content.Context;
 import android.content.res.Resources;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -7,9 +8,12 @@ import android.graphics.Rect;
 import android.view.View;
 
 import androidx.annotation.ColorInt;
+import androidx.annotation.NonNull;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
+
+import com.cappielloantonio.tempo.R;
 
 import org.jetbrains.annotations.NotNull;
 
@@ -22,6 +26,15 @@ public class DotsIndicatorDecoration extends RecyclerView.ItemDecoration {
 
     private final Paint inactivePaint = new Paint();
     private final Paint activePaint = new Paint();
+
+    /** Dots for a paged row, as every one in the app has them (code health UI-B8). */
+    @NonNull
+    public static DotsIndicatorDecoration forPages(@NonNull Context context) {
+        Resources resources = context.getResources();
+        int radius = resources.getDimensionPixelSize(R.dimen.radius);
+        int color = resources.getColor(R.color.titleTextColor, context.getTheme());
+        return new DotsIndicatorDecoration(radius, radius * 4, resources.getDimensionPixelSize(R.dimen.dots_height), color, color);
+    }
 
     public DotsIndicatorDecoration(int radius, int padding, int indicatorHeight, @ColorInt int colorInactive, @ColorInt int colorActive) {
         float strokeWidth = Resources.getSystem().getDisplayMetrics().density * 1;
