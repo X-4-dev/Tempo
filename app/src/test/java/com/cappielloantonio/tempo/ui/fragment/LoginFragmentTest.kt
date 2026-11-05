@@ -101,6 +101,18 @@ class LoginFragmentTest {
         assertEquals("https://office.example", row(1).itemView.findViewById<android.widget.TextView>(R.id.server_address_text_view).text.toString())
     }
 
+    // K19: a saved server's long press opens its form
+    @Test
+    fun aLongPressOnAServerOpensItsForm() {
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        row(0).itemView.performLongClick()
+        screen.idle()
+
+        assertTrue(screen.activity.supportFragmentManager.fragments.any { it is com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog })
+    }
+
     @Test
     fun tappingAServerSignsInAndOpensTheLibrarySetup() {
         screen.database.db.serverDao().insert(home)

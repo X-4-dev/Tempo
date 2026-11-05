@@ -69,6 +69,28 @@ class QueueAndDownloadAdaptersTest {
 
     // ---- Player queue --------------------------------------------------------------------------
 
+    // K14: rows are reused, and a reused row must show its new song's rating, not the last one's
+    @Test
+    fun aReusedQueueRowShowsItsOwnSongsRating() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        mockStatic(MediaManager::class.java).use {
+            val adapter = PlayerSongQueueAdapter(click).apply {
+                setItems(listOf(song("five").apply { userRating = 5 }, song("one").apply { userRating = 1 }, song("none")))
+            }
+            val row = with(screens) { list(adapter).row<PlayerSongQueueAdapter.ViewHolder>(0) }
+            fun filled() = with(row.item) {
+                listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).count { it.drawable.level == 1 }
+            }
+            assertEquals(5, filled())
+
+            adapter.onBindViewHolder(row, 1)
+            assertEquals(1, filled())
+
+            adapter.onBindViewHolder(row, 2)
+            assertEquals(android.view.View.GONE, row.item.ratingBarLayout.visibility)
+        }
+    }
+
     @Test
     fun theSongsBeforeThePlayingOneAreDimmed() {
         mockStatic(MediaManager::class.java).use { media ->

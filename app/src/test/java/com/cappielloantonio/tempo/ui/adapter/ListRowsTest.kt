@@ -1,0 +1,202 @@
+package com.cappielloantonio.tempo.ui.adapter
+
+import android.os.Bundle
+import android.os.Looper
+import android.view.View
+import androidx.recyclerview.widget.RecyclerView
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.interfaces.ClickCallback
+import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.models.ArtistID3
+import com.cappielloantonio.tempo.subsonic.models.Genre
+import com.cappielloantonio.tempo.subsonic.models.Playlist
+import com.cappielloantonio.tempo.subsonic.models.Share
+import com.cappielloantonio.tempo.testing.Screens
+import com.cappielloantonio.tempo.util.Constants
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.Shadows.shadowOf
+import java.util.Date
+
+/**
+ * What the emulator's K8 (each sort orders the list, an album list's own order comes back) and K19
+ * (a tap, a long press and the ⋮ on each kind of row) checked, in the JVM. The JVM can't press a real
+ * finger on these; it does call what the row's view would.
+ */
+@RunWith(AndroidJUnit4::class)
+class ListRowsTest {
+    private lateinit var screens: Screens
+    private val calls = mutableListOf<String>()
+    private val click = object : ClickCallback {
+        override fun onArtistClick(bundle: Bundle) { calls += "artist" }
+        override fun onArtistLongClick(bundle: Bundle) { calls += "artist menu" }
+        override fun onGenreLongClick(bundle: Bundle) { calls += "genre menu" }
+        override fun onPlaylistClick(bundle: Bundle) { calls += "playlist" }
+        override fun onPlaylistLongClick(bundle: Bundle) { calls += "playlist menu" }
+        override fun onShareClick(bundle: Bundle) { calls += "share" }
+        override fun onShareLongClick(bundle: Bundle) { calls += "share menu" }
+    }
+
+    @Before
+    fun setUp() {
+        screens = Screens()
+    }
+
+    @After
+    fun tearDown() {
+        screens.close()
+    }
+
+    private fun settle() = shadowOf(Looper.getMainLooper()).idle()
+
+    private fun firstRow(adapter: RecyclerView.Adapter<*>): View = with(screens) {
+        settle()
+        list(adapter).row<RecyclerView.ViewHolder>(0).itemView
+    }
+
+    // ---- K8: sorts -----------------------------------------------------------------------------
+
+    private fun album(name: String, artist: String, year: Int, starred: Long?) = AlbumID3().apply {
+        id = name
+        this.name = name
+        this.artist = artist
+        this.year = year
+        this.starred = starred?.let(::Date)
+    }
+
+    private val ranked = listOf(album("B", "Zoe", 1990, 2), album("C", "Abe", 2010, 3), album("A", "Mia", 2000, 1))
+
+    private fun AlbumHorizontalAdapter.names() = (0 until itemCount).map { getItem(it).name }
+
+    @Test
+    fun anAlbumListSortsAndItsOwnOrderComesBack() {
+        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+
+        adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
+        assertEquals(listOf("A", "B", "C"), adapter.names())
+        adapter.sort(Constants.ALBUM_ORDER_BY_ARTIST)
+        assertEquals(listOf("C", "A", "B"), adapter.names())
+        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
+        assertEquals(listOf("B", "A", "C"), adapter.names())
+        adapter.sort(Constants.ALBUM_ORDER_BY_MOST_RECENTLY_STARRED)
+        assertEquals(listOf("C", "B", "A"), adapter.names())
+        adapter.sort(Constants.ALBUM_ORDER_BY_LEAST_RECENTLY_STARRED)
+        assertEquals(listOf("A", "B", "C"), adapter.names())
+
+        adapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED)
+        assertEquals(listOf("B", "C", "A"), adapter.names())
+    }
+
+    @Test
+    fun anAlbumListsOwnOrderIsntChangedByASort() {
+        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+
+        adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
+        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
+        adapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED)
+        adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
+        adapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED)
+
+        assertEquals(listOf("B", "C", "A"), adapter.names())
+    }
+
+    private fun artist(name: String, starred: Long?) = ArtistID3().apply {
+        id = name
+        this.name = name
+        this.starred = starred?.let(::Date)
+    }
+
+    // getItems() stays the order they came in, for the search: the rows are what's sorted
+    private fun ArtistHorizontalAdapter.shown() = (0 until itemCount).map { getItem(it).name }
+
+    @Test
+    fun anArtistListSorts() {
+        val adapter = ArtistHorizontalAdapter(click).apply { setItems(listOf(artist("B", 2), artist("C", 3), artist("A", 1))) }
+        settle()
+
+        adapter.sort(Constants.ARTIST_ORDER_BY_NAME)
+        settle()
+        assertEquals(listOf("A", "B", "C"), adapter.shown())
+        adapter.sort(Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED)
+        settle()
+        assertEquals(listOf("C", "B", "A"), adapter.shown())
+        adapter.sort(Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED)
+        settle()
+        assertEquals(listOf("A", "B", "C"), adapter.shown())
+    }
+
+    private fun playlist(name: String) = Playlist(name).apply { this.name = name }
+
+    @Test
+    fun thePlaylistCatalogueSorts() {
+        val all = listOf(playlist("B"), playlist("C"), playlist("A"))
+        val adapter = PlaylistHorizontalAdapter(click).apply { setItems(all) }
+        settle()
+
+        adapter.sort(Constants.PLAYLIST_ORDER_BY_NAME)
+        settle()
+        assertEquals(listOf("A", "B", "C"), adapter.items.map { it.name })
+
+        adapter.sort(Constants.PLAYLIST_ORDER_BY_RANDOM)
+        settle()
+        assertEquals("nothing lost or repeated", listOf("A", "B", "C"), adapter.items.mapNotNull { it.name }.sorted())
+    }
+
+    // ---- K19: taps, long presses and the ⋮ -----------------------------------------------------
+
+    @Test
+    fun aPlaylistRowsTapLongPressAndMoreButton() {
+        val row = firstRow(PlaylistHorizontalAdapter(click).apply { setItems(listOf(playlist("P"))) })
+
+        row.performClick()
+        row.performLongClick()
+        row.findViewById<View>(R.id.playlist_more_button).performClick()
+
+        assertEquals(listOf("playlist", "playlist menu", "playlist menu"), calls)
+    }
+
+    @Test
+    fun anArtistRowsTapLongPressAndMoreButton() {
+        val row = firstRow(ArtistHorizontalAdapter(click).apply { setItems(listOf(artist("A", null))) })
+
+        row.performClick()
+        row.performLongClick()
+        row.findViewById<View>(R.id.artist_more_button).performClick()
+
+        assertEquals(listOf("artist", "artist menu", "artist menu"), calls)
+    }
+
+    @Test
+    fun aShareRowsTapLongPressAndMoreButton() {
+        val share = Share().apply { id = "sh-1"; description = "Shared" }
+        val row = firstRow(ShareHorizontalAdapter(click).apply { setItems(listOf(share)) })
+
+        row.performClick()
+        row.performLongClick()
+        row.findViewById<View>(R.id.share_button).performClick()
+
+        assertEquals(listOf("share", "share menu", "share menu"), calls)
+    }
+
+    @Test
+    fun aGenresLongPressOpensItsMenu() {
+        val row = firstRow(GenreCatalogueAdapter(click).apply { setItems(listOf(Genre().apply { genre = "Jazz" })) })
+
+        row.performLongClick()
+
+        assertEquals(listOf("genre menu"), calls)
+    }
+
+    @Test
+    fun aRowInThePlaylistChooserPicksThePlaylist() {
+        val row = firstRow(PlaylistDialogHorizontalAdapter(click).apply { setItems(listOf(playlist("P"))) })
+
+        row.performClick()
+
+        assertEquals(listOf("playlist"), calls)
+    }
+}

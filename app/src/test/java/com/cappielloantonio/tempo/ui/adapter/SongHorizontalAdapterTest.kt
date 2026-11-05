@@ -404,6 +404,24 @@ class SongHorizontalAdapterTest {
         }
     }
 
+    // K14: rows are reused, and a reused row must show its new song's rating, not the last one's
+    @Test
+    fun aReusedRowShowsItsOwnSongsRating() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply {
+            show(listOf(song("five").apply { userRating = 5 }, song("one").apply { userRating = 1 }, song("none")))
+        }
+        val row = list(adapter).at(0)
+        fun filled() = with(row.item) { listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).count { it.filled() } }
+        assertEquals(5, filled())
+
+        adapter.onBindViewHolder(row, 1)
+        assertEquals(1, filled())
+
+        adapter.onBindViewHolder(row, 2)
+        assertEquals(View.GONE, row.item.ratingBarLayout.visibility)
+    }
+
     // J8 (LIB-D1): unstarring from a row's sheet left the shown row's star until it was bound again
     @Test
     fun aShownRowFollowsAStarChangedElsewhere() {
