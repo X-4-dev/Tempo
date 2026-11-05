@@ -7,6 +7,8 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 
+import androidx.media3.common.util.UnstableApi;
+import androidx.annotation.OptIn;
 import androidx.annotation.NonNull;
 import androidx.core.widget.ImageViewCompat;
 import androidx.media3.common.Player;
@@ -31,6 +33,7 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+@OptIn(markerClass = UnstableApi.class)
 public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueueAdapter.ViewHolder> {
     private final ClickCallback click;
 
@@ -155,10 +158,19 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     public void setItems(List<Child> songs) {
         // A failed request answers null, which getItemCount() then threw on during layout
         if (songs == null) songs = new ArrayList<>();
+        List<Child> before = this.songs;
+        boolean ratings = Preferences.showItemRating();
+        boolean ratingsChanged = ratings != showRatings;
         this.songs = songs;
-        showRatings = Preferences.showItemRating();
+        showRatings = ratings;
         playingIndex = -1;
-        notifyDataSetChanged();
+        if (ratingsChanged) {
+            notifyDataSetChanged();
+            return;
+        }
+        // Only the rows that changed; the song playing may have moved, so which rows are dimmed may too
+        RowDiff.show(this, before, songs, Child::getId, SongHorizontalAdapter::sameRow);
+        notifyItemRangeChanged(0, getItemCount(), PLAYING_CHANGED);
     }
 
     @Override
