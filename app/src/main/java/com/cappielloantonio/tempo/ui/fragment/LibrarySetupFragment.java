@@ -16,16 +16,15 @@ import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.work.WorkInfo;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentLibrarySetupBinding;
 import com.cappielloantonio.tempo.library.LiveStatus;
-import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.SetupState;
 import com.cappielloantonio.tempo.library.SetupStates;
 import com.cappielloantonio.tempo.library.SyncNowChoice;
 import com.cappielloantonio.tempo.library.SyncStatusText;
-import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncConstraints;
 import com.cappielloantonio.tempo.library.sync.SyncNotification;
@@ -34,6 +33,7 @@ import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.repository.LastScan;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.viewmodel.LibrarySyncStatusViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.ZoneId;
@@ -94,12 +94,7 @@ public class LibrarySetupFragment extends Fragment {
     }
 
     private void refresh() {
-        LibraryDatabase db = LocalLibrary.get().database();
-        if (db == null) {
-            render();
-            return;
-        }
-        LocalLibrary.get().read(() -> db.syncDao().state(), loaded -> {
+        new ViewModelProvider(this).get(LibrarySyncStatusViewModel.class).readState(loaded -> {
             state = loaded;
             render();
         }, this::render);

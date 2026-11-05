@@ -17,17 +17,17 @@ import androidx.fragment.app.FragmentActivity;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.Observer;
 import androidx.work.WorkInfo;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
-import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.SyncNowChoice;
 import com.cappielloantonio.tempo.library.SyncNowOptions;
 import com.cappielloantonio.tempo.library.SyncStatusText;
-import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.repository.LastScan;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.viewmodel.LibrarySyncStatusViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.ZoneId;
@@ -112,9 +112,7 @@ public class LibrarySyncDialog extends DialogFragment {
     }
 
     private static void offer(FragmentActivity activity, String serverId, String user) {
-        LibraryDatabase db = LocalLibrary.get().databaseFor(serverId, user);
-        if (db == null) return;
-        LocalLibrary.get().read(() -> db.syncDao().state(), state ->
+        new ViewModelProvider(activity).get(LibrarySyncStatusViewModel.class).readState(serverId, user, state ->
                 LastScan.get().ask(
                         lastScan -> show(activity, state, lastScan),
                         () -> show(activity, state, null)),

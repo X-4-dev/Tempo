@@ -12,18 +12,18 @@ import androidx.annotation.Nullable;
 import androidx.preference.Preference;
 import androidx.preference.PreferenceFragmentCompat;
 import androidx.work.WorkInfo;
+import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LiveStatus;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.SyncStatusText;
-import com.cappielloantonio.tempo.library.db.LibraryCounts;
-import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncConstraints;
 import com.cappielloantonio.tempo.library.sync.SyncScheduler;
 import com.cappielloantonio.tempo.ui.dialog.LibrarySyncDialog;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.viewmodel.LibrarySyncStatusViewModel;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.text.NumberFormat;
@@ -43,18 +43,8 @@ public final class LocalLibrarySettings {
 
     private final PreferenceFragmentCompat fragment;
     @Nullable private List<WorkInfo> infos;
-    @Nullable private Snapshot shown;
+    @Nullable private LibrarySyncStatusViewModel.Snapshot shown;
     private LiveStatus live = new LiveStatus(false, null, null);
-
-    private static final class Snapshot {
-        final SyncStateRow state;
-        final LibraryCounts counts;
-
-        Snapshot(SyncStateRow state, LibraryCounts counts) {
-            this.state = state;
-            this.counts = counts;
-        }
-    }
 
     public LocalLibrarySettings(PreferenceFragmentCompat fragment) {
         this.fragment = fragment;
@@ -159,15 +149,10 @@ public final class LocalLibrarySettings {
     }
 
     private void refresh() {
-        LibraryDatabase db = LocalLibrary.get().database();
-        if (db == null) {
-            show(null);
-            return;
-        }
-        LocalLibrary.get().read(() -> new Snapshot(db.syncDao().state(), db.browseDao().counts()), this::show, () -> show(null));
+        new ViewModelProvider(fragment.requireActivity()).get(LibrarySyncStatusViewModel.class).readSnapshot(this::show);
     }
 
-    private void show(@Nullable Snapshot snapshot) {
+    private void show(@Nullable LibrarySyncStatusViewModel.Snapshot snapshot) {
         if (!fragment.isAdded()) return;
         Context context = fragment.requireContext();
         SyncStateRow state = snapshot != null ? snapshot.state : null;
