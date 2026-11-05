@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
+import androidx.paging.LoadState;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -67,6 +68,8 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
         bind = null;
     }
 
+    private final TopAfterSort topAfterSort = new TopAfterSort();
+
     private void initData() {
         artistCatalogueViewModel = new ViewModelProvider(requireActivity()).get(ArtistCatalogueViewModel.class);
     }
@@ -95,6 +98,12 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
         artistAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.artistCatalogueRecyclerView.setAdapter(artistAdapter);
         CoverPreloader.attach(bind.artistCatalogueRecyclerView, R.id.artist_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Artist, artistAdapter::coverAt);
+        artistAdapter.addLoadStateListener(states -> {
+            if (bind != null && topAfterSort.refreshLoading(states.getRefresh() instanceof LoadState.Loading)) {
+                bind.artistCatalogueRecyclerView.scrollToPosition(0);
+            }
+            return null;
+        });
         artistCatalogueViewModel.getArtists().observe(getViewLifecycleOwner(), artists -> artistAdapter.submitData(getViewLifecycleOwner().getLifecycle(), artists));
         // The Library's last count: the list itself comes a page at a time
         UIUtil.showCount(bind.headerCountLabel, R.plurals.artist_count, Preferences.getSectionRows(LibraryFragment.LAST_ARTIST_COUNT, 0));
@@ -108,7 +117,10 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
                 .order(R.id.menu_artist_sort_name, Constants.ARTIST_ORDER_BY_NAME)
                 .order(R.id.menu_artist_sort_random, Constants.ARTIST_ORDER_BY_RANDOM)
                 .onChosen(artistCatalogueViewModel::setSortLabel)
-                .onSort(order -> artistCatalogueViewModel.setSort(order))
+                .onSort(order -> {
+                    topAfterSort.orderChosen();
+                    artistCatalogueViewModel.setSort(order);
+                })
                 .attach();
         if (artistCatalogueViewModel.getSortLabel() != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.getSortLabel());
     }

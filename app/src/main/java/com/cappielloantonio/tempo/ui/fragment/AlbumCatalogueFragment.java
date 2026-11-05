@@ -75,6 +75,8 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
         bind = null;
     }
 
+    private final TopAfterSort topAfterSort = new TopAfterSort();
+
     private void initData() {
         albumCatalogueViewModel = new ViewModelProvider(requireActivity()).get(AlbumCatalogueViewModel.class);
     }
@@ -120,7 +122,10 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
                 .order(R.id.menu_album_sort_recently_played, Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED)
                 .order(R.id.menu_album_sort_most_played, Constants.ALBUM_ORDER_BY_MOST_PLAYED)
                 .onChosen(albumCatalogueViewModel::setSortLabel)
-                .onSort(order -> albumCatalogueViewModel.setSort(order))
+                .onSort(order -> {
+                    topAfterSort.orderChosen();
+                    albumCatalogueViewModel.setSort(order);
+                })
                 .attach();
         if (albumCatalogueViewModel.getSortLabel() != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.getSortLabel());
     }
@@ -131,6 +136,7 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
             if (bind == null) return null;
             boolean loading = states.getRefresh() instanceof LoadState.Loading;
             bind.albumListProgressLoader.setVisibility(loading ? View.VISIBLE : View.GONE);
+            if (topAfterSort.refreshLoading(loading)) bind.albumCatalogueRecyclerView.scrollToPosition(0);
             return null;
         });
     }
