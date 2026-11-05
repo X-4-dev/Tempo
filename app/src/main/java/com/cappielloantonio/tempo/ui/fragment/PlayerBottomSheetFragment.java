@@ -154,9 +154,9 @@ public class PlayerBottomSheetFragment extends Fragment {
 
     private void setMetadata(MediaMetadata mediaMetadata) {
         if (mediaMetadata.extras != null) {
-            playerBottomSheetViewModel.setLiveMedia(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("id"));
-            playerBottomSheetViewModel.setLiveAlbum(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("albumId"));
-            playerBottomSheetViewModel.setLiveArtist(getViewLifecycleOwner(), mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("artistId"));
+            playerBottomSheetViewModel.setLiveMedia(mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("id"));
+            playerBottomSheetViewModel.setLiveAlbum(mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("albumId"));
+            playerBottomSheetViewModel.setLiveArtist(mediaMetadata.extras.getString("type"), mediaMetadata.extras.getString("artistId"));
 
             bind.playerHeaderLayout.playerHeaderMediaTitleLabel.setText(mediaMetadata.extras.getString("title"));
             bind.playerHeaderLayout.playerHeaderMediaArtistLabel.setText(MediaText.getArtistLine(mediaMetadata));

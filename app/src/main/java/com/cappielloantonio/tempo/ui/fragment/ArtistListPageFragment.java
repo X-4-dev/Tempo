@@ -52,7 +52,7 @@ public class ArtistListPageFragment extends Fragment implements Navigates {
 
         bind = FragmentArtistListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
-        artistListPageViewModel = new ViewModelProvider(requireActivity()).get(ArtistListPageViewModel.class);
+        artistListPageViewModel = new ViewModelProvider(this).get(ArtistListPageViewModel.class);
 
         Bundle args = getArguments();
         if (args == null || UIUtil.hasLostArguments(args)) {
@@ -101,7 +101,7 @@ public class ArtistListPageFragment extends Fragment implements Navigates {
         artistHorizontalAdapter = new ArtistHorizontalAdapter(this);
         bind.artistListRecyclerView.setAdapter(artistHorizontalAdapter);
         CoverPreloader.attach(bind.artistListRecyclerView, R.id.artist_cover_image_view, CustomGlideRequest.ResourceType.Artist, artistHorizontalAdapter::coverAt);
-        artistListPageViewModel.getArtistList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
+        artistListPageViewModel.getArtistList().observe(getViewLifecycleOwner(), artists -> {
             artistHorizontalAdapter.setItems(artists);
             setArtistListPageSubtitle(artists);
             setArtistListPageSorter();

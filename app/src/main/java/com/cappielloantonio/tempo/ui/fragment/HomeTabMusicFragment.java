@@ -63,7 +63,6 @@ import com.cappielloantonio.tempo.ui.adapter.BindingListAdapter;
 import java.util.function.Consumer;
 import androidx.annotation.LayoutRes;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.LifecycleOwner;
 import java.util.Arrays;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -133,7 +132,7 @@ public class HomeTabMusicFragment extends Fragment {
 
     private void init() {
         bind.discoveryTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshDiscoverySongSample(getViewLifecycleOwner());
+            homeViewModel.refreshDiscoverySongSample();
             return true;
         });
 
@@ -143,17 +142,17 @@ public class HomeTabMusicFragment extends Fragment {
         });
 
         bind.similarTracksTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshSimilarSongSample(getViewLifecycleOwner());
+            homeViewModel.refreshSimilarSongSample();
             return true;
         });
 
         bind.radioArtistTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRadioArtistSample(getViewLifecycleOwner());
+            homeViewModel.refreshRadioArtistSample();
             return true;
         });
 
         bind.bestOfArtistTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshBestOfArtist(getViewLifecycleOwner());
+            homeViewModel.refreshBestOfArtist();
             return true;
         });
 
@@ -174,52 +173,52 @@ public class HomeTabMusicFragment extends Fragment {
         });
 
         bind.starredTracksTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshStarredTracks(getViewLifecycleOwner());
+            homeViewModel.refreshStarredTracks();
             return true;
         });
 
         bind.starredAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshStarredAlbums(getViewLifecycleOwner());
+            homeViewModel.refreshStarredAlbums();
             return true;
         });
 
         bind.starredArtistsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshStarredArtists(getViewLifecycleOwner());
+            homeViewModel.refreshStarredArtists();
             return true;
         });
 
         bind.recentlyPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.showNextRecentlyPlayedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyPlayedAlbums();
             return true;
         });
 
         bind.mostPlayedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.showNextMostPlayedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextMostPlayedAlbums();
             return true;
         });
 
         bind.recentlyAddedAlbumsTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.showNextRecentlyAddedAlbums(getViewLifecycleOwner());
+            homeViewModel.showNextRecentlyAddedAlbums();
             return true;
         });
 
         bind.newReleasesTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.showNextNewReleases(getViewLifecycleOwner());
+            homeViewModel.showNextNewReleases();
             return true;
         });
 
         bind.flashbackTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshYearList(getViewLifecycleOwner());
+            homeViewModel.refreshYearList();
             return true;
         });
 
         bind.gridTracksTextView.setOnLongClickListener(v -> {
-            homeViewModel.showNextTopSongs(getViewLifecycleOwner());
+            homeViewModel.showNextTopSongs();
             return true;
         });
 
         bind.pinnedPlaylistsTextView.setOnLongClickListener(v -> {
-            homeViewModel.refreshPinnedPlaylists(getViewLifecycleOwner());
+            homeViewModel.refreshPinnedPlaylists();
             return true;
         });
 
@@ -277,54 +276,53 @@ public class HomeTabMusicFragment extends Fragment {
      * (Initial prefetch counts don't apply: Home's lists sit in a scroll view, not in a RecyclerView.)
      */
     private List<HomeSection> sectionTable() {
-        LifecycleOwner owner = getViewLifecycleOwner();
         RecyclerView.RecycledViewPool albumRows = new RecyclerView.RecycledViewPool();
         return Arrays.asList(
                 new HomeSection(Constants.HOME_SECTOR_DISCOVERY, bind.homeDiscoverSector, this::initDiscoverSongSlideView),
                 new HomeSection(Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, () -> carousel(
                         Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, bind.similarTracksRecyclerView,
                         R.layout.item_home_similar_track, 0, null, new SimilarTrackAdapter(clicks),
-                        homeViewModel.getStarredTracksSample(owner), RatingRepository::filterByMinimum)),
+                        homeViewModel.getStarredTracksSample(), RatingRepository::filterByMinimum)),
                 new HomeSection(Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, () -> carousel(
                         Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, bind.radioArtistRecyclerView,
                         R.layout.item_library_artist, 0, null, new ArtistAdapter(clicks, true, false),
-                        homeViewModel.getStarredArtistsSample(owner), null)),
+                        homeViewModel.getStarredArtistsSample(), null)),
                 new HomeSection(Constants.HOME_SECTOR_BEST_OF, bind.homeBestOfArtistSector, () -> carousel(
                         Constants.HOME_SECTOR_BEST_OF, bind.homeBestOfArtistSector, bind.bestOfArtistRecyclerView,
                         R.layout.item_library_artist, 0, null, new ArtistAdapter(clicks, false, true),
-                        homeViewModel.getBestOfArtists(owner), null)),
+                        homeViewModel.getBestOfArtists(), null)),
                 new HomeSection(Constants.HOME_SECTOR_STARRED_TRACKS, bind.starredTracksSector, () -> {
                     SongHorizontalAdapter adapter = new SongHorizontalAdapter(clicks, true, false, null);
                     return pagedGrid(Constants.HOME_SECTOR_STARRED_TRACKS, bind.starredTracksSector, bind.starredTracksRecyclerView,
-                            R.layout.item_horizontal_track, adapter, homeViewModel.getStarredTracks(owner), adapter::setItems);
+                            R.layout.item_horizontal_track, adapter, homeViewModel.getStarredTracks(), adapter::setItems);
                 }),
                 new HomeSection(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, () -> {
                     AlbumHorizontalAdapter adapter = new AlbumHorizontalAdapter(clicks, false);
                     return pagedGrid(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, bind.starredAlbumsRecyclerView,
-                            R.layout.item_horizontal_album, adapter, homeViewModel.getStarredAlbums(owner), adapter::setItems);
+                            R.layout.item_horizontal_album, adapter, homeViewModel.getStarredAlbums(), adapter::setItems);
                 }),
                 new HomeSection(Constants.HOME_SECTOR_STARRED_ARTISTS, bind.starredArtistsSector, () -> {
                     ArtistHorizontalAdapter adapter = new ArtistHorizontalAdapter(clicks);
                     return pagedGrid(Constants.HOME_SECTOR_STARRED_ARTISTS, bind.starredArtistsSector, bind.starredArtistsRecyclerView,
-                            R.layout.item_horizontal_artist, adapter, homeViewModel.getStarredArtists(owner), adapter::setItems);
+                            R.layout.item_horizontal_artist, adapter, homeViewModel.getStarredArtists(), adapter::setItems);
                 }),
                 new HomeSection(Constants.HOME_SECTOR_MOST_PLAYED, bind.homeMostPlayedAlbumsSector, () -> carousel(
                         Constants.HOME_SECTOR_MOST_PLAYED, bind.homeMostPlayedAlbumsSector, bind.mostPlayedAlbumsRecyclerView,
                         R.layout.item_library_album, 0, albumRows, new AlbumAdapter(clicks),
-                        homeViewModel.getMostPlayedAlbums(owner), null)),
+                        homeViewModel.getMostPlayedAlbums(), null)),
                 new HomeSection(Constants.HOME_SECTOR_LAST_PLAYED, bind.homeRecentlyPlayedAlbumsSector, () -> carousel(
                         Constants.HOME_SECTOR_LAST_PLAYED, bind.homeRecentlyPlayedAlbumsSector, bind.recentlyPlayedAlbumsRecyclerView,
                         R.layout.item_library_album, 0, albumRows, new AlbumAdapter(clicks),
-                        homeViewModel.getRecentlyPlayedAlbumList(owner), null)),
+                        homeViewModel.getRecentlyPlayedAlbumList(), null)),
                 new HomeSection(Constants.HOME_SECTOR_NEW_RELEASES, bind.homeNewReleasesSector, () -> carousel(
                         Constants.HOME_SECTOR_NEW_RELEASES, bind.homeNewReleasesSector, bind.newReleasesRecyclerView,
                         R.layout.item_library_album, 1, albumRows, new AlbumAdapter(clicks),
-                        homeViewModel.getRecentlyReleasedAlbums(owner), null)),
+                        homeViewModel.getRecentlyReleasedAlbums(), null)),
                 new HomeSection(Constants.HOME_SECTOR_FLASHBACK, bind.homeFlashbackSector, this::initYearSongView),
                 new HomeSection(Constants.HOME_SECTOR_RECENTLY_ADDED, bind.homeRecentlyAddedAlbumsSector, () -> carousel(
                         Constants.HOME_SECTOR_RECENTLY_ADDED, bind.homeRecentlyAddedAlbumsSector, bind.recentlyAddedAlbumsRecyclerView,
                         R.layout.item_library_album, 1, albumRows, new AlbumAdapter(clicks),
-                        homeViewModel.getMostRecentlyAddedAlbums(owner), null)),
+                        homeViewModel.getMostRecentlyAddedAlbums(), null)),
                 new HomeSection(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, this::initTopSongsView),
                 new HomeSection(Constants.HOME_SECTOR_PINNED_PLAYLISTS, bind.pinnedPlaylistsSector, this::initPinnedPlaylistsView)
         );
@@ -392,7 +390,7 @@ public class HomeTabMusicFragment extends Fragment {
         // The pager's own list holds the pages
         RecyclerView discoverPages = (RecyclerView) bind.discoverSongViewPager.getChildAt(0);
         OutlineFrames.frame(bind.homeDiscoverSector, discoverPages, R.layout.item_home_discover_song, Constants.HOME_SECTOR_DISCOVERY, 1);
-        homeViewModel.getDiscoverSongSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
+        homeViewModel.getDiscoverSongSample().observe(getViewLifecycleOwner(), songs -> {
             RatingRepository.filterByMinimum(songs);
             if (OutlineFrames.show(bind.homeDiscoverSector, discoverPages, Constants.HOME_SECTOR_DISCOVERY, songs, 1)) adapter.setItems(songs);
         });
@@ -418,7 +416,7 @@ public class HomeTabMusicFragment extends Fragment {
         }, true, false, null);
         adapter.setShowRanks(true);
         return pagedGrid(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, bind.topSongsRecyclerView,
-                R.layout.item_horizontal_track, adapter, homeViewModel.getChronologySample(getViewLifecycleOwner()), chronologies -> {
+                R.layout.item_horizontal_track, adapter, homeViewModel.getChronologySample(), chronologies -> {
                     if (chronologies.isEmpty()) return;
                     List<Child> topSongs = chronologies.stream().map(played -> (Child) played).collect(Collectors.toList());
                     adapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
@@ -433,7 +431,7 @@ public class HomeTabMusicFragment extends Fragment {
         YearAdapter adapter = new YearAdapter(clicks);
         bind.yearsRecyclerView.setAdapter(adapter);
         OutlineFrames.frame(bind.homeFlashbackSector, bind.yearsRecyclerView, R.layout.item_home_year, Constants.HOME_SECTOR_FLASHBACK, 1);
-        homeViewModel.getYearList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), years -> {
+        homeViewModel.getYearList().observe(getViewLifecycleOwner(), years -> {
             if (OutlineFrames.show(bind.homeFlashbackSector, bind.yearsRecyclerView, Constants.HOME_SECTOR_FLASHBACK, years, 1)) adapter.setItems(years);
         });
 
@@ -447,9 +445,9 @@ public class HomeTabMusicFragment extends Fragment {
 
         PlaylistHorizontalAdapter adapter = new PlaylistHorizontalAdapter(clicks);
         bind.pinnedPlaylistsRecyclerView.setAdapter(adapter);
-        PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> homeViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
+        PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> homeViewModel.onPlaylistsChanged(version));
         OutlineFrames.frame(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, R.layout.item_horizontal_playlist, Constants.HOME_SECTOR_PINNED_PLAYLISTS, 0);
-        homeViewModel.getPinnedPlaylists(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
+        homeViewModel.getPinnedPlaylists().observe(getViewLifecycleOwner(), playlists -> {
             if (OutlineFrames.show(bind.pinnedPlaylistsSector, bind.pinnedPlaylistsRecyclerView, Constants.HOME_SECTOR_PINNED_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) adapter.setItems(playlists);
         });
         return adapter;
@@ -457,17 +455,17 @@ public class HomeTabMusicFragment extends Fragment {
 
     private void initMusicFolderChangeListener() {
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId ->
-                homeViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner()));
+                homeViewModel.reloadIfMusicFolderChanged());
     }
 
     // A listening check that found new loves or plays: the sections built from them read the local copy
     // again, each kind apart (new plays mustn't reshuffle the starred rows)
     private void initListeningChangeListener() {
         LocalListening.lovesChanges().observe(getViewLifecycleOwner(), version -> {
-            if (homeViewModel.lovesChanged(version)) homeViewModel.reloadLoves(getViewLifecycleOwner());
+            if (homeViewModel.lovesChanged(version)) homeViewModel.reloadLoves();
         });
         LocalListening.playsChanges().observe(getViewLifecycleOwner(), version -> {
-            if (homeViewModel.playsChanged(version)) homeViewModel.reloadPlays(getViewLifecycleOwner());
+            if (homeViewModel.playsChanged(version)) homeViewModel.reloadPlays();
         });
     }
 
@@ -532,15 +530,15 @@ public class HomeTabMusicFragment extends Fragment {
 
         popup.setOnMenuItemClickListener(menuItem -> {
             if (menuItem.getItemId() == R.id.menu_last_week_name) {
-                homeViewModel.changeChronologyPeriod(getViewLifecycleOwner(), 0);
+                homeViewModel.changeChronologyPeriod(0);
                 bind.gridTracksPreTextView.setText(getString(R.string.home_title_last_week));
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_last_month_name) {
-                homeViewModel.changeChronologyPeriod(getViewLifecycleOwner(), 1);
+                homeViewModel.changeChronologyPeriod(1);
                 bind.gridTracksPreTextView.setText(getString(R.string.home_title_last_month));
                 return true;
             } else if (menuItem.getItemId() == R.id.menu_last_year_name) {
-                homeViewModel.changeChronologyPeriod(getViewLifecycleOwner(), 2);
+                homeViewModel.changeChronologyPeriod(2);
                 bind.gridTracksPreTextView.setText(getString(R.string.home_title_last_year));
                 return true;
             }

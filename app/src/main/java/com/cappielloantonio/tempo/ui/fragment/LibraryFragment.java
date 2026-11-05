@@ -174,9 +174,9 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     // B15: a library chosen from the toolbar refetches this screen's library scoped sections
     private void initMusicFolderChangeListener() {
         mainViewModel.getActiveMusicFolderId().observe(getViewLifecycleOwner(), musicFolderId -> {
-            libraryViewModel.reloadIfMusicFolderChanged(getViewLifecycleOwner(), usesRandomAlbums());
+            libraryViewModel.reloadIfMusicFolderChanged(usesRandomAlbums());
             // A library chosen with the page open: a hidden section stays unread
-            if (setUp.contains(Constants.LIBRARY_SECTOR_GENRES)) libraryViewModel.getGenreSample(getViewLifecycleOwner());
+            if (setUp.contains(Constants.LIBRARY_SECTOR_GENRES)) libraryViewModel.getGenreSample();
         });
     }
 
@@ -218,23 +218,23 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         });
 
         bind.albumCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshAlbumSample(getViewLifecycleOwner());
+            libraryViewModel.refreshAlbumSample();
             return true;
         });
         bind.artistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshArtistSample(getViewLifecycleOwner());
+            libraryViewModel.refreshArtistSample();
             return true;
         });
         bind.genreCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshGenreSample(getViewLifecycleOwner());
+            libraryViewModel.refreshGenreSample();
             return true;
         });
         bind.playlistCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
+            libraryViewModel.refreshPlaylistSample();
             return true;
         });
         bind.sharesTextViewRefreshable.setOnLongClickListener(view -> {
-            libraryViewModel.refreshShares(getViewLifecycleOwner());
+            libraryViewModel.refreshShares();
             return true;
         });
     }
@@ -280,7 +280,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             showArtistsCaption();
         }
 
-        libraryViewModel.getLibraryCounts(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), counts -> {
+        libraryViewModel.getLibraryCounts().observe(getViewLifecycleOwner(), counts -> {
             if (bind == null) return;
             libraryCounts = counts;
             Preferences.setSectionRows(LAST_ARTIST_COUNT, counts.getArtists());
@@ -288,11 +288,11 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             bind.libraryMusicFolderSector.setVisibility(counts.getArtists() > 0 ? View.VISIBLE : View.GONE);
             showArtistsCaption();
         });
-        libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), folders -> {
+        libraryViewModel.getMusicFolders().observe(getViewLifecycleOwner(), folders -> {
             musicFolders = folders;
             showArtistsCaption();
         });
-        libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), this::showArtistAvatars);
+        libraryViewModel.getArtistSample().observe(getViewLifecycleOwner(), this::showArtistAvatars);
     }
 
     /**
@@ -361,7 +361,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         albumAdapter = new AlbumAdapter(this);
         bind.albumRecyclerView.setAdapter(albumAdapter);
         OutlineFrames.frame(bind.libraryAlbumSector, bind.albumRecyclerView, R.layout.item_library_album, SECTION_ALBUMS, 1);
-        libraryViewModel.getAlbumSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
+        libraryViewModel.getAlbumSample().observe(getViewLifecycleOwner(), albums -> {
             if (OutlineFrames.show(bind.libraryAlbumSector, bind.albumRecyclerView, SECTION_ALBUMS, albums, 1)) albumAdapter.setItems(albums);
         });
 
@@ -376,7 +376,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         artistAdapter = new ArtistAdapter(this, false, false);
         bind.artistRecyclerView.setAdapter(artistAdapter);
         OutlineFrames.frame(bind.libraryArtistSector, bind.artistRecyclerView, R.layout.item_library_artist, SECTION_ARTISTS, 1);
-        libraryViewModel.getArtistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), artists -> {
+        libraryViewModel.getArtistSample().observe(getViewLifecycleOwner(), artists -> {
             if (OutlineFrames.show(bind.libraryArtistSector, bind.artistRecyclerView, SECTION_ARTISTS, artists, 1)) artistAdapter.setItems(artists);
         });
 
@@ -392,7 +392,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         bind.genreRecyclerView.setAdapter(genreAdapter);
 
         OutlineFrames.frame(bind.libraryGenresSector, bind.genreRecyclerView, R.layout.item_library_genre, SECTION_GENRES, 3);
-        libraryViewModel.getGenreSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), genres -> {
+        libraryViewModel.getGenreSample().observe(getViewLifecycleOwner(), genres -> {
             if (OutlineFrames.show(bind.libraryGenresSector, bind.genreRecyclerView, SECTION_GENRES, genres, genres != null ? Math.min(3, genres.size()) : 0)) genreAdapter.setItems(genres);
         });
 
@@ -406,9 +406,9 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
 
         playlistHorizontalAdapter = new PlaylistHorizontalAdapter(this);
         bind.playlistRecyclerView.setAdapter(playlistHorizontalAdapter);
-        PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> libraryViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
+        PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> libraryViewModel.onPlaylistsChanged(version));
         OutlineFrames.frame(bind.libraryPlaylistSector, bind.playlistRecyclerView, R.layout.item_horizontal_playlist, SECTION_PLAYLISTS, 0);
-        libraryViewModel.getPlaylistSample(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
+        libraryViewModel.getPlaylistSample().observe(getViewLifecycleOwner(), playlists -> {
             if (OutlineFrames.show(bind.libraryPlaylistSector, bind.playlistRecyclerView, SECTION_PLAYLISTS, playlists, playlists != null ? playlists.size() : 0)) playlistHorizontalAdapter.setItems(playlists);
         });
     }
@@ -421,7 +421,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         bind.sharesRecyclerView.setAdapter(shareHorizontalAdapter);
         if (Preferences.isSharingEnabled()) {
             OutlineFrames.frame(bind.librarySharesSector, bind.sharesRecyclerView, R.layout.item_horizontal_share, SECTION_SHARES, 0);
-            libraryViewModel.getShares(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), shares -> {
+            libraryViewModel.getShares().observe(getViewLifecycleOwner(), shares -> {
                 int rows = shares != null ? UIUtil.getSpanCount(shares.size(), SHARE_ROWS) : 0;
                 if (!OutlineFrames.show(bind.librarySharesSector, bind.sharesRecyclerView, SECTION_SHARES, shares, rows)) return;
 
@@ -439,7 +439,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
 
     private void refreshSharesView() {
         if (getView() != null && bind != null && Preferences.isSharingEnabled())
-            libraryViewModel.refreshShares(getViewLifecycleOwner());
+            libraryViewModel.refreshShares();
     }
 
     /** Smart playlists (smart playlists spec §1): the first rows by name, "+" for a new one, "See all". */
@@ -527,7 +527,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     // PlaylistRepository.getPlaylistsChanged.
     private void refreshPlaylistView() {
         if (getView() != null && bind != null && libraryViewModel != null)
-            libraryViewModel.refreshPlaylistSample(getViewLifecycleOwner());
+            libraryViewModel.refreshPlaylistSample();
     }
 
     /**
@@ -535,7 +535,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
      * memory. The other samples read the local copy when the page opens (owner, 2026-10-17).
      */
     public static void prefetch(FragmentActivity activity) {
-        new ViewModelProvider(activity).get(LibraryViewModel.class).prefetch(activity);
+        new ViewModelProvider(activity).get(LibraryViewModel.class).prefetch();
     }
 
     @Override

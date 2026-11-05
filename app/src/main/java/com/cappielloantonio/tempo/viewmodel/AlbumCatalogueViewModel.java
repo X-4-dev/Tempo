@@ -4,6 +4,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.LiveData;
+import androidx.lifecycle.SavedStateHandle;
 import androidx.paging.PagingData;
 import androidx.paging.PagingSource;
 
@@ -18,8 +19,8 @@ import kotlinx.coroutines.CoroutineScope;
  * search's). Each sort gives new pages; choosing Random again reshuffles.
  */
 public class AlbumCatalogueViewModel extends CatalogueViewModel<AlbumID3> {
-    public AlbumCatalogueViewModel(@NonNull Application application) {
-        super(application, Constants.ALBUM_ORDER_BY_NAME, Constants.ALBUM_ORDER_BY_RANDOM);
+    public AlbumCatalogueViewModel(@NonNull Application application, @NonNull SavedStateHandle saved) {
+        super(application, saved, Constants.ALBUM_ORDER_BY_NAME, Constants.ALBUM_ORDER_BY_RANDOM);
     }
 
     @NonNull

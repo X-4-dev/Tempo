@@ -5,9 +5,9 @@ import android.app.Application;
 import android.content.Context;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
@@ -63,9 +63,8 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     // The song whose lyrics were last requested from the server. The controller asks again
     // whenever its view is rebuilt or the song's details arrive again; the song keeps its answer.
     private String lyricsFetchedFor;
-    // That request. The controller passes the activity as its owner, and this view model outlives
-    // it on rotation, so the request's observer can go with the old activity before it answers.
-    private LiveData<?> serverLyricsRequest;
+    // Stops following the server's lyrics request on its way, if any
+    private Runnable stopServerLyrics;
     // The player calls setLiveMedia/Album/Artist on every metadata change, which comes more than
     // once per track, and each call sent getSong, getAlbum and getArtist again. These hold what
     // was last asked for, so only a new track, album or artist asks the server.
@@ -129,25 +128,42 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     /** Fetches the song's lyrics from the server; called once the song's details have loaded. */
-    public void refreshMediaInfo(LifecycleOwner owner, Child media) {
+    public void refreshMediaInfo(@Nullable Child media) {
         // Details that arrive after the song changed: the newer song's lyrics stay
         if (media == null || !Objects.equals(media.getId(), lyricsSongId)) return;
-        // Once per track (Tempus f8cbdc6e), but only while the owner that asked is alive, which is
-        // while its observer is still on the request (Tempus 6d2cdd16): after a rotation that
-        // observer went with the old activity, and an answer still on its way would be lost.
-        if (Objects.equals(media.getId(), lyricsFetchedFor)
-                && serverLyricsRequest != null && serverLyricsRequest.hasObservers()) return;
+        // Once per track (Tempus f8cbdc6e). This view model follows the request, not a view, so a
+        // rotation doesn't lose an answer on its way (Tempus 6d2cdd16).
+        if (Objects.equals(media.getId(), lyricsFetchedFor)) return;
         lyricsFetchedFor = media.getId();
 
         if (OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable()) {
-            LiveData<LyricsList> request = openRepository.getLyricsBySongId(media.getId());
-            serverLyricsRequest = request;
-            request.observe(owner, lyricsList -> onServerLyrics(media, null, lyricsList));
+            followServerLyrics(openRepository.getLyricsBySongId(media.getId()), lyricsList -> onServerLyrics(media, null, lyricsList));
         } else {
-            LiveData<String> request = songRepository.getSongLyrics(media);
-            serverLyricsRequest = request;
-            request.observe(owner, lyrics -> onServerLyrics(media, lyrics, null));
+            followServerLyrics(songRepository.getSongLyrics(media), lyrics -> onServerLyrics(media, lyrics, null));
         }
+    }
+
+    private <T> void followServerLyrics(LiveData<T> request, Observer<T> onAnswer) {
+        stopFollowingServerLyrics();
+        request.observeForever(onAnswer);
+        stopServerLyrics = () -> request.removeObserver(onAnswer);
+    }
+
+    private void stopFollowingServerLyrics() {
+        if (stopServerLyrics != null) stopServerLyrics.run();
+        stopServerLyrics = null;
+    }
+
+    private void stopFollowingCachedLyrics() {
+        if (cachedLyricsSource != null) cachedLyricsSource.removeObserver(cachedLyricsObserver);
+        cachedLyricsSource = null;
+    }
+
+    @Override
+    protected void onCleared() {
+        stopFollowingServerLyrics();
+        stopFollowingCachedLyrics();
+        super.onCleared();
     }
 
     // Lyrics from the server replace the saved copy; an answer without lyrics (or a failed
@@ -169,7 +185,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
     // A new song: clear the previous song's lyrics and show this one's saved copy, if any,
     // straight away (also offline, where the song's details never load)
-    private void startLyrics(LifecycleOwner owner, String mediaId, boolean isMusic) {
+    private void startLyrics(String mediaId, boolean isMusic) {
         lyricsSongId = mediaId;
         lyricsFetchedFor = null;
         cachedLyrics = null;
@@ -177,14 +193,13 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         showLyrics(null, null);
         lyricsCachedLiveData.postValue(false);
 
-        if (cachedLyricsSource != null) {
-            cachedLyricsSource.removeObserver(cachedLyricsObserver);
-            cachedLyricsSource = null;
-        }
+        stopFollowingServerLyrics();
+        stopFollowingCachedLyrics();
 
-        if (isMusic && mediaId != null && owner != null) {
+        // Followed by this view model, which outlives the player's views (a rotation)
+        if (isMusic && mediaId != null) {
             cachedLyricsSource = lyricsRepository.observeLyrics(mediaId);
-            cachedLyricsSource.observe(owner, cachedLyricsObserver);
+            cachedLyricsSource.observeForever(cachedLyricsObserver);
         }
     }
 
@@ -237,12 +252,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return liveMedia;
     }
 
-    public void setLiveMedia(LifecycleOwner owner, String mediaType, String mediaId) {
+    public void setLiveMedia(@Nullable String mediaType, @Nullable String mediaId) {
         if (!Objects.equals(mediaId, lyricsSongId)) {
-            startLyrics(owner, mediaId, Constants.MEDIA_TYPE_MUSIC.equals(mediaType));
-        } else if (cachedLyricsSource != null && !cachedLyricsSource.hasObservers() && owner != null) {
-            // Same song, new player view (e.g. after a rotation): keep following its saved copy
-            cachedLyricsSource.observe(owner, cachedLyricsObserver);
+            startLyrics(mediaId, Constants.MEDIA_TYPE_MUSIC.equals(mediaType));
         }
 
         String key = mediaType + ":" + mediaId;
@@ -264,7 +276,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return liveAlbum;
     }
 
-    public void setLiveAlbum(LifecycleOwner owner, String mediaType, String AlbumId) {
+    public void setLiveAlbum(@Nullable String mediaType, @Nullable String AlbumId) {
         String key = mediaType + ":" + AlbumId;
         if (key.equals(liveAlbumKey)) return;
         liveAlbumKey = key;
@@ -283,7 +295,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return liveArtist;
     }
 
-    public void setLiveArtist(LifecycleOwner owner, String mediaType, String ArtistId) {
+    public void setLiveArtist(@Nullable String mediaType, @Nullable String ArtistId) {
         String key = mediaType + ":" + ArtistId;
         if (key.equals(liveArtistKey)) return;
         liveArtistKey = key;

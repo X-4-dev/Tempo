@@ -95,7 +95,7 @@ class MainActivityTest {
             val sent = screen.server.count("getPlaylists")
 
             val viewModel = androidx.lifecycle.ViewModelProvider(screen.activity).get(com.cappielloantonio.tempo.viewmodel.LibraryViewModel::class.java)
-            viewModel.getPlaylistSample(screen.activity)
+            viewModel.getPlaylistSample()
             screen.idle()
 
             assertTrue("asked for at start-up: $sent", sent >= 1)

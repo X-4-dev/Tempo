@@ -103,8 +103,8 @@ public class HomeViewModelTest {
     }
 
     private HomeViewModel viewModel() {
-        return new HomeViewModel(mock(Application.class), songRepository, albumRepositories, artistRepository, chronologyRepository,
-                favoriteRepositories, playlistRepositories, starredSyncRepositories);
+        return com.cappielloantonio.tempo.testing.Sections.observed(new HomeViewModel(mock(Application.class), songRepository, albumRepositories, artistRepository, chronologyRepository,
+                favoriteRepositories, playlistRepositories, starredSyncRepositories));
     }
 
     private static Playlist playlist(String id) {
@@ -120,7 +120,7 @@ public class HomeViewModelTest {
     @Test
     public void pinnedPlaylistsAreTheServersPlaylistsThatArePinned() {
         HomeViewModel viewModel = viewModel();
-        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists(owner);
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
         pinned.observe(owner, playlists -> { });
 
         // Nothing until both are known: an empty list would hide the section's outline
@@ -135,7 +135,7 @@ public class HomeViewModelTest {
     @Test
     public void aPinMadeWhileHomeIsOpenShowsAtOnce() {
         HomeViewModel viewModel = viewModel();
-        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists(owner);
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
         pinned.observe(owner, playlists -> { });
         serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b")));
         pins.setValue(Collections.singletonList(playlist("a")));
@@ -148,13 +148,13 @@ public class HomeViewModelTest {
     @Test
     public void aRefreshKeepsTheSectionUntilTheNewAnswerAndFollowsThePinsOnce() {
         HomeViewModel viewModel = viewModel();
-        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists(owner);
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
         pinned.observe(owner, playlists -> { });
         serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b")));
         pins.setValue(Arrays.asList(playlist("a"), playlist("b")));
 
         // A playlist was deleted on the server: the refresh's answer replaces the old list
-        assertSame(pinned, viewModel.getPinnedPlaylists(owner));
+        assertSame(pinned, viewModel.getPinnedPlaylists());
         assertEquals(Arrays.asList("a", "b"), ids(pinned.getValue()));
         serverPlaylistRequests.get(1).setValue(Collections.singletonList(playlist("a")));
 
@@ -168,11 +168,11 @@ public class HomeViewModelTest {
     public void aPlaylistChangeRefetchesOnlyAfterTheFirstVersion() {
         HomeViewModel viewModel = viewModel();
 
-        viewModel.onPlaylistsChanged(owner, 0);
+        viewModel.onPlaylistsChanged(0);
         assertEquals(0, serverPlaylistRequests.size());
-        viewModel.onPlaylistsChanged(owner, 0);
+        viewModel.onPlaylistsChanged(0);
         assertEquals(0, serverPlaylistRequests.size());
-        viewModel.onPlaylistsChanged(owner, 1);
+        viewModel.onPlaylistsChanged(1);
 
         assertEquals(1, serverPlaylistRequests.size());
     }
@@ -182,7 +182,7 @@ public class HomeViewModelTest {
     @Test
     public void aLibraryChangeClearsTheLibrarySamplesButNotTheStarredOnes() {
         HomeViewModel viewModel = viewModel();
-        LiveData<List<AlbumID3>> mostPlayed = viewModel.getMostPlayedAlbums(owner);
+        LiveData<List<AlbumID3>> mostPlayed = viewModel.getMostPlayedAlbums();
         albumRequests.get(0).setValue(Collections.singletonList(new AlbumID3()));
         assertTrue(mostPlayed.getValue() != null);
 
@@ -193,14 +193,14 @@ public class HomeViewModelTest {
         // Still shown until the new library's answer replaces it (null would be "couldn't load",
         // which hides the section), but read again on the next ask
         assertTrue(mostPlayed.getValue() != null);
-        viewModel.getMostPlayedAlbums(owner);
+        viewModel.getMostPlayedAlbums();
         assertEquals(2, albumRequests.size());
     }
 
     @Test
     public void anAnswerForThePreviousLibraryIsDropped() {
         HomeViewModel viewModel = viewModel();
-        LiveData<List<AlbumID3>> recentlyAdded = viewModel.getMostRecentlyAddedAlbums(owner);
+        LiveData<List<AlbumID3>> recentlyAdded = viewModel.getMostRecentlyAddedAlbums();
 
         activeMusicFolder = "2";
         viewModel.clearCacheIfMusicFolderChanged();
@@ -213,9 +213,9 @@ public class HomeViewModelTest {
     public void aSampleIsAskedForOncePerView() {
         HomeViewModel viewModel = viewModel();
 
-        viewModel.getMostPlayedAlbums(owner);
+        viewModel.getMostPlayedAlbums();
         albumRequests.get(0).setValue(Collections.emptyList());
-        viewModel.getMostPlayedAlbums(owner);
+        viewModel.getMostPlayedAlbums();
 
         assertEquals(1, albumRequests.size());
     }

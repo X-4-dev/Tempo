@@ -7,12 +7,11 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.util.Section;
 
 import java.util.List;
 
@@ -21,7 +20,7 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
 
     private String type;
 
-    private final MutableLiveData<List<Playlist>> playlistList = new MutableLiveData<>(null);
+    private final Section<List<Playlist>> playlistList;
 
     public PlaylistCatalogueViewModel(@NonNull Application application) {
         this(application, AppContainer.get().playlists());
@@ -32,15 +31,12 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
         super(application);
 
         this.playlistRepository = playlistRepository;
+        playlistList = new Section<>(() -> playlistRepository.getOrdinaryPlaylists(false, -1, false));
     }
 
     @NonNull
-    public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {
-        if (playlistList.getValue() == null) {
-            playlistRepository.getOrdinaryPlaylists(false, -1, false).observe(owner, playlistList::postValue);
-        }
-
-        return playlistList;
+    public LiveData<List<Playlist>> getPlaylistList() {
+        return playlistList.ask();
     }
 
     public void setType(String type) {
@@ -55,9 +51,9 @@ public class PlaylistCatalogueViewModel extends AndroidViewModel {
     private Integer seenPlaylistsVersion;
 
     /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
-    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+    public void onPlaylistsChanged(@Nullable Integer version) {
         if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
-            playlistRepository.getOrdinaryPlaylists(false, -1, false).observe(owner, playlistList::postValue);
+            playlistList.refresh();
         }
         seenPlaylistsVersion = version;
     }

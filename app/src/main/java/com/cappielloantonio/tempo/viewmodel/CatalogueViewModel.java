@@ -3,10 +3,12 @@ package com.cappielloantonio.tempo.viewmodel;
 import android.app.Application;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.SavedStateHandle;
 import androidx.lifecycle.Transformations;
 import androidx.lifecycle.ViewModelKt;
 import androidx.paging.PagingData;
@@ -19,9 +21,14 @@ import kotlinx.coroutines.CoroutineScope;
 
 /**
  * A catalogue page: pages of items in the chosen order (code health VM-7: the album and artist
- * catalogues were twins). Each sort gives new pages; choosing Random again reshuffles.
+ * catalogues were twins). Each sort gives new pages; choosing Random again reshuffles. The order,
+ * its seed and its name are kept in the {@link SavedStateHandle}, so they outlive the process (VM-4).
  */
 abstract class CatalogueViewModel<T> extends AndroidViewModel {
+    private static final String KEY_SORT = "catalogue_sort";
+    private static final String KEY_SEED = "catalogue_seed";
+    private static final String KEY_SORT_LABEL = "catalogue_sort_label";
+
     private static final class State {
         final String sort;
         final long seed;
@@ -32,18 +39,20 @@ abstract class CatalogueViewModel<T> extends AndroidViewModel {
         }
     }
 
+    private final SavedStateHandle saved;
     private final String randomOrder;
     private final Random random = new Random();
     private final MutableLiveData<State> state;
     private final LiveData<PagingData<T>> pages;
 
-    // The chosen order's name, for the Sort button when the page is drawn again (the order itself is in state)
-    public CharSequence sortLabel;
-
-    CatalogueViewModel(@NonNull Application application, String firstOrder, String randomOrder) {
+    CatalogueViewModel(@NonNull Application application, @NonNull SavedStateHandle saved, String firstOrder, String randomOrder) {
         super(application);
+        this.saved = saved;
         this.randomOrder = randomOrder;
-        state = new MutableLiveData<>(new State(firstOrder, newSeed()));
+        String sort = saved.get(KEY_SORT);
+        Long seed = saved.get(KEY_SEED);
+        state = new MutableLiveData<>(new State(sort != null ? sort : firstOrder, seed != null ? seed : newSeed()));
+        remember(current());
         pages = Transformations.switchMap(state, current -> pages(current.sort, current.seed, ViewModelKt.getViewModelScope(this)));
     }
 
@@ -64,7 +73,24 @@ abstract class CatalogueViewModel<T> extends AndroidViewModel {
     public void setSort(String order) {
         State current = current();
         // Random again is a new shuffle; another sort keeps its seed for nothing
-        state.setValue(new State(order, randomOrder.equals(order) ? newSeed() : current.seed));
+        State next = new State(order, randomOrder.equals(order) ? newSeed() : current.seed);
+        remember(next);
+        state.setValue(next);
+    }
+
+    private void remember(State current) {
+        saved.set(KEY_SORT, current.sort);
+        saved.set(KEY_SEED, current.seed);
+    }
+
+    /** The chosen order's name, for the Sort button when the page is drawn again; null before one is chosen. */
+    @Nullable
+    public CharSequence getSortLabel() {
+        return saved.get(KEY_SORT_LABEL);
+    }
+
+    public void setSortLabel(@NonNull CharSequence label) {
+        saved.set(KEY_SORT_LABEL, label.toString());
     }
 
     @VisibleForTesting

@@ -6,9 +6,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
@@ -18,6 +16,7 @@ import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.Section;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +25,7 @@ import java.util.stream.Collectors;
 public class PlaylistChooserViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
 
-    private final MutableLiveData<List<Playlist>> playlists = new MutableLiveData<>(null);
+    private final Section<List<Playlist>> playlists;
     private ArrayList<Child> toAdd = new ArrayList<>();
 
     public PlaylistChooserViewModel(@NonNull Application application) {
@@ -38,11 +37,12 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         super(application);
 
         this.playlistRepository = playlistRepository;
+        playlists = new Section<>(() -> playlistRepository.getOrdinaryPlaylists(false, -1, true));
     }
 
     @NonNull
-    public LiveData<List<Playlist>> getPlaylistList(LifecycleOwner owner) {
-        playlistRepository.getOrdinaryPlaylists(false, -1, true).observe(owner, playlists::postValue);
+    public LiveData<List<Playlist>> getPlaylistList() {
+        playlists.refresh();
         return playlists;
     }
 

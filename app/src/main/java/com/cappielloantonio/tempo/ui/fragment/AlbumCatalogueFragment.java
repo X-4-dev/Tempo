@@ -119,10 +119,10 @@ public class AlbumCatalogueFragment extends Fragment implements Navigates {
                 .order(R.id.menu_album_sort_recently_added, Constants.ALBUM_ORDER_BY_RECENTLY_ADDED)
                 .order(R.id.menu_album_sort_recently_played, Constants.ALBUM_ORDER_BY_RECENTLY_PLAYED)
                 .order(R.id.menu_album_sort_most_played, Constants.ALBUM_ORDER_BY_MOST_PLAYED)
-                .onChosen(title -> albumCatalogueViewModel.sortLabel = title)
+                .onChosen(albumCatalogueViewModel::setSortLabel)
                 .onSort(order -> albumCatalogueViewModel.setSort(order))
                 .attach();
-        if (albumCatalogueViewModel.sortLabel != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.sortLabel);
+        if (albumCatalogueViewModel.getSortLabel() != null) bind.albumListSortImageView.setText(albumCatalogueViewModel.getSortLabel());
     }
 
     // The spinner shows while the first page of a sort or search loads; pages after it load as the list scrolls

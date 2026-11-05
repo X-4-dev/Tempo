@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.interfaces.StarCallback
@@ -81,11 +78,6 @@ class HomeViewModelSectionsTest {
     private val randomSampleRequests = mutableListOf<MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>>()
     private var queuedStars = listOf<Favorite>()
 
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     @Before
     fun setUp() {
         app = mockStatic(App::class.java)
@@ -117,7 +109,7 @@ class HomeViewModelSectionsTest {
         app.close()
     }
 
-    private fun viewModel() = HomeViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, chronologyRepository, favoriteRepository, playlistRepository, starredSyncRepository)
+    private fun viewModel() = com.cappielloantonio.tempo.testing.Sections.observed(HomeViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, chronologyRepository, favoriteRepository, playlistRepository, starredSyncRepository))
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> repository(type: Class<T>): T =
@@ -140,7 +132,7 @@ class HomeViewModelSectionsTest {
     @Test
     fun topSongsStartWithTheWeekUntilNow() {
         val before = System.currentTimeMillis()
-        viewModel().getChronologySample(owner)
+        viewModel().getChronologySample()
         val after = System.currentTimeMillis()
 
         assertWindow(topSongsRequests.single(), 1, before, after)
@@ -150,9 +142,9 @@ class HomeViewModelSectionsTest {
     fun theMenuOffersLastWeekMonthAndYear() {
         val viewModel = viewModel()
         val before = System.currentTimeMillis()
-        viewModel.changeChronologyPeriod(owner, 0)
-        viewModel.changeChronologyPeriod(owner, 1)
-        viewModel.changeChronologyPeriod(owner, 2)
+        viewModel.changeChronologyPeriod(0)
+        viewModel.changeChronologyPeriod(1)
+        viewModel.changeChronologyPeriod(2)
         val after = System.currentTimeMillis()
 
         assertWindow(topSongsRequests[0], 1, before, after)
@@ -163,10 +155,10 @@ class HomeViewModelSectionsTest {
     @Test
     fun choosingAPeriodShowsItsSongs() {
         val viewModel = viewModel()
-        val topSongs = viewModel.getChronologySample(owner)
+        val topSongs = viewModel.getChronologySample()
         topSongsRequests[0].answer.value = listOf(played("this week"))
 
-        viewModel.changeChronologyPeriod(owner, 1)
+        viewModel.changeChronologyPeriod(1)
         topSongsRequests[1].answer.value = listOf(played("this month"))
 
         assertEquals(listOf("this month"), topSongs.value!!.map { it.id })
@@ -177,10 +169,10 @@ class HomeViewModelSectionsTest {
     @Test
     fun anOlderPeriodsListFinishingLastIsDropped() {
         val viewModel = viewModel()
-        val topSongs = viewModel.getChronologySample(owner)
+        val topSongs = viewModel.getChronologySample()
         library.holdReads()
         topSongsRequests[0].answer.value = listOf(played("this week"))
-        viewModel.changeChronologyPeriod(owner, 1)
+        viewModel.changeChronologyPeriod(1)
         topSongsRequests[1].answer.value = listOf(played("this month"))
 
         library.runNewestHeldRead()
@@ -193,9 +185,9 @@ class HomeViewModelSectionsTest {
     fun aNewPlayDoesntBringBackThePreviousPeriod() {
         // Room answers a query again on every play: last week's used to overwrite the month shown
         val viewModel = viewModel()
-        val topSongs = viewModel.getChronologySample(owner)
+        val topSongs = viewModel.getChronologySample()
         topSongsRequests[0].answer.value = listOf(played("this week"))
-        viewModel.changeChronologyPeriod(owner, 1)
+        viewModel.changeChronologyPeriod(1)
         topSongsRequests[1].answer.value = listOf(played("this month"))
 
         topSongsRequests[0].answer.value = listOf(played("this week, after a new play"))
@@ -206,8 +198,8 @@ class HomeViewModelSectionsTest {
     @Test
     fun aNewPlayUpdatesThePeriodShown() {
         val viewModel = viewModel()
-        val topSongs = viewModel.getChronologySample(owner)
-        viewModel.changeChronologyPeriod(owner, 2)
+        val topSongs = viewModel.getChronologySample()
+        viewModel.changeChronologyPeriod(2)
 
         topSongsRequests[1].answer.value = listOf(played("a"))
         topSongsRequests[1].answer.value = listOf(played("a"), played("b"))
@@ -223,7 +215,7 @@ class HomeViewModelSectionsTest {
 
     @Test
     fun newReleasesAreThisYearsTwentyNewestWithUndatedLast() {
-        val releases = viewModel().getRecentlyReleasedAlbums(owner)
+        val releases = viewModel().getRecentlyReleasedAlbums()
         val (type, answer) = albumRequests.single()
         assertEquals("byYear", type)
         verify(repository(AlbumRepository::class.java)).getAlbums("byYear", 500, Calendar.getInstance().get(Calendar.YEAR), Calendar.getInstance().get(Calendar.YEAR))
@@ -239,7 +231,7 @@ class HomeViewModelSectionsTest {
 
     @Test
     fun newReleasesWithoutAnAnswerStayUnset() {
-        val releases = viewModel().getRecentlyReleasedAlbums(owner)
+        val releases = viewModel().getRecentlyReleasedAlbums()
         albumRequests.single().second.value = null
 
         assertNull(releases.value)
@@ -282,8 +274,8 @@ class HomeViewModelSectionsTest {
             HomeSector(Constants.HOME_SECTOR_MOST_PLAYED, "Most played", true, 1),
         )
         val viewModel = viewModel()
-        val discovery = viewModel.getDiscoverSongSample(owner)
-        val mostPlayed = viewModel.getMostPlayedAlbums(owner)
+        val discovery = viewModel.getDiscoverSongSample()
+        val mostPlayed = viewModel.getMostPlayedAlbums()
         albumRequests.clear()
         randomSampleRequests.clear()
 
@@ -292,7 +284,7 @@ class HomeViewModelSectionsTest {
         library.db.syncDao().replaceLibraries(listOf(com.cappielloantonio.tempo.library.db.LibraryRow(2, "Two")))
         com.cappielloantonio.tempo.library.LocalLibrary.get().reloadLibraries()
         Preferences.setActiveMusicFolderId("2")
-        viewModel.reloadIfMusicFolderChanged(owner)
+        viewModel.reloadIfMusicFolderChanged()
 
         assertEquals("only the sections on Home", listOf("frequent"), albumRequests.map { it.first })
         assertEquals(1, randomSampleRequests.size)
@@ -300,16 +292,16 @@ class HomeViewModelSectionsTest {
 
         albumRequests.single().second.value = listOf(AlbumID3().apply { id = "from library 2" })
         assertEquals("the section on screen gets the new answer", "from library 2", mostPlayed.value!!.single().id)
-        assertSame(discovery, viewModel.getDiscoverSongSample(owner))
+        assertSame(discovery, viewModel.getDiscoverSongSample())
     }
 
     @Test
     fun withoutALibraryChangeNothingIsAskedAgain() {
         val viewModel = viewModel()
-        viewModel.getMostPlayedAlbums(owner)
+        viewModel.getMostPlayedAlbums()
         albumRequests.clear()
 
-        viewModel.reloadIfMusicFolderChanged(owner)
+        viewModel.reloadIfMusicFolderChanged()
 
         assertTrue(albumRequests.isEmpty())
     }
@@ -327,7 +319,7 @@ class HomeViewModelSectionsTest {
         val viewModel = viewModel()
         val songs = repository(SongRepository::class.java)
 
-        viewModel.reloadLoves(owner)
+        viewModel.reloadLoves()
 
         assertTrue("Recently played isn't built from loves", albumRequests.isEmpty())
         verify(songs).getStarredSongs(true, 20)
@@ -344,7 +336,7 @@ class HomeViewModelSectionsTest {
         val viewModel = viewModel()
         val songs = repository(SongRepository::class.java)
 
-        viewModel.reloadPlays(owner)
+        viewModel.reloadPlays()
 
         assertEquals(listOf("recent"), albumRequests.map { it.first })
         verify(songs, never()).getStarredSongs(anyBoolean(), anyInt())

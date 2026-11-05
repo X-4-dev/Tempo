@@ -47,16 +47,33 @@ class ArtistCatalogueViewModelTest {
         server.close()
     }
 
+    // What survives the process, as the activity's saved state hands it back
+    private val saved = androidx.lifecycle.SavedStateHandle()
+
     private fun open(ready: Set<Stage> = Stage.values().toSet()) {
         library = InMemoryLibrary(ready)
         library!!.db.syncDao().upsertArtists(listOf(ArtistRow(id = "r1", name = "B", sortName = "b"), ArtistRow(id = "r2", name = "A", sortName = "a")))
-        viewModel = ArtistCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>())
+        viewModel = ArtistCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>(), saved)
     }
 
     @Suppress("UNCHECKED_CAST")
     private fun firstPageIds(): List<String> = runBlocking {
         val page = viewModel.newSourceForTesting().load(PagingSource.LoadParams.Refresh(null, 60, false)) as PagingSource.LoadResult.Page<Int, Any>
         page.data.map { (it as ArtistRow).id }
+    }
+
+    @Test
+    fun theSortSeedAndLabelOutliveTheProcess() {
+        open()
+        viewModel.setSort(Constants.ARTIST_ORDER_BY_RANDOM)
+        viewModel.setSortLabel("Random")
+        val seed = viewModel.seedForTesting()
+
+        val after = ArtistCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>(), saved)
+
+        assertEquals(Constants.ARTIST_ORDER_BY_RANDOM, after.sort)
+        assertEquals(seed, after.seedForTesting())
+        assertEquals("Random", after.sortLabel.toString())
     }
 
     @Test

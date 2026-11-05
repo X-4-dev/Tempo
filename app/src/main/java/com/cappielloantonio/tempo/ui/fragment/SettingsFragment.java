@@ -444,7 +444,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         if (musicFoldersObserved) return;
         musicFoldersObserved = true;
 
-        settingViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), musicFolderObserver);
+        settingViewModel.getMusicFolders().observe(getViewLifecycleOwner(), musicFolderObserver);
     }
 
     private final Observer<List<MusicFolder>> musicFolderObserver = new Observer<List<MusicFolder>>() {

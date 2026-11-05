@@ -5,7 +5,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -38,7 +37,7 @@ public class SettingViewModel extends AndroidViewModel {
 
     /** The music libraries with synced albums, from the local copy (plan deviation 25); the server isn't asked. */
     @NonNull
-    public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
+    public LiveData<List<MusicFolder>> getMusicFolders() {
         if (musicFolders.getValue() == null) {
             LibraryDatabase db = LocalLibrary.get().database();
             if (db == null) {

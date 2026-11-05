@@ -5,7 +5,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -14,6 +13,7 @@ import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.Section;
 
 import java.util.ArrayList;
 import java.util.Calendar;
@@ -43,18 +43,18 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getAlbumList(LifecycleOwner owner) {
+    public LiveData<List<AlbumID3>> getAlbumList() {
         albumList = new MutableLiveData<>(new ArrayList<>());
 
         switch (title) {
             case Constants.ALBUM_RECENTLY_PLAYED:
-                albumRepository.getAlbums("recent", maxNumber, null, null).observe(owner, albums -> albumList.setValue(albums));
+                albumList = following(albumRepository.getAlbums("recent", maxNumber, null, null));
                 break;
             case Constants.ALBUM_MOST_PLAYED:
-                albumRepository.getAlbums("frequent", maxNumber, null, null).observe(owner, albums -> albumList.setValue(albums));
+                albumList = following(albumRepository.getAlbums("frequent", maxNumber, null, null));
                 break;
             case Constants.ALBUM_RECENTLY_ADDED:
-                albumRepository.getAlbums("newest", maxNumber, null, null).observe(owner, albums -> albumList.setValue(albums));
+                albumList = following(albumRepository.getAlbums("newest", maxNumber, null, null));
                 break;
             case Constants.ALBUM_STARRED:
                 albumList = albumRepository.getStarredAlbums(false, -1);
@@ -65,10 +65,18 @@ public class AlbumListPageViewModel extends AndroidViewModel {
                 // here, so this page no longer stops at the same 20); albums without a date last
                 // Already newest first (sorted with the read, off the main thread); null when it
                 // couldn't load, which the page says (DATA-1)
-                albumRepository.getAlbums("byYear", maxNumber, currentYear, currentYear).observe(owner, albums -> albumList.postValue(albums));
+                albumList = following(albumRepository.getAlbums("byYear", maxNumber, currentYear, currentYear));
                 break;
         }
 
         return albumList;
+    }
+
+    // An empty list until the answer comes
+    private static MutableLiveData<List<AlbumID3>> following(LiveData<List<AlbumID3>> request) {
+        Section<List<AlbumID3>> list = new Section<>();
+        list.setValue(new ArrayList<>());
+        list.show(request, list::setValue);
+        return list;
     }
 }

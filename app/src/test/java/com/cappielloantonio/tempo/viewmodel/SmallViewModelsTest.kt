@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.model.Download
@@ -67,11 +64,6 @@ class SmallViewModelsTest {
     private val genreAnswers = mutableListOf<MutableLiveData<List<Genre>>>()
     private val downloads = MutableLiveData<List<Download>>()
 
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     @Before
     fun setUp() {
         app = mockStatic(App::class.java)
@@ -97,26 +89,26 @@ class SmallViewModelsTest {
 
     @Test
     fun thePlaylistCatalogueAsksOnce() {
-        val viewModel = PlaylistCatalogueViewModel(application, playlistRepository)
-        val list = viewModel.getPlaylistList(owner)
+        val viewModel = com.cappielloantonio.tempo.testing.Sections.observed(PlaylistCatalogueViewModel(application, playlistRepository))
+        val list = viewModel.getPlaylistList()
         val answer = listOf(mock(Playlist::class.java))
         playlistAnswers.single().value = answer
 
-        assertSame(list, viewModel.getPlaylistList(owner))
+        assertSame(list, viewModel.getPlaylistList())
         assertEquals(1, playlistAnswers.size)
         assertEquals(answer, list.value)
     }
 
     @Test
     fun thePlaylistCatalogueRefetchesOnlyWhenThePlaylistsChanged() {
-        val viewModel = PlaylistCatalogueViewModel(application, playlistRepository)
-        val list = viewModel.getPlaylistList(owner)
+        val viewModel = com.cappielloantonio.tempo.testing.Sections.observed(PlaylistCatalogueViewModel(application, playlistRepository))
+        val list = viewModel.getPlaylistList()
 
-        viewModel.onPlaylistsChanged(owner, 3)
-        viewModel.onPlaylistsChanged(owner, 3)
+        viewModel.onPlaylistsChanged(3)
+        viewModel.onPlaylistsChanged(3)
         assertEquals("the first version is only recorded, an unchanged one ignored", 1, playlistAnswers.size)
 
-        viewModel.onPlaylistsChanged(owner, 4)
+        viewModel.onPlaylistsChanged(4)
         assertEquals(2, playlistAnswers.size)
         val renamed = listOf(mock(Playlist::class.java))
         playlistAnswers.last().value = renamed
@@ -130,9 +122,9 @@ class SmallViewModelsTest {
     @Test
     fun settingsNeverAskTheServerForMusicFolders() {
         val viewModel = SettingViewModel(application, directoryRepository)
-        val folders = viewModel.getMusicFolders(owner)
+        val folders = viewModel.getMusicFolders()
 
-        assertSame(folders, viewModel.getMusicFolders(owner))
+        assertSame(folders, viewModel.getMusicFolders())
         assertTrue(folderAnswers.isEmpty())
         assertEquals(emptyList<MusicFolder>(), folders.value)
     }
@@ -234,7 +226,7 @@ class SmallViewModelsTest {
 
     @Test
     fun openingAndLeavingAFolderMovesThroughTheStack() {
-        val viewModel = DownloadViewModel(application, downloadRepository)
+        val viewModel = com.cappielloantonio.tempo.testing.Sections.observed(DownloadViewModel(application, downloadRepository))
         val album = DownloadStack(Constants.DOWNLOAD_TYPE_TRACK, "al-1")
 
         viewModel.pushViewStack(album)
@@ -246,8 +238,8 @@ class SmallViewModelsTest {
 
     @Test
     fun theDownloadedTracksAreTheDownloadsAsSongs() {
-        val viewModel = DownloadViewModel(application, downloadRepository)
-        val tracks = viewModel.getDownloadedTracks(owner)
+        val viewModel = com.cappielloantonio.tempo.testing.Sections.observed(DownloadViewModel(application, downloadRepository))
+        val tracks = viewModel.getDownloadedTracks()
 
         downloads.value = listOf(Download("s1"), Download("s2"))
 

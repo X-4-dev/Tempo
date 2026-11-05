@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.PlaylistRepository
 import com.cappielloantonio.tempo.repository.ShownPlaylist
@@ -37,11 +34,6 @@ class PlaylistPageViewModelTest {
     private val pins = MutableLiveData<List<Playlist>>()
     // removeSongFromPlaylist calls waiting for the server
     private val removals = mutableListOf<Consumer<Boolean>>()
-
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
 
     private lateinit var viewModel: PlaylistPageViewModel
     private val playlist = Playlist("p")
@@ -193,7 +185,7 @@ class PlaylistPageViewModelTest {
 
     @Test
     fun thePinnedStateFollowsThePins() {
-        val pinned = viewModel.isPinned(owner)
+        val pinned = viewModel.isPinned().also { it.observeForever { } }
 
         pins.value = listOf(Playlist("q"))
         assertEquals(false, pinned.value)

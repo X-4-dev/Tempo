@@ -5,8 +5,8 @@ import android.app.Application;
 import android.os.SystemClock;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
@@ -33,6 +33,7 @@ import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.RequestGate;
+import com.cappielloantonio.tempo.util.Section;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -50,10 +51,10 @@ public class LibraryViewModel extends AndroidViewModel {
     private final SharingRepository sharingRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>();
-    private final MutableLiveData<List<Playlist>> playlistSample = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> sampleAlbum = new MutableLiveData<>();
-    private final MutableLiveData<List<ArtistID3>> sampleArtist = new MutableLiveData<>();
-    private final MutableLiveData<List<Genre>> sampleGenres = new MutableLiveData<>();
+    private final Section<List<Playlist>> playlistSample;
+    private final Section<List<AlbumID3>> sampleAlbum;
+    private final Section<List<ArtistID3>> sampleArtist;
+    private final Section<List<Genre>> sampleGenres;
     private final MutableLiveData<LibraryCounts> libraryCounts = new MutableLiveData<>();
     private final MutableLiveData<List<Share>> shares = new MutableLiveData<>();
 
@@ -82,6 +83,11 @@ public class LibraryViewModel extends AndroidViewModel {
         this.genreRepository = genreRepository;
         this.playlistRepository = playlistRepository;
         this.sharingRepository = sharingRepository;
+
+        playlistSample = new Section<>(() -> playlistRepository.getOrdinaryPlaylists(true, 10, false));
+        sampleAlbum = new Section<>(() -> albumRepository.getAlbums("random", SAMPLE_SIZE, null, null), musicFolder);
+        sampleArtist = new Section<>(() -> artistRepository.getRandomArtists(SAMPLE_SIZE), musicFolder);
+        sampleGenres = new Section<>(() -> genreRepository.getGenres(true, 15), musicFolder);
     }
 
     /**
@@ -106,20 +112,20 @@ public class LibraryViewModel extends AndroidViewModel {
      * Same reasoning as HomeViewModel.reloadIfMusicFolderChanged. {@code refetch} is false when no
      * section shown uses the random albums: they are then asked for when one is shown again.
      */
-    public void reloadIfMusicFolderChanged(LifecycleOwner owner, boolean refetch) {
+    public void reloadIfMusicFolderChanged(boolean refetch) {
         if (!clearCacheIfMusicFolderChanged()) return;
 
         // The artist card's counts are per library: read once as the page opens, they stayed the old one's
-        if (libraryCounts.hasObservers()) getLibraryCounts(owner);
-        if (refetch) requestRandomAlbums(owner);
+        if (libraryCounts.hasObservers()) getLibraryCounts();
+        if (refetch) requestRandomAlbums();
     }
 
     /**
      * Asks for the playlist sample before the Library page is first opened, so it draws from memory
      * instead of waiting on the network; the page doesn't ask again while it's in flight. Only the
-     * playlists: the other samples read the local copy when the page opens (owner, 2026-10-17).
+     * playlists: the other samples read the local copy when the page opens (2026-10-17).
      */
-    public void prefetch(LifecycleOwner owner) {
+    public void prefetch() {
         // Skipped when it would spend data the user may never need, or could only fail. The page
         // then asks when opened.
         if (Preferences.isDataSavingMode() || NetworkUtil.isOffline()) return;
@@ -127,7 +133,7 @@ public class LibraryViewModel extends AndroidViewModel {
         if (!LibraryRearrangementViewModel.isShown(Constants.LIBRARY_SECTOR_PLAYLISTS)) return;
 
         // Behind every request someone is waiting on (SubsonicHttpClient.runInBackground)
-        SubsonicHttpClient.runInBackground(() -> getPlaylistSample(owner));
+        SubsonicHttpClient.runInBackground(() -> getPlaylistSample());
     }
 
     /**
@@ -139,7 +145,7 @@ public class LibraryViewModel extends AndroidViewModel {
     // The same for the genres, which a section on show asks for again
     private boolean genresStale;
 
-    private <T> void requestIfNeeded(MutableLiveData<T> target, LifecycleOwner owner, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
+    private <T> void requestIfNeeded(MutableLiveData<T> target, Supplier<LiveData<T>> request, Observer<T> onAnswer) {
         if (target.getValue() != null) return;
         send(target, request, onAnswer);
     }
@@ -157,8 +163,8 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<MusicFolder>> getMusicFolders(LifecycleOwner owner) {
-        requestIfNeeded(musicFolders, owner, directoryRepository::getMusicFolders, musicFolders::postValue);
+    public LiveData<List<MusicFolder>> getMusicFolders() {
+        requestIfNeeded(musicFolders, directoryRepository::getMusicFolders, musicFolders::postValue);
         return musicFolders;
     }
 
@@ -167,7 +173,7 @@ public class LibraryViewModel extends AndroidViewModel {
      * §3a), from the local copy; read again on each call, since a sync may have added some.
      */
     @NonNull
-    public LiveData<LibraryCounts> getLibraryCounts(LifecycleOwner owner) {
+    public LiveData<LibraryCounts> getLibraryCounts() {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         Integer lib = library.libraryFilter();
@@ -179,14 +185,14 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getAlbumSample(LifecycleOwner owner) {
-        requestRandomAlbums(owner);
+    public LiveData<List<AlbumID3>> getAlbumSample() {
+        requestRandomAlbums();
         return sampleAlbum;
     }
 
     @NonNull
-    public LiveData<List<ArtistID3>> getArtistSample(LifecycleOwner owner) {
-        requestRandomAlbums(owner);
+    public LiveData<List<ArtistID3>> getArtistSample() {
+        requestRandomAlbums();
         return sampleArtist;
     }
 
@@ -195,7 +201,7 @@ public class LibraryViewModel extends AndroidViewModel {
      * album sample, and the artists of the other ten (then of the first) the artist sample, so the
      * two rows don't repeat each other. They were two random album requests sent at the same moment.
      */
-    private void requestRandomAlbums(LifecycleOwner owner) {
+    private void requestRandomAlbums() {
         if (!samplesStale && sampleAlbum.getValue() != null && sampleArtist.getValue() != null) return;
 
         Long sentAt = requests.trySend(randomAlbums);
@@ -209,13 +215,13 @@ public class LibraryViewModel extends AndroidViewModel {
         // asked for again, with another random album list
         // Observed until answered, as in requestIfNeeded
         LiveDataUtils.observeAnswer(albumRepository.getAlbums("random", SAMPLE_SIZE * 2, null, null), albums ->
-                showSamples(owner, albums, setAlbums, artists -> {
+                showSamples(albums, setAlbums, artists -> {
                     requests.answered(randomAlbums, sentAt);
                     setArtists.onChanged(artists);
                 }));
     }
 
-    private void showSamples(LifecycleOwner owner, List<AlbumID3> albums, Observer<List<AlbumID3>> setAlbums, Observer<List<ArtistID3>> setArtists) {
+    private void showSamples(List<AlbumID3> albums, Observer<List<AlbumID3>> setAlbums, Observer<List<ArtistID3>> setArtists) {
         if (albums == null) {
             // Couldn't read the albums, so no artists either: both answer null (asked again next time)
             setAlbums.onChanged(null);
@@ -231,7 +237,7 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<Genre>> getGenreSample(LifecycleOwner owner) {
+    public LiveData<List<Genre>> getGenreSample() {
         // What's shown stays until the new library's answer replaces it, and an answer still on its
         // way for the library left is dropped
         if (genresStale || sampleGenres.getValue() == null) {
@@ -242,45 +248,41 @@ public class LibraryViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<Playlist>> getPlaylistSample(LifecycleOwner owner) {
-        requestIfNeeded(playlistSample, owner, () -> playlistRepository.getOrdinaryPlaylists(true, 10, false), playlistSample::postValue);
+    public LiveData<List<Playlist>> getPlaylistSample() {
+        requestIfNeeded(playlistSample, () -> playlistRepository.getOrdinaryPlaylists(true, 10, false), playlistSample::postValue);
         return playlistSample;
     }
 
-    public void refreshAlbumSample(LifecycleOwner owner) {
-        albumRepository.getAlbums("random", 10, null, null).observe(owner, musicFolder.setIfCurrent(sampleAlbum));
+    public void refreshAlbumSample() {
+        sampleAlbum.refresh();
     }
 
-    public void refreshArtistSample(LifecycleOwner owner) {
-        artistRepository.getRandomArtists(10).observe(owner, musicFolder.setIfCurrent(sampleArtist));
+    public void refreshArtistSample() {
+        sampleArtist.refresh();
     }
 
-    public void refreshGenreSample(LifecycleOwner owner) {
-        genreRepository.getGenres(true, 15).observe(owner, musicFolder.setIfCurrent(sampleGenres));
+    public void refreshGenreSample() {
+        sampleGenres.refresh();
     }
 
-    public void refreshPlaylistSample(LifecycleOwner owner) {
-        playlistRepository.getOrdinaryPlaylists(true, 10, false).observe(owner, playlistSample::postValue);
+    public void refreshPlaylistSample() {
+        playlistSample.refresh();
     }
 
     // getShares starts with an empty placeholder, which hid the section until the answer on every
     // resume; only the answer is taken
     @NonNull
-    public LiveData<List<Share>> getShares(LifecycleOwner owner) {
+    public LiveData<List<Share>> getShares() {
         if (shares.getValue() == null) {
-            LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
+            refreshShares();
         }
 
         return shares;
     }
 
-    public void refreshShares(LifecycleOwner owner) {
-        LiveDataUtils.observeAnswer(sharingRepository.getShares(), owner, shares::postValue);
-    }
-
     /**
-     * As {@link #refreshShares(LifecycleOwner)}, for a change that has just been made on the server:
-     * the screen that asked may be gone by then (a closed sheet or dialog), and the list still follows.
+     * The shares again. Also for a change that has just been made on the server: the screen that
+     * asked may be gone by then (a closed sheet or dialog), and the list still follows.
      */
     public void refreshShares() {
         LiveDataUtils.observeAnswer(sharingRepository.getShares(), shares::postValue);
@@ -289,9 +291,9 @@ public class LibraryViewModel extends AndroidViewModel {
     private Integer seenPlaylistsVersion;
 
     /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
-    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+    public void onPlaylistsChanged(@Nullable Integer version) {
         if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
-            refreshPlaylistSample(owner);
+            refreshPlaylistSample();
         }
         seenPlaylistsVersion = version;
     }

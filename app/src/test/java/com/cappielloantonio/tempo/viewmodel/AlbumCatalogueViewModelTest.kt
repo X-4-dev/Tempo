@@ -48,13 +48,30 @@ class AlbumCatalogueViewModelTest {
         server.close()
     }
 
+    // What survives the process, as the activity's saved state hands it back
+    private val saved = androidx.lifecycle.SavedStateHandle()
+
     private fun open(ready: Set<Stage> = Stage.values().toSet()) {
         library = InMemoryLibrary(ready)
-        viewModel = AlbumCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>())
+        viewModel = AlbumCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>(), saved)
     }
 
     private fun firstPage(source: PagingSource<Int, *>): List<Any?> = runBlocking {
         (source.load(PagingSource.LoadParams.Refresh(null, 60, false)) as PagingSource.LoadResult.Page).data
+    }
+
+    @Test
+    fun theSortSeedAndLabelOutliveTheProcess() {
+        open()
+        viewModel.setSort(Constants.ALBUM_ORDER_BY_RANDOM)
+        viewModel.setSortLabel("Random")
+        val seed = viewModel.seedForTesting()
+
+        val after = AlbumCatalogueViewModel(ApplicationProvider.getApplicationContext<Application>(), saved)
+
+        assertEquals(Constants.ALBUM_ORDER_BY_RANDOM, after.sort)
+        assertEquals(seed, after.seedForTesting())
+        assertEquals("Random", after.sortLabel.toString())
     }
 
     @Test

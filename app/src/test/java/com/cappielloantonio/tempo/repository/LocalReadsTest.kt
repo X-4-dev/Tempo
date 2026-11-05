@@ -463,7 +463,7 @@ class LocalReadsTest {
     private fun genrePage(name: String) = songListPage().apply {
         genre = com.cappielloantonio.tempo.subsonic.models.Genre().apply { genre = name }
         title = com.cappielloantonio.tempo.util.Constants.MEDIA_BY_GENRE
-        clearSongList()
+        pageDrawn()
     }
 
     @Test
@@ -490,7 +490,7 @@ class LocalReadsTest {
         answers(list)
         val before = list.value!!.map { it.id }
 
-        page.getSongsByPage(pageOwner)
+        page.getSongsByPage()
         library!!.idle()
 
         val after = list.value!!.map { it.id }
@@ -537,7 +537,7 @@ class LocalReadsTest {
     private fun decadePage(year: Int) = songListPage().apply {
         this.year = year
         title = com.cappielloantonio.tempo.util.Constants.MEDIA_BY_YEAR
-        clearSongList()
+        pageDrawn()
     }
 
     @Test
@@ -570,7 +570,7 @@ class LocalReadsTest {
         answers(list)
 
         repeat(5) {
-            if (page.hasMorePages()) page.getSongsByPage(pageOwner)
+            if (page.hasMorePages()) page.getSongsByPage()
             library!!.idle()
         }
 

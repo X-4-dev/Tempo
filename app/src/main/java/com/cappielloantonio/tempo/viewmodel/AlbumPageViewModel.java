@@ -7,7 +7,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -23,7 +22,6 @@ import com.cappielloantonio.tempo.util.KeyedRequest;
 
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public class AlbumPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
@@ -38,7 +36,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;
-    // The last album the page loaded, details and tracks.
+    // The album the page loaded, details and tracks.
     private AlbumWithSongsID3 loadedAlbum;
 
     public AlbumPageViewModel(@NonNull Application application) {
@@ -71,17 +69,16 @@ public class AlbumPageViewModel extends AndroidViewModel {
 
     /**
      * Shows {@code album} and loads its details and tracks with one getAlbum. The page used to send
-     * two, one for each, and both again on every redraw; returning to the album last loaded now
-     * draws it from memory.
+     * two, one for each, and both again on every redraw; the page's view model belongs to the page
+     * (code health VM-4), so a redraw, Back or a rotation, draws the album from memory.
      */
-    public void setAlbum(LifecycleOwner owner, AlbumID3 album) {
-        String requestedId = album.getId();
-        this.albumId = requestedId;
+    public void setAlbum(@NonNull AlbumID3 album) {
+        this.albumId = album.getId();
         this.artistId = album.getArtistId();
         MutableLiveData<List<Child>> songs = new MutableLiveData<>();
         this.albumTracks = songs;
 
-        if (loadedAlbum != null && Objects.equals(loadedAlbum.getId(), requestedId)) {
+        if (loadedAlbum != null) {
             this.album.setValue(loadedAlbum);
             songs.setValue(songsOf(loadedAlbum));
             return;
@@ -90,10 +87,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
         // setValue, not postValue: the page observes right after this call, and a posted value
         // arrives after the observers have drawn the previous album.
         this.album.setValue(album);
-        albumRepository.getAlbumWithSongs(requestedId, loaded -> {
-            // An answer for an album the page has since left is dropped.
-            if (!Objects.equals(this.albumId, requestedId)) return;
-
+        albumRepository.getAlbumWithSongs(album.getId(), loaded -> {
             if (loaded != null) {
                 loadedAlbum = loaded;
                 this.album.setValue(loaded);

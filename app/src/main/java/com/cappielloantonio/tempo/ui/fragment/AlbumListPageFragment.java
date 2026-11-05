@@ -65,7 +65,7 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
 
         bind = FragmentAlbumListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
-        albumListPageViewModel = new ViewModelProvider(requireActivity()).get(AlbumListPageViewModel.class);
+        albumListPageViewModel = new ViewModelProvider(this).get(AlbumListPageViewModel.class);
 
         Bundle args = getArguments();
         if (args == null || UIUtil.hasLostArguments(args)) {
@@ -143,7 +143,7 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
 
         bind.albumListRecyclerView.setAdapter(albumHorizontalAdapter);
         CoverPreloader.attach(bind.albumListRecyclerView, R.id.album_catalogue_cover_image_view, CustomGlideRequest.ResourceType.Album, albumHorizontalAdapter::coverAt);
-        albumListPageViewModel.getAlbumList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), albums -> {
+        albumListPageViewModel.getAlbumList().observe(getViewLifecycleOwner(), albums -> {
             albumHorizontalAdapter.setItems(albums);
             setAlbumListPageSubtitle(albums);
             setAlbumListPageSorter();

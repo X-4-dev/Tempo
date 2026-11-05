@@ -165,7 +165,7 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
             LiveDataUtils.observeFirst(songBottomSheetViewModel.shareTrack(), getViewLifecycleOwner(), shared -> {
                 if (shared != null) {
                     MediaActions.copyLink(requireContext(), shared.getUrl());
-                    libraryViewModel.refreshShares(requireActivity());
+                    libraryViewModel.refreshShares();
                 } else {
                     // Through the application: from the sheet, it went as the sheet closed
                     Toast.makeText(requireContext().getApplicationContext(), R.string.share_create_failed, Toast.LENGTH_SHORT).show();

@@ -21,10 +21,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule;
-import androidx.lifecycle.Lifecycle;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
-import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
@@ -81,8 +78,6 @@ public class LibraryViewModelTest {
 
     private long now = 0;
     private LibraryViewModel viewModel;
-    private final LifecycleOwner owner = new TestOwner();
-
     @Before
     @SuppressWarnings("unchecked")
     public void setUp() {
@@ -126,8 +121,8 @@ public class LibraryViewModelTest {
             return request;
         });
 
-        viewModel = new LibraryViewModel(mock(Application.class), () -> now, directoryRepositories, albumRepositories, artistRepositories,
-                genreRepositories, playlistRepositories, sharingRepositories);
+        viewModel = com.cappielloantonio.tempo.testing.Sections.observed(new LibraryViewModel(mock(Application.class), () -> now, directoryRepositories, albumRepositories, artistRepositories,
+                genreRepositories, playlistRepositories, sharingRepositories));
     }
 
     @After
@@ -160,7 +155,7 @@ public class LibraryViewModelTest {
     // server request. The other samples read the local copy when Library opens.
     @Test
     public void prefetchAsksOnlyForThePlaylists() {
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
 
         verify(playlistRepositories).getOrdinaryPlaylists(true, 10, false);
         verify(albumRepository(), never()).getAlbums(anyString(), anyInt(), isNull(), isNull());
@@ -170,12 +165,12 @@ public class LibraryViewModelTest {
 
     @Test
     public void theAlbumAndArtistSamplesShareOneRandomAlbumList() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
         List<AlbumID3> random = albums(20);
 
         albumRequests.get(0).setValue(random);
 
-        assertEquals(ids(random.subList(0, 10)), ids(viewModel.getAlbumSample(owner).getValue()));
+        assertEquals(ids(random.subList(0, 10)), ids(viewModel.getAlbumSample().getValue()));
         // The artists come first from the albums the album sample doesn't show
         List<String> expected = ids(random.subList(10, 20));
         expected.addAll(ids(random.subList(0, 10)));
@@ -184,18 +179,18 @@ public class LibraryViewModelTest {
 
         List<ArtistID3> artists = new ArrayList<>();
         artistRequests.get(0).setValue(artists);
-        assertSame(artists, viewModel.getArtistSample(owner).getValue());
+        assertSame(artists, viewModel.getArtistSample().getValue());
         assertEquals(1, albumRequests.size());
     }
 
     @Test
     public void aSmallLibraryGivesWhatItHas() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
         List<AlbumID3> random = albums(4);
 
         albumRequests.get(0).setValue(random);
 
-        assertEquals(ids(random), ids(viewModel.getAlbumSample(owner).getValue()));
+        assertEquals(ids(random), ids(viewModel.getAlbumSample().getValue()));
         assertEquals(ids(random), ids(artistSources.get(0)));
     }
 
@@ -203,32 +198,32 @@ public class LibraryViewModelTest {
     // again next time, where the split threw on the null list
     @Test
     public void aRandomListThatCantBeReadLeavesBothSamplesToBeReadAgain() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
 
         albumRequests.get(0).setValue(null);
 
-        assertNull(viewModel.getAlbumSample(owner).getValue());
-        assertNull(viewModel.getArtistSample(owner).getValue());
+        assertNull(viewModel.getAlbumSample().getValue());
+        assertNull(viewModel.getArtistSample().getValue());
         assertTrue("no artists asked for", artistRequests.isEmpty());
         assertEquals("read again", 2, albumRequests.size());
     }
 
     @Test
     public void thePagesTwoSamplesReadOneRandomList() {
-        viewModel.getAlbumSample(owner);
-        viewModel.getArtistSample(owner);
+        viewModel.getAlbumSample();
+        viewModel.getArtistSample();
 
         verify(albumRepository(), times(1)).getAlbums("random", 20, null, null);
     }
 
     @Test
     public void samplesAlreadyReadAreNotReadAgain() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
         albumRequests.get(0).setValue(albums(20));
         artistRequests.get(0).setValue(new ArrayList<>());
 
-        viewModel.getAlbumSample(owner);
-        viewModel.getArtistSample(owner);
+        viewModel.getAlbumSample();
+        viewModel.getArtistSample();
 
         assertEquals(1, albumRequests.size());
         assertEquals(1, artistRequests.size());
@@ -236,10 +231,10 @@ public class LibraryViewModelTest {
 
     @Test
     public void openingDuringThePlaylistPrefetchDoesNotAskAgain() {
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
         now += 5_000;
 
-        viewModel.getPlaylistSample(owner);
+        viewModel.getPlaylistSample();
 
         verify(playlistRepositories, times(1)).getOrdinaryPlaylists(true, 10, false);
     }
@@ -247,21 +242,21 @@ public class LibraryViewModelTest {
     @Test
     public void anUnansweredPlaylistPrefetchIsWaitedForHoweverLong() {
         // Every read answers (code health DATA-1): no resend after a timeout
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
         now += 31_000;
 
-        viewModel.getPlaylistSample(owner);
+        viewModel.getPlaylistSample();
 
         verify(playlistRepositories, times(1)).getOrdinaryPlaylists(true, 10, false);
     }
 
     @Test
     public void musicFolderChangeReadsTheSamplesAgain() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
 
         viewModel.clearCacheIfMusicFolderChanged();
-        viewModel.getArtistSample(owner);
+        viewModel.getArtistSample();
 
         verify(albumRepository(), times(2)).getAlbums("random", 20, null, null);
     }
@@ -270,62 +265,62 @@ public class LibraryViewModelTest {
     // back on All libraries Library still showed only the last library's genres (F6)
     @Test
     public void aNewLibraryReadsTheGenresAgain() {
-        viewModel.getGenreSample(owner);
+        viewModel.getGenreSample();
         genreRequests.get(0).setValue(new ArrayList<>());
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
 
         // As the page opens: this takes the change, before anything re-reads
         viewModel.clearCacheIfMusicFolderChanged();
-        viewModel.getGenreSample(owner);
+        viewModel.getGenreSample();
 
         assertEquals(2, genreRequests.size());
     }
 
     @Test
     public void aNewLibraryAloneAsksForNoGenres() {
-        viewModel.getGenreSample(owner);
+        viewModel.getGenreSample();
         genreRequests.get(0).setValue(new ArrayList<>());
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
 
-        viewModel.reloadIfMusicFolderChanged(owner, false);
+        viewModel.reloadIfMusicFolderChanged(false);
 
         assertEquals("only a section on show asks", 1, genreRequests.size());
     }
 
     @Test
     public void genresReadForTheLibraryLeftAreDropped() {
-        viewModel.getGenreSample(owner);
+        viewModel.getGenreSample();
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
         viewModel.clearCacheIfMusicFolderChanged();
 
         genreRequests.get(0).setValue(new ArrayList<>());
 
-        assertNull(viewModel.getGenreSample(owner).getValue());
+        assertNull(viewModel.getGenreSample().getValue());
         assertEquals(2, genreRequests.size());
     }
 
     @Test
     public void anAnswerForTheLibraryLeftIsDropped() {
-        viewModel.getAlbumSample(owner);
+        viewModel.getAlbumSample();
         preferences.when(Preferences::getActiveMusicFolderId).thenReturn("2");
         viewModel.clearCacheIfMusicFolderChanged();
 
         albumRequests.get(0).setValue(albums(20));
 
-        assertEquals(null, viewModel.getAlbumSample(owner).getValue());
+        assertEquals(null, viewModel.getAlbumSample().getValue());
     }
 
     @Test
     public void prefetchSendsItsRequestInTheBackground() {
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
 
         assertEquals(List.of(true), playlistRequestsInBackground);
     }
 
     @Test
     public void thePagesOwnRequestsAreNotInTheBackground() {
-        viewModel.getAlbumSample(owner);
-        viewModel.getPlaylistSample(owner);
+        viewModel.getAlbumSample();
+        viewModel.getPlaylistSample();
 
         assertEquals(List.of(false), albumRequestsInBackground);
         assertEquals(List.of(false), playlistRequestsInBackground);
@@ -335,7 +330,7 @@ public class LibraryViewModelTest {
     public void prefetchIsSkippedWhenSavingData() {
         preferences.when(Preferences::isDataSavingMode).thenReturn(true);
 
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
 
         verify(playlistRepositories, never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
@@ -344,7 +339,7 @@ public class LibraryViewModelTest {
     public void prefetchIsSkippedWhenOffline() {
         connectivity.when(NetworkUtil::isOffline).thenReturn(true);
 
-        viewModel.prefetch(owner);
+        viewModel.prefetch();
 
         verify(playlistRepositories, never()).getOrdinaryPlaylists(anyBoolean(), anyInt(), anyBoolean());
     }
@@ -360,7 +355,7 @@ public class LibraryViewModelTest {
     @Test
     public void sharesTakeTheAnswerNotThePlaceholder() {
         // The empty placeholder used to hide the section on every resume until the answer
-        LiveData<List<Share>> shares = viewModel.getShares(owner);
+        LiveData<List<Share>> shares = viewModel.getShares();
         assertNull(shares.getValue());
 
         shareRequests.get(0).setValue(share("sh-1"));
@@ -369,27 +364,14 @@ public class LibraryViewModelTest {
 
     @Test
     public void aRefreshKeepsTheSharesShownUntilItsAnswer() {
-        LiveData<List<Share>> shares = viewModel.getShares(owner);
+        LiveData<List<Share>> shares = viewModel.getShares();
         shareRequests.get(0).setValue(share("sh-1"));
 
-        viewModel.refreshShares(owner);
+        viewModel.refreshShares();
         assertEquals("sh-1", shares.getValue().get(0).getId());
 
         shareRequests.get(1).setValue(share("sh-2"));
         assertEquals("sh-2", shares.getValue().get(0).getId());
     }
 
-    private static class TestOwner implements LifecycleOwner {
-        private final LifecycleRegistry lifecycle = LifecycleRegistry.createUnsafe(this);
-
-        TestOwner() {
-            lifecycle.setCurrentState(Lifecycle.State.RESUMED);
-        }
-
-        @NonNull
-        @Override
-        public Lifecycle getLifecycle() {
-            return lifecycle;
-        }
-    }
 }

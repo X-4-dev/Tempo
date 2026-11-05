@@ -5,7 +5,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -35,7 +34,7 @@ public class ArtistListPageViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<ArtistID3>> getArtistList(LifecycleOwner owner) {
+    public LiveData<List<ArtistID3>> getArtistList() {
         artistList = new MutableLiveData<>(new ArrayList<>());
 
         switch (title) {

@@ -91,8 +91,8 @@ public class PlaylistCatalogueFragment extends Fragment implements Navigates {
         bind.playlistCatalogueRecyclerView.setAdapter(playlistHorizontalAdapter);
 
         if (getActivity() != null) {
-            PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> playlistCatalogueViewModel.onPlaylistsChanged(getViewLifecycleOwner(), version));
-            playlistCatalogueViewModel.getPlaylistList(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), playlists -> {
+            PlaylistRepository.getPlaylistsChanged().observe(getViewLifecycleOwner(), version -> playlistCatalogueViewModel.onPlaylistsChanged(version));
+            playlistCatalogueViewModel.getPlaylistList().observe(getViewLifecycleOwner(), playlists -> {
                 if (playlists != null) playlistHorizontalAdapter.setItems(playlists);
                 if (playlists != null) UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_playlists, playlists.size());
             });

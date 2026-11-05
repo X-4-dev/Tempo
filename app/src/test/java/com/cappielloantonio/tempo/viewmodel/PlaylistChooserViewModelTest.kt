@@ -57,7 +57,7 @@ class PlaylistChooserViewModelTest {
         })
         `when`(playlists.getPlaylistSongs(anyString())).thenReturn(playlistSongs)
 
-        viewModel = PlaylistChooserViewModel(mock(Application::class.java), playlists)
+        viewModel = com.cappielloantonio.tempo.testing.Sections.observed(PlaylistChooserViewModel(mock(Application::class.java), playlists))
         viewModel.setSongsToAdd(arrayListOf(Child(id = "a"), Child(id = "b"), Child(id = "c")))
     }
 
@@ -126,11 +126,8 @@ class PlaylistChooserViewModelTest {
     @Test
     fun theChooserAsksForPlaylistsSongsCanBeAddedTo() {
         `when`(repository().getOrdinaryPlaylists(false, -1, true)).thenReturn(MutableLiveData(listOf(playlist())))
-        val owner = object : androidx.lifecycle.LifecycleOwner {
-            override val lifecycle = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
-        }
 
-        val playlists = viewModel.getPlaylistList(owner)
+        val playlists = viewModel.getPlaylistList()
 
         // Smart playlists and ones the server won't let this user change (other users') are left out
         verify(repository()).getOrdinaryPlaylists(false, -1, true)

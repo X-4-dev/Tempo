@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
@@ -55,11 +52,6 @@ class SongListPageViewModelTest {
     private val decadeRequests = mutableListOf<DecadeRequest>()
     private val trackRequests = mutableListOf<AlbumRepository.AlbumsTracksCallback>()
 
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     private lateinit var viewModel: SongListPageViewModel
 
     @Before
@@ -75,8 +67,11 @@ class SongListPageViewModelTest {
             decadeRequests.add(DecadeRequest(it.getArgument(0), it.getArgument(1), it.getArgument(2), HashSet(it.getArgument<Set<String>>(3)), it.getArgument(4), it.getArgument(5)))
             null
         }.`when`(albums).getRandomAlbumsOfYears(anyInt(), anyInt(), anyInt(), any(), any(), any())
-        viewModel = SongListPageViewModel(mock(Application::class.java), songs, artists, albums)
+        viewModel = newPage()
     }
+
+    // Each page has its own view model (code health VM-4)
+    private fun newPage() = SongListPageViewModel(mock(Application::class.java), songs, artists, albums)
 
     @After
     fun tearDown() {
@@ -91,13 +86,13 @@ class SongListPageViewModelTest {
     private fun openGenre() {
         viewModel.genre = Genre().apply { genre = "Jazz" }
         viewModel.title = Constants.MEDIA_BY_GENRE
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
     }
 
     private fun openDecade() {
         viewModel.year = 1990
         viewModel.title = Constants.MEDIA_BY_YEAR
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
     }
 
     @Test
@@ -107,20 +102,23 @@ class SongListPageViewModelTest {
         // No year range: 0 to 3000 changed nothing but made the server's query several times slower
         verify(songRepository()).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
 
+        viewModel = newPage()
         viewModel.artist = ArtistID3().apply { id = "ar-1"; name = "Name" }
         viewModel.title = Constants.MEDIA_BY_ARTIST
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
         viewModel.songList
         verify(artists).getTopSongs("ar-1", 50)
 
+        viewModel = newPage()
         openDecade()
         viewModel.songList
         assertEquals(1, decadeRequests.size)
         assertEquals(listOf(1990, 1999, 500), decadeRequests[0].let { listOf(it.fromYear, it.toYear, it.count) })
         verify(songRepository(), never()).getRandomSample(anyInt(), any(), any())
 
+        viewModel = newPage()
         viewModel.title = Constants.MEDIA_STARRED
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
         viewModel.songList
         verify(songRepository()).getStarredSongs(false, -1)
     }
@@ -137,14 +135,50 @@ class SongListPageViewModelTest {
     }
 
     @Test
-    fun aPageOpeningAgainFetchesAfresh() {
+    fun aGenrePageDrawnAgainKeepsItsSongs() {
+        openGenre()
+        val list = viewModel.songList
+
+        viewModel.pageDrawn()
+
+        assertSame(list, viewModel.songList)
+        verify(songRepository()).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
+    }
+
+    @Test
+    fun aDecadePageDrawnAgainKeepsItsSongs() {
+        openDecade()
+        val list = viewModel.songList
+
+        viewModel.pageDrawn()
+
+        assertSame(list, viewModel.songList)
+        assertEquals(1, decadeRequests.size)
+    }
+
+    @Test
+    fun aFailedGenrePageDrawnAgainAsksAgain() {
         openGenre()
         viewModel.songList
+        genreRequests[0].onFailure.run()
 
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
         viewModel.songList
 
         verify(songRepository(), times(2)).getRandomSampleWithGenre(eq(500), isNull(), isNull(), eq("Jazz"), any())
+    }
+
+    @Test
+    fun theStarredPageDrawnAgainReadsItsSongsAfresh() {
+        // A star taken off on a page opened from here must not be shown after Back
+        viewModel.title = Constants.MEDIA_STARRED
+        viewModel.pageDrawn()
+        viewModel.songList
+
+        viewModel.pageDrawn()
+        viewModel.songList
+
+        verify(songRepository(), times(2)).getStarredSongs(false, -1)
     }
 
     // Decades
@@ -189,7 +223,7 @@ class SongListPageViewModelTest {
         openDecade()
         viewModel.songList
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
 
         assertEquals(1, decadeRequests.size)
     }
@@ -201,7 +235,7 @@ class SongListPageViewModelTest {
         decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
         trackRequests[0].onSongsCollected(songs(5))
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         val page = decadeRequests[1]
         assertEquals(25, page.count)
         assertEquals(setOf("a", "b"), page.shown)
@@ -219,12 +253,12 @@ class SongListPageViewModelTest {
         viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
 
         decadeRequests[1].answer.onAlbums(emptyList())
 
         assertFalse(viewModel.hasMorePages())
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         assertEquals(2, decadeRequests.size)
         assertEquals(1, trackRequests.size)
     }
@@ -271,7 +305,7 @@ class SongListPageViewModelTest {
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         decadeRequests[1].onFailure.run()
 
         assertEquals(false, viewModel.songListFailed.value)
@@ -284,26 +318,13 @@ class SongListPageViewModelTest {
         val list = viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         decadeRequests[1].answer.onAlbums(listOf(album("b")))
 
         trackRequests[1].onSongsCollected(emptyList())
 
         assertEquals(false, viewModel.songListFailed.value)
         assertEquals(5, list.value?.size)
-    }
-
-    @Test
-    fun albumsAnsweredAfterTheDecadeWasLeftAreDropped() {
-        openDecade()
-        val list = viewModel.songList
-
-        openDecade()
-        viewModel.songList
-        decadeRequests[0].answer.onAlbums(listOf(album("a")))
-
-        assertEquals(0, trackRequests.size)
-        assertFalse(list.isInitialized)
     }
 
     // Genres
@@ -324,20 +345,7 @@ class SongListPageViewModelTest {
         viewModel.songList
         decadeRequests[0].onFailure.run()
 
-        viewModel.clearSongList()
-
-        assertEquals(false, viewModel.songListFailed.value)
-    }
-
-    @Test
-    fun aFailureAfterItsPageWasLeftIsNotShownOnTheNext() {
-        openDecade()
-        viewModel.songList
-
-        viewModel.title = Constants.MEDIA_STARRED
-        viewModel.clearSongList()
-        viewModel.songList
-        decadeRequests[0].onFailure.run()
+        viewModel.pageDrawn()
 
         assertEquals(false, viewModel.songListFailed.value)
     }
@@ -368,7 +376,7 @@ class SongListPageViewModelTest {
 
         assertEquals(120, list.value?.size)
         assertFalse(viewModel.hasMorePages())
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         assertEquals(1, genreRequests.size)
     }
 
@@ -377,28 +385,16 @@ class SongListPageViewModelTest {
         openGenre()
         viewModel.songList
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
 
         assertEquals(1, genreRequests.size)
-    }
-
-    @Test
-    fun aGenresFirstPageAnsweredAfterTheGenreWasLeftIsDropped() {
-        openGenre()
-        val list = viewModel.songList
-
-        openGenre()
-        viewModel.songList
-        genreRequests[0].answer.value = songs(500, from = 1000)
-
-        assertFalse(list.isInitialized)
     }
 
     @Test
     fun aFullGenreSampleLoadsMoreRandomSongsOntoIt() {
         val list = genreSampleOf500()
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         verify(songRepository()).getRandomSampleWithGenre(eq(100), isNull(), isNull(), eq("Jazz"), any())
         // 490 to 589: the first eleven were on the list already
         genreRequests[1].answer.value = songs(100, from = 490)
@@ -411,22 +407,21 @@ class SongListPageViewModelTest {
     fun aGenrePageWithNothingNewStopsPaging() {
         val list = genreSampleOf500()
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         genreRequests[1].answer.value = songs(100, from = 1)
 
         assertEquals(500, list.value?.size)
         assertFalse(viewModel.hasMorePages())
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
         assertEquals(2, genreRequests.size)
     }
 
     @Test
-    fun aGenrePageAnsweredAfterTheGenreWasLeftIsDropped() {
+    fun aNextPageAnsweredAfterANewBatchIsDropped() {
         val list = genreSampleOf500()
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
 
-        openGenre()
-        viewModel.songList
+        viewModel.reloadSongList()
         genreRequests[1].answer.value = songs(10, from = 1000)
 
         assertEquals(500, list.value?.size)
@@ -484,26 +479,29 @@ class SongListPageViewModelTest {
     }
 
     @Test
-    fun aPageLeftBeforeItsFirstPageHandsNothingOver() {
+    fun aShuffleWaitingGetsTheFirstPageAfterAnotherPageOpens() {
+        // Each page has its own view model. MediaManager.addToMix drops the songs if something else started.
         openGenre()
         viewModel.songList
         var handed: List<Child>? = null
         viewModel.whenFirstPageLoaded { handed = it }
+        val waiting = genreRequests[0]
 
+        viewModel = newPage()
         openGenre()
         viewModel.songList
-        genreRequests[0].answer.value = songs(500)
+        waiting.answer.value = songs(500)
 
-        assertEquals(null, handed)
+        assertEquals(500, handed?.size)
     }
 
     @Test
     fun otherListsHaveNoPages() {
         viewModel.title = Constants.MEDIA_STARRED
-        viewModel.clearSongList()
+        viewModel.pageDrawn()
         viewModel.songList
 
-        viewModel.getSongsByPage(owner)
+        viewModel.getSongsByPage()
 
         assertFalse(viewModel.hasMorePages())
         assertEquals(0, genreRequests.size)

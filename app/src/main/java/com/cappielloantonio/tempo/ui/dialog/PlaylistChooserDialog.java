@@ -159,7 +159,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
         playlistDialogHorizontalAdapter = new PlaylistDialogHorizontalAdapter(this);
         bind.playlistDialogRecyclerView.setAdapter(playlistDialogHorizontalAdapter);
 
-        playlistChooserViewModel.getPlaylistList(this).observe(this, playlists -> {
+        playlistChooserViewModel.getPlaylistList().observe(this, playlists -> {
             if (playlists != null) {
                 if (!playlists.isEmpty()) {
                     if (bind != null) bind.noPlaylistsCreatedTextView.setVisibility(View.GONE);

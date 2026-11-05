@@ -6,7 +6,6 @@ import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
@@ -15,6 +14,7 @@ import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.Section;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -26,7 +26,7 @@ public class DownloadViewModel extends AndroidViewModel {
 
     private final DownloadRepository downloadRepository;
 
-    private final MutableLiveData<List<Child>> downloadedTrackSample = new MutableLiveData<>(null);
+    private final Section<List<Child>> downloadedTrackSample = new Section<>();
     private final MutableLiveData<ArrayList<DownloadStack>> viewStack = new MutableLiveData<>(null);
 
     public DownloadViewModel(@NonNull Application application) {
@@ -43,13 +43,13 @@ public class DownloadViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<Child>> getDownloadedTracks(LifecycleOwner owner) {
+    public LiveData<List<Child>> getDownloadedTracks() {
         // Each download is a song: the list is handed on as it is, not copied on the main thread (VM-3).
         // Room gives a new list per change, which nothing adds to.
-        downloadRepository.getLiveDownload().observe(owner, downloads -> {
+        downloadedTrackSample.show(downloadRepository.getLiveDownload(), downloads -> {
             @SuppressWarnings("unchecked")
             List<Child> songs = downloads != null ? (List<Child>) (List<? extends Child>) downloads : null;
-            downloadedTrackSample.postValue(songs);
+            downloadedTrackSample.setValue(songs);
         });
         return downloadedTrackSample;
     }

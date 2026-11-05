@@ -153,7 +153,7 @@ public class DownloadFragment extends Fragment implements Navigates {
             }
         });
 
-        downloadViewModel.getDownloadedTracks(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), songs -> {
+        downloadViewModel.getDownloadedTracks().observe(getViewLifecycleOwner(), songs -> {
             if (songs != null) {
                 downloadedSongs = songs;
 

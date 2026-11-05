@@ -107,10 +107,10 @@ public class ArtistCatalogueFragment extends Fragment implements Navigates {
         SortPopup.on(bind.artistListSortImageView, R.menu.sort_artist_popup_menu)
                 .order(R.id.menu_artist_sort_name, Constants.ARTIST_ORDER_BY_NAME)
                 .order(R.id.menu_artist_sort_random, Constants.ARTIST_ORDER_BY_RANDOM)
-                .onChosen(title -> artistCatalogueViewModel.sortLabel = title)
+                .onChosen(artistCatalogueViewModel::setSortLabel)
                 .onSort(order -> artistCatalogueViewModel.setSort(order))
                 .attach();
-        if (artistCatalogueViewModel.sortLabel != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.sortLabel);
+        if (artistCatalogueViewModel.getSortLabel() != null) bind.artistListSortImageView.setText(artistCatalogueViewModel.getSortLabel());
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */

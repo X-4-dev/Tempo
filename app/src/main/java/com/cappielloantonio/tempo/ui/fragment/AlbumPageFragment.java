@@ -75,7 +75,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
 
         bind = FragmentAlbumPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
-        albumPageViewModel = new ViewModelProvider(requireActivity()).get(AlbumPageViewModel.class);
+        albumPageViewModel = new ViewModelProvider(this).get(AlbumPageViewModel.class);
 
         Bundle args = getArguments();
         if (args == null || args.getParcelable(Constants.ALBUM_OBJECT) == null || UIUtil.hasLostArguments(args)) {
@@ -157,7 +157,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private void init(View view) {
         AlbumID3 albumArg = requireArguments().getParcelable(Constants.ALBUM_OBJECT);
         assert albumArg != null;
-        albumPageViewModel.setAlbum(getViewLifecycleOwner(), albumArg);
+        albumPageViewModel.setAlbum(albumArg);
         ToggleButton favoriteToggle = view.findViewById(R.id.button_favorite);
         favoriteToggle.setChecked(FavoriteRegistry.resolve(FavoriteRegistry.Kind.ALBUM, albumArg.getId(), albumArg.getStarred() != null));
 

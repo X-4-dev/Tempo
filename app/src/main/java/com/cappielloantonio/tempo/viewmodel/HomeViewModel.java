@@ -7,10 +7,8 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
-import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 
 import com.cappielloantonio.tempo.interfaces.StarCallback;
@@ -36,6 +34,7 @@ import com.cappielloantonio.tempo.util.MusicFolderScope;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.SamplePages;
 import com.cappielloantonio.tempo.util.StarredSync;
+import com.cappielloantonio.tempo.util.Section;
 import com.google.common.reflect.TypeToken;
 import com.google.gson.Gson;
 
@@ -44,7 +43,6 @@ import java.util.Calendar;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
@@ -63,23 +61,23 @@ public class HomeViewModel extends AndroidViewModel {
 
     private final EnumMap<StarredSync.Kind, LiveData<List<StarredSync.Group>>> starredToSync = new EnumMap<>(StarredSync.Kind.class);
 
-    private final MutableLiveData<List<Child>> dicoverSongSample = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> newReleasedAlbum = new MutableLiveData<>();
-    private final MutableLiveData<List<Child>> starredTracksSample = new MutableLiveData<>();
-    private final MutableLiveData<List<ArtistID3>> starredArtistsSample = new MutableLiveData<>();
-    private final MutableLiveData<List<ArtistID3>> bestOfArtists = new MutableLiveData<>();
-    private final MutableLiveData<List<Child>> starredTracks = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> starredAlbums = new MutableLiveData<>();
-    private final MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> mostPlayedAlbumSample = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> recentlyPlayedAlbumSample = new MutableLiveData<>();
-    private final MutableLiveData<List<Integer>> years = new MutableLiveData<>();
-    private final MutableLiveData<List<AlbumID3>> recentlyAddedAlbumSample = new MutableLiveData<>();
+    private final Section<List<Child>> dicoverSongSample;
+    private final Section<List<AlbumID3>> newReleasedAlbum;
+    private final Section<List<Child>> starredTracksSample;
+    private final Section<List<ArtistID3>> starredArtistsSample;
+    private final Section<List<ArtistID3>> bestOfArtists;
+    private final Section<List<Child>> starredTracks;
+    private final Section<List<AlbumID3>> starredAlbums;
+    private final Section<List<ArtistID3>> starredArtists;
+    private final Section<List<AlbumID3>> mostPlayedAlbumSample;
+    private final Section<List<AlbumID3>> recentlyPlayedAlbumSample;
+    private final Section<List<Integer>> years;
+    private final Section<List<AlbumID3>> recentlyAddedAlbumSample;
     // The listening checks' changes already shown (LocalListening.lovesChanges, playsChanges)
     private long lovesSeen = versionOf(LocalListening.lovesChanges());
     private long playsSeen = versionOf(LocalListening.playsChanges());
 
-    private final MutableLiveData<List<Chronology>> thisGridTopSong = new MutableLiveData<>();
+    private final Section<List<Chronology>> thisGridTopSong = new Section<>();
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
     // the pins in Room, which are followed for as long as Home observes this
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
@@ -108,15 +106,24 @@ public class HomeViewModel extends AndroidViewModel {
         this.favoriteRepository = favoriteRepository;
         this.playlistRepository = playlistRepository;
         this.starredSyncRepository = starredSyncRepository;
+
+        dicoverSongSample = new Section<>(() -> songRepository.getRandomSample(10, null, null), musicFolder);
+        newReleasedAlbum = new Section<>(musicFolder);
+        starredTracksSample = new Section<>(() -> songRepository.getStarredSongs(true, 10));
+        starredArtistsSample = new Section<>(() -> artistRepository.getStarredArtists(true, 10));
+        bestOfArtists = new Section<>(() -> artistRepository.getStarredArtists(true, 20));
+        starredTracks = new Section<>(() -> songRepository.getStarredSongs(true, 20));
+        starredAlbums = new Section<>(() -> albumRepository.getStarredAlbums(true, 20));
+        starredArtists = new Section<>(() -> artistRepository.getStarredArtists(true, 20));
+        mostPlayedAlbumSample = new Section<>(() -> albumRepository.getAlbums("frequent", 20, null, null), musicFolder);
+        recentlyPlayedAlbumSample = new Section<>(() -> albumRepository.getAlbums("recent", 20, null, null), musicFolder);
+        recentlyAddedAlbumSample = new Section<>(() -> albumRepository.getAlbums("newest", 20, null, null), musicFolder);
+        years = new Section<>(albumRepository::getDecades, musicFolder);
     }
 
     @NonNull
-    public LiveData<List<Child>> getDiscoverSongSample(LifecycleOwner owner) {
-        if (needed(dicoverSongSample)) {
-            songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
-        }
-
-        return dicoverSongSample;
+    public LiveData<List<Child>> getDiscoverSongSample() {
+        return dicoverSongSample.ask();
     }
 
     @NonNull
@@ -125,18 +132,15 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<Chronology>> getChronologySample(LifecycleOwner owner) {
+    public LiveData<List<Chronology>> getChronologySample() {
         // A new view shows last week, as its menu label does
         chronologyPeriod = 0;
         topSongsPage = 0;
         samplePages.reset(PAGES_TOP_SONGS);
-        loadTopSongs(owner);
+        loadTopSongs();
         return thisGridTopSong;
     }
 
-    // The top songs' query for the period shown. Room answers it again on every play, so the
-    // previous period's query is dropped: it used to overwrite the period just chosen.
-    private LiveData<List<Chronology>> topSongsSource;
     // Only songs in the local copy (plan deviation 22). The library's readers may finish in any
     // order, so only the newest answer's list is kept.
     private int topSongsAnswer;
@@ -151,124 +155,72 @@ public class HomeViewModel extends AndroidViewModel {
         });
     };
 
-    private void followTopSongs(LifecycleOwner owner, LiveData<List<Chronology>> source) {
-        if (topSongsSource != null) topSongsSource.removeObserver(topSongsObserver);
-        topSongsSource = source;
-        source.observe(owner, topSongsObserver);
-    }
-
     @NonNull
-    public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums(LifecycleOwner owner) {
-        if (needed(newReleasedAlbum)) {
-            fetchRecentlyReleasedAlbums(owner, 0);
-        }
+    public LiveData<List<AlbumID3>> getRecentlyReleasedAlbums() {
+        if (newReleasedAlbum.needed()) fetchRecentlyReleasedAlbums(0);
 
         return newReleasedAlbum;
     }
 
-    private void fetchRecentlyReleasedAlbums(LifecycleOwner owner, int page) {
+    private void fetchRecentlyReleasedAlbums(int page) {
         if (page == 0) samplePages.reset(PAGES_NEW_RELEASES);
-        int request = newPageRequest(PAGES_NEW_RELEASES);
         int currentYear = Calendar.getInstance().get(Calendar.YEAR);
-        Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(newReleasedAlbum);
+        Observer<List<AlbumID3>> setIfCurrent = newReleasedAlbum.setter();
 
-        albumRepository.getAlbums("byYear", 500, currentYear, currentYear).observe(owner, albums -> {
-            // Already newest first (sorted with the read, off the main thread). A failed read answers
-            // null, which is passed on (page() keeps it): the section hides instead of loading for good
-            if (isLatestPageRequest(PAGES_NEW_RELEASES, request)) {
-                setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, albums));
-            }
-        });
+        // Already newest first (sorted with the read, off the main thread). A failed read answers
+        // null, which is passed on (page() keeps it): the section hides instead of loading for good
+        newReleasedAlbum.show(albumRepository.getAlbums("byYear", 500, currentYear, currentYear),
+                albums -> setIfCurrent.onChanged(samplePages.page(PAGES_NEW_RELEASES, page, albums)));
     }
 
     @NonNull
-    public LiveData<List<Child>> getStarredTracksSample(LifecycleOwner owner) {
-        if (needed(starredTracksSample)) {
-            songRepository.getStarredSongs(true, 10).observe(owner, starredTracksSample::postValue);
-        }
-
-        return starredTracksSample;
+    public LiveData<List<Child>> getStarredTracksSample() {
+        return starredTracksSample.ask();
     }
 
     @NonNull
-    public LiveData<List<ArtistID3>> getStarredArtistsSample(LifecycleOwner owner) {
-        if (needed(starredArtistsSample)) {
-            artistRepository.getStarredArtists(true, 10).observe(owner, starredArtistsSample::postValue);
-        }
-
-        return starredArtistsSample;
+    public LiveData<List<ArtistID3>> getStarredArtistsSample() {
+        return starredArtistsSample.ask();
     }
 
     @NonNull
-    public LiveData<List<ArtistID3>> getBestOfArtists(LifecycleOwner owner) {
-        if (needed(bestOfArtists)) {
-            artistRepository.getStarredArtists(true, 20).observe(owner, bestOfArtists::postValue);
-        }
-
-        return bestOfArtists;
+    public LiveData<List<ArtistID3>> getBestOfArtists() {
+        return bestOfArtists.ask();
     }
 
     @NonNull
-    public LiveData<List<Child>> getStarredTracks(LifecycleOwner owner) {
-        if (needed(starredTracks)) {
-            songRepository.getStarredSongs(true, 20).observe(owner, starredTracks::postValue);
-        }
-
-        return starredTracks;
+    public LiveData<List<Child>> getStarredTracks() {
+        return starredTracks.ask();
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getStarredAlbums(LifecycleOwner owner) {
-        if (needed(starredAlbums)) {
-            albumRepository.getStarredAlbums(true, 20).observe(owner, starredAlbums::postValue);
-        }
-
-        return starredAlbums;
+    public LiveData<List<AlbumID3>> getStarredAlbums() {
+        return starredAlbums.ask();
     }
 
     @NonNull
-    public LiveData<List<ArtistID3>> getStarredArtists(LifecycleOwner owner) {
-        if (needed(starredArtists)) {
-            artistRepository.getStarredArtists(true, 20).observe(owner, starredArtists::postValue);
-        }
-
-        return starredArtists;
+    public LiveData<List<ArtistID3>> getStarredArtists() {
+        return starredArtists.ask();
     }
 
     @NonNull
-    public LiveData<List<Integer>> getYearList(LifecycleOwner owner) {
-        if (needed(years)) {
-            albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
-        }
-
-        return years;
+    public LiveData<List<Integer>> getYearList() {
+        return years.ask();
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getMostPlayedAlbums(LifecycleOwner owner) {
-        if (needed(mostPlayedAlbumSample)) {
-            albumRepository.getAlbums("frequent", 20, null, null).observe(owner, musicFolder.setIfCurrent(mostPlayedAlbumSample));
-        }
-
-        return mostPlayedAlbumSample;
+    public LiveData<List<AlbumID3>> getMostPlayedAlbums() {
+        return mostPlayedAlbumSample.ask();
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        if (needed(recentlyAddedAlbumSample)) {
-            albumRepository.getAlbums("newest", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyAddedAlbumSample));
-        }
-
-        return recentlyAddedAlbumSample;
+    public LiveData<List<AlbumID3>> getMostRecentlyAddedAlbums() {
+        return recentlyAddedAlbumSample.ask();
     }
 
     @NonNull
-    public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        if (needed(recentlyPlayedAlbumSample)) {
-            albumRepository.getAlbums("recent", 20, null, null).observe(owner, musicFolder.setIfCurrent(recentlyPlayedAlbumSample));
-        }
-
-        return recentlyPlayedAlbumSample;
+    public LiveData<List<AlbumID3>> getRecentlyPlayedAlbumList() {
+        return recentlyPlayedAlbumSample.ask();
     }
 
     /**
@@ -287,7 +239,7 @@ public class HomeViewModel extends AndroidViewModel {
      * one more pair behind; now one Room source and the latest answer.
      */
     @NonNull
-    public LiveData<List<Playlist>> getPinnedPlaylists(LifecycleOwner owner) {
+    public LiveData<List<Playlist>> getPinnedPlaylists() {
         if (!followingPins) {
             followingPins = true;
             // No value until both are known (an empty one hid the section's outline at once); a
@@ -298,7 +250,7 @@ public class HomeViewModel extends AndroidViewModel {
             });
         }
 
-        LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), owner, remote -> {
+        LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), remote -> {
             serverPlaylists = remote;
             showPinnedPlaylists();
         });
@@ -307,9 +259,9 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     /** The pinned playlists from a new getPlaylists, not the answer shared for 30 s. */
-    public void refreshPinnedPlaylists(LifecycleOwner owner) {
+    public void refreshPinnedPlaylists() {
         PlaylistRepository.forgetPlaylists();
-        getPinnedPlaylists(owner);
+        getPinnedPlaylists();
     }
 
     private void showPinnedPlaylists() {
@@ -344,15 +296,15 @@ public class HomeViewModel extends AndroidViewModel {
     private int topSongsPage = 0;
 
     /** The top songs again for the period shown: songs synced since then now pass the filter. */
-    public void refreshTopSongs(LifecycleOwner owner) {
-        changeChronologyPeriod(owner, chronologyPeriod);
+    public void refreshTopSongs() {
+        changeChronologyPeriod(chronologyPeriod);
     }
 
-    public void changeChronologyPeriod(LifecycleOwner owner, int period) {
+    public void changeChronologyPeriod(int period) {
         chronologyPeriod = period;
         topSongsPage = 0;
         samplePages.reset(PAGES_TOP_SONGS);
-        loadTopSongs(owner);
+        loadTopSongs();
     }
 
     /** The rank of the first top song shown: 1, or on from the pages before it (SamplePages). */
@@ -364,9 +316,11 @@ public class HomeViewModel extends AndroidViewModel {
         return chronologyPeriod;
     }
 
-    private void loadTopSongs(LifecycleOwner owner) {
+    private void loadTopSongs() {
         long[] range = chronologyRange(chronologyPeriod);
-        followTopSongs(owner, chronologyRepository.getChronology(Preferences.getServerId(), range[0], range[1], SamplePages.size(topSongsPage)));
+        // The query for the period shown. Room answers it again on every play, so the previous
+        // period's query goes: it used to overwrite the period just chosen.
+        thisGridTopSong.show(chronologyRepository.getChronology(Preferences.getServerId(), range[0], range[1], SamplePages.size(topSongsPage)), topSongsObserver);
     }
 
     /** The plays counted for a period (0 last week, 1 last month, 2 last year): now, and back then. */
@@ -412,22 +366,14 @@ public class HomeViewModel extends AndroidViewModel {
 
         // Read again on the next ask; what they show stays until the new answer replaces it (null
         // is "couldn't load", which hides a section)
-        stale.addAll(java.util.Arrays.asList(dicoverSongSample, newReleasedAlbum, mostPlayedAlbumSample,
-                recentlyPlayedAlbumSample, recentlyAddedAlbumSample, years));
+        dicoverSongSample.markStale();
+        newReleasedAlbum.markStale();
+        mostPlayedAlbumSample.markStale();
+        recentlyPlayedAlbumSample.markStale();
+        recentlyAddedAlbumSample.markStale();
+        years.markStale();
 
         return true;
-    }
-
-    // Sections cached under a music library left since (clearCacheIfMusicFolderChanged)
-    private final Set<LiveData<?>> stale = new HashSet<>();
-
-    /**
-     * Whether a section's content must be asked for: never answered, couldn't be loaded (null:
-     * asked again on the next visit), or stale since the music library changed.
-     */
-    private boolean needed(LiveData<?> section) {
-        boolean wasStale = stale.remove(section);
-        return wasStale || section.getValue() == null;
     }
 
     /**
@@ -435,24 +381,24 @@ public class HomeViewModel extends AndroidViewModel {
      * Clearing alone would leave it blank until the user navigated away and back, so this clears
      * and then refetches into the same LiveData the screen is already observing.
      */
-    public void reloadIfMusicFolderChanged(LifecycleOwner owner) {
+    public void reloadIfMusicFolderChanged() {
         if (!clearCacheIfMusicFolderChanged()) return;
 
         // Guarded the same way the sections' set-up in HomeTabMusicFragment (sectionTable) are, so reload asks for a
         // sector exactly when that sector was set up. The predicate reports the opposite of its
         // name: true means the sector is hidden (left out of the saved list, or unticked in it).
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) reload(owner, dicoverSongSample, this::refreshDiscoverySongSample);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) reload(owner, newReleasedAlbum, this::refreshRecentlyReleasedAlbums);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) reload(owner, mostPlayedAlbumSample, this::refreshMostPlayedAlbums);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) reload(owner, recentlyPlayedAlbumSample, this::refreshRecentlyPlayedAlbumList);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) reload(owner, recentlyAddedAlbumSample, this::refreshMostRecentlyAddedAlbums);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) reload(owner, years, this::refreshYearList);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_DISCOVERY)) reload(dicoverSongSample, this::refreshDiscoverySongSample);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_NEW_RELEASES)) reload(newReleasedAlbum, this::refreshRecentlyReleasedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MOST_PLAYED)) reload(mostPlayedAlbumSample, this::refreshMostPlayedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) reload(recentlyPlayedAlbumSample, this::refreshRecentlyPlayedAlbumList);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RECENTLY_ADDED)) reload(recentlyAddedAlbumSample, this::refreshMostRecentlyAddedAlbums);
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_FLASHBACK)) reload(years, this::refreshYearList);
     }
 
     // A section read again in place is no longer stale: the next visit doesn't read it a second time
-    private void reload(LifecycleOwner owner, LiveData<?> section, java.util.function.Consumer<LifecycleOwner> refresh) {
-        stale.remove(section);
-        refresh.accept(owner);
+    private void reload(Section<?> section, Runnable refresh) {
+        section.clearStale();
+        refresh.run();
     }
 
     private static long versionOf(LiveData<Long> changes) {
@@ -477,62 +423,62 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     /** The sections built from loves, read again after a listening check changed them (FOLLOWUPS 1.13, 2). */
-    public void reloadLoves(LifecycleOwner owner) {
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) refreshSimilarSongSample(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) refreshBestOfArtist(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RADIO_STATION)) refreshRadioArtistSample(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_TRACKS)) refreshStarredTracks(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ALBUMS)) refreshStarredAlbums(owner);
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ARTISTS)) refreshStarredArtists(owner);
+    public void reloadLoves() {
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) refreshSimilarSongSample();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) refreshBestOfArtist();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RADIO_STATION)) refreshRadioArtistSample();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_TRACKS)) refreshStarredTracks();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ALBUMS)) refreshStarredAlbums();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ARTISTS)) refreshStarredArtists();
     }
 
     /** Recently played, read again after a listening check changed it. */
-    public void reloadPlays(LifecycleOwner owner) {
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) refreshRecentlyPlayedAlbumList(owner);
+    public void reloadPlays() {
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_LAST_PLAYED)) refreshRecentlyPlayedAlbumList();
     }
 
-    public void refreshDiscoverySongSample(LifecycleOwner owner) {
-        songRepository.getRandomSample(10, null, null).observe(owner, musicFolder.setIfCurrent(dicoverSongSample));
+    public void refreshDiscoverySongSample() {
+        dicoverSongSample.refresh();
     }
 
-    public void refreshSimilarSongSample(LifecycleOwner owner) {
-        songRepository.getStarredSongs(true, 10).observe(owner, starredTracksSample::postValue);
+    public void refreshSimilarSongSample() {
+        starredTracksSample.refresh();
     }
 
-    public void refreshRadioArtistSample(LifecycleOwner owner) {
-        artistRepository.getStarredArtists(true, 10).observe(owner, starredArtistsSample::postValue);
+    public void refreshRadioArtistSample() {
+        starredArtistsSample.refresh();
     }
 
-    public void refreshBestOfArtist(LifecycleOwner owner) {
-        artistRepository.getStarredArtists(true, 20).observe(owner, bestOfArtists::postValue);
+    public void refreshBestOfArtist() {
+        bestOfArtists.refresh();
     }
 
-    public void refreshStarredTracks(LifecycleOwner owner) {
-        songRepository.getStarredSongs(true, 20).observe(owner, starredTracks::postValue);
+    public void refreshStarredTracks() {
+        starredTracks.refresh();
     }
 
-    public void refreshStarredAlbums(LifecycleOwner owner) {
-        albumRepository.getStarredAlbums(true, 20).observe(owner, starredAlbums::postValue);
+    public void refreshStarredAlbums() {
+        starredAlbums.refresh();
     }
 
-    public void refreshStarredArtists(LifecycleOwner owner) {
-        artistRepository.getStarredArtists(true, 20).observe(owner, starredArtists::postValue);
+    public void refreshStarredArtists() {
+        starredArtists.refresh();
     }
 
-    public void refreshMostPlayedAlbums(LifecycleOwner owner) {
-        showAlbumPage(owner, "frequent", 0, mostPlayedAlbumSample);
+    public void refreshMostPlayedAlbums() {
+        showAlbumPage("frequent", 0, mostPlayedAlbumSample);
     }
 
-    public void refreshMostRecentlyAddedAlbums(LifecycleOwner owner) {
-        showAlbumPage(owner, "newest", 0, recentlyAddedAlbumSample);
+    public void refreshMostRecentlyAddedAlbums() {
+        showAlbumPage("newest", 0, recentlyAddedAlbumSample);
     }
 
-    public void refreshRecentlyPlayedAlbumList(LifecycleOwner owner) {
-        showAlbumPage(owner, "recent", 0, recentlyPlayedAlbumSample);
+    public void refreshRecentlyPlayedAlbumList() {
+        showAlbumPage("recent", 0, recentlyPlayedAlbumSample);
     }
 
-    public void refreshRecentlyReleasedAlbums(LifecycleOwner owner) {
-        fetchRecentlyReleasedAlbums(owner, 0);
+    public void refreshRecentlyReleasedAlbums() {
+        fetchRecentlyReleasedAlbums(0);
     }
 
     // A long-press on a ranked section's title: its next 20 (SamplePages)
@@ -540,53 +486,39 @@ public class HomeViewModel extends AndroidViewModel {
     private static final String PAGES_NEW_RELEASES = "new releases";
     private static final String PAGES_TOP_SONGS = "top songs";
 
-    public void showNextMostPlayedAlbums(LifecycleOwner owner) {
-        showAlbumPage(owner, "frequent", samplePages.next("frequent"), mostPlayedAlbumSample);
+    public void showNextMostPlayedAlbums() {
+        showAlbumPage("frequent", samplePages.next("frequent"), mostPlayedAlbumSample);
     }
 
-    public void showNextRecentlyAddedAlbums(LifecycleOwner owner) {
-        showAlbumPage(owner, "newest", samplePages.next("newest"), recentlyAddedAlbumSample);
+    public void showNextRecentlyAddedAlbums() {
+        showAlbumPage("newest", samplePages.next("newest"), recentlyAddedAlbumSample);
     }
 
-    public void showNextRecentlyPlayedAlbums(LifecycleOwner owner) {
-        showAlbumPage(owner, "recent", samplePages.next("recent"), recentlyPlayedAlbumSample);
+    public void showNextRecentlyPlayedAlbums() {
+        showAlbumPage("recent", samplePages.next("recent"), recentlyPlayedAlbumSample);
     }
 
-    public void showNextNewReleases(LifecycleOwner owner) {
-        fetchRecentlyReleasedAlbums(owner, samplePages.next(PAGES_NEW_RELEASES));
+    public void showNextNewReleases() {
+        fetchRecentlyReleasedAlbums(samplePages.next(PAGES_NEW_RELEASES));
     }
 
-    public void showNextTopSongs(LifecycleOwner owner) {
+    public void showNextTopSongs() {
         topSongsPage = samplePages.next(PAGES_TOP_SONGS);
-        loadTopSongs(owner);
+        loadTopSongs();
     }
 
     /** One page of a ranked album list: every page up to it is asked for, the last one shown. */
-    private void showAlbumPage(LifecycleOwner owner, String type, int page, MutableLiveData<List<AlbumID3>> sample) {
+    private void showAlbumPage(String type, int page, Section<List<AlbumID3>> sample) {
         if (page == 0) samplePages.reset(type);
-        int request = newPageRequest(type);
-        Observer<List<AlbumID3>> setIfCurrent = musicFolder.setIfCurrent(sample);
-        albumRepository.getAlbums(type, SamplePages.size(page), null, null).observe(owner, albums -> {
-            if (isLatestPageRequest(type, request)) setIfCurrent.onChanged(samplePages.page(type, page, albums));
-        });
+        Observer<List<AlbumID3>> setIfCurrent = sample.setter();
+        // Quick long-presses ask for several pages at once and the answers may come in any order: the
+        // section follows the last one asked for, or an older page would overwrite it (and reset its place)
+        sample.show(albumRepository.getAlbums(type, SamplePages.size(page), null, null),
+                albums -> setIfCurrent.onChanged(samplePages.page(type, page, albums)));
     }
 
-    // Quick long-presses ask for several pages at once and the answers may come in any order: only
-    // the last one asked for is shown, or an older page would overwrite it (and reset its place)
-    private final HashMap<String, Integer> pageRequests = new HashMap<>();
-
-    private int newPageRequest(String section) {
-        int request = pageRequests.getOrDefault(section, 0) + 1;
-        pageRequests.put(section, request);
-        return request;
-    }
-
-    private boolean isLatestPageRequest(String section, int request) {
-        return pageRequests.getOrDefault(section, 0) == request;
-    }
-
-    public void refreshYearList(LifecycleOwner owner) {
-        albumRepository.getDecades().observe(owner, musicFolder.setIfCurrent(years));
+    public void refreshYearList() {
+        years.refresh();
     }
 
     private void setHomeSectorList() {
@@ -615,9 +547,9 @@ public class HomeViewModel extends AndroidViewModel {
     private Integer seenPlaylistsVersion;
 
     /** Refetches the playlists after a create/rename/delete; the first call only records the current version. */
-    public void onPlaylistsChanged(LifecycleOwner owner, Integer version) {
+    public void onPlaylistsChanged(@Nullable Integer version) {
         if (seenPlaylistsVersion != null && !seenPlaylistsVersion.equals(version)) {
-            getPinnedPlaylists(owner);
+            getPinnedPlaylists();
         }
         seenPlaylistsVersion = version;
     }

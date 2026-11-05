@@ -118,7 +118,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
 
         bind = FragmentArtistPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
-        artistPageViewModel = new ViewModelProvider(requireActivity()).get(ArtistPageViewModel.class);
+        artistPageViewModel = new ViewModelProvider(this).get(ArtistPageViewModel.class);
 
         Bundle args = getArguments();
         if (args == null || args.getParcelable(Constants.ARTIST_OBJECT) == null || UIUtil.hasLostArguments(args)) {

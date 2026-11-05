@@ -445,7 +445,7 @@ public class PlayerControllerFragment extends Fragment {
                 });
 
                 if (getActivity() != null) {
-                    playerBottomSheetViewModel.refreshMediaInfo(requireActivity(), media);
+                    playerBottomSheetViewModel.refreshMediaInfo(media);
                 }
             }
         });

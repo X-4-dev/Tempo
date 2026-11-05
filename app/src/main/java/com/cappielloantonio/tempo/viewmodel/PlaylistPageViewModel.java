@@ -7,7 +7,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -18,6 +17,7 @@ import com.cappielloantonio.tempo.repository.ShownPlaylist;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import androidx.lifecycle.Transformations;
 
 import java.util.List;
 import java.util.Objects;
@@ -142,14 +142,9 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<Boolean> isPinned(LifecycleOwner owner) {
-        MutableLiveData<Boolean> isPinnedLive = new MutableLiveData<>();
-
-        playlistRepository.getPinnedPlaylists().observe(owner, playlists -> {
-            isPinnedLive.postValue(playlists.stream().anyMatch(obj -> obj.getId().equals(playlist.getId())));
-        });
-
-        return isPinnedLive;
+    public LiveData<Boolean> isPinned() {
+        return Transformations.map(playlistRepository.getPinnedPlaylists(),
+                playlists -> playlists.stream().anyMatch(obj -> obj.getId().equals(playlist.getId())));
     }
 
     public void setPinned(boolean isNowPinned) {

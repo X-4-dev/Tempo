@@ -205,7 +205,7 @@ class RankedListsFilteredTest {
 
     @Test
     fun homesMadeForYouShowsOnlySyncedSongs() {
-        val madeForYou = HomeViewModel(app).getStarredTracksSample(owner)
+        val madeForYou = com.cappielloantonio.tempo.testing.Sections.observed(HomeViewModel(app)).getStarredTracksSample()
         library.idle()
         server.only("getStarred2").reply { it.starred2 = Starred2().apply { songs = listOf(song("sX"), song("s3"), song("sY")) } }
 

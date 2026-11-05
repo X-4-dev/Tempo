@@ -91,7 +91,7 @@ public class ToolbarFragment extends Fragment {
 
         // The list is cached on the activity scoped LibraryViewModel, so once it has arrived the
         // Library tab and this share it. Until then either screen can be the one that fetches it.
-        libraryViewModel.getMusicFolders(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), folders -> {
+        libraryViewModel.getMusicFolders().observe(getViewLifecycleOwner(), folders -> {
             musicFolders.clear();
             if (folders != null) musicFolders.addAll(folders);
             updateMusicLibraryIndicator();

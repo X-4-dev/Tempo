@@ -3,9 +3,6 @@ package com.cappielloantonio.tempo.viewmodel
 import android.app.Application
 import android.content.Context
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.model.LyricsCache
@@ -80,14 +77,6 @@ class PlayerBottomSheetViewModelTest {
 
     private lateinit var viewModel: PlayerBottomSheetViewModel
 
-    private class Owner : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-        fun destroy() { registry.currentState = Lifecycle.State.DESTROYED }
-    }
-
-    private val owner = Owner()
-
     @Before
     fun setUp() {
         app = mockStatic(App::class.java)
@@ -118,8 +107,8 @@ class PlayerBottomSheetViewModelTest {
 
     private fun song(id: String) = Child(id).apply { title = "Title $id"; artist = "Artist $id" }
 
-    private fun play(id: String, type: String = Constants.MEDIA_TYPE_MUSIC, by: LifecycleOwner = owner) =
-        viewModel.setLiveMedia(by, type, id)
+    private fun play(id: String, type: String = Constants.MEDIA_TYPE_MUSIC) =
+        viewModel.setLiveMedia(type, id)
 
     private fun savedCopy(id: String, lyrics: String) {
         savedLyrics.getOrPut(id) { MutableLiveData() }.value = LyricsCache(id, lyrics = lyrics)
@@ -138,8 +127,8 @@ class PlayerBottomSheetViewModelTest {
         // The player reports the metadata more than once per track
         repeat(3) {
             play("s1")
-            viewModel.setLiveAlbum(owner, Constants.MEDIA_TYPE_MUSIC, "al-1")
-            viewModel.setLiveArtist(owner, Constants.MEDIA_TYPE_MUSIC, "ar-1")
+            viewModel.setLiveAlbum(Constants.MEDIA_TYPE_MUSIC, "al-1")
+            viewModel.setLiveArtist(Constants.MEDIA_TYPE_MUSIC, "ar-1")
         }
 
         assertEquals(listOf("s1"), songRequests.map { it.first })
@@ -161,10 +150,10 @@ class PlayerBottomSheetViewModelTest {
 
     @Test
     fun aLateAlbumOrArtistForThePreviousTrackIsDropped() {
-        viewModel.setLiveAlbum(owner, Constants.MEDIA_TYPE_MUSIC, "al-1")
-        viewModel.setLiveAlbum(owner, Constants.MEDIA_TYPE_MUSIC, "al-2")
-        viewModel.setLiveArtist(owner, Constants.MEDIA_TYPE_MUSIC, "ar-1")
-        viewModel.setLiveArtist(owner, Constants.MEDIA_TYPE_MUSIC, "ar-2")
+        viewModel.setLiveAlbum(Constants.MEDIA_TYPE_MUSIC, "al-1")
+        viewModel.setLiveAlbum(Constants.MEDIA_TYPE_MUSIC, "al-2")
+        viewModel.setLiveArtist(Constants.MEDIA_TYPE_MUSIC, "ar-1")
+        viewModel.setLiveArtist(Constants.MEDIA_TYPE_MUSIC, "ar-2")
 
         albumRequests[0].second.value = AlbumID3().apply { id = "al-1" }
         artistRequests[0].second.value = ArtistID3().apply { id = "ar-1" }
@@ -180,7 +169,7 @@ class PlayerBottomSheetViewModelTest {
     @Test
     fun theServersLyricsShowForTheSongPlaying() {
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "la la la"
 
         assertEquals("la la la", viewModel.liveLyrics.value)
@@ -189,7 +178,7 @@ class PlayerBottomSheetViewModelTest {
     @Test
     fun detailsOfAnEarlierSongDontFetchItsLyrics() {
         play("s2")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
 
         assertTrue(lyricsRequests.isEmpty())
     }
@@ -197,33 +186,30 @@ class PlayerBottomSheetViewModelTest {
     @Test
     fun lyricsAreAskedForOncePerTrack() {
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
 
         assertEquals(1, lyricsRequests.size)
     }
 
     @Test
-    fun afterARotationTheLyricsAreAskedForAgain() {
-        // The first request's observer went with the old activity; its answer would be lost
-        val before = Owner()
-        play("s1", by = before)
-        viewModel.refreshMediaInfo(before, song("s1"))
-        before.destroy()
+    fun aRotationDoesntLoseLyricsOnTheirWay() {
+        // The view model follows the request, not a view: the redrawn player asks for nothing new
+        play("s1")
+        viewModel.refreshMediaInfo(song("s1"))
 
-        val after = Owner()
-        play("s1", by = after)
-        viewModel.refreshMediaInfo(after, song("s1"))
+        play("s1")
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.last().second.value = "la la la"
 
-        assertEquals(2, lyricsRequests.size)
+        assertEquals(1, lyricsRequests.size)
         assertEquals("la la la", viewModel.liveLyrics.value)
     }
 
     @Test
     fun lateLyricsForThePreviousSongAreIgnored() {
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         play("s2")
 
         lyricsRequests.single().second.value = "s1's lyrics"
@@ -244,7 +230,7 @@ class PlayerBottomSheetViewModelTest {
     fun theServersLyricsReplaceAndRefreshTheSavedCopy() {
         savedCopy("s1", "old words")
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "new words"
 
         assertEquals("new words", viewModel.liveLyrics.value)
@@ -257,7 +243,7 @@ class PlayerBottomSheetViewModelTest {
     fun anAnswerWithoutLyricsKeepsTheSavedCopy() {
         savedCopy("s1", "saved words")
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "  "
 
         assertEquals("saved words", viewModel.liveLyrics.value)
@@ -268,7 +254,7 @@ class PlayerBottomSheetViewModelTest {
     fun withAutoDownloadOnTheServersLyricsAreSaved() {
         store.edit().putBoolean("auto_download_lyrics", true).apply()
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "la la la"
 
         val saved = insertedLyrics()
@@ -280,7 +266,7 @@ class PlayerBottomSheetViewModelTest {
     @Test
     fun withAutoDownloadOffAndNoSavedCopyNothingIsSaved() {
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "la la la"
 
         verify(repository(LyricsRepository::class.java), never()).insert(any())
@@ -289,7 +275,7 @@ class PlayerBottomSheetViewModelTest {
     @Test
     fun aNewSongClearsThePreviousLyrics() {
         play("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "s1's lyrics"
 
         play("s2")
@@ -302,7 +288,7 @@ class PlayerBottomSheetViewModelTest {
         mockStatic(OpenSubsonicExtensionsUtil::class.java).use { extensions ->
             extensions.`when`<Boolean> { OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable() }.thenReturn(true)
             play("s1")
-            viewModel.refreshMediaInfo(owner, song("s1"))
+            viewModel.refreshMediaInfo(song("s1"))
         }
         val timed = LyricsList().apply {
             structuredLyrics = listOf(StructuredLyrics().apply {
@@ -321,7 +307,7 @@ class PlayerBottomSheetViewModelTest {
     fun theDownloadButtonSavesTheLyricsOnScreenWithTheSong() {
         play("s1")
         songRequests.single().second.value = song("s1")
-        viewModel.refreshMediaInfo(owner, song("s1"))
+        viewModel.refreshMediaInfo(song("s1"))
         lyricsRequests.single().second.value = "la la la"
 
         assertTrue(viewModel.downloadCurrentLyrics())

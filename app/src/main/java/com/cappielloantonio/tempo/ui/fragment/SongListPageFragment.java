@@ -65,7 +65,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
 
         bind = FragmentSongListPageBinding.inflate(inflater, container, false);
         View view = bind.getRoot();
-        songListPageViewModel = new ViewModelProvider(requireActivity()).get(SongListPageViewModel.class);
+        songListPageViewModel = new ViewModelProvider(this).get(SongListPageViewModel.class);
 
         Bundle args = getArguments();
         if (args == null || UIUtil.hasLostArguments(args)) {
@@ -74,7 +74,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
         }
 
         init(args);
-        songListPageViewModel.clearSongList();
+        songListPageViewModel.pageDrawn();
         initAppBar();
         initButtons();
         initSongListView();
@@ -224,7 +224,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
             @Override
             protected void loadMoreItems() {
                 isLoading = true;
-                songListPageViewModel.getSongsByPage(getViewLifecycleOwner());
+                songListPageViewModel.getSongsByPage();
             }
 
             @Override

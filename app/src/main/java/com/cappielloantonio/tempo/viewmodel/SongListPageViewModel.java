@@ -5,7 +5,6 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
-import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
@@ -46,7 +45,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
     private MutableLiveData<List<Child>> songList;
     private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);
-    // Counts the pages opened, so a request that fails after its page was left isn't shown on the next
+    // Counts the lists asked for, so a request for an earlier one isn't shown on the next
     private int songListRequest;
     // A genre or decade page that asked for more and got nothing new: its list is complete
     private boolean pagingEnded;
@@ -91,17 +90,22 @@ public class SongListPageViewModel extends AndroidViewModel {
     }
 
     /**
-     * A page (re)opening, its title and arguments set: the next {@link #getSongList()} fetches its
-     * songs afresh. This view model is shared by every song list page.
+     * The page's view drawn, its title and arguments set. A genre's or decade's random list stays as
+     * it was through Back and a rotation (code health VM-4: this view model is the page's own). One
+     * that failed, or that can change while the page is away (stars, plays), is read afresh by the
+     * next {@link #getSongList()}.
      */
-    public void clearSongList() {
+    public void pageDrawn() {
+        boolean random = Constants.MEDIA_BY_GENRE.equals(title) || Constants.MEDIA_BY_YEAR.equals(title);
+        if (random && !Boolean.TRUE.equals(songListFailed.getValue())) return;
+
         songList = null;
         songListRequest++;
         songListFailed.setValue(false);
         pagingEnded = false;
         genreSampleFull = false;
         loadingFirstPage = false;
-        // A Shuffle waiting for the page left is dropped
+        // A Shuffle waiting for the list left is dropped
         onFirstPageLoaded.clear();
         decadeAlbums.clear();
     }
@@ -211,7 +215,7 @@ public class SongListPageViewModel extends AndroidViewModel {
      * The next page of a genre or decade list, added to it. Nothing is added once a page brings
      * nothing new (the list is then complete), and a page that fails adds nothing either.
      */
-    public void getSongsByPage(LifecycleOwner owner) {
+    public void getSongsByPage() {
         // The first page adds songs soon, and a page sent now could pick the same ones
         if (!hasMorePages() || loadingFirstPage) return;
 
@@ -221,7 +225,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 // sample, so they repeated its songs, and on a large genre they timed out.
                 int request = songListRequest;
                 MutableLiveData<List<Child>> target = songList;
-                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), () -> {}), owner, songs -> {
+                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), () -> {}), songs -> {
                     if (request == songListRequest) addPage(target, songs);
                 });
                 break;

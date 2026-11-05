@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.repository.AlbumRepository
@@ -48,11 +45,6 @@ class AlbumPageViewModelTest {
     // getAlbumWithSongs requests waiting for their answer, by album id
     private val loads = mutableListOf<Pair<String, Consumer<AlbumWithSongsID3?>>>()
 
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     private lateinit var viewModel: AlbumPageViewModel
 
     @Before
@@ -87,7 +79,7 @@ class AlbumPageViewModelTest {
 
     @Test
     fun theAlbumShowsAtOnceThenItsDetailsAndSongsFromOneRequest() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
         assertEquals("shown a", viewModel.album.value?.name)
 
         answer(0, loaded("a", "1", "2"))
@@ -100,14 +92,14 @@ class AlbumPageViewModelTest {
     // The repository answers twice: the local copy, then the same with the server's user fields
     @Test
     fun theUserFieldsRefreshRedrawsThePageAndIsKeptForTheNextVisit() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
         answer(0, loaded("a", "1", "2"))
         answer(0, loaded("a", "1", "2").apply { userRating = 4 })
 
         assertEquals(4, viewModel.album.value?.userRating)
         assertEquals(listOf("1", "2"), viewModel.albumSongLiveList!!.value?.map { it.id })
 
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
 
         assertEquals(1, loads.size)
         assertEquals(4, viewModel.album.value?.userRating)
@@ -115,11 +107,11 @@ class AlbumPageViewModelTest {
 
     @Test
     fun returningToTheLastAlbumDrawsItFromMemory() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
         answer(0, loaded("a", "1", "2"))
         val firstSongs = viewModel.albumSongLiveList!!.value
 
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
 
         assertEquals(1, loads.size)
         assertEquals("loaded a", viewModel.album.value?.name)
@@ -129,19 +121,8 @@ class AlbumPageViewModelTest {
     }
 
     @Test
-    fun anAnswerForAnAlbumThePageLeftIsDropped() {
-        viewModel.setAlbum(owner, album("a"))
-        viewModel.setAlbum(owner, album("b"))
-
-        answer(0, loaded("a", "1"))
-
-        assertEquals("shown b", viewModel.album.value?.name)
-        assertEquals(null, viewModel.albumSongLiveList!!.value)
-    }
-
-    @Test
     fun aFailedLoadKeepsTheAlbumShownWithNoSongs() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
 
         answer(0, null)
 
@@ -151,11 +132,11 @@ class AlbumPageViewModelTest {
 
     @Test
     fun theAlbumNotesAreAskedForOncePerAlbum() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
         val first = viewModel.albumInfo
         assertSame(first, viewModel.albumInfo)
 
-        viewModel.setAlbum(owner, album("b"))
+        viewModel.setAlbum(album("b"))
         viewModel.albumInfo
 
         verify(albums, times(1)).getAlbumInfo("a")
@@ -164,7 +145,7 @@ class AlbumPageViewModelTest {
 
     @Test
     fun starringSyncsTheAlbumOnlyWithAlbumSyncOn() {
-        viewModel.setAlbum(owner, album("a"))
+        viewModel.setAlbum(album("a"))
 
         viewModel.setFavorite()
         verify(sync, never()).syncAlbum(any(), any())

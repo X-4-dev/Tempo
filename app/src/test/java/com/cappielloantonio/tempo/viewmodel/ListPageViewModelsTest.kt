@@ -2,9 +2,6 @@ package com.cappielloantonio.tempo.viewmodel
 
 import android.app.Application
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.LifecycleRegistry
 import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
@@ -46,11 +43,6 @@ class ListPageViewModelsTest {
     private val artistRepositories = mock(ArtistRepository::class.java)
     private val downloadRepositories = mock(DownloadRepository::class.java)
 
-    private val owner = object : LifecycleOwner {
-        val registry = LifecycleRegistry.createUnsafe(this).apply { currentState = Lifecycle.State.RESUMED }
-        override val lifecycle: Lifecycle get() = registry
-    }
-
     @Before
     fun setUp() {
         `when`(albumRepositories.getAlbums(anyString(), anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType))).thenAnswer {
@@ -78,7 +70,7 @@ class ListPageViewModelsTest {
             Constants.ALBUM_RECENTLY_ADDED to "newest",
         )) {
             albumRequests.clear()
-            val list = albumPage(title).getAlbumList(owner)
+            val list = albumPage(title).getAlbumList().also { it.observeForever { } }
 
             val request = albumRequests.single()
             assertEquals(title, type, request.type)
@@ -92,7 +84,7 @@ class ListPageViewModelsTest {
 
     @Test
     fun newReleasesAreThisYearsAlbums() {
-        albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList(owner)
+        albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList()
 
         val year = Calendar.getInstance().get(Calendar.YEAR)
         val request = albumRequests.single()
@@ -104,7 +96,7 @@ class ListPageViewModelsTest {
     @Test
     fun newReleasesKeepTheReadsOrder() {
         // Sorted newest first with the read, off the main thread (LocalReadsTest; code health VM-3)
-        val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList(owner)
+        val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList().also { it.observeForever { } }
 
         albumRequests.single().answer.value = listOf(
             album("september", date(2026, 9)),
@@ -117,7 +109,7 @@ class ListPageViewModelsTest {
 
     @Test
     fun newReleasesThatCantBeLoadedAnswerNull() {
-        val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList(owner)
+        val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList().also { it.observeForever { } }
         albumRequests.single().answer.value = null
 
         // The page says it couldn't load (DATA-1), rather than showing an empty list
@@ -127,7 +119,7 @@ class ListPageViewModelsTest {
 
     @Test
     fun starredAlbumsAreTheStarredListItself() {
-        val list = albumPage(Constants.ALBUM_STARRED).getAlbumList(owner)
+        val list = albumPage(Constants.ALBUM_STARRED).getAlbumList().also { it.observeForever { } }
 
         assertSame(starredAlbums, list)
         assertTrue("no album list request", albumRequests.isEmpty())
@@ -137,6 +129,6 @@ class ListPageViewModelsTest {
     fun starredArtistsAreTheStarredListItself() {
         val page = ArtistListPageViewModel(mock(Application::class.java), artistRepositories).apply { title = Constants.ARTIST_STARRED }
 
-        assertSame(starredArtists, page.getArtistList(owner))
+        assertSame(starredArtists, page.getArtistList())
     }
 }

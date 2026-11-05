@@ -148,7 +148,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     }
 
     private void initMenuOption(Menu menu) {
-        playlistPageViewModel.isPinned(getViewLifecycleOwner()).observe(getViewLifecycleOwner(), isPinned -> {
+        playlistPageViewModel.isPinned().observe(getViewLifecycleOwner(), isPinned -> {
             menu.findItem(R.id.action_unpin_playlist).setVisible(isPinned);
             menu.findItem(R.id.action_pin_playlist).setVisible(!isPinned);
         });
