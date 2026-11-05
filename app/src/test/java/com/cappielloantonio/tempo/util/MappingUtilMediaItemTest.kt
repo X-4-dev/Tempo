@@ -313,6 +313,20 @@ class MappingUtilMediaItemTest {
     }
 
     @Test
+    fun thePlayHistoryKeepsARatingNewerThanThePlayingSong() {
+        store.edit().putString("server_id", "srv-1").apply()
+        RatingRegistry.set("s1", 4)
+
+        val history = try {
+            Chronology(MappingUtil.mapMediaItem(song("s1")))
+        } finally {
+            RatingRegistry.clear()
+        }
+
+        assertEquals(4, history.userRating)
+    }
+
+    @Test
     fun thePlayHistoryReadsTheSongBackFromTheExtras() {
         store.edit().putString("server_id", "srv-1").apply()
 

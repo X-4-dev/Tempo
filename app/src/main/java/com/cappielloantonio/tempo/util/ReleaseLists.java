@@ -23,13 +23,20 @@ public final class ReleaseLists {
         activity.getSupportFragmentManager().registerFragmentLifecycleCallbacks(new FragmentManager.FragmentLifecycleCallbacks() {
             @Override
             public void onFragmentViewDestroyed(@NonNull FragmentManager manager, @NonNull Fragment fragment) {
-                // With the activity going (a rotation), everything goes with it, and rows recycled now
-                // would ask Glide for a destroyed activity, which throws
-                FragmentActivity host = fragment.getActivity();
                 View view = fragment.getView();
-                if (view != null && host != null && !host.isDestroyed()) release(view);
+                if (view != null && canRecycleRows(fragment)) release(view);
             }
         }, true);
+    }
+
+    /**
+     * Whether {@code page}'s lists may let their rows go. With the activity going (a rotation),
+     * everything goes with it, and rows recycled now would ask Glide for a destroyed activity, which
+     * throws.
+     */
+    public static boolean canRecycleRows(Fragment page) {
+        FragmentActivity host = page.getActivity();
+        return host != null && !host.isDestroyed();
     }
 
     private static void release(View view) {

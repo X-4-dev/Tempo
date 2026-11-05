@@ -47,6 +47,23 @@ class QueueDaosTest {
     private fun row(id: String, order: Int = 0) = Queue(id).apply { trackOrder = order; title = "Song $id" }
 
     @Test
+    fun aRatingReachesEveryQueuedCopyOfTheSongAndNoOther() {
+        queue("A")
+        queue("B")
+        songs.replaceAll("A", listOf(row("rated", 0), row("other", 1)))
+        songs.replaceAll("B", listOf(row("rated", 0)))
+
+        songs.setUserRating("rated", 4)
+
+        assertEquals(listOf(4, null), songs.getAllSimple("A").map { it.userRating })
+        assertEquals(listOf(4), songs.getAllSimple("B").map { it.userRating })
+
+        songs.setUserRating("rated", null)
+
+        assertEquals(listOf(null, null), songs.getAllSimple("A").map { it.userRating })
+    }
+
+    @Test
     fun theListShowsPinnedQueuesFirstThenTheMostRecentlyUsed() {
         queue("A", lastUsed = 1)
         queue("B", lastUsed = 0, pinned = true)

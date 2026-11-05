@@ -131,6 +131,21 @@ class SearchFragmentTest {
         return (0 until chips.childCount).map { chips.getChildAt(it) as Chip }.first { it.text.toString() == text }
     }
 
+    /** Y7: the page's rows were recycled with the activity already destroyed, and Glide threw. */
+    @Test
+    fun aRotationWithSongResultsShownKeepsThem() {
+        synced()
+        openSearch()
+        type("blue")
+        // Drawn, so the list has rows to recycle when the page goes
+        assertTrue(shown().toString(), "Blue in Green" in shown())
+
+        screen.recreate()
+        settle()
+
+        assertTrue(shown().toString(), "Blue in Green" in shown())
+    }
+
     @Test
     fun typingShowsLiveResultsFromTheLocalCopy() {
         synced()

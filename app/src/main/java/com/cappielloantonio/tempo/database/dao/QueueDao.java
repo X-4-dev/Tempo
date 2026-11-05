@@ -173,4 +173,8 @@ public interface QueueDao {
     /** A song starred or unstarred elsewhere: every copy of it here follows (null when unstarred). */
     @Query("UPDATE queue SET starred = :starred WHERE id = :songId")
     void setStarred(String songId, Date starred);
+
+    /** A song rated elsewhere: every copy of it here follows (null when the rating was cleared). */
+    @Query("UPDATE queue SET user_rating = :rating WHERE id = :songId")
+    void setUserRating(String songId, Integer rating);
 }

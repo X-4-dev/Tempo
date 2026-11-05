@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.util.RatingRegistry
 import kotlinx.parcelize.Parcelize
 
 @Keep
@@ -44,7 +45,7 @@ class Download(@PrimaryKey override val id: String) : Child(id) {
         bitDepth = child.bitDepth
         path = child.path
         isVideo = child.isVideo
-        userRating = child.userRating
+        userRating = RatingRegistry.resolve(child.id, child.userRating)
         averageRating = child.averageRating
         playCount = child.playCount
         discNumber = child.discNumber

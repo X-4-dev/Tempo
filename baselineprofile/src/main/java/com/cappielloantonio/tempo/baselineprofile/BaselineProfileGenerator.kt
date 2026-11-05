@@ -17,8 +17,16 @@ class BaselineProfileGenerator {
     @get:Rule
     val rule = BaselineProfileRule()
 
+    // Start-up alone: the startup profile says which code to place first, so a whole session in it
+    // would leave start-up with no advantage
     @Test
-    fun generate() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+    fun startUp() = rule.collect(packageName = PACKAGE, includeInStartupProfile = true) {
+        pressHome()
+        startActivityAndWait()
+    }
+
+    @Test
+    fun session() = rule.collect(packageName = PACKAGE, includeInStartupProfile = false) {
         pressHome()
         startActivityAndWait()
         firstMinutes()
