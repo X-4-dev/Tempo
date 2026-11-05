@@ -198,7 +198,9 @@ public final class SearchRenderer {
 
     /** The view goes: the list lets go of the parts, and they of their observers. */
     public void release() {
-        list.setAdapter(null);
+        // With the activity going (a rotation), the list goes with it, and rows recycled now would
+        // ask Glide for a destroyed activity, which throws (as in ReleaseLists)
+        if (page.getActivity() != null && !page.getActivity().isDestroyed()) list.setAdapter(null);
         release(concat);
         concat = null;
         shown = null;
