@@ -225,7 +225,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onArtistPlay(IndexArtist artist) {
-        ArtistPlay.play(mediaBrowserListenableFuture, host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
+        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
             if (isAdded()) host.showMiniPlayer();
         });
     }

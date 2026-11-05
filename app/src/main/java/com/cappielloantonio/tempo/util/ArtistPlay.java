@@ -36,11 +36,10 @@ public final class ArtistPlay {
 
     /**
      * Starts {@code artistId}'s first song (a random one with {@code shuffle}) through {@code browser},
-     * then adds the rest, in album order or shuffled, through {@code lateBrowser}, which outlives the
-     * screen the tap came from. {@code onStarted} runs once the first song is queued.
+     * the activity's, which outlives the screen the tap came from, then adds the rest, in album order
+     * or shuffled. {@code onStarted} runs once the first song is queued.
      */
-    public static void play(ListenableFuture<MediaBrowser> browser, ListenableFuture<MediaBrowser> lateBrowser,
-                            String artistId, String artistName, boolean shuffle, Runnable onStarted) {
+    public static void play(ListenableFuture<MediaBrowser> browser, String artistId, String artistName, boolean shuffle, Runnable onStarted) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         if (db == null) return;
@@ -64,7 +63,7 @@ public final class ArtistPlay {
                 if (shuffle) Collections.shuffle(rest, random);
                 return rest.size() < MAX_SONGS ? rest : new ArrayList<>(rest.subList(0, MAX_SONGS - 1));
             }, rest -> {
-                if (!rest.isEmpty()) MediaManager.addToMix(lateBrowser, first.getId(), rest);
+                if (!rest.isEmpty()) MediaManager.addToMix(browser, first.getId(), rest);
             }, () -> {
             });
         }, () -> {

@@ -10,10 +10,8 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
-import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.GridLayoutManager;
 
-import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
@@ -30,7 +28,6 @@ import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.ArtistAlbumsViewModel;
-import com.google.common.util.concurrent.ListenableFuture;
 
 /**
  * An artist's albums (UI refresh §3d), opened from the artist browser: a compact header with Play,
@@ -48,7 +45,6 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
     private PlayerHost host;
     private ArtistAlbumsViewModel viewModel;
     private ArtistAlbumsAdapter adapter;
-    private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
     private ArtistID3 artist;
 
@@ -73,12 +69,6 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
         initAlbums();
 
         return view;
-    }
-
-    @Override
-    public void onStart() {
-        super.onStart();
-        mediaBrowserListenableFuture = PlayerConnection.browser(this);
     }
 
     @Override
@@ -145,7 +135,7 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
     }
 
     private void play(boolean shuffle) {
-        ArtistPlay.play(mediaBrowserListenableFuture, host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
+        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
             if (isAdded()) host.showMiniPlayer();
         });
     }
