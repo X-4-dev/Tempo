@@ -164,6 +164,17 @@ class ListRowsTest {
     }
 
     @Test
+    fun aRowDraggedPastSeveralMovesAcrossThem() {
+        // As notifyItemMoved draws it: a swap left the rows it passed drawn out of order, and nothing
+        // redraws them, the list set on the drop being the same list
+        val adapter = HomeSectorHorizontalAdapter().apply { setItems(listOf(sector("a"), sector("b"), sector("c"), sector("d"))) }
+
+        adapter.moveItem(0, 2)
+
+        assertEquals(listOf("b", "c", "a", "d"), adapter.items.map { it.id })
+    }
+
+    @Test
     fun aRowWithNoPositionDoesntMove() {
         // A row being laid out again has no position
         val adapter = HomeSectorHorizontalAdapter().apply { setItems(listOf(sector("a"), sector("b"))) }

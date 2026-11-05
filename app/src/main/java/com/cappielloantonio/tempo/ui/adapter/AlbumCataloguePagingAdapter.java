@@ -16,14 +16,10 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.util.Constants;
 
-import java.util.Objects;
 
 /** The album catalogue's grid, page by page (plan Task 3.8); rows as AlbumCatalogueAdapter's. */
 public class AlbumCataloguePagingAdapter extends PagingDataAdapter<AlbumID3, AlbumCataloguePagingAdapter.ViewHolder> {
-    private static final DiffUtil.ItemCallback<AlbumID3> DIFF = new RowCallback<>(AlbumID3::getId, (a, b) ->
-            Objects.equals(a.getName(), b.getName())
-                    && Objects.equals(a.getArtist(), b.getArtist())
-                    && Objects.equals(a.getCoverArtId(), b.getCoverArtId()));
+    private static final DiffUtil.ItemCallback<AlbumID3> DIFF = new RowCallback<>(AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
 
     private final ClickCallback click;
 

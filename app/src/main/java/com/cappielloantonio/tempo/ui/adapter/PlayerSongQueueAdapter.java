@@ -34,7 +34,7 @@ import java.util.Collections;
 import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
-public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueueAdapter.ViewHolder> {
+public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapter.ViewHolder> {
     private final ClickCallback click;
 
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
@@ -87,6 +87,8 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
     public void onBindViewHolder(@NonNull ViewHolder holder, int position, @NonNull List<Object> payloads) {
         if (!payloads.isEmpty() && payloads.stream().allMatch(payload -> payload == PLAYING_CHANGED)) {
             showPlayed(holder);
+            // A star set elsewhere isn't in the song: it's read when a row is drawn, and these rows aren't
+            showStarAndRating(holder, songs.get(position));
             return;
         }
         super.onBindViewHolder(holder, position, payloads);
@@ -134,7 +136,10 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
         }
 
         showPlayed(holder);
+        showStarAndRating(holder, song);
+    }
 
+    private void showStarAndRating(ViewHolder holder, Child song) {
         if (showRatings) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
             holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
@@ -169,7 +174,7 @@ public class PlayerSongQueueAdapter extends RecyclerView.Adapter<PlayerSongQueue
             return;
         }
         // Only the rows that changed; the song playing may have moved, so which rows are dimmed may too
-        RowDiff.show(this, before, songs, Child::getId, SongHorizontalAdapter::sameRow);
+        showRows(before, songs, Child::getId, SongHorizontalAdapter::sameRow);
         notifyItemRangeChanged(0, getItemCount(), PLAYING_CHANGED);
     }
 

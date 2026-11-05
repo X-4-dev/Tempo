@@ -11,7 +11,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 
 import androidx.annotation.NonNull;
-import androidx.annotation.StringRes;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.annotation.StringRes;
@@ -110,9 +109,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         getChildFragmentManager().setFragmentResultListener(StreamingCacheStorageDialog.RESULT, this, (requestKey, result) -> {
             Preference preference = findPreference("streaming_cache_storage");
             if (preference == null) return;
-            preference.setSummary(result.getBoolean(StreamingCacheStorageDialog.EXTERNAL)
-                    ? R.string.streaming_cache_storage_external_dialog_positive_button
-                    : R.string.streaming_cache_storage_internal_dialog_negative_button);
+            preference.setSummary(cacheStorageSummary());
         });
         getChildFragmentManager().setFragmentResultListener(DownloadStorageDialog.RESULT, this, (requestKey, result) -> {
             Preference preference = findPreference("download_storage");

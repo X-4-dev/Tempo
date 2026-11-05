@@ -105,6 +105,42 @@ class BindingListAdapterTest {
         assertTrue(list.isLayoutRequested)
     }
 
+    // The same for the adapters that go through RowDiff (Downloads, Home's album grid)
+    private class Rows : RowDiffAdapter<RecyclerView.ViewHolder>() {
+        private var rows = listOf("a", "b")
+
+        fun show(after: List<String>) {
+            val before = rows
+            rows = after
+            showRows(before, after, { it }, { x, y -> x == y })
+        }
+
+        override fun getItemCount() = rows.size
+        override fun onCreateViewHolder(parent: android.view.ViewGroup, viewType: Int) = object : RecyclerView.ViewHolder(View(parent.context)) {}
+        override fun onBindViewHolder(holder: RecyclerView.ViewHolder, position: Int) = Unit
+    }
+
+    @Test
+    fun aRowDiffListThatChangesLengthIsMeasuredAgain() {
+        val adapter = Rows()
+        val list = RecyclerView(ContextThemeWrapper(ApplicationProvider.getApplicationContext(), R.style.AppTheme)).apply {
+            layoutManager = LinearLayoutManager(context)
+            setHasFixedSize(true)
+            this.adapter = adapter
+            Robolectric.buildActivity(ThemedActivity::class.java).setup().get().setContentView(this)
+            measure(
+                View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY),
+                View.MeasureSpec.makeMeasureSpec(4000, View.MeasureSpec.AT_MOST)
+            )
+            layout(0, 0, 1080, measuredHeight)
+        }
+        assertFalse(list.isLayoutRequested)
+
+        adapter.show(listOf("a", "b", "c"))
+
+        assertTrue(list.isLayoutRequested)
+    }
+
     @Test
     fun aListOfTheSameLengthIsNotMeasuredAgain() {
         val adapter = Names().apply { setItems(listOf("a:Alpha", "b:Bravo")) }

@@ -76,7 +76,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * songs kept from the last visit show first (a large playlist took the server seconds), then
      * the server's.
      */
-    public void setPlaylist(@Nullable Playlist playlist) {
+    public void setPlaylist(@NonNull Playlist playlist) {
         // This model is the activity's: another playlist must not show the last one's songs (with
         // Play on) until its own arrive. The same one, set again when its page is made again, keeps them.
         boolean another = this.playlist == null || !Objects.equals(this.playlist.getId(), playlist.getId());

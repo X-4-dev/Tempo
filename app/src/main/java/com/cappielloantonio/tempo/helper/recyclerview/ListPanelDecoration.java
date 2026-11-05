@@ -44,23 +44,9 @@ public final class ListPanelDecoration extends PanelBase {
         return count == 0 ? -1 : row(parent, count - 1);
     }
 
-    // RecyclerView keeps a row's offsets until told otherwise, so a page of rows appended to a
-    // catalogue would leave the old last row's bottom padding as a gap mid-list
-    private RecyclerView observedList;
-
-    @Override
-    protected void rowsMoved() {
-        RecyclerView list = observedList;
-        if (list != null) list.post(list::invalidateItemDecorations);
-    }
-
-    private void observe(RecyclerView parent) {
-        if (follow(parent.getAdapter())) observedList = parent;
-    }
-
     @Override
     public void getItemOffsets(@NonNull Rect outRect, @NonNull View view, @NonNull RecyclerView parent, @NonNull RecyclerView.State state) {
-        observe(parent);
+        follow(parent);
         int position = parent.getChildAdapterPosition(view);
         if (position == RecyclerView.NO_POSITION) return;
         int row = row(parent, position);

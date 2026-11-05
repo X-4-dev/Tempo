@@ -69,6 +69,27 @@ class QueueAndDownloadAdaptersTest {
 
     // ---- Player queue --------------------------------------------------------------------------
 
+    // A star set elsewhere isn't in the song, so the diff sees no change: the next list must still show it
+    @Test
+    fun aStarSetElsewhereReachesAQueueRowWithTheNextList() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        mockStatic(MediaManager::class.java).use {
+            val adapter = PlayerSongQueueAdapter(click).apply { setItems(listOf(song("s1"))) }
+            val rows = with(screens) { list(adapter) }
+            assertEquals(android.view.View.GONE, with(screens) { rows.row<PlayerSongQueueAdapter.ViewHolder>(0) }.item.preferredIcon.visibility)
+
+            try {
+                com.cappielloantonio.tempo.util.FavoriteRegistry.set(com.cappielloantonio.tempo.util.FavoriteRegistry.Kind.SONG, "s1", true)
+                adapter.setItems(listOf(song("s1")))
+                with(screens) { rows.layOut() }
+
+                assertEquals(android.view.View.VISIBLE, with(screens) { rows.row<PlayerSongQueueAdapter.ViewHolder>(0) }.item.preferredIcon.visibility)
+            } finally {
+                com.cappielloantonio.tempo.util.FavoriteRegistry.clear()
+            }
+        }
+    }
+
     // K14: rows are reused, and a reused row must show its new song's rating, not the last one's
     @Test
     fun aReusedQueueRowShowsItsOwnSongsRating() {
@@ -471,6 +492,24 @@ class QueueAndDownloadAdaptersTest {
         assertTrue(adapter.selectedSongs.isEmpty())
         assertEquals(listOf<String?>(null, null, null), adapter.badges())
         assertEquals(2, changes)
+    }
+
+    @Test
+    fun aPickGoneRenumbersTheRowsLeft() {
+        val adapter = downloads(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null)
+        adapter.press(0, long = true)
+        adapter.press(3)
+        var ringsRedrawn = 0
+        adapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(positionStart: Int, itemCount: Int, payload: Any?) {
+                if (payload != null) ringsRedrawn++
+            }
+        })
+
+        // a1, the first pick, removed: c1's ring goes from 2 to 1, on a row the diff leaves alone
+        adapter.setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, library.filter { it.id != "a1" }))
+
+        assertEquals(1, ringsRedrawn)
     }
 
     @Test

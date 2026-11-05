@@ -30,7 +30,7 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 @UnstableApi
-public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHorizontalAdapter.ViewHolder> {
+public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
 
     // The rows, worked out by DownloadViewModel (code health UI-D): grouping and counting were here
@@ -129,8 +129,13 @@ public class DownloadHorizontalAdapter extends RecyclerView.Adapter<DownloadHori
             selected.clear();
         }
 
-        if (samePage) RowDiff.show(this, before.rows, rows.rows, row -> row.key, DownloadHorizontalAdapter::sameRow);
-        else notifyDataSetChanged();
+        if (samePage) {
+            showRows(before.rows, rows.rows, row -> row.key, DownloadHorizontalAdapter::sameRow);
+            // A pick gone renumbers the picks after it, on rows the diff leaves alone
+            if (selectionChanged) notifySelectionShown();
+        } else {
+            notifyDataSetChanged();
+        }
         if (selectionChanged) selectionChanged();
     }
 

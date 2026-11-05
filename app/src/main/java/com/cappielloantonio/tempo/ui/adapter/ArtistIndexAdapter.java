@@ -30,7 +30,7 @@ import java.util.List;
  * The artist browser's list (UI refresh §3b, §3c): the artists, then, when the filter found any,
  * an "Albums" header and the albums. Rows draw at once; photos and covers follow.
  */
-public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHolder>
+public class ArtistIndexAdapter extends RowDiffAdapter<RecyclerView.ViewHolder>
         implements FastScrollbar.BubbleTextGetter, StickyLetterDecoration.Letters {
     public interface Listener {
         void onArtist(IndexArtist artist);
@@ -58,7 +58,7 @@ public class ArtistIndexAdapter extends RecyclerView.Adapter<RecyclerView.ViewHo
         List<Object> before = rows();
         this.artists = artists != null ? artists : new ArrayList<>();
         this.albums = albums != null ? albums : new ArrayList<>();
-        RowDiff.show(this, before, rows(), ArtistIndexAdapter::rowId, Object::equals);
+        showRows(before, rows(), ArtistIndexAdapter::rowId, Object::equals);
     }
 
     // What each row shows, as getItemViewType has them

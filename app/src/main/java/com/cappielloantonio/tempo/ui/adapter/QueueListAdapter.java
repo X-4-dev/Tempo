@@ -55,6 +55,7 @@ public class QueueListAdapter extends ListAdapter<QueueSummary, QueueListAdapter
     /** Marks the current queue's row. */
     public void setCurrentId(@Nullable String currentId) {
         String before = this.currentId;
+        if (Objects.equals(before, currentId)) return;
         this.currentId = currentId;
         for (int i = 0; i < getItemCount(); i++) {
             String id = getItem(i).info.getId();

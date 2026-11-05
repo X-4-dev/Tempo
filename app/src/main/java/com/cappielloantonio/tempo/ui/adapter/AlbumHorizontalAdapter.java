@@ -26,7 +26,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 
-public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontalAdapter.ViewHolder> {
+public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
     private final boolean isOffline;
     // Covers in two columns, as the Albums catalogue shows them, rather than rows (UI polish, 2026-10-28)
@@ -83,10 +83,10 @@ public class AlbumHorizontalAdapter extends RecyclerView.Adapter<AlbumHorizontal
         List<AlbumID3> before = this.albums;
         this.albumsFull = albums != null ? albums : Collections.emptyList();
         this.albums = new ArrayList<>(albumsFull);
-        RowDiff.show(this, before, this.albums, AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
+        showRows(before, this.albums, AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
     }
 
-    private static boolean sameRow(AlbumID3 a, AlbumID3 b) {
+    static boolean sameRow(AlbumID3 a, AlbumID3 b) {
         return a == b || (Objects.equals(a.getName(), b.getName())
                 && Objects.equals(a.getArtist(), b.getArtist())
                 && Objects.equals(a.getCoverArtId(), b.getCoverArtId()));

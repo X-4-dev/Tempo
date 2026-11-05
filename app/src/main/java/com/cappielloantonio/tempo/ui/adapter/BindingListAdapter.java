@@ -189,12 +189,16 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
         notifyItemRemoved(position);
     }
 
-    /** Swaps a dragged row with the one at {@code to}: the list isn't set again until it is dropped. */
+    /**
+     * Moves a dragged row to {@code to}, the rows it passed closing up, as notifyItemMoved draws it (a
+     * fast drag can pass several): the list isn't set again until it is dropped, and then nothing
+     * differs, so the rows drawn must already be the list.
+     */
     @MainThread
     public final void moveItem(int from, int to) {
         if (from < 0 || to < 0 || from >= items.size() || to >= items.size()) return;
         List<T> moved = new ArrayList<>(items);
-        Collections.swap(moved, from, to);
+        moved.add(to, moved.remove(from));
         items = moved;
         generation++;
         notifyItemMoved(from, to);

@@ -159,7 +159,7 @@ public class PlaylistEditorDialog extends DialogFragment {
 
                 fromPosition = viewHolder.getBindingAdapterPosition();
                 toPosition = target.getBindingAdapterPosition();
-                // A row being laid out again has no position: swap(-1) threw
+                // A row being laid out again has no position, and moving it threw
                 if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
                 playlistDialogSongHorizontalAdapter.moveItem(fromPosition, toPosition);

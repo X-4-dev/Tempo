@@ -19,7 +19,7 @@ public final class SectorDrag {
             public boolean onMove(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder, @NonNull RecyclerView.ViewHolder target) {
                 int fromPosition = viewHolder.getBindingAdapterPosition();
                 int toPosition = target.getBindingAdapterPosition();
-                // A row being laid out again has no position: swap(-1) threw
+                // A row being laid out again has no position, and moving it threw
                 if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
                 adapter.moveItem(fromPosition, toPosition);

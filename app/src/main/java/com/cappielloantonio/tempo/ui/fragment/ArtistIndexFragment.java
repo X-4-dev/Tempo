@@ -44,6 +44,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Collections;
 import java.util.List;
+import java.util.Objects;
 
 /**
  * The artist browser (UI refresh §3b, §3c), replacing the folder view: every album artist A–Z with
@@ -64,6 +65,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
     // again on Back keeps its place and leaves the keyboard shut (it reapplied both).
     private String startLetter;
     private boolean focusFilter;
+    // The filter the list shows, null before its first results
+    private String shownFilter;
 
     @Override
     public void onCreate(@Nullable Bundle savedInstanceState) {
@@ -165,6 +168,9 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
                     Collections.singletonList(results), OUTLINE_ROWS);
             adapter.setItems(results.getArtists(), results.getAlbums());
             showEmpty(results);
+            // Rows kept hold the list's place: the filter cleared would leave it at the row it found
+            if (shownFilter != null && !Objects.equals(shownFilter, results.getText())) layoutManager.scrollToPosition(0);
+            shownFilter = results.getText();
 
             if (startLetter != null && !results.getArtists().isEmpty()) {
                 layoutManager.scrollToPositionWithOffset(ArtistIndex.positionOf(results.getArtists(), startLetter), 0);

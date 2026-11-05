@@ -105,6 +105,18 @@ class RowDiffTest {
     }
 
     @Test
+    fun rowsWithNoIdDoNoHarm() {
+        // An album's id can be null: a row without one matches only another without one
+        shown = abc
+        val before = shown
+        shown = listOf(Row("a"), Row("none"))
+
+        RowDiff.show(adapter, before, shown, { row -> row.id.takeIf { it != "b" && it != "none" } }, { a, b -> a == b })
+
+        assertEquals(2, adapter.itemCount)
+    }
+
+    @Test
     fun aRepeatedSongInAQueueDoesNoHarm() {
         val twice = listOf(Row("a"), Row("b"), Row("a"))
         shown = twice

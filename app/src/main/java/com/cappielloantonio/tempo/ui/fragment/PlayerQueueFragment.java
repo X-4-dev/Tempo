@@ -244,7 +244,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
                 fromPosition = viewHolder.getBindingAdapterPosition();
                 toPosition = target.getBindingAdapterPosition();
-                // A row being laid out again has no position: swap(-1) threw
+                // A row being laid out again has no position, and moving it threw
                 if (fromPosition == RecyclerView.NO_POSITION || toPosition == RecyclerView.NO_POSITION) return false;
 
                 /*
@@ -258,7 +258,10 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                  * Al rilascio dell'elemento chiamo il metodo clearView()
                  */
 
-                Collections.swap(playerSongQueueAdapter.getItems(), fromPosition, toPosition);
+                // A move, as notifyItemMoved says: a fast drag can pass rows, and nothing redraws them
+                // after: the queue read back matches the list, so its diff finds no change
+                List<Child> songs = playerSongQueueAdapter.getItems();
+                songs.add(toPosition, songs.remove(fromPosition));
                 recyclerView.getAdapter().notifyItemMoved(fromPosition, toPosition);
 
                 return false;
@@ -309,9 +312,10 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                     pool.remove(toPosition);
 
                     Collections.swap(playerSongQueueAdapter.getItems(), positionA, positionB);
-                    bind.playerQueueRecyclerView.getAdapter().notifyItemMoved(positionA, positionB);
                 }
 
+                // Drawn here: the queue read back matches the list, so its diff finds no change
+                playerSongQueueAdapter.notifyItemRangeChanged(startPosition, endPosition - startPosition + 1);
                 MediaManager.shuffle(mediaBrowserListenableFuture, playerSongQueueAdapter.getItems(), startPosition, endPosition);
             }
         });

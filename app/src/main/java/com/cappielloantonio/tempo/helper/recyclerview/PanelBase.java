@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.helper.recyclerview;
 import android.content.res.Resources;
 import android.graphics.Paint;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
@@ -20,6 +21,8 @@ abstract class PanelBase extends RecyclerView.ItemDecoration {
 
     @Nullable
     private RecyclerView.Adapter<?> observed;
+    @Nullable
+    private RecyclerView observedList;
     private final RecyclerView.AdapterDataObserver changes = new RecyclerView.AdapterDataObserver() {
         @Override
         public void onChanged() {
@@ -56,12 +59,21 @@ abstract class PanelBase extends RecyclerView.ItemDecoration {
     protected void rowsRedrawn() {
     }
 
-    /** Rows were added, removed or moved. */
+    /**
+     * Rows were added, removed or moved. RecyclerView keeps a row's offsets until told otherwise, and
+     * the rows left around them aren't drawn again: a page of rows appended to a catalogue would leave
+     * the old last row's bottom padding as a gap mid-list, and a panel's last row removed would leave
+     * the one before with none.
+     */
     protected void rowsMoved() {
+        RecyclerView list = observedList;
+        if (list != null) list.post(list::invalidateItemDecorations);
     }
 
-    /** Follows {@code adapter}, the list's now; true when that's a different one from the last. */
-    protected final boolean follow(@Nullable RecyclerView.Adapter<?> adapter) {
+    /** Follows {@code list}'s adapter as it is now; true when that's a different one from the last. */
+    protected final boolean follow(@NonNull RecyclerView list) {
+        RecyclerView.Adapter<?> adapter = list.getAdapter();
+        observedList = list;
         if (adapter == observed) return false;
         if (observed != null) observed.unregisterAdapterDataObserver(changes);
         if (adapter != null) adapter.registerAdapterDataObserver(changes);

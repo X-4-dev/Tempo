@@ -162,18 +162,21 @@ public final class DownloadUtil {
      * manager itself, whose handlers run there and whose requirements (Wi-Fi only) must be set there
      * before its first downloads are weighed; then, once it has read its downloads, {@code startService}
      * only if one is still to do (queued, downloading, waiting for Wi-Fi or stopped). Last, on io, the
-     * tracker's cursor over the downloads. Adding or removing a download starts the service itself.
+     * tracker's cursor over the downloads, and the streaming cache's folder when the cache is on, or
+     * the first play would read it on the main thread (W5). Adding or removing a download starts the
+     * service itself.
      * All of it was done on the main thread on every launch.
      */
     public static void startServiceIfPending(Context context, Runnable startService) {
         Context app = context.getApplicationContext();
         AppExecutors.io().execute(() -> {
             getDownloadCache(app);
-            // Here, or the first play would read its folder on the main thread (W5)
-            getStreamingCache(app);
             AppExecutors.main().execute(() -> {
                 startIfPending(getDownloadManager(app), startService);
-                AppExecutors.io().execute(() -> getDownloadTracker(app));
+                AppExecutors.io().execute(() -> {
+                    getDownloadTracker(app);
+                    if (isStreamingCacheOn()) getStreamingCache(app);
+                });
             });
         });
     }

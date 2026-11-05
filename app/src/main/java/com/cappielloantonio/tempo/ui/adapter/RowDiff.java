@@ -6,6 +6,7 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.function.BiPredicate;
 import java.util.function.Function;
 
@@ -14,6 +15,7 @@ import java.util.function.Function;
  * {@link BindingListAdapter} (several row types, two layouts): only those rows are drawn again, and
  * Glide keeps the covers in flight (code health UI-B1). On the main thread, so a very long list is
  * simply redrawn, as a list on no rows is: a list of fixed size isn't measured again for inserted rows.
+ * Adapters go through {@link RowDiffAdapter}, which measures such a list again for rows added later.
  */
 final class RowDiff {
     /** Lists at most this long (old and new together) are diffed. */
@@ -43,7 +45,7 @@ final class RowDiff {
 
             @Override
             public boolean areItemsTheSame(int oldPosition, int newPosition) {
-                return idOf.apply(before.get(oldPosition)).equals(idOf.apply(after.get(newPosition)));
+                return Objects.equals(idOf.apply(before.get(oldPosition)), idOf.apply(after.get(newPosition)));
             }
 
             @Override

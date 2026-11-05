@@ -55,10 +55,11 @@ public abstract class PanelDecoration extends PanelBase {
     @Override
     protected void rowsMoved() {
         cached = null;
+        super.rowsMoved();
     }
 
     private int[] cachedPanels(@NonNull RecyclerView parent) {
-        if (follow(parent.getAdapter())) cached = null;
+        if (follow(parent)) cached = null;
         if (cached == null) {
             cached = panels(parent);
             // Each position's panel's first and last item, for a grid's rows
