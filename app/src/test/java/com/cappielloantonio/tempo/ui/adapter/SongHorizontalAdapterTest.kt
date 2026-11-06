@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.service.DownloadChanges
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.util.FavoriteRegistry
+import com.cappielloantonio.tempo.util.RatingRegistry
 import com.cappielloantonio.tempo.subsonic.models.DiscTitle
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.testing.ThemedActivity
@@ -438,6 +439,33 @@ class SongHorizontalAdapterTest {
             assertEquals(View.VISIBLE, rows.at(1).item.preferredIcon.visibility)
         } finally {
             FavoriteRegistry.clear()
+        }
+    }
+
+    // Y17: rating a song from its sheet left the shown row's stars until the page was read again
+    @Test
+    fun aShownRowFollowsARatingGivenElsewhere() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        val adapter = SongHorizontalAdapter(click, true, false, null).apply {
+            show(listOf(song("s1"), song("s2").apply { userRating = 5 }))
+        }
+        val rows = list(adapter)
+        try {
+            RatingRegistry.set("s1", 3)
+            RatingRegistry.set("s2", 0)
+            settle()
+            with(screens) { rows.layOut() }
+
+            with(rows.at(0).item) {
+                assertEquals(View.VISIBLE, ratingIndicatorImageView.visibility)
+                assertEquals(View.VISIBLE, ratingBarLayout.visibility)
+                assertEquals(listOf(true, true, true, false, false),
+                    listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).map { it.filled() })
+            }
+            assertEquals(View.GONE, rows.at(1).item.ratingBarLayout.visibility)
+            assertEquals(View.GONE, rows.at(1).item.ratingIndicatorImageView.visibility)
+        } finally {
+            RatingRegistry.clear()
         }
     }
 

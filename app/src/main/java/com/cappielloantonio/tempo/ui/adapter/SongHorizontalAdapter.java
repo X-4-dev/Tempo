@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.RatingRegistry;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -269,6 +270,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         recyclerView.addOnAttachStateChangeListener(onScreen);
         if (recyclerView.isAttachedToWindow()) DownloadChanges.listen(redrawDownloadMarks);
         FavoriteRegistry.listen(starChanged);
+        RatingRegistry.listen(ratingChanged);
     }
 
     @Override
@@ -278,6 +280,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
         recyclerView.removeOnAttachStateChangeListener(onScreen);
         DownloadChanges.stop(redrawDownloadMarks);
         FavoriteRegistry.unlisten(starChanged);
+        RatingRegistry.unlisten(ratingChanged);
     }
 
     @Override
@@ -290,7 +293,10 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             return;
         }
         if (payloads.contains(DOWNLOAD_MARK)) showDownloadMark(holder, songs.get(position));
-        if (payloads.contains(STAR) && showRatings) bindStar(holder, songs.get(position));
+        if (payloads.contains(STAR) && showRatings) {
+            bindStar(holder, songs.get(position));
+            bindRating(holder, songs.get(position));
+        }
     }
 
     @Override
@@ -362,12 +368,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
         if (showRatings) {
             bindStar(holder, song);
-            holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
-
-            if (song.getUserRating() != null) {
-                RatingStars.show(song.getUserRating(), holder.item.oneStarIcon, holder.item.twoStarIcon,
-                        holder.item.threeStarIcon, holder.item.fourStarIcon, holder.item.fiveStarIcon);
-            }
+            bindRating(holder, song);
         } else {
             holder.item.ratingIndicatorImageView.setVisibility(View.GONE);
         }
@@ -376,8 +377,22 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     // The row's star, as resolved now (the server's, under the user's own stars on their way)
     private void bindStar(ViewHolder holder, Child song) {
         boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-        holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
+        holder.item.ratingIndicatorImageView.setVisibility(isStarred || rating(song) != null ? View.VISIBLE : View.GONE);
         holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
+    }
+
+    // The row's rating as it stands now: the list holds the songs as they were read
+    private static Integer rating(Child song) {
+        return RatingRegistry.resolve(song.getId(), song.getUserRating());
+    }
+
+    private void bindRating(ViewHolder holder, Child song) {
+        Integer rating = rating(song);
+        holder.item.ratingBarLayout.setVisibility(rating != null ? View.VISIBLE : View.GONE);
+        if (rating != null) {
+            RatingStars.show(rating, holder.item.oneStarIcon, holder.item.twoStarIcon,
+                    holder.item.threeStarIcon, holder.item.fourStarIcon, holder.item.fiveStarIcon);
+        }
     }
 
     /*
@@ -391,6 +406,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (list != null) redrawStar(id);
         });
     };
+
+    // A rating given elsewhere (the row's sheet, Y17): the stars sit in the same place on the row
+    private final RatingRegistry.Listener ratingChanged = id -> AppExecutors.main().execute(() -> {
+        if (list != null) redrawStar(id);
+    });
 
     @VisibleForTesting
     void redrawStar(String id) {
