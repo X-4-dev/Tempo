@@ -66,6 +66,81 @@ class PlaylistPageViewModelTest {
 
     private fun repository() = playlists
 
+    private fun sized(vararg seconds: Int) = seconds.mapIndexed { i, length -> Child(id = "s$i").apply { duration = length } }
+
+    // Y2: the server adds up exact lengths, songs carry whole seconds: 2000 songs came to 16 minutes less
+    @Test
+    fun aWholePlaylistShowsTheLengthItsRowShows() {
+        playlist.songCount = 2
+        playlist.duration = 1769
+
+        assertEquals(1769L, viewModel.shownSeconds(sized(884, 884)))
+    }
+
+    @Test
+    fun theServersLengthReplacesAnOlderOne() {
+        playlist.songCount = 2
+        playlist.duration = 1000
+        var seen = 0L
+        viewModel.playlistSongLiveList.observeForever { if (it != null) seen = viewModel.shownSeconds(it) }
+
+        val all = sized(884, 884)
+        songs.value = ShownPlaylist.of(all, all, 1769L)
+
+        assertEquals(1769L, seen)
+    }
+
+    @Test
+    fun aPlaylistWithSongsNotShownAddsUpWhatIsShown() {
+        playlist.songCount = 3
+        playlist.duration = 2000
+
+        assertEquals(1768L, viewModel.shownSeconds(sized(884, 884)))
+    }
+
+    @Test
+    fun aRemovalTakesTheSongsLengthOff() {
+        val all = sized(100, 200, 300)
+        playlist.songCount = 3
+        playlist.duration = 601
+        songs.value = shown(all)
+
+        viewModel.removeSong(1, null)
+        removals[0].accept(true)
+
+        assertEquals(401L, viewModel.shownSeconds(viewModel.playlistSongLiveList.value!!))
+    }
+
+    // The page reads the length as the shorter list arrives: the sum of the songs, before
+    @Test
+    fun aRemovalsLengthIsRightAsTheListArrives() {
+        playlist.songCount = 3
+        playlist.duration = 601
+        songs.value = shown(sized(100, 200, 300))
+        val heard = mutableListOf<Long>()
+        viewModel.playlistSongLiveList.observeForever { if (it != null) heard += viewModel.shownSeconds(it) }
+
+        viewModel.removeSong(1, null)
+        removals[0].accept(true)
+
+        assertEquals(listOf(601L, 401L), heard)
+    }
+
+    // The playlist's length holds the hidden song, so it stays out of a page that doesn't show it
+    @Test
+    fun aRemovalWithASongNotShownStillAddsUpWhatIsShown() {
+        val all = sized(100, 200, 300)
+        playlist.songCount = 3
+        playlist.duration = 601
+        songs.value = ShownPlaylist.of(all, all.drop(1))
+
+        viewModel.removeSong(1, null)
+        removals[0].accept(true)
+
+        assertEquals(2, playlist.songCount)
+        assertEquals(300L, viewModel.shownSeconds(viewModel.playlistSongLiveList.value!!))
+    }
+
     // A playlist whose songs are all synced: rows and server positions are the same
     private fun shown(songs: List<Child>) = ShownPlaylist.of(songs, songs)
 

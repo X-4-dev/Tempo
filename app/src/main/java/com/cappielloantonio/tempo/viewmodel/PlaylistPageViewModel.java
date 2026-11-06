@@ -91,7 +91,15 @@ public class PlaylistPageViewModel extends AndroidViewModel {
             if (this.playlist == playlist) current = true;
         });
         MediatorLiveData<List<Child>> into = songLiveList;
-        into.addSource(shown, playlistShown -> into.setValue(playlistShown != null ? playlistShown.getSongs() : null));
+        into.addSource(shown, playlistShown -> {
+            // Before the list goes out: the page reads them as it arrives (shownSeconds). The
+            // Playlist it was opened with can be older than these songs
+            if (playlistShown != null && playlistShown.getServerSeconds() != null) {
+                playlist.setDuration(playlistShown.getServerSeconds());
+                playlist.setSongCount(playlistShown.getAll().size());
+            }
+            into.setValue(playlistShown != null ? playlistShown.getSongs() : null);
+        });
     }
 
     /**
@@ -131,14 +139,31 @@ public class PlaylistPageViewModel extends AndroidViewModel {
             if (!removed) return;
             ShownPlaylist playlistShown = removingShown.getValue();
             if (removingFrom == playlist && playlistShown != null && index < playlistShown.getAll().size()) {
+                Integer gone = playlistShown.getAll().get(index).getDuration();
                 ShownPlaylist updated = playlistShown.without(index);
+                // Before the list goes out: the page reads them as it arrives (shownSeconds). The
+                // server's count, hidden songs included: its length includes them too
+                removingFrom.setSongCount(updated.getAll().size());
+                removingFrom.setDuration(Math.max(0, removingFrom.getDuration() - (gone != null ? gone : 0)));
                 removingShown.setValue(updated);
-                removingFrom.setSongCount(updated.getSongs().size());
                 // So the next visit doesn't first show the song again
                 PlaylistSongsCache.write(removingFrom.getId(), updated.getAll());
             }
             if (onRemoved != null) onRemoved.run();
         });
+    }
+
+    /**
+     * The length the page shows for {@code songs}. The playlist's own when they are all its songs,
+     * the number its row shows: the server adds up exact lengths, and each song only carries whole
+     * seconds, so the songs' sum came to 16 minutes less on 2,000 songs (Y2). When some aren't shown,
+     * what is shown is what is added up.
+     */
+    public long shownSeconds(@NonNull List<Child> songs) {
+        if (playlist != null && songs.size() == playlist.getSongCount()) return playlist.getDuration();
+        long seconds = 0;
+        for (Child song : songs) seconds += song.getDuration() != null ? song.getDuration() : 0;
+        return seconds;
     }
 
     @NonNull

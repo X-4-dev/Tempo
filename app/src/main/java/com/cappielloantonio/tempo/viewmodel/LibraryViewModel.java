@@ -273,10 +273,7 @@ public class LibraryViewModel extends AndroidViewModel {
     // resume; only the answer is taken
     @NonNull
     public LiveData<List<Share>> getShares() {
-        if (shares.getValue() == null) {
-            refreshShares();
-        }
-
+        requestIfNeeded(shares, sharingRepository::getShares, shares::postValue);
         return shares;
     }
 
@@ -285,7 +282,13 @@ public class LibraryViewModel extends AndroidViewModel {
      * asked may be gone by then (a closed sheet or dialog), and the list still follows.
      */
     public void refreshShares() {
-        LiveDataUtils.observeAnswer(sharingRepository.getShares(), shares::postValue);
+        requests.forget(shares);
+        refreshSharesOnReturn();
+    }
+
+    /** The page back on screen: the shares again, unless an answer is on its way (its first open, Y9). */
+    public void refreshSharesOnReturn() {
+        send(shares, sharingRepository::getShares, shares::postValue);
     }
 
     private Integer seenPlaylistsVersion;

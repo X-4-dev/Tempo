@@ -225,8 +225,16 @@ public class SongListPageViewModel extends AndroidViewModel {
                 // sample, so they repeated its songs, and on a large genre they timed out.
                 int request = songListRequest;
                 MutableLiveData<List<Child>> target = songList;
-                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), () -> {}), songs -> {
-                    if (request == songListRequest) addPage(target, songs);
+                List<Child> current = target.getValue() != null ? target.getValue() : Collections.emptyList();
+                Set<String> shown = new HashSet<>();
+                for (Child song : current) shown.add(song.getId());
+                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), shown, () -> {
+                    if (request == songListRequest) endPaging(target);
+                }), songs -> {
+                    if (request != songListRequest) return;
+                    // Fewer than asked for: those were the genre's last. Before the list goes out, as for its first page
+                    if (songs.size() < genrePageSize) pagingEnded = true;
+                    addPage(target, songs);
                 });
                 break;
             case Constants.MEDIA_BY_YEAR:
@@ -247,10 +255,16 @@ public class SongListPageViewModel extends AndroidViewModel {
         }
 
         if (merged.size() == current.size()) {
-            pagingEnded = true;
+            endPaging(target);
             return;
         }
         target.setValue(merged);
+    }
+
+    // The same list again: the page's count drops its "+", now that the list is known to be complete
+    private void endPaging(MutableLiveData<List<Child>> target) {
+        pagingEnded = true;
+        target.setValue(target.getValue());
     }
 
     /**
@@ -269,7 +283,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 failed.run();
                 firstPageDone();
             } else {
-                pagingEnded = true;
+                endPaging(target);
             }
         };
 
@@ -277,14 +291,18 @@ public class SongListPageViewModel extends AndroidViewModel {
             if (request != songListRequest) return;
 
             if (picked.isEmpty()) {
-                pagingEnded = true;
                 if (firstPage) {
+                    pagingEnded = true;
                     target.setValue(new ArrayList<>());
                     firstPageDone();
+                } else {
+                    endPaging(target);
                 }
                 return;
             }
             for (AlbumID3 album : picked) decadeAlbums.add(album.getId());
+            // Fewer than asked for: those were the decade's last. Before the list goes out, as for a genre
+            if (picked.size() < albums) pagingEnded = true;
 
             albumRepository.getTracksOfAlbums(picked, songs -> {
                 if (request != songListRequest) return;
@@ -318,9 +336,9 @@ public class SongListPageViewModel extends AndroidViewModel {
         }), songs -> {
             if (request != songListRequest) return;
 
-            target.setValue(songs);
-            // Fewer than asked for: that was the whole genre
+            // Fewer than asked for: that was the whole genre. Before the list goes out: the page reads it
             genreSampleFull = songs.size() >= maxNumberByGenre;
+            target.setValue(songs);
             firstPageDone();
         });
     }

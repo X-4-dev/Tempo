@@ -40,12 +40,12 @@ class RandomSample(private val dao: BrowseDao, private val random: Random = Rand
         return picked.values.toList().shuffled(random)
     }
 
-    /** [n] songs of the genre named [genreName] (in any case); none for an unknown name. */
-    fun songsOfGenre(genreName: String, n: Int, lib: Int?): List<SongRow> {
+    /** [n] songs of the genre named [genreName] (in any case), none of [exclude]; none for an unknown name. */
+    fun songsOfGenre(genreName: String, n: Int, lib: Int?, exclude: Set<String> = emptySet()): List<SongRow> {
         if (n <= 0) return emptyList()
         val genreId = dao.genreIdByName(genreName) ?: return emptyList()
         val cursor = if (lib == null) dao.songIdsOfGenre(genreId) else dao.songIdsOfGenreInLibrary(genreId, lib)
-        return dao.songsByIds(reservoir(cursor, n, emptySet())).shuffled(random)
+        return dao.songsByIds(reservoir(cursor, n, exclude)).shuffled(random)
     }
 
     /** One song from each album that has any, picked at random, in the albums' order. */

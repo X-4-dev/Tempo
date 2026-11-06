@@ -183,7 +183,7 @@ public class PlaylistRepository {
                     }
                     // As getPlaylistSongs: no "entry" is an empty playlist
                     List<Child> entries = response.getPlaylist().getEntries();
-                    showSynced(entries != null ? entries : new ArrayList<>(), shown::setValue);
+                    showSynced(entries != null ? entries : new ArrayList<>(), response.getPlaylist().getDuration(), shown::setValue);
                 }));
 
         return shown;
@@ -203,7 +203,7 @@ public class PlaylistRepository {
 
         PlaylistSongsCache.read(id, kept -> {
             if (current[0] || kept == null) return;
-            showSynced(kept, playlist -> {
+            showSynced(kept, null, playlist -> {
                 if (!current[0]) shown.setValue(playlist);
             });
         });
@@ -222,7 +222,7 @@ public class PlaylistRepository {
                     List<Child> loaded = entries != null ? entries : new ArrayList<>();
                     current[0] = true;
                     PlaylistSongsCache.write(id, loaded);
-                    showSynced(loaded, playlist -> {
+                    showSynced(loaded, response.getPlaylist().getDuration(), playlist -> {
                         onCurrent.run();
                         shown.setValue(playlist);
                     });
@@ -232,8 +232,8 @@ public class PlaylistRepository {
     }
 
     // The synced songs of the whole list, with their places in it
-    private static void showSynced(List<Child> all, Consumer<ShownPlaylist> onShown) {
-        LocalFilter.songsThen(all, synced -> onShown.accept(ShownPlaylist.of(all, synced)));
+    private static void showSynced(List<Child> all, @Nullable Long serverSeconds, Consumer<ShownPlaylist> onShown) {
+        LocalFilter.songsThen(all, synced -> onShown.accept(ShownPlaylist.of(all, synced, serverSeconds)));
     }
 
     /**

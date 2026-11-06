@@ -11,7 +11,13 @@ import java.util.concurrent.ConcurrentHashMap;
  * downloaded from that page would save the rating it had before.
  */
 public final class RatingRegistry {
+    /** Told that a song's rating changed. On the thread that changed it: post to the main one. */
+    public interface Listener {
+        void changed(String id);
+    }
+
     private static final Map<String, Integer> ratings = new ConcurrentHashMap<>();
+    private static final WeakListeners<Listener> listeners = new WeakListeners<>();
 
     private RatingRegistry() {
     }
@@ -19,6 +25,16 @@ public final class RatingRegistry {
     /** @param rating as sent to the server: 0 clears it */
     public static void set(String id, int rating) {
         ratings.put(id, rating);
+        listeners.tell(listener -> listener.changed(id));
+    }
+
+    /** Tells {@code listener} of every change, until {@link #unlisten} or nothing else holds it: keep it in a field. */
+    public static void listen(Listener listener) {
+        listeners.add(listener);
+    }
+
+    public static void unlisten(Listener listener) {
+        listeners.remove(listener);
     }
 
     /** The song's rating: the accepted one if there is one, else {@code read}. Null when it has none. */

@@ -502,6 +502,17 @@ class LocalReadsTest {
     }
 
     @Test
+    fun aGenreSampleLeavesOutTheSongsAlreadyShown() {
+        library().genreWithSongs("Jazz", 30)
+        val every = answers(SongRepository().getRandomSampleWithGenre(30, null, null, "Jazz")).last()!!.map { it.id }
+        val shown = every.drop(5).toSet()
+
+        val rest = answers(SongRepository().getRandomSampleWithGenre(30, null, null, "Jazz", shown) { }).last()!!
+
+        assertEquals(every.take(5).toSet(), rest.map { it.id }.toSet())
+    }
+
+    @Test
     fun aGenreSampleThatCannotBeReadReportsAFailure() {
         library().genreWithSongs("Jazz", 30)
         library!!.db.openHelper.writableDatabase.execSQL("DROP TABLE song_genre")

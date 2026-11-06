@@ -43,6 +43,19 @@ class RatingRegistryTest {
     }
 
     @Test
+    fun aListenerHearsEachAcceptedRatingUntilItStops() {
+        val heard = mutableListOf<String>()
+        val listener = RatingRegistry.Listener { heard += it }
+        RatingRegistry.listen(listener)
+
+        RatingRegistry.set("s", 4)
+        RatingRegistry.unlisten(listener)
+        RatingRegistry.set("t", 4)
+
+        assertEquals(listOf("s"), heard)
+    }
+
+    @Test
     fun aSongQueuedFromAnOlderListKeepsItsRating() {
         RatingRegistry.set("s", 4)
 

@@ -1116,6 +1116,101 @@ class MediaManagerTest {
         assertTrue(mixRequests.isEmpty())
     }
 
+    // Y8: a restore puts the songs on the player before their stored order or repeat mode arrive,
+    // so for a moment the song resumed can look like the last one to play
+    @Test
+    fun aMixAskedForWhileAQueueRestoresStaysOutOfIt() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = shuffledPlayer(current = 1, order = intArrayOf(0, 2, 1))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+
+        // The stored order lands: two songs still follow this one
+        `when`(player.currentTimeline).thenReturn(TestTimeline(3, intArrayOf(1, 2, 0)))
+        `when`(player.nextMediaItemIndex).thenReturn(2)
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        verify(player, never()).addMediaItems(anyInt(), anyList())
+    }
+
+    @Test
+    fun aMixAtARealEndGoesAfterEverySong() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = shuffledPlayer(current = 1, order = intArrayOf(0, 2, 1))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        verify(player).addMediaItems(eq(3), anyList())
+    }
+
+    // The player scatters added songs through a shuffle: most landed before the song that was the
+    // last to play, so they never played and the queue still ended there
+    @Test
+    fun aMixAtTheEndOfAShuffleIsWhatPlaysNext() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = exoPlayerAtTheEnd(shuffle = true, before = TestTimeline(3, intArrayOf(0, 2, 1)), after = TestTimeline(5, intArrayOf(3, 0, 2, 4, 1)))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        val order = org.mockito.ArgumentCaptor.forClass(androidx.media3.exoplayer.source.ShuffleOrder::class.java)
+        verify(player).setShuffleOrder(order.capture())
+        val played = generateSequence(order.value.firstIndex) { order.value.getNextIndex(it) }
+            .takeWhile { it != androidx.media3.common.C.INDEX_UNSET }.toList()
+        assertEquals(listOf(0, 2, 1, 3, 4), played)
+    }
+
+    @Test
+    fun aMixWithoutShuffleLeavesTheShuffleOrderAlone() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = exoPlayerAtTheEnd(shuffle = false, before = TestTimeline(2), after = TestTimeline(4))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        verify(player).addMediaItems(eq(2), anyList())
+        verify(player, never()).setShuffleOrder(any())
+    }
+
+    // The song at index 1 is the last to play
+    private fun exoPlayerAtTheEnd(shuffle: Boolean, before: Timeline, after: Timeline) = mock(androidx.media3.exoplayer.ExoPlayer::class.java).also {
+        var timeline = before
+        doAnswer { timeline }.`when`(it).currentTimeline
+        doAnswer { timeline = after; null }.`when`(it).addMediaItems(anyInt(), anyList())
+        `when`(it.currentMediaItemIndex).thenReturn(1)
+        `when`(it.currentMediaItem).thenReturn(item("s1"))
+        `when`(it.shuffleModeEnabled).thenReturn(shuffle)
+        `when`(it.repeatMode).thenReturn(androidx.media3.common.Player.REPEAT_MODE_OFF)
+        `when`(it.mediaItemCount).thenReturn(before.windowCount)
+    }
+
+    private fun shuffledPlayer(current: Int, order: IntArray) = mock(androidx.media3.common.Player::class.java).also {
+        `when`(it.currentTimeline).thenReturn(TestTimeline(3, order))
+        `when`(it.currentMediaItemIndex).thenReturn(current)
+        `when`(it.currentMediaItem).thenReturn(item("s$current"))
+        `when`(it.shuffleModeEnabled).thenReturn(true)
+        `when`(it.repeatMode).thenReturn(androidx.media3.common.Player.REPEAT_MODE_OFF)
+        `when`(it.mediaItemCount).thenReturn(3)
+        `when`(it.nextMediaItemIndex).thenReturn(androidx.media3.common.C.INDEX_UNSET)
+    }
+
     @Test
     fun scrobbleThresholdIsHalfTheTrackOrFourMinutes() {
         assertEquals(false, MediaManager.meetsScrobbleThreshold(25_000, 30_000))

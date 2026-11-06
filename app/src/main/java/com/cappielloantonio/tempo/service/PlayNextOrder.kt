@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.service
 
+import androidx.media3.common.C
+import androidx.media3.common.Player
+import androidx.media3.common.Timeline
+
 /**
  * The shuffle-order arithmetic behind "Play next" under shuffle (Tempus #910), kept apart from
  * the player so it can be unit tested.
@@ -14,6 +18,17 @@ object PlayNextOrder {
 
     /** Whether a request received at [receivedAtMs] has waited past [REQUEST_TIMEOUT_MS] by [nowMs]. */
     fun isExpired(receivedAtMs: Long, nowMs: Long): Boolean = nowMs - receivedAtMs > REQUEST_TIMEOUT_MS
+
+    /** Every item's timeline index, in shuffled play order. */
+    fun playOrder(timeline: Timeline): List<Int> {
+        val order = ArrayList<Int>(timeline.windowCount)
+        var window = timeline.getFirstWindowIndex(true)
+        while (window != C.INDEX_UNSET) {
+            order.add(window)
+            window = timeline.getNextWindowIndex(window, Player.REPEAT_MODE_OFF, true)
+        }
+        return order
+    }
 
     /**
      * [playOrder] lists every item's timeline index in shuffled play order, including the [count]

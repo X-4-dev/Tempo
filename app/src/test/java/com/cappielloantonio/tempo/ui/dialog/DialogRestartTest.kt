@@ -68,6 +68,26 @@ class DialogRestartTest {
         screens.idle()
     }
 
+    // Y12: every way in said "Edit playlist", also for a playlist yet to be made
+    @Test
+    fun thePlaylistEditorIsTitledByWhatItDoes() {
+        val making = PlaylistEditorDialog().apply {
+            arguments = Bundle().also { com.cappielloantonio.tempo.util.PlaylistSongIds.put(it, arrayListOf(com.cappielloantonio.tempo.subsonic.models.Child(id = "s"))) }
+        }
+        show(making)
+        val title = making.requireDialog().findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)
+        assertEquals(making.getString(R.string.playlist_chooser_dialog_new), title.text.toString())
+        making.dismiss()
+        screens.idle()
+
+        val editing = PlaylistEditorDialog().apply {
+            arguments = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, Playlist("p").apply { name = "Road trip" }) }
+        }
+        show(editing)
+        val editTitle = editing.requireDialog().findViewById<android.widget.TextView>(androidx.appcompat.R.id.alertTitle)
+        assertEquals(editing.getString(R.string.playlist_editor_dialog_title), editTitle.text.toString())
+    }
+
     @Test
     fun thePlaylistEditorKeepsWhatWasTypedAndOneSwipeHandler() {
         val dialog = PlaylistEditorDialog().apply {

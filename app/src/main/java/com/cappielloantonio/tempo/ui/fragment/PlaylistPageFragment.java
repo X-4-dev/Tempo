@@ -300,10 +300,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             songHorizontalAdapter.setItems(songs);
             // From the songs themselves, so a removal (B8) updates the count and duration too
             if (songs != null && bind != null) {
-                long seconds = 0;
-                for (Child song : songs) seconds += song.getDuration() != null ? song.getDuration() : 0;
                 bind.playlistSongCountLabel.setText(getString(R.string.playlist_song_count, getResources().getQuantityString(R.plurals.list_count_songs, songs.size(), songs.size())));
-                bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MediaText.getReadableDurationString(seconds, false)));
+                bind.playlistDurationLabel.setText(getString(R.string.playlist_duration, MediaText.getReadableDurationString(playlistPageViewModel.shownSeconds(songs), false)));
             }
         });
     }
