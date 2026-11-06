@@ -993,8 +993,7 @@ public class MediaManager {
         LiveDataUtils.observeAnswer(getSongRepository().getInstantMix(mediaItem.mediaId, 10), media -> {
             if (media == null) return;
 
-            // Mapping looks up every song, so it runs in the background like startQueue's;
-            // the insert position is read when the items reach the player
+            // Mapping looks up every song, so it runs in the background like startQueue's
             List<Child> snapshot = new ArrayList<>(media);
             backgroundExecutor.execute(() -> {
                 List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
@@ -1008,8 +1007,14 @@ public class MediaManager {
                         Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
                         return;
                     }
-                    int nextIndex = player.getNextMediaItemIndex();
-                    int insertAt = nextIndex != C.INDEX_UNSET ? nextIndex : player.getMediaItemCount();
+                    // Asked again now (Y8): a restore puts the songs on the player before their stored
+                    // order and repeat mode, so a song can look like the last to play for a moment,
+                    // and the mix then landed in the middle of a queue that hadn't ended
+                    if (!needsContinuousPlay(player.getCurrentTimeline(), player.getCurrentMediaItemIndex(), player.getRepeatMode(), player.getShuffleModeEnabled())) {
+                        Log.d(TAG, "continuousPlay: the queue goes on after all, dropping " + items.size() + " items");
+                        return;
+                    }
+                    int insertAt = player.getMediaItemCount();
                     enqueueDatabase(snapshot, false, insertAt);
                     player.addMediaItems(insertAt, items);
                 });
