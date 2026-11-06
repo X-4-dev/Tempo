@@ -52,7 +52,7 @@ public class PlaylistEditorDialog extends DialogFragment {
 
         return new MaterialAlertDialogBuilder(getActivity())
                 .setView(bind.getRoot())
-                .setTitle(R.string.playlist_editor_dialog_title)
+                .setTitle(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null ? R.string.playlist_editor_dialog_title : R.string.playlist_chooser_dialog_new)
                 .setPositiveButton(R.string.playlist_editor_dialog_positive_button, (dialog, id) -> { })
                 .setNegativeButton(R.string.playlist_editor_dialog_negative_button, (dialog, id) -> dialog.cancel())
                 .create();
