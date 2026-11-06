@@ -135,13 +135,13 @@ class LibrarySyncDialogTest {
     }
 
     @Test
-    fun anUpToDateQuickSyncSaysSoAndStartsNothing() {
+    fun anUpToDateQuickSyncSaysSoAndStillRunsForArtistsWithoutPhotos() {
         val dialog = show(quickUpToDate = true)
 
         choose(dialog, "Quick sync")
 
-        assertEquals("Already up to date", ShadowToast.getTextOfLatestToast())
-        assertTrue(work.enqueued.isEmpty())
+        assertEquals("Library up to date, checking artist photos", ShadowToast.getTextOfLatestToast())
+        assertEquals("quick", work.enqueued.single().request.workSpec.input.getString("kind"))
     }
 
     @Test

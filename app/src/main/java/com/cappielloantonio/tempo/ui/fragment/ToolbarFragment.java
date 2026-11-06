@@ -122,9 +122,8 @@ public class ToolbarFragment extends Fragment {
         boolean visible = canChoose && isLibraryScopedScreen();
 
         bind.toolbarTitleContainer.setClickable(visible);
-        // The line keeps its space when empty, on every page: the logo and name then sit at the same
-        // height on Home, Library and Downloads (UI polish, 2026-10-28)
-        bind.toolbarMusicLibraryTextView.setVisibility(visible ? View.VISIBLE : View.INVISIBLE);
+        // Over the panel's foot: the title row stays put, shown or not
+        bind.toolbarMusicLibraryTextView.setVisibility(visible ? View.VISIBLE : View.GONE);
 
         if (!visible) return;
 

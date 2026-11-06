@@ -13,7 +13,7 @@ sealed class SyncOutcome {
     /** Finished; the stages whose removals were skipped because the library changed meanwhile. */
     data class Done(val sweepSkipped: Set<Stage>) : SyncOutcome()
 
-    /** Navidrome hasn't scanned since the last sync: nothing to do. */
+    /** Navidrome hasn't scanned since the last sync: only missing artist photos were asked for. */
     object UpToDate : SyncOutcome()
 
     /** The user stopped it; it can resume from here. */

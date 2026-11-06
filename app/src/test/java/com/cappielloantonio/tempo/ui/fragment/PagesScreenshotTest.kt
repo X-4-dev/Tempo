@@ -124,6 +124,18 @@ class PagesScreenshotTest {
         shootPage("library")
     }
 
+    /** The library line shown: the title row stays where it is, and the line stays on the panel. */
+    @Test
+    fun libraryWithALibraryChosen() {
+        val screen = start(onlyOne = true)
+        open(R.id.libraryFragment)
+        screen.activity.findViewById<android.widget.TextView>(R.id.toolbar_music_library_text_view).apply {
+            text = "Jazz and more"
+            visibility = android.view.View.VISIBLE
+        }
+        shootPage("library_chosen")
+    }
+
     @Test
     fun libraryDark() {
         start("+night", onlyOne = true)

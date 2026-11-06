@@ -94,8 +94,12 @@ class QuickScanTest {
         )
     }
 
-    private fun engine(pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), afterPage: (Stage, Int) -> Unit = { _, _ -> }) =
-        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, afterPage = afterPage, pageSizes = pageSizes, inFlight = 1)
+    private fun engine(
+        pageSizes: PageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2),
+        afterPage: (Stage, Int) -> Unit = { _, _ -> },
+        isStopped: () -> Boolean = { false },
+    ) =
+        SyncEngine(db = db, api = api, clock = { now }, progress = {}, isStopped = isStopped, onReady = {}, afterPage = afterPage, pageSizes = pageSizes, inFlight = 1)
             .also { engines += it }
 
     private class Kill : RuntimeException("killed")
@@ -270,6 +274,105 @@ class QuickScanTest {
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null), outcome)
         assertNull(db.syncDao().state())
         assertEquals(0, count("SELECT COUNT(*) FROM genre"))
+    }
+
+    // ---- Artist photos found after the Full Scan -------------------------------------------------
+
+    private fun artistIdsAsked(mark: Int) =
+        fake.requests.drop(mark).filter { it.requestUrl!!.encodedPath == "/api/artist" }
+            .flatMap { it.requestUrl!!.queryParameterValues("id") }
+
+    @Test
+    fun anArtistWithoutACoverTakesThePhotoTheServerFoundLaterThoughNothingElseChanged() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+        assertNull(text("SELECT cover_art FROM artist WHERE id = 'ar1'"))
+        fake.artists.first { it["id"].asString == "ar1" }.addProperty("imageHash", "abc")
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.UpToDate)
+        assertEquals("ar-ar1_abc", text("SELECT cover_art FROM artist WHERE id = 'ar1'"))
+    }
+
+    @Test
+    fun onlyArtistsWithoutACoverAreAskedAgain() {
+        fake.artists.first { it["id"].asString == "ar1" }.remove("imageHash")
+        fake.artists.first { it["id"].asString == "ar2" }.addProperty("imageHash", "abc")
+        fullScan()
+        val mark = fake.requests.size
+
+        quickScan(serverScanned = false)
+
+        assertEquals(listOf("ar1"), artistIdsAsked(mark))
+    }
+
+    @Test
+    fun anArtistStillWithoutACoverStaysInTheLibrary() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+
+        quickScan(serverScanned = false)
+
+        assertEquals(2, count("SELECT COUNT(*) FROM artist"))
+    }
+
+    @Test
+    fun aPassAsksForAnArtistWithoutACoverOnceThoughNoAlbumOfItsChanged() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+        fake.artists.first { it["id"].asString == "ar2" }.addProperty("imageHash", "abc")
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z") // ar1 changed, ar2 not
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(listOf("ar1", "ar2"), artistIdsAsked(mark).filterNotNull().sorted())
+        assertEquals("ar-ar2_abc", text("SELECT cover_art FROM artist WHERE id = 'ar2'"))
+    }
+
+    @Test
+    fun anArtistWithoutACoverGoneFromTheServerAndUnusedIsDeleted() {
+        fake.artists += fake.artist("ar3").apply { remove("imageHash") }
+        fullScan()
+        fake.artists.removeAll { it["id"].asString == "ar3" }
+
+        quickScan(serverScanned = false)
+
+        assertEquals(0, count("SELECT COUNT(*) FROM artist WHERE id = 'ar3'"))
+    }
+
+    @Test
+    fun aStopWhileAskingForPhotosLeavesTheFinishedFullScanFinished() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+
+        val outcome = QuickScan(engine(isStopped = { true })).run()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Stopped)
+        assertEquals(ScanResult.DONE, state().result)
+        assertFalse(state().isInterruptedFullScan())
+    }
+
+    @Test
+    fun anUpToDateQuickScanLeavesAStoppedFullScanResumable() {
+        fullScan()
+        db.syncDao().saveState(state().apply { result = ScanResult.STOPPED })
+
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+
+        assertTrue(state().isInterruptedFullScan())
+    }
+
+    @Test
+    fun anUpToDateQuickScanLeavesARunThatSkippedRemovalsSayingSo() {
+        fullScan()
+        db.syncDao().saveState(state().apply { result = ScanResult.DONE_PARTIAL })
+
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+
+        assertEquals(ScanResult.DONE_PARTIAL, state().result)
     }
 
     // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------

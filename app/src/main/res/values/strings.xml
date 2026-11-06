@@ -441,7 +441,7 @@
     <string name="library_quick_scan_summary">Only what\'s new or changed</string>
     <string name="library_quick_needs_full">Available after a full sync</string>
     <string name="library_resume_summary">Continue where it stopped</string>
-    <string name="library_up_to_date">Already up to date</string>
+    <string name="library_up_to_date">Library up to date, checking artist photos</string>
     <string name="library_item_gone">This song is no longer on your server.</string>
     <string name="library_full_scan_anyway">Nothing has changed since the last sync. Sync anyway?</string>
     <string name="library_resume">Resume</string>

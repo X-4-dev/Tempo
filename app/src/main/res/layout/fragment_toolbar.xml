@@ -9,29 +9,31 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
-        app:contentInsetEnd="4dp"
+        app:contentInsetEnd="1.33dp"
+        app:contentInsetStart="@dimen/spacing_lg"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
-        <!-- B15: the active music library shows under the name; tap the title to switch it.
-             The logo, the name and the settings cog are one row, centred on one line; the line
-             under them keeps its space on every page even when hidden, so the row sits at the
-             same height on Home, Library and Downloads (UI polish, 2026-10-28). The cog is a
+        <!-- On a panel, 16dp in on both sides as the panels' own content (owner, 2026-11-06): the
+             logo by the start inset; the gear's ink stops 2.67dp short of its 24dp icon and the
+             icon 12dp short of its 48dp button, so 1.33dp at the end makes the 16dp.
+             B15: the active music library shows under the name; tap the title to switch it.
+             The logo, the name and the settings cog are one row, centred on the panel; the line
+             lies over the panel's foot, so the row stays at the same height on Home, Library and
+             Downloads, shown or not (UI polish, 2026-10-28). The cog is a
              button in the row, not a menu item: a menu item centres on the whole toolbar, which
              put it below the logo and name (title bar alignment, 2026-10-29). -->
-        <LinearLayout
+        <FrameLayout
             android:id="@+id/toolbar_title_container"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:minHeight="?attr/actionBarSize"
-            android:gravity="center_vertical"
-            android:orientation="vertical">
+            android:layout_height="?attr/actionBarSize">
 
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_gravity="center_vertical"
                 android:gravity="center_vertical"
                 android:orientation="horizontal">
 
@@ -64,15 +66,13 @@
                     app:tint="?attr/colorOnSurfaceVariant" />
             </LinearLayout>
 
-            <!-- Under the name, past the logo (28dp + 8dp). It rises into the 8dp the cog's touch
-                 target adds under the name, so the toolbar stays its old height, and stops short
-                 of the cog. -->
+            <!-- Under the name, past the logo (28dp + 8dp), and stopping short of the cog -->
             <TextView
                 android:id="@+id/toolbar_music_library_text_view"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
+                android:layout_gravity="bottom"
                 android:layout_marginStart="36dp"
-                android:layout_marginTop="-8dp"
                 android:layout_marginEnd="48dp"
                 android:background="?attr/selectableItemBackground"
                 android:duplicateParentState="true"
@@ -83,8 +83,8 @@
                 android:paddingEnd="8dp"
                 android:singleLine="true"
                 android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:visibility="invisible" />
-        </LinearLayout>
+                android:visibility="gone" />
+        </FrameLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- The unified search's way in on Home, Library and Downloads (board 1); on Downloads it
@@ -94,7 +94,6 @@
         style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
         android:padding="@dimen/spacing_md"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
