@@ -2,12 +2,7 @@ package com.cappielloantonio.tempo.util;
 
 import androidx.annotation.Nullable;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 import java.util.Map;
-import java.util.Set;
-import java.util.WeakHashMap;
 import java.util.concurrent.ConcurrentHashMap;
 
 /**
@@ -22,8 +17,7 @@ public final class RatingRegistry {
     }
 
     private static final Map<String, Integer> ratings = new ConcurrentHashMap<>();
-    // Held weakly, for the reason FavoriteRegistry's are
-    private static final Set<Listener> listeners = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final WeakListeners<Listener> listeners = new WeakListeners<>();
 
     private RatingRegistry() {
     }
@@ -31,24 +25,16 @@ public final class RatingRegistry {
     /** @param rating as sent to the server: 0 clears it */
     public static void set(String id, int rating) {
         ratings.put(id, rating);
-        List<Listener> told;
-        synchronized (listeners) {
-            told = new ArrayList<>(listeners);
-        }
-        for (Listener listener : told) listener.changed(id);
+        listeners.tell(listener -> listener.changed(id));
     }
 
     /** Tells {@code listener} of every change, until {@link #unlisten} or nothing else holds it: keep it in a field. */
     public static void listen(Listener listener) {
-        synchronized (listeners) {
-            listeners.add(listener);
-        }
+        listeners.add(listener);
     }
 
     public static void unlisten(Listener listener) {
-        synchronized (listeners) {
-            listeners.remove(listener);
-        }
+        listeners.remove(listener);
     }
 
     /** The song's rating: the accepted one if there is one, else {@code read}. Null when it has none. */

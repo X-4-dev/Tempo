@@ -1,12 +1,7 @@
 package com.cappielloantonio.tempo.util;
 
 import java.util.HashMap;
-import java.util.List;
 import java.util.Map;
-import java.util.WeakHashMap;
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.Set;
 
 /**
  * The user's own stars and unstars, on top of what the server last said (see {@link #resolve}).
@@ -21,9 +16,7 @@ public final class FavoriteRegistry {
         void changed(Kind kind, String id);
     }
 
-    // Held weakly: a list's adapter isn't told when its fragment's view goes, so it can't be relied on
-    // to stop listening; one nobody else holds is let go
-    private static final Set<Listener> listeners = Collections.newSetFromMap(new WeakHashMap<>());
+    private static final WeakListeners<Listener> listeners = new WeakListeners<>();
 
     // One request's decision and the one before it. A refusal strikes its own record and, skipping
     // records already struck, the unaccepted records beneath it that carry the same decision, since
@@ -113,24 +106,16 @@ public final class FavoriteRegistry {
      * else holds it (it is held weakly: keep it in a field of what listens).
      */
     public static void listen(Listener listener) {
-        synchronized (listeners) {
-            listeners.add(listener);
-        }
+        listeners.add(listener);
     }
 
     public static void unlisten(Listener listener) {
-        synchronized (listeners) {
-            listeners.remove(listener);
-        }
+        listeners.remove(listener);
     }
 
     // Listeners only post to the main thread, so telling them under the lock is fine
     private static void changed(Kind kind, String id) {
-        List<Listener> told;
-        synchronized (listeners) {
-            told = new ArrayList<>(listeners);
-        }
-        for (Listener listener : told) listener.changed(kind, id);
+        listeners.tell(listener -> listener.changed(kind, id));
     }
 
     private static Record surviving(Record record) {
