@@ -247,10 +247,16 @@ public class SongListPageViewModel extends AndroidViewModel {
         }
 
         if (merged.size() == current.size()) {
-            pagingEnded = true;
+            endPaging(target);
             return;
         }
         target.setValue(merged);
+    }
+
+    // The same list again: the page's count drops its "+", now that the list is known to be complete
+    private void endPaging(MutableLiveData<List<Child>> target) {
+        pagingEnded = true;
+        target.setValue(target.getValue());
     }
 
     /**
@@ -269,7 +275,7 @@ public class SongListPageViewModel extends AndroidViewModel {
                 failed.run();
                 firstPageDone();
             } else {
-                pagingEnded = true;
+                endPaging(target);
             }
         };
 
@@ -277,10 +283,12 @@ public class SongListPageViewModel extends AndroidViewModel {
             if (request != songListRequest) return;
 
             if (picked.isEmpty()) {
-                pagingEnded = true;
                 if (firstPage) {
+                    pagingEnded = true;
                     target.setValue(new ArrayList<>());
                     firstPageDone();
+                } else {
+                    endPaging(target);
                 }
                 return;
             }
@@ -318,9 +326,9 @@ public class SongListPageViewModel extends AndroidViewModel {
         }), songs -> {
             if (request != songListRequest) return;
 
-            target.setValue(songs);
-            // Fewer than asked for: that was the whole genre
+            // Fewer than asked for: that was the whole genre. Before the list goes out: the page reads it
             genreSampleFull = songs.size() >= maxNumberByGenre;
+            target.setValue(songs);
             firstPageDone();
         });
     }

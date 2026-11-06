@@ -367,6 +367,31 @@ class SongListPageViewModelTest {
         assertTrue(viewModel.hasMorePages())
     }
 
+    // Y6: the page reads the count as the list arrives; "500 songs" opening, "500+ songs" after Back
+    @Test
+    fun aFullGenreSampleSaysSoAsItArrives() {
+        openGenre()
+        val heard = mutableListOf<Boolean>()
+        viewModel.songList.observeForever { if (it != null) heard += viewModel.hasMorePages() }
+
+        genreRequests[0].answer.value = songs(500)
+
+        assertEquals(listOf(true), heard)
+    }
+
+    // Y6: the last page brings nothing, so nothing told the page its "+" had stopped being true
+    @Test
+    fun theListIsToldWhenPagingEnds() {
+        val list = genreSampleOf500()
+        val heard = mutableListOf<Boolean>()
+        list.observeForever { heard += viewModel.hasMorePages() }
+
+        viewModel.getSongsByPage()
+        genreRequests[1].answer.value = songs(100, from = 1)
+
+        assertEquals(listOf(true, false), heard)
+    }
+
     @Test
     fun aGenreSmallerThanAPageHasNoMorePages() {
         openGenre()
