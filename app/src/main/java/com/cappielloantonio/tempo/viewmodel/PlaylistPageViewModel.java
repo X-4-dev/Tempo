@@ -91,7 +91,15 @@ public class PlaylistPageViewModel extends AndroidViewModel {
             if (this.playlist == playlist) current = true;
         });
         MediatorLiveData<List<Child>> into = songLiveList;
-        into.addSource(shown, playlistShown -> into.setValue(playlistShown != null ? playlistShown.getSongs() : null));
+        into.addSource(shown, playlistShown -> {
+            // Before the list goes out: the page reads them as it arrives (shownSeconds). The
+            // Playlist it was opened with can be older than these songs
+            if (playlistShown != null && playlistShown.getServerSeconds() != null) {
+                playlist.setDuration(playlistShown.getServerSeconds());
+                playlist.setSongCount(playlistShown.getAll().size());
+            }
+            into.setValue(playlistShown != null ? playlistShown.getSongs() : null);
+        });
     }
 
     /**
@@ -133,9 +141,11 @@ public class PlaylistPageViewModel extends AndroidViewModel {
             if (removingFrom == playlist && playlistShown != null && index < playlistShown.getAll().size()) {
                 Integer gone = playlistShown.getAll().get(index).getDuration();
                 ShownPlaylist updated = playlistShown.without(index);
-                removingShown.setValue(updated);
-                removingFrom.setSongCount(updated.getSongs().size());
+                // Before the list goes out: the page reads them as it arrives (shownSeconds). The
+                // server's count, hidden songs included: its length includes them too
+                removingFrom.setSongCount(updated.getAll().size());
                 removingFrom.setDuration(Math.max(0, removingFrom.getDuration() - (gone != null ? gone : 0)));
+                removingShown.setValue(updated);
                 // So the next visit doesn't first show the song again
                 PlaylistSongsCache.write(removingFrom.getId(), updated.getAll());
             }

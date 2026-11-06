@@ -97,6 +97,29 @@ class PlaylistSongsKeptFirstTest {
         assertEquals(listOf("b", "c"), songs.value?.songs?.map { it.id })
     }
 
+    // Review of Y2: the Playlist a page was opened with can be older than the songs
+    @Test
+    fun theServersAnswerBringsItsLength() {
+        val songs = PlaylistRepository().getShownPlaylistSongsKeptFirst("p") { }
+        runDisk()
+
+        server.last("getPlaylist").reply {
+            it.playlist = PlaylistWithSongs("p").apply { duration = 1234; entries = listOf(Child(id = "a")) }
+        }
+
+        assertEquals(1234L, songs.value?.serverSeconds)
+    }
+
+    @Test
+    fun theKeptSongsHaveNoLengthOfTheirOwn() {
+        keep("a", "b")
+
+        val songs = PlaylistRepository().getShownPlaylistSongsKeptFirst("p") { }
+        runDisk()
+
+        assertEquals(null, songs.value?.serverSeconds)
+    }
+
     @Test
     fun theServersSongsAreKeptForNextTime() {
         PlaylistRepository().getShownPlaylistSongsKeptFirst("p") { }
