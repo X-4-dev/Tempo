@@ -122,6 +122,10 @@ public abstract class SyncDao {
         Chunks.each(albumIds, Chunks.MAX, chunk -> recountAlbumsChunk(chunk));
     }
 
+    /** The artists stored without a photo. */
+    @Query("SELECT id FROM artist WHERE cover_art IS NULL")
+    public abstract List<String> artistsWithoutCover();
+
     /** Those of these artists that no stored album names. */
     @Transaction
     public List<String> unreferencedArtists(List<String> artistIds) {

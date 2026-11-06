@@ -272,6 +272,47 @@ class QuickScanTest {
         assertEquals(0, count("SELECT COUNT(*) FROM genre"))
     }
 
+    // ---- Artist photos found after the Full Scan -------------------------------------------------
+
+    private fun artistIdsAsked(mark: Int) =
+        fake.requests.drop(mark).filter { it.requestUrl!!.encodedPath == "/api/artist" }
+            .flatMap { it.requestUrl!!.queryParameterValues("id") }
+
+    @Test
+    fun anArtistWithoutACoverTakesThePhotoTheServerFoundLaterThoughNothingElseChanged() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+        assertNull(text("SELECT cover_art FROM artist WHERE id = 'ar1'"))
+        fake.artists.first { it["id"].asString == "ar1" }.addProperty("imageHash", "abc")
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.UpToDate)
+        assertEquals("ar-ar1_abc", text("SELECT cover_art FROM artist WHERE id = 'ar1'"))
+    }
+
+    @Test
+    fun onlyArtistsWithoutACoverAreAskedAgain() {
+        fake.artists.first { it["id"].asString == "ar1" }.remove("imageHash")
+        fake.artists.first { it["id"].asString == "ar2" }.addProperty("imageHash", "abc")
+        fullScan()
+        val mark = fake.requests.size
+
+        quickScan(serverScanned = false)
+
+        assertEquals(listOf("ar1"), artistIdsAsked(mark))
+    }
+
+    @Test
+    fun anArtistStillWithoutACoverStaysInTheLibrary() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+
+        quickScan(serverScanned = false)
+
+        assertEquals(2, count("SELECT COUNT(*) FROM artist"))
+    }
+
     // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------
 
     private fun artistDataRequests(mark: Int) =

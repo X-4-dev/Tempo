@@ -216,10 +216,8 @@ public class LibrarySyncDialog extends DialogFragment {
     }
 
     private void chooseQuick(boolean upToDate) {
-        if (upToDate) {
-            Toast.makeText(requireContext().getApplicationContext(), R.string.library_up_to_date, Toast.LENGTH_LONG).show();
-            return;
-        }
+        if (upToDate) Toast.makeText(requireContext().getApplicationContext(), R.string.library_up_to_date, Toast.LENGTH_LONG).show();
+        // Run even so: artists without a photo are asked for again on every Quick sync (QuickScan)
         enqueue("quick", false);
     }
 

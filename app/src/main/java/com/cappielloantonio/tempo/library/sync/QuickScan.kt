@@ -40,6 +40,7 @@ class QuickScan(
         var scan = api.scanStatus()
         // Never while Navidrome scans: its artist data fill writes until the scan ends
         if (scan.scanning) return@run engine.waitForServer()
+        artistsWithoutCovers(state)
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
         if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) {
             state.result = ScanResult.UP_TO_DATE
@@ -189,6 +190,22 @@ class QuickScan(
             changes.artists += dao.albumArtistIdsOf(empty)
             dao.deleteAlbumsWithSongs(empty)
             dao.recountAlbums(left - empty.toSet())
+        }
+    }
+
+    /**
+     * The artists stored without a photo, asked for again on every sync: a photo can reach the
+     * server with no scan to tell us and no album changed, so a row synced before that stayed grey
+     * in the lists until the next Full Scan, while the artist page, which asks the server by id,
+     * showed the photo.
+     */
+    private fun artistsWithoutCovers(state: SyncStateRow) {
+        for (batch in dao.artistsWithoutCover().chunked(artistBatch)) {
+            engine.checkStop(Stage.ARTISTS, state)
+            val page = api.albumArtists(0, batch.size, batch)
+            engine.db.runInTransaction {
+                dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
+            }
         }
     }
 
