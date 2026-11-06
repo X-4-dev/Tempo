@@ -162,6 +162,18 @@ class SmartPlaylistsSectionTest {
 
     private val tangoRules = """{"all":[{"is":{"genre":"Tango"}},{"isNot":{"artist":"Gotan Project"}}],"sort":"random","limit":200}"""
 
+    // Y4: with none made, the full list has to say so, as the Library section does
+    @Test
+    fun anEmptyFullListSaysSo() {
+        screen.launch()
+        screen.open(R.id.smartPlaylistsFragment)
+        screen.idle()
+
+        val message = view<TextView>(R.id.smart_playlists_message)
+        assertEquals(View.VISIBLE, message.visibility)
+        assertEquals(screen.activity.getString(R.string.smart_section_empty), message.text.toString())
+    }
+
     private fun generator(name: String, waiting: Boolean = false): Long =
         screen.database.db.generatorDao().insert(com.cappielloantonio.tempo.model.GeneratorRow(serverId = "srv-1", user = "test", name = name, rules = tangoRules, waiting = waiting))
 
