@@ -50,9 +50,9 @@ class HomeFragmentTest {
     }
 
     @Test
-    fun theLibraryLineKeepsItsSpaceWithOneLibrary() {
+    fun theLibraryLineIsGoneWithOneLibrary() {
         val line = screen.page<HomeFragment>().requireView().findViewById<TextView>(R.id.toolbar_music_library_text_view)
 
-        assertEquals(View.INVISIBLE, line.visibility)
+        assertEquals(View.GONE, line.visibility)
     }
 }

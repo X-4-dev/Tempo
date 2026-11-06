@@ -9,16 +9,19 @@
 
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="?attr/colorSurface"
-        app:contentInsetEnd="4dp"
+        app:contentInsetEnd="1.33dp"
+        app:contentInsetStart="@dimen/spacing_lg"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
-        <!-- B15: the active music library shows under the name; tap the title to switch it.
-             The logo, the name and the settings cog are one row, centred on one line; the line
-             under them keeps its space on every page even when hidden, so the row sits at the
-             same height on Home, Library and Downloads (UI polish, 2026-10-28). The cog is a
+        <!-- On a panel, 16dp in on both sides as the panels' own content (owner, 2026-11-06): the
+             logo by the start inset; the gear's ink stops 2.67dp short of its 24dp icon and the
+             icon 12dp short of its 48dp button, so 1.33dp at the end makes the 16dp.
+             B15: the active music library shows under the name; tap the title to switch it.
+             The logo, the name and the settings cog are one row, centred on one line; the panel
+             is the same height with the line under them or without it. The cog is a
              button in the row, not a menu item: a menu item centres on the whole toolbar, which
              put it below the logo and name (title bar alignment, 2026-10-29). -->
         <LinearLayout
@@ -83,7 +86,7 @@
                 android:paddingEnd="8dp"
                 android:singleLine="true"
                 android:textAppearance="@style/TextAppearance.Material3.BodySmall"
-                android:visibility="invisible" />
+                android:visibility="gone" />
         </LinearLayout>
     </com.google.android.material.appbar.MaterialToolbar>
 
@@ -94,7 +97,6 @@
         style="@style/Widget.Tempo.ToolbarPanel"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="0dp"
         android:padding="@dimen/spacing_md"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 

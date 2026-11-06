@@ -97,6 +97,15 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         ChipGroup group = bind.playerQueueChips;
         group.removeAllViews();
         LayoutInflater inflater = getLayoutInflater();
+
+        // First, in view at the row's start however many queues follow it
+        Chip manage = (Chip) inflater.inflate(R.layout.item_queue_chip, group, false);
+        manage.setId(View.generateViewId());
+        manage.setText(R.string.queue_manage);
+        manage.setCheckable(false);
+        manage.setOnClickListener(v -> new ManageQueuesBottomSheet().show(getChildFragmentManager(), ManageQueuesBottomSheet.TAG));
+        group.addView(manage);
+
         for (QueueChips.Chip queue : QueueChips.chips(shownQueues, shownCurrentId, (name, count) -> getString(R.string.queue_chip, name, count))) {
             Chip chip = (Chip) inflater.inflate(R.layout.item_queue_chip, group, false);
             chip.setId(View.generateViewId());
@@ -120,12 +129,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             group.addView(chip);
         }
 
-        Chip manage = (Chip) inflater.inflate(R.layout.item_queue_chip, group, false);
-        manage.setId(View.generateViewId());
-        manage.setText(R.string.queue_manage);
-        manage.setCheckable(false);
-        manage.setOnClickListener(v -> new ManageQueuesBottomSheet().show(getChildFragmentManager(), ManageQueuesBottomSheet.TAG));
-        group.addView(manage);
     }
 
     @Nullable

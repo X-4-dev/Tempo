@@ -4,7 +4,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Every queue as a chip, pinned first, then the most recently used; the last chip is Manage -->
+    <!-- Manage, then every queue as a chip, pinned first, then the most recently used -->
     <HorizontalScrollView
         android:id="@+id/player_queue_chips_scroll"
         android:layout_width="match_parent"
