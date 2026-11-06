@@ -140,7 +140,7 @@ class LibrarySyncDialogTest {
 
         choose(dialog, "Quick sync")
 
-        assertEquals("Already up to date", ShadowToast.getTextOfLatestToast())
+        assertEquals("Library up to date, checking artist photos", ShadowToast.getTextOfLatestToast())
         assertEquals("quick", work.enqueued.single().request.workSpec.input.getString("kind"))
     }
 

@@ -128,7 +128,6 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             });
             group.addView(chip);
         }
-
     }
 
     @Nullable

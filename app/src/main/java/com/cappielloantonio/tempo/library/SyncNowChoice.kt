@@ -8,7 +8,7 @@ data class SyncNowOptions(
     val resume: Boolean,
     /** Quick Scan needs a finished Full Scan. */
     val quickEnabled: Boolean,
-    /** Navidrome hasn't scanned since the last sync: a Quick Scan would find nothing. */
+    /** Navidrome hasn't scanned since the last sync: a Quick Scan only asks again for missing artist photos. */
     val quickUpToDate: Boolean,
     /** The same: a Full Scan asks first. */
     val fullNeedsConfirm: Boolean,

@@ -122,8 +122,7 @@ public class ToolbarFragment extends Fragment {
         boolean visible = canChoose && isLibraryScopedScreen();
 
         bind.toolbarTitleContainer.setClickable(visible);
-        // Gone, not kept empty: the title row then sits in the middle of its panel, which the line
-        // doesn't make taller (the row's 48dp and the line's 8dp fit in the bar)
+        // Over the panel's foot: the title row stays put, shown or not
         bind.toolbarMusicLibraryTextView.setVisibility(visible ? View.VISIBLE : View.GONE);
 
         if (!visible) return;

@@ -434,7 +434,7 @@
     <string name="library_quick_scan_summary">Μόνο ό,τι είναι νέο ή άλλαξε</string>
     <string name="library_quick_needs_full">Διαθέσιμος μετά από πλήρη συγχρονισμό</string>
     <string name="library_resume_summary">Συνέχεια από εκεί που σταμάτησε</string>
-    <string name="library_up_to_date">Ήδη ενημερωμένη</string>
+    <string name="library_up_to_date">Η βιβλιοθήκη είναι ενημερωμένη, έλεγχος φωτογραφιών καλλιτεχνών</string>
     <string name="library_item_gone">Αυτό το τραγούδι δεν υπάρχει πια στον διακομιστή σας.</string>
     <string name="library_full_scan_anyway">Τίποτα δεν άλλαξε από τον τελευταίο συγχρονισμό. Συγχρονισμός ούτως ή άλλως;</string>
     <string name="library_resume">Συνέχεια</string>

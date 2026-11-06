@@ -15,6 +15,11 @@ import com.cappielloantonio.tempo.navidrome.SongItem
  * artist data that changed since the last sync read it. Needs a finished Full Scan, and doesn't
  * start while Navidrome is scanning. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
  * again, the run ends to be retried later. A stopped Quick Scan isn't resumed but run again.
+ *
+ * The artists stored without a photo are asked for again on every sync, changed or not: a photo can
+ * reach the server with no scan to tell us and no album changed, so a row synced before that stayed
+ * grey in the lists until the next Full Scan, while the artist page, which asks the server by id,
+ * showed the photo.
  */
 class QuickScan(
     private val engine: SyncEngine,
@@ -40,14 +45,8 @@ class QuickScan(
         var scan = api.scanStatus()
         // Never while Navidrome scans: its artist data fill writes until the scan ends
         if (scan.scanning) return@run engine.waitForServer()
-        artistsWithoutCovers(state)
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
-        if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) {
-            state.result = ScanResult.UP_TO_DATE
-            state.waitingForScan = false
-            engine.save(state)
-            return@run SyncOutcome.UpToDate
-        }
+        if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) return@run upToDate(state)
 
         var restarted = false
         while (true) {
@@ -67,6 +66,27 @@ class QuickScan(
         throw IllegalStateException("Quick Scan ended without finishing")
     }
 
+    /**
+     * Navidrome hasn't scanned: only the artists without a photo are asked for. No scan begins, so
+     * [SyncEngine.checkStop] isn't for here: it would mark the last scan stopped, and a finished Full
+     * Scan would be offered for resuming. An interrupted Full Scan stays resumable, and one that
+     * skipped removals goes on saying so.
+     */
+    private fun upToDate(state: SyncStateRow): SyncOutcome {
+        val ids = dao.artistsWithoutCover()
+        var done = 0
+        for (batch in ids.chunked(artistBatch)) {
+            if (engine.isStopped()) return SyncOutcome.Stopped(Stage.ARTISTS, done, ids.size)
+            checkArtists(batch, state)
+            done += batch.size
+            engine.progress(SyncProgress(Stage.ARTISTS, done, ids.size))
+        }
+        if (!state.isInterruptedFullScan() && state.result != ScanResult.DONE_PARTIAL) state.result = ScanResult.UP_TO_DATE
+        state.waitingForScan = false
+        engine.save(state)
+        return SyncOutcome.UpToDate
+    }
+
     private fun pass(state: SyncStateRow): SyncOutcome {
         phase(state, Stage.GENRES)
         genres(state)
@@ -75,7 +95,7 @@ class QuickScan(
         phase(state, Stage.SONGS)
         songs(changes, state)
         phase(state, Stage.ARTISTS)
-        artists(changes.artists, state)
+        artists(changes.artists + dao.artistsWithoutCover(), state)
         phase(state, Stage.ARTIST_DATA)
         artistData(state)
         // No phase check comes after this one: a scan that started during it is noted for finish
@@ -193,34 +213,23 @@ class QuickScan(
         }
     }
 
-    /**
-     * The artists stored without a photo, asked for again on every sync: a photo can reach the
-     * server with no scan to tell us and no album changed, so a row synced before that stayed grey
-     * in the lists until the next Full Scan, while the artist page, which asks the server by id,
-     * showed the photo.
-     */
-    private fun artistsWithoutCovers(state: SyncStateRow) {
-        for (batch in dao.artistsWithoutCover().chunked(artistBatch)) {
-            engine.checkStop(Stage.ARTISTS, state)
-            val page = api.albumArtists(0, batch.size, batch)
-            engine.db.runInTransaction {
-                dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
-            }
-        }
-    }
-
-    /** The album artists to check, [artistBatch] at a time: refreshed, or deleted when gone and unused. */
+    /** The album artists to check, [artistBatch] at a time. */
     private fun artists(ids: Set<String>, state: SyncStateRow) {
         for (batch in ids.toList().chunked(artistBatch)) {
             engine.checkStop(Stage.ARTISTS, state)
-            val page = api.albumArtists(0, batch.size, batch)
-            engine.db.runInTransaction {
-                dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
-                val returned = page.items.map { it.row.id }.toSet()
-                val gone = dao.unreferencedArtists(batch.filter { it !in returned })
-                dao.deleteArtists(gone)
-                dao.deleteArtistData(gone)
-            }
+            checkArtists(batch, state)
+        }
+    }
+
+    /** One batch of album artists: refreshed, or deleted when gone and unused. */
+    private fun checkArtists(batch: List<String>, state: SyncStateRow) {
+        val page = api.albumArtists(0, batch.size, batch)
+        engine.db.runInTransaction {
+            dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
+            val returned = page.items.map { it.row.id }.toSet()
+            val gone = dao.unreferencedArtists(batch.filter { it !in returned })
+            dao.deleteArtists(gone)
+            dao.deleteArtistData(gone)
         }
     }
 
