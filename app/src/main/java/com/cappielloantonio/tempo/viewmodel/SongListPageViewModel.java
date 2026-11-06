@@ -225,8 +225,16 @@ public class SongListPageViewModel extends AndroidViewModel {
                 // sample, so they repeated its songs, and on a large genre they timed out.
                 int request = songListRequest;
                 MutableLiveData<List<Child>> target = songList;
-                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), () -> {}), songs -> {
-                    if (request == songListRequest) addPage(target, songs);
+                List<Child> current = target.getValue() != null ? target.getValue() : Collections.emptyList();
+                Set<String> shown = new HashSet<>();
+                for (Child song : current) shown.add(song.getId());
+                LiveDataUtils.observeAnswer(songRepository.getRandomSampleWithGenre(genrePageSize, null, null, genre.getGenre(), shown, () -> {
+                    if (request == songListRequest) endPaging(target);
+                }), songs -> {
+                    if (request != songListRequest) return;
+                    // Fewer than asked for: those were the genre's last. Before the list goes out, as for its first page
+                    if (songs.size() < genrePageSize) pagingEnded = true;
+                    addPage(target, songs);
                 });
                 break;
             case Constants.MEDIA_BY_YEAR:
@@ -293,6 +301,8 @@ public class SongListPageViewModel extends AndroidViewModel {
                 return;
             }
             for (AlbumID3 album : picked) decadeAlbums.add(album.getId());
+            // Fewer than asked for: those were the decade's last. Before the list goes out, as for a genre
+            if (picked.size() < albums) pagingEnded = true;
 
             albumRepository.getTracksOfAlbums(picked, songs -> {
                 if (request != songListRequest) return;

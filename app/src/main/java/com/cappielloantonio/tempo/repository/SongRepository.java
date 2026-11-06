@@ -125,8 +125,14 @@ public class SongRepository {
      */
     @NonNull
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Runnable onFailure) {
+        return getRandomSampleWithGenre(number, fromYear, toYear, genre, Collections.emptySet(), onFailure);
+    }
+
+    /** A page's next songs: none of {@code leftOut}, so fewer than asked for means the genre's last. */
+    @NonNull
+    public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Set<String> leftOut, Runnable onFailure) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
-        readGenreSample(number, fromYear, toYear, genre, randomSongsSample::setValue, onFailure);
+        readGenreSample(number, fromYear, toYear, genre, leftOut, randomSongsSample::setValue, onFailure);
         return randomSongsSample;
     }
 
@@ -136,11 +142,11 @@ public class SongRepository {
      * synced, the genre is unknown or the read fails.
      */
     public void getGenreMix(String genre, int count, @NonNull SimilarSongsCallback callback) {
-        readGenreSample(count, null, null, genre, callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
+        readGenreSample(count, null, null, genre, Collections.emptySet(), callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
     }
 
     // The genre page's sample and the genre mix: one read of the local copy
-    private static void readGenreSample(int number, Integer fromYear, Integer toYear, String genre, Consumer<List<Child>> onSongs, Runnable onFailure) {
+    private static void readGenreSample(int number, Integer fromYear, Integer toYear, String genre, Set<String> leftOut, Consumer<List<Child>> onSongs, Runnable onFailure) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.SONGS);
@@ -148,7 +154,7 @@ public class SongRepository {
 
         library.read(() -> {
             if (!ready || genre == null) return new ArrayList<Child>();
-            return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songsOfGenre(genre, number, lib), fromYear, toYear));
+            return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songsOfGenre(genre, number, lib, leftOut), fromYear, toYear));
         }, onSongs::accept, onFailure);
     }
 

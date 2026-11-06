@@ -36,7 +36,7 @@ class SongListPageViewModelTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()
 
-    private class GenreRequest(val size: Int, val answer: MutableLiveData<List<Child>>, val onFailure: Runnable)
+    private class GenreRequest(val size: Int, val answer: MutableLiveData<List<Child>>, val onFailure: Runnable, val leftOut: Set<String> = emptySet())
 
     private class DecadeRequest(
         val fromYear: Int, val toYear: Int, val count: Int, val shown: Set<String>,
@@ -58,6 +58,9 @@ class SongListPageViewModelTest {
     fun setUp() {
         `when`(songs.getRandomSampleWithGenre(anyInt(), any(), any(), anyString(), any())).thenAnswer {
             MutableLiveData<List<Child>>().also { answer -> genreRequests.add(GenreRequest(it.getArgument(0), answer, it.getArgument(4))) }
+        }
+        `when`(songs.getRandomSampleWithGenre(anyInt(), any(), any(), anyString(), any<Set<String>>(), any())).thenAnswer {
+            MutableLiveData<List<Child>>().also { answer -> genreRequests.add(GenreRequest(it.getArgument(0), answer, it.getArgument(5), HashSet(it.getArgument<Set<String>>(4)))) }
         }
         doAnswer {
             trackRequests.add(it.getArgument(1))
@@ -186,6 +189,7 @@ class SongListPageViewModelTest {
     @Test
     fun aDecadeIsOneSongFromEachOfItsRandomAlbums() {
         openDecade()
+        viewModel.decadeFirstAlbums = 3
         val list = viewModel.songList
 
         decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b"), album("c")))
@@ -215,7 +219,37 @@ class SongListPageViewModelTest {
         assertEquals(2, list.value?.size)
         assertEquals(500, decadeRequests[0].count)
         assertEquals("nothing more is asked for", 1, decadeRequests.size)
-        assertTrue(viewModel.hasMorePages())
+    }
+
+    // Y6: fewer albums than asked for are all the decade has, so its count has no "+" to lose
+    @Test
+    fun aDecadeSmallerThanAPageSaysSoAsItArrives() {
+        openDecade()
+        val heard = mutableListOf<Boolean>()
+        viewModel.songList.observeForever { if (it != null) heard += viewModel.hasMorePages() }
+
+        decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
+        trackRequests[0].onSongsCollected(songs(2))
+
+        assertEquals(listOf(false), heard)
+    }
+
+    @Test
+    fun aDecadesShortNextPageIsItsLast() {
+        openDecade()
+        viewModel.decadeFirstAlbums = 1
+        val list = viewModel.songList
+        decadeRequests[0].answer.onAlbums(listOf(album("a")))
+        trackRequests[0].onSongsCollected(songs(1))
+        val heard = mutableListOf<Boolean>()
+        list.observeForever { heard += viewModel.hasMorePages() }
+
+        viewModel.getSongsByPage()
+        decadeRequests[1].answer.onAlbums(listOf(album("b")))
+        trackRequests[1].onSongsCollected(songs(1, from = 2))
+
+        assertEquals(listOf(true, false), heard)
+        assertEquals(2, list.value?.size)
     }
 
     @Test
@@ -231,6 +265,7 @@ class SongListPageViewModelTest {
     @Test
     fun aDecadesNextPageAddsAlbumsNotShownYet() {
         openDecade()
+        viewModel.decadeFirstAlbums = 2
         val list = viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a"), album("b")))
         trackRequests[0].onSongsCollected(songs(5))
@@ -250,6 +285,7 @@ class SongListPageViewModelTest {
     @Test
     fun aDecadeWithNoMoreAlbumsStopsPaging() {
         openDecade()
+        viewModel.decadeFirstAlbums = 1
         viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
@@ -301,6 +337,7 @@ class SongListPageViewModelTest {
     @Test
     fun aFailedDecadePageStopsPagingWithoutAnError() {
         openDecade()
+        viewModel.decadeFirstAlbums = 1
         viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
@@ -315,6 +352,7 @@ class SongListPageViewModelTest {
     @Test
     fun aDecadePageWhoseAlbumsAllFailLeavesTheListAsItWas() {
         openDecade()
+        viewModel.decadeFirstAlbums = 1
         val list = viewModel.songList
         decadeRequests[0].answer.onAlbums(listOf(album("a")))
         trackRequests[0].onSongsCollected(songs(5))
@@ -368,6 +406,30 @@ class SongListPageViewModelTest {
     }
 
     // Y6: the page reads the count as the list arrives; "500 songs" opening, "500+ songs" after Back
+    // Review of Y6: random pages that could repeat the list's songs ended paging on a page of
+    // repeats, and the count then read a firm "500" with songs still to come
+    @Test
+    fun aGenresNextPageLeavesOutTheSongsShown() {
+        val list = genreSampleOf500()
+
+        viewModel.getSongsByPage()
+
+        assertEquals(list.value?.map { it.id }?.toSet(), genreRequests[1].leftOut)
+    }
+
+    @Test
+    fun aShortGenrePageEndsThePagingAsItArrives() {
+        val list = genreSampleOf500()
+        val heard = mutableListOf<Boolean>()
+        viewModel.getSongsByPage()
+        list.observeForever { heard += viewModel.hasMorePages() }
+
+        genreRequests[1].answer.value = songs(40, from = 501)
+
+        assertEquals(listOf(true, false), heard)
+        assertEquals(540, list.value?.size)
+    }
+
     @Test
     fun aFullGenreSampleSaysSoAsItArrives() {
         openGenre()
@@ -390,6 +452,20 @@ class SongListPageViewModelTest {
         genreRequests[1].answer.value = songs(100, from = 1)
 
         assertEquals(listOf(true, false), heard)
+    }
+
+    // A page that fails adds nothing, and no more are asked for: the "+" goes, as a decade's does
+    @Test
+    fun aFailedGenrePageEndsThePaging() {
+        val list = genreSampleOf500()
+        val heard = mutableListOf<Boolean>()
+        list.observeForever { heard += viewModel.hasMorePages() }
+
+        viewModel.getSongsByPage()
+        genreRequests[1].onFailure.run()
+
+        assertEquals(listOf(true, false), heard)
+        assertEquals(false, viewModel.songListFailed.value)
     }
 
     @Test
@@ -420,7 +496,7 @@ class SongListPageViewModelTest {
         val list = genreSampleOf500()
 
         viewModel.getSongsByPage()
-        verify(songRepository()).getRandomSampleWithGenre(eq(100), isNull(), isNull(), eq("Jazz"), any())
+        verify(songRepository()).getRandomSampleWithGenre(eq(100), isNull(), isNull(), eq("Jazz"), any<Set<String>>(), any())
         // 490 to 589: the first eleven were on the list already
         genreRequests[1].answer.value = songs(100, from = 490)
 
