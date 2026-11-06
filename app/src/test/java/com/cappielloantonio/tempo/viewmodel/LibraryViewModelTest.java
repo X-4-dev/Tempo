@@ -374,4 +374,34 @@ public class LibraryViewModelTest {
         assertEquals("sh-2", shares.getValue().get(0).getId());
     }
 
+    // Y9: the page's first resume came straight after its first read, so each open asked twice
+    @Test
+    public void comingBackWhileTheAnswerIsOnItsWayAsksNothingMore() {
+        viewModel.getShares();
+
+        viewModel.refreshSharesOnReturn();
+
+        assertEquals(1, shareRequests.size());
+    }
+
+    @Test
+    public void comingBackAfterTheAnswerAsksAgain() {
+        viewModel.getShares();
+        shareRequests.get(0).setValue(share("sh-1"));
+
+        viewModel.refreshSharesOnReturn();
+
+        assertEquals(2, shareRequests.size());
+    }
+
+    // A change made on the server has to be asked for, whatever is on its way
+    @Test
+    public void aRefreshAsksWhateverIsOnItsWay() {
+        viewModel.getShares();
+
+        viewModel.refreshShares();
+
+        assertEquals(2, shareRequests.size());
+    }
+
 }

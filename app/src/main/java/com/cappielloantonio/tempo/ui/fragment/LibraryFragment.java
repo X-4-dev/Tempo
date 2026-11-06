@@ -436,7 +436,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
 
     private void refreshSharesView() {
         if (getView() != null && bind != null && Preferences.isSharingEnabled())
-            libraryViewModel.refreshShares();
+            libraryViewModel.refreshSharesOnReturn();
     }
 
     /** Smart playlists (smart playlists spec §1): the first rows by name, "+" for a new one, "See all". */
