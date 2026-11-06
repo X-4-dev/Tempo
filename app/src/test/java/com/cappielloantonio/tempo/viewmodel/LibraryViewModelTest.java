@@ -384,6 +384,16 @@ public class LibraryViewModelTest {
         assertEquals(1, shareRequests.size());
     }
 
+    // The page made again before the answer (a rotation) reads the shares again
+    @Test
+    public void aSecondReadWhileTheAnswerIsOnItsWayAsksNothingMore() {
+        viewModel.getShares();
+
+        viewModel.getShares();
+
+        assertEquals(1, shareRequests.size());
+    }
+
     @Test
     public void comingBackAfterTheAnswerAsksAgain() {
         viewModel.getShares();

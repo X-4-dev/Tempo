@@ -57,7 +57,6 @@ public class LibraryViewModel extends AndroidViewModel {
     private final Section<List<Genre>> sampleGenres;
     private final MutableLiveData<LibraryCounts> libraryCounts = new MutableLiveData<>();
     private final MutableLiveData<List<Share>> shares = new MutableLiveData<>();
-    private int sharesOnTheirWay;
 
     private final MusicFolderScope musicFolder = new MusicFolderScope();
 
@@ -274,10 +273,7 @@ public class LibraryViewModel extends AndroidViewModel {
     // resume; only the answer is taken
     @NonNull
     public LiveData<List<Share>> getShares() {
-        if (shares.getValue() == null) {
-            refreshShares();
-        }
-
+        requestIfNeeded(shares, sharingRepository::getShares, shares::postValue);
         return shares;
     }
 
@@ -286,16 +282,13 @@ public class LibraryViewModel extends AndroidViewModel {
      * asked may be gone by then (a closed sheet or dialog), and the list still follows.
      */
     public void refreshShares() {
-        sharesOnTheirWay++;
-        LiveDataUtils.observeAnswer(sharingRepository.getShares(), answer -> {
-            sharesOnTheirWay--;
-            shares.postValue(answer);
-        });
+        requests.forget(shares);
+        refreshSharesOnReturn();
     }
 
     /** The page back on screen: the shares again, unless an answer is on its way (its first open, Y9). */
     public void refreshSharesOnReturn() {
-        if (sharesOnTheirWay == 0) refreshShares();
+        send(shares, sharingRepository::getShares, shares::postValue);
     }
 
     private Integer seenPlaylistsVersion;
