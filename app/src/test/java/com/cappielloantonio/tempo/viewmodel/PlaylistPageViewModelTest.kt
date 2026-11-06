@@ -66,6 +66,38 @@ class PlaylistPageViewModelTest {
 
     private fun repository() = playlists
 
+    private fun sized(vararg seconds: Int) = seconds.mapIndexed { i, length -> Child(id = "s$i").apply { duration = length } }
+
+    // Y2: the server adds up exact lengths, songs carry whole seconds: 2000 songs came to 16 minutes less
+    @Test
+    fun aWholePlaylistShowsTheLengthItsRowShows() {
+        playlist.songCount = 2
+        playlist.duration = 1769
+
+        assertEquals(1769L, viewModel.shownSeconds(sized(884, 884)))
+    }
+
+    @Test
+    fun aPlaylistWithSongsNotShownAddsUpWhatIsShown() {
+        playlist.songCount = 3
+        playlist.duration = 2000
+
+        assertEquals(1768L, viewModel.shownSeconds(sized(884, 884)))
+    }
+
+    @Test
+    fun aRemovalTakesTheSongsLengthOff() {
+        val all = sized(100, 200, 300)
+        playlist.songCount = 3
+        playlist.duration = 601
+        songs.value = shown(all)
+
+        viewModel.removeSong(1, null)
+        removals[0].accept(true)
+
+        assertEquals(401L, viewModel.shownSeconds(viewModel.playlistSongLiveList.value!!))
+    }
+
     // A playlist whose songs are all synced: rows and server positions are the same
     private fun shown(songs: List<Child>) = ShownPlaylist.of(songs, songs)
 
