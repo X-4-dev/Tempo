@@ -20,6 +20,8 @@ import androidx.media3.common.MediaItem;
 import androidx.media3.common.Player;
 import androidx.media3.common.Timeline;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.exoplayer.ExoPlayer;
+import androidx.media3.exoplayer.source.ShuffleOrder.DefaultShuffleOrder;
 import androidx.media3.session.MediaBrowser;
 import androidx.media3.session.SessionCommand;
 import androidx.media3.session.SessionResult;
@@ -55,6 +57,7 @@ import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Random;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
@@ -965,9 +968,11 @@ public class MediaManager {
     }
 
     public static void continuousPlayIfQueueEnds(Player player) {
-        if (needsContinuousPlay(player.getCurrentTimeline(), player.getCurrentMediaItemIndex(), player.getRepeatMode(), player.getShuffleModeEnabled())) {
-            continuousPlay(player.getCurrentMediaItem(), player);
-        }
+        if (queueEnds(player)) continuousPlay(player.getCurrentMediaItem(), player);
+    }
+
+    private static boolean queueEnds(Player player) {
+        return needsContinuousPlay(player.getCurrentTimeline(), player.getCurrentMediaItemIndex(), player.getRepeatMode(), player.getShuffleModeEnabled());
     }
 
     /**
@@ -1010,16 +1015,26 @@ public class MediaManager {
                     // Asked again now (Y8): a restore puts the songs on the player before their stored
                     // order and repeat mode, so a song can look like the last to play for a moment,
                     // and the mix then landed in the middle of a queue that hadn't ended
-                    if (!needsContinuousPlay(player.getCurrentTimeline(), player.getCurrentMediaItemIndex(), player.getRepeatMode(), player.getShuffleModeEnabled())) {
+                    if (!queueEnds(player)) {
                         Log.d(TAG, "continuousPlay: the queue goes on after all, dropping " + items.size() + " items");
                         return;
                     }
                     int insertAt = player.getMediaItemCount();
                     enqueueDatabase(snapshot, false, insertAt);
                     player.addMediaItems(insertAt, items);
+                    playNextUnderShuffle(player, insertAt, items.size());
                 });
             });
         });
+    }
+
+    // The player scatters added songs through a shuffle's order, so most of a mix landed before the
+    // song that was the last to play: they never played, and the queue still ended there
+    @OptIn(markerClass = UnstableApi.class)
+    private static void playNextUnderShuffle(Player player, int insertAt, int count) {
+        if (!player.getShuffleModeEnabled() || !(player instanceof ExoPlayer)) return;
+        int[] order = PlayNextOrder.INSTANCE.splice(PlayNextOrder.INSTANCE.playOrder(player.getCurrentTimeline()), player.getCurrentMediaItemIndex(), insertAt, count);
+        if (order != null) ((ExoPlayer) player).setShuffleOrder(new DefaultShuffleOrder(order, new Random().nextLong()));
     }
 
     /** Last.fm-style scrobble rule: tracks over 30s count once half (or 4 minutes) has been played. */

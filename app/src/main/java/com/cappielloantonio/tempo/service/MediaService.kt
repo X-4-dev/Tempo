@@ -220,15 +220,7 @@ class MediaService : MediaLibraryService() {
             val current = player.currentMediaItemIndex
             if (current == C.INDEX_UNSET || req.insertPos + req.count > req.target) continue
 
-            val timeline = player.currentTimeline
-            val playOrder = ArrayList<Int>(req.target)
-            var w = timeline.getFirstWindowIndex(true)
-            while (w != C.INDEX_UNSET) {
-                playOrder.add(w)
-                w = timeline.getNextWindowIndex(w, Player.REPEAT_MODE_OFF, true)
-            }
-
-            val newOrder = PlayNextOrder.splice(playOrder, current, req.insertPos, req.count) ?: continue
+            val newOrder = PlayNextOrder.splice(PlayNextOrder.playOrder(player.currentTimeline), current, req.insertPos, req.count) ?: continue
             player.setShuffleOrder(DefaultShuffleOrder(newOrder, Random.nextLong()))
             Log.d(TAG, "playNextFixup: ${req.count} item(s) moved next in the shuffle order")
         }

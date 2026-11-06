@@ -1152,6 +1152,55 @@ class MediaManagerTest {
         verify(player).addMediaItems(eq(3), anyList())
     }
 
+    // The player scatters added songs through a shuffle: most landed before the song that was the
+    // last to play, so they never played and the queue still ended there
+    @Test
+    fun aMixAtTheEndOfAShuffleIsWhatPlaysNext() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = exoPlayerAtTheEnd(shuffle = true, before = TestTimeline(3, intArrayOf(0, 2, 1)), after = TestTimeline(5, intArrayOf(3, 0, 2, 4, 1)))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        val order = org.mockito.ArgumentCaptor.forClass(androidx.media3.exoplayer.source.ShuffleOrder::class.java)
+        verify(player).setShuffleOrder(order.capture())
+        val played = generateSequence(order.value.firstIndex) { order.value.getNextIndex(it) }
+            .takeWhile { it != androidx.media3.common.C.INDEX_UNSET }.toList()
+        assertEquals(listOf(0, 2, 1, 3, 4), played)
+    }
+
+    @Test
+    fun aMixWithoutShuffleLeavesTheShuffleOrderAlone() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
+        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
+        val player = exoPlayerAtTheEnd(shuffle = false, before = TestTimeline(2), after = TestTimeline(4))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        answer.value = songs("m1", "m2")
+        runThreads()
+
+        verify(player).addMediaItems(eq(2), anyList())
+        verify(player, never()).setShuffleOrder(any())
+    }
+
+    // The song at index 1 is the last to play
+    private fun exoPlayerAtTheEnd(shuffle: Boolean, before: Timeline, after: Timeline) = mock(androidx.media3.exoplayer.ExoPlayer::class.java).also {
+        var timeline = before
+        doAnswer { timeline }.`when`(it).currentTimeline
+        doAnswer { timeline = after; null }.`when`(it).addMediaItems(anyInt(), anyList())
+        `when`(it.currentMediaItemIndex).thenReturn(1)
+        `when`(it.currentMediaItem).thenReturn(item("s1"))
+        `when`(it.shuffleModeEnabled).thenReturn(shuffle)
+        `when`(it.repeatMode).thenReturn(androidx.media3.common.Player.REPEAT_MODE_OFF)
+        `when`(it.mediaItemCount).thenReturn(before.windowCount)
+    }
+
     private fun shuffledPlayer(current: Int, order: IntArray) = mock(androidx.media3.common.Player::class.java).also {
         `when`(it.currentTimeline).thenReturn(TestTimeline(3, order))
         `when`(it.currentMediaItemIndex).thenReturn(current)
