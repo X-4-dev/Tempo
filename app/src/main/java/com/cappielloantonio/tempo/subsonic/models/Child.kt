@@ -8,6 +8,13 @@ import com.google.gson.annotations.SerializedName
 import kotlinx.parcelize.Parcelize
 import java.util.*
 
+/**
+ * Also the app database's column holder: its fields are columns of the `queue`, `download` and
+ * `chronology` tables (Queue, Download and Chronology extend it).
+ * A field added, removed or renamed here changes the schema: that needs a new AppDatabase version
+ * and a migration (AppDatabaseBaselineTest fails otherwise; v1 review DATA-2). Mark API-only
+ * fields `@Ignore`.
+ */
 @Keep
 @Parcelize
 open class Child(

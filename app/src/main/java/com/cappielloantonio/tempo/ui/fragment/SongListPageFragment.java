@@ -191,8 +191,11 @@ public class SongListPageFragment extends Fragment implements Navigates {
                     if (isGenreOrDecade()) {
                         shuffleAsAMix(songs);
                     } else {
-                        Collections.shuffle(songs);
-                        MediaManager.startQueue(mediaBrowserListenableFuture, songs.subList(0, Math.min(MAX_SHUFFLED, songs.size())), 0, queueSource());
+                        // A copy: the page shows this very list, so shuffling it reordered the rows
+                        // under the user, and taps played other songs than the ones shown (VM-1)
+                        List<Child> shuffled = new ArrayList<>(songs);
+                        Collections.shuffle(shuffled);
+                        MediaManager.startQueue(mediaBrowserListenableFuture, shuffled.subList(0, Math.min(MAX_SHUFFLED, shuffled.size())), 0, queueSource());
                     }
                     host.showMiniPlayer();
                 });

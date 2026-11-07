@@ -225,6 +225,14 @@ public class FavoriteRepository {
         DatabaseWorker.write(() -> favoriteDao.insert(favorite));
     }
 
+    /**
+     * Drops every star change waiting to be sent: they belong to the login being left, and the
+     * queue has no account column, so the next login would send them as its own (v1 review DATA-1).
+     */
+    public void forgetQueued() {
+        DatabaseWorker.write(favoriteDao::deleteAll);
+    }
+
     public void delete(Favorite favorite) {
         DatabaseWorker.write(() -> favoriteDao.delete(favorite));
     }

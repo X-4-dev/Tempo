@@ -10,6 +10,7 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.AppContainer;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
@@ -159,14 +160,11 @@ final class SessionController {
         sheet.setNavigationVisibility(false);
         sheet.setVisibility(false);
 
+        // From any page ("Server unreachable → Go to login" can come over any of them), and as the
+        // only page: nothing of the old login is left to go Back to (v1 review FRAG-1)
         int current = Objects.requireNonNull(nav().getCurrentDestination()).getId();
-        if (current == R.id.landingFragment) {
-            nav().navigate(R.id.action_landingFragment_to_loginFragment);
-        } else if (current == R.id.settingsFragment) {
-            nav().navigate(R.id.action_settingsFragment_to_loginFragment);
-        } else if (current == R.id.homeFragment) {
-            nav().navigate(R.id.action_homeFragment_to_loginFragment);
-        }
+        if (current == R.id.loginFragment) return;
+        nav().navigate(R.id.loginFragment, null, rootOptions());
     }
 
     private void goToHome() {
@@ -240,6 +238,8 @@ final class SessionController {
     private void resetUserSession() {
         FavoriteRegistry.clear();
         RatingRegistry.clear();
+        // Offline star changes wait with no account column: the next login would send them (DATA-1)
+        AppContainer.get().favorites().forgetQueued();
 
         // The local library closes but stays on disk for the next login; the native token goes with the login
         LocalLibrary.get().close();

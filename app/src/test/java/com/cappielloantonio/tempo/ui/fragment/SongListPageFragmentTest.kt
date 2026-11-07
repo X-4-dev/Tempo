@@ -250,4 +250,35 @@ class SongListPageFragmentTest {
 
         eventually("the new batch of 11") { screen.idle(); songList().adapter!!.itemCount == 11 }
     }
+
+    // ---- VM-1 (v1 review): Shuffle shuffled the page's own list in place -----------------------
+
+    // With no sort picked the adapter shows the view model's list itself, so after Shuffle the rows
+    // on screen, what a tap plays and what a rotation shows no longer matched each other
+    @Test
+    fun shuffleOnAnArtistsTopSongsLeavesThePageInItsOrder() {
+        while (library.heldReads > 0) runPageRead()
+        val top = (1..20).map { "t$it" }
+        library.seed {
+            artist(com.cappielloantonio.tempo.library.db.ArtistRow(id = "miles", name = "Miles Davis"))
+            album(AlbumRow(id = "kob", name = "Kind of Blue"))
+            top.forEach { song(SongRow(id = it, albumId = "kob", artistId = "miles", title = "Track $it")) }
+            artistData("miles", topSongs = top)
+        }
+        screen.open(R.id.songListPageFragment, Bundle().apply {
+            putString(Constants.MEDIA_BY_ARTIST, Constants.MEDIA_BY_ARTIST)
+            putParcelable(Constants.ARTIST_OBJECT, com.cappielloantonio.tempo.subsonic.models.ArtistID3().apply { id = "miles"; name = "Miles Davis" })
+        })
+        while (library.heldReads > 0) runPageRead()
+        screen.idle()
+        val adapter = songList().adapter as com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter
+        assertEquals(top, adapter.items.map { it.id })
+
+        tapShuffle()
+
+        assertEquals("the rows on screen", top, adapter.items.map { it.id })
+        val viewModel = androidx.lifecycle.ViewModelProvider(screen.page<androidx.fragment.app.Fragment>())
+            .get(com.cappielloantonio.tempo.viewmodel.SongListPageViewModel::class.java)
+        assertEquals("the page's list", top, viewModel.songList.value!!.map { it.id })
+    }
 }

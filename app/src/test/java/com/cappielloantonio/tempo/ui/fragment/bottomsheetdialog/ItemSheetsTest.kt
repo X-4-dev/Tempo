@@ -348,6 +348,81 @@ class ItemSheetsTest {
 
     private fun confirmDialog() = org.robolectric.shadows.ShadowDialog.getLatestDialog() as androidx.appcompat.app.AlertDialog
 
+    private fun editDialog() = screen.activity.supportFragmentManager.fragments
+        .filterIsInstance<com.cappielloantonio.tempo.ui.dialog.ShareUpdateDialog>().single()
+
+    private fun saveEdit() {
+        (editDialog().requireDialog() as androidx.appcompat.app.AlertDialog)
+            .getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        settle()
+    }
+
+    // COMP-1 (v1 review): a link with no expiry crashed the edit dialog (getExpires().getTime()).
+    // Saving it without picking a date keeps it without one: no expires is sent
+    @Test
+    fun editingALinkWithNoExpiryKeepsItWithout() {
+        openShare()
+        tap(R.string.share_bottom_sheet_update)
+
+        saveEdit()
+
+        val update = screen.server.only("updateShare")
+        assertEquals("sh1", update.arg<String>(0))
+        assertEquals("Kind of Blue", update.arg<String>(1))
+        assertEquals(null, update.arg<Long>(2))
+    }
+
+    // COMP-1: the dialog read its link from the share sheet's view model, filled just before the
+    // sheet closed; after process death it came back alone with an empty one and crashed. It keeps
+    // the link in its arguments now, which a re-created dialog gets back
+    @Test
+    fun theEditDialogKeepsItsLinkWhenItIsRecreated() {
+        openShare()
+        tap(R.string.share_bottom_sheet_update)
+        screen.recreate()
+        settle()
+
+        saveEdit()
+
+        assertEquals("sh1", screen.server.only("updateShare").arg<String>(0))
+    }
+
+    // Code review of COMP-1: the date picker came back after a rotation without its OK listener,
+    // so a date picked on it was dropped and Save sent the old expiry (none here)
+    @Test
+    fun aDatePickedAfterTheScreenTurnsIsTheOneSaved() {
+        openShare()
+        tap(R.string.share_bottom_sheet_update)
+        editDialog().requireDialog().findViewById<android.view.View>(R.id.share_expiration_text_view).performClick()
+        settle()
+        screen.recreate()
+        settle()
+
+        val picker = screen.activity.supportFragmentManager.fragments
+            .filterIsInstance<com.google.android.material.datepicker.MaterialDatePicker<*>>().single()
+        val picked = picker.selection as Long
+        picker.requireDialog().findViewById<android.view.View>(com.google.android.material.R.id.confirm_button).performClick()
+        settle()
+        saveEdit()
+
+        assertEquals(picked, screen.server.only("updateShare").arg<Long>(2))
+    }
+
+    @Test
+    fun editingALinkWithAnExpiryKeepsItsDate() {
+        open(R.id.shareBottomSheetDialog, Bundle().apply {
+            putParcelable(Constants.SHARE_OBJECT, Share().apply {
+                id = "sh2"; url = "https://music.example/share/sh2"; description = "Road trip"
+                expires = java.util.Date(1_900_000_000_000L)
+            })
+        })
+        tap(R.string.share_bottom_sheet_update)
+
+        saveEdit()
+
+        assertEquals(1_900_000_000_000L, screen.server.only("updateShare").arg<Long>(2))
+    }
+
     // Owner's rule (destructive actions ask first): Delete link deleted at once before UI-B3. The
     // shares list is read again once the server has deleted it, not straight after the request
     @Test

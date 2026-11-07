@@ -242,6 +242,56 @@ class MainActivityTest {
         screen.media.verify { MediaManager.forgetAllQueues() }
     }
 
+    // DATA-1 (v1 review): the offline star queue has no account column, and the next login's
+    // start-up replay sent the last account's stars and unstars with the new account
+    @Test
+    fun loggingOutDropsTheStarChangesWaitingToBeSent() {
+        screen.signedIn().launch()
+        screen.database.db.favoriteDao().insert(com.cappielloantonio.tempo.model.Favorite(1L, "s1", null, null, true))
+
+        screen.activity.quit()
+        screen.idle()
+        screen.settleDatabase()
+
+        assertEquals(emptyList<Any>(), screen.database.db.favoriteDao().getAll())
+    }
+
+    // FRAG-1 (v1 review): "Server unreachable → Go to login" can come over any page; goToLogin only
+    // knew Landing, Settings and Home, so from anywhere else the user was left on a dead page
+    @Test
+    fun loggingOutFromAnyPageOpensTheLoginPageAlone() {
+        screen.signedIn().launch()
+        screen.open(R.id.downloadFragment)
+        screen.idle()
+
+        screen.activity.quit()
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals("nothing of the old login to go Back to", null, screen.activity.navController.previousBackStackEntry)
+    }
+
+    // FRAG-1: Settings' action popped up to Home, which isn't on the stack while the library setup
+    // page is the root, so Back from the login page went to the logged-out pages
+    @Test
+    fun loggingOutFromSettingsOverTheLibrarySetupLeavesNothingBehindTheLogin() {
+        screen.signedIn().launch()
+        // The setup page as the root, as goToLibrarySetup leaves it during a first sync
+        screen.activity.navController.navigate(
+            R.id.librarySetupFragment, null,
+            androidx.navigation.NavOptions.Builder().setPopUpTo(R.id.nav_graph, true).build()
+        )
+        screen.idle()
+        screen.open(R.id.settingsFragment)
+        screen.idle()
+
+        screen.activity.quit()
+        screen.idle()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertEquals(null, screen.activity.navController.previousBackStackEntry)
+    }
+
     private fun playerSheet() =screen.activity.supportFragmentManager.findFragmentByTag("PlayerBottomSheet") as com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment
     private fun coverOrLyrics() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_media_cover_view_pager)
     private fun controllerOrQueue() = screen.activity.findViewById<androidx.viewpager2.widget.ViewPager2>(R.id.player_body_layout)

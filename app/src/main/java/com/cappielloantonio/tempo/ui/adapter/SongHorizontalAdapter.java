@@ -546,9 +546,11 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     }
 
     // A song without a title goes last: it threw before (UI-A7)
+    // Always a copy, so the adapter never shares a caller's list (a caller shuffling it reordered
+    // the rows; v1 review VM-1)
     private static List<Child> sorted(List<Child> songs, String order) {
-        if (order == null) return songs;
         List<Child> sorted = new ArrayList<>(songs);
+        if (order == null) return sorted;
         switch (order) {
             case Constants.MEDIA_BY_TITLE:
                 sorted.sort(Comparator.comparing(Child::getTitle, Comparator.nullsLast(Comparator.naturalOrder())));
