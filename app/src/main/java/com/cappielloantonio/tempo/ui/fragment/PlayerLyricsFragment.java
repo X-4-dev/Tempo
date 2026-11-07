@@ -19,6 +19,7 @@ import android.widget.Toast;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.C;
@@ -102,6 +103,7 @@ public class PlayerLyricsFragment extends Fragment {
     public void onResume() {
         super.onResume();
         bindMediaController();
+        startTickerIfSynced();
     }
 
     @Override
@@ -156,6 +158,7 @@ public class PlayerLyricsFragment extends Fragment {
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        releaseHandler();
         bind = null;
     }
 
@@ -185,7 +188,6 @@ public class PlayerLyricsFragment extends Fragment {
         mediaBrowserListenableFuture.addListener(() -> {
             try {
                 mediaBrowser = mediaBrowserListenableFuture.get();
-                defineProgressHandler();
 
                 // Resolved after onPause: the listener would outlive the page (the browser is the
                 // activity's, shared, so onPause takes it off again)
@@ -212,6 +214,11 @@ public class PlayerLyricsFragment extends Fragment {
         playerBottomSheetViewModel.getLiveLyricsList().observe(getViewLifecycleOwner(), lyricsList -> {
             currentLyricsList = lyricsList;
             updatePanelContent();
+            // The saved copy and then the server's answer can both arrive for one song: one
+            // ticking handler, not one per update
+            lastLineIdx = null;
+            releaseHandler();
+            startTickerIfSynced();
         });
 
         // B17: the download button shows a tick once this song's lyrics are saved
@@ -275,38 +282,44 @@ public class PlayerLyricsFragment extends Fragment {
         return line != null && line.getValue() != null ? line.getValue().trim() : "";
     }
 
-    private void defineProgressHandler() {
-        playerBottomSheetViewModel.getLiveLyricsList().observe(getViewLifecycleOwner(), lyricsList -> {
-            lastLineIdx = null;
+    /**
+     * Highlights the playing line every 250 ms, only while this page is on screen (resumed) and the
+     * song's lyrics are synced. The lyrics observer used to be added again on every resume, and one
+     * of them started the loop when synced lyrics arrived while the page was only started (the
+     * player collapsed): nothing stopped it then, so it woke the main thread for as long as music
+     * played and held the fragment after it was gone (v1 review FRAG-2).
+     */
+    private void startTickerIfSynced() {
+        if (syncLyricsHandler != null || !isResumed() || bind == null || !isSynced(currentLyricsList)) return;
 
-            if (lyricsList != null) {
-
-                // Not synced, or no structured lyrics in the list at all: get(0) of an empty list threw
-                List<StructuredLyrics> structured = lyricsList.getStructuredLyrics();
-                if (structured != null && (structured.isEmpty() || structured.get(0) == null || !structured.get(0).getSynced())) {
+        Handler handler = new Handler(Looper.getMainLooper());
+        syncLyricsHandler = handler;
+        syncLyricsRunnable = new Runnable() {
+            @Override
+            public void run() {
+                // A stopped or replaced ticker, or a page no longer on screen, posts nothing more
+                if (syncLyricsHandler != handler) return;
+                if (!isResumed() || bind == null) {
                     releaseHandler();
                     return;
                 }
-
-                // The saved copy and then the server's answer can both arrive for one song: one
-                // ticking handler, not one per update
-                releaseHandler();
-                syncLyricsHandler = new Handler(Looper.getMainLooper());
-                syncLyricsRunnable = () -> {
-                    if (syncLyricsHandler != null) {
-                        if (bind != null) {
-                            displaySyncedLyrics();
-                        }
-
-                        syncLyricsHandler.postDelayed(syncLyricsRunnable, 250);
-                    }
-                };
-
-                syncLyricsHandler.postDelayed(syncLyricsRunnable, 250);
-            } else {
-                releaseHandler();
+                displaySyncedLyrics();
+                handler.postDelayed(this, 250);
             }
-        });
+        };
+        handler.postDelayed(syncLyricsRunnable, 250);
+    }
+
+    // Not synced, or no structured lyrics in the list at all: get(0) of an empty list threw
+    private static boolean isSynced(@Nullable LyricsList lyricsList) {
+        if (lyricsList == null) return false;
+        List<StructuredLyrics> structured = lyricsList.getStructuredLyrics();
+        return structured != null && !structured.isEmpty() && structured.get(0) != null && structured.get(0).getSynced();
+    }
+
+    @VisibleForTesting
+    boolean isTicking() {
+        return syncLyricsHandler != null;
     }
 
     private void displaySyncedLyrics() {
