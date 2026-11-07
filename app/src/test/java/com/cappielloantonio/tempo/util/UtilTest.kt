@@ -15,7 +15,8 @@ class UtilTest {
     @Test
     fun credentialsAreMaskedInLoggedUrls() {
         assertEquals(
-            "https://h/rest/stream?u=me&p=***&s=***&t=***&v=1.16.1&id=7",
+            // NET-9: the user name too
+            "https://h/rest/stream?u=***&p=***&s=***&t=***&v=1.16.1&id=7",
             Util.redactCredentials("https://h/rest/stream?u=me&p=enc:7061&s=salt&t=token&v=1.16.1&id=7")
         )
         assertNull(Util.redactCredentials(null))

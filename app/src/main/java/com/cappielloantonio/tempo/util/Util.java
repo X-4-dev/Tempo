@@ -10,8 +10,8 @@ import java.util.function.Predicate;
 import java.util.regex.Pattern;
 
 public class Util {
-    // Subsonic auth query parameters: p = password, t = token, s = salt
-    private static final Pattern CREDENTIAL_PARAMS = Pattern.compile("([?&](?:p|t|s)=)[^&\\s]*");
+    // Subsonic auth query parameters: u = user name (v1 review NET-9), p = password, t = token, s = salt
+    private static final Pattern CREDENTIAL_PARAMS = Pattern.compile("([?&](?:u|p|t|s)=)[^&\\s]*");
 
     /** Masks Subsonic credentials in a URL (or any text containing one) so it can be logged safely. */
     public static String redactCredentials(String text) {
