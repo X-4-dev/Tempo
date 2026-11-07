@@ -20,6 +20,7 @@ public class HomeRearrangementDialog extends DialogFragment {
     private DialogHomeRearrangementBinding bind;
     private HomeRearrangementViewModel homeRearrangementViewModel;
     private HomeSectorHorizontalAdapter homeSectorHorizontalAdapter;
+    private boolean viewSetUp;
 
     @NonNull
     @Override
@@ -42,14 +43,21 @@ public class HomeRearrangementDialog extends DialogFragment {
         super.onStart();
 
         setButtonAction();
-        initSectorView();
+        // Once per view: onStart runs again on every return to the app, which attached another
+        // drag handler to the same list (v1 review COMP-4)
+        if (!viewSetUp) {
+            viewSetUp = true;
+            initSectorView();
+        }
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
-        homeRearrangementViewModel.closeDialog();
+        // Kept across a turn of the phone, as Library's; gone once the dialog is closed (COMP-4)
+        if (!requireActivity().isChangingConfigurations()) homeRearrangementViewModel.closeDialog();
         bind = null;
+        viewSetUp = false;
     }
 
     private void setButtonAction() {

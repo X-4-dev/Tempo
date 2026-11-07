@@ -28,6 +28,7 @@ public class LibraryRearrangementDialog extends DialogFragment {
     private DialogHomeRearrangementBinding bind;
     private LibraryRearrangementViewModel libraryRearrangementViewModel;
     private HomeSectorHorizontalAdapter sectorAdapter;
+    private boolean viewSetUp;
 
     @NonNull
     @Override
@@ -51,7 +52,12 @@ public class LibraryRearrangementDialog extends DialogFragment {
         super.onStart();
 
         setButtonAction();
-        initSectorView();
+        // Once per view: onStart runs again on every return to the app, which attached another
+        // drag handler to the same list (v1 review COMP-4)
+        if (!viewSetUp) {
+            viewSetUp = true;
+            initSectorView();
+        }
     }
 
     @Override
@@ -60,6 +66,7 @@ public class LibraryRearrangementDialog extends DialogFragment {
         // Kept across a turn of the phone; gone once the dialog is closed
         if (!requireActivity().isChangingConfigurations()) libraryRearrangementViewModel.closeDialog();
         bind = null;
+        viewSetUp = false;
     }
 
     private void setButtonAction() {

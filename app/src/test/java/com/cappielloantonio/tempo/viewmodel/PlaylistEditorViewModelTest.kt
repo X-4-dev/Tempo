@@ -136,6 +136,37 @@ class PlaylistEditorViewModelTest {
         verify(repository()).renameAndReplaceSongs(eq("p"), eq("New"), isNull(), eq(arrayListOf("c", "a")), any())
     }
 
+    // VM-2 / COMP-3: the editor shown again after a rotation set the playlist again, which put
+    // back the removed and moved songs, asked the server again, and saved the unedited list
+    @Test
+    fun theSamePlaylistShownAgainKeepsItsEdits() {
+        val page = playlist(null)
+        edit(page)
+        songs.value = shown(mutableListOf(Child(id = "a"), Child(id = "b"), Child(id = "c")))
+        viewModel.removeFromPlaylistSongLiveList(0)
+
+        viewModel.keepEditing(Playlist("p").apply { name = "Old" })
+
+        assertEquals(listOf("b", "c"), viewModel.playlistSongLiveList.value?.map { it.id })
+        verify(repository(), org.mockito.Mockito.times(1)).getShownPlaylistSongs("p")
+        // The calling page's instance stays the one a save renames
+        assertEquals(page, viewModel.playlistToEdit)
+        viewModel.updatePlaylist("New", false)
+        verify(repository()).renameAndReplaceSongs(eq("p"), eq("New"), isNull(), eq(arrayListOf("b", "c")), any())
+    }
+
+    @Test
+    fun anotherPlaylistShownStartsAfresh() {
+        edit(playlist(null))
+        songs.value = shown(mutableListOf(Child(id = "a"), Child(id = "b")))
+        viewModel.removeFromPlaylistSongLiveList(0)
+
+        viewModel.keepEditing(Playlist("q").apply { name = "Other" })
+
+        assertEquals("q", viewModel.playlistToEdit?.id)
+        verify(repository()).getShownPlaylistSongs("q")
+    }
+
     @Test
     fun onlyAnExistingPlaylistIsDeleted() {
         viewModel.setPlaylistToEdit(null)

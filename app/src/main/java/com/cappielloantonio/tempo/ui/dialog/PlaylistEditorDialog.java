@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogPlaylistEditorBinding;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogSongHorizontalAdapter;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
@@ -100,7 +101,10 @@ public class PlaylistEditorDialog extends DialogFragment {
             }
         } else if (requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null) {
             playlistEditorViewModel.setSongsToAdd(null);
-            playlistEditorViewModel.setPlaylistToEdit(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT));
+            Playlist playlist = requireArguments().getParcelable(Constants.PLAYLIST_OBJECT);
+            // A rotation keeps the songs removed and moved (the view model outlives the dialog)
+            if (restored) playlistEditorViewModel.keepEditing(playlist);
+            else playlistEditorViewModel.setPlaylistToEdit(playlist);
 
             if (!restored && playlistEditorViewModel.getPlaylistToEdit() != null) {
                 bind.playlistNameTextView.setText(playlistEditorViewModel.getPlaylistToEdit().getName());
