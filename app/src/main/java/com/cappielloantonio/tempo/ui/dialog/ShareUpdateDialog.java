@@ -11,13 +11,13 @@ import androidx.fragment.app.DialogFragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.cappielloantonio.tempo.AppContainer;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogShareUpdateBinding;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
-import com.cappielloantonio.tempo.viewmodel.ShareBottomSheetViewModel;
 import com.google.android.material.datepicker.CalendarConstraints;
 import com.google.android.material.datepicker.DateValidatorPointForward;
 import com.google.android.material.datepicker.MaterialDatePicker;
@@ -35,6 +35,7 @@ import java.util.Objects;
 public class ShareUpdateDialog extends DialogFragment {
     private static final String TAG = "ShareUpdateDialog";
     private static final String STATE_EXPIRATION = "expiration";
+    private static final String DATE_PICKER_TAG = "ShareUpdateDialog.expiry";
 
     /** Shown on {@code fragmentManager} (the activity's: the sheet that asks closes at once). */
     public static void show(@NonNull FragmentManager fragmentManager, @NonNull Share share) {
@@ -47,7 +48,9 @@ public class ShareUpdateDialog extends DialogFragment {
 
     private DialogShareUpdateBinding bind;
     private LibraryViewModel libraryViewModel;
-    private ShareBottomSheetViewModel shareBottomSheetViewModel;
+    /** The link edited, from the arguments. */
+    @Nullable
+    private Share share;
 
     private MaterialDatePicker<Long> datePicker;
 
@@ -62,9 +65,7 @@ public class ShareUpdateDialog extends DialogFragment {
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         libraryViewModel = new ViewModelProvider(requireActivity()).get(LibraryViewModel.class);
 
-        shareBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(ShareBottomSheetViewModel.class);
-        Share share = getArguments() == null ? null : getArguments().getParcelable(Constants.SHARE_OBJECT);
-        if (share != null) shareBottomSheetViewModel.setShare(share);
+        share = requireArguments().getParcelable(Constants.SHARE_OBJECT);
 
         bind = DialogShareUpdateBinding.inflate(getLayoutInflater());
 
@@ -93,7 +94,8 @@ public class ShareUpdateDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
 
-        if (shareBottomSheetViewModel.getShare() == null) {
+        // Only show() opens it, always with a link; a Bundle that lost it has nothing to edit
+        if (share == null) {
             dismissAllowingStateLoss();
             return;
         }
@@ -128,13 +130,24 @@ public class ShareUpdateDialog extends DialogFragment {
                     .setSelection(expiration != null ? expiration : MaterialDatePicker.todayInUtcMilliseconds())
                     .build();
 
-            datePicker.addOnPositiveButtonClickListener(selection -> {
-                expiration = selection;
-                bind.shareExpirationTextView.setText(UIUtil.getReadableDate(new Date(selection)));
-            });
+            datePicker.addOnPositiveButtonClickListener(this::onDatePicked);
 
-            datePicker.show(requireActivity().getSupportFragmentManager(), null);
+            datePicker.show(requireActivity().getSupportFragmentManager(), DATE_PICKER_TAG);
         });
+
+        // A picker brought back with the activity has lost its listener: a date picked on it was dropped
+        @SuppressWarnings("unchecked")
+        MaterialDatePicker<Long> restored = (MaterialDatePicker<Long>) requireActivity().getSupportFragmentManager().findFragmentByTag(DATE_PICKER_TAG);
+        if (restored != null) {
+            datePicker = restored;
+            restored.addOnPositiveButtonClickListener(this::onDatePicked);
+        }
+    }
+
+    private void onDatePicked(Long selection) {
+        if (selection == null) return;
+        expiration = selection;
+        if (bind != null) bind.shareExpirationTextView.setText(UIUtil.getReadableDate(new Date(selection)));
     }
 
     private void setButtonAction() {
@@ -165,7 +178,8 @@ public class ShareUpdateDialog extends DialogFragment {
 
     private void updateShare() {
         // The list is read again once the server has the change, not straight after it was sent
+        // expiration null keeps the link's expiry as the server has it
         LibraryViewModel library = libraryViewModel;
-        shareBottomSheetViewModel.updateShare(descriptionTextView, expiration, library::refreshShares);
+        AppContainer.get().sharing().updateShare(share.getId(), descriptionTextView, expiration, library::refreshShares);
     }
 }

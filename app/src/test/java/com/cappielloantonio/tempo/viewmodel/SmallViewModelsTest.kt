@@ -16,7 +16,6 @@ import com.cappielloantonio.tempo.repository.SharingRepository
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder
 import com.cappielloantonio.tempo.subsonic.models.Playlist
-import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.Preferences
@@ -198,20 +197,6 @@ class SmallViewModelsTest {
         LoginViewModel(application, serverRepository).deleteServer(null)
 
         verify(constructed(ServerRepository::class.java), never()).delete(any())
-    }
-
-    // ---- Share sheet ---------------------------------------------------------------------------
-
-    @Test
-    fun theShareSheetEditsTheShareItShows() {
-        val viewModel = ShareBottomSheetViewModel(application, sharingRepository)
-        viewModel.share = Share().apply { id = "sh-9" }
-
-        val onAnswered = Runnable { }
-        viewModel.updateShare("Road trip", 1_800_000_000_000L, onAnswered)
-
-        val sharing = constructed(SharingRepository::class.java)
-        verify(sharing).updateShare("sh-9", "Road trip", 1_800_000_000_000L, onAnswered)
     }
 
     // ---- Downloads tab -------------------------------------------------------------------------

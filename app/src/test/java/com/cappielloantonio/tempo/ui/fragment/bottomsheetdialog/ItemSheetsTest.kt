@@ -373,19 +373,39 @@ class ItemSheetsTest {
     }
 
     // COMP-1: the dialog read its link from the share sheet's view model, filled just before the
-    // sheet closed; after process death it came back alone with an empty one and crashed
+    // sheet closed; after process death it came back alone with an empty one and crashed. It keeps
+    // the link in its arguments now, which a re-created dialog gets back
     @Test
-    fun theEditDialogKeepsItsLinkWhenTheSheetsViewModelIsEmpty() {
+    fun theEditDialogKeepsItsLinkWhenItIsRecreated() {
         openShare()
         tap(R.string.share_bottom_sheet_update)
-        androidx.lifecycle.ViewModelProvider(screen.activity)
-            .get(com.cappielloantonio.tempo.viewmodel.ShareBottomSheetViewModel::class.java).setShare(null)
         screen.recreate()
         settle()
 
         saveEdit()
 
         assertEquals("sh1", screen.server.only("updateShare").arg<String>(0))
+    }
+
+    // Code review of COMP-1: the date picker came back after a rotation without its OK listener,
+    // so a date picked on it was dropped and Save sent the old expiry (none here)
+    @Test
+    fun aDatePickedAfterTheScreenTurnsIsTheOneSaved() {
+        openShare()
+        tap(R.string.share_bottom_sheet_update)
+        editDialog().requireDialog().findViewById<android.view.View>(R.id.share_expiration_text_view).performClick()
+        settle()
+        screen.recreate()
+        settle()
+
+        val picker = screen.activity.supportFragmentManager.fragments
+            .filterIsInstance<com.google.android.material.datepicker.MaterialDatePicker<*>>().single()
+        val picked = picker.selection as Long
+        picker.requireDialog().findViewById<android.view.View>(com.google.android.material.R.id.confirm_button).performClick()
+        settle()
+        saveEdit()
+
+        assertEquals(picked, screen.server.only("updateShare").arg<Long>(2))
     }
 
     @Test

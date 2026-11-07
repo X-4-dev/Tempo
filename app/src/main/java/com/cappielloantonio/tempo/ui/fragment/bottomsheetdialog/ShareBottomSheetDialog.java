@@ -11,7 +11,6 @@ import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.annotation.Nullable;
-import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
@@ -23,7 +22,6 @@ import com.cappielloantonio.tempo.ui.dialog.DeleteShareDialog;
 import com.cappielloantonio.tempo.ui.dialog.ShareUpdateDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.UIUtil;
-import com.cappielloantonio.tempo.viewmodel.ShareBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 import java.util.List;
@@ -33,7 +31,6 @@ import java.util.List;
  * {@code R.menu.sheet_share} (code health UI-B3). Delete link asks first ({@link DeleteShareDialog}).
  */
 public class ShareBottomSheetDialog extends BottomSheetDialogFragment {
-    private ShareBottomSheetViewModel shareBottomSheetViewModel;
     private Share share;
 
     @Nullable
@@ -46,9 +43,6 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment {
             dismissAllowingStateLoss();
             return view;
         }
-
-        shareBottomSheetViewModel = new ViewModelProvider(requireActivity()).get(ShareBottomSheetViewModel.class);
-        shareBottomSheetViewModel.setShare(share);
 
         initHeader(view);
         Context context = requireContext();
