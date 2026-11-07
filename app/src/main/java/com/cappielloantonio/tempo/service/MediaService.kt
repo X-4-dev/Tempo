@@ -39,6 +39,7 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.CoverUri
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
 import com.cappielloantonio.tempo.util.MappingUtil
@@ -329,12 +330,13 @@ class MediaService : MediaLibraryService() {
             MediaLibrarySession.Builder(this, player, sessionCallback)
                 .setSessionActivity(openAppIntent())
                 // Media3's own loader, as the session builds it, but on the API's connections: the
-                // notification's cover went through HttpURLConnection, a connection of its own
+                // notification's cover went through HttpURLConnection, a connection of its own.
+                // Items carry tempo://cover/ addresses, without credentials, resolved here (NET-1)
                 .setBitmapLoader(
                     CacheBitmapLoader(
                         DataSourceBitmapLoader(
                             checkNotNull(DataSourceBitmapLoader.DEFAULT_EXECUTOR_SERVICE.get()),
-                            DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient)),
+                            CoverUri.resolving(DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient))),
                             /* options= */ null,
                             // A cover that came bigger (a server that ignores size=) is scaled down
                             // as it is decoded, not held in full in the session

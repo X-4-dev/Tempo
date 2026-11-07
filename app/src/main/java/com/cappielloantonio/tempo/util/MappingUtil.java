@@ -95,7 +95,8 @@ public class MappingUtil {
 
     private static MediaItem mapMediaItem(Child media, int artworkSize) {
         Uri uri = getUri(media);
-        Uri artworkUri = Uri.parse(MediaUrls.cover(media.getCoverArtId(), artworkSize, true));
+        // No credentials: any app connected to the session can read it (v1 review NET-1)
+        Uri artworkUri = CoverUri.of(media.getCoverArtId(), artworkSize, true);
 
         Bundle bundle = new Bundle();
         bundle.putString("id", media.getId());
