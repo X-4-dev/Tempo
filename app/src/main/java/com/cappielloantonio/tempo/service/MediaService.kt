@@ -472,10 +472,8 @@ class MediaService : MediaLibraryService() {
                     MediaManager.scrobble(oldPosition.mediaItem, true)
                     MediaManager.saveChronology(oldPosition.mediaItem)
                 }
-
-                if (MusicUtil.isMusic(newPosition.mediaItem?.mediaMetadata)) {
-                    MediaManager.setLastPlayedTimestamp(newPosition.mediaItem)
-                }
+                // The new song is marked last played by onMediaItemTransition (REASON_AUTO): it was
+                // written twice on every automatic track change (v1 review PB-10)
             } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
                 // A skip to another track: scrobble the one being left if enough of it was played
                 if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {

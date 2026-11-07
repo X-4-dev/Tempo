@@ -247,7 +247,8 @@ class MediaServiceTest {
 
         media.verify { MediaManager.scrobble(ended, true) }
         media.verify { MediaManager.saveChronology(ended) }
-        media.verify { MediaManager.setLastPlayedTimestamp(next) }
+        // PB-10: onMediaItemTransition marks the new song; this wrote it a second time
+        media.verify({ MediaManager.setLastPlayedTimestamp(any()) }, never())
     }
 
     @Test
