@@ -285,6 +285,7 @@ class NativeApi(
             response.close()
             val target = location?.let { current.url.resolve(it) } ?: throw changed("a redirect without a location")
             if (target.host != current.url.host) throw changed("redirected to another host: ${target.host}")
+            if (!keepsTheScheme(current.url, target)) throw changed("redirected from https to http")
             if (++redirects > MAX_REDIRECTS) throw changed("too many redirects")
             current = current.newBuilder().url(target).build()
         }
@@ -325,6 +326,12 @@ class NativeApi(
     }
 
     companion object {
+        /**
+         * A redirect may move from http to https, never back: the login's password and the token
+         * header would follow it in clear text (v1 review NET-10).
+         */
+        internal fun keepsTheScheme(from: okhttp3.HttpUrl, to: okhttp3.HttpUrl): Boolean = !from.isHttps || to.isHttps
+
         private const val MAX_REDIRECTS = 3
         private val JSON = "application/json".toMediaType()
         private val gson = Gson()
