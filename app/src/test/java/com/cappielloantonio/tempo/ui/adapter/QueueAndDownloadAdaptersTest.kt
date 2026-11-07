@@ -90,6 +90,32 @@ class QueueAndDownloadAdaptersTest {
         }
     }
 
+    // COMP-10: the queue read the rating from the stored row, so one set from the song's sheet
+    // didn't show (the song lists resolve it through RatingRegistry)
+    @Test
+    fun aRatingSetElsewhereShowsOnTheQueueRow() {
+        screens.store.edit().putBoolean("rating_per_item", true).apply()
+        mockStatic(MediaManager::class.java).use {
+            val adapter = PlayerSongQueueAdapter(click).apply { setItems(listOf(song("s1").apply { userRating = 1 })) }
+            val row = with(screens) { list(adapter).row<PlayerSongQueueAdapter.ViewHolder>(0) }
+            fun filled() = with(row.item) {
+                listOf(oneStarIcon, twoStarIcon, threeStarIcon, fourStarIcon, fiveStarIcon).count { it.drawable.level == 1 }
+            }
+
+            try {
+                com.cappielloantonio.tempo.util.RatingRegistry.set("s1", 4)
+                adapter.onBindViewHolder(row, 0)
+                assertEquals(4, filled())
+
+                com.cappielloantonio.tempo.util.RatingRegistry.set("s1", 0)
+                adapter.onBindViewHolder(row, 0)
+                assertEquals(android.view.View.GONE, row.item.ratingBarLayout.visibility)
+            } finally {
+                com.cappielloantonio.tempo.util.RatingRegistry.clear()
+            }
+        }
+    }
+
     // K14: rows are reused, and a reused row must show its new song's rating, not the last one's
     @Test
     fun aReusedQueueRowShowsItsOwnSongsRating() {
