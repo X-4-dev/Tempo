@@ -689,6 +689,7 @@ class MediaManagerTest {
     fun aRowRemovedFromTheShownQueueLeavesThePlayer() {
         MediaManager.shownQueueId = "Q"
         prefs.edit().putString("current_queue_id", "Q").apply()
+        onThePlayer("a", "b", "c")
         `when`(browser.currentMediaItemIndex).thenReturn(0)
         val rows = songs("a", "b", "c").toMutableList()
 
@@ -705,12 +706,142 @@ class MediaManagerTest {
         MediaManager.shownQueueId = "Q"
         prefs.edit().putString("current_queue_id", "Q").apply()
 
+        onThePlayer("a", "b", "c")
+
         // The page has already moved it in its list
         MediaManager.swap(future, songs("b", "c", "a"), 0, 2)
         runThreads()
 
         verify(browser).moveMediaItem(0, 2)
         verify(database.dao(QueueDao::class.java)).move("Q", 0, 2, "a")
+    }
+
+    /** The player holds these songs (by id), in this order. */
+    private fun onThePlayer(vararg ids: String) {
+        queueSize = null
+        playing.clear()
+        playing.addAll(ids)
+    }
+
+    // ---- v1 review PB-2: offline the player holds only some of the page's rows ---------------------
+
+    /** Offline, an album queue of 6 songs with a, d and f downloaded: the player holds only those. */
+    private fun offlineAlbum(): MutableList<Child> {
+        MediaManager.shownQueueId = "Q"
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        onThePlayer("a", "d", "f")
+        return songs("a", "b", "c", "d", "e", "f").toMutableList()
+    }
+
+    @Test
+    fun removingARowThatIsntOnThePlayerLeavesThePlayerAlone() {
+        // Swiping row 2 (c) used to remove the player's item 2 (f): a song the user kept
+        val rows = offlineAlbum()
+        fake.currentIndex = 0
+
+        MediaManager.remove(future, rows, 2)
+        runThreads()
+
+        verify(browser, org.mockito.Mockito.never()).removeMediaItem(anyInt())
+        assertEquals(listOf("a", "b", "d", "e", "f"), rows.map { it.id })
+        verify(database.dao(QueueDao::class.java)).removeAt("Q", 2, "c")
+    }
+
+    @Test
+    fun removingARowOnThePlayerRemovesThatSong() {
+        val rows = offlineAlbum()
+        fake.currentIndex = 0
+
+        MediaManager.remove(future, rows, 5)
+        runThreads()
+
+        verify(browser).removeMediaItem(2)
+        assertEquals(listOf("a", "b", "c", "d", "e"), rows.map { it.id })
+    }
+
+    @Test
+    fun thePlayingSongIsFoundByIdAndStays() {
+        // d plays (the player's item 1); row 1 (b) is not it, row 3 is
+        val rows = offlineAlbum()
+        fake.currentIndex = 1
+
+        MediaManager.remove(future, rows, 3)
+        runThreads()
+
+        verify(browser, org.mockito.Mockito.never()).removeMediaItem(anyInt())
+        assertEquals(6, rows.size)
+    }
+
+    @Test
+    fun aDragMovesTheSongAmongTheSongsOnThePlayer() {
+        // f dragged from row 5 to row 1: on the player it goes from 2 to 1 (before d)
+        offlineAlbum()
+
+        MediaManager.swap(future, songs("a", "f", "b", "c", "d", "e"), 5, 1)
+        runThreads()
+
+        verify(browser).moveMediaItem(2, 1)
+        verify(database.dao(QueueDao::class.java)).move("Q", 5, 1, "f")
+    }
+
+    @Test
+    fun aDragOfARowThatIsntOnThePlayerOnlyMovesTheRow() {
+        offlineAlbum()
+
+        MediaManager.swap(future, songs("a", "c", "b", "d", "e", "f"), 2, 1)
+        runThreads()
+
+        verify(browser, org.mockito.Mockito.never()).moveMediaItem(anyInt(), anyInt())
+        verify(database.dao(QueueDao::class.java)).move("Q", 2, 1, "c")
+    }
+
+    @Test
+    fun aDragPastSongsNotOnThePlayerKeepsThePlayersOrder() {
+        // a dragged past b and c: still before d on the player, nothing to move there
+        offlineAlbum()
+
+        MediaManager.swap(future, songs("b", "c", "a", "d", "e", "f"), 0, 2)
+        runThreads()
+
+        verify(browser, org.mockito.Mockito.never()).moveMediaItem(anyInt(), anyInt())
+    }
+
+    @Test
+    fun aSongTwiceInTheQueueIsMatchedByItsOccurrence() {
+        MediaManager.shownQueueId = "Q"
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        onThePlayer("x", "a", "x")
+        fake.currentIndex = 0
+        val rows = songs("x", "b", "a", "x").toMutableList()
+
+        MediaManager.remove(future, rows, 3)
+        runThreads()
+
+        verify(browser).removeMediaItem(2)
+    }
+
+    @Test
+    fun theShuffleButtonRebuildsThePlayersTailFromTheShuffledRowsOnIt() {
+        // a plays; the page shuffled rows 1-5 to f, b, e, d, c
+        offlineAlbum()
+        fake.currentIndex = 0
+        val rows = songs("a", "f", "b", "e", "d", "c").toMutableList()
+
+        MediaManager.shuffle(future, rows, 1, 5)
+        runThreads()
+
+        verify(browser).removeMediaItems(1, 3)
+        assertEquals("add f,d", events.last())
+    }
+
+    @Test
+    fun theRowOfThePlayingSongIsFoundById() {
+        offlineAlbum()
+        fake.currentIndex = 1
+
+        assertEquals(3, MediaManager.playingRow(browser, songs("a", "b", "c", "d", "e", "f")))
+        fake.currentIndex = -1
+        assertEquals(-1, MediaManager.playingRow(browser, songs("a", "b", "c", "d", "e", "f")))
     }
 
     @Test

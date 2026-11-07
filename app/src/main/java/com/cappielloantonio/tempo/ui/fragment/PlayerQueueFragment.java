@@ -190,7 +190,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         future.addListener(() -> {
             if (bind == null || future.isCancelled()) return;
             try {
-                int index = future.get().getCurrentMediaItemIndex();
+                int index = MediaManager.playingRow(future.get(), playerSongQueueAdapter.getItems());
                 if (index >= 0) bind.playerQueueRecyclerView.scrollToPosition(index);
             } catch (Exception e) {
                 Log.e(TAG, "scrollToPlayingSong: no controller", e);
@@ -294,7 +294,8 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
     private void initShuffleButton(MediaBrowser mediaBrowser) {
         bind.playerShuffleQueueFab.setOnClickListener(view -> {
-            int startPosition = mediaBrowser.getCurrentMediaItemIndex() + 1;
+            // The row after the playing song: offline the player holds only some rows (PB-2)
+            int startPosition = MediaManager.playingRow(mediaBrowser, playerSongQueueAdapter.getItems()) + 1;
             int endPosition = playerSongQueueAdapter.getItems().size() - 1;
 
             if (startPosition < endPosition) {

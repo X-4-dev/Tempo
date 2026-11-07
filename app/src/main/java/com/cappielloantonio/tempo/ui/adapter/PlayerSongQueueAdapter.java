@@ -67,7 +67,7 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
         @Override
         public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
             if (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) return;
-            int now = player.getCurrentMediaItemIndex();
+            int now = MediaManager.playingRow(player, songs);
             int before = playingIndex;
             playingIndex = now;
             int count = getItemCount();
@@ -94,9 +94,9 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
         super.onBindViewHolder(holder, position, payloads);
     }
 
-    /** Dims the songs before the playing one. */
+    /** Dims the songs before the playing one (its row: offline the player holds only some rows). */
     private void showPlayed(ViewHolder holder) {
-        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, index -> {
+        MediaManager.getPlayingRow(mediaBrowserListenableFuture, songs, index -> {
             float alpha = holder.getLayoutPosition() < index ? 0.2f : 1.0f;
             holder.item.queueSongTitleTextView.setAlpha(alpha);
             holder.item.queueSongSubtitleTextView.setAlpha(alpha);

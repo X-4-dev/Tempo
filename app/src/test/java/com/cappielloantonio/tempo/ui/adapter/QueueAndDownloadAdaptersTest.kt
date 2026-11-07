@@ -115,8 +115,8 @@ class QueueAndDownloadAdaptersTest {
     @Test
     fun theSongsBeforeThePlayingOneAreDimmed() {
         mockStatic(MediaManager::class.java).use { media ->
-            media.`when`<Unit> { MediaManager.getCurrentIndex(any(), any()) }
-                .thenAnswer { it.getArgument<IntConsumer>(1).accept(2); null }
+            media.`when`<Unit> { MediaManager.getPlayingRow(any(), any(), any()) }
+                .thenAnswer { it.getArgument<IntConsumer>(2).accept(2); null }
             val adapter = PlayerSongQueueAdapter(click).apply { setItems((0 until 4).map { song("s$it") }) }
 
             val rows = with(screens) { list(adapter) }
@@ -133,8 +133,10 @@ class QueueAndDownloadAdaptersTest {
     fun aTrackChangeWithThePageOpenDimsTheSongJustPlayed() {
         var playing = 1
         mockStatic(MediaManager::class.java).use { media ->
-            media.`when`<Unit> { MediaManager.getCurrentIndex(any(), any()) }
-                .thenAnswer { it.getArgument<IntConsumer>(1).accept(playing); null }
+            media.`when`<Unit> { MediaManager.getPlayingRow(any(), any(), any()) }
+                .thenAnswer { it.getArgument<IntConsumer>(2).accept(playing); null }
+            media.`when`<Int> { MediaManager.playingRow(any(), any()) }
+                .thenAnswer { it.getArgument<Player>(0).currentMediaItemIndex }
             val browser = mock(MediaBrowser::class.java)
             val adapter = PlayerSongQueueAdapter(click).apply {
                 setItems((0 until 4).map { song("s$it") })
@@ -156,7 +158,14 @@ class QueueAndDownloadAdaptersTest {
         }
     }
 
-    private fun playerAt(index: Int): Player = mock(Player::class.java).also { `when`(it.currentMediaItemIndex).thenReturn(index) }
+    /** A player at [index] holding the songs s0, s1, … (ten of them, as the pages' queues here). */
+    private fun playerAt(index: Int): Player = mock(Player::class.java).also {
+        `when`(it.currentMediaItemIndex).thenReturn(index)
+        `when`(it.mediaItemCount).thenReturn(10)
+        `when`(it.getMediaItemAt(org.mockito.ArgumentMatchers.anyInt())).thenAnswer { call ->
+            androidx.media3.common.MediaItem.Builder().setMediaId("s" + call.getArgument<Int>(0)).build()
+        }
+    }
 
     private fun transitionTo(listener: Player.Listener, index: Int) =
         listener.onEvents(playerAt(index), Player.Events(androidx.media3.common.FlagSet.Builder().add(Player.EVENT_MEDIA_ITEM_TRANSITION).build()))
@@ -176,6 +185,31 @@ class QueueAndDownloadAdaptersTest {
         transitionTo(listener, 1)
 
         assertEquals("the first change, from no known song, redraws all; then only between", listOf(0 to 10, 3 to 2, 1 to 4), changed)
+    }
+
+    @Test
+    fun aTrackChangeOfflineRedrawsTheRowsOfTheTwoSongs() {
+        // v1 review PB-2: offline the player holds only some rows; its index isn't the row
+        val adapter = PlayerSongQueueAdapter(click).apply { setItems((0 until 10).map { song("s$it") }) }
+        val changed = mutableListOf<Pair<Int, Int>>()
+        adapter.registerAdapterDataObserver(object : androidx.recyclerview.widget.RecyclerView.AdapterDataObserver() {
+            override fun onItemRangeChanged(start: Int, count: Int, payload: Any?) { changed += start to count }
+        })
+        val listener = adapter.playingListener()
+        val downloaded = listOf("s2", "s5", "s8")
+        fun offlineAt(index: Int): Player = mock(Player::class.java).also {
+            `when`(it.currentMediaItemIndex).thenReturn(index)
+            `when`(it.mediaItemCount).thenReturn(downloaded.size)
+            `when`(it.getMediaItemAt(org.mockito.ArgumentMatchers.anyInt())).thenAnswer { call ->
+                androidx.media3.common.MediaItem.Builder().setMediaId(downloaded[call.getArgument<Int>(0)]).build()
+            }
+        }
+        val transition = Player.Events(androidx.media3.common.FlagSet.Builder().add(Player.EVENT_MEDIA_ITEM_TRANSITION).build())
+
+        listener.onEvents(offlineAt(0), transition)
+        listener.onEvents(offlineAt(1), transition)
+
+        assertEquals(listOf(0 to 10, 2 to 4), changed)
     }
 
     @Test
