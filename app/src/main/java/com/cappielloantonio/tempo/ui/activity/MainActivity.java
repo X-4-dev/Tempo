@@ -85,7 +85,8 @@ public class MainActivity extends BaseActivity implements PlayerHost {
         // init() fetches the OpenSubsonic extensions (goFromLogin) when there are credentials;
         // asking here as well sent the request twice on every start
         init();
-        checkConnectionType();
+        // Not again on a rotation: the dialog left open is restored (FRAG-3)
+        if (savedInstanceState == null) checkConnectionType();
         // After the first frame, once nothing loads: the listening check, then the generators whose refresh
         // is due (StartUpWork). Not again when the activity is re-created.
         if (savedInstanceState == null) getWindow().getDecorView().post(() -> StartUpWork.get().afterStartUp());
@@ -263,8 +264,7 @@ public class MainActivity extends BaseActivity implements PlayerHost {
             NetworkMonitor.State network = NetworkMonitor.state(this);
 
             if (network.getNetwork() != null && !network.isWifi()) {
-                ConnectionAlertDialog dialog = new ConnectionAlertDialog();
-                dialog.show(getSupportFragmentManager(), null);
+                showOnce(new ConnectionAlertDialog(), ConnectionAlertDialog.TAG);
             }
         }
     }

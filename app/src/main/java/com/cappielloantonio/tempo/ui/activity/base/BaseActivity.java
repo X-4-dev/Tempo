@@ -39,8 +39,12 @@ public class BaseActivity extends AppCompatActivity {
             DownloadUtil.startServiceIfPending(app, () -> initializeDownloader(app));
             MediaManager.firstFrameDrawn();
         });
-        checkBatteryOptimization();
-        checkPermission();
+        // Once per start of the app, not again on every rotation: a dialog left open is restored
+        // by the fragment manager, and "Not now" or a denied permission was asked again (v1 review FRAG-3)
+        if (savedInstanceState == null) {
+            checkBatteryOptimization();
+            checkPermission();
+        }
         checkAlwaysOnDisplay();
     }
 
@@ -98,8 +102,14 @@ public class BaseActivity extends AppCompatActivity {
     }
 
     private void showBatteryOptimizationDialog() {
-        BatteryOptimizationDialog dialog = new BatteryOptimizationDialog();
-        dialog.show(getSupportFragmentManager(), null);
+        showOnce(new BatteryOptimizationDialog(), BatteryOptimizationDialog.TAG);
+    }
+
+    /** Shows {@code dialog} unless one with {@code tag} is already showing (FRAG-3). */
+    protected void showOnce(androidx.fragment.app.DialogFragment dialog, String tag) {
+        androidx.fragment.app.FragmentManager fragments = getSupportFragmentManager();
+        if (fragments.isStateSaved() || fragments.findFragmentByTag(tag) != null) return;
+        dialog.show(fragments, tag);
     }
 
     /** This activity's browser ({@link PlayerConnection}); the activity releases it when it stops. */
