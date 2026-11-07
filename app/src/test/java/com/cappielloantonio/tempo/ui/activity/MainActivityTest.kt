@@ -242,6 +242,20 @@ class MainActivityTest {
         screen.media.verify { MediaManager.forgetAllQueues() }
     }
 
+    // DATA-1 (v1 review): the offline star queue has no account column, and the next login's
+    // start-up replay sent the last account's stars and unstars with the new account
+    @Test
+    fun loggingOutDropsTheStarChangesWaitingToBeSent() {
+        screen.signedIn().launch()
+        screen.database.db.favoriteDao().insert(com.cappielloantonio.tempo.model.Favorite(1L, "s1", null, null, true))
+
+        screen.activity.quit()
+        screen.idle()
+        screen.settleDatabase()
+
+        assertEquals(emptyList<Any>(), screen.database.db.favoriteDao().getAll())
+    }
+
     // FRAG-1 (v1 review): "Server unreachable → Go to login" can come over any page; goToLogin only
     // knew Landing, Settings and Home, so from anywhere else the user was left on a dead page
     @Test

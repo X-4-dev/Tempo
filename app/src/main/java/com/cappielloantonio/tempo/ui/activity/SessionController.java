@@ -10,6 +10,7 @@ import androidx.navigation.NavOptions;
 import androidx.navigation.ui.NavigationUI;
 
 import com.cappielloantonio.tempo.App;
+import com.cappielloantonio.tempo.AppContainer;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
@@ -237,6 +238,8 @@ final class SessionController {
     private void resetUserSession() {
         FavoriteRegistry.clear();
         RatingRegistry.clear();
+        // Offline star changes wait with no account column: the next login would send them (DATA-1)
+        AppContainer.get().favorites().forgetQueued();
 
         // The local library closes but stays on disk for the next login; the native token goes with the login
         LocalLibrary.get().close();
