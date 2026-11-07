@@ -36,7 +36,8 @@ public class ShareBottomSheetViewModel extends AndroidViewModel {
         this.share = share;
     }
 
-    public void updateShare(String description, long expires, Runnable onAnswered) {
+    /** {@code expires} null keeps the link's expiry as the server has it. */
+    public void updateShare(String description, @Nullable Long expires, Runnable onAnswered) {
         sharingRepository.updateShare(share.getId(), description, expires, onAnswered);
     }
 }

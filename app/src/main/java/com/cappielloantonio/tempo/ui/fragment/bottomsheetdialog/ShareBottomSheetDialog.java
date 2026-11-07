@@ -82,7 +82,8 @@ public class ShareBottomSheetDialog extends BottomSheetDialogFragment {
         if (id == R.id.sheet_copy_link) {
             if (share.getUrl() != null) MediaActions.copyLink(requireContext(), share.getUrl());
         } else if (id == R.id.sheet_edit_share) {
-            new ShareUpdateDialog().show(requireActivity().getSupportFragmentManager(), null);
+            // On the activity, as this sheet closes; the link in its arguments (COMP-1)
+            ShareUpdateDialog.show(requireActivity().getSupportFragmentManager(), share);
         } else if (id == R.id.sheet_delete_share) {
             // Asked on the activity, as this sheet closes; kept over a rotation
             DeleteShareDialog.show(requireActivity().getSupportFragmentManager(), share);
