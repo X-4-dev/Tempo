@@ -282,6 +282,21 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
                 toPosition = -1;
             }
 
+            // The song playing can't be removed, so its row doesn't move sideways (PB-11)
+            @Override
+            public int getSwipeDirs(@NonNull RecyclerView recyclerView, @NonNull RecyclerView.ViewHolder viewHolder) {
+                ListenableFuture<MediaBrowser> future = mediaBrowserListenableFuture;
+                int position = viewHolder.getBindingAdapterPosition();
+                if (position != RecyclerView.NO_POSITION && future != null && future.isDone() && !future.isCancelled()) {
+                    try {
+                        if (!MediaManager.removable(future.get(), playerSongQueueAdapter.getItems(), position)) return 0;
+                    } catch (Exception e) {
+                        Log.w(TAG, "getSwipeDirs: no controller", e);
+                    }
+                }
+                return super.getSwipeDirs(recyclerView, viewHolder);
+            }
+
             @Override
             public void onSwiped(@NonNull RecyclerView.ViewHolder viewHolder, int direction) {
                 int position = viewHolder.getBindingAdapterPosition();

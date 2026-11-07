@@ -772,6 +772,17 @@ class MediaManagerTest {
         assertEquals(6, rows.size)
     }
 
+    // PB-11: the playing song's row could be swiped, then sprang back with no word why
+    @Test
+    fun onlyThePlayingSongsRowCantBeSwipedAway() {
+        val rows = offlineAlbum()
+        fake.currentIndex = 1
+
+        assertEquals(false, MediaManager.removable(browser, rows, 3))
+        assertEquals(true, MediaManager.removable(browser, rows, 1))
+        assertEquals(true, MediaManager.removable(browser, rows, 0))
+    }
+
     @Test
     fun aDragMovesTheSongAmongTheSongsOnThePlayer() {
         // f dragged from row 5 to row 1: on the player it goes from 2 to 1 (before d)

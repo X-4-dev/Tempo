@@ -1026,10 +1026,17 @@ public class MediaManager {
             } else if (browser.getMediaItemCount() > 1 && browser.getCurrentMediaItemIndex() != place) {
                 browser.removeMediaItem(place);
                 removeDatabase(media, toRemove);
-            } else {
-                removeDatabase(media, -1);
             }
+            // The song playing stays: the queue page doesn't let its row be swiped (removable, PB-11)
         });
+    }
+
+    /**
+     * Whether the queue page's {@code row} can be swiped away: every row but the song playing, which
+     * {@link #remove} keeps (the row sprang back with no word why, v1 review PB-11).
+     */
+    public static boolean removable(Player player, List<Child> rows, int row) {
+        return row != playingRow(player, rows);
     }
 
     /**
