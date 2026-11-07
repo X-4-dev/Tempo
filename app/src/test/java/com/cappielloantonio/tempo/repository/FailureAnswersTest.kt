@@ -25,7 +25,7 @@ import org.mockito.Mockito.`when`
 import java.util.concurrent.Executor
 
 /**
- * What each read answers when it fails: the inventory for handoff/CODE_HEALTH_ROADMAP.md DATA-1 and
+ * What each read answers when it fails: the inventory for archive/handoff/CODE_HEALTH_ROADMAP.md DATA-1 and
  * DATA-1b ("every request answers", the rule in SubsonicCallbacks). A screen waiting on a LiveData
  * that is never set stays loading for good, so each "answers nothing" below is a stuck screen in
  * waiting; Phase 2 changes them one by one, and changes the assertion here with each.

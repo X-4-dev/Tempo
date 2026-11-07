@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 /.idea/
+
+# Claude Code local settings, skills and worktrees (this machine only)
+.claude/

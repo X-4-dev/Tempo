@@ -46,6 +46,21 @@ public final class LiveDataUtils {
         });
     }
 
+    /**
+     * As {@link #observeFirst(LiveData, LifecycleOwner, Consumer)}, without a lifecycle: for a tap
+     * whose action must happen even if the screen goes first (it turned while a sheet's songs were
+     * read). The value it already holds counts; {@code onValue} must not touch the screen.
+     */
+    public static <T> void observeFirst(@NonNull LiveData<T> source, @NonNull Consumer<T> onValue) {
+        source.observeForever(new Observer<T>() {
+            @Override
+            public void onChanged(T value) {
+                source.removeObserver(this);
+                onValue.accept(value);
+            }
+        });
+    }
+
     private static final class AnswerObserver<T> implements Observer<T> {
         private final LiveData<T> source;
         private final Consumer<T> onAnswer;

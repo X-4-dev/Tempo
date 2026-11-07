@@ -45,7 +45,7 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 
 /**
- * The playback service, characterised before the playback refactor (handoff/CODE_HEALTH_ROADMAP.md
+ * The playback service, characterised before the playback refactor (archive/handoff/CODE_HEALTH_ROADMAP.md
  * Phase 4): what it restores and saves, what it tells MediaManager (scrobbles, history, the queue's
  * state, the resume point), the app's custom commands, what other apps may add, and when it stops.
  *

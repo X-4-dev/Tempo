@@ -21,7 +21,6 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.QueueSource;
-import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
@@ -101,15 +100,19 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
             MediaActions.artistMix(requireActivity(), artist);
             dismiss();
         } else if (id == R.id.sheet_shuffle) {
-            LiveDataUtils.observeFirst(AppContainer.get().artists().getRandomSong(artist, 50), getViewLifecycleOwner(), songs -> {
+            // Taken at the tap: the songs can come after the screen turned and this sheet went
+            MediaActions.Later later = MediaActions.later(requireActivity());
+            Context app = later.app();
+            QueueSource source = new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artist.getId(),
+                    getString(R.string.queue_name_artist_shuffle, artist.getName()));
+            LiveDataUtils.observeFirst(AppContainer.get().artists().getRandomSong(artist, 50), songs -> {
                 RatingRepository.filterByMinimum(songs);
                 if (!songs.isEmpty()) {
-                    MediaActions.play(requireActivity(), songs, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artist.getId(),
-                            getString(R.string.queue_name_artist_shuffle, artist.getName())));
+                    later.play(songs, source);
                 } else {
-                    Toast.makeText(requireContext(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(app, R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
                 }
-                dismiss();
+                close();
             });
         } else if (id == R.id.sheet_play_next || id == R.id.sheet_add_to_queue || id == R.id.sheet_add_to_playlist) {
             allSongs(id);
@@ -123,17 +126,25 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
         showRows();
         Toast.makeText(requireContext(), R.string.artist_bottom_sheet_loading_tracks, Toast.LENGTH_SHORT).show();
 
-        LiveDataUtils.observeFirst(AppContainer.get().artists().getArtistAllSongs(artist.getId()), getViewLifecycleOwner(), songs -> {
+        // Taken at the tap: a large artist's songs can come after the screen turned and this sheet went
+        MediaActions.Later later = MediaActions.later(requireActivity());
+        Context app = later.app();
+        LiveDataUtils.observeFirst(AppContainer.get().artists().getArtistAllSongs(artist.getId()), songs -> {
             if (songs == null || songs.isEmpty()) {
-                Toast.makeText(requireContext(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
+                Toast.makeText(app, R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
             } else if (action == R.id.sheet_add_to_playlist) {
-                MediaActions.addToPlaylist(requireActivity(), songs);
+                later.addToPlaylist(songs);
             } else if (action == R.id.sheet_play_next) {
-                MediaActions.playNext(requireActivity(), songs);
+                later.playNext(songs);
             } else {
-                MediaActions.addToQueue(requireActivity(), songs);
+                later.addToQueue(songs);
             }
-            dismiss();
+            close();
         });
+    }
+
+    // Closes the sheet if it is still shown (not after a rotation took it away)
+    private void close() {
+        if (isAdded()) dismiss();
     }
 }

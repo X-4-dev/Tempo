@@ -5,7 +5,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
 
 /** The app's id (app/build.gradle, the degoogled flavor). */
-const val PACKAGE = "com.x_4.tempo.degoogled"
+const val PACKAGE = "com.xminus4.tempo"
 
 private const val WAIT_MS = 10_000L
 private const val BACK_MS = 2_000L

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.content.Context;
@@ -43,6 +44,7 @@ import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.IntentUtil;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -255,12 +257,15 @@ public class ArtistPageFragment extends Fragment implements Navigates {
 
     private void initPlayButtons() {
         bind.artistPageShuffleButton.setOnClickListener(v -> {
-            artistPageViewModel.getArtistShuffleList().observe(getViewLifecycleOwner(), songs -> {
-                if (!songs.isEmpty()) {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle));
-                    host.showMiniPlayer();
+            // Once per tap, and not tied to the page: the songs still play if the screen turned
+            // meanwhile, through the browser of the screen shown then (MediaActions.Later)
+            MediaActions.Later later = MediaActions.later(requireActivity());
+            QueueSource source = artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle);
+            LiveDataUtils.observeAnswer(artistPageViewModel.getArtistShuffleList(), songs -> {
+                if (songs != null && !songs.isEmpty()) {
+                    later.play(songs, source);
                 } else {
-                    Toast.makeText(requireContext(), getString(R.string.artist_error_retrieving_tracks), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(later.app(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
                 }
             });
         });
@@ -268,8 +273,9 @@ public class ArtistPageFragment extends Fragment implements Navigates {
         bind.artistPageMixButton.setOnClickListener(v -> {
             // The mix outlives this page (the rest arrives later), so its toast must not touch the page.
             Context appContext = requireContext().getApplicationContext();
+            MediaActions.Later later = MediaActions.later(requireActivity());
             MediaManager.startArtistMix(host.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
-                    () -> host.showMiniPlayer(),
+                    later::showMiniPlayer,
                     () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
         });
     }

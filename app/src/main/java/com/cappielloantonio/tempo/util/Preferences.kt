@@ -31,6 +31,8 @@ object Preferences {
     @JvmStatic fun getPassword(): String? = ServerPrefs.password
     @JvmStatic fun setPassword(password: String?) { ServerPrefs.storedPassword = password }
     @JvmStatic fun getToken(): String? = ServerPrefs.token
+    @JvmStatic fun isLoginPending(): Boolean = ServerPrefs.loginPending
+    @JvmStatic fun setLoginPending(pending: Boolean) { ServerPrefs.loginPending = pending }
     @JvmStatic fun setToken(token: String?) { ServerPrefs.token = token }
     @JvmStatic fun getSalt(): String? = ServerPrefs.salt
     @JvmStatic fun setSalt(salt: String?) { ServerPrefs.salt = salt }

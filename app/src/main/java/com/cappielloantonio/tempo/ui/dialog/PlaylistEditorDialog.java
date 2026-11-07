@@ -1,8 +1,6 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
 import android.app.Dialog;
-import android.content.ClipData;
-import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.TextUtils;
@@ -20,7 +18,9 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogPlaylistEditorBinding;
 import com.cappielloantonio.tempo.ui.adapter.PlaylistDialogSongHorizontalAdapter;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
 import com.cappielloantonio.tempo.util.MusicUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -120,15 +120,16 @@ public class PlaylistEditorDialog extends DialogFragment {
         });
 
         bind.playlistShareButton.setOnClickListener(view -> {
-            playlistEditorViewModel.sharePlaylist().observe(this, sharedPlaylist -> {
+            // The share is made on the server whatever happens to the screen: its link still goes on
+            // the clipboard after a rotation (the application's context, taken at the tap), once
+            Context app = requireContext().getApplicationContext();
+            LiveDataUtils.observeAnswer(playlistEditorViewModel.sharePlaylist(), sharedPlaylist -> {
                 // As the song and album sheets: a failed share answers null
                 if (sharedPlaylist == null) {
-                    Toast.makeText(requireContext(), getString(R.string.share_create_failed), Toast.LENGTH_SHORT).show();
+                    Toast.makeText(app, R.string.share_create_failed, Toast.LENGTH_SHORT).show();
                     return;
                 }
-                ClipboardManager clipboardManager = (ClipboardManager) requireActivity().getSystemService(Context.CLIPBOARD_SERVICE);
-                ClipData clipData = ClipData.newPlainText(getString(R.string.app_name), sharedPlaylist.getUrl());
-                clipboardManager.setPrimaryClip(clipData);
+                MediaActions.copyLink(app, sharedPlaylist.getUrl());
             });
         });
 

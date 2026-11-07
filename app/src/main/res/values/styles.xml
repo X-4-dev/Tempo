@@ -50,7 +50,7 @@
     </style>
 
     <!-- The one card style for tiles (genres, decades): a tonal surface, rounded, no shadow
-         (handoff/ui-review, tier 2). Genre and decade tiles add their colour bar inside it. -->
+         (archive/handoff/ui-review, tier 2). Genre and decade tiles add their colour bar inside it. -->
     <style name="Widget.Tempo.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardCornerRadius">12dp</item>
     </style>

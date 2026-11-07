@@ -21,7 +21,6 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.QueueSource;
-import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.MediaActions;
@@ -81,8 +80,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
     public void onViewCreated(View view, @Nullable Bundle savedInstanceState) {
         super.onViewCreated(view, savedInstanceState);
         if (album == null) return;
-        // Remove all once the songs are known and one of them is downloaded
-        withSongs(songs -> {
+        // Remove all once the songs are known and one of them is downloaded. Only the sheet's own
+        // rows: tied to its view (withSongs isn't, for the actions)
+        LiveDataUtils.observeFirst(albumBottomSheetViewModel.getAlbumTracks(), getViewLifecycleOwner(), songs -> {
+            if (songs == null) return;
             boolean any = MediaActions.anyDownloaded(requireContext(), songs);
             if (any == anyDownloaded || acting) return;
             anyDownloaded = any;
@@ -118,11 +119,19 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         ActionSheet.addRows(context, rows, menu, null, this::onAction);
     }
 
-    /** The album's songs, once read (the sheet stays open until then). */
+    /**
+     * The album's songs, once read (the sheet stays open until then). Not tied to the sheet: the
+     * screen can turn meanwhile, and the action still happens (it uses what onAction took at the tap).
+     */
     private void withSongs(Consumer<List<Child>> use) {
-        LiveDataUtils.observeFirst(albumBottomSheetViewModel.getAlbumTracks(), getViewLifecycleOwner(), songs -> {
+        LiveDataUtils.observeFirst(albumBottomSheetViewModel.getAlbumTracks(), songs -> {
             if (songs != null) use.accept(songs);
         });
+    }
+
+    // Closes the sheet if it is still shown (not after a rotation took it away)
+    private void close() {
+        if (isAdded()) dismiss();
     }
 
     private QueueSource albumSource() {
@@ -132,49 +141,53 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
     private boolean onAction(MenuItem item) {
         acting = true;
         int id = item.getItemId();
+        // Taken at the tap: the answers below can come after the screen turned and this sheet went
+        MediaActions.Later later = MediaActions.later(requireActivity());
+        Context app = later.app();
+        QueueSource source = albumSource();
         if (id == R.id.sheet_instant_mix) {
             instantMix();
         } else if (id == R.id.sheet_shuffle) {
             withSongs(songs -> {
-                MediaActions.shuffle(requireActivity(), songs, albumSource());
-                dismiss();
+                later.shuffle(songs, source);
+                close();
             });
         } else if (id == R.id.sheet_play_next) {
             withSongs(songs -> {
-                MediaActions.playNext(requireActivity(), songs);
-                dismiss();
+                later.playNext(songs);
+                close();
             });
         } else if (id == R.id.sheet_add_to_queue) {
             withSongs(songs -> {
-                MediaActions.addToQueue(requireActivity(), songs);
-                dismiss();
+                later.addToQueue(songs);
+                close();
             });
         } else if (id == R.id.sheet_download) {
             withSongs(songs -> {
-                MediaActions.download(requireContext(), songs);
-                dismiss();
+                MediaActions.download(app, songs);
+                close();
             });
         } else if (id == R.id.sheet_add_to_playlist) {
             // The whole album into a playlist (Tempus 8ac059bb, B9)
             withSongs(songs -> {
-                MediaActions.addToPlaylist(requireActivity(), songs);
-                dismiss();
+                later.addToPlaylist(songs);
+                close();
             });
         } else if (id == R.id.sheet_remove_download) {
             withSongs(songs -> {
-                MediaActions.removeDownloads(requireContext(), songs);
-                dismiss();
+                MediaActions.removeDownloads(app, songs);
+                close();
             });
         } else if (id == R.id.sheet_share) {
-            LiveDataUtils.observeFirst(albumBottomSheetViewModel.shareAlbum(), getViewLifecycleOwner(), shared -> {
+            // The share is made on the server whatever happens to the screen: its link still goes on the clipboard
+            LiveDataUtils.observeFirst(albumBottomSheetViewModel.shareAlbum(), shared -> {
                 if (shared != null) {
-                    MediaActions.copyLink(requireContext(), shared.getUrl());
+                    MediaActions.copyLink(app, shared.getUrl());
                     libraryViewModel.refreshShares();
                 } else {
-                    // Through the application: from the sheet, it went as the sheet closed
-                    Toast.makeText(requireContext().getApplicationContext(), R.string.share_create_failed, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(app, R.string.share_create_failed, Toast.LENGTH_SHORT).show();
                 }
-                dismiss();
+                close();
             });
         } else if (id == R.id.sheet_go_to_artist) {
             LiveDataUtils.observeFirst(albumBottomSheetViewModel.getArtist(), getViewLifecycleOwner(), artist -> {
@@ -193,20 +206,20 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
 
     // The album's mix (from the synced artist data), started when it's read
     private void instantMix() {
+        // Taken at the tap: the mix can come after the sheet closed or the screen turned, and still plays
+        MediaActions.Later later = MediaActions.later(requireActivity());
+        Context app = later.app();
+        QueueSource source = new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName()));
         // Answers once, an empty list when there's nothing to mix or the read failed
         AppContainer.get().albums().getInstantMix(album, 20, media -> {
-            // The sheet was closed before the mix came: requireActivity() threw
-            if (!isAdded()) return;
-
             List<Child> songs = new ArrayList<>(media);
             RatingRepository.filterByMinimum(songs);
             if (!songs.isEmpty()) {
-                MediaActions.play(requireActivity(), songs,
-                        new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName())));
+                later.play(songs, source);
             } else {
-                Toast.makeText(requireContext(), R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
+                Toast.makeText(app, R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
             }
-            dismiss();
+            close();
         });
     }
 }

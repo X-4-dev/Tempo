@@ -97,7 +97,7 @@ class NativeApi(
     /**
      * The smart playlists the user can see, by name: every playlist, keeping those whose rules hold a
      * condition group. Never sends `smart`: Navidrome's filter of that name selects the ordinary ones,
-     * whatever its value (handoff/SMART_PLAYLISTS.md).
+     * whatever its value (archive/handoff/SMART_PLAYLISTS.md).
      */
     fun smartPlaylists(): List<SmartPlaylistRow> {
         val url = url("api/playlist").addQueryParameter("_sort", "name").addQueryParameter("_order", "ASC").build()

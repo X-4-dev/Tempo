@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.AppContainer;
 
 import android.content.Context;
@@ -19,7 +20,6 @@ import com.cappielloantonio.tempo.model.GeneratorRow;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.model.QueueSummary;
-import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorRunner;
 import com.cappielloantonio.tempo.smartplaylist.GeneratorStore;
@@ -27,18 +27,15 @@ import com.cappielloantonio.tempo.smartplaylist.SmartLabels;
 import com.cappielloantonio.tempo.smartplaylist.SmartListItem;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow;
-import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.adapter.SmartPlaylistAdapter;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
-import java.util.ArrayList;
-import java.util.Collections;
-import java.util.List;
 
 /**
  * What a smart playlist row offers, on Library and on the full list (spec §10.3). A generator plays
@@ -230,14 +227,15 @@ public final class SmartPlaylistActions {
 
     // ---- Navidrome smart playlists (view-only) -------------------------------------------------
 
+    // The server's answer can come after the screen turned: not tied to the page, and what it needs
+    // is taken at the tap (MediaManager hands a released browser's songs to the open activity's)
     private static void playServer(Fragment host, SmartPlaylistRow row, boolean shuffle) {
-        PlayerHost player = PlayerHost.of(host);
-        AppContainer.get().playlists().getPlaylistSongs(row.getId()).observe(host.getViewLifecycleOwner(), songs -> {
+        MediaActions.Later later = MediaActions.later(host.requireActivity());
+        QueueSource source = new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName());
+        LiveDataUtils.observeAnswer(AppContainer.get().playlists().getPlaylistSongs(row.getId()), songs -> {
             if (songs == null || songs.isEmpty()) return;
-            List<Child> queue = new ArrayList<>(songs);
-            if (shuffle) Collections.shuffle(queue);
-            MediaManager.startQueue(player.getMediaBrowserListenableFuture(), queue, 0, new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName()));
-            player.showMiniPlayer();
+            if (shuffle) later.shuffle(songs, source);
+            else later.play(songs, source);
         });
     }
 }

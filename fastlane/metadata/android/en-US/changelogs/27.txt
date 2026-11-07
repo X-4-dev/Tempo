@@ -1,0 +1,9 @@
+Tempo 1.0.0, this fork's first release. It installs as a new app (com.xminus4.tempo).
+
+- Navidrome only, your library on the phone: instant browsing and search
+- One search with filters for genre, years, type, stars and ratings
+- Several queues: switch, pin, save as a playlist
+- Smart playlists from rules, regenerated on demand or on a schedule
+- Mixes from a song, album, artist or genre
+- Share links, ratings, stars, seek buttons
+- Removed: podcasts, internet radio, Chromecast, Android Auto

@@ -384,13 +384,37 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun aPlayWhoseSongsComeAfterThePageHasGoneStartsNothing() {
+    fun aPlayWhoseSongsAreReadAfterARotationStartsThroughTheNewScreensBrowser() {
+        library()
+        viewModel.start(null, null, null)
+        val media = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.service.MediaManager::class.java)
+        try {
+            val tapped = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaBrowser>()
+            val rotated = com.google.common.util.concurrent.SettableFuture.create<androidx.media3.session.MediaBrowser>()
+            var asked = 0
+            // The page's MediaActions.Later: the tapped screen's browser at the tap, the new screen's
+            // once the screen has turned (the old one isn't kept for the read)
+            viewModel.playAlbum({ if (asked++ == 0) tapped else rotated }, AlbumID3().apply { id = "q2"; name = "Queen II" }) {}
+            runSearches()
+            shadowOf(Looper.getMainLooper()).idle()
+
+            media.verify {
+                com.cappielloantonio.tempo.service.MediaManager.startQueue(org.mockito.ArgumentMatchers.eq(rotated),
+                    org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.eq(0), org.mockito.ArgumentMatchers.any())
+            }
+        } finally {
+            media.close()
+        }
+    }
+
+    @Test
+    fun aPlayTappedWithNoBrowserStartsNothing() {
         library()
         viewModel.start(null, null, null)
         val media = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.service.MediaManager::class.java)
         try {
             var shown = 0
-            // The page answers no browser once its view is gone
+            // The page has no view, so no browser, at the tap itself
             viewModel.playArtist({ null }, ArtistID3().apply { id = "queen"; name = "Queen" }) { shown++ }
             runSearches()
             shadowOf(Looper.getMainLooper()).idle()

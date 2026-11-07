@@ -49,7 +49,6 @@ import com.cappielloantonio.tempo.ui.adapter.YearAdapter;
 import com.cappielloantonio.tempo.ui.dialog.HomeRearrangementDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -136,18 +135,17 @@ public class HomeTabMusicFragment extends Fragment {
             return true;
         });
 
-        bind.discoveryTextViewClickable.setOnClickListener(v -> {
-            LiveDataUtils.observeAnswer(homeViewModel.getRandomShuffleSample(), getViewLifecycleOwner(), songs -> clicks.playFromStart(songs,
-                    new QueueSource(QueueSource.Type.SONG_LIST, "random", getString(R.string.home_title_discovery_shuffle_all_button))));
-        });
+        // Shuffle all: the sample can be read after the screen turned, and still plays (playWhenRead)
+        bind.discoveryTextViewClickable.setOnClickListener(v -> clicks.playWhenRead(homeViewModel.getRandomShuffleSample(),
+                new QueueSource(QueueSource.Type.SONG_LIST, "random", getString(R.string.home_title_discovery_shuffle_all_button))));
 
         bind.similarTracksTextViewRefreshable.setOnLongClickListener(v -> {
             homeViewModel.refreshSimilarSongSample();
             return true;
         });
 
-        bind.radioArtistTextViewRefreshable.setOnLongClickListener(v -> {
-            homeViewModel.refreshRadioArtistSample();
+        bind.artistMixesTextViewRefreshable.setOnLongClickListener(v -> {
+            homeViewModel.refreshArtistMixesSample();
             return true;
         });
 
@@ -283,8 +281,8 @@ public class HomeTabMusicFragment extends Fragment {
                         Constants.HOME_SECTOR_MADE_FOR_YOU, bind.homeSimilarTracksSector, bind.similarTracksRecyclerView,
                         R.layout.item_home_similar_track, 0, null, new SimilarTrackAdapter(clicks),
                         homeViewModel.getStarredTracksSample(), RatingRepository::filterByMinimum)),
-                new HomeSection(Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, () -> carousel(
-                        Constants.HOME_SECTOR_RADIO_STATION, bind.homeRadioArtistSector, bind.radioArtistRecyclerView,
+                new HomeSection(Constants.HOME_SECTOR_ARTIST_MIXES, bind.homeArtistMixesSector, () -> carousel(
+                        Constants.HOME_SECTOR_ARTIST_MIXES, bind.homeArtistMixesSector, bind.artistMixesRecyclerView,
                         R.layout.item_library_artist, 0, null, new ArtistAdapter(clicks, true, false),
                         homeViewModel.getStarredArtistsSample(), null)),
                 new HomeSection(Constants.HOME_SECTOR_BEST_OF, bind.homeBestOfArtistSector, () -> carousel(

@@ -91,7 +91,7 @@ class HomeSectionsTest {
         val expected = mapOf(
             R.id.similar_tracks_recycler_view to Shown(SimilarTrackAdapter::class.java, "row", true, true),
             R.id.best_of_artist_recycler_view to Shown(ArtistAdapter::class.java, "row", true, true),
-            R.id.radio_artist_recycler_view to Shown(ArtistAdapter::class.java, "row", true, true),
+            R.id.artist_mixes_recycler_view to Shown(ArtistAdapter::class.java, "row", true, true),
             R.id.new_releases_recycler_view to Shown(AlbumAdapter::class.java, "row", true, true),
             R.id.most_played_albums_recycler_view to Shown(AlbumAdapter::class.java, "row", true, true),
             R.id.recently_played_albums_recycler_view to Shown(AlbumAdapter::class.java, "row", true, true),

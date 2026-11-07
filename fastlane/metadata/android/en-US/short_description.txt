@@ -1,1 +1,1 @@
-An open-source and lightweight music client for Subsonic
+A Navidrome music client for Android that keeps your library on the phone

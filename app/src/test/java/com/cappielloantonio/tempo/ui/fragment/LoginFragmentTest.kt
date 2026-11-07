@@ -19,6 +19,7 @@ import com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog
 import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -111,6 +112,53 @@ class LoginFragmentTest {
         screen.idle()
 
         assertTrue(screen.activity.supportFragmentManager.fragments.any { it is com.cappielloantonio.tempo.ui.dialog.ServerSignupDialog })
+    }
+
+    @Test
+    fun aLoginProvenAfterARotationStillGoesOnFromTheLoginPage() {
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        tapServer(0)
+        // The screen turns while the server is asked: the page that asked has gone, and the saved
+        // details aren't a login yet, so the new screen stays on the login page
+        screen.recreate()
+        assertEquals(R.id.loginFragment, screen.destination)
+
+        screen.server.last("ping").reply { it.type = "navidrome" }
+        screen.idle()
+
+        assertEquals(R.id.librarySetupFragment, screen.destination)
+        assertEquals("test-token", Preferences.getNativeToken("srv-1", "anna"))
+        assertFalse(Preferences.isLoginPending())
+    }
+
+    @Test
+    fun detailsSavedForALoginTheServerNeverConfirmedOpenTheLoginPage() {
+        // The app was killed while the server was asked: the details are there, the login isn't
+        screen.database.db.serverDao().insert(home)
+        Preferences.setServerId("srv-1")
+        Preferences.setUser("anna")
+        Preferences.setPassword("secret")
+        Preferences.setLoginPending(true)
+
+        screen.launch()
+
+        assertEquals(R.id.loginFragment, screen.destination)
+    }
+
+    @Test
+    fun aRefusedLoginIsNoLongerPending() {
+        screen.database.db.serverDao().insert(home)
+        screen.launch()
+
+        tapServer(0)
+        assertTrue(Preferences.isLoginPending())
+        screen.server.last("ping").refuse(40, "Wrong username or password")
+        screen.idle()
+
+        assertFalse(Preferences.isLoginPending())
+        assertEquals(R.id.loginFragment, screen.destination)
     }
 
     @Test

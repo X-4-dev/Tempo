@@ -20,6 +20,7 @@ import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerCoverBinding;
@@ -149,10 +150,15 @@ public class PlayerCoverFragment extends Fragment {
                         }
                 );
 
-                bind.innerButtonBottomLeft.setOnClickListener(view ->
-                        LiveDataUtils.observeAnswer(playerBottomSheetViewModel.getMediaInstantMix(song), getViewLifecycleOwner(), media -> {
-                            if (media != null) MediaManager.enqueue(mediaBrowserListenableFuture, media, true);
-                        }));
+                // The similar songs can take tens of seconds: not tied to this view, so a rotation or
+                // closing the player meanwhile doesn't drop them; they go through the browser of the
+                // screen shown then (MediaActions.Later, which doesn't keep this one alive)
+                bind.innerButtonBottomLeft.setOnClickListener(view -> {
+                    MediaActions.Later later = MediaActions.later(requireActivity());
+                    LiveDataUtils.observeAnswer(playerBottomSheetViewModel.getMediaInstantMix(song), media -> {
+                        if (media != null) MediaManager.enqueue(later.browser(), media, true);
+                    });
+                });
 
                 bind.innerButtonBottomRight.setOnClickListener(view -> {
                     if (playerBottomSheetViewModel.savePlayQueue()) {

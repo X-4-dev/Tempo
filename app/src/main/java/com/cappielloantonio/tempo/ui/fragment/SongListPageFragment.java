@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.viewmodel.SongListPageViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -165,8 +166,9 @@ public class SongListPageFragment extends Fragment implements Navigates {
         MediaManager.startMix(mediaBrowserListenableFuture, first, queueSource());
 
         // The rest can arrive after the user has left the page: it goes through the activity's
-        // browser, as Home's Instant Mix does
-        ListenableFuture<MediaBrowser> lateBrowser = host.getMediaBrowserListenableFuture();
+        // browser, as Home's Instant Mix does, or the next activity's after a rotation (addToMix)
+        // Held weakly while the page loads: it is built on the activity, which it would keep alive
+        WeakReference<ListenableFuture<MediaBrowser>> lateBrowser = new WeakReference<>(host.getMediaBrowserListenableFuture());
         songListPageViewModel.whenFirstPageLoaded(all -> {
             List<Child> rest = new ArrayList<>();
             for (Child song : all) {
@@ -175,7 +177,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
             if (rest.isEmpty()) return;
 
             Collections.shuffle(rest);
-            MediaManager.addToMix(lateBrowser, first.getId(), new ArrayList<>(rest.subList(0, Math.min(MAX_SHUFFLED - 1, rest.size()))));
+            MediaManager.addToMix(lateBrowser.get(), first.getId(), new ArrayList<>(rest.subList(0, Math.min(MAX_SHUFFLED - 1, rest.size()))));
         });
     }
 
