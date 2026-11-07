@@ -106,6 +106,46 @@ class DialogRestartTest {
         assertEquals(1, songs.itemDecorationCount)
     }
 
+    // COMP-2: after a rotation the dialog is a new fragment, so the once-per-view guard ran the
+    // fill again and the playlist's name went back over the one typed
+    @Test
+    fun thePlaylistEditorKeepsTheTypedNameAndSwitchAfterARotation() {
+        val dialog = PlaylistEditorDialog().apply {
+            arguments = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, Playlist("p").apply { name = "Road trip" }) }
+        }
+        show(dialog)
+        dialog.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).setText("Road trip 2")
+        dialog.requireDialog().findViewById<android.widget.CompoundButton>(R.id.playlist_public_switch).isChecked = true
+
+        host.recreate()
+        screens.idle()
+
+        val again = host.get().supportFragmentManager.findFragmentByTag("dialog") as PlaylistEditorDialog
+        assertEquals("Road trip 2", again.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).text.toString())
+        assertEquals(true, again.requireDialog().findViewById<android.widget.CompoundButton>(R.id.playlist_public_switch).isChecked)
+    }
+
+    @Test
+    fun aNewPlaylistsClearedNameStaysClearedAfterARotation() {
+        // The queue's suggested name came back when the user had emptied the field
+        val dialog = PlaylistEditorDialog().apply {
+            arguments = Bundle().also {
+                PlaylistSongIds.put(it, arrayListOf(Child(id = "s")))
+                it.putString(Constants.PLAYLIST_NAME_SUGGESTION, "Manual queue")
+            }
+        }
+        show(dialog)
+        val name = dialog.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view)
+        assertEquals("Manual queue", name.text.toString())
+        name.setText("")
+
+        host.recreate()
+        screens.idle()
+
+        val again = host.get().supportFragmentManager.findFragmentByTag("dialog") as PlaylistEditorDialog
+        assertEquals("", again.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).text.toString())
+    }
+
     @Test
     fun thePlaylistChooserKeepsItsList() {
         val dialog = PlaylistChooserDialog().apply {

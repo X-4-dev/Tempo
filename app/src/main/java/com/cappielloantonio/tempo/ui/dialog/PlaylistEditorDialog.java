@@ -36,6 +36,9 @@ public class PlaylistEditorDialog extends DialogFragment {
 
     private String playlistName;
     private boolean viewSetUp;
+    // Restored after a rotation (a new fragment, so viewSetUp is false again): the views put back
+    // what was typed, and filling them from the arguments would overwrite it (v1 review COMP-2)
+    private boolean restored;
     private PlaylistDialogSongHorizontalAdapter playlistDialogSongHorizontalAdapter;
 
     // The fragment manager re-creates a dialog left open across a rotation or a theme change
@@ -47,6 +50,7 @@ public class PlaylistEditorDialog extends DialogFragment {
     @Override
     public Dialog onCreateDialog(Bundle savedInstanceState) {
         bind = DialogPlaylistEditorBinding.inflate(getLayoutInflater());
+        restored = savedInstanceState != null;
 
         playlistEditorViewModel = new ViewModelProvider(requireActivity()).get(PlaylistEditorViewModel.class);
 
@@ -85,18 +89,20 @@ public class PlaylistEditorDialog extends DialogFragment {
             // Creating, with these songs: private unless switched on; no playlist yet to share or delete
             playlistEditorViewModel.setSongsToAdd(songs);
             playlistEditorViewModel.setPlaylistToEdit(null);
-            bind.playlistPublicSwitch.setChecked(false);
             bind.playlistShareButton.setVisibility(View.GONE);
-            // A queue saved as a playlist suggests its name; what the user typed is kept
-            String suggestion = requireArguments().getString(Constants.PLAYLIST_NAME_SUGGESTION);
-            if (suggestion != null && bind.playlistNameTextView.getText().length() == 0) {
-                bind.playlistNameTextView.setText(suggestion);
+            if (!restored) {
+                bind.playlistPublicSwitch.setChecked(false);
+                // A queue saved as a playlist suggests its name; what the user typed is kept
+                String suggestion = requireArguments().getString(Constants.PLAYLIST_NAME_SUGGESTION);
+                if (suggestion != null && bind.playlistNameTextView.getText().length() == 0) {
+                    bind.playlistNameTextView.setText(suggestion);
+                }
             }
         } else if (requireArguments().getParcelable(Constants.PLAYLIST_OBJECT) != null) {
             playlistEditorViewModel.setSongsToAdd(null);
             playlistEditorViewModel.setPlaylistToEdit(requireArguments().getParcelable(Constants.PLAYLIST_OBJECT));
 
-            if (playlistEditorViewModel.getPlaylistToEdit() != null) {
+            if (!restored && playlistEditorViewModel.getPlaylistToEdit() != null) {
                 bind.playlistNameTextView.setText(playlistEditorViewModel.getPlaylistToEdit().getName());
                 bind.playlistPublicSwitch.setChecked(Boolean.TRUE.equals(playlistEditorViewModel.getPlaylistToEdit().isUniversal()));
             }
