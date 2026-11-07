@@ -82,6 +82,13 @@
             </intent-filter>
         </service>
 
+        <!-- DownloaderService's PlatformScheduler schedules this job while downloads wait for a
+             network; JobScheduler refuses (and the app crashes) if it isn't declared. -->
+        <service
+            android:name="androidx.media3.exoplayer.scheduler.PlatformScheduler$PlatformSchedulerService"
+            android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
         <!-- The library sync (LibrarySyncWorker) runs as a dataSync foreground job -->
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"
