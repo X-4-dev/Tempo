@@ -159,14 +159,11 @@ final class SessionController {
         sheet.setNavigationVisibility(false);
         sheet.setVisibility(false);
 
+        // From any page ("Server unreachable → Go to login" can come over any of them), and as the
+        // only page: nothing of the old login is left to go Back to (v1 review FRAG-1)
         int current = Objects.requireNonNull(nav().getCurrentDestination()).getId();
-        if (current == R.id.landingFragment) {
-            nav().navigate(R.id.action_landingFragment_to_loginFragment);
-        } else if (current == R.id.settingsFragment) {
-            nav().navigate(R.id.action_settingsFragment_to_loginFragment);
-        } else if (current == R.id.homeFragment) {
-            nav().navigate(R.id.action_homeFragment_to_loginFragment);
-        }
+        if (current == R.id.loginFragment) return;
+        nav().navigate(R.id.loginFragment, null, rootOptions());
     }
 
     private void goToHome() {
