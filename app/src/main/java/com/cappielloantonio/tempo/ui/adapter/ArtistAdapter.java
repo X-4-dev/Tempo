@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.ui.adapter;
 
 import android.os.Bundle;
 import android.view.LayoutInflater;
+import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
 
@@ -14,7 +15,10 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
 
-/** Artist portraits in a row (Home and Library carousels); a tap can open the artist's mix or best of. */
+/**
+ * Artist portraits in a row (Home and Library carousels); a tap can start the artist's mix (with
+ * the Mix icon on the portrait) or play its best of.
+ */
 @UnstableApi
 public class ArtistAdapter extends BindingListAdapter<ArtistID3, ItemLibraryArtistBinding> {
     private final ClickCallback click;
@@ -36,6 +40,8 @@ public class ArtistAdapter extends BindingListAdapter<ArtistID3, ItemLibraryArti
     @Override
     protected void onCreated(@NonNull Holder<ItemLibraryArtistBinding> holder) {
         holder.item.artistNameLabel.setSelected(true);
+        // A tap that starts a mix (Home's Artist mixes) shows the Mix icon on the portrait
+        holder.item.artistMixBadge.setVisibility(mix ? View.VISIBLE : View.GONE);
         onTap(holder, holder.itemView, artist -> {
             Bundle bundle = new Bundle();
             bundle.putParcelable(Constants.ARTIST_OBJECT, artist);

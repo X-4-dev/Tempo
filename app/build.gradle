@@ -12,8 +12,8 @@ android {
         minSdkVersion 30
         targetSdk 35
 
-        versionCode 26
-        versionName '3.9.0'
+        versionCode 27
+        versionName '1.0.0'
 
         testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
 
@@ -66,15 +66,16 @@ android {
     flavorDimensions += "default"
 
     // One build: degoogled (no Google Play services, so no Cast or Android Auto; sources in
-    // src/degoogled). Tempus's tempo flavor was removed on 2026-10-19; the flavor stays so the app
-    // id, the Gradle task names and src/degoogled stay as they were. Its app id is our own, not
-    // upstream's (...notquitemy.tempo): the same id signed with another key looks like a repackaged
-    // app to Play Protect, which blocked installs. The source package (namespace below) stays
-    // com.cappielloantonio.tempo.
+    // src/degoogled). Tempus's tempo flavor was removed on 2026-10-19; the flavor stays so the
+    // Gradle task names and src/degoogled stay as they were. Its app id is our own, not upstream's
+    // (...notquitemy.tempo): the same id signed with another key looks like a repackaged app to
+    // Play Protect, which blocked installs. Since 1.0.0 it is com.xminus4.tempo (before:
+    // com.x_4.tempo.degoogled, which installs as a separate app). The source package (namespace
+    // below) stays com.cappielloantonio.tempo.
     productFlavors {
         degoogled {
             dimension = "default"
-            applicationId 'com.x_4.tempo.degoogled'
+            applicationId 'com.xminus4.tempo'
         }
     }
 

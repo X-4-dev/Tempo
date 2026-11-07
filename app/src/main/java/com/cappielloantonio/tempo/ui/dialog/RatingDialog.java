@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.fragment.app.DialogFragment;
 import androidx.lifecycle.ViewModelProvider;
 
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogRatingBinding;
 import com.cappielloantonio.tempo.util.Constants;
@@ -53,14 +54,10 @@ public class RatingDialog extends DialogFragment {
         viewSetUp = false;
     }
 
+    // A song: albums and artists are never rated (their branches, never opened, went 2026-11-07)
     private void setElementInfo() {
-        if (requireArguments().getParcelable(Constants.TRACK_OBJECT) != null) {
-            ratingViewModel.setSong(requireArguments().getParcelable(Constants.TRACK_OBJECT));
-        } else if (requireArguments().getParcelable(Constants.ALBUM_OBJECT) != null) {
-            ratingViewModel.setAlbum(requireArguments().getParcelable(Constants.ALBUM_OBJECT));
-        } else if (requireArguments().getParcelable(Constants.ARTIST_OBJECT) != null) {
-            ratingViewModel.setArtist(requireArguments().getParcelable(Constants.ARTIST_OBJECT));
-        }
+        Child song = requireArguments().getParcelable(Constants.TRACK_OBJECT);
+        if (song != null) ratingViewModel.setSong(song);
     }
 
     private void setRating() {
@@ -70,10 +67,6 @@ public class RatingDialog extends DialogFragment {
                 if (bind == null || song == null) return;
                 bind.ratingBar.setRating(song.getUserRating() != null ? song.getUserRating() : 0);
             });
-        } else if (ratingViewModel.getAlbum() != null) {
-            ratingViewModel.getLiveAlbum().observe(this, album -> { if (bind != null) bind.ratingBar.setRating(/*album.getRating()*/ 0); });
-        } else if (ratingViewModel.getArtist() != null) {
-            ratingViewModel.getLiveArtist().observe(this, artist -> { if (bind != null) bind.ratingBar.setRating(/*artist.getRating()*/ 0); });
         }
     }
 }

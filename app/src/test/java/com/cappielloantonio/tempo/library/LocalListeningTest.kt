@@ -67,15 +67,6 @@ class LocalListeningTest {
     }
 
     @Test
-    fun anAlbumRatingIsStored() {
-        seeded()
-
-        LocalListening.albumRated("al", 3)
-
-        assertEquals(3, db.query("SELECT rating FROM album WHERE id = 'al'", null).use { it.moveToFirst(); it.getInt(0) })
-    }
-
-    @Test
     fun aLovedArtistIsAddedAndRemoved() {
         seeded()
         fun loved() = db.query("SELECT artist_id, starred_at FROM loved_artist", null).use { c -> buildList { while (c.moveToNext()) add(c.getString(0) to c.getLong(1)) } }
@@ -113,7 +104,6 @@ class LocalListeningTest {
 
         LocalListening.played("s", 100)
         LocalListening.songRated("s", 4)
-        LocalListening.albumRated("al", 3)
         LocalListening.songLoved("s", true, 1)
         LocalListening.artistLoved("ar", true, 1)
         LocalListening.albumLoved("al", true, 1)

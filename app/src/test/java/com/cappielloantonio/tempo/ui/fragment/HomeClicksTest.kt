@@ -130,14 +130,17 @@ class HomeClicksTest {
     }
 
     @Test
-    fun artistRadioPlaysTheArtistsTopSongsToo() {
+    fun anArtistMixTapStartsTheArtistsMixAsTheArtistPageDoes() {
+        // Artist mixes (was "Radio stations", 2026-11-07): the same mix as the artist page's Mix button,
+        // not the top songs that Best of plays
         clicks().onArtistClick(Bundle().apply {
             putBoolean(Constants.MEDIA_MIX, true)
             putParcelable(Constants.ARTIST_OBJECT, artist())
         })
-        untilQueued()
+        screen.idle()
 
-        assertEquals(QueueSource.Type.ARTIST_TOP, queued().third.type)
+        screen.media.verify { MediaManager.startArtistMix(any(), any(), any(), any()) }
+        screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt(), any()) }, org.mockito.Mockito.never())
     }
 
     @Test

@@ -77,7 +77,7 @@ object SmartLabels {
         Match.LONGER_THAN -> R.string.smart_match_longer_than
         Match.SHORTER_THAN -> R.string.smart_match_shorter_than
         Match.IN_THE_LAST -> R.string.smart_match_in_the_last
-        // handoff/SMART_PLAYLISTS.md, check 4: Navidrome counts never-played songs here
+        // archive/handoff/SMART_PLAYLISTS.md, check 4: Navidrome counts never-played songs here
         Match.NOT_IN_THE_LAST -> if (field.key == "lastplayed") R.string.smart_match_not_in_the_last_or_never else R.string.smart_match_not_in_the_last
     }
 

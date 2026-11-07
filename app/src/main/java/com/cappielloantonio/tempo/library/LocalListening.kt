@@ -30,9 +30,6 @@ object LocalListening {
     fun songLoved(songId: String, loved: Boolean, atMs: Long) = onSong(songId) { db, rowid -> db.syncDao().setSongLoved(rowid, loved, atMs) }
 
     @JvmStatic
-    fun albumRated(albumId: String, rating: Int) = LocalLibrary.get().write { it.syncDao().setAlbumRating(albumId, rating) }
-
-    @JvmStatic
     fun albumLoved(albumId: String, loved: Boolean, atMs: Long) = LocalLibrary.get().write {
         if (loved) it.syncDao().insertLovedAlbums(listOf(LovedAlbumRow(albumId, atMs))) else it.syncDao().removeLovedAlbum(albumId)
     }

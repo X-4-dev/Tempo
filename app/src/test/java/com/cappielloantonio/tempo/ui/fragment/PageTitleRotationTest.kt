@@ -17,7 +17,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * A page's name stays in its bar across a rotation (handoff/CODE_HEALTH_ROADMAP.md UI-B5a). Each
+ * A page's name stays in its bar across a rotation (archive/handoff/CODE_HEALTH_ROADMAP.md UI-B5a). Each
  * page makes its toolbar the activity's action bar; a title set on the toolbar alone gave way to the
  * activity's own ("Tempo") when the activity was re-created, as seen on the emulator 2026-10-31.
  */

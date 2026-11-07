@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -36,8 +37,9 @@ public final class ArtistPlay {
 
     /**
      * Starts {@code artistId}'s first song (a random one with {@code shuffle}) through {@code browser},
-     * the activity's, which outlives the screen the tap came from, then adds the rest, in album order
-     * or shuffled. {@code onStarted} runs once the first song is queued.
+     * the activity's, then adds the rest, in album order or shuffled. Both come after a read: if a
+     * rotation closed that browser meanwhile, MediaManager sends them elsewhere. {@code onStarted}
+     * runs once the first song is queued.
      */
     public static void play(ListenableFuture<MediaBrowser> browser, String artistId, String artistName, boolean shuffle, Runnable onStarted) {
         LocalLibrary library = LocalLibrary.get();
@@ -45,6 +47,8 @@ public final class ArtistPlay {
         if (db == null) return;
         Integer lib = library.libraryFilter();
         Random random = shuffle ? new Random() : null;
+        // Held weakly across the reads: it is built on the tapped activity, which it would keep alive
+        WeakReference<ListenableFuture<MediaBrowser>> held = new WeakReference<>(browser);
 
         library.read(() -> ArtistIndex.firstSong(db, artistId, lib, random), firstRow -> {
             if (firstRow == null) return;
@@ -52,7 +56,8 @@ public final class ArtistPlay {
             QueueSource source = shuffle
                     ? new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artistId, App.getContext().getString(R.string.queue_name_artist_shuffle, artistName))
                     : new QueueSource(QueueSource.Type.ARTIST, artistId, artistName != null ? artistName : "");
-            MediaManager.startMix(browser, first, source);
+            // After a read: a rotation meanwhile has closed the tap's browser (MediaManager sends it elsewhere)
+            MediaManager.startMix(held.get(), first, source);
             onStarted.run();
 
             library.read(() -> {
@@ -63,7 +68,7 @@ public final class ArtistPlay {
                 if (shuffle) Collections.shuffle(rest, random);
                 return rest.size() < MAX_SONGS ? rest : new ArrayList<>(rest.subList(0, MAX_SONGS - 1));
             }, rest -> {
-                if (!rest.isEmpty()) MediaManager.addToMix(browser, first.getId(), rest);
+                if (!rest.isEmpty()) MediaManager.addToMix(held.get(), first.getId(), rest);
             }, () -> {
             });
         }, () -> {

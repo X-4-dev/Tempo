@@ -7,8 +7,10 @@ import android.os.Bundle;
 import android.widget.Toast;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.FragmentActivity;
+import androidx.lifecycle.Lifecycle;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
@@ -27,6 +29,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.google.common.util.concurrent.ListenableFuture;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
@@ -44,14 +47,93 @@ public final class MediaActions {
     private MediaActions() {
     }
 
+    // An action can come after a wait (a sheet's songs read), when its activity has stopped: the
+    // screen turned meanwhile. Asked of that activity, a browser would connect that nobody releases;
+    // the started activity's is the one, or none with the app in the background (MediaManager then
+    // connects one of its own for the command)
+    @Nullable
     private static ListenableFuture<MediaBrowser> browser(FragmentActivity activity) {
+        if (!activity.getLifecycle().getCurrentState().isAtLeast(Lifecycle.State.STARTED)) return MediaManager.openActivityBrowser();
         return PlayerConnection.of(activity).browser();
     }
 
     // The mini player comes up once something is queued (the sheets' setBottomSheetInPeek)
     private static void peek(FragmentActivity activity) {
-        PlayerHost host = PlayerHost.from(activity);
-        if (host != null) host.showMiniPlayer();
+        PlayerHost.showMiniPlayerOf(activity);
+    }
+
+    // ---- After a wait --------------------------------------------------------------------------
+
+    /** What an action needs after a wait, taken at the tap: see {@link Later}. */
+    @NonNull
+    public static Later later(@NonNull FragmentActivity activity) {
+        return new Later(activity);
+    }
+
+    /**
+     * An action that happens after a wait (songs read or fetched after the tap), maybe after the
+     * screen turned. It holds the tapped activity only weakly, and not its browser either, which is
+     * built on it: a wait mustn't keep a screen the user has rotated or left alive. The browser is
+     * worked out when the songs come: the tapped activity's while it is started, else the started
+     * one's (MediaManager.openActivityBrowser), else none with the app in the background, and then
+     * MediaManager connects one of its own for the command: the action still happens.
+     */
+    public static final class Later {
+        private final WeakReference<FragmentActivity> activity;
+        private final Context app;
+
+        private Later(@NonNull FragmentActivity activity) {
+            this.activity = new WeakReference<>(activity);
+            this.app = activity.getApplicationContext();
+        }
+
+        /** The application's context: for toasts and downloads, whatever became of the screen. */
+        @NonNull
+        public Context app() {
+            return app;
+        }
+
+        /** The browser to send through now. */
+        @Nullable
+        public ListenableFuture<MediaBrowser> browser() {
+            FragmentActivity tapped = activity.get();
+            return tapped != null ? MediaActions.browser(tapped) : MediaManager.openActivityBrowser();
+        }
+
+        /** The tapped activity's mini player, unless it has gone (the new one shows its own once playing). */
+        public void showMiniPlayer() {
+            PlayerHost.showMiniPlayerOf(activity.get());
+        }
+
+        public void play(@NonNull List<Child> songs, @NonNull QueueSource source) {
+            if (songs.isEmpty()) return;
+            MediaManager.startQueue(browser(), songs, 0, source);
+            showMiniPlayer();
+        }
+
+        public void shuffle(@NonNull List<Child> songs, @NonNull QueueSource source) {
+            List<Child> shuffled = new ArrayList<>(songs);
+            Collections.shuffle(shuffled);
+            play(shuffled, source);
+        }
+
+        public void playNext(@NonNull List<Child> songs) {
+            if (songs.isEmpty()) return;
+            MediaManager.enqueue(browser(), songs, true);
+            showMiniPlayer();
+        }
+
+        public void addToQueue(@NonNull List<Child> songs) {
+            if (songs.isEmpty()) return;
+            MediaManager.enqueue(browser(), songs, false);
+            showMiniPlayer();
+        }
+
+        /** The playlist chooser, only on the tapped screen: after a rotation there is none to show it on. */
+        public void addToPlaylist(@NonNull List<Child> songs) {
+            FragmentActivity tapped = activity.get();
+            if (tapped != null) MediaActions.addToPlaylist(tapped, songs);
+        }
     }
 
     // ---- The queue -------------------------------------------------------------------------------
@@ -62,9 +144,7 @@ public final class MediaActions {
     }
 
     public static void playNext(@NonNull FragmentActivity activity, @NonNull List<Child> songs) {
-        if (songs.isEmpty()) return;
-        MediaManager.enqueue(browser(activity), songs, true);
-        peek(activity);
+        later(activity).playNext(songs);
     }
 
     public static void addToQueue(@NonNull FragmentActivity activity, @NonNull Child song) {
@@ -73,9 +153,7 @@ public final class MediaActions {
     }
 
     public static void addToQueue(@NonNull FragmentActivity activity, @NonNull List<Child> songs) {
-        if (songs.isEmpty()) return;
-        MediaManager.enqueue(browser(activity), songs, false);
-        peek(activity);
+        later(activity).addToQueue(songs);
     }
 
     /**
@@ -83,16 +161,12 @@ public final class MediaActions {
      * synced yet) does nothing: it replaced the queue playing with an empty one.
      */
     public static void play(@NonNull FragmentActivity activity, @NonNull List<Child> songs, @NonNull QueueSource source) {
-        if (songs.isEmpty()) return;
-        MediaManager.startQueue(browser(activity), songs, 0, source);
-        peek(activity);
+        later(activity).play(songs, source);
     }
 
     /** As {@link #play}, in a random order (a copy: the caller's list keeps its order). */
     public static void shuffle(@NonNull FragmentActivity activity, @NonNull List<Child> songs, @NonNull QueueSource source) {
-        List<Child> shuffled = new ArrayList<>(songs);
-        Collections.shuffle(shuffled);
-        play(activity, shuffled, source);
+        later(activity).shuffle(songs, source);
     }
 
     /**
@@ -107,11 +181,17 @@ public final class MediaActions {
         peek(activity);
     }
 
-    /** The artist's mix: its first song at once, the rest as it comes. */
+    /**
+     * The artist's mix: its first song at once, the rest as it comes. The songs arrive seconds later;
+     * if the screen turned meanwhile they play through the new activity's browser
+     * (MediaManager.withBrowser), which brings its own mini player up (MainActivity.peekWhilePlaying),
+     * so the peek on this, the old activity, changes nothing seen.
+     */
     public static void artistMix(@NonNull FragmentActivity activity, @NonNull ArtistID3 artist) {
-        Context app = activity.getApplicationContext();
+        Later later = later(activity);
+        Context app = later.app();
         Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-        MediaManager.startArtistMix(browser(activity), artist, () -> peek(activity),
+        MediaManager.startArtistMix(browser(activity), artist, later::showMiniPlayer,
                 () -> Toast.makeText(app, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
     }
 
@@ -140,7 +220,8 @@ public final class MediaActions {
 
     /** The playlist chooser for {@code songs} (passed as ids: a whole artist is too big for saved state). */
     public static void addToPlaylist(@NonNull FragmentActivity activity, @NonNull List<Child> songs) {
-        if (songs.isEmpty()) return;
+        // After a wait the activity may be gone (the screen turned): its chooser can't be shown then
+        if (songs.isEmpty() || activity.isDestroyed() || activity.getSupportFragmentManager().isStateSaved()) return;
         PlaylistChooserDialog.open(activity.getSupportFragmentManager(), songs);
     }
 

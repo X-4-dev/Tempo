@@ -426,7 +426,7 @@ public class HomeViewModel extends AndroidViewModel {
     public void reloadLoves() {
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) refreshSimilarSongSample();
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) refreshBestOfArtist();
-        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_RADIO_STATION)) refreshRadioArtistSample();
+        if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_ARTIST_MIXES)) refreshArtistMixesSample();
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_TRACKS)) refreshStarredTracks();
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ALBUMS)) refreshStarredAlbums();
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_STARRED_ARTISTS)) refreshStarredArtists();
@@ -445,7 +445,7 @@ public class HomeViewModel extends AndroidViewModel {
         starredTracksSample.refresh();
     }
 
-    public void refreshRadioArtistSample() {
+    public void refreshArtistMixesSample() {
         starredArtistsSample.refresh();
     }
 

@@ -162,15 +162,17 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
             });
             return true;
         } else if (id == R.id.sheet_share) {
-            LiveDataUtils.observeFirst(songBottomSheetViewModel.shareTrack(), getViewLifecycleOwner(), shared -> {
+            // The share is made on the server whatever happens to the screen: its link still goes on
+            // the clipboard after a rotation (the application's context, taken at the tap)
+            Context app = requireContext().getApplicationContext();
+            LiveDataUtils.observeFirst(songBottomSheetViewModel.shareTrack(), shared -> {
                 if (shared != null) {
-                    MediaActions.copyLink(requireContext(), shared.getUrl());
+                    MediaActions.copyLink(app, shared.getUrl());
                     libraryViewModel.refreshShares();
                 } else {
-                    // Through the application: from the sheet, it went as the sheet closed
-                    Toast.makeText(requireContext().getApplicationContext(), R.string.share_create_failed, Toast.LENGTH_SHORT).show();
+                    Toast.makeText(app, R.string.share_create_failed, Toast.LENGTH_SHORT).show();
                 }
-                dismiss();
+                if (isAdded()) dismiss();
             });
             return true;
         }

@@ -49,6 +49,7 @@ import com.google.common.util.concurrent.Futures;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
 
+import java.lang.ref.WeakReference;
 import java.util.ArrayList;
 import com.google.common.util.concurrent.SettableFuture;
 import java.util.Collections;
@@ -59,6 +60,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Random;
 import java.util.Set;
+import java.util.WeakHashMap;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.CancellationException;
@@ -191,10 +193,17 @@ public class MediaManager {
         backgroundExecutor.execute(() -> mainThread.execute(() -> MediaBrowser.releaseFuture(mediaBrowserListenableFuture)));
     }
 
-    // Runs the action with the browser once its connection completes, at once if it already has.
-    // A failed connection is logged, as it always was, and the action skipped.
+    // Runs the action with the browser once its connection completes, at once if it already has. A
+    // failed connection is logged, as it always was, and the action skipped. One rule for a browser
+    // that can't take it (code review, 2026-11-07): none given, released or closed by its activity (a
+    // rotation, or leaving the app, while a tap waited for its songs), or no longer connected. The
+    // action then goes to the open activity's browser, the same player; with none open, to a browser
+    // of its own, released behind it.
     private static void withBrowser(@Nullable ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Consumer<MediaBrowser> action) {
-        if (mediaBrowserListenableFuture == null) return;
+        if (mediaBrowserListenableFuture == null) {
+            elsewhere(null, action);
+            return;
+        }
 
         mediaBrowserListenableFuture.addListener(() -> {
             MediaBrowser browser;
@@ -203,15 +212,39 @@ public class MediaManager {
                 browser = mediaBrowserListenableFuture.get();
             } catch (CancellationException e) {
                 // Released (MediaBrowser.releaseFuture) before it connected, so there is no browser
-                Log.d(TAG, "Browser released before connecting; action skipped");
+                elsewhere(mediaBrowserListenableFuture, action);
                 return;
             } catch (ExecutionException | InterruptedException e) {
                 // Said to the user by PlayerConnection, which connects again on the next ask
                 Log.e(TAG, "Browser failed to connect; action skipped", e);
                 return;
             }
-            action.accept(browser);
+            if (browser.isConnected() && !isClosed(mediaBrowserListenableFuture)) {
+                action.accept(browser);
+            } else {
+                elsewhere(mediaBrowserListenableFuture, action);
+            }
         }, MoreExecutors.directExecutor());
+    }
+
+    // An action whose browser can't take it: the open activity's, else one of its own
+    private static void elsewhere(@Nullable ListenableFuture<MediaBrowser> unusable, Consumer<MediaBrowser> action) {
+        ListenableFuture<MediaBrowser> open = openBrowser;
+        if (open != null && open != unusable) {
+            withBrowser(open, action);
+            return;
+        }
+        ListenableFuture<MediaBrowser> own = browserConnector.apply(App.getContext());
+        own.addListener(() -> {
+            try {
+                MediaBrowser browser = own.get();
+                if (browser.isConnected()) action.accept(browser);
+            } catch (CancellationException | ExecutionException | InterruptedException e) {
+                Log.e(TAG, "No browser of its own; action skipped", e);
+            }
+        }, MoreExecutors.directExecutor());
+        // Behind the action just added (a browser released while connecting sends nothing)
+        own.addListener(() -> release(own), MoreExecutors.directExecutor());
     }
 
     // ---- Play queues ---------------------------------------------------------------------------
@@ -411,12 +444,31 @@ public class MediaManager {
     @VisibleForTesting
     static Function<Context, ListenableFuture<MediaBrowser>> browserConnector = MediaManager::connectBrowser;
 
+    /** The started activity's browser, or null with none started (the app in the background). */
+    @Nullable
+    public static ListenableFuture<MediaBrowser> openActivityBrowser() {
+        return openBrowser;
+    }
+
     public static synchronized void browserOpened(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
         openBrowser = mediaBrowserListenableFuture;
     }
 
-    /** Forgets the browser, unless another activity's has replaced it (that one started before this one stopped). */
+    // Browsers their activity has closed: the release behind them may not have run yet, and a
+    // command sent then would be dropped by it (withBrowser sends it elsewhere). Weak: they go with
+    // their futures
+    private static final Set<ListenableFuture<MediaBrowser>> closedBrowsers = Collections.newSetFromMap(new WeakHashMap<>());
+
+    private static synchronized boolean isClosed(ListenableFuture<MediaBrowser> browser) {
+        return closedBrowsers.contains(browser);
+    }
+
+    /**
+     * The activity's browser is closed: forgotten as the open one, unless another activity's has
+     * replaced it (that one started before this one stopped), and never used again.
+     */
     public static synchronized void browserClosed(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture) {
+        closedBrowsers.add(mediaBrowserListenableFuture);
         if (openBrowser == mediaBrowserListenableFuture) openBrowser = null;
     }
 
@@ -645,7 +697,19 @@ public class MediaManager {
      */
     public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
         startMix(mediaBrowserListenableFuture, seed, new QueueSource(QueueSource.Type.MIX_SONG, seed.getId(), mixName(seed.getTitle())));
-        getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(mediaBrowserListenableFuture, seed, songs, onEmpty));
+        Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
+        getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(asked.get(), seed, songs, onEmpty));
+    }
+
+    /**
+     * The browser a mix was asked through, held weakly while its songs come (seconds, tens of
+     * seconds): it is built on the tapped activity, which a rotation or leaving the app would
+     * otherwise keep alive. A started activity holds its own; one gone is null, and withBrowser then
+     * uses the open activity's.
+     */
+    private static Supplier<ListenableFuture<MediaBrowser>> weakly(@Nullable ListenableFuture<MediaBrowser> browser) {
+        WeakReference<ListenableFuture<MediaBrowser>> held = new WeakReference<>(browser);
+        return held::get;
     }
 
     /**
@@ -654,6 +718,7 @@ public class MediaManager {
      * {@code onEmpty} when there is nothing to play.
      */
     public static void startGenreMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String genre, Runnable onStarted, Runnable onEmpty) {
+        Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
         getSongRepository().getGenreMix(genre, GENRE_MIX_SIZE, songs -> {
             List<Child> mix = new ArrayList<>(songs);
             RatingRepository.filterByMinimum(mix);
@@ -663,9 +728,11 @@ public class MediaManager {
             }
 
             Child first = mix.remove(0);
-            startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MIX_GENRE, genre, mixName(genre)));
+            // After the read: withBrowser sends it elsewhere if the tap's browser has gone meanwhile
+            ListenableFuture<MediaBrowser> browser = asked.get();
+            startMix(browser, first, new QueueSource(QueueSource.Type.MIX_GENRE, genre, mixName(genre)));
             onStarted.run();
-            if (!mix.isEmpty()) addToMix(mediaBrowserListenableFuture, first.getId(), mix);
+            if (!mix.isEmpty()) addToMix(browser, first.getId(), mix);
         });
     }
 
@@ -675,16 +742,17 @@ public class MediaManager {
      * {@code onStarted} runs when something plays, {@code onEmpty} when there is nothing to play.
      */
     public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, Runnable onStarted, Runnable onEmpty) {
+        Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
         getArtistRepository().getArtistMix(artist, new ArtistRepository.ArtistMixCallbacks() {
             @Override
             public void onFirst(Child first) {
-                startMix(mediaBrowserListenableFuture, first, new QueueSource(QueueSource.Type.MIX_ARTIST, artist.getId(), mixName(artist.getName())));
+                startMix(asked.get(), first, new QueueSource(QueueSource.Type.MIX_ARTIST, artist.getId(), mixName(artist.getName())));
                 onStarted.run();
             }
 
             @Override
             public void onBackfill(Child first, List<Child> rest) {
-                backfillMix(mediaBrowserListenableFuture, first, rest, () -> {});
+                backfillMix(asked.get(), first, rest, () -> {});
             }
 
             @Override
@@ -709,7 +777,11 @@ public class MediaManager {
         return App.getContext().getString(R.string.queue_name_mix, of != null ? of : "");
     }
 
-    /** Adds a mix's other songs after its first, unless the user has started something else since. */
+    /**
+     * Adds a mix's other songs after its first, unless the user has started something else since.
+     * They come later than the tap: withBrowser sends them elsewhere if a rotation, or leaving the
+     * app, has closed the browser they were asked through meanwhile.
+     */
     public static void addToMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, String firstId, List<Child> songs) {
         addMixIfQueueStartsWith(mediaBrowserListenableFuture, firstId, songs);
     }

@@ -19,6 +19,7 @@ import com.cappielloantonio.tempo.databinding.FragmentArtistAlbumsBinding;
 import com.cappielloantonio.tempo.glide.CoverPreloader;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAlbumsAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
@@ -135,9 +136,9 @@ public class ArtistAlbumsFragment extends Fragment implements Navigates {
     }
 
     private void play(boolean shuffle) {
-        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle, () -> {
-            if (isAdded()) host.showMiniPlayer();
-        });
+        // Not this page in the callback: the reads can outlast it (ArtistPlay holds the browser weakly)
+        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), shuffle,
+                MediaActions.later(requireActivity())::showMiniPlayer);
     }
 
 }

@@ -31,7 +31,6 @@
     <string name="list_header_done">Done</string>
     <string name="album_page_tracks_count_and_duration" translatable="false">%1$s · %2$s</string>
     <string name="app_name">Tempo</string>
-    <string name="artist_adapter_radio_station_starting">Searching…</string>
     <string name="artist_bottom_sheet_instant_mix">Instant mix</string>
     <string name="artist_bottom_sheet_shuffle">Shuffle</string>
     <string name="artist_catalogue_title">Artists</string>
@@ -93,6 +92,7 @@
     <string name="home_rearrangement_dialog_subtitle">Applies after a restart.</string>
     <string name="home_subtitle_best_of">Top songs of your favorite artists</string>
     <string name="home_subtitle_made_for_you">Mixes from songs you starred</string>
+    <string name="home_subtitle_artist_mixes">Mixes from artists you starred</string>
     <string name="home_sync_starred_cancel">Cancel</string>
     <string name="home_sync_starred_download">Download</string>
     <string name="home_sync_starred_subtitle">This may use a lot of data.</string>
@@ -116,7 +116,7 @@
     <string name="home_title_new_releases">New releases</string>
     <string name="home_title_new_releases_see_all_button">See all</string>
     <string name="home_title_pinned_playlists">Playlists</string>
-    <string name="home_title_radio_station">Radio stations</string>
+    <string name="home_title_artist_mixes">Artist mixes</string>
     <string name="home_title_recently_added">Recently added</string>
     <string name="home_title_recently_added_see_all_button">See all</string>
     <string name="home_title_shares">Shared links</string>

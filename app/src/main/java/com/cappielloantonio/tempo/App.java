@@ -69,8 +69,9 @@ public class App extends Application implements androidx.work.Configuration.Prov
         // Set before the library opens: reading its state runs them too when the songs are ready already
         LocalLibrary.get().setOnSongsReady(() -> GeneratorRunner.get().later(GeneratorRunner::libraryReady));
 
-        // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment)
-        LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
+        // A saved login's local library (a new login opens it once it has succeeded, in LoginFragment).
+        // Not one still being checked when the app was killed: unproven, it gets no library file
+        if (!Preferences.isLoginPending()) LocalLibrary.get().activate(Preferences.getServerId(), Preferences.getUser());
 
         // The build type's own start-up work: a release build clears what a debug build left (LIB-X1)
         DebugTools.onAppStart(context);

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Smart playlists (docs/superpowers/specs/2026-10-21-smart-playlists-design.md) -->
+<!-- Smart playlists (archive/docs/superpowers/specs/2026-10-21-smart-playlists-design.md) -->
 <resources>
     <!-- Library section and the full list -->
     <string name="smart_section_title">Smart playlists</string>

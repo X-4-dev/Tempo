@@ -1,14 +1,19 @@
-Tempo is an open-source and lightweight music client for Subsonic, designed and built natively for Android. It provides a seamless and intuitive music streaming experience, allowing you to access and play your Subsonic music library directly from your Android device.
+Tempo is an open-source music client for Navidrome, built natively for Android. It keeps a copy of your library's details on the phone, so even a very large library opens, browses and searches at once instead of waiting on the server. Music still streams from your server, or plays from downloads when you're offline.
+
+This is a fork of Tempo by Antonio Cappiello, with fixes and features from the Tempus fork. It works with Navidrome only.
 
 Features
 
-- Subsonic Integration: Tempo seamlessly integrates with your Subsonic server, providing you with easy access to your entire music collection on the go.
-- Sleek and Intuitive UI: Enjoy a clean and user-friendly interface designed to enhance your music listening experience, tailored to your preferences and listening history.
-- Browse and Search: Easily navigate through your music library using various browsing and searching options, including artists, albums, genres, playlists, decades and more.
-- Streaming and Offline Mode: Stream music directly from your Subsonic server. Offline mode is currently under active development and may have limitations when using multiple servers.
-- Playlist Management: Create, edit, and manage playlists to curate your perfect music collection.
-- Gapless Playback: Experience uninterrupted playback with gapless listening mode.
-- Chromecast Support: Stream your music to Chromecast devices. The support is currently in a rudimentary state.
-- Scrobbling Integration: Optionally integrate Tempo with Last.fm to scrobble your played tracks, gather music insights, and further personalize your music recommendations, if supported by your Subsonic server.
-- Podcasts and Radio: If your Subsonic server supports it, listen to podcasts and radio shows directly within Tempo, expanding your audio entertainment options.
-- Transcoding Support: Activate transcoding of tracks on your Subsonic server, allowing you to set a transcoding profile for optimized streaming directly from the app. This feature requires support from your Subsonic server.
+- Local library: albums, artists, songs, genres and playlists are synced to the phone in the background. The first sync takes a while on a big library; after that a quick sync picks up only what changed.
+- Search: one search box for songs, albums and artists, with filters for genre, years, release type, stars, ratings and what you have never played. Any search can be saved as a smart playlist.
+- Several play queues: each album, playlist or mix you start gets its own queue, keeping its song, position, shuffle and repeat. Switch between them from the player, pin the ones you want to keep, and save any queue as a playlist on the server.
+- Smart playlists: build rules (genres, years, artists, ratings, play counts and more) and Tempo makes a queue from your library. Regenerate it when you ask, at each start, daily or weekly, and save the result as a playlist when you like it.
+- Mixes: start a mix from any song, album, artist or genre, or let Tempo keep playing similar songs when a queue ends.
+- Home: Discovery, mixes from the songs and artists you starred, your top songs, recently added, most played, flashbacks and more; choose and order the sections.
+- Downloads: download songs, albums, playlists and their lyrics to play offline, with optional conversion to a smaller format.
+- Ratings and stars: rate songs, star songs, albums and artists, see both on every list, and skip low-rated songs in mixes and shuffle.
+- Share links: share songs, albums and playlists; anyone using Tempo on the same server can open a link and play it.
+- Lyrics (synced when the server has them), gapless playback, playback speed, a sleep timer, and plays recorded on Navidrome, which can pass them on to Last.fm.
+- English and Greek.
+
+Tempo needs Android 11 or later and a Navidrome server. It has no Google Play services dependency, so there is no Chromecast or Android Auto support.

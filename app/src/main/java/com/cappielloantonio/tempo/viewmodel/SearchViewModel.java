@@ -419,6 +419,8 @@ public class SearchViewModel extends AndroidViewModel {
     /** Plays (or shuffles) the songs found, named for the words, else the scope, else [fallbackName]. */
     @UnstableApi
     public void playFound(Supplier<ListenableFuture<MediaBrowser>> browser, boolean shuffle, String fallbackName, Runnable onStarted) {
+        Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
+        if (tapped == null) return;
         SearchSpec spec = current();
         songsToPlay(songs -> {
             if (songs.isEmpty()) return;
@@ -426,7 +428,7 @@ public class SearchViewModel extends AndroidViewModel {
             if (shuffle) Collections.shuffle(queue);
             String name = !spec.getText().trim().isEmpty() ? spec.getText().trim()
                     : spec.getScope() != null ? spec.getScope().getTitle() : fallbackName;
-            start(browser, queue, 0, new QueueSource(QueueSource.Type.SONG_LIST, null, name), onStarted);
+            start(tapped, queue, 0, new QueueSource(QueueSource.Type.SONG_LIST, null, name), onStarted);
         });
     }
 
@@ -452,30 +454,46 @@ public class SearchViewModel extends AndroidViewModel {
     /** A remembered song, as the local copy has it now (nothing if it's no longer there). */
     @UnstableApi
     public void playRecentSong(@NonNull Supplier<ListenableFuture<MediaBrowser>> browser, String id, Runnable onStarted) {
+        Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
+        if (tapped == null) return;
         localSong(id, song -> {
-            if (song != null && browser.get() != null) playSong(browser, song, onStarted);
+            if (song != null) playSong(tapped, song, onStarted);
         });
     }
 
     /** An album's synced songs, in album order. */
     @UnstableApi
     public void playAlbum(Supplier<ListenableFuture<MediaBrowser>> browser, @NonNull AlbumID3 album, Runnable onStarted) {
+        Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
+        if (tapped == null) return;
         albumSongs(album.getId(), songs -> {
             if (songs.isEmpty()) return;
-            start(browser, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), Objects.toString(album.getName(), "")), onStarted);
+            start(tapped, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), Objects.toString(album.getName(), "")), onStarted);
         });
     }
 
     /** An artist's songs (as many as Play all queues), shuffled. */
     @UnstableApi
     public void playArtist(Supplier<ListenableFuture<MediaBrowser>> browser, @NonNull ArtistID3 artist, Runnable onStarted) {
+        Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
+        if (tapped == null) return;
         SearchScope scope = SearchScope.artist(Objects.toString(artist.getName(), ""), artist.getId());
         songsToPlay(new SearchSpec("", SearchType.SONGS, new SearchFilters(), SearchSort.MOST_PLAYED, scope), found -> {
             if (found.isEmpty()) return;
             List<Child> queue = new ArrayList<>(found);
             Collections.shuffle(queue);
-            start(browser, queue, 0, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, scope.getIds().get(0), scope.getTitle()), onStarted);
+            start(tapped, queue, 0, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, scope.getIds().get(0), scope.getTitle()), onStarted);
         });
+    }
+
+    /**
+     * For a play whose songs are read first: nothing when there is no browser at the tap; else
+     * {@code browser}, asked again when the songs come. The page hands MediaActions.Later's, which
+     * works the browser out then (after a rotation, the new screen's) and doesn't hold the old one.
+     */
+    @Nullable
+    private static Supplier<ListenableFuture<MediaBrowser>> atTap(Supplier<ListenableFuture<MediaBrowser>> browser) {
+        return browser.get() != null ? browser : null;
     }
 
     @UnstableApi

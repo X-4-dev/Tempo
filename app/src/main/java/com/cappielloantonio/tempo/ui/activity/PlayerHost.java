@@ -40,6 +40,17 @@ public interface PlayerHost {
         setBottomSheetInPeek(true);
     }
 
+    /**
+     * Shows {@code activity}'s mini player after a wait (songs read or fetched after the tap), unless
+     * the activity is gone: the screen turned meanwhile, and the new one brings its own mini player
+     * up once the songs play (MainActivity.peekWhilePlaying).
+     */
+    static void showMiniPlayerOf(@Nullable Activity activity) {
+        if (activity == null || activity.isDestroyed()) return;
+        PlayerHost host = from(activity);
+        if (host != null) host.showMiniPlayer();
+    }
+
     /** The player's sheet shown at all (pages that cover the whole screen hide it). */
     void setBottomSheetVisibility(boolean visibility);
 

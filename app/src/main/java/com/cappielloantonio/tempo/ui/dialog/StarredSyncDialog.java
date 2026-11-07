@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
 import android.app.Dialog;
+import android.content.Context;
 import android.content.DialogInterface;
 import android.os.Bundle;
 import android.widget.Button;
@@ -14,6 +15,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogStarredSyncBinding;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.StarredSync;
 import com.cappielloantonio.tempo.viewmodel.StarredSyncViewModel;
@@ -87,11 +89,13 @@ public class StarredSyncDialog extends DialogFragment {
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                // Waits for the server's answer (a fresh LiveData with no placeholder value)
+                // Waits for the server's answer (a fresh LiveData with no placeholder value), not tied
+                // to the dialog: the downloads still start if the screen turns meanwhile
                 positiveButton.setEnabled(false);
-                starredSyncViewModel.getGroups(kind).observe(this, groups -> {
-                    StarredSyncRepository.downloadMissing(requireContext(), groups);
-                    dialog.dismiss();
+                Context app = requireContext().getApplicationContext();
+                LiveDataUtils.observeAnswer(starredSyncViewModel.getGroups(kind), groups -> {
+                    if (groups != null) StarredSyncRepository.downloadMissing(app, groups);
+                    if (isAdded()) dialog.dismiss();
                 });
             });
 

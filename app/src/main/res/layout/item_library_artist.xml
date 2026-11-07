@@ -14,6 +14,22 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toTopOf="parent" />
 
+    <!-- Home's Artist mixes: the Mix button's icon, so its tiles read apart from Best of's
+         (ArtistAdapter shows it when a tap starts a mix) -->
+    <ImageView
+        android:id="@+id/artist_mix_badge"
+        android:layout_width="36dp"
+        android:layout_height="36dp"
+        android:layout_margin="8dp"
+        android:background="@drawable/bg_mix_badge"
+        android:importantForAccessibility="no"
+        android:padding="8dp"
+        android:src="@drawable/ic_mix_from_here"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="@+id/artist_cover_image_view"
+        app:layout_constraintEnd_toEndOf="@+id/artist_cover_image_view"
+        app:tint="?attr/colorOnSecondaryContainer" />
+
     <TextView
         android:id="@+id/artist_name_label"
         style="@style/TextBody"

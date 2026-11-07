@@ -51,7 +51,9 @@ final class SessionController {
     }
 
     /** Password login, or token login (a token is only usable with its salt). */
+    // Saved details still being checked with the server are no login yet (Preferences.isLoginPending)
     static boolean hasCredentials() {
+        if (Preferences.isLoginPending()) return false;
         return Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
     }
 

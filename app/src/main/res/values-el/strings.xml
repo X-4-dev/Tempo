@@ -32,7 +32,6 @@
     <string name="list_header_filter">Φίλτρο</string>
     <string name="list_header_done">Τέλος</string>
     <string name="app_name">Tempo</string>
-    <string name="artist_adapter_radio_station_starting">Αναζήτηση…</string>
     <string name="artist_bottom_sheet_instant_mix">Άμεσο μείγμα</string>
     <string name="artist_bottom_sheet_shuffle">Τυχαία σειρά</string>
     <string name="artist_catalogue_title">Καλλιτέχνες</string>
@@ -93,6 +92,7 @@
     <string name="home_rearrangement_dialog_subtitle">Ισχύει μετά από επανεκκίνηση.</string>
     <string name="home_subtitle_best_of">Τα κορυφαία τραγούδια των αγαπημένων σας καλλιτεχνών</string>
     <string name="home_subtitle_made_for_you">Μείγματα από τραγούδια με αστέρι</string>
+    <string name="home_subtitle_artist_mixes">Μείγματα από καλλιτέχνες με αστέρι</string>
     <string name="home_sync_starred_cancel">Άκυρο</string>
     <string name="home_sync_starred_download">Λήψη</string>
     <string name="home_sync_starred_subtitle">Μπορεί να χρησιμοποιήσει πολλά δεδομένα.</string>
@@ -116,7 +116,7 @@
     <string name="home_title_new_releases">Νέες κυκλοφορίες</string>
     <string name="home_title_new_releases_see_all_button">Όλα</string>
     <string name="home_title_pinned_playlists">Λίστες αναπαραγωγής</string>
-    <string name="home_title_radio_station">Ραδιοφωνικοί σταθμοί</string>
+    <string name="home_title_artist_mixes">Μείγματα καλλιτεχνών</string>
     <string name="home_title_recently_added">Πρόσφατες προσθήκες</string>
     <string name="home_title_recently_added_see_all_button">Όλα</string>
     <string name="home_title_shares">Κοινόχρηστοι σύνδεσμοι</string>

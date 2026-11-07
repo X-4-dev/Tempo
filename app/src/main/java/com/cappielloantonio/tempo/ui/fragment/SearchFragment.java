@@ -18,6 +18,7 @@ import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.UIUtil;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.R;
@@ -295,7 +296,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
 
     // ---- Plays (the view model's: UI-D) ----
 
-    // The browser while the page has a view: a play whose songs come later starts nothing once it's gone
+    // The browser while the page has a view: for a play that starts at once
     @Nullable
     private ListenableFuture<MediaBrowser> browser() {
         return bind != null ? mediaBrowserListenableFuture : null;
@@ -305,19 +306,29 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         host.showMiniPlayer();
     }
 
+    // A play whose songs are read first: they can come after the screen turned, so the view model is
+    // handed MediaActions.Later's browser and mini player, worked out then, not this page's
+    @Nullable
+    private MediaActions.Later later() {
+        return bind != null ? MediaActions.later(requireActivity()) : null;
+    }
+
     @Override
     public void playFound(boolean shuffle) {
-        viewModel.playFound(this::browser, shuffle, getString(R.string.search_type_songs), this::showPlayer);
+        MediaActions.Later later = later();
+        if (later != null) viewModel.playFound(later::browser, shuffle, getString(R.string.search_type_songs), later::showMiniPlayer);
     }
 
     @Override
     public void playArtist(ArtistID3 artist) {
-        viewModel.playArtist(this::browser, artist, this::showPlayer);
+        MediaActions.Later later = later();
+        if (later != null) viewModel.playArtist(later::browser, artist, later::showMiniPlayer);
     }
 
     @Override
     public void playAlbum(AlbumID3 album) {
-        viewModel.playAlbum(this::browser, album, this::showPlayer);
+        MediaActions.Later later = later();
+        if (later != null) viewModel.playAlbum(later::browser, album, later::showMiniPlayer);
     }
 
     @Override
@@ -372,10 +383,12 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
                 onGenreClick(bundle);
                 break;
             }
-            case SONG:
+            case SONG: {
                 // The song as the local copy has it now
-                viewModel.playRecentSong(this::browser, item.getId(), this::showPlayer);
+                MediaActions.Later later = later();
+                if (later != null) viewModel.playRecentSong(later::browser, item.getId(), later::showMiniPlayer);
                 break;
+            }
         }
     }
 

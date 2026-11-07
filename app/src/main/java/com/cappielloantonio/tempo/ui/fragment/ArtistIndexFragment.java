@@ -34,6 +34,7 @@ import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ArtistIndexAdapter;
 import com.cappielloantonio.tempo.util.ArtistPlay;
@@ -231,9 +232,9 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
 
     @Override
     public void onArtistPlay(IndexArtist artist) {
-        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false, () -> {
-            if (isAdded()) host.showMiniPlayer();
-        });
+        // Not this page in the callback: the reads can outlast it (ArtistPlay holds the browser weakly)
+        ArtistPlay.play(host.getMediaBrowserListenableFuture(), artist.getId(), artist.getName(), false,
+                MediaActions.later(requireActivity())::showMiniPlayer);
     }
 
     @Override

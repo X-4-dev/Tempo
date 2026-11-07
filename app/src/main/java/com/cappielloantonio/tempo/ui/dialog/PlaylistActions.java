@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.AppContainer;
 
 import android.content.Context;
@@ -18,17 +19,15 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.QueueSource;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
-import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
-import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.util.Constants;
+import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.MediaText;
 
-import java.util.ArrayList;
-import java.util.Collections;
+
 import java.util.List;
 import java.util.function.Consumer;
 import java.util.stream.Collectors;
@@ -70,13 +69,13 @@ public final class PlaylistActions {
                 art -> CustomGlideRequest.Builder.from(context, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist).build().into(art),
                 menu, item -> {
                     int id = item.getItemId();
-                    if (id == R.id.playlist_play) withSongs(host, repository, playlist, songs -> play(host, playlist, songs, false));
-                    else if (id == R.id.playlist_shuffle) withSongs(host, repository, playlist, songs -> play(host, playlist, songs, true));
-                    else if (id == R.id.playlist_add_to_queue) withSongs(host, repository, playlist, songs -> {
-                        MediaManager.enqueue(PlayerHost.of(host).getMediaBrowserListenableFuture(), songs, false);
-                        PlayerHost.of(host).showMiniPlayer();
-                    });
-                    else if (id == R.id.playlist_download) withSongs(host, repository, playlist, songs -> download(host, playlist, songs));
+                    // The songs come from the server after the tap, maybe after the screen turned: what
+                    // the answer needs is taken now, not from a page that may be gone by then
+                    MediaActions.Later later = MediaActions.later(host.requireActivity());
+                    if (id == R.id.playlist_play) withSongs(repository, playlist, songs -> later.play(songs, source(playlist)));
+                    else if (id == R.id.playlist_shuffle) withSongs(repository, playlist, songs -> later.shuffle(songs, source(playlist)));
+                    else if (id == R.id.playlist_add_to_queue) withSongs(repository, playlist, later::addToQueue);
+                    else if (id == R.id.playlist_download) withSongs(repository, playlist, songs -> download(later.app(), playlist, songs));
                     else if (id == R.id.playlist_pin) repository.insert(playlist);
                     else if (id == R.id.playlist_unpin) repository.delete(playlist);
                     else if (id == R.id.playlist_edit) edit(host, playlist);
@@ -86,31 +85,29 @@ public final class PlaylistActions {
                 });
     }
 
-    /** The playlist's songs from the server, once; nothing happens for an empty or unreachable playlist. */
-    private static void withSongs(Fragment host, PlaylistRepository repository, Playlist playlist, Consumer<List<Child>> use) {
-        once(repository.getPlaylistSongs(playlist.getId()), host.getViewLifecycleOwner(), songs -> {
-            if (host.isAdded() && songs != null && !songs.isEmpty()) use.accept(songs);
+    /**
+     * The playlist's songs from the server, once; nothing happens for an empty or unreachable playlist.
+     * Not tied to the page: a tap answered after a rotation (or after leaving the page) still plays.
+     */
+    private static void withSongs(PlaylistRepository repository, Playlist playlist, Consumer<List<Child>> use) {
+        LiveDataUtils.observeAnswer(repository.getPlaylistSongs(playlist.getId()), songs -> {
+            if (songs != null && !songs.isEmpty()) use.accept(songs);
         });
     }
 
-    private static void play(Fragment host, Playlist playlist, List<Child> songs, boolean shuffle) {
-        List<Child> queue = new ArrayList<>(songs);
-        if (shuffle) Collections.shuffle(queue);
-        PlayerHost player = PlayerHost.of(host);
-        MediaManager.startQueue(player.getMediaBrowserListenableFuture(), queue, 0,
-                new QueueSource(QueueSource.Type.PLAYLIST, playlist.getId(), playlist.getName() != null ? playlist.getName() : ""));
-        player.showMiniPlayer();
+    private static QueueSource source(Playlist playlist) {
+        return new QueueSource(QueueSource.Type.PLAYLIST, playlist.getId(), playlist.getName() != null ? playlist.getName() : "");
     }
 
     /** As the playlist page's Download: each song remembers the playlist it came with. */
-    private static void download(Fragment host, Playlist playlist, List<Child> songs) {
+    private static void download(Context context, Playlist playlist, List<Child> songs) {
         List<Download> downloads = songs.stream().map(song -> {
             Download download = new Download(song);
             download.setPlaylistId(playlist.getId());
             download.setPlaylistName(playlist.getName());
             return download;
         }).collect(Collectors.toList());
-        DownloadUtil.getDownloadTracker(host.requireContext()).download(MappingUtil.mapDownloads(songs), downloads);
+        DownloadUtil.getDownloadTracker(context).download(MappingUtil.mapDownloads(songs), downloads);
     }
 
     private static void edit(Fragment host, Playlist playlist) {

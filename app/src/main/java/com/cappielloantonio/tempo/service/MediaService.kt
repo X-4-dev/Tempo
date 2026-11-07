@@ -81,7 +81,7 @@ internal fun ExoPlayer.Builder.withSeekIncrements(): ExoPlayer.Builder =
  * shuffle/repeat), error recovery, and the media session with shuffle and repeat buttons in its
  * notification. (Until 2026-10-19 this was BasePlaybackService plus one MediaService per flavor;
  * the tempo flavor's added Cast and Android Auto. Tempo's own, not Tempus's BaseMediaService:
- * handoff/PHASE_B_PLAN.md, F2.)
+ * archive/handoff/PHASE_B_PLAN.md, F2.)
  */
 @UnstableApi
 class MediaService : MediaLibraryService() {

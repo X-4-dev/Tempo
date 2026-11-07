@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import com.cappielloantonio.tempo.AppContainer;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.MenuItem;
@@ -55,6 +56,13 @@ public class LoginFragment extends Fragment implements ClickCallback {
 
         initAppBar();
         initServerListView();
+
+        // The login the server proved, possibly while an earlier page asked (the screen turned)
+        loginViewModel.getLoginDone().observe(getViewLifecycleOwner(), done -> {
+            if (!Boolean.TRUE.equals(done)) return;
+            loginViewModel.loginHandled();
+            host.goFromLogin();
+        });
 
         return view;
     }
@@ -112,12 +120,23 @@ public class LoginFragment extends Fragment implements ClickCallback {
     public void onServerClick(Bundle bundle) {
         Server server = bundle.getParcelable("server_object");
         saveServerPreference(server.getServerId(), server.getAddress(), server.getLocalAddress(), server.getUsername(), server.getPassword());
+        // Not a login until the server says so: a rotation or a killed app meanwhile stays here
+        Preferences.setLoginPending(true);
 
+        checkLogin(server, loginViewModel, requireContext().getApplicationContext());
+    }
+
+    /**
+     * Asks the server whether the login holds. The answers can come after the screen turned and this
+     * page went: static, so they don't keep it alive, with what they need given now; a proven login
+     * goes through the activity's view model to the login page shown then.
+     */
+    private static void checkLogin(Server server, LoginViewModel viewModel, Context app) {
         SystemRepository systemRepository = AppContainer.get().system();
         systemRepository.checkUserCredential(new SystemCallback() {
             @Override
             public void onError(Exception exception) {
-                failLogin(exception.getMessage());
+                failLogin(app, exception.getMessage());
             }
 
             @Override
@@ -126,21 +145,24 @@ public class LoginFragment extends Fragment implements ClickCallback {
                 NavidromeLogin.signIn(server.getServerId(), server.getUsername(), server.getPassword(), Preferences.getInUseServerAddress(), failure -> {
                     if (failure == null) {
                         // Only a proven login gets a local library file (plan deviation 18)
+                        Preferences.setLoginPending(false);
                         LocalLibrary.get().activate(server.getServerId(), server.getUsername());
-                        host.goFromLogin();
+                        viewModel.loginDone();
                     } else {
-                        failLogin(failure);
+                        failLogin(app, failure);
                     }
                 });
             }
         });
     }
 
-    private void failLogin(String message) {
+    private static void failLogin(Context app, String message) {
+        Preferences.setLoginPending(false);
         Preferences.switchInUseServerAddress();
         resetServerPreference();
-        // The answer can come after the page has gone (back pressed while it waited)
-        if (isAdded()) Toast.makeText(requireContext(), message, Toast.LENGTH_SHORT).show();
+        // Through the application: the answer can come after the page has gone (Back pressed, or
+        // the screen turned, while it waited), and the reason still shows
+        Toast.makeText(app, message, Toast.LENGTH_SHORT).show();
     }
 
     @Override
@@ -169,7 +191,7 @@ public class LoginFragment extends Fragment implements ClickCallback {
         App.getSubsonicClientInstance(true);
     }
 
-    private void resetServerPreference() {
+    private static void resetServerPreference() {
         Preferences.setServerId(null);
         Preferences.setServer(null);
         Preferences.setUser(null);

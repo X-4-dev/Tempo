@@ -456,6 +456,181 @@ class MediaManagerTest {
         assertTrue(events.isEmpty())
     }
 
+    // ---- A mix answered after a rotation (2026-11-07): the tap's activity has released its browser ----
+
+    /** The screen turned while the mix was being made: the old activity's browser released, the new one's open. */
+    private fun rotate(): FakeMediaBrowser {
+        val rotated = FakeMediaBrowser(::item)
+        released = true
+        MediaManager.browserClosed(future)
+        MediaManager.browserOpened(rotated.future)
+        return rotated
+    }
+
+    @Test
+    fun anArtistMixAnsweredAfterARotationPlaysThroughTheNewActivitysBrowser() {
+        usePlayingQueue()
+        val top = artistTracks("a1", "a2")
+        MediaManager.startArtistMix(future, pageArtist, {}) {}
+
+        val rotated = rotate()
+        try {
+            val mix = artistMixes.single()
+            mix.onFirst(top[0])
+            runThreads()
+            mix.onBackfill(top[0], listOf(top[1]))
+            runThreads()
+
+            assertEquals(listOf("set a1 @0 0", "play", "insert 1 a2"), rotated.events)
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aSongMixsSimilarSongsAnsweredAfterARotationFollowTheSeed() {
+        usePlayingQueue()
+        MediaManager.startInstantMix(future, Child(id = "seed"), 20) {}
+        runThreads()
+        assertEquals(listOf("set seed @0 0", "play"), events)
+
+        // The same player behind the new browser: the seed is playing there
+        val rotated = rotate().apply { playing.add("seed") }
+        try {
+            similarAnswers.single().onSongsAvailable(songs("b", "c"))
+            runThreads()
+
+            assertEquals(listOf("insert 1 b,c"), rotated.events)
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aGenreMixAnsweredAfterARotationPlaysThroughTheNewActivitysBrowser() {
+        usePlayingQueue()
+        MediaManager.startGenreMix(future, "Rock", {}) {}
+
+        val rotated = rotate()
+        try {
+            genreAnswers.single().second.onSongsAvailable(songs("a", "b"))
+            runThreads()
+
+            assertEquals(listOf("set a @0 0", "play", "insert 1 b"), rotated.events)
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aShufflesLaterSongsAfterARotationFollowItsFirstOnTheNewActivitysBrowser() {
+        // A genre or decade page's shuffle, and ArtistPlay: the first song at once, the rest when read
+        usePlayingQueue()
+        MediaManager.startMix(future, Child(id = "first"), QueueSource(QueueSource.Type.SONG_LIST, "rock", "Rock"))
+        runThreads()
+
+        val rotated = rotate().apply { playing.add("first") }
+        try {
+            MediaManager.addToMix(future, "first", songs("b", "c"))
+            runThreads()
+
+            assertEquals(listOf("insert 1 b,c"), rotated.events)
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aQueueStartedThroughAReleasedBrowserGoesToTheOpenActivitysInstead() {
+        // Any tap whose songs came after a rotation (a playlist's from the server, a search read)
+        val rotated = rotate()
+        try {
+            MediaManager.startQueue(future, songs("a", "b"), 0, album)
+            runThreads()
+
+            assertTrue(rotated.events.toString(), rotated.events.contains("play"))
+            assertTrue(rotated.events.toString(), rotated.events.any { it.startsWith("set a,b") })
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aQueueStartedThroughAReleasedBrowserWithNoActivityOpenGoesThroughOneOfItsOwn() {
+        // The app was left while the tap's songs were read: the tap still plays (one rule, code review 2026-11-07)
+        val own = FakeMediaBrowser(::item)
+        val connects = connectingCounted(own)
+        released = true
+        MediaManager.browserClosed(future)
+
+        MediaManager.startQueue(future, songs("a"), 0, album)
+        runThreads()
+
+        assertEquals(1, connects.size)
+        assertTrue(own.events.toString(), own.events.contains("play"))
+        assertEquals("release", events.last())
+    }
+
+    @Test
+    fun aClosedBrowserWhoseReleaseHasNotRunYetIsNotUsed() {
+        // The activity stopped and queued its release just as the songs came: the commands would be dropped by it
+        val connects = connectingCounted(FakeMediaBrowser(::item))
+        val rotated = FakeMediaBrowser(::item)
+        MediaManager.browserOpened(rotated.future)
+        try {
+            MediaManager.browserClosed(future)
+
+            MediaManager.startQueue(future, songs("a"), 0, album)
+            runThreads()
+
+            assertTrue(events.toString(), events.isEmpty())
+            assertTrue(rotated.events.toString(), rotated.events.contains("play"))
+            assertTrue(connects.isEmpty())
+        } finally {
+            MediaManager.browserClosed(rotated.future)
+        }
+    }
+
+    @Test
+    fun aMixAnsweredWithNoActivityOpenConnectsABrowserOfItsOwnAndReleasesIt() {
+        usePlayingQueue()
+        val own = FakeMediaBrowser(::item)
+        val connects = mutableListOf<Context>()
+        MediaManager.browserConnector = java.util.function.Function { context -> connects += context; own.future }
+        MediaManager.startArtistMix(future, pageArtist, {}) {}
+        // The app left the screen before the mix answered
+        released = true
+        MediaManager.browserClosed(future)
+
+        artistMixes.single().onFirst(artistTracks("a1")[0])
+        runThreads()
+
+        assertEquals(1, connects.size)
+        assertEquals(listOf("set a1 @0 0", "play"), own.events)
+        // The release goes behind the commands (the static stub logs it on the first fake's list)
+        assertEquals("release", events.last())
+    }
+
+    @Test
+    fun aMixAnsweredBeforeAnyRotationStaysOnItsOwnBrowser() {
+        usePlayingQueue()
+        val connects = connectingCounted()
+        val other = FakeMediaBrowser(::item)
+        // Another activity's browser is the open one, but the tap's is still connected
+        MediaManager.browserOpened(other.future)
+        try {
+            MediaManager.startArtistMix(future, pageArtist, {}) {}
+            artistMixes.single().onFirst(artistTracks("a1")[0])
+            runThreads()
+
+            assertEquals(listOf("set a1 @0 0", "play"), events)
+            assertTrue(other.events.isEmpty())
+            assertTrue(connects.isEmpty())
+        } finally {
+            MediaManager.browserClosed(other.future)
+        }
+    }
+
     @Test
     fun aSheetThatQueuesThenDismissesItselfStillQueuesItsSongs() {
         // The artist sheet: "Add to queue", then dismiss() releases its browser in onStop
@@ -496,14 +671,18 @@ class MediaManagerTest {
     }
 
     @Test
-    fun aCommandForABrowserReleasedEarlierIsDropped() {
+    fun aCommandForABrowserReleasedEarlierGoesThroughABrowserOfItsOwn() {
+        // Was dropped; one rule since the code review of 2026-11-07: an action still happens
+        val own = FakeMediaBrowser(::item)
+        val connects = connectingCounted(own)
         MediaManager.release(future)
         runThreads()
 
         MediaManager.enqueue(future, songs("a"), false)
         runThreads()
 
-        assertEquals(listOf("release"), events)
+        assertEquals(1, connects.size)
+        assertEquals(listOf("add a"), own.events)
     }
 
     @Test
@@ -720,9 +899,10 @@ class MediaManagerTest {
 
     // ---- A generator's start: the open activity's browser when there is one (FOLLOWUPS 1.13, 7) ----
 
-    private fun connectingCounted(): MutableList<Context> {
+    /** Counts the browsers of its own MediaManager connects; [to] is the one they get (a fresh one once [future] is closed). */
+    private fun connectingCounted(to: FakeMediaBrowser = fake): MutableList<Context> {
         val connects = mutableListOf<Context>()
-        MediaManager.browserConnector = java.util.function.Function { context -> connects += context; future }
+        MediaManager.browserConnector = java.util.function.Function { context -> connects += context; to.future }
         return connects
     }
 
@@ -770,7 +950,9 @@ class MediaManagerTest {
 
     @Test
     fun anActivityThatStoppedBeforeTheStartLeavesItToABrowserOfItsOwn() {
-        val connects = connectingCounted()
+        // A browser of its own is a new one: the closed activity's is never used again
+        val own = FakeMediaBrowser(::item)
+        val connects = connectingCounted(own)
         `when`(queues.makeCurrent("G")).thenReturn(queueInfo("G", song = "a"))
         stored("G", "a")
         MediaManager.browserOpened(future)
@@ -780,12 +962,12 @@ class MediaManagerTest {
         runThreads()
 
         assertEquals(1, connects.size)
-        assertTrue(events.toString(), events.contains("play"))
+        assertTrue(own.events.toString(), own.events.contains("play"))
     }
 
     @Test
     fun anActivityClosingForgetsOnlyItsOwnBrowser() {
-        val connects = connectingCounted()
+        val connects = connectingCounted(FakeMediaBrowser(::item))
         val other = Futures.immediateFuture(browser)
         MediaManager.browserOpened(other)
         MediaManager.browserOpened(future)

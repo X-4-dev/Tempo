@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- The type scale (handoff/ui-review, tier 2): four sizes (24, 18, 14, 12sp), three weights
+    <!-- The type scale (archive/handoff/ui-review, tier 2): four sizes (24, 18, 14, 12sp), three weights
          (regular, medium, bold), colours from the theme so dynamic colour and dark mode reach the
          text. DesignSystemTest keeps it that way.
 

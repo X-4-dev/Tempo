@@ -20,6 +20,7 @@ object ServerPrefs {
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
     private const val NATIVE_TOKEN = "native_token"
     private const val SERVER_VERSION = "server_version"
+    private const val LOGIN_PENDING = "login_pending"
 
     const val MUSIC_FOLDER_ALL = "default"
 
@@ -33,6 +34,13 @@ object ServerPrefs {
     var openSubsonicExtensions by nullableStringPref(OPEN_SUBSONIC_EXTENSIONS)
     var localAddress by nullableStringPref(LOCAL_ADDRESS)
     var serverVersion by nullableStringPref(SERVER_VERSION)
+
+    /**
+     * The saved login is being checked with the server: its details are stored first (the request
+     * reads them), so they aren't a login yet. A rotation or a killed app meanwhile opens the login
+     * page, not Home (SessionController.hasCredentials).
+     */
+    var loginPending by booleanPref(LOGIN_PENDING, false)
 
     private var storedInUseAddress by nullableStringPref(IN_USE_SERVER_ADDRESS)
     private val nextSwitch = Stamp(NEXT_SERVER_SWITCH, 15_000)
