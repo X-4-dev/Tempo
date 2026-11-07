@@ -34,4 +34,15 @@ class DownloadSchedulerManifestTest {
         assertEquals("android.permission.BIND_JOB_SERVICE", info.permission)
         assertTrue("JobScheduler binds it from the system process", info.exported)
     }
+
+    // PlatformScheduler builds its job with setPersisted(true): JobScheduler throws unless the app
+    // holds RECEIVE_BOOT_COMPLETED
+    @Test
+    fun theAppHoldsTheBootPermissionThePersistedJobNeeds() {
+        val context = ApplicationProvider.getApplicationContext<Context>()
+        val requested = context.packageManager
+            .getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS).requestedPermissions.orEmpty()
+
+        assertTrue(android.Manifest.permission.RECEIVE_BOOT_COMPLETED in requested)
+    }
 }
