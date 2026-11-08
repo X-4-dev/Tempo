@@ -11,6 +11,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
+import androidx.lifecycle.SavedStateHandle;
 
 import com.cappielloantonio.tempo.repository.DownloadIndex;
 import com.cappielloantonio.tempo.library.Cancellable;
@@ -115,8 +116,14 @@ public class SearchViewModel extends AndroidViewModel {
     private LiveData<List<Playlist>> playlistsCall;
     private final Observer<List<Playlist>> playlistsObserver = this::onPlaylists;
 
-    public SearchViewModel(@NonNull Application application) {
+    /** Where the search is kept for a process death (v1 review VM-10). */
+    static final String KEY_SPEC = "search_spec";
+
+    private final SavedStateHandle saved;
+
+    public SearchViewModel(@NonNull Application application, @NonNull SavedStateHandle saved) {
         super(application);
+        this.saved = saved;
     }
 
     /**
@@ -128,11 +135,14 @@ public class SearchViewModel extends AndroidViewModel {
     public boolean start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
         if (started) return false;
         started = true;
+        // After a process death the search the user had, not the one the page was opened with
+        SearchSpec restored = saved.get(KEY_SPEC);
+        if (restored != null) preset = restored;
         // A long list comes back from its file; gone (the cache cleared), the search looks everywhere
         SearchScope resolved = ScopeStore.resolve(getApplication(), preset != null ? preset.getScope() : scope);
         SearchSpec first = preset != null ? preset.withScope(resolved) : new SearchSpec("", type != null ? type : SearchType.ALL, new SearchFilters(), SearchSort.BEST_MATCH, resolved);
         if (!first.types().contains(first.getType())) first = withType(first, first.types().get(0));
-        spec.setValue(first);
+        setSpec(first);
         loadStartPage();
         run();
         return true;
@@ -175,7 +185,7 @@ public class SearchViewModel extends AndroidViewModel {
     public void setText(String text) {
         SearchSpec now = current();
         if (now.getText().equals(text)) return;
-        spec.setValue(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        setSpec(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
         typing.removeCallbacksAndMessages(null);
         typing.postDelayed(this::run, TYPING_DELAY_MS);
     }
@@ -184,7 +194,7 @@ public class SearchViewModel extends AndroidViewModel {
     public void searchNow(@NonNull String text) {
         typing.removeCallbacksAndMessages(null);
         SearchSpec now = current();
-        spec.setValue(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        setSpec(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
         if (!text.trim().isEmpty()) recentItems.add(RecentItem.query(text));
         loadRecents();
         run();
@@ -215,8 +225,14 @@ public class SearchViewModel extends AndroidViewModel {
     public void apply(@NonNull SearchSpec next) {
         typing.removeCallbacksAndMessages(null);
         if (!next.types().contains(next.getType())) next = withType(next, next.types().get(0));
-        spec.setValue(next);
+        setSpec(next);
         run();
+    }
+
+    /** The search now, kept in the saved state too (a long scope list by its file's name). */
+    private void setSpec(@NonNull SearchSpec next) {
+        spec.setValue(next);
+        saved.set(KEY_SPEC, next.forState());
     }
 
     private static SearchSpec withType(SearchSpec spec, SearchType type) {

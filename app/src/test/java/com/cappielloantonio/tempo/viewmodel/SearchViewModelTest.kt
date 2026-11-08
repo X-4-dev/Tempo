@@ -56,7 +56,7 @@ class SearchViewModelTest {
         server = FakeSubsonic()
         prefs = FakePreferences.installOn(server.app)
         database = FakeDatabase()
-        viewModel = SearchViewModel(mock(Application::class.java))
+        viewModel = SearchViewModel(mock(Application::class.java), androidx.lifecycle.SavedStateHandle())
     }
 
     @After
@@ -359,11 +359,47 @@ class SearchViewModelTest {
         val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
         val ids = List(com.cappielloantonio.tempo.search.ScopeStore.INLINE + 1) { "s$it" }
         val slim = com.cappielloantonio.tempo.search.ScopeStore.slim(context, SearchScope.songs("Big playlist", ids))!!
-        val withFile = SearchViewModel(context)
+        val withFile = SearchViewModel(context, androidx.lifecycle.SavedStateHandle())
 
         withFile.start(slim, null, null)
 
         assertEquals(ids, withFile.current().scope!!.ids)
+    }
+
+    @Test
+    fun theChosenKindFiltersAndSortOutliveTheProcess() {
+        // VM-10: a new view model after process death starts from the saved state, not the page's arguments
+        library()
+        val saved = androidx.lifecycle.SavedStateHandle()
+        val before = SearchViewModel(mock(Application::class.java), saved)
+        before.start(null, null, null)
+        before.setType(SearchType.ALBUMS)
+        before.setFilters(SearchFilters(starred = true, genres = setOf("Rock")))
+        before.setSort(com.cappielloantonio.tempo.search.SearchSort.YEAR)
+        before.searchNow("queen")
+        runSearches()
+
+        val after = SearchViewModel(mock(Application::class.java), saved)
+        after.start(null, null, null)
+
+        assertEquals(before.current(), after.current())
+    }
+
+    @Test
+    fun aLongScopeIsSavedByItsFileAndReadBack() {
+        library()
+        val context = androidx.test.core.app.ApplicationProvider.getApplicationContext<Application>()
+        val ids = List(com.cappielloantonio.tempo.search.ScopeStore.INLINE + 1) { "s$it" }
+        val slim = com.cappielloantonio.tempo.search.ScopeStore.slim(context, SearchScope.songs("Big playlist", ids))!!
+        val saved = androidx.lifecycle.SavedStateHandle()
+        SearchViewModel(context, saved).apply { start(slim, null, null); setType(SearchType.ALBUMS) }
+
+        assertEquals("only the file's name is saved", emptyList<String>(), saved.get<SearchSpec>(SearchViewModel.KEY_SPEC)!!.scope!!.ids)
+        val after = SearchViewModel(context, saved)
+        after.start(slim, null, null)
+
+        assertEquals(ids, after.current().scope!!.ids)
+        assertEquals(SearchType.ALBUMS, after.current().type)
     }
 
     @Test
