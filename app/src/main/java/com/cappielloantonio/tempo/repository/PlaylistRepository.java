@@ -76,17 +76,23 @@ public class PlaylistRepository {
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
 
     /**
-     * The server's playlists, or an empty list when the request fails. No initial value, as in
-     * AlbumRepository.getAlbums: an empty list handed out before the answer hid Library's playlist
-     * section on every visit and flashed "No playlists created" in the playlist chooser.
+     * The server's playlists, or null when the request fails: an empty list read as "no playlists",
+     * which emptied Home's pinned playlists offline and left search's Playlists empty for the visit
+     * (v1 review VM-3). No initial value, as in AlbumRepository.getAlbums: an empty list handed out
+     * before the answer hid Library's playlist section on every visit and flashed "No playlists
+     * created" in the playlist chooser.
      */
     @NonNull
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
 
         allPlaylists.get(all -> {
+            if (all == null) {
+                listLivePlaylists.setValue(null);
+                return;
+            }
             // A copy: the answer is shared, and a sample is shuffled
-            List<Playlist> playlists = all != null ? new ArrayList<>(all) : new ArrayList<>();
+            List<Playlist> playlists = new ArrayList<>(all);
             if (random) {
                 Collections.shuffle(playlists);
                 listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));

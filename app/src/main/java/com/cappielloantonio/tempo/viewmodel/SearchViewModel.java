@@ -521,8 +521,19 @@ public class SearchViewModel extends AndroidViewModel {
 
     private void onPlaylists(List<Playlist> answer) {
         if (playlistsCall != null) playlistsCall.removeObserver(playlistsObserver);
-        playlists = answer != null ? answer : Collections.emptyList();
         SearchSpec now = current();
+        if (answer == null) {
+            // Couldn't be loaded: asked again by the next search, rather than read as "no playlists"
+            // for the rest of the visit (v1 review VM-3). The playlists kind says it failed
+            playlistsCall = null;
+            playlists = null;
+            if (now.getType() == SearchType.PLAYLISTS) {
+                results.setValue(null);
+                status.setValue(Status.FAILED);
+            }
+            return;
+        }
+        playlists = answer;
         // Shown without them so far (or, for the playlists kind, waiting for them): search again now
         // they're here. "All" shows playlists only for words; the playlists kind lists them all without.
         boolean words = !now.getText().trim().isEmpty();

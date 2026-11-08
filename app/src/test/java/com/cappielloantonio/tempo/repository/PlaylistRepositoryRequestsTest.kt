@@ -102,7 +102,7 @@ class PlaylistRepositoryRequestsTest {
     }
 
     @Test
-    fun playlistsAnswerEmptyWhenThereAreNoneOrTheRequestFails() {
+    fun playlistsAnswerEmptyWhenThereAreNoneAndNullWhenTheRequestFails() {
         val failed = repository.getPlaylists(false, -1)
         server.only("getPlaylists").fail()
 
@@ -111,7 +111,9 @@ class PlaylistRepositoryRequestsTest {
         server.last("getPlaylists").reply { it.playlists = Playlists() }
 
         assertEquals(2, server.count("getPlaylists"))
-        assertEquals(emptyList<Playlist>(), failed.value)
+        // v1 review VM-3: a failure answered an empty list, read as "no playlists"
+        assertTrue(failed.isInitialized)
+        assertEquals(null, failed.value)
         assertEquals(emptyList<Playlist>(), none.value)
     }
 

@@ -155,10 +155,12 @@ class FailureAnswersTest {
     }
 
     @Test
-    fun playlistsAnswerAnEmptyListWithoutAReply() {
+    fun playlistsAnswerNullWithoutAReply() {
+        // v1 review VM-3: an empty list read as "no playlists" (Home's pins emptied offline)
         val playlists = PlaylistRepository().getPlaylists(false, -1)
         server.only("getPlaylists").fail()
-        assertEquals(emptyList<Any>(), playlists.value)
+        assertTrue(playlists.isInitialized)
+        assertNull(playlists.value)
     }
 
     @Test

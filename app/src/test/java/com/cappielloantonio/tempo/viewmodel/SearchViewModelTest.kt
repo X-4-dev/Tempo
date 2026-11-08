@@ -326,6 +326,34 @@ class SearchViewModelTest {
         assertEquals(listOf("p1"), viewModel.results.value!!.items.map { (it as com.cappielloantonio.tempo.subsonic.models.Playlist).id })
     }
 
+    // v1 review VM-3: a failure read as "no playlists", "No results" for the rest of the visit
+    @Test
+    fun playlistsThatCouldNotBeLoadedSayFailedAndAreAskedForAgain() {
+        library()
+        viewModel.start(null, SearchType.PLAYLISTS, null)
+        runSearches()
+
+        server.only("getPlaylists").fail()
+        shadowOf(Looper.getMainLooper()).idle()
+        runSearches()
+        assertEquals(Status.FAILED, viewModel.status.value)
+
+        // The next search asks again, and finds them
+        viewModel.setText("tango")
+        afterTyping()
+        runSearches()
+        assertEquals(2, server.count("getPlaylists"))
+        server.last("getPlaylists").reply {
+            it.playlists = com.cappielloantonio.tempo.subsonic.models.Playlists(
+                listOf(com.cappielloantonio.tempo.subsonic.models.Playlist("p1").apply { name = "Tango nights" }))
+        }
+        shadowOf(Looper.getMainLooper()).idle()
+        runSearches()
+
+        assertEquals(Status.RESULTS, viewModel.status.value)
+        assertEquals(listOf("p1"), viewModel.results.value!!.items.map { (it as com.cappielloantonio.tempo.subsonic.models.Playlist).id })
+    }
+
     @Test
     fun aLongScopeListComesBackFromItsFile() {
         library()

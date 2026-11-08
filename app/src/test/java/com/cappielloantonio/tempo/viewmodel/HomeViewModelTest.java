@@ -132,6 +132,34 @@ public class HomeViewModelTest {
         assertEquals(Arrays.asList("a", "c"), ids(pinned.getValue()));
     }
 
+    // v1 review VM-3: a failed fetch read as "no playlists" emptied the section, though Room had the pins
+    @Test
+    public void offlineThePinsShowAsTheDatabaseHasThem() {
+        HomeViewModel viewModel = viewModel();
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
+        pinned.observe(owner, playlists -> { });
+        pins.setValue(Arrays.asList(playlist("a"), playlist("b")));
+
+        serverPlaylistRequests.get(0).setValue(null);
+
+        assertEquals(Arrays.asList("a", "b"), ids(pinned.getValue()));
+    }
+
+    @Test
+    public void aRefreshThatFailsKeepsTheLastAnswer() {
+        HomeViewModel viewModel = viewModel();
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
+        pinned.observe(owner, playlists -> { });
+        serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b")));
+        pins.setValue(Arrays.asList(playlist("a"), playlist("c")));
+
+        viewModel.getPinnedPlaylists();
+        serverPlaylistRequests.get(1).setValue(null);
+
+        // c isn't on the server: the last answer still filters it out
+        assertEquals(Collections.singletonList("a"), ids(pinned.getValue()));
+    }
+
     @Test
     public void aPinMadeWhileHomeIsOpenShowsAtOnce() {
         HomeViewModel viewModel = viewModel();
