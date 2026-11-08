@@ -59,8 +59,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
      *
      * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
      * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
-     * checks a migrated table's indexes against the entities', so every migration from version 5 drops them first
-     * ({@link #dropOpenIndexes}); this recreates them after it.
+     * checks a migrated table's indexes against the entities', so a migration must drop them first
+     * ({@link #dropOpenIndexes}; none does today: version 11 has no migration); this recreates them after it.
      */
     public static final RoomDatabase.Callback TRIGGERS = new RoomDatabase.Callback() {
         @Override
