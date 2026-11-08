@@ -97,9 +97,14 @@ public abstract class SyncDao {
         Chunks.each(albumIds, Chunks.MAX - 1, chunk -> deleteSongsOfAlbumsNotSeenChunk(chunk, scanId));
     }
 
-    /** The albums other than {@code albumIds} that these songs are stored under: where they moved from. */
+    /**
+     * The albums other than {@code albumIds} that these songs are stored under: where they moved from.
+     * {@code albumIds} is bound whole into every chunk's query, so it may fill at most half of one
+     * (Quick Scan passes 50); past that the songs' chunks would shrink to nothing (LIB-7).
+     */
     @Transaction
     public List<String> albumsSongsLeave(List<String> songIds, List<String> albumIds) {
+        if (albumIds.size() > Chunks.MAX / 2) throw new IllegalArgumentException(albumIds.size() + " albums: at most " + Chunks.MAX / 2);
         return Chunks.collect(songIds, Chunks.MAX - albumIds.size(), chunk -> albumsSongsLeaveChunk(chunk, albumIds));
     }
 
