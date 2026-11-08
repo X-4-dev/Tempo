@@ -7,7 +7,6 @@ import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.database.dao.QueueDao
 import com.cappielloantonio.tempo.repository.QueueRepository
 import com.cappielloantonio.tempo.repository.SystemRepository
-import com.cappielloantonio.tempo.subsonic.Subsonic
 import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Share
@@ -15,7 +14,6 @@ import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.util.Preferences
-import com.cappielloantonio.tempo.util.ServerAddressCheck
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -27,7 +25,6 @@ import org.junit.Test
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
-import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 class MainViewModelTest {
@@ -105,18 +102,6 @@ class MainViewModelTest {
         viewModel.isQueueLoaded { answers += it }
 
         assertEquals(listOf(false, true), answers)
-    }
-
-    @Test
-    fun theLocalAddressIsProbedThroughItsOwnClient() {
-        val local = mock(Subsonic::class.java)
-        Preferences.setLocalAddress("http://192.168.1.2")
-        app.`when`<Subsonic> { App.getSubsonicClientFor("http://192.168.1.2") }.thenReturn(local)
-        val answer = SystemRepository.PingAnswer { }
-
-        viewModel.probeLocalAddress(answer)
-
-        verify(systems).probe(local, ServerAddressCheck.PROBE_TIMEOUT_MS, answer)
     }
 
     // The share loader's callbacks, answered when a test says so

@@ -8,11 +8,12 @@ import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.DefaultLifecycleObserver;
+import androidx.lifecycle.Lifecycle;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.media3.common.util.UnstableApi;
 
-import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.subsonic.ServerAddress;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -89,17 +90,15 @@ final class ServerReachability implements DefaultLifecycleObserver {
     }
 
     // The local address is tested through its own client and becomes the one in use only once it
-    // answers. Switching onto it first to find out sent every request to an address with no route
-    // while away from home, and a queue restored meanwhile was built with dead stream URLs.
+    // answers (ServerAddress, which also follows network changes while no activity is open: NET-2).
     private void probeLocalAddress() {
         inFlight = true;
         addressCheck.begin();
 
-        mainViewModel.get().probeLocalAddress(response -> {
+        ServerAddress.decide(response -> {
             inFlight = false;
-            // Stamped on the answer, not when sent: the window outlives the activity and a probe
-            // does not, so stamping at send could leave a recreated activity unable to probe
-            Preferences.setServerSwitchableTimer();
+            // The activity went while the probe ran: its successor checks for itself
+            if (activity.getLifecycle().getCurrentState() == Lifecycle.State.DESTROYED) return;
 
             if (response != null) {
                 if (refuseIfNotNavidrome(response)) {
@@ -107,17 +106,9 @@ final class ServerReachability implements DefaultLifecycleObserver {
                     addressCheck.abandon();
                     return;
                 }
-                if (!Preferences.isInUseServerAddressLocal()) {
-                    Preferences.switchInUseServerAddress();
-                    App.refreshSubsonicClient();
-                }
                 Preferences.setOpenSubsonic(response.getOpenSubsonic() != null && response.getOpenSubsonic());
                 addressCheck.settle();
             } else {
-                if (Preferences.isInUseServerAddressLocal()) {
-                    Preferences.switchInUseServerAddress();
-                    App.refreshSubsonicClient();
-                }
                 addressCheck.settle();
                 // The local address is out of reach; ask the public one itself
                 pingInUseAddress();
