@@ -25,4 +25,11 @@ data class ArtistRow(
     // inserts), so never out of step with them; a value set is ignored
     @ColumnInfo(name = "search_name") var searchName: String? = null
         get() = FtsQuery.fold(name)
+
+    /**
+     * When a Quick Scan last asked the server for this artist while it had no photo (ms; 0 = never):
+     * those are asked again at most once a day, not on every sync (LIB-2). Only
+     * [SyncDao.markCoverChecked] writes it; the sync's upserts leave it alone.
+     */
+    @ColumnInfo(name = "cover_checked_at", defaultValue = "0") var coverCheckedAt: Long = 0
 }

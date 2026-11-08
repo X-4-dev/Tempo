@@ -127,9 +127,18 @@ public abstract class SyncDao {
         Chunks.each(albumIds, Chunks.MAX, chunk -> recountAlbumsChunk(chunk));
     }
 
-    /** The artists stored without a photo. */
-    @Query("SELECT id FROM artist WHERE cover_art IS NULL")
-    public abstract List<String> artistsWithoutCover();
+    /** The artists stored without a photo never asked about, or not since {@code before} (ms; LIB-2). */
+    @Query("SELECT id FROM artist WHERE cover_art IS NULL AND (cover_checked_at = 0 OR cover_checked_at < :before)")
+    public abstract List<String> artistsWithoutCover(long before);
+
+    /** Notes that the server was asked about these artists at {@code at} (ms). */
+    @Transaction
+    public void markCoverChecked(List<String> ids, long at) {
+        Chunks.each(ids, Chunks.MAX - 1, chunk -> markCoverCheckedChunk(chunk, at));
+    }
+
+    @Query("UPDATE artist SET cover_checked_at = :at WHERE id IN (:ids)")
+    protected abstract void markCoverCheckedChunk(List<String> ids, long at);
 
     /** Those of these artists that no stored album names. */
     @Transaction

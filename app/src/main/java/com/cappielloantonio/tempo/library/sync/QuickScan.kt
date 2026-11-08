@@ -16,10 +16,11 @@ import com.cappielloantonio.tempo.navidrome.SongItem
  * start while Navidrome is scanning. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
  * again, the run ends to be retried later. A stopped Quick Scan isn't resumed but run again.
  *
- * The artists stored without a photo are asked for again on every sync, changed or not: a photo can
- * reach the server with no scan to tell us and no album changed, so a row synced before that stayed
- * grey in the lists until the next Full Scan, while the artist page, which asks the server by id,
- * showed the photo.
+ * The artists stored without a photo are asked for again, changed or not: a photo can reach the
+ * server with no scan to tell us and no album changed, so a row synced before that stayed grey in
+ * the lists until the next Full Scan, while the artist page, which asks the server by id, showed the
+ * photo. Each at most once in [COVER_RECHECK_MS] (LIB-2): asked on every sync, a library with
+ * thousands of artists that never get a photo made a request per hundred of them every time.
  */
 class QuickScan(
     private val engine: SyncEngine,
@@ -73,7 +74,7 @@ class QuickScan(
      * skipped removals goes on saying so.
      */
     private fun upToDate(state: SyncStateRow): SyncOutcome {
-        val ids = dao.artistsWithoutCover()
+        val ids = dao.artistsWithoutCover(engine.clock() - COVER_RECHECK_MS)
         var done = 0
         for (batch in ids.chunked(artistBatch)) {
             if (engine.isStopped()) return SyncOutcome.Stopped(Stage.ARTISTS, done, ids.size)
@@ -95,7 +96,7 @@ class QuickScan(
         phase(state, Stage.SONGS)
         songs(changes, state)
         phase(state, Stage.ARTISTS)
-        artists(changes.artists + dao.artistsWithoutCover(), state)
+        artists(changes.artists + dao.artistsWithoutCover(engine.clock() - COVER_RECHECK_MS), state)
         phase(state, Stage.ARTIST_DATA)
         artistData(state)
         // No phase check comes after this one: a scan that started during it is noted for finish
@@ -226,6 +227,7 @@ class QuickScan(
         val page = api.albumArtists(0, batch.size, batch)
         engine.db.runInTransaction {
             dao.upsertArtists(page.items.map { it.row.apply { seenScan = state.scanId } })
+            dao.markCoverChecked(batch, engine.clock())
             val returned = page.items.map { it.row.id }.toSet()
             val gone = dao.unreferencedArtists(batch.filter { it !in returned })
             dao.deleteArtists(gone)
@@ -279,7 +281,10 @@ class QuickScan(
         return SyncOutcome.Done(emptySet())
     }
 
-    private companion object {
-        val KIND = ScanKind.QUICK
+    companion object {
+        private val KIND = ScanKind.QUICK
+
+        /** How long an artist asked about while without a photo isn't asked again (LIB-2). */
+        const val COVER_RECHECK_MS = 24 * 60 * 60 * 1000L
     }
 }

@@ -331,6 +331,36 @@ class QuickScanTest {
     }
 
     @Test
+    fun anArtistWithoutACoverIsAskedAgainAtMostOnceADay() {
+        // LIB-2: every sync asked again for every artist without a photo
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+        quickScan(serverScanned = false)
+        val mark = fake.requests.size
+
+        quickScan(serverScanned = false)
+        assertEquals(emptyList<String>(), artistIdsAsked(mark))
+
+        now += QuickScan.COVER_RECHECK_MS
+        val later = fake.requests.size
+        quickScan(serverScanned = false)
+        assertEquals(listOf("ar1", "ar2"), artistIdsAsked(later).filterNotNull().sorted())
+    }
+
+    @Test
+    fun anArtistWithoutACoverWhoseAlbumChangedIsAskedThoughAskedToday() {
+        fake.artists.forEach { it.remove("imageHash") }
+        fullScan()
+        quickScan(serverScanned = false)
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        val mark = fake.requests.size
+
+        quickScan()
+
+        assertEquals(listOf("ar1"), artistIdsAsked(mark).filterNotNull())
+    }
+
+    @Test
     fun anArtistWithoutACoverGoneFromTheServerAndUnusedIsDeleted() {
         fake.artists += fake.artist("ar3").apply { remove("imageHash") }
         fullScan()
