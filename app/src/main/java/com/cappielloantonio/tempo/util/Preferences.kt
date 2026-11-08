@@ -27,7 +27,6 @@ object Preferences {
     @JvmStatic fun getUser(): String? = ServerPrefs.user
     @JvmStatic fun setUser(user: String?) { ServerPrefs.user = user }
 
-    /** Plain text, also for a login saved by the removed "Low security" option ([LegacyPassword]). */
     @JvmStatic fun getPassword(): String? = ServerPrefs.password
     @JvmStatic fun setPassword(password: String?) { ServerPrefs.storedPassword = password }
     @JvmStatic fun getToken(): String? = ServerPrefs.token

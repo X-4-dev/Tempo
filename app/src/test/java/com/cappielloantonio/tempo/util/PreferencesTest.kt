@@ -260,11 +260,11 @@ class PreferencesTest {
     }
 
     @Test
-    fun aLowSecurityPasswordReadsBackPlain() {
-        // Saved by the removed "Low security" option; a token login needs the plain password
+    fun aPasswordThatLooksEncodedIsLeftAlone() {
+        // The removed "Low security" form: a real password can start the same way (v1 review UTIL-6)
         Preferences.setPassword("enc:736573616d65")
 
-        assertEquals("sesame", Preferences.getPassword())
+        assertEquals("enc:736573616d65", Preferences.getPassword())
     }
 
     @Test
