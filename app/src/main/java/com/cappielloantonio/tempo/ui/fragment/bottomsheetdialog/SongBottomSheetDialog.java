@@ -95,7 +95,8 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
     private void initRows(View view) {
         Context context = requireContext();
         Menu menu = ActionSheet.menu(context, R.menu.sheet_song);
-        boolean downloaded = DownloadUtil.getDownloadTracker(context).isDownloaded(song.getId());
+        // Downloaded or on its way: one queued or stuck can be removed here too (Download queued it again)
+        boolean downloaded = DownloadUtil.getDownloadTracker(context).isDownloadedOrPending(song.getId());
         // Bug fix (UI-B3): Download stayed shown next to Remove for a downloaded song
         menu.findItem(R.id.sheet_download).setVisible(!downloaded);
         menu.findItem(R.id.sheet_remove_download).setVisible(downloaded);

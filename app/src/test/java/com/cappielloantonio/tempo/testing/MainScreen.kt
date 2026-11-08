@@ -46,6 +46,8 @@ class MainScreen : AutoCloseable {
 
     /** Song ids the download tracker reports as downloaded. */
     val downloaded = mutableSetOf<String>()
+    /** Song ids whose download is on its way (queued, stopped): not downloaded, but the tracker has them. */
+    val pending = mutableSetOf<String>()
 
     /** The download tracker the app is handed (a mock): what it was asked to download or remove. */
     val tracker: DownloaderManager = mock(DownloaderManager::class.java)
@@ -73,7 +75,7 @@ class MainScreen : AutoCloseable {
         media.`when`<ListenableFuture<MediaBrowser>> { MediaManager.connectBrowser(any()) }.thenAnswer { SettableFuture.create<MediaBrowser>() }
 
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
-        `when`(tracker.isDownloadedOrPending(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
+        `when`(tracker.isDownloadedOrPending(anyString())).thenAnswer { it.getArgument<String>(0).let { id -> id in downloaded || id in pending } }
         `when`(tracker.isAnyDownloaded(any())).thenAnswer { it.getArgument<Collection<String>>(0).any { id -> id in downloaded } }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
         downloads.`when`<Boolean> { DownloadUtil.isDownloadedIfTracked(any()) }.thenAnswer { it.getArgument<String>(0) in downloaded }
