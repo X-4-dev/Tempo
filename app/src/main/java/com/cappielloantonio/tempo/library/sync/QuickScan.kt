@@ -215,8 +215,8 @@ class QuickScan(
             }
             engine.db.runInTransaction {
                 movedFrom += dao.albumsSongsLeave(items.map { it.row.id } + missing, batch)
-                // their genres before: the albums' songs, and songs coming from albums not listed as changed
-                touchedGenres += dao.genreIdsOfAlbums(batch)
+                // their genres before: the albums' own songs were read with the albums; these are songs
+                // coming from albums not listed as changed (or from an earlier batch)
                 touchedGenres += dao.genreIdsOfSongs(items.map { it.row.id } + missing)
                 // Written in place, then what didn't come back goes: songs keep their rowids (LIB-P3)
                 writer.songs(items, state.scanId)
