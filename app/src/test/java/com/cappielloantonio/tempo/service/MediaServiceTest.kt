@@ -224,6 +224,17 @@ class MediaServiceTest {
     }
 
     @Test
+    fun aRepeatOneReplayIsMarkedLastPlayed() {
+        val service = start()
+        val again = song("a")
+
+        // PB-10 left this to onMediaItemTransition, which a repeat-one replay reaches as REPEAT
+        service.queueListener.onMediaItemTransition(again, Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT)
+
+        media.verify { MediaManager.setLastPlayedTimestamp(again) }
+    }
+
+    @Test
     fun aNewQueueIsNotMarkedAsPlayedButIsSaved() {
         val service = start()
         val player = service.player()
