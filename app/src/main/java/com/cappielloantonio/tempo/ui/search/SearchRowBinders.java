@@ -225,6 +225,7 @@ public final class SearchRowBinders {
         title.setText(item.getTitle());
         cover.setImageDrawable(null);
         cover.setPadding(0, 0, 0, 0);
+        cover.setImageTintList(null); // A pooled row may have shown an icon (v1 review COMP-8)
 
         switch (item.getKind()) {
             case QUERY:

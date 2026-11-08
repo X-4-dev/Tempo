@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.model.HomeSector
+import com.cappielloantonio.tempo.search.RecentItem
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
@@ -344,5 +345,40 @@ class ListRowsTest {
         row.performClick()
 
         assertEquals(listOf("playlist"), calls)
+    }
+
+    // A diff rebind doesn't recycle the row, so it must not keep the cover of the share before (v1 review COMP-9)
+    @Test
+    fun aShareWithNoEntriesDoesntKeepTheCoverBefore() = with(screens) {
+        val adapter = ShareHorizontalAdapter(click).apply { setItems(listOf(Share().apply { id = "sh-1"; description = "Shared" })) }
+        settle()
+        val list = list(adapter)
+        list.itemAnimator = null
+        val cover = list.row<RecyclerView.ViewHolder>(0).itemView.findViewById<android.widget.ImageView>(R.id.share_cover_image_view)
+        val before = android.graphics.drawable.ColorDrawable(android.graphics.Color.RED)
+        cover.setImageDrawable(before)
+
+        adapter.notifyItemChanged(0)
+        list.layOut()
+        settle()
+
+        org.junit.Assert.assertNotSame(before, list.row<RecyclerView.ViewHolder>(0).itemView.findViewById<android.widget.ImageView>(R.id.share_cover_image_view).drawable)
+    }
+
+    // A pooled row that showed a recent search's icon must show the next cover untinted (v1 review COMP-8)
+    @Test
+    fun aRecentRowDropsTheIconTintForACover() = with(screens) {
+        val activity = activity().get()
+        val page = androidx.fragment.app.Fragment()
+        activity.supportFragmentManager.beginTransaction().add(page, "page").commitNow()
+        val binders = com.cappielloantonio.tempo.ui.search.SearchRowBinders(page, org.mockito.Mockito.mock(com.cappielloantonio.tempo.viewmodel.SearchViewModel::class.java), org.mockito.Mockito.mock(com.cappielloantonio.tempo.ui.search.SearchRowBinders.Actions::class.java))
+        val view = android.view.LayoutInflater.from(activity).inflate(R.layout.item_search_recent, android.widget.FrameLayout(activity), false)
+        val cover = view.findViewById<android.widget.ImageView>(R.id.search_recent_cover)
+
+        binders.recent(RecentItem(RecentItem.Kind.QUERY, "q", "tango")).bind.accept(view)
+        org.junit.Assert.assertNotNull(cover.imageTintList)
+        binders.recent(RecentItem(RecentItem.Kind.ARTIST, "ar-1", "Astor", null, "cover-1")).bind.accept(view)
+
+        org.junit.Assert.assertNull(cover.imageTintList)
     }
 }
