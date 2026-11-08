@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: nothing of the app's leaves the phone, neither in a cloud backup nor in a
-     device-to-device transfer (allowBackup="false" stops only the first). The shared preferences
-     hold the server password in plain text (v1 review BUILD-3). -->
+     device-to-device transfer (allowBackup="false" stops only the first). Settings, playback state and
+     the library stay on this phone (v1 review BUILD-3). -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

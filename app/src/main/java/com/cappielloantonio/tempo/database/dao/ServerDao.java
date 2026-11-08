@@ -16,6 +16,10 @@ public interface ServerDao {
     @Query("SELECT * FROM server")
     LiveData<List<Server>> getAll();
 
+    /** Rows that still hold a password: only those from before they moved to SecretStore. */
+    @Query("SELECT * FROM server WHERE password != ''")
+    List<Server> withPasswords();
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     void insert(Server server);
 
