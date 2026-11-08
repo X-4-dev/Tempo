@@ -23,7 +23,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Artist;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.Directory;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
@@ -90,7 +89,6 @@ public class UIUtil {
         if (value instanceof Share) return ((Share) value).getId() == null;
         if (value instanceof Genre) return ((Genre) value).getGenre() == null;
         if (value instanceof MusicFolder) return ((MusicFolder) value).getId() == null;
-        if (value instanceof Directory) return ((Directory) value).getId() == null;
         // A Queue, Download or Chronology row parcels its id alone; a plain Child parcels whole (DATA-3)
         if (value instanceof Child && value.getClass() != Child.class) return ((Child) value).getTitle() == null;
         return false;

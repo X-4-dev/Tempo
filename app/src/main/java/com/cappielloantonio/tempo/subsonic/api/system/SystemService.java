@@ -9,9 +9,6 @@ public interface SystemService {
     @GET("ping")
     Call<ApiResponse> ping();
 
-    @GET("getLicense")
-    Call<ApiResponse> getLicense();
-
     @GET("getOpenSubsonicExtensions")
     Call<ApiResponse> getOpenSubsonicExtensions();
 }

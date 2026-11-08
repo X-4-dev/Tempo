@@ -6,7 +6,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumWithSongsID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.Directory
 import com.cappielloantonio.tempo.subsonic.models.Starred2
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.util.StarredSync
