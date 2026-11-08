@@ -356,6 +356,16 @@ public final class DownloadUtil {
         if (manager != null) resumeAfterTimeout(manager, startService);
     }
 
+    /**
+     * Puts a hold back after Media3's {@code DownloadService.onCreate}, which resumes the manager the
+     * first time the service is made in a process. Without it a download started after a location
+     * switch ran into the old folder and was lost on the next start (emulator, 2026-11-08), and one
+     * after the daily limit ran on. On the main thread.
+     */
+    public static void keepHolds(DownloadManager manager) {
+        if (heldForSwitch || heldForTimeout) manager.pauseDownloads();
+    }
+
     @VisibleForTesting
     static void resetHoldsForTesting() {
         heldForSwitch = false;

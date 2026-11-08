@@ -29,6 +29,13 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
         super(FOREGROUND_NOTIFICATION_ID, DEFAULT_FOREGROUND_NOTIFICATION_UPDATE_INTERVAL, DownloadUtil.DOWNLOAD_NOTIFICATION_CHANNEL_ID, R.string.exo_download_notification_channel_name, 0);
     }
 
+    @Override
+    public void onCreate() {
+        super.onCreate();
+        // Media3 resumed the manager just now, the first time in this process (v1 review UTIL-2, PB-7)
+        DownloadUtil.keepHolds(DownloadUtil.getDownloadManager(this));
+    }
+
     @NonNull
     @Override
     protected DownloadManager getDownloadManager() {
