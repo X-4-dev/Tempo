@@ -99,7 +99,7 @@ class MediaServiceTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun ownApp(): MediaSession.ControllerInfo =
-        MediaSession.ControllerInfo.createTestOnlyControllerInfo(context.packageName, 0, 0, 1_005_001, 3, false, Bundle.EMPTY, false)
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo(context.packageName, 0, 0, 1_005_001, 3, true, Bundle.EMPTY, false)
 
     private fun otherApp(): MediaSession.ControllerInfo =
         MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.example.car", 0, 0, 1_005_001, 3, false, Bundle.EMPTY, false)
@@ -605,6 +605,27 @@ class MediaServiceTest {
         idle()
 
         media.verify { MediaManager.saveQueueState(any()) }
+    }
+
+    // Media3 1.11: super.onConnect is an empty marker. Copying its commands left every controller,
+    // the app's own included, unable to play anything
+    @Test
+    fun theAppsOwnControllerCanPlay() {
+        val service = start()
+
+        val commands = service.sessionCallback.onConnect(service.session(), ownApp()).availablePlayerCommands
+
+        listOf(Player.COMMAND_PLAY_PAUSE, Player.COMMAND_PREPARE, Player.COMMAND_SET_MEDIA_ITEM, Player.COMMAND_CHANGE_MEDIA_ITEMS)
+            .forEach { org.junit.Assert.assertTrue("command $it", commands.contains(it)) }
+    }
+
+    @Test
+    fun anotherAppIsReadOnly() {
+        val service = start()
+
+        val commands = service.sessionCallback.onConnect(service.session(), otherApp()).availablePlayerCommands
+
+        org.junit.Assert.assertFalse(commands.contains(Player.COMMAND_CHANGE_MEDIA_ITEMS))
     }
 
     @Test
