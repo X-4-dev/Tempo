@@ -21,7 +21,7 @@ import java.lang.ref.WeakReference
  * count and page.
  */
 class CountedPagingSource<T : Any>(
-    db: RoomDatabase,
+    private val db: RoomDatabase,
     tables: Array<String>,
     private val count: () -> Int,
     private val page: (limit: Int, offset: Int) -> List<T>,
@@ -30,8 +30,6 @@ class CountedPagingSource<T : Any>(
 
     @Volatile
     private var total = -1
-
-    private val db = db
 
     init {
         open.add(this)
