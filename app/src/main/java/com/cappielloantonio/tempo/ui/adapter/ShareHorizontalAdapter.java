@@ -49,6 +49,8 @@ public class ShareHorizontalAdapter extends BindingListAdapter<Share, ItemHorizo
         holder.item.shareSubtitleTextView.setText(holder.itemView.getContext().getString(R.string.share_subtitle_item, UIUtil.getReadableDate(share.getExpires())));
         if (share.getEntries() != null && !share.getEntries().isEmpty()) {
             cover(holder, share.getEntries().get(0).getCoverArtId(), CustomGlideRequest.ResourceType.Album, holder.item.shareCoverImageView);
+        } else {
+            cover(holder, null, CustomGlideRequest.ResourceType.Album, holder.item.shareCoverImageView);
         }
     }
 
