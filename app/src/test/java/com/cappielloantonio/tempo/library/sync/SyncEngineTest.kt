@@ -58,6 +58,7 @@ class SyncEngineTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
             .allowMainThreadQueries()
+            .openHelperFactory(com.cappielloantonio.tempo.library.db.ClosedForGood(androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()))
             .build()
     }
 
@@ -430,5 +431,39 @@ class SyncEngineTest {
         engine.save(state.apply { listeningMark = 900 })
 
         assertEquals(900L, storedState().listeningMark)
+    }
+
+    // LIB-3: an account switch closes the library under a run; nothing is written to it after
+    @Test
+    fun aLibraryClosedUnderARunEndsItWithoutAWrite() {
+        val engine = engine()
+        val state = engine.state()
+
+        val outcome = engine.run {
+            db.close()
+            engine.save(state)
+            SyncOutcome.UpToDate
+        }
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Retry)
+        assertFalse("not opened again", db.isOpen)
+    }
+
+    @Test
+    fun aStopAfterTheLibraryClosedWritesNothingEither() {
+        var stopped = false
+        val engine = engine(isStopped = { stopped })
+        val state = engine.state()
+
+        val outcome = engine.run {
+            db.close()
+            stopped = true
+            engine.checkStop(Stage.SONGS, state)
+            SyncOutcome.UpToDate
+        }
+
+        // The user's stop would mark the state stopped: the library is closed, so it isn't
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Retry)
+        assertFalse(db.isOpen)
     }
 }

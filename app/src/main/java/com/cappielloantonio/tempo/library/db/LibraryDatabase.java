@@ -47,7 +47,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
                 .setJournalMode(JournalMode.WRITE_AHEAD_LOGGING)
                 // A damaged file is still removed and the library starts empty, but no longer silently (LIB-R2)
-                .openHelperFactory(new CorruptionReporting(new androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()))
+                // Closed stays closed: a late query no longer opens the file again (LIB-3)
+                .openHelperFactory(new ClosedForGood(new CorruptionReporting(new androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory())))
                 .addCallback(TRIGGERS);
     }
 

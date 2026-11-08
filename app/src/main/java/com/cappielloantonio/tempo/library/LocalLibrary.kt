@@ -180,6 +180,8 @@ class LocalLibrary(
         }
         // A running or waiting sync of this library stops with it
         closingPair?.let { com.cappielloantonio.tempo.library.sync.SyncScheduler.cancel(App.getContext(), it.first, it.second) }
+        // Lists paging through it start over on the library open next, or show none (LIB-3)
+        closing?.let { com.cappielloantonio.tempo.library.read.CountedPagingSource.invalidateAll(it) }
         closing?.close()
         publishSetUp(current, null)
     }

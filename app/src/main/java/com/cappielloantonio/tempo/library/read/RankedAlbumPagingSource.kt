@@ -28,7 +28,12 @@ class RankedAlbumPagingSource(val type: String) : PagingSource<Int, AlbumID3>() 
         while (true) {
             val answer = fetch(offset, size) ?: return LoadResult.Error(IOException("getAlbumList2 $type failed"))
             // The lookup of what the local copy has goes to a database thread; the rest stays here
-            val stored = withContext(Dispatchers.IO) { LocalFilter.albums(answer) }
+            val stored = try {
+                withContext(Dispatchers.IO) { LocalFilter.albums(answer) }
+            } catch (e: com.cappielloantonio.tempo.library.db.LibraryClosedException) {
+                // Closed by an account switch: the next source reads the library open now (LIB-3)
+                return LoadResult.Invalid()
+            }
             val kept = LocalStarred.apply(stored, FavoriteRegistry.Kind.ALBUM)
             val ended = answer.size < size
             if (kept.isNotEmpty() || ended) {
