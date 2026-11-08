@@ -61,8 +61,6 @@ class UtilTest {
 
             Preferences.setOpenSubsonic(true)
             assertTrue(OpenSubsonicExtensionsUtil.isSongLyricsExtensionAvailable())
-            assertTrue(OpenSubsonicExtensionsUtil.isFormPostExtensionAvailable())
-            assertFalse(OpenSubsonicExtensionsUtil.isTranscodeOffsetExtensionAvailable())
         }
     }
 }

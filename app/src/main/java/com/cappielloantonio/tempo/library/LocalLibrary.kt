@@ -92,9 +92,6 @@ class LocalLibrary(
         }
         LibraryHealth.clear()
         counted(lanes.reads) {
-            // The folder index the server used to send was kept here (MusicIndexCache, replaced by
-            // the local copy in plan deviation 26): gone once it is deleted
-            File(context.cacheDir, "indexes").takeIf { it.exists() }?.deleteRecursively()
             load(current, opened)
         }
     }
@@ -568,6 +565,16 @@ class LocalLibrary(
         @JvmStatic
         fun syncEnded() {
             syncRuns.updateAndGet { maxOf(0, it - 1) }
+            syncsEnded.incrementAndGet()
         }
+
+        private val syncsEnded = java.util.concurrent.atomic.AtomicInteger()
+
+        /**
+         * Moves each time a sync ends, whatever it wrote: a list read once and kept (the artist
+         * index) reads again when this has moved since (v1 review VM-6).
+         */
+        @JvmStatic
+        fun contentVersion(): Int = syncsEnded.get()
     }
 }

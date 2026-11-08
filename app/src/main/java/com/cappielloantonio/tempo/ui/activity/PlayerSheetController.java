@@ -179,7 +179,6 @@ final class PlayerSheetController {
     }
 
     private final BottomSheetBehavior.BottomSheetCallback callback = new BottomSheetBehavior.BottomSheetCallback() {
-        int navigationHeight;
 
         @Override
         public void onStateChanged(@NonNull View view, int state) {
@@ -211,7 +210,7 @@ final class PlayerSheetController {
         @Override
         public void onSlide(@NonNull View view, float slideOffset) {
             animateSheet(slideOffset);
-            animateNavigation(slideOffset, navigationHeight);
+            animateNavigation(slideOffset);
         }
     };
 
@@ -245,13 +244,10 @@ final class PlayerSheetController {
         }
     }
 
-    private void animateNavigation(float slideOffset, int navigationHeight) {
+    private void animateNavigation(float slideOffset) {
         if (slideOffset < 0) return;
 
-        if (navigationHeight == 0) {
-            navigationHeight = bind.bottomNavigation.getHeight();
-        }
-
+        int navigationHeight = bind.bottomNavigation.getHeight();
         float slideY = navigationHeight - navigationHeight * (1 - slideOffset);
 
         bind.bottomNavigation.setTranslationY(slideY);

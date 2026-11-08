@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.util.prefs
 
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
-import com.cappielloantonio.tempo.util.LegacyPassword
 
 /** The server and account: addresses, credentials, what the server told us (code health ARCH-2). */
 object ServerPrefs {
@@ -46,8 +45,7 @@ object ServerPrefs {
     private val nextSwitch = Stamp(NEXT_SERVER_SWITCH, 15_000)
     private val unreachableAsked = Stamp(SERVER_UNREACHABLE, 86_400_000)
 
-    /** Plain text, also for a login saved by the removed "Low security" option ([LegacyPassword]). */
-    val password: String? get() = LegacyPassword.plain(storedPassword)
+    val password: String? get() = storedPassword
 
     fun setOpenSubsonicExtensions(extensions: List<OpenSubsonicExtension>) {
         openSubsonicExtensions = PrefStore.gson.toJson(extensions)

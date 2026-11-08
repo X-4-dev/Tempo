@@ -13,7 +13,6 @@ import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import androidx.fragment.app.Fragment;
-import androidx.navigation.fragment.NavHostFragment;
 import androidx.media3.common.util.UnstableApi;
 import androidx.work.WorkInfo;
 import androidx.lifecycle.ViewModelProvider;
@@ -57,7 +56,7 @@ public class LibrarySetupFragment extends Fragment {
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         host = PlayerHost.of(this);
         bind = FragmentLibrarySetupBinding.inflate(inflater, container, false);
-        bind.librarySetupChangeTextView.setOnClickListener(v -> NavHostFragment.findNavController(LibrarySetupFragment.this).navigate(R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY)));
+        bind.librarySetupChangeTextView.setOnClickListener(v -> com.cappielloantonio.tempo.util.NavigationUtil.navigate(this, R.id.settingsFragment, SettingsFragment.argsFor(SettingsFragment.SCREEN_LIBRARY)));
         return bind.getRoot();
     }
 

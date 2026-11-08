@@ -9,9 +9,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.repository.AlbumRepository;
-import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
-import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Section;
 
@@ -22,10 +20,8 @@ import java.util.Objects;
 
 public class AlbumListPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
-    private final DownloadRepository downloadRepository;
 
     public String title;
-    public ArtistID3 artist;
 
     private MutableLiveData<List<AlbumID3>> albumList;
     // The page the list above was asked for
@@ -34,15 +30,14 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     public int maxNumber = 500;
 
     public AlbumListPageViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().albums(), AppContainer.get().downloads());
+        this(application, AppContainer.get().albums());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    AlbumListPageViewModel(@NonNull Application application, AlbumRepository albumRepository, DownloadRepository downloadRepository) {
+    AlbumListPageViewModel(@NonNull Application application, AlbumRepository albumRepository) {
         super(application);
 
         this.albumRepository = albumRepository;
-        this.downloadRepository = downloadRepository;
     }
 
     /**

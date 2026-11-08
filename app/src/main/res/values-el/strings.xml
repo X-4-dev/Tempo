@@ -13,7 +13,6 @@
     <string name="album_bottom_sheet_remove_all">Αφαίρεση όλων</string>
     <string name="album_bottom_sheet_share">Κοινοποίηση</string>
     <string name="album_bottom_sheet_shuffle">Τυχαία σειρά</string>
-    <string name="album_catalogue_title">Άλμπουμ</string>
     <string name="album_catalogue_title_expanded">Άλμπουμ</string>
     <string name="album_error_retrieving_artist">Δεν άνοιξε αυτός ο καλλιτέχνης</string>
     <string name="album_list_page_most_played">Πιο πολυπαιγμένα</string>
@@ -21,8 +20,6 @@
     <string name="album_list_page_recently_added">Πρόσφατες προσθήκες</string>
     <string name="album_list_page_recently_played">Παίχτηκαν πρόσφατα</string>
     <string name="album_list_page_starred">Άλμπουμ με αστέρι</string>
-    <string name="album_list_page_title">Άλμπουμ</string>
-    <string name="album_page_extra_info_button">Παρόμοια</string>
     <string name="album_page_play_button">Αναπαραγωγή</string>
     <string name="album_page_about">Σχετικά με το άλμπουμ</string>
     <string name="album_page_release_date_label">Κυκλοφόρησε στις %1$s</string>
@@ -30,11 +27,9 @@
     <string name="album_page_shuffle_button">Τυχαία σειρά</string>
     <string name="list_header_sort">Ταξινόμηση</string>
     <string name="list_header_filter">Φίλτρο</string>
-    <string name="list_header_done">Τέλος</string>
     <string name="app_name">Tempo</string>
     <string name="artist_bottom_sheet_instant_mix">Άμεσο μείγμα</string>
     <string name="artist_bottom_sheet_shuffle">Τυχαία σειρά</string>
-    <string name="artist_catalogue_title">Καλλιτέχνες</string>
     <string name="artist_catalogue_title_expanded">Καλλιτέχνες</string>
     <string name="artist_error_retrieving_mix">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτόν τον καλλιτέχνη</string>
     <string name="artist_error_retrieving_tracks">Δεν φορτώθηκαν τα τραγούδια αυτού του καλλιτέχνη</string>
@@ -43,7 +38,6 @@
     <string name="artist_list_page_title">Καλλιτέχνες</string>
     <string name="artist_page_mix_button">Μείγμα</string>
     <string name="artist_page_shuffle_button">Τυχαία σειρά</string>
-    <string name="artist_page_switch_layout_button">Αλλαγή διάταξης</string>
     <string name="artist_page_title_album_more_like_this_button">Παρόμοια</string>
     <string name="artist_page_title_album_section">Άλμπουμ</string>
     <string name="artist_page_title_biography_more_button">Περισσότερα</string>
@@ -67,7 +61,6 @@
     <string name="disc_titleless">Δίσκος %1$s</string>
     <string name="download_info_empty_subtitle">Τα τραγούδια που κατεβάζετε θα εμφανίζονται εδώ</string>
     <string name="download_info_empty_title">Καμία λήψη ακόμα</string>
-    <string name="download_shuffle_all_subtitle">Όλα σε τυχαία σειρά</string>
     <string name="download_storage_dialog_sub_summary">Ισχύει μετά από επανεκκίνηση. Οι νέες λήψεις περιμένουν μέχρι τότε.</string>
     <string name="download_storage_dialog_summary">Η αλλαγή διαγράφει τα τραγούδια που κατεβάσατε στην άλλη θέση.</string>
     <string name="download_storage_dialog_title">Θέση λήψεων</string>
@@ -82,7 +75,6 @@
     <string name="error_required">Υποχρεωτικό</string>
     <string name="error_server_prefix">Ξεκινήστε με http:// ή https://</string>
     <string name="exo_download_notification_channel_name">Λήψεις</string>
-    <string name="genre_catalogue_title">Κατάλογος ειδών</string>
     <string name="genre_mix_empty">Δεν ήταν δυνατή η δημιουργία μείγματος για αυτό το είδος</string>
     <string name="genre_catalogue_title_expanded">Είδη</string>
     <string name="home_rearrangement_dialog_negative_button">Άκυρο</string>
@@ -189,8 +181,6 @@
     <string name="player_queue_save_queue_failed">Δεν ήταν δυνατή η αποθήκευση της ουράς αναπαραγωγής</string>
     <string name="player_queue_save_queue_success">Η ουρά αναπαραγωγής αποθηκεύτηκε</string>
     <string name="player_connection_failed">Δεν ήταν δυνατή η σύνδεση με την αναπαραγωγή. Δοκιμάστε ξανά.</string>
-    <string name="player_server_priority">Προτεραιότητα διακομιστή</string>
-    <string name="playlist_catalogue_title">Κατάλογος λιστών αναπαραγωγής</string>
     <string name="playlist_catalogue_title_expanded">Λίστες αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_empty">Δεν υπάρχουν λίστες ακόμα</string>
     <string name="playlist_chooser_dialog_new">Νέα λίστα αναπαραγωγής</string>
@@ -228,16 +218,12 @@
     <string name="server_unreachable_dialog_summary">Ο διακομιστής σας δεν είναι προσβάσιμος. Αν συνεχίσετε, δεν θα ερωτηθείτε ξανά για μία ώρα.</string>
     <string name="server_unreachable_dialog_title">Ο διακομιστής δεν είναι προσβάσιμος</string>
     <string name="settings_about_title">Σχετικά</string>
-    <string name="settings_audio_transcode_download_format">Μορφή μετατροπής</string>
-    <string name="settings_audio_transcode_priority_toast">Η μετατροπή του κομματιού αφήνεται στον διακομιστή</string>
     <string name="settings_download_storage_title">Χώρος αποθήκευσης λήψεων</string>
     <string name="settings_github_link">https://github.com/CappielloAntonio/tempo</string>
     <string name="settings_github_summary">Παρακολουθήστε την ανάπτυξη</string>
     <string name="settings_github_title">GitHub</string>
     <string name="settings_language">Γλώσσα</string>
     <string name="settings_logout_title">Αποσύνδεση</string>
-    <string name="settings_media_cache">Μέγεθος προσωρινής μνήμης πολυμέσων</string>
-    <string name="settings_rounded_corner_size_summary">Ορίζει πόσο στρογγυλεμένες είναι οι γωνίες.</string>
     <string name="settings_music_library">Μουσική βιβλιοθήκη</string>
     <string name="settings_music_library_all">Όλες οι βιβλιοθήκες</string>
     <string name="settings_system_language">Γλώσσα συστήματος</string>
@@ -245,8 +231,6 @@
     <string name="settings_summary_streaming_cache_size">%1$s · %2$s MB σε χρήση</string>
     <string name="settings_auto_download_lyrics_summary">Κρατά τους στίχους για ακρόαση χωρίς σύνδεση.</string>
     <string name="settings_theme">Θέμα</string>
-    <string name="settings_title_skip_min_star_rating_dialog">Τραγούδια με βαθμολογία:</string>
-    <string name="settings_transcoded_download">Λήψη με μετατροπή</string>
     <string name="settings_version_title">Έκδοση</string>
     <string name="settings_download_wifi_only_summary">Οι λήψεις περιμένουν Wi-Fi.</string>
     <string name="settings_download_wifi_only_title">Λήψη μόνο σε Wi-Fi</string>
@@ -281,13 +265,9 @@
     <string name="song_bottom_sheet_rate">Βαθμολογία</string>
     <string name="song_bottom_sheet_remove">Αφαίρεση</string>
     <string name="song_bottom_sheet_share">Κοινοποίηση</string>
-    <string name="song_list_page_downloaded">Ληφθέντα</string>
     <string name="song_list_page_load_error">Δεν φορτώθηκαν αυτά τα τραγούδια. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
     <!-- A list page whose list couldn't be loaded, in place of its count (code health DATA-1) -->
     <string name="list_page_load_error">Η φόρτωση απέτυχε. Ελέγξτε τη σύνδεσή σας και δοκιμάστε ξανά.</string>
-    <string name="song_list_page_most_played">Τραγούδια που παίχτηκαν περισσότερο</string>
-    <string name="song_list_page_recently_added">Τραγούδια που προστέθηκαν πρόσφατα</string>
-    <string name="song_list_page_recently_played">Τραγούδια που παίχτηκαν πρόσφατα</string>
     <string name="song_list_page_starred">Τραγούδια με αστέρι</string>
     <string name="song_list_page_top">Κορυφαία τραγούδια: %1$s</string>
     <string name="song_list_page_decade">Δεκαετία %1$d</string>
@@ -312,7 +292,6 @@
     <string name="track_info_bitrate">Ρυθμός bit</string>
     <string name="track_info_content_type">Τύπος αρχείου</string>
     <string name="track_info_dialog_positive_button">OK</string>
-    <string name="track_info_dialog_title">Πληροφορίες κομματιού</string>
     <string name="track_info_disc_number">Αριθμός δίσκου</string>
     <string name="track_info_duration">Διάρκεια</string>
     <string name="track_info_genre">Είδος</string>

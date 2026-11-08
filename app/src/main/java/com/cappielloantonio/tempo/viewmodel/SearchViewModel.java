@@ -545,14 +545,6 @@ public class SearchViewModel extends AndroidViewModel {
     private void loadStartPage() {
         loadRecents();
         LocalLibrary library = LocalLibrary.get();
-        // The old searches, brought over once, from the app database: off the main thread, which
-        // would otherwise wait for any writes queued before
-        if (recentItems.neverKept() && Preferences.mayAdoptOldSearches()) {
-            library.read(() -> {
-                recentItems.adopt(AppContainer.get().searching().getRecentSearchSuggestion());
-                return recentItems.all();
-            }, recents::setValue, () -> { });
-        }
         if (library.database() == null || !library.isReady(Stage.SONGS)) return;
         Integer lib = library.libraryFilter();
         library.search(() -> library.database().browseDao().topGenreNames(4, lib), topGenres::setValue, "search-start", null);

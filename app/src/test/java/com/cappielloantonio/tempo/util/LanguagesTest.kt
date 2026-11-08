@@ -26,6 +26,12 @@ class LanguagesTest {
         assertEquals("Δεκαετία 1960", context.getString(R.string.song_list_page_decade, 1960))
     }
 
+    // Someone stuck in a language they can't read can still find their own (v1 review UTIL-10)
+    @Test
+    fun eachLanguageIsNamedInItself() {
+        assertEquals(listOf("English", "Ελληνικά"), UIUtil.getLangPreferenceDropdownEntries(context).keys.drop(1))
+    }
+
     // A language Tempo no longer has falls back to English
     @Test
     @Config(qualifiers = "de")

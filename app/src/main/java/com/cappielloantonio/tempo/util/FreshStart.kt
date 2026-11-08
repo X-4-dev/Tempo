@@ -16,6 +16,8 @@ import java.util.concurrent.Executors
  * Big folders are moved aside at once and deleted on a background thread; whatever an interrupted
  * delete left behind goes on the next launch, also found on the background thread (a launch that
  * resets nothing reads only the epoch on the main thread).
+ *
+ * At 1.0.0 the epoch is a baseline, not a pending wipe: a new install has nothing to reset and only stores it.
  */
 object FreshStart {
     /** Raise in a release to reset every install again. */
@@ -44,6 +46,13 @@ object FreshStart {
             return false
         }
 
+        // No marker and no settings: a new install. Nothing to delete, and no WorkManager to start
+        // before the first frame (v1 review UTIL-5)
+        if (marker.getInt(KEY, 0) == 0 && !hasOtherPreferences(context)) {
+            marker.edit().putInt(KEY, epoch).commit()
+            return false
+        }
+
         val roots = roots(context)
         clearTrash(roots, deleter)
 
@@ -56,6 +65,9 @@ object FreshStart {
         marker.edit().putInt(KEY, epoch).commit()
         return true
     }
+
+    private fun hasOtherPreferences(context: Context): Boolean =
+        File(context.dataDir, "shared_prefs").list()?.any { it.endsWith(".xml") && it != "$MARKER.xml" } == true
 
     private fun roots(context: Context): List<File> =
         listOfNotNull(context.filesDir, context.cacheDir) +

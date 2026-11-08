@@ -18,6 +18,12 @@ import java.lang.reflect.Method
  * See handoff/TESTING.md, "Memory".
  */
 class TestApplication : Application(), TestLifecycleApplication {
+    // App.getContext() outside a mocked App (a library closing in a test's tearDown): App itself never starts here
+    override fun onCreate() {
+        super.onCreate()
+        com.cappielloantonio.tempo.App::class.java.getDeclaredField("context").apply { isAccessible = true }.set(null, this)
+    }
+
     override fun beforeTest(method: Method) {}
 
     override fun prepareTest(test: Any) {}

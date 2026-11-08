@@ -1,38 +1,27 @@
 package com.cappielloantonio.tempo.util;
 
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
-import com.google.common.reflect.TypeToken;
-import com.google.gson.Gson;
+import com.cappielloantonio.tempo.util.prefs.PrefStore;
+import com.google.gson.reflect.TypeToken;
 
 import java.util.List;
 
 public class OpenSubsonicExtensionsUtil {
     private static List<OpenSubsonicExtension> getOpenSubsonicExtensions() {
-        List<OpenSubsonicExtension> extensions = null;
+        if (!Preferences.isOpenSubsonic() || Preferences.getOpenSubsonicExtensions() == null) return null;
 
-        if (Preferences.isOpenSubsonic() && Preferences.getOpenSubsonicExtensions() != null) {
-            extensions = new Gson().fromJson(
-                    Preferences.getOpenSubsonicExtensions(),
-                    new TypeToken<List<OpenSubsonicExtension>>() {
-                    }.getType()
-            );
-        }
-
-        return extensions;
+        return PrefStore.INSTANCE.getGson().fromJson(
+                Preferences.getOpenSubsonicExtensions(),
+                new TypeToken<List<OpenSubsonicExtension>>() {
+                }.getType()
+        );
     }
 
     private static OpenSubsonicExtension getOpenSubsonicExtension(String extensionName) {
-        if (getOpenSubsonicExtensions() == null) return null;
+        List<OpenSubsonicExtension> extensions = getOpenSubsonicExtensions();
+        if (extensions == null) return null;
 
-        return getOpenSubsonicExtensions().stream().filter(openSubsonicExtension -> openSubsonicExtension.getName().equals(extensionName)).findAny().orElse(null);
-    }
-
-    public static boolean isTranscodeOffsetExtensionAvailable() {
-        return getOpenSubsonicExtension("transcodeOffset") != null;
-    }
-
-    public static boolean isFormPostExtensionAvailable() {
-        return getOpenSubsonicExtension("formPost") != null;
+        return extensions.stream().filter(openSubsonicExtension -> openSubsonicExtension.getName().equals(extensionName)).findAny().orElse(null);
     }
 
     public static boolean isSongLyricsExtensionAvailable() {

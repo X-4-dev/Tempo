@@ -13,6 +13,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.helper.recyclerview.FastScrollbar
+import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
@@ -230,6 +231,82 @@ class ArtistIndexFragmentTest {
         val empty = view(R.id.artist_index_empty) as TextView
         assertEquals(View.VISIBLE, empty.visibility)
         assertEquals(screen.activity.getString(R.string.artist_index_load_failed), empty.text.toString())
+    }
+
+    /** Leaves for an artist's albums and comes Back: the page's view model is kept. */
+    private fun awayAndBack() {
+        val artist = com.cappielloantonio.tempo.subsonic.models.ArtistID3().apply { id = "art-blakey"; name = "Art Blakey" }
+        screen.open(R.id.artistAlbumsFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, artist) })
+        settle()
+        screen.activity.navController.navigateUp()
+        settle()
+    }
+
+    @Test
+    fun aFailedReadIsTriedAgainWhenThePageComesBack() {
+        // v1 review VM-6: the first read's failure stayed for as long as the view model lived
+        jazz()
+        val sql = library.db.openHelper.writableDatabase
+        sql.execSQL("ALTER TABLE artist RENAME TO artist_away")
+        open()
+        assertEquals(View.VISIBLE, view(R.id.artist_index_empty).visibility)
+
+        sql.execSQL("ALTER TABLE artist_away RENAME TO artist")
+        awayAndBack()
+
+        assertEquals(names, shownNames())
+    }
+
+    @Test
+    fun artistsASyncAddedShowWhenThePageComesBack() {
+        // v1 review VM-6: the list was read once for the view model's whole life
+        jazz()
+        open()
+        assertEquals(names, shownNames())
+
+        LocalLibrary.syncStarted()
+        library.seed {
+            artist(ArtistRow(id = "zoot", name = "Zoot Sims", sortName = "zoot sims", albumCount = 1))
+            album(AlbumRow(id = "zoot-1", name = "Down Home", sortName = "down home", albumArtistId = "zoot", albumArtist = "Zoot Sims"))
+        }
+        LocalLibrary.syncEnded()
+        awayAndBack()
+
+        assertEquals(names + "Zoot Sims", shownNames())
+    }
+
+    // Choosing another library changes neither the sync count nor the database
+    @Test
+    fun anotherLibraryChosenIsReadWhenThePageComesBack() {
+        val dao = library.db.syncDao()
+        dao.replaceLibraries(listOf(com.cappielloantonio.tempo.library.db.LibraryRow(1, "Music"), com.cappielloantonio.tempo.library.db.LibraryRow(2, "Spoken")))
+        dao.upsertAlbums(listOf(AlbumRow(id = "a1", name = "A", libraryId = 1), AlbumRow(id = "a2", name = "B", libraryId = 2)))
+        LocalLibrary.get().reloadLibraries()
+        screen.idle()
+        com.cappielloantonio.tempo.util.Preferences.setActiveMusicFolderId("1")
+        open()
+        val viewModel = androidx.lifecycle.ViewModelProvider(screen.page<ArtistIndexFragment>())[com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel::class.java]
+        assertEquals(1, viewModel.loads)
+
+        com.cappielloantonio.tempo.util.Preferences.setActiveMusicFolderId("2")
+        awayAndBack()
+
+        assertEquals(2, viewModel.loads)
+    }
+
+    @Test
+    fun anUnchangedLibraryIsNotReadAgainOnTheWayBack() {
+        jazz()
+        open()
+        val loads = screen.page<ArtistIndexFragment>().let {
+            androidx.lifecycle.ViewModelProvider(it)[com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel::class.java]
+        }
+        assertEquals(1, loads.loads)
+
+        awayAndBack()
+
+        assertEquals(1, loads.loads)
+        assertEquals(names, shownNames())
     }
 
     @Test

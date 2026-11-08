@@ -180,17 +180,15 @@ class QueueRepositoryTest {
     @Test
     fun readsAnswerWhatTheTableHolds() {
         `when`(dao.getAllSimple("Q")).thenReturn(stored("a", "b"))
-        `when`(dao.count("Q")).thenReturn(2)
         `when`(dao.getLastPlayed("Q")).thenReturn(null)
 
-        assertEquals(listOf("a", "b"), repository.getMedia().map { it.id })
-        assertEquals(2, repository.count())
-        assertNull(repository.getLastPlayedMedia())
+        assertEquals(listOf("a", "b"), repository.getMedia("Q").map { it.id })
+        assertNull(repository.getLastPlayedMedia("Q"))
     }
 
     @Test
     fun resumePointsAreWrittenToTheCurrentQueue() {
-        repository.setLastPlayedTimestamp("a")
+        repository.setLastPlayedTimestamp("Q", "a")
 
         verify(dao).setLastPlay(eq("Q"), eq("a"), anyLong())
     }
@@ -230,9 +228,6 @@ class QueueRepositoryTest {
         repository.insertAll(songs("x"), false, 0)
 
         verify(dao, never()).insertAt(anyString(), anyInt(), anyList())
-        assertEquals(0, repository.count())
-        assertTrue(repository.getMedia().isEmpty())
-        assertNull(repository.getLastPlayedMedia())
     }
 
     @Test

@@ -28,7 +28,6 @@ import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
@@ -72,7 +71,6 @@ public class HomeViewModelTest {
     private final MutableLiveData<List<Playlist>> pins = new MutableLiveData<>();
     private final List<MutableLiveData<List<Playlist>>> serverPlaylistRequests = new ArrayList<>();
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
-    private List<Favorite> queuedStars = new ArrayList<>();
     private String activeMusicFolder = null;
 
     private final TestOwner owner = new TestOwner();
@@ -88,7 +86,6 @@ public class HomeViewModelTest {
             serverPlaylistRequests.add(request);
             return request;
         });
-        when(favoriteRepositories.getFavorites()).thenAnswer(i -> queuedStars);
         when(albumRepositories.getAlbums(any(), anyInt(), any(), any())).thenAnswer(i -> {
             MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
             albumRequests.add(request);
@@ -104,7 +101,7 @@ public class HomeViewModelTest {
 
     private HomeViewModel viewModel() {
         return com.cappielloantonio.tempo.testing.Sections.observed(new HomeViewModel(mock(Application.class), songRepository, albumRepositories, artistRepository, chronologyRepository,
-                favoriteRepositories, playlistRepositories, starredSyncRepositories));
+                playlistRepositories, starredSyncRepositories));
     }
 
     private static Playlist playlist(String id) {
@@ -287,5 +284,20 @@ public class HomeViewModelTest {
         public Lifecycle getLifecycle() {
             return lifecycle;
         }
+    }
+
+    // A refresh straight after a playlist change can be answered before the request ahead of it (v1 review VM-9)
+    @Test
+    public void anOlderServerAnswerLandingLastIsDropped() {
+        HomeViewModel viewModel = viewModel();
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
+        pinned.observe(owner, playlists -> { });
+        pins.setValue(Arrays.asList(playlist("a"), playlist("b")));
+
+        viewModel.getPinnedPlaylists();
+        serverPlaylistRequests.get(1).setValue(Collections.singletonList(playlist("a")));
+        serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b")));
+
+        assertEquals(Collections.singletonList("a"), ids(pinned.getValue()));
     }
 }

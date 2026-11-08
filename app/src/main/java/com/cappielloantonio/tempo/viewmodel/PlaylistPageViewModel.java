@@ -44,7 +44,6 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private Observer<List<Child>> waitingForCurrent;
     @Nullable
     private LiveData<List<Child>> waitingOn;
-    private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
         this(application, AppContainer.get().playlists());

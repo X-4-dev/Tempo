@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.interfaces.ClickCallback
 import com.cappielloantonio.tempo.model.HomeSector
+import com.cappielloantonio.tempo.search.RecentItem
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
@@ -78,7 +79,7 @@ class ListRowsTest {
 
     @Test
     fun anAlbumListSortsAndItsOwnOrderComesBack() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
 
         adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
         assertEquals(listOf("A", "B", "C"), adapter.names())
@@ -97,7 +98,7 @@ class ListRowsTest {
 
     @Test
     fun anAlbumListsOwnOrderIsntChangedByASort() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
 
         adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
         adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
@@ -211,7 +212,7 @@ class ListRowsTest {
 
     @Test
     fun aRefreshedAlbumListKeepsTheChosenOrderUntilItsOwnIsChosenAgain() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
         adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
 
         adapter.setItems(ranked + album("D", "Ann", 1980, 4))
@@ -344,5 +345,55 @@ class ListRowsTest {
         row.performClick()
 
         assertEquals(listOf("playlist"), calls)
+    }
+
+    // A diff rebind doesn't recycle the row, so it must not keep the cover of the share before (v1 review COMP-9)
+    @Test
+    fun aShareWithNoEntriesDoesntKeepTheCoverBefore() = with(screens) {
+        val adapter = ShareHorizontalAdapter(click).apply { setItems(listOf(Share().apply { id = "sh-1"; description = "Shared" })) }
+        settle()
+        val list = list(adapter)
+        list.itemAnimator = null
+        val cover = list.row<RecyclerView.ViewHolder>(0).itemView.findViewById<android.widget.ImageView>(R.id.share_cover_image_view)
+        val before = android.graphics.drawable.ColorDrawable(android.graphics.Color.RED)
+        cover.setImageDrawable(before)
+
+        adapter.notifyItemChanged(0)
+        list.layOut()
+        settle()
+
+        org.junit.Assert.assertNotSame(before, list.row<RecyclerView.ViewHolder>(0).itemView.findViewById<android.widget.ImageView>(R.id.share_cover_image_view).drawable)
+    }
+
+    // A pooled row that showed a recent search's icon must show the next cover untinted (v1 review COMP-8)
+    @Test
+    fun aRecentRowDropsTheIconTintForACover() = with(screens) {
+        val activity = activity().get()
+        val page = androidx.fragment.app.Fragment()
+        activity.supportFragmentManager.beginTransaction().add(page, "page").commitNow()
+        val binders = com.cappielloantonio.tempo.ui.search.SearchRowBinders(page, org.mockito.Mockito.mock(com.cappielloantonio.tempo.viewmodel.SearchViewModel::class.java), org.mockito.Mockito.mock(com.cappielloantonio.tempo.ui.search.SearchRowBinders.Actions::class.java))
+        val view = android.view.LayoutInflater.from(activity).inflate(R.layout.item_search_recent, android.widget.FrameLayout(activity), false)
+        val cover = view.findViewById<android.widget.ImageView>(R.id.search_recent_cover)
+
+        binders.recent(RecentItem(RecentItem.Kind.QUERY, "q", "tango")).bind.accept(view)
+        org.junit.Assert.assertNotNull(cover.imageTintList)
+        binders.recent(RecentItem(RecentItem.Kind.ARTIST, "ar-1", "Astor", null, "cover-1")).bind.accept(view)
+
+        org.junit.Assert.assertNull(cover.imageTintList)
+    }
+
+    // ViewPager2 reuses a page that left the screen: it must zoom again from the start (v1 review COMP-12)
+    @Test
+    fun aDiscoverPageThatLeavesStartsItsZoomAgain() = with(screens) {
+        val adapter = DiscoverSongAdapter(click).apply { setItems(listOf(Child(id = "s-1"))) }
+        settle()
+        val holder = list(adapter).row<BindingListAdapter.Holder<com.cappielloantonio.tempo.databinding.ItemHomeDiscoverSongBinding>>(0)
+        holder.item.discoverSongCoverImageView.scaleX = 1.4f
+        holder.item.discoverSongCoverImageView.scaleY = 1.4f
+
+        adapter.onViewDetachedFromWindow(holder)
+
+        assertEquals(1f, holder.item.discoverSongCoverImageView.scaleX)
+        assertEquals(1f, holder.item.discoverSongCoverImageView.scaleY)
     }
 }

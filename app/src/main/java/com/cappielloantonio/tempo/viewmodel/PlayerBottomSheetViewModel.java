@@ -41,8 +41,6 @@ import java.util.stream.Collectors;
 
 @OptIn(markerClass = UnstableApi.class)
 public class PlayerBottomSheetViewModel extends AndroidViewModel {
-    private static final String TAG = "PlayerBottomSheetViewModel";
-
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;

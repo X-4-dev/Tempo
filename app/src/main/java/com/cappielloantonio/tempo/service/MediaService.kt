@@ -620,8 +620,9 @@ class MediaService : MediaLibraryService() {
             val updatedMediaItems = playable.map { mediaItem ->
                 val mediaMetadata = mediaItem.mediaMetadata
 
-                val artist = if (mediaMetadata.artist != null) mediaMetadata.artist
-                    else mediaMetadata.extras?.getString("uri") ?: ""
+                // No artist stays blank: the old fallback to the "uri" extra (from radio items)
+                // showed a song's tempo://song/ address instead (v1 review PB-9)
+                val artist = mediaMetadata.artist ?: ""
                 val newMetadata = mediaMetadata.buildUpon()
                     .setArtist(artist)
                     // The phone's own player shows this under the title; left to itself, some

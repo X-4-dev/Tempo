@@ -66,17 +66,6 @@ class SearchPartsTest {
     }
 
     @Test
-    fun theOldSearchesComeOverOnceAsWords() {
-        val store = Store()
-        store.items.adopt(listOf("Syclops", "syclops", "Hello Paris", " "))
-        assertEquals(listOf("Syclops", "Hello Paris"), store.items.all().map { it.title })
-
-        store.items.clear()
-        store.items.adopt(listOf("Again"))
-        assertEquals(emptyList<RecentItem>(), store.items.all())
-    }
-
-    @Test
     fun aDamagedListReadsAsEmpty() {
         val store = Store()
         store.json = "{not json"

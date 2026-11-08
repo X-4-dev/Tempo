@@ -81,7 +81,11 @@ public class ArtistIndexViewModel extends AndroidViewModel {
     private volatile List<IndexArtist> all;
     // How many times every artist was read (once is the aim)
     private final AtomicInteger loads = new AtomicInteger();
-    private boolean loading;
+    // A read is on its way; what the last good one read: the library's content version and its database
+    private boolean reading;
+    private int readAt = -1;
+    private LibraryDatabase readFrom;
+    private Integer readFilter;
     private String text = "";
     private Runnable pending;
     private int generation;
@@ -90,21 +94,35 @@ public class ArtistIndexViewModel extends AndroidViewModel {
         super(application);
     }
 
-    /** Every album artist of the active library, A–Z; read once. */
+    /**
+     * Every album artist of the active library, A–Z. Read once, and again when the page asks after a
+     * failed read, after a sync has ended since, or when another library was chosen (v1 review VM-6:
+     * a page kept on the back stack showed its first list, or its first failure, for as long as it lived).
+     */
     @NonNull
     public LiveData<List<IndexArtist>> getArtists() {
-        if (!loading) {
-            loading = true;
-            LocalLibrary library = LocalLibrary.get();
-            LibraryDatabase db = library.database();
-            Integer lib = library.libraryFilter();
+        LocalLibrary library = LocalLibrary.get();
+        LibraryDatabase db = library.database();
+        int version = LocalLibrary.contentVersion();
+        Integer lib = library.libraryFilter();
+        if (!reading && (readAt != version || readFrom != db || !java.util.Objects.equals(readFilter, lib))) {
+            reading = true;
+            // A read again starts afresh: everyone() would hand back the old list
+            all = null;
             library.read(() -> db != null ? everyone(db, lib) : Collections.<IndexArtist>emptyList(), list -> {
+                reading = false;
+                readAt = version;
+                readFrom = db;
+                readFilter = lib;
                 artists.setValue(list);
                 // A filter typed before the list arrived was answered from the name index: run it
                 // again on the list, which finds every match
                 if (text.trim().isEmpty()) results.setValue(new Results(text, list, Collections.emptyList()));
                 else setFilter(text);
             }, () -> {
+                // Asked again the next time the page shows
+                reading = false;
+                readAt = -1;
                 artists.setValue(Collections.emptyList());
                 results.setValue(new Results(text, Collections.emptyList(), Collections.emptyList(), true));
             });

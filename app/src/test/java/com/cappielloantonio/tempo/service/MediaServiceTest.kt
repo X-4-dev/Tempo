@@ -492,17 +492,20 @@ class MediaServiceTest {
     }
 
     @Test
-    fun anAddedItemWithoutAnArtistShowsItsAddressFromTheExtrasInstead() {
+    fun anAddedSongWithoutAnArtistShowsNoArtistNotItsAddress() {
+        // v1 review PB-9: the radio-era fallback showed tempo://song/{id} as the artist
         val service = start()
         val sent = MediaItem.Builder()
-            .setMediaId("r")
-            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://radio.example/live")).build())
-            .setMediaMetadata(MediaMetadata.Builder().setTitle("Station").setExtras(bundleOf("uri" to "https://radio.example/live")).build())
+            .setMediaId("a")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("tempo://song/a")).build())
+            .setMediaMetadata(MediaMetadata.Builder().setTitle("Song").setAlbumTitle("Album")
+                .setExtras(bundleOf("uri" to "tempo://song/a")).build())
             .build()
 
         val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(sent)).get().single()
 
-        assertEquals("https://radio.example/live", added.mediaMetadata.artist)
+        assertEquals("", added.mediaMetadata.artist)
+        assertEquals("Album", added.mediaMetadata.subtitle.toString())
     }
 
     @Test

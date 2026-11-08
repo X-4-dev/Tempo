@@ -72,5 +72,8 @@ public class DiscoverSongAdapter extends BindingListAdapter<Child, ItemHomeDisco
     public void onViewDetachedFromWindow(@NonNull Holder<ItemHomeDiscoverSongBinding> holder) {
         super.onViewDetachedFromWindow(holder);
         holder.item.discoverSongCoverImageView.animate().cancel();
+        // ViewPager2 reuses this page: its zoom starts again from the start (v1 review COMP-12)
+        holder.item.discoverSongCoverImageView.setScaleX(1f);
+        holder.item.discoverSongCoverImageView.setScaleY(1f);
     }
 }

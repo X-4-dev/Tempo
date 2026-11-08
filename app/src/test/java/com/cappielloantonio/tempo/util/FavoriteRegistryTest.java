@@ -314,4 +314,13 @@ public class FavoriteRegistryTest {
 
         assertEquals(java.util.Arrays.asList("SONG:s", "SONG:s", "ALBUM:a", "ALBUM:a", "ARTIST:r", "ARTIST:r", "SONG:s"), heard);
     }
+
+    @Test
+    public void switchingAccountForgetsTheStars() {
+        FavoriteRegistry.set(Kind.SONG, "s", true);
+
+        AccountScope.switched();
+
+        assertFalse(FavoriteRegistry.resolve(Kind.SONG, "s", false));
+    }
 }

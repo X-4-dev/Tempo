@@ -41,7 +41,6 @@ public class SongListPageViewModel extends AndroidViewModel {
     public String toolbarTitle;
     public Genre genre;
     public ArtistID3 artist;
-    public AlbumID3 album;
 
     private MutableLiveData<List<Child>> songList;
     private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);
@@ -176,14 +175,20 @@ public class SongListPageViewModel extends AndroidViewModel {
         return songList;
     }
 
+    // The library's readers may finish in any order: only the newest answer is kept (v1 review VM-7)
+    private int topSongsAnswer;
+
     /** Your top songs for the period, in the local copy only, as Home has them (UI polish, 2026-10-28). */
     private MutableLiveData<List<Child>> topSongs() {
         long[] range = HomeViewModel.chronologyRange(chronologyPeriod);
         LiveData<List<Chronology>> plays = AppContainer.get().chronology().getChronology(Preferences.getServerId(), range[0], range[1], TOP_SONGS_LIMIT);
         MediatorLiveData<List<Child>> songs = new MediatorLiveData<>();
         songs.addSource(plays, played -> {
+            int answer = ++topSongsAnswer;
             if (played == null) songs.setValue(null);
-            else LocalFilter.songsThen(played, local -> songs.postValue(new ArrayList<>(local)));
+            else LocalFilter.songsThen(played, local -> {
+                if (answer == topSongsAnswer) songs.setValue(new ArrayList<>(local));
+            });
         });
         return songs;
     }

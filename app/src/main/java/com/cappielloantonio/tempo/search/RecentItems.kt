@@ -73,16 +73,6 @@ class RecentItems(private val load: () -> String?, private val save: (String) ->
     @Synchronized
     fun clear() = save("[]")
 
-    /** Whether nothing was ever kept: the old list of searched words can be brought over once. */
-    fun neverKept(): Boolean = load() == null
-
-    /** Keeps [words] (newest first) as searches: the list the app kept before this one. */
-    @Synchronized
-    fun adopt(words: List<String>) {
-        if (!neverKept()) return
-        save(gson.toJson(words.filter { it.isNotBlank() }.map { RecentItem.query(it) }.distinctBy { it.id.lowercase() }.take(MAX)))
-    }
-
     private fun same(a: RecentItem, b: RecentItem) =
         a.kind == b.kind && if (a.kind == RecentItem.Kind.QUERY) a.id.equals(b.id, ignoreCase = true) else a.id == b.id
 

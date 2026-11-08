@@ -196,29 +196,7 @@
         <item>2</item>
     </string-array>
 
-    <string-array name="rounded_corner_size_titles">
-        <item>High</item>
-        <item>Medium</item>
-        <item>Low</item>
-    </string-array>
-    <string-array name="rounded_corner_size_values">
-        <item>18</item>
-        <item>12</item>
-        <item>6</item>
-    </string-array>
 
-    <string-array name="transcoded_download_option_list_titles">
-        <item>Do not transcode</item>
-        <item>Server settings</item>
-        <item>Wi-Fi Transcode format</item>
-        <item>Mobile Transcode format</item>
-    </string-array>
-    <string-array name="transcoded_download_option_list_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-    </string-array>
 
     <string-array name="buffering_strategy_titles">
         <item>Least</item>
@@ -233,20 +211,6 @@
         <item>8</item>
     </string-array>
 
-    <string-array name="skip_min_star_rating_titles">
-        <item>0 star minimum</item>
-        <item>1 star minimum</item>
-        <item>2 stars minimum</item>
-        <item>3 stars minimum</item>
-        <item>4 stars minimum</item>
-    </string-array>
-    <string-array name="skip_min_star_rating_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-    </string-array>
     <string-array name="precache_tracks_titles">
         <item>Disabled</item>
         <item>Next track</item>

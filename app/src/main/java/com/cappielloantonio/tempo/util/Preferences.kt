@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.util
 
-import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.model.HomeSector
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
 import com.cappielloantonio.tempo.util.prefs.CachePrefs
@@ -27,7 +26,6 @@ object Preferences {
     @JvmStatic fun getUser(): String? = ServerPrefs.user
     @JvmStatic fun setUser(user: String?) { ServerPrefs.user = user }
 
-    /** Plain text, also for a login saved by the removed "Low security" option ([LegacyPassword]). */
     @JvmStatic fun getPassword(): String? = ServerPrefs.password
     @JvmStatic fun setPassword(password: String?) { ServerPrefs.storedPassword = password }
     @JvmStatic fun getToken(): String? = ServerPrefs.token
@@ -74,19 +72,6 @@ object Preferences {
     @JvmStatic fun setServerSwitchableTimer() = ServerPrefs.setServerSwitchableTimer()
     @JvmStatic fun showServerUnreachableDialog(): Boolean = ServerPrefs.showServerUnreachableDialog()
     @JvmStatic fun setServerUnreachableDatetime() = ServerPrefs.setServerUnreachableDatetime()
-
-    // Settings of features that are gone (the Podcast and Radio tabs, skip silence)
-    private val RETIRED_KEYS = listOf("podcast_section_visibility", "radio_section_visibility", "skip_silence")
-
-    /** Drops the settings of removed features from an install that still has them. */
-    @JvmStatic
-    fun removeRetiredKeys() {
-        val preferences = App.getInstance().preferences
-        if (RETIRED_KEYS.none(preferences::contains)) return
-        val editor = preferences.edit()
-        RETIRED_KEYS.forEach(editor::remove)
-        editor.apply()
-    }
 
     // ---- Playback ------------------------------------------------------------------------------
 
@@ -164,7 +149,6 @@ object Preferences {
     /** The search's recent items as JSON (search.RecentItems); null before the first. */
     @JvmStatic fun getSearchRecents(): String? = UiPrefs.searchRecents
     @JvmStatic fun setSearchRecents(json: String) { UiPrefs.searchRecents = json }
-    @JvmStatic fun mayAdoptOldSearches(): Boolean = UiPrefs.mayAdoptOldSearches()
     @JvmStatic fun askForOptimization(): Boolean = UiPrefs.askForOptimization
     @JvmStatic fun dontAskForOptimization() { UiPrefs.askForOptimization = false }
     @JvmStatic fun isCornerRoundingEnabled(): Boolean = UiPrefs.isCornerRoundingEnabled

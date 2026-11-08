@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.util
 
 object Constants {
-    const val SHARED_PREF_KEY = "play-shared-preferences"
 
     // The unified search's arguments (search.SearchSpec and friends, Serializable)
     const val SEARCH_SCOPE = "SEARCH_SCOPE"
@@ -32,16 +31,11 @@ object Constants {
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_INDEX = "PLAYLIST_INDEX"
-    const val MUSIC_FOLDER_OBJECT = "MUSIC_FOLDER_OBJECT"
-    const val MUSIC_DIRECTORY_OBJECT = "MUSIC_DIRECTORY_OBJECT"
-    const val MUSIC_INDEX_OBJECT = "MUSIC_DIRECTORY_OBJECT"
-    const val MUSIC_DIRECTORY_ID = "MUSIC_DIRECTORY_ID"
 
     const val ALBUM_RECENTLY_PLAYED = "ALBUM_RECENTLY_PLAYED"
     const val ALBUM_MOST_PLAYED = "ALBUM_MOST_PLAYED"
     const val ALBUM_RECENTLY_ADDED = "ALBUM_RECENTLY_ADDED"
     const val ALBUM_STARRED = "ALBUM_STARRED"
-    const val ALBUM_FROM_ARTIST = "ALBUM_FROM_ARTIST"
     const val ALBUM_NEW_RELEASES = "ALBUM_NEW_RELEASES"
     const val ALBUM_ORDER_BY_NAME = "ALBUM_ORDER_BY_NAME"
     const val ALBUM_ORDER_BY_ARTIST = "ALBUM_ORDER_BY_ARTIST"
@@ -68,18 +62,11 @@ object Constants {
     const val PLAYLIST_ORDER_BY_RANDOM = "ORDER_BY_RANDOM"
 
     const val MEDIA_TYPE_MUSIC = "music"
-    const val MEDIA_TYPE_AUDIOBOOK = "audiobook"
-    const val MEDIA_TYPE_VIDEO = "video"
 
-    const val MEDIA_RECENTLY_PLAYED = "MEDIA_RECENTLY_PLAYED"
-    const val MEDIA_MOST_PLAYED = "MEDIA_MOST_PLAYED"
-    const val MEDIA_RECENTLY_ADDED = "MEDIA_RECENTLY_ADDED"
     const val MEDIA_BY_GENRE = "MEDIA_BY_GENRE"
     const val MEDIA_BY_ARTIST = "MEDIA_BY_ARTIST"
     const val MEDIA_BY_YEAR = "MEDIA_BY_YEAR"
     const val MEDIA_STARRED = "MEDIA_STARRED"
-    const val MEDIA_DOWNLOADED = "MEDIA_DOWNLOADED"
-    const val MEDIA_FROM_ALBUM = "MEDIA_FROM_ALBUM"
     const val MEDIA_MIX = "MEDIA_MIX"
     const val MEDIA_CHRONOLOGY = "MEDIA_CHRONOLOGY"
     // Your top songs' period for its See all page (0 last week, 1 last month, 2 last year)

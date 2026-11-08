@@ -83,14 +83,6 @@ public class QueueRepository implements QueueManager.Store {
         return queueListDao.getAllLive();
     }
 
-    /** The current queue in track order. Blocks until the writes asked for before have landed. */
-    @NonNull
-    public List<Child> getMedia() {
-        String id = currentQueueId();
-        if (id == null) return new ArrayList<>();
-        return getMedia(id);
-    }
-
     /** One queue's songs in track order. Blocks until the writes asked for before have landed. */
     @NonNull
     public List<Child> getMedia(String queueId) {
@@ -256,17 +248,6 @@ public class QueueRepository implements QueueManager.Store {
         DB.read(() -> new ArrayList<Child>(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
     }
 
-    public int count() {
-        String id = currentQueueId();
-        if (id == null) return 0;
-        return DB.read(() -> queueDao.count(id), 0);
-    }
-
-    public void setLastPlayedTimestamp(String id) {
-        String queueId = currentQueueId();
-        if (queueId != null) setLastPlayedTimestamp(queueId, id);
-    }
-
     public void setLastPlayedTimestamp(String queueId, String id) {
         long now = System.currentTimeMillis();
         DB.write(() -> queueDao.setLastPlay(queueId, id, now));
@@ -286,14 +267,6 @@ public class QueueRepository implements QueueManager.Store {
     public long position(String queueId, String id) {
         Long position = DB.read(() -> queueDao.position(queueId, id), null);
         return position != null ? position : 0;
-    }
-
-    /** The current queue's song to resume, or null when there is none. */
-    @Nullable
-    public QueueResume getLastPlayedMedia() {
-        String queueId = currentQueueId();
-        if (queueId == null) return null;
-        return getLastPlayedMedia(queueId);
     }
 
     @Nullable

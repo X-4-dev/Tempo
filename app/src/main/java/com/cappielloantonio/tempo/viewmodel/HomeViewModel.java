@@ -19,7 +19,6 @@ import com.cappielloantonio.tempo.model.HomeSector;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
-import com.cappielloantonio.tempo.repository.FavoriteRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
@@ -49,13 +48,10 @@ import java.util.Set;
 import java.util.stream.Collectors;
 
 public class HomeViewModel extends AndroidViewModel {
-    private static final String TAG = "HomeViewModel";
-
     private final SongRepository songRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;
     private final ChronologyRepository chronologyRepository;
-    private final FavoriteRepository favoriteRepository;
     private final PlaylistRepository playlistRepository;
     private final StarredSyncRepository starredSyncRepository;
 
@@ -81,6 +77,7 @@ public class HomeViewModel extends AndroidViewModel {
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
     // the pins in Room, which are followed for as long as Home observes this
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
+    private int pinsAsked;
     private boolean followingPins;
     private List<Playlist> serverPlaylists;
     // The server couldn't be asked yet (offline): the pins show as Room has them meanwhile (VM-3)
@@ -92,11 +89,11 @@ public class HomeViewModel extends AndroidViewModel {
     private final MusicFolderScope musicFolder = new MusicFolderScope();
 
     public HomeViewModel(@NonNull Application application) {
-        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().chronology(), AppContainer.get().favorites(), AppContainer.get().playlists(), AppContainer.get().starredSync());
+        this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().chronology(), AppContainer.get().playlists(), AppContainer.get().starredSync());
     }
 
     /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
-    HomeViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, ChronologyRepository chronologyRepository, FavoriteRepository favoriteRepository, PlaylistRepository playlistRepository, StarredSyncRepository starredSyncRepository) {
+    HomeViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, ChronologyRepository chronologyRepository, PlaylistRepository playlistRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
         setHomeSectorList();
@@ -105,7 +102,6 @@ public class HomeViewModel extends AndroidViewModel {
         this.albumRepository = albumRepository;
         this.artistRepository = artistRepository;
         this.chronologyRepository = chronologyRepository;
-        this.favoriteRepository = favoriteRepository;
         this.playlistRepository = playlistRepository;
         this.starredSyncRepository = starredSyncRepository;
 
@@ -252,7 +248,9 @@ public class HomeViewModel extends AndroidViewModel {
             });
         }
 
+        int asked = ++pinsAsked;
         LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), remote -> {
+            if (asked != pinsAsked) return; // An older request answered last (v1 review VM-9)
             // A failure keeps the last answer: read as "no playlists", it emptied the section offline
             // or on a refresh during a network drop, though Room still had the pins (v1 review VM-3)
             if (remote != null) serverPlaylists = remote;

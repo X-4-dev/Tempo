@@ -17,7 +17,6 @@ import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.RatingRepository;
-import com.cappielloantonio.tempo.repository.SearchingRepository;
 import com.cappielloantonio.tempo.repository.ServerRepository;
 import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
@@ -65,7 +64,6 @@ public class AppContainer {
     private final Lazy<PlaylistRepository> playlists = new Lazy<>(PlaylistRepository::new);
     private final Lazy<QueueRepository> queues = new Lazy<>(QueueRepository::new);
     private final Lazy<RatingRepository> ratings = new Lazy<>(RatingRepository::new);
-    private final Lazy<SearchingRepository> searching = new Lazy<>(SearchingRepository::new);
     private final Lazy<ServerRepository> servers = new Lazy<>(ServerRepository::new);
     private final Lazy<SharingRepository> sharing = new Lazy<>(SharingRepository::new);
     private final Lazy<SongRepository> songs = new Lazy<>(SongRepository::new);
@@ -85,7 +83,6 @@ public class AppContainer {
     public PlaylistRepository playlists() { return playlists.get(); }
     public QueueRepository queues() { return queues.get(); }
     public RatingRepository ratings() { return ratings.get(); }
-    public SearchingRepository searching() { return searching.get(); }
     public ServerRepository servers() { return servers.get(); }
     public SharingRepository sharing() { return sharing.get(); }
     public SongRepository songs() { return songs.get(); }

@@ -558,4 +558,12 @@ class GeneratorQueryTest {
         assertEquals(null, sampleOf(card("genre", Match.IS_NONE_OF, texts("Tango"))))
         assertEquals(null, sampleOf(card("year", Match.IS, CardValue.Number(1960))))
     }
+
+    // A bpm test that can't be built is dropped, as for every other field: as text it read "AND null" (v1 review DATA-7)
+    @Test
+    fun aBpmConditionThatCantBeBuiltIsDropped() {
+        library.seed { facts("nonino") { bpm = 120 } }
+
+        assertTrue(songs(card("bpm", Match.CONTAINS, CardValue.Number(1))).isNotEmpty())
+    }
 }

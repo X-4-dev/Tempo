@@ -96,16 +96,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
     }
 
     private void init(Bundle args) {
-        if (args.getString(Constants.MEDIA_RECENTLY_PLAYED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_RECENTLY_PLAYED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_played);
-        } else if (args.getString(Constants.MEDIA_MOST_PLAYED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_MOST_PLAYED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_most_played);
-        } else if (args.getString(Constants.MEDIA_RECENTLY_ADDED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_RECENTLY_ADDED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_recently_added);
-        } else if (args.getString(Constants.MEDIA_BY_GENRE) != null) {
+        if (args.getString(Constants.MEDIA_BY_GENRE) != null) {
             songListPageViewModel.title = Constants.MEDIA_BY_GENRE;
             songListPageViewModel.genre = args.getParcelable(Constants.GENRE_OBJECT);
             songListPageViewModel.toolbarTitle = songListPageViewModel.genre.getGenre();
@@ -126,13 +117,6 @@ public class SongListPageFragment extends Fragment implements Navigates {
             songListPageViewModel.title = Constants.MEDIA_CHRONOLOGY;
             songListPageViewModel.chronologyPeriod = args.getInt(Constants.CHRONOLOGY_PERIOD, 0);
             songListPageViewModel.toolbarTitle = getString(R.string.home_title_top_songs);
-        } else if (args.getString(Constants.MEDIA_DOWNLOADED) != null) {
-            songListPageViewModel.title = Constants.MEDIA_DOWNLOADED;
-            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_downloaded);
-        } else if (args.getParcelable(Constants.ALBUM_OBJECT) != null) {
-            songListPageViewModel.album = args.getParcelable(Constants.ALBUM_OBJECT);
-            songListPageViewModel.title = Constants.MEDIA_FROM_ALBUM;
-            songListPageViewModel.toolbarTitle = songListPageViewModel.album.getName();
         }
     }
 
@@ -298,11 +282,6 @@ public class SongListPageFragment extends Fragment implements Navigates {
             openSearchOn(SearchFilters.years(songListPageViewModel.year, songListPageViewModel.year + 9));
         } else if (Constants.MEDIA_STARRED.equals(title)) {
             openSearchOn(SearchFilters.starredOnly());
-        } else if (Constants.MEDIA_DOWNLOADED.equals(title)) {
-            SearchFragment.open(this, SearchScope.downloads(getString(R.string.download_title_section)), SearchType.SONGS);
-        } else if (Constants.MEDIA_FROM_ALBUM.equals(title) && songListPageViewModel.album != null && songListPageViewModel.album.getId() != null) {
-            String name = songListPageViewModel.album.getName();
-            SearchFragment.open(this, SearchScope.album(name != null ? name : "", songListPageViewModel.album.getId()), null);
         } else {
             // A list the server ranks (top songs, recently played…), all of it loaded
             List<String> ids = new ArrayList<>();

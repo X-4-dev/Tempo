@@ -140,7 +140,7 @@ object GeneratorQuery {
                 if ((value as? CardValue.Bool)?.value != false) loved else "NOT ($loved)"
             }
             "duration" -> number("s.duration", match, value, args)
-            "bpm" -> "f.bpm IS NOT NULL AND " + number("f.bpm", match, value, args)
+            "bpm" -> number("f.bpm", match, value, args)?.let { "f.bpm IS NOT NULL AND $it" }
             else -> null
         }
     }

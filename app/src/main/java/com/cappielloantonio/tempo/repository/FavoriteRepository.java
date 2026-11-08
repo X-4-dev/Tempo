@@ -23,7 +23,6 @@ import java.util.ArrayList;
 import java.util.Map;
 import java.util.HashMap;
 import java.util.Date;
-import java.util.List;
 
 import retrofit2.Callback;
 
@@ -207,12 +206,6 @@ public class FavoriteRepository {
                 else unstar(song, album, artist, dropWhenAnswered);
             }
         });
-    }
-
-    /** The queued star changes. Blocks until the writes asked for before have landed. */
-    @NonNull
-    public List<Favorite> getFavorites() {
-        return DatabaseWorker.read(favoriteDao::getAll, new ArrayList<>());
     }
 
     public void starLater(@Nullable String id, String albumId, String artistId, boolean toStar) {

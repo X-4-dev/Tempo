@@ -102,12 +102,12 @@ class SubsonicRequestsTest {
     @Test
     fun theCredentialsComeAheadOfTheRequestsOwnParameters() {
         // NET-1: the call factory adds them, where Retrofit's parameter map used to put them first
-        val url = sent { it.browsingClient.getSimilarSongs2("song 1", 7) }
+        val url = sent { it.mediaRetrievalClient.getLyrics("Nina", "Sinnerman") }
 
         val names = (0 until url.querySize).map { url.queryParameterName(it) }
         assertEquals(setOf("u", "s", "t", "v", "c", "f"), names.take(6).toSet())
-        assertEquals(listOf("id", "count"), names.drop(6))
-        assertQuery(url, mapOf("id" to "song 1", "count" to 7))
+        assertEquals(listOf("artist", "title"), names.drop(6))
+        assertQuery(url, mapOf("artist" to "Nina", "title" to "Sinnerman"))
     }
 
     @Test
@@ -140,11 +140,6 @@ class SubsonicRequestsTest {
 
     private val libraryScoped: List<Pair<String, (Subsonic) -> Call<ApiResponse>>> = listOf(
         "getAlbumList2" to { s -> InFolder.getAlbumList2(s.albumSongListClient, "newest", 20, 0, null, null) },
-        "getRandomSongs" to { s -> InFolder.getRandomSongs(s.albumSongListClient, 50, null, null) },
-        "getRandomSongs with genre" to { s -> InFolder.getRandomSongs(s.albumSongListClient, 50, null, null, "Jazz") },
-        "getSongsByGenre" to { s -> InFolder.getSongsByGenre(s.albumSongListClient, "Jazz", 100, 0) },
-        "getArtists" to { s -> InFolder.getArtists(s.browsingClient) },
-        "search3" to { s -> InFolder.search3(s.searchingClient, "abc", 10, 5, 3) },
     )
 
     @Test
@@ -177,34 +172,21 @@ class SubsonicRequestsTest {
         val newest = sent { InFolder.getAlbumList2(it.albumSongListClient, "newest", 10, 0, null, null) }
         assertNull("no year range when there is none", newest.queryParameter("fromYear"))
         assertNull(newest.queryParameter("toYear"))
-
-        assertQuery(sent { InFolder.getRandomSongs(it.albumSongListClient, 50, 1990, 1999, "Jazz") },
-            mapOf("size" to 50, "fromYear" to 1990, "toYear" to 1999, "genre" to "Jazz"))
     }
 
     @Test
-    fun aGenreNameIsSentAsItIs() {
-        val url = sent { InFolder.getSongsByGenre(it.albumSongListClient, "Hip-Hop & Rap / R&B", 100, 200) }
+    fun aNameWithSymbolsIsSentAsItIs() {
+        val url = sent { it.mediaRetrievalClient.getLyrics("Hip-Hop & Rap / R&B", "Song") }
 
-        assertEquals("/rest/getSongsByGenre", url.encodedPath)
-        assertQuery(url, mapOf("genre" to "Hip-Hop & Rap / R&B", "count" to 100, "offset" to 200))
+        assertEquals("/rest/getLyrics", url.encodedPath)
+        assertQuery(url, mapOf("artist" to "Hip-Hop & Rap / R&B", "title" to "Song"))
     }
 
     @Test
     fun browsingSendsIdsAndCounts() {
-        assertQuery(sent { it.browsingClient.getIndexes("mf-1", 1_700_000_000_000L) },
-            mapOf("musicFolderId" to "mf-1", "ifModifiedSince" to 1_700_000_000_000L))
-        assertQuery(sent { it.browsingClient.getSimilarSongs2("ar-1", 25) }, mapOf("id" to "ar-1", "count" to 25))
-        assertQuery(sent { it.browsingClient.getTopSongs("Nina Simone", 20) }, mapOf("artist" to "Nina Simone", "count" to 20))
         assertEquals("/rest/getAlbum", sent { it.browsingClient.getAlbum("al-1") }.also {
             assertEquals("al-1", it.queryParameter("id"))
         }.encodedPath)
-    }
-
-    @Test
-    fun searchSendsTheQueryAndHowManyOfEach() {
-        assertQuery(sent { InFolder.search3(it.searchingClient, "abc def", 10, 5, 3) },
-            mapOf("query" to "abc def", "songCount" to 10, "albumCount" to 5, "artistCount" to 3))
     }
 
     @Test
@@ -257,12 +239,5 @@ class SubsonicRequestsTest {
     fun sharesSendTheirFields() {
         assertQuery(sent { it.sharingClient.createShare("s1", "For you", 1_800_000_000_000L) },
             mapOf("id" to "s1", "description" to "For you", "expires" to 1_800_000_000_000L))
-    }
-
-    @Test
-    fun streamsSendTheirOptions() {
-        val stream = sent { it.mediaRetrievalClient.stream("s1", 320, "opus") }
-        assertEquals("/rest/stream", stream.encodedPath)
-        assertQuery(stream, mapOf("id" to "s1", "maxBitRate" to 320, "format" to "opus"))
     }
 }

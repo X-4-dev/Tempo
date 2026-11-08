@@ -7,7 +7,6 @@ import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationSe
 import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalService
 import com.cappielloantonio.tempo.subsonic.api.open.OpenService
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService
-import com.cappielloantonio.tempo.subsonic.api.searching.SearchingService
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService
 import com.cappielloantonio.tempo.subsonic.api.system.SystemService
 import org.junit.Assert.assertEquals
@@ -25,7 +24,7 @@ class ServiceInterfacesTest {
     private val services = listOf(
         AlbumSongListService::class.java, BookmarksService::class.java, BrowsingService::class.java,
         MediaAnnotationService::class.java, MediaRetrievalService::class.java, OpenService::class.java,
-        PlaylistService::class.java, SearchingService::class.java, SharingService::class.java, SystemService::class.java,
+        PlaylistService::class.java, SharingService::class.java, SystemService::class.java,
     )
 
     @Test

@@ -28,7 +28,6 @@ import java.util.Objects;
 
 public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
-    private final boolean isOffline;
     // Covers in two columns, as the Albums catalogue shows them, rather than rows (UI polish, 2026-10-28)
     private final boolean grid;
 
@@ -37,13 +36,12 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
     // The order chosen with sort(), kept for the lists set after it (COMP-6); null: as they come
     private String order;
 
-    public AlbumHorizontalAdapter(ClickCallback click, boolean isOffline) {
-        this(click, isOffline, false);
+    public AlbumHorizontalAdapter(ClickCallback click) {
+        this(click, false);
     }
 
-    public AlbumHorizontalAdapter(ClickCallback click, boolean isOffline, boolean grid) {
+    public AlbumHorizontalAdapter(ClickCallback click, boolean grid) {
         this.click = click;
-        this.isOffline = isOffline;
         this.grid = grid;
         this.albums = Collections.emptyList();
         this.albumsFull = Collections.emptyList();

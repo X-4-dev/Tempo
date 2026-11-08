@@ -36,7 +36,6 @@ class BindingListAdapterTest {
         override fun idOf(item: String) = item.substringBefore(':')
         override fun sameContents(before: String, after: String) = before == after
         fun reorder(items: List<String>) = showReordered(items)
-        fun remove(position: Int) = removeAt(position)
         fun sortByText() = sortRows(compareBy { it.substringAfter(':') })
     }
 
@@ -180,18 +179,6 @@ class BindingListAdapterTest {
 
         assertEquals(199, adapter.itemCount)
         assertEquals(long.drop(1), adapter.items)
-    }
-
-    @Test
-    fun aRowRemovedWhileALongListIsDiffedStillGetsTheNewList() {
-        val long = (0 until 200).map { "s$it:Song $it" }
-        val adapter = Names().apply { setItems(long) }
-
-        adapter.setItems(long + "x:New")
-        adapter.remove(0)
-        held.single().run()
-
-        assertEquals(long + "x:New", adapter.items)
     }
 
     @Test

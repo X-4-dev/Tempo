@@ -104,8 +104,9 @@ class FreshStartTest {
     fun bigFoldersAreDeletedOffTheCallingThread() {
         val download = seed(external, "downloads/x.flac")
         val held = ArrayDeque<Runnable>()
+        storeEpoch(1)
 
-        FreshStart.runIfDue(context, 1, cancelWork) { held.add(it) }
+        FreshStart.runIfDue(context, 2, cancelWork) { held.add(it) }
 
         assertFalse(download.exists())
         assertTrue(trashIn(external.parentFile!!).isNotEmpty())
@@ -154,8 +155,9 @@ class FreshStartTest {
             override fun getExternalFilesDirs(type: String?) = arrayOf(external, card)
         }
         val onCard = seed(card, "downloads/z.flac")
+        storeEpoch(1)
 
-        FreshStart.runIfDue(twoVolumes, 1, cancelWork, inline)
+        FreshStart.runIfDue(twoVolumes, 2, cancelWork, inline)
 
         assertFalse(onCard.exists())
     }
@@ -163,17 +165,26 @@ class FreshStartTest {
     @Test
     fun aResetThatDiesHalfwayRunsAgainOnTheNextLaunch() {
         seedEverything()
+        storeEpoch(1)
 
-        runCatching { FreshStart.runIfDue(context, 1, { throw IllegalStateException("killed") }, inline) }
+        runCatching { FreshStart.runIfDue(context, 2, { throw IllegalStateException("killed") }, inline) }
 
-        assertEquals(0, storedEpoch())
-        assertTrue(FreshStart.runIfDue(context, 1, cancelWork, inline))
+        assertEquals(1, storedEpoch())
+        assertTrue(FreshStart.runIfDue(context, 2, cancelWork, inline))
     }
 
     @Test
-    fun aFreshInstallStoresTheEpoch() {
-        assertTrue(FreshStart.runIfDue(context, 1, cancelWork, inline))
+    fun aFreshInstallOnlyStoresTheEpoch() {
+        assertFalse(FreshStart.runIfDue(context, 1, cancelWork, inline))
 
         assertEquals(1, storedEpoch())
+    }
+
+    // A real install from before the epoch has settings; a new one has nothing to reset (v1 review UTIL-5)
+    @Test
+    fun aFreshInstallDoesntStartWorkManager() {
+        FreshStart.runIfDue(context, 1, cancelWork, inline)
+
+        assertEquals(0, cancels)
     }
 }

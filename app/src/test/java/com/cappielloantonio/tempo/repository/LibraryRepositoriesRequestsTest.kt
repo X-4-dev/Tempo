@@ -4,14 +4,11 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.subsonic.models.Child
-import com.cappielloantonio.tempo.subsonic.models.Directory
 import com.cappielloantonio.tempo.subsonic.models.Genre
 import com.cappielloantonio.tempo.subsonic.models.Genres
-import com.cappielloantonio.tempo.subsonic.models.Indexes
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder
 import com.cappielloantonio.tempo.subsonic.models.MusicFolders
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue
-import com.cappielloantonio.tempo.subsonic.models.SearchResult3
 import com.cappielloantonio.tempo.subsonic.models.Share
 import com.cappielloantonio.tempo.subsonic.models.Shares
 import com.cappielloantonio.tempo.testing.FakeDatabase

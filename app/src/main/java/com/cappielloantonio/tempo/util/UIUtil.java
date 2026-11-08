@@ -1,10 +1,7 @@
 package com.cappielloantonio.tempo.util;
 
 import android.content.Context;
-import android.content.res.TypedArray;
 import android.os.Bundle;
-import android.graphics.drawable.Drawable;
-import android.graphics.drawable.InsetDrawable;
 
 import android.view.View;
 import android.view.inputmethod.InputMethodManager;
@@ -19,7 +16,6 @@ import androidx.appcompat.widget.Toolbar;
 import androidx.core.os.LocaleListCompat;
 import androidx.fragment.app.Fragment;
 import androidx.navigation.fragment.NavHostFragment;
-import androidx.recyclerview.widget.DividerItemDecoration;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
@@ -27,7 +23,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.Artist;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.subsonic.models.Directory;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.MusicFolder;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
@@ -94,7 +89,6 @@ public class UIUtil {
         if (value instanceof Share) return ((Share) value).getId() == null;
         if (value instanceof Genre) return ((Genre) value).getGenre() == null;
         if (value instanceof MusicFolder) return ((MusicFolder) value).getId() == null;
-        if (value instanceof Directory) return ((Directory) value).getId() == null;
         // A Queue, Download or Chronology row parcels its id alone; a plain Child parcels whole (DATA-3)
         if (value instanceof Child && value.getClass() != Child.class) return ((Child) value).getTitle() == null;
         return false;
@@ -160,20 +154,6 @@ public class UIUtil {
         }
     }
 
-    public static DividerItemDecoration getDividerItemDecoration(Context context) {
-        int[] ATTRS = new int[]{android.R.attr.listDivider};
-
-        TypedArray a = context.obtainStyledAttributes(ATTRS);
-        Drawable divider = a.getDrawable(0);
-        InsetDrawable insetDivider = new InsetDrawable(divider, 42, 0, 42, 42);
-        a.recycle();
-
-        DividerItemDecoration itemDecoration = new DividerItemDecoration(context, DividerItemDecoration.VERTICAL);
-        itemDecoration.setDrawable(insetDivider);
-
-        return itemDecoration;
-    }
-
     private static LocaleListCompat getLocalesFromResources(Context context) {
         final List<String> tagsList = new ArrayList<>();
 
@@ -211,7 +191,7 @@ public class UIUtil {
             if (locale != null) {
                 localeArrayList.add(
                         new AbstractMap.SimpleEntry<>(
-                                Util.toPascalCase(locale.getDisplayName()),
+                                Util.toPascalCase(locale.getDisplayName(locale)),
                                 locale.toLanguageTag()
                         )
                 );

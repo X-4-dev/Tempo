@@ -11,7 +11,6 @@
     <string name="album_bottom_sheet_remove_all">Remove all</string>
     <string name="album_bottom_sheet_share">Share</string>
     <string name="album_bottom_sheet_shuffle">Shuffle</string>
-    <string name="album_catalogue_title">Albums</string>
     <string name="album_catalogue_title_expanded">Albums</string>
     <string name="album_error_retrieving_artist">Couldn\'t open this artist</string>
     <string name="album_list_page_most_played">Most played</string>
@@ -19,8 +18,6 @@
     <string name="album_list_page_recently_added">Recently added</string>
     <string name="album_list_page_recently_played">Last played</string>
     <string name="album_list_page_starred">Starred albums</string>
-    <string name="album_list_page_title">Albums</string>
-    <string name="album_page_extra_info_button">More like this</string>
     <string name="album_page_play_button">Play</string>
     <string name="album_page_about">About this album</string>
     <string name="album_page_release_date_label">Released on %1$s</string>
@@ -28,12 +25,10 @@
     <string name="album_page_shuffle_button">Shuffle</string>
     <string name="list_header_sort">Sort</string>
     <string name="list_header_filter">Filter</string>
-    <string name="list_header_done">Done</string>
     <string name="album_page_tracks_count_and_duration" translatable="false">%1$s · %2$s</string>
     <string name="app_name">Tempo</string>
     <string name="artist_bottom_sheet_instant_mix">Instant mix</string>
     <string name="artist_bottom_sheet_shuffle">Shuffle</string>
-    <string name="artist_catalogue_title">Artists</string>
     <string name="artist_catalogue_title_expanded">Artists</string>
     <string name="artist_error_retrieving_mix">Couldn\'t make a mix for this artist</string>
     <string name="artist_error_retrieving_tracks">Couldn\'t load this artist\'s songs</string>
@@ -42,7 +37,6 @@
     <string name="artist_list_page_title">Artists</string>
     <string name="artist_page_mix_button">Mix</string>
     <string name="artist_page_shuffle_button">Shuffle</string>
-    <string name="artist_page_switch_layout_button">Switch layout</string>
     <string name="artist_page_title_album_more_like_this_button">More like this</string>
     <string name="artist_page_title_album_section">Albums</string>
     <string name="artist_page_title_biography_more_button">More</string>
@@ -66,7 +60,6 @@
     <string name="disc_titleless">Disc %1$s</string>
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet</string>
-    <string name="download_shuffle_all_subtitle">Shuffle all</string>
     <string name="download_storage_dialog_sub_summary">Applies after a restart. New downloads wait until then.</string>
     <string name="download_storage_dialog_summary">Switching deletes the songs downloaded to the other location.</string>
     <string name="download_storage_dialog_title">Download location</string>
@@ -82,7 +75,6 @@
     <string name="error_required">Required</string>
     <string name="error_server_prefix">Start with http:// or https://</string>
     <string name="exo_download_notification_channel_name">Downloads</string>
-    <string name="genre_catalogue_title">Genre Catalogue</string>
     <string name="genre_mix_empty">Couldn\'t make a mix for this genre</string>
     <string name="genre_catalogue_title_expanded">Genres</string>
     <string name="home_rearrangement_dialog_negative_button">Cancel</string>
@@ -193,8 +185,6 @@
     <string name="player_queue_save_queue_failed">Couldn\'t save the play queue</string>
     <string name="player_queue_save_queue_success">Saved play queue</string>
     <string name="player_connection_failed">Couldn\'t connect to the player. Try again.</string>
-    <string name="player_server_priority">Server Priority</string>
-    <string name="playlist_catalogue_title">Playlist Catalogue</string>
     <string name="playlist_catalogue_title_expanded">Playlists</string>
     <string name="playlist_chooser_dialog_empty">No playlists yet</string>
     <string name="playlist_chooser_dialog_new">New playlist</string>
@@ -232,16 +222,12 @@
     <string name="server_unreachable_dialog_summary">Can\'t reach your server. If you continue, you won\'t be asked again for an hour.</string>
     <string name="server_unreachable_dialog_title">Server unreachable</string>
     <string name="settings_about_title">About</string>
-    <string name="settings_audio_transcode_download_format">Transcode format</string>
-    <string name="settings_audio_transcode_priority_toast">Priority on transcoding of track given to server</string>
     <string name="settings_download_storage_title">Download storage</string>
     <string name="settings_github_link">https://github.com/CappielloAntonio/tempo</string>
     <string name="settings_github_summary">Follow the development</string>
     <string name="settings_github_title">GitHub</string>
     <string name="settings_language">Language</string>
     <string name="settings_logout_title">Log out</string>
-    <string name="settings_media_cache">Size of media file cache</string>
-    <string name="settings_rounded_corner_size_summary">Sets the magnitude of the curvature angle.</string>
     <string name="settings_music_library">Music library</string>
     <string name="settings_music_library_all">All libraries</string>
     <string name="settings_system_language">System language</string>
@@ -249,8 +235,6 @@
     <string name="settings_summary_streaming_cache_size">%1$s · %2$s MB used</string>
     <string name="settings_auto_download_lyrics_summary">Keep lyrics for offline listening.</string>
     <string name="settings_theme">Theme</string>
-    <string name="settings_title_skip_min_star_rating_dialog">Songs with a rating of:</string>
-    <string name="settings_transcoded_download">Transcoded download</string>
     <string name="settings_version_summary" translatable="false">3.1.0</string>
     <string name="settings_version_title">Version</string>
     <string name="settings_download_wifi_only_summary">Downloads wait for Wi-Fi.</string>
@@ -286,13 +270,9 @@
     <string name="song_bottom_sheet_rate">Rate</string>
     <string name="song_bottom_sheet_remove">Remove</string>
     <string name="song_bottom_sheet_share">Share</string>
-    <string name="song_list_page_downloaded">Downloaded</string>
     <string name="song_list_page_load_error">Couldn\'t load these songs. Check your connection and try again.</string>
     <!-- A list page whose list couldn't be loaded, in place of its count (code health DATA-1) -->
     <string name="list_page_load_error">Couldn\'t load. Check your connection and try again.</string>
-    <string name="song_list_page_most_played">Most played songs</string>
-    <string name="song_list_page_recently_added">Recently added songs</string>
-    <string name="song_list_page_recently_played">Recently played songs</string>
     <string name="song_list_page_starred">Starred songs</string>
     <string name="song_list_page_top">%1$s\'s top songs</string>
     <string name="song_list_page_decade">%1$ds</string>
@@ -311,14 +291,12 @@
     <string name="streaming_cache_storage_dialog_title">Cache location</string>
     <string name="streaming_cache_storage_external_dialog_positive_button">SD card</string>
     <string name="streaming_cache_storage_internal_dialog_negative_button">Phone</string>
-    <string name="support_url" translatable="false">https://buymeacoffee.com/a.cappiello</string>
     <string name="track_info_album">Album</string>
     <string name="track_info_artist">Artist</string>
     <string name="track_info_bit_depth">Bit depth</string>
     <string name="track_info_bitrate">Bitrate</string>
     <string name="track_info_content_type">File type</string>
     <string name="track_info_dialog_positive_button">OK</string>
-    <string name="track_info_dialog_title">Track info</string>
     <string name="track_info_disc_number">Disc number</string>
     <string name="track_info_duration">Duration</string>
     <string name="track_info_genre">Genre</string>

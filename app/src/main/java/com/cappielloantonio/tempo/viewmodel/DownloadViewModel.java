@@ -22,8 +22,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class DownloadViewModel extends AndroidViewModel {
-    private static final String TAG = "DownloadViewModel";
-
     private final DownloadRepository downloadRepository;
 
     private final Section<List<Child>> downloadedTrackSample = new Section<>();
@@ -88,13 +86,17 @@ public class DownloadViewModel extends AndroidViewModel {
     }
 
     public void pushViewStack(DownloadStack level) {
-        ArrayList<DownloadStack> stack = viewStack.getValue();
+        ArrayList<DownloadStack> current = viewStack.getValue();
+        ArrayList<DownloadStack> stack = current != null ? new ArrayList<>(current) : new ArrayList<>();
         stack.add(level);
         viewStack.setValue(stack);
     }
 
     public void popViewStack() {
-        ArrayList<DownloadStack> stack = viewStack.getValue();
+        ArrayList<DownloadStack> current = viewStack.getValue();
+        // A second tap on go back lands before the button hides: the top level stays (v1 review VM-8)
+        if (current == null || current.size() <= 1) return;
+        ArrayList<DownloadStack> stack = new ArrayList<>(current);
         stack.remove(stack.size() - 1);
         viewStack.setValue(stack);
     }

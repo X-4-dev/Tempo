@@ -45,32 +45,6 @@ class PreferencesTest {
     }
 
     @Test
-    fun theOneOldListGoesToTheFirstAccountToReadIt() {
-        store.edit().putString("search_recents", "old").putString("server_id", "s").putString("user", "one").apply()
-
-        assertEquals("old", Preferences.getSearchRecents())
-
-        store.edit().putString("user", "two").apply()
-        assertNull(Preferences.getSearchRecents())
-    }
-
-    @Test
-    fun theOldSearchesAreAdoptedOnce() {
-        store.edit().putString("server_id", "s").putString("user", "one").apply()
-
-        assertTrue(Preferences.mayAdoptOldSearches())
-        assertFalse(Preferences.mayAdoptOldSearches())
-    }
-
-    @Test
-    fun anOldListMovedLeavesNoOldSearchesToAdopt() {
-        store.edit().putString("search_recents", "old").putString("server_id", "s").putString("user", "one").apply()
-        Preferences.getSearchRecents()
-
-        assertFalse(Preferences.mayAdoptOldSearches())
-    }
-
-    @Test
     fun storedNumbersAreRead() {
         store.edit().putString("image_cache_size", "750").putString("streaming_cache_size", " 1024 ")
             .putString("buffering_strategy", "1.5").apply()
@@ -90,16 +64,6 @@ class PreferencesTest {
         assertEquals(256L, Preferences.getStreamingCacheSize())
         assertEquals(1.0, Preferences.getBufferingStrategy(), 0.0)
         assertEquals(12, Preferences.getRoundedCornerSize())
-    }
-
-    @Test
-    fun theSettingsOfRemovedFeaturesGoAndTheRestStay() {
-        store.edit().putBoolean("podcast_section_visibility", false).putBoolean("radio_section_visibility", true)
-            .putBoolean("skip_silence", true).putString("image_cache_size", "750").apply()
-
-        Preferences.removeRetiredKeys()
-
-        assertEquals(setOf("image_cache_size"), store.all.keys)
     }
 
     @Test
@@ -260,11 +224,11 @@ class PreferencesTest {
     }
 
     @Test
-    fun aLowSecurityPasswordReadsBackPlain() {
-        // Saved by the removed "Low security" option; a token login needs the plain password
+    fun aPasswordThatLooksEncodedIsLeftAlone() {
+        // The removed "Low security" form: a real password can start the same way (v1 review UTIL-6)
         Preferences.setPassword("enc:736573616d65")
 
-        assertEquals("sesame", Preferences.getPassword())
+        assertEquals("enc:736573616d65", Preferences.getPassword())
     }
 
     @Test

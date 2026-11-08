@@ -102,10 +102,6 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
         } else if (args.getString(Constants.ALBUM_NEW_RELEASES) != null) {
             albumListPageViewModel.title = Constants.ALBUM_NEW_RELEASES;
             pageTitle = getString(R.string.album_list_page_new_releases);
-        } else if (args.getParcelable(Constants.ARTIST_OBJECT) != null) {
-            albumListPageViewModel.artist = args.getParcelable(Constants.ARTIST_OBJECT);
-            albumListPageViewModel.title = Constants.ALBUM_FROM_ARTIST;
-            pageTitle = albumListPageViewModel.artist.getName();
         }
     }
 
@@ -133,7 +129,6 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
 
         albumHorizontalAdapter = new AlbumHorizontalAdapter(
                 this,
-                albumListPageViewModel.title.equals(Constants.ALBUM_FROM_ARTIST),
                 true
         );
         // Defer scroll position restoration until the async album list has loaded; otherwise
@@ -207,7 +202,6 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
                 );
                 break;
             case Constants.ALBUM_STARRED:
-            case Constants.ALBUM_FROM_ARTIST:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.album_count, albums.size(), albums.size()));
                 break;
         }

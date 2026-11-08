@@ -8,11 +8,9 @@ import android.widget.EditText
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
-import com.cappielloantonio.tempo.database.DatabaseWorker
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
-import com.cappielloantonio.tempo.model.RecentSearch
 import com.cappielloantonio.tempo.search.SearchFilters
 import com.cappielloantonio.tempo.search.SearchScope
 import com.cappielloantonio.tempo.search.SearchSort
@@ -60,8 +58,7 @@ class SearchScreenshotTest {
     private fun open(qualifiers: String?, args: Bundle? = null): MainScreen {
         if (qualifiers != null) RuntimeEnvironment.setQualifiers(qualifiers)
         val screen = MainScreen().signedIn().also { screen = it }
-        screen.database.db.recentSearchDao().insert(RecentSearch("coltrane", 2_000))
-        DatabaseWorker.read({ null }, null)
+        com.cappielloantonio.tempo.util.Preferences.setSearchRecents("""[{"kind":"QUERY","id":"coltrane","title":"coltrane"}]""")
         screen.launch()
         library = InMemoryLibrary().also { lib ->
             lib.seed {

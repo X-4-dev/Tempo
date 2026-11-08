@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 import java.util.function.LongSupplier;
 
 public class MainViewModel extends AndroidViewModel {
-    private static final String TAG = "SearchViewModel";
+    private static final String TAG = "MainViewModel";
 
     private final SystemRepository systemRepository;
     private final QueueRepository queueRepository;

@@ -7,7 +7,6 @@ import com.cappielloantonio.tempo.subsonic.api.mediaannotation.MediaAnnotationSe
 import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalService;
 import com.cappielloantonio.tempo.subsonic.api.open.OpenService;
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService;
-import com.cappielloantonio.tempo.subsonic.api.searching.SearchingService;
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService;
 import com.cappielloantonio.tempo.subsonic.api.system.SystemService;
 import com.cappielloantonio.tempo.subsonic.base.Version;
@@ -94,10 +93,6 @@ public class Subsonic {
 
     public PlaylistService getPlaylistClient() {
         return service(PlaylistService.class);
-    }
-
-    public SearchingService getSearchingClient() {
-        return service(SearchingService.class);
     }
 
     public AlbumSongListService getAlbumSongListClient() {

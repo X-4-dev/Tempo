@@ -220,19 +220,6 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     }
 
     /**
-     * Removes the row at {@code position} at once (a row swiped away, a download removed): the one
-     * change a list makes without being set again.
-     */
-    @MainThread
-    protected void removeAt(int position) {
-        if (position < 0 || position >= items.size()) return;
-        List<T> fewer = new ArrayList<>(items);
-        fewer.remove(position);
-        items = fewer;
-        notifyItemRemoved(position);
-    }
-
-    /**
      * Moves a dragged row to {@code to}, the rows it passed closing up, as notifyItemMoved draws it (a
      * fast drag can pass several): the list isn't set again until it is dropped, and then nothing
      * differs, so the rows drawn must already be the list.
