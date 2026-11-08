@@ -34,6 +34,8 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
 
     private List<AlbumID3> albumsFull;
     private List<AlbumID3> albums;
+    // The order chosen with sort(), kept for the lists set after it (COMP-6); null: as they come
+    private String order;
 
     public AlbumHorizontalAdapter(ClickCallback click, boolean isOffline) {
         this(click, isOffline, false);
@@ -83,6 +85,8 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
         List<AlbumID3> before = this.albums;
         this.albumsFull = albums != null ? albums : Collections.emptyList();
         this.albums = new ArrayList<>(albumsFull);
+        // In the order chosen: a refresh went back to the list's own while the Sort button named another (v1 review COMP-6)
+        if (order != null) sortShown(order);
         showRows(before, this.albums, AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
     }
 
@@ -157,11 +161,16 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
     /** The order the list came in (Most played, Last played…), back again after another. */
     public static final String ORDER_AS_LISTED = "ORDER_AS_LISTED";
 
+    /** Sorts the rows, and the lists set after (a refresh), by {@code order}. */
     public void sort(String order) {
+        this.order = ORDER_AS_LISTED.equals(order) ? null : order;
+        if (this.order == null) albums = new ArrayList<>(albumsFull);
+        else sortShown(order);
+        notifyDataSetChanged();
+    }
+
+    private void sortShown(String order) {
         switch (order) {
-            case ORDER_AS_LISTED:
-                albums = new ArrayList<>(albumsFull);
-                break;
             case Constants.ALBUM_ORDER_BY_ARTIST:
                 albums.sort(Comparator.comparing(AlbumID3::getArtist, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)));
                 break;
@@ -178,7 +187,5 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
                 albums.sort(Comparator.comparing(AlbumID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
-
-        notifyDataSetChanged();
     }
 }

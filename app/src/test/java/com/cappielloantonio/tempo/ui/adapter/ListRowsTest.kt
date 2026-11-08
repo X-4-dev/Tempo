@@ -150,6 +150,78 @@ class ListRowsTest {
         assertEquals("nothing lost or repeated", listOf("A", "B", "C"), adapter.items.mapNotNull { it.name }.sorted())
     }
 
+    // ---- v1 review COMP-6: a chosen sort outlives a refresh --------------------------------------
+    // The list emits again (a playlist renamed from its ⋮, a refetch) while the Sort button still
+    // names the order chosen: the rows went back to the server's order
+
+    @Test
+    fun aRefreshedPlaylistCatalogueKeepsTheChosenOrder() {
+        val adapter = PlaylistHorizontalAdapter(click).apply { setItems(listOf(playlist("B"), playlist("C"), playlist("A"))) }
+        settle()
+        adapter.sort(Constants.PLAYLIST_ORDER_BY_NAME)
+        settle()
+
+        adapter.setItems(listOf(playlist("D"), playlist("B"), playlist("A2"), playlist("C")))
+        settle()
+
+        assertEquals(listOf("A2", "B", "C", "D"), adapter.items.map { it.name })
+    }
+
+    @Test
+    fun aRefreshedShuffleKeepsItsPlacesWithNewRowsLast() {
+        val adapter = PlaylistHorizontalAdapter(click).apply { setItems((1..20).map { playlist("P$it") }) }
+        settle()
+        adapter.sort(Constants.PLAYLIST_ORDER_BY_RANDOM)
+        settle()
+        val shuffled = adapter.items.map { it.name }
+
+        // P7 deleted, P21 added: the others keep their shuffled places
+        adapter.setItems((1..21).filter { it != 7 }.map { playlist("P$it") })
+        settle()
+
+        assertEquals(shuffled.filter { it != "P7" } + "P21", adapter.items.map { it.name })
+    }
+
+    @Test
+    fun aRefreshedArtistListKeepsTheChosenOrder() {
+        val adapter = ArtistHorizontalAdapter(click).apply { setItems(listOf(artist("B", 2), artist("C", 3), artist("A", 1))) }
+        settle()
+        adapter.sort(Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED)
+        settle()
+
+        adapter.setItems(listOf(artist("A", 1), artist("D", 4), artist("B", 2)))
+        settle()
+
+        assertEquals(listOf("D", "B", "A"), adapter.shown())
+        // The order they came in stays the search's
+        assertEquals(listOf("A", "D", "B"), adapter.items.map { it.name })
+    }
+
+    @Test
+    fun aRefreshedGenreCatalogueKeepsTheChosenOrder() {
+        fun genre(name: String) = Genre().apply { genre = name }
+        val adapter = GenreCatalogueAdapter(click).apply { setItems(listOf(genre("Soul"), genre("Jazz"))) }
+        adapter.sort(Constants.GENRE_ORDER_BY_NAME)
+
+        adapter.setItems(listOf(genre("Soul"), genre("Blues"), genre("Jazz")))
+        settle()
+
+        assertEquals(listOf("Blues", "Jazz", "Soul"), (0 until adapter.itemCount).map { adapter.getItem(it).genre })
+    }
+
+    @Test
+    fun aRefreshedAlbumListKeepsTheChosenOrderUntilItsOwnIsChosenAgain() {
+        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
+
+        adapter.setItems(ranked + album("D", "Ann", 1980, 4))
+        assertEquals(listOf("D", "B", "A", "C"), adapter.names())
+
+        adapter.sort(AlbumHorizontalAdapter.ORDER_AS_LISTED)
+        adapter.setItems(ranked)
+        assertEquals(listOf("B", "C", "A"), adapter.names())
+    }
+
     // ---- UI-B1: the lists dragged in place ------------------------------------------------------
 
     private fun sector(id: String, shown: Boolean = true) = HomeSector(id, "Section $id", shown, 0)
