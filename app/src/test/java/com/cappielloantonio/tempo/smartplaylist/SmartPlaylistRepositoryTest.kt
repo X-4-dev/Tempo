@@ -138,6 +138,31 @@ class SmartPlaylistRepositoryTest {
     }
 
     @Test
+    fun anAnswerForThePreviousLoginIsDroppedAndAskedAgain() {
+        // DATA-5: the old login's answer, landing after the switch, must not be shown or run the waiting callbacks
+        var login = "admin@srv"
+        val queued = ArrayDeque<Runnable>()
+        val repository = SmartPlaylistRepository({ api }, { queued += it }, direct, { now }, { login })
+        fake.playlists += fake.playlist("p2", "Admin's", rules = tango)
+        var ran = 0
+        repository.whenIdsKnown { ran++ }
+
+        login = "plain@srv"
+        queued.removeFirst().run()
+
+        assertEquals(0, ran)
+        assertNull(repository.list().value)
+        assertEquals("asked again for the new login", 1, queued.size)
+
+        fake.playlists.clear()
+        queued.removeFirst().run()
+
+        assertEquals(1, ran)
+        assertTrue(repository.list().value!!.isEmpty())
+        assertFalse(repository.isSmart(Playlist("p2")))
+    }
+
+    @Test
     fun fetchReadsTheServerNotTheKeptList() {
         // Review finding 9: rules edited in another app since the list was kept must not be overwritten
         fake.playlists += fake.playlist("p2", "Tango", rules = tango)
