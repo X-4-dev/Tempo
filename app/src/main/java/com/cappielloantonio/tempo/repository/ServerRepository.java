@@ -27,7 +27,8 @@ public class ServerRepository {
     private static final String TAG = "ServerRepository";
     private static final String PASSWORDS_MOVED = "server_passwords_moved";
 
-    private final ServerDao serverDao = AppDatabase.getInstance().serverDao();
+    private final AppDatabase database = AppDatabase.getInstance();
+    private final ServerDao serverDao = database.serverDao();
 
     @NonNull
     public LiveData<List<Server>> getLiveServer() {
@@ -54,11 +55,19 @@ public class ServerRepository {
     public void delete(Server server) {
         SecretStore.setServerPassword(App.getInstance().getSecrets(), server.getServerId(), null);
         String serverId = server.getServerId();
-        DatabaseWorker.write(() -> AppDatabase.getInstance().runInTransaction(() -> {
+        DatabaseWorker.write(() -> database.runInTransaction(() -> {
             serverDao.delete(server);
-            AppDatabase.getInstance().generatorDao().deleteForServer(serverId);
-            AppDatabase.getInstance().favoriteDao().deleteForServer(serverId);
+            database.generatorDao().deleteForServer(serverId);
+            database.favoriteDao().deleteForServer(serverId);
         }));
+    }
+
+    /**
+     * A saved server moved to an address that may be another Navidrome: its queued star changes name
+     * the old server's songs and must not be sent to the new one (v1 review DATA-1, DATA-10).
+     */
+    public void forgetQueuedStars(String serverId) {
+        DatabaseWorker.write(() -> database.favoriteDao().deleteForServer(serverId));
     }
 
     /** Once: the passwords an earlier build left in the table move to the encrypted store. */

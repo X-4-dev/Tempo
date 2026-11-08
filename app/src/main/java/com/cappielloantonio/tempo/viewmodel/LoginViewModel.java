@@ -63,6 +63,7 @@ public class LoginViewModel extends AndroidViewModel {
         if (toEdit != null && toEdit.getServerId().equals(server.getServerId())
                 && !LocalLibrary.sameAddress(toEdit.getAddress(), server.getAddress())) {
             LocalLibrary.get().deleteServer(server.getServerId());
+            serverRepository.forgetQueuedStars(server.getServerId());
         }
         serverRepository.insert(server);
     }

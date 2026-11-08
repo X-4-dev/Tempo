@@ -192,6 +192,28 @@ class SmallViewModelsTest {
         verify(constructed(ServerRepository::class.java)).delete(edited)
     }
 
+    // Code review of fix/v1-migration-20: queued star changes now wait for their login (DATA-1), and
+    // a server edited to another address may be another Navidrome, where its song ids mean nothing
+    @Test
+    fun aServerMovedToAnotherAddressForgetsItsQueuedStars() {
+        val viewModel = LoginViewModel(application, serverRepository)
+        viewModel.setServerToEdit(server("s1"))
+
+        viewModel.addServer(Server("s1", "Home", "user", "pass", "https://elsewhere.example", null, 0L))
+
+        verify(constructed(ServerRepository::class.java)).forgetQueuedStars("s1")
+    }
+
+    @Test
+    fun aServerRenamedKeepsItsQueuedStars() {
+        val viewModel = LoginViewModel(application, serverRepository)
+        viewModel.setServerToEdit(server("s1"))
+
+        viewModel.addServer(Server("s1", "Renamed", "user", "pass", "https://music.example", null, 0L))
+
+        verify(constructed(ServerRepository::class.java), never()).forgetQueuedStars(any())
+    }
+
     @Test
     fun deletingWithNothingChosenDeletesNothing() {
         LoginViewModel(application, serverRepository).deleteServer(null)
