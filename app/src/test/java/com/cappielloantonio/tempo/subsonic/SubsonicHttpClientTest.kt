@@ -90,7 +90,8 @@ class SubsonicHttpClientTest {
         val photos = SubsonicHttpClient.artistPhotos(images)
 
         assertEquals(10_000, photos.readTimeoutMillis)
-        assertEquals(images.connectTimeoutMillis, photos.connectTimeoutMillis)
+        // And to connect (NET-11): the patient retry gave up on a slow handshake as the first try did
+        assertEquals(10_000, photos.connectTimeoutMillis)
         assertSame(images.connectionPool, photos.connectionPool)
         assertEquals(images.interceptors, photos.interceptors)
         // Their own queue: the slow ones wait there, a few at a time
