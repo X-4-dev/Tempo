@@ -496,12 +496,42 @@ class MediaServiceTest {
         val service = start()
         val sent = MediaItem.Builder()
             .setMediaId("r")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://radio.example/live")).build())
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Station").setExtras(bundleOf("uri" to "https://radio.example/live")).build())
             .build()
 
         val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(sent)).get().single()
 
         assertEquals("https://radio.example/live", added.mediaMetadata.artist)
+    }
+
+    @Test
+    fun itemsWithoutAnAddressAreDroppedNotHandedToThePlayer() {
+        // v1 review PB-5: a play-from-search or a media id from a trusted controller (an assistant)
+        // came with no address, and the player's checkNotNull(localConfiguration) failed
+        val service = start()
+        val searched = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("tango").build())
+            .build()
+        val byId = MediaItem.Builder().setMediaId("s9").build()
+        val song = MediaItem.Builder().setMediaId("a")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://music.example/rest/stream?id=a")).build())
+            .build()
+
+        val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(searched, byId, song)).get()
+        assertEquals(listOf("a"), added.map { it.mediaId })
+        assertTrue(added.all { it.localConfiguration != null })
+
+        val none = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(searched))
+        assertTrue(runCatching { none.get() }.isFailure)
+    }
+
+    @Test
+    fun theServiceDoesNotClaimVoiceSearch() {
+        // BUILD-10: MEDIA_PLAY_FROM_SEARCH advertised a search nothing implements
+        val found = context.packageManager.queryIntentServices(
+            android.content.Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH").setPackage(context.packageName), 0)
+        assertTrue(found.isEmpty())
     }
 
     @Test

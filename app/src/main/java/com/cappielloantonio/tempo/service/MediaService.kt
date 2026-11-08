@@ -609,7 +609,14 @@ class MediaService : MediaLibraryService() {
             if (!mayAddItems(mediaSession, controller)) {
                 return Futures.immediateFailedFuture(UnsupportedOperationException("${controller.packageName} may not add items"))
             }
-            val updatedMediaItems = mediaItems.map { mediaItem ->
+            // An item with no address (a play-from-search or a media id from an assistant) built a
+            // MediaItem the player can't load: checkNotNull(localConfiguration) failed when it was
+            // set. Nothing searches or looks ids up here, so they are dropped (v1 review PB-5)
+            val playable = mediaItems.filter { it.requestMetadata.mediaUri != null }
+            if (playable.isEmpty()) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException("No item with an address to play"))
+            }
+            val updatedMediaItems = playable.map { mediaItem ->
                 val mediaMetadata = mediaItem.mediaMetadata
 
                 val artist = if (mediaMetadata.artist != null) mediaMetadata.artist
