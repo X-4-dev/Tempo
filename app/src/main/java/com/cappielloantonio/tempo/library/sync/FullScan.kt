@@ -128,7 +128,14 @@ class FullScan(private val engine: SyncEngine) {
             Stage.GENRES -> {
                 val libraries = api.musicFolders()
                 engine.onePage(stage, state, { api.genres() }) { page, st ->
-                    dao.upsertGenres(page.items.map { it.row.apply { seenScan = st.scanId } })
+                    // The listing has no counts: the stored ones stay until the recount at the end (LIB-4)
+                    val stored = dao.storedGenres().associateBy { it.id }
+                    dao.upsertGenres(page.items.map { item ->
+                        item.row.apply {
+                            seenScan = st.scanId
+                            stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
+                        }
+                    })
                     dao.replaceLibraries(libraries)
                 }
             }

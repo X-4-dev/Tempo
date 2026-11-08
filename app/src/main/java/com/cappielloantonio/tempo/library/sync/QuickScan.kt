@@ -33,6 +33,16 @@ class QuickScan(
     private val api = engine.api
     private val writer = RowWriter(dao)
 
+    /**
+     * The genres whose counts this run may have changed (v1 review LIB-4): those of every album and
+     * song it rewrote or deleted, read before and after. A pass started again keeps what the first
+     * one touched.
+     */
+    private val touchedGenres = LinkedHashSet<String>()
+
+    /** The last sync didn't finish: what it rewrote no longer looks changed, so every genre is recounted. */
+    private var recountAll = false
+
     /** Navidrome scanned during this pass. */
     private class ServerScanned : RuntimeException("Navidrome scanned during the Quick Scan")
 
@@ -42,6 +52,7 @@ class QuickScan(
     fun run(): SyncOutcome = engine.run {
         val state = engine.state()
         if (!state.fullScanDone) return@run SyncOutcome.Failed(SyncOutcome.Reason.NEEDS_FULL_SCAN, null)
+        recountAll = state.result?.interrupted == true
 
         var scan = api.scanStatus()
         // Never while Navidrome scans: its artist data fill writes until the scan ends
@@ -129,7 +140,14 @@ class QuickScan(
         val libraries = api.musicFolders()
         val page = api.genres()
         engine.db.runInTransaction {
-            dao.upsertGenres(page.items.map { it.row.apply { seenScan = state.scanId } })
+            // The listing has no counts: the stored ones stay until this run recounts them (LIB-4)
+            val stored = dao.storedGenres().associateBy { it.id }
+            dao.upsertGenres(page.items.map { item ->
+                item.row.apply {
+                    seenScan = state.scanId
+                    stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
+                }
+            })
             dao.replaceLibraries(libraries)
         }
         if (page.received != page.total || state.scanMoved) return
@@ -155,9 +173,11 @@ class QuickScan(
             engine.db.runInTransaction {
                 // the artists they named before, as well as now
                 changes.artists += dao.albumArtistIdsOf(fresh.map { it.row.id } + page.missingIds)
+                touchedGenres += dao.genreIdsOfAlbums(fresh.map { it.row.id } + page.missingIds)
                 writer.albums(fresh, state.scanId)
                 fresh.maxOfOrNull { it.row.importedAt }?.let { state.pendingWatermark = maxOf(state.pendingWatermark, it) }
                 dao.deleteAlbumsWithSongs(page.missingIds)
+                touchedGenres += dao.genreIdsOfAlbums(fresh.map { it.row.id })
                 engine.save(state)
             }
             changes.listed += fresh.map { it.row.id }
@@ -195,10 +215,14 @@ class QuickScan(
             }
             engine.db.runInTransaction {
                 movedFrom += dao.albumsSongsLeave(items.map { it.row.id } + missing, batch)
+                // their genres before: the albums' own songs were read with the albums; these are songs
+                // coming from albums not listed as changed (or from an earlier batch)
+                touchedGenres += dao.genreIdsOfSongs(items.map { it.row.id } + missing)
                 // Written in place, then what didn't come back goes: songs keep their rowids (LIB-P3)
                 writer.songs(items, state.scanId)
                 dao.deleteSongsOfAlbumsNotSeen(batch, state.scanId)
                 dao.deleteSongs(missing)
+                touchedGenres += dao.genreIdsOfAlbums(batch)
             }
             done += batch.size
             engine.progress(SyncProgress(Stage.SONGS, done, changes.listed.size))
@@ -209,6 +233,7 @@ class QuickScan(
         engine.db.runInTransaction {
             val empty = dao.albumsWithoutSongs(left)
             changes.artists += dao.albumArtistIdsOf(empty)
+            touchedGenres += dao.genreIdsOfAlbums(empty)
             dao.deleteAlbumsWithSongs(empty)
             dao.recountAlbums(left - empty.toSet())
         }
@@ -271,7 +296,7 @@ class QuickScan(
         Ended(engine.fail(SyncOutcome.Reason.TOO_MANY_CHANGES, count.toString(), count.toString()))
 
     private fun finish(state: SyncStateRow): SyncOutcome {
-        dao.recountGenres()
+        if (recountAll) dao.recountGenres() else dao.recountGenres(touchedGenres.toList())
         engine.finishScan(state, KIND, ScanResult.DONE, dao.maxArtistDataChangedAt() ?: state.artistDataMark)
         // A library synced before artist data existed has it from its first Quick Scan
         val artistDataNow = !state.readyArtistData

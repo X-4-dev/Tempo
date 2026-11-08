@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.library.read
 import com.cappielloantonio.tempo.library.LocalLibrary
 
 import androidx.paging.PagingSource
+import com.cappielloantonio.tempo.library.db.LibraryClosedException
 import androidx.paging.PagingState
 import androidx.room.InvalidationTracker
 import androidx.room.RoomDatabase
@@ -20,7 +21,7 @@ import java.lang.ref.WeakReference
  * count and page.
  */
 class CountedPagingSource<T : Any>(
-    db: RoomDatabase,
+    private val db: RoomDatabase,
     tables: Array<String>,
     private val count: () -> Int,
     private val page: (limit: Int, offset: Int) -> List<T>,
@@ -31,6 +32,8 @@ class CountedPagingSource<T : Any>(
     private var total = -1
 
     init {
+        open.add(this)
+        registerInvalidatedCallback { open.remove(this) }
         val tracker = db.invalidationTracker
         val observer = Observer(tables, WeakReference(this), tracker)
         tracker.addObserver(observer)
@@ -63,10 +66,30 @@ class CountedPagingSource<T : Any>(
         /** How often a list follows a running sync's writes. */
         const val SYNC_REFRESH_MS = 5_000L
 
+        /** The sources not invalidated yet, held weakly. */
+        private val open: MutableSet<CountedPagingSource<*>> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap()))
+
+        /**
+         * Invalidates every source on [db], a library being closed (v1 review LIB-3): the pager makes
+         * its next one on the library open then, or none, instead of paging on through the old one.
+         */
+        @JvmStatic
+        fun invalidateAll(db: RoomDatabase) {
+            val sources = synchronized(open) { open.filter { it.db === db } }
+            sources.forEach { it.invalidate() }
+        }
+
         private val refreshes by lazy { android.os.Handler(android.os.Looper.getMainLooper()) }
     }
 
-    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> = withContext(dispatcher) {
+    override suspend fun load(params: LoadParams<Int>): LoadResult<Int, T> = try {
+        loadPage(params)
+    } catch (e: LibraryClosedException) {
+        // Closed under the load (an account switch): the next source reads the library open now
+        LoadResult.Invalid()
+    }
+
+    private suspend fun loadPage(params: LoadParams<Int>): LoadResult<Int, T> = withContext(dispatcher) {
         if (params is LoadParams.Refresh || total < 0) total = count()
         val key = params.key ?: 0
         val (offset, limit) = when (params) {

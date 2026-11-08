@@ -703,6 +703,94 @@ class QuickScanTest {
         assertEquals(2, count("SELECT song_count FROM genre WHERE id = 'g1'")) // recounted: s1, s3
     }
 
+    // ---- Genre counts (v1 review LIB-4) ------------------------------------------------------------
+
+    private fun genreCounts(id: String) = "${count("SELECT song_count FROM genre WHERE id = '$id'")}/${count("SELECT album_count FROM genre WHERE id = '$id'")}"
+
+    private fun setGenreCounts(id: String, songs: Int, albums: Int) =
+        db.openHelper.writableDatabase.execSQL("UPDATE genre SET song_count = $songs, album_count = $albums WHERE id = '$id'")
+
+    @Test
+    fun onlyTheGenresAPassTouchedAreRecounted() {
+        // Blues is only a3's, which this pass doesn't read (a2, at the watermark, is read again each time)
+        fake.genres += fake.genre("g3", "Blues")
+        fake.albums[2] = fake.album("a3", artistId = "ar2", genres = listOf("g3" to "Blues"), importedAt = "2026-10-02T00:00:00Z")
+        fullScan()
+        // A count no recount would give: it stays as it is
+        setGenreCounts("g3", 99, 99)
+        fake.songs[1] = fake.song("s2", "a1") // no longer Rock
+        bump("a1")
+
+        quickScan()
+
+        assertEquals("s1, s3; a1, a2", "2/2", genreCounts("g1"))
+        assertEquals("99/99", genreCounts("g3"))
+    }
+
+    @Test
+    fun theGenrePhaseKeepsTheStoredCounts() {
+        // The server's genre listing has no counts: they were written as 0 until the recount at the end
+        fullScan()
+        val during = mutableListOf<String>()
+        val engine = SyncEngine(db = db, api = api, clock = { now }, isStopped = { false }, onReady = {},
+            progress = { if (it.stage == Stage.ALBUMS) during += genreCounts("g2") },
+            afterPage = { _, _ -> }, pageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), inFlight = 1).also { engines += it }
+        bump("a1")
+        fake.lastScan = "2026-10-12T08:00:00Z"
+        now += 1_000
+
+        QuickScan(engine).run()
+
+        assertEquals("Jazz while the albums are read", "2/2", during.first())
+        assertEquals("2/2", genreCounts("g2"))
+    }
+
+    @Test
+    fun anAlbumRetaggedIsTakenFromItsOldGenreAndGivenToItsNewOne() {
+        fullScan()
+        val jazz = "g2" to "Jazz"
+        fake.albums[0] = fake.album("a1", artistId = "ar1", genres = listOf(jazz), importedAt = "2026-10-05T00:00:00Z")
+        fake.songs[0] = fake.song("s1", "a1", genres = listOf(jazz))
+        fake.songs[1] = fake.song("s2", "a1", genres = listOf(jazz))
+
+        quickScan()
+
+        assertEquals("s3; a2", "1/1", genreCounts("g1"))
+        assertEquals("s1, s2, s3, s4; a1, a2, a3", "4/3", genreCounts("g2"))
+    }
+
+    @Test
+    fun aSongMovedOutOfAnUnchangedAlbumLeavesItsOldGenreRecounted() {
+        // s1 is the only Blues song, in a1, which this pass doesn't read
+        fake.genres += fake.genre("g3", "Blues")
+        fake.songs[0] = fake.song("s1", "a1", genres = listOf("g3" to "Blues"))
+        fullScan()
+        assertEquals("1/0", genreCounts("g3"))
+        // s1 retagged into a3 as Jazz: only a3 is listed as changed
+        fake.songs[0] = fake.song("s1", "a3", genres = listOf("g2" to "Jazz"))
+        bump("a3")
+
+        quickScan()
+
+        assertEquals("0/0", genreCounts("g3"))
+        assertEquals("s1, s3, s4; a2, a3", "3/2", genreCounts("g2"))
+    }
+
+    @Test
+    fun aPassAfterOneThatDidntFinishRecountsEveryGenre() {
+        // What the unfinished pass rewrote is no longer seen as changed: only a full recount finds it
+        fake.genres += fake.genre("g3", "Blues")
+        fake.albums[2] = fake.album("a3", artistId = "ar2", genres = listOf("g3" to "Blues"), importedAt = "2026-10-02T00:00:00Z")
+        fullScan()
+        setGenreCounts("g3", 99, 99)
+        db.syncDao().saveState(state().apply { result = ScanResult.STOPPED })
+        bump("a1")
+
+        quickScan()
+
+        assertEquals("no song; a3", "0/1", genreCounts("g3"))
+    }
+
     @Test
     fun aSuccessfulQuickScanLeavesFullScanDoneAndReadyFlags() {
         fullScan()

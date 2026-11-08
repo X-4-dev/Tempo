@@ -272,6 +272,43 @@ public abstract class SyncDao {
             + "album_count = (SELECT COUNT(*) FROM album_genre WHERE album_genre.genre_id = genre.id)")
     public abstract void recountGenres();
 
+    /**
+     * These genres' counts only: a Quick Scan's, as recounting every genre read the whole
+     * (genre, song) index, 7.1 M rows on a large library, for one changed album (v1 review LIB-4).
+     */
+    @Transaction
+    public void recountGenres(List<String> ids) {
+        Chunks.each(ids, Chunks.MAX, chunk -> recountGenresChunk(chunk));
+    }
+
+    @Query("UPDATE genre SET song_count = (SELECT COUNT(*) FROM song_genre WHERE song_genre.genre_id = genre.id), "
+            + "album_count = (SELECT COUNT(*) FROM album_genre WHERE album_genre.genre_id = genre.id) WHERE id IN (:ids)")
+    protected abstract void recountGenresChunk(List<String> ids);
+
+    /** The genres of these albums and of their stored songs. */
+    @Transaction
+    public List<String> genreIdsOfAlbums(List<String> albumIds) {
+        // the query binds the ids twice
+        return Chunks.collect(albumIds, Chunks.MAX / 2, chunk -> genreIdsOfAlbumsChunk(chunk));
+    }
+
+    @Query("SELECT genre_id FROM album_genre WHERE album_id IN (:albumIds) "
+            + "UNION SELECT song_genre.genre_id FROM song JOIN song_genre ON song_genre.song_id = song.id WHERE song.album_id IN (:albumIds)")
+    protected abstract List<String> genreIdsOfAlbumsChunk(List<String> albumIds);
+
+    /** The genres these stored songs have. */
+    @Transaction
+    public List<String> genreIdsOfSongs(List<String> songIds) {
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> genreIdsOfSongsChunk(chunk));
+    }
+
+    @Query("SELECT DISTINCT genre_id FROM song_genre WHERE song_id IN (:songIds)")
+    protected abstract List<String> genreIdsOfSongsChunk(List<String> songIds);
+
+    /** Every stored genre, with its counts. */
+    @Query("SELECT * FROM genre")
+    public abstract List<GenreRow> storedGenres();
+
     /** The music libraries that have synced albums (the only ones offered, plan deviation 25). */
     @Query("SELECT id FROM library WHERE EXISTS (SELECT 1 FROM album WHERE album.library_id = library.id)")
     public abstract List<Integer> syncedLibraryIds();

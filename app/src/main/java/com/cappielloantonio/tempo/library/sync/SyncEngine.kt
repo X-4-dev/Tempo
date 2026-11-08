@@ -4,6 +4,7 @@ import com.cappielloantonio.tempo.util.AppExecutors
 import android.database.sqlite.SQLiteFullException
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.Stage
+import com.cappielloantonio.tempo.library.db.LibraryClosedException
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.ScanKind
 import com.cappielloantonio.tempo.library.db.ScanResult
@@ -123,6 +124,18 @@ class SyncEngine(
         // Lists follow the writes every few seconds while any scan runs (LIB-P11)
         LocalLibrary.syncStarted()
         return try {
+            outcomeOf(block)
+        } catch (e: LibraryClosedException) {
+            // An account switch closed this library under the run: nothing more is written to it,
+            // and it resumes as interrupted when that login syncs again (v1 review LIB-3)
+            SyncOutcome.Retry(e)
+        } finally {
+            LocalLibrary.syncEnded()
+        }
+    }
+
+    private fun outcomeOf(block: () -> SyncOutcome): SyncOutcome {
+        return try {
             block()
         } catch (e: StopRequested) {
             if (!stopIsByUser()) return SyncOutcome.Retry(e)
@@ -144,8 +157,6 @@ class SyncEngine(
             fail(SyncOutcome.Reason.SIGN_IN_AGAIN, null, e.message ?: e.toString())
         } catch (e: SQLiteFullException) {
             fail(SyncOutcome.Reason.DISK_FULL, null, e.message ?: e.toString())
-        } finally {
-            LocalLibrary.syncEnded()
         }
     }
 
