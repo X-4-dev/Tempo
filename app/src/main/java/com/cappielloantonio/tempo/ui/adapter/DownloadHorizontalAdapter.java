@@ -4,6 +4,7 @@ import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -60,7 +61,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
     public void onBindViewHolder(ViewHolder holder, int position) {
         // Only the songs grouped by album show track numbers and a cover at the group's head
         holder.item.trackNumberTextView.setVisibility(View.GONE);
-        holder.item.groupCoverImageView.setVisibility(View.GONE);
+        hide(holder.item.groupCoverImageView, View.GONE);
         switch (rows.view) {
             case Constants.DOWNLOAD_TYPE_TRACK:
                 initTrackLayout(holder, position);
@@ -302,7 +303,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
 
         // The album's cover once, at the head of its group, and each song's track number in the
         // cover's place, as on the album page (owner, 2026-10-31)
-        holder.item.itemCoverImageView.setVisibility(View.INVISIBLE);
+        hide(holder.item.itemCoverImageView, View.INVISIBLE);
         holder.item.trackNumberTextView.setVisibility(View.VISIBLE);
         holder.item.trackNumberTextView.setText(trackLabel(holder.itemView.getContext(), position));
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
@@ -310,7 +311,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         // The group's label opens its panel; the panels keep the groups apart
         boolean head = row.startsGroup;
         holder.item.divider.setVisibility(head ? View.VISIBLE : View.GONE);
-        holder.item.groupCoverImageView.setVisibility(head ? View.VISIBLE : View.GONE);
+        if (head) holder.item.groupCoverImageView.setVisibility(View.VISIBLE);
         if (head) CustomGlideRequest.Builder
                 .from(holder.itemView.getContext(), song.getCoverArtId(), CustomGlideRequest.ResourceType.Song)
                 .build()
@@ -364,7 +365,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         holder.item.downloadedItemPreTextView.setText(null);
         holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
-        holder.item.itemCoverImageView.setVisibility(View.GONE);
+        hide(holder.item.itemCoverImageView, View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
         holder.item.divider.setVisibility(View.GONE);
     }
@@ -377,9 +378,21 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         holder.item.downloadedItemPreTextView.setText(null);
         holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
-        holder.item.itemCoverImageView.setVisibility(View.GONE);
+        hide(holder.item.itemCoverImageView, View.GONE);
         holder.item.downloadedItemMoreButton.setVisibility(View.VISIBLE);
         holder.item.divider.setVisibility(View.GONE);
+    }
+
+    /** A cover the row doesn't show holds no bitmap either (v1 review COMP-11). */
+    private static void hide(ImageView cover, int visibility) {
+        clear(cover);
+        cover.setVisibility(visibility);
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull ViewHolder holder) {
+        return new ImageView[]{holder.item.itemCoverImageView, holder.item.groupCoverImageView};
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

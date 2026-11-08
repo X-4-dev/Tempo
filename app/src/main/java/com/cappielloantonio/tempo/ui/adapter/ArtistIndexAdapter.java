@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.drawable.GradientDrawable;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
@@ -121,6 +122,14 @@ public class ArtistIndexAdapter extends RowDiffAdapter<RecyclerView.ViewHolder>
     @Override
     public String getTextToShowInBubble(int pos) {
         return letterAt(pos);
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull RecyclerView.ViewHolder holder) {
+        if (holder instanceof ArtistHolder) return new ImageView[]{((ArtistHolder) holder).item.artistIndexAvatar};
+        if (holder instanceof AlbumHolder) return new ImageView[]{((AlbumHolder) holder).item.artistIndexAlbumCover};
+        return new ImageView[0];
     }
 
     class ArtistHolder extends RecyclerView.ViewHolder {

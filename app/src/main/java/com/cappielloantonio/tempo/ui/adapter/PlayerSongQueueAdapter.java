@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
+import android.widget.ImageView;
 import android.view.ViewGroup;
 
 import androidx.media3.common.util.UnstableApi;
@@ -213,6 +214,12 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
 
     public Child getItem(int id) {
         return songs.get(id);
+    }
+
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull ViewHolder holder) {
+        return new ImageView[]{holder.item.queueSongCoverImageView};
     }
 
     public class ViewHolder extends RecyclerView.ViewHolder {

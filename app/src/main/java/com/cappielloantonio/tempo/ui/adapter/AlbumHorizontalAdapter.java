@@ -109,6 +109,12 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
         return position >= 0 && position < albums.size() ? albums.get(position).getCoverArtId() : null;
     }
 
+    @NonNull
+    @Override
+    protected ImageView[] covers(@NonNull ViewHolder holder) {
+        return new ImageView[]{holder.cover};
+    }
+
     public class ViewHolder extends RecyclerView.ViewHolder {
         final TextView title;
         final TextView artist;
