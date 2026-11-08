@@ -28,11 +28,11 @@ public class SignInAgainDialog extends DialogFragment {
         Dialog popup = new MaterialAlertDialogBuilder(requireActivity())
                 .setTitle(R.string.sign_in_again_dialog_title)
                 .setMessage(R.string.sign_in_again_dialog_summary)
-                .setPositiveButton(R.string.server_unreachable_dialog_neutral_button, (dialog, id) -> {
+                .setPositiveButton(R.string.sign_in_again_dialog_positive_button, (dialog, id) -> {
                     PlayerHost host = PlayerHost.from(getActivity());
                     if (host != null) host.quit();
                 })
-                .setNegativeButton(R.string.battery_optimization_negative_button, (dialog, id) -> Preferences.setSignInAgainAsked())
+                .setNegativeButton(R.string.sign_in_again_dialog_negative_button, (dialog, id) -> Preferences.setSignInAgainAsked())
                 .create();
         popup.setCanceledOnTouchOutside(false);
         setCancelable(false);
