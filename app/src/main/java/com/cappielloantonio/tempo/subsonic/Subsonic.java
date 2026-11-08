@@ -123,7 +123,12 @@ public class Subsonic {
     }
 
     public String getUrl() {
-        String url = preferences.getServerUrl() + "/rest/";
+        return restUrl(preferences.getServerUrl());
+    }
+
+    /** The API's base for the server address {@code serverUrl}: {@code serverUrl/rest/}. */
+    public static String restUrl(String serverUrl) {
+        String url = serverUrl + "/rest/";
         return url.replace("//rest", "/rest");
     }
 

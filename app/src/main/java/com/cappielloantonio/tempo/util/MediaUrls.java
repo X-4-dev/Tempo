@@ -117,6 +117,48 @@ public final class MediaUrls {
         return logged("transcodedDownload", uri.append("&id=").append(id).toString());
     }
 
+    /**
+     * {@code address}, built earlier on this login's local or public address, moved onto the address
+     * and credentials in use now (v1 review NET-3); any other address as it is. Media3 keeps a
+     * download's address, built when it was queued, and opens it again on every retry and resume, so
+     * a batch queued at home went on asking the local address away from home until it failed. Applied
+     * below the caches (DownloadUtil.getHttpDataSourceFactory), whose keys stay the address as stored.
+     * Only an address of the user logged in now: another login's is left to fail as before.
+     */
+    public static Uri inUse(Uri address) {
+        String scheme = address.getScheme();
+        if (!"http".equals(scheme) && !"https".equals(scheme)) return address;
+        String user = Preferences.getUser();
+        if (user == null || !user.equals(address.getQueryParameter("u"))) return address;
+        if (address.getQueryParameter("t") == null && address.getQueryParameter("p") == null) return address;
+
+        String text = address.toString();
+        String rest = null;
+        for (String server : new String[]{Preferences.getServer(), Preferences.getLocalAddress()}) {
+            if (server == null || server.isEmpty()) continue;
+            String base = Subsonic.restUrl(server);
+            if (text.startsWith(base)) {
+                rest = text.substring(base.length());
+                break;
+            }
+        }
+        if (rest == null) return address;
+
+        int query = rest.indexOf('?');
+        String endpoint = query < 0 ? rest : rest.substring(0, query);
+        StringBuilder moved = authenticated(endpoint);
+        // The address' own parameters (the song, a transcode), as they were written
+        if (query >= 0) {
+            for (String pair : rest.substring(query + 1).split("&")) {
+                int equals = pair.indexOf('=');
+                String name = equals < 0 ? pair : pair.substring(0, equals);
+                if (!pair.isEmpty() && !CREDENTIALS.contains(name)) moved.append('&').append(pair);
+            }
+        }
+        String now = moved.toString();
+        return now.equals(text) ? address : Uri.parse(now);
+    }
+
     // ---- Cover art ----------------------------------------------------------------------------
 
     /** The square-cover parameter (see {@code CoverArtSize.SQUARE}). */
