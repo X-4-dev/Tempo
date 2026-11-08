@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.model.Download
-import com.cappielloantonio.tempo.model.RecentSearch
 import com.cappielloantonio.tempo.search.SearchScope
 import com.cappielloantonio.tempo.search.SearchType
 import com.cappielloantonio.tempo.service.MediaManager
@@ -172,10 +171,9 @@ class SearchFragmentTest {
     }
 
     @Test
-    fun theStartPageShowsTheOldRecentSearchesAndWaysToBrowse() {
-        screen.database.db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
-        DatabaseWorker.read({ null }, null)
+    fun theStartPageShowsRecentSearchesAndWaysToBrowse() {
         synced()
+        com.cappielloantonio.tempo.util.Preferences.setSearchRecents("""[{"kind":"QUERY","id":"zappa","title":"zappa"}]""")
         openSearch()
 
         val texts = shown()
