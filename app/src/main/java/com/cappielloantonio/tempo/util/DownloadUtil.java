@@ -317,8 +317,53 @@ public final class DownloadUtil {
     /** Holds the downloads while the chosen folder isn't the one in use; lets them run when it is again. */
     @VisibleForTesting
     static void holdUntilRestart(DownloadManager manager, boolean sameFolder) {
-        if (sameFolder) manager.resumeDownloads();
+        heldForSwitch = !sameFolder;
+        if (sameFolder && !heldForTimeout) manager.resumeDownloads();
         else manager.pauseDownloads();
+    }
+
+    // Why the downloads are held, if they are: a location switch (until the restart) or Android 15's
+    // daily limit for data-sync services (until the app is opened again). On the main thread.
+    private static boolean heldForSwitch;
+    private static boolean heldForTimeout;
+
+    /**
+     * Android 15 gives data-sync foreground services 6 hours a day, shared with the library sync.
+     * When they are used up the download service must stop within seconds, or the app is killed
+     * (v1 review PB-7, BUILD-1; Media3 1.5.1's DownloadService doesn't handle it): the downloads are
+     * held until the app is opened again ({@link #resumeAfterTimeout}).
+     */
+    public static void holdForTimeout(DownloadManager manager) {
+        heldForTimeout = true;
+        manager.pauseDownloads();
+    }
+
+    /**
+     * When the app is opened again after {@link #holdForTimeout}: the downloads run again (unless a
+     * location switch still holds them) and {@code startService} is called. Answers whether they did.
+     */
+    public static boolean resumeAfterTimeout(DownloadManager manager, Runnable startService) {
+        if (!heldForTimeout) return false;
+        heldForTimeout = false;
+        if (heldForSwitch) return false;
+        manager.resumeDownloads();
+        startService.run();
+        return true;
+    }
+
+    /** As {@link #resumeAfterTimeout(DownloadManager, Runnable)}, only if the manager exists already. */
+    public static void resumeAfterTimeout(Runnable startService) {
+        DownloadManager manager;
+        synchronized (DownloadUtil.class) {
+            manager = downloadManager;
+        }
+        if (manager != null) resumeAfterTimeout(manager, startService);
+    }
+
+    @VisibleForTesting
+    static void resetHoldsForTesting() {
+        heldForSwitch = false;
+        heldForTimeout = false;
     }
 
     private static synchronized File getDownloadDirectory(Context context) {

@@ -54,6 +54,9 @@ public class BaseActivity extends AppCompatActivity {
         setNavigationBarColor();
         // The one browser for this activity and its screens: connected while it is started (UI-4)
         PlayerConnection.of(this).browser();
+        // Downloads held when Android 15's daily foreground time ran out run again (v1 review PB-7)
+        android.content.Context app = getApplicationContext();
+        DownloadUtil.resumeAfterTimeout(() -> initializeDownloader(app));
     }
 
     /** Runs {@code task} on the main thread once this activity's first frame has been drawn. */

@@ -84,6 +84,76 @@ class DownloadServiceStartTest {
         assertEquals(1, startsAfterReading(manager()))
     }
 
+    // ---- Android 15's daily foreground limit (v1 review PB-7, BUILD-1) ------------------------------
+
+    @Test
+    fun whenTheDailyForegroundTimeRunsOutTheServiceHoldsTheDownloadsAndStops() {
+        val manager = manager().also { it.resumeDownloads() }
+        org.mockito.Mockito.mockStatic(DownloadUtil::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { util ->
+            util.`when`<DownloadManager> { DownloadUtil.getDownloadManager(org.mockito.ArgumentMatchers.any()) }.thenReturn(manager)
+            val service = org.robolectric.Robolectric.buildService(com.cappielloantonio.tempo.service.DownloaderService::class.java).create().get()
+
+            service.onTimeout(1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(true, manager.downloadsPaused)
+            assertEquals(true, shadowOf(service).isStoppedBySelf)
+        }
+        DownloadUtil.resetHoldsForTesting()
+    }
+
+    @Test
+    fun downloadsHeldForTheDailyLimitRunAgainWhenTheAppIsOpened() {
+        val manager = manager().also { it.resumeDownloads() }
+        var started = 0
+        try {
+            DownloadUtil.holdForTimeout(manager)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+
+            assertEquals(true, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(false, manager.downloadsPaused)
+            assertEquals(1, started)
+
+            // Once: the next opening has nothing to resume
+            assertEquals(false, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            assertEquals(1, started)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
+    @Test
+    fun openingTheAppAfterTheDailyLimitLeavesALocationSwitchsHoldInPlace() {
+        val manager = manager().also { it.resumeDownloads() }
+        var started = 0
+        try {
+            DownloadUtil.holdUntilRestart(manager, false)
+            DownloadUtil.holdForTimeout(manager)
+
+            assertEquals(false, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+            assertEquals(0, started)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
+    @Test
+    fun switchingBackWhileHeldForTheDailyLimitKeepsThemHeld() {
+        val manager = manager().also { it.resumeDownloads() }
+        try {
+            DownloadUtil.holdForTimeout(manager)
+            DownloadUtil.holdUntilRestart(manager, true)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
     // ---- A download-location switch (v1 review UTIL-2) -------------------------------------------
 
     @Test
@@ -100,5 +170,6 @@ class DownloadServiceStartTest {
         DownloadUtil.holdUntilRestart(manager, true)
         shadowOf(Looper.getMainLooper()).idle()
         assertEquals(false, manager.downloadsPaused)
+        DownloadUtil.resetHoldsForTesting()
     }
 }
