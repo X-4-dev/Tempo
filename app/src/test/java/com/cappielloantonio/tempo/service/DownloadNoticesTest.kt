@@ -66,12 +66,26 @@ class DownloadNoticesTest {
         val notices = DownloadNotices(context)
         notices.completed("A")
         notices.completed("B")
-        notices.idle()
+        notices.idle(downloadsLeft = 0)
 
         notices.completed("C")
 
         assertEquals(1, posted().size)
         assertEquals("1 song downloaded", title(DownloadNotices.DOWNLOADED_ID))
+    }
+
+    // Review of fix/v1-mediums: downloads paused for Wi-Fi leave the manager idle too, and the count
+    // started again from one when they went on
+    @Test
+    fun aPauseWithDownloadsStillQueuedKeepsCounting() {
+        val notices = DownloadNotices(context)
+        notices.completed("A")
+        notices.completed("B")
+        notices.idle(downloadsLeft = 3)
+
+        notices.completed("C")
+
+        assertEquals("3 songs downloaded", title(DownloadNotices.DOWNLOADED_ID))
     }
 
     @Test

@@ -87,7 +87,8 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
 
         @Override
         public void onIdle(@NonNull DownloadManager downloadManager) {
-            notices.idle();
+            // Terminal downloads aren't current: what is left is queued or paused (waiting for Wi-Fi)
+            notices.idle(downloadManager.getCurrentDownloads().size());
         }
     }
 }

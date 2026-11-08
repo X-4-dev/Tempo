@@ -16,8 +16,9 @@ import com.cappielloantonio.tempo.util.DownloadUtil
  * the ids grew into the library sync's (92), the resume notice's (126) and the player's (1001),
  * replacing them; the group titles were English only (v1 review PB-6, BUILD-6).
  *
- * A batch ends when the download manager goes idle: the next one counts from zero again, and its
- * notice replaces the last. On the main thread, where the download manager's listeners run.
+ * A batch ends when the download manager goes idle with nothing left to download: the next one
+ * counts from zero again, and its notice replaces the last. Downloads paused (waiting for Wi-Fi)
+ * leave it idle too, with them still queued: the batch goes on. On the main thread, where the download manager's listeners run.
  */
 @OptIn(UnstableApi::class)
 class DownloadNotices(context: Context) {
@@ -29,8 +30,12 @@ class DownloadNotices(context: Context) {
 
     fun failed(title: String?) = failed.add(title)
 
-    /** The batch is over: the notices stay as they are, and the next download starts a new count. */
-    fun idle() {
+    /**
+     * The download manager is idle, with [downloadsLeft] not yet finished (queued, paused). With none,
+     * the batch is over: the notices stay as they are, and the next download starts a new count.
+     */
+    fun idle(downloadsLeft: Int) {
+        if (downloadsLeft > 0) return
         downloaded.clear()
         failed.clear()
     }
