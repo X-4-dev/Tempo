@@ -377,7 +377,8 @@ public abstract class BrowseDao {
     @Query("SELECT * FROM album WHERE rowid IN (:rowids) AND (:lib IS NULL OR library_id = :lib)")
     protected abstract List<AlbumRow> albumsByRowidsChunk(List<Long> rowids, Integer lib);
 
-    @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, id")
+    // Within an album as SONGS_OF_ALBUM orders them (LIB-6): untagged songs (disc and track 0) by title
+    @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, title COLLATE NOCASE, id")
     protected abstract List<SongRow> songsOfAlbumsChunk(List<String> albumIds);
 
     @Query("SELECT * FROM album WHERE id IN (:ids)")
