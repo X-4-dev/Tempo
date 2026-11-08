@@ -17,7 +17,6 @@ import com.cappielloantonio.tempo.navidrome.TokenStore
 import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +33,6 @@ import java.util.concurrent.atomic.AtomicInteger
 /** The engine under every scan: pages, one transaction each, the resume state, stops and failures. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@OptIn(ExperimentalOkHttpApi::class)
 class SyncEngineTest {
     private val fake = FakeNavidrome()
     private lateinit var db: LibraryDatabase
@@ -95,7 +93,7 @@ class SyncEngineTest {
         SyncOutcome.Done(emptySet())
     }
 
-    private fun starts(path: String = "/api/song") = fake.requests(path).map { it.requestUrl!!.queryParameter("_start")!!.toInt() }
+    private fun starts(path: String = "/api/song") = fake.requests(path).map { it.url.queryParameter("_start")!!.toInt() }
 
     private fun storedSongs() = db.openHelper.readableDatabase.query("SELECT COUNT(*) FROM song").use { it.moveToFirst(); it.getInt(0) }
 

@@ -99,14 +99,14 @@ class MediaServiceTest {
     private fun idle() = shadowOf(Looper.getMainLooper()).idle()
 
     private fun ownApp(): MediaSession.ControllerInfo =
-        MediaSession.ControllerInfo.createTestOnlyControllerInfo(context.packageName, 0, 0, 1_005_001, 3, false, Bundle.EMPTY)
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo(context.packageName, 0, 0, 1_005_001, 3, false, Bundle.EMPTY, false)
 
     private fun otherApp(): MediaSession.ControllerInfo =
-        MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.example.car", 0, 0, 1_005_001, 3, false, Bundle.EMPTY)
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.example.car", 0, 0, 1_005_001, 3, false, Bundle.EMPTY, false)
 
     // The phone's own media controls: a trusted system controller
     private fun systemUi(): MediaSession.ControllerInfo =
-        MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.android.systemui", 0, 0, 1_005_001, 3, true, Bundle.EMPTY)
+        MediaSession.ControllerInfo.createTestOnlyControllerInfo("com.android.systemui", 0, 0, 1_005_001, 3, true, Bundle.EMPTY, false)
 
     private fun MediaService.session(): MediaSession = onGetSession(ownApp())
 

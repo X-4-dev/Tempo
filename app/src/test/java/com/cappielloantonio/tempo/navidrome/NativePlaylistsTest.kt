@@ -4,7 +4,6 @@ import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -12,7 +11,6 @@ import org.junit.Assert.fail
 import org.junit.Test
 
 /** Smart playlists through the native API: listed, created, edited, deleted (spec §3, checked in archive/handoff/SMART_PLAYLISTS.md). */
-@OptIn(ExperimentalOkHttpApi::class)
 class NativePlaylistsTest {
     private val fake = FakeNavidrome()
     private val api by lazy {
@@ -26,7 +24,7 @@ class NativePlaylistsTest {
         fake.close()
     }
 
-    private fun body(path: String, index: Int = 0) = JsonParser.parseString(fake.requests(path)[index].body.clone().readUtf8())
+    private fun body(path: String, index: Int = 0) = JsonParser.parseString(fake.requests(path)[index].body!!.utf8())
 
     private inline fun <reified E : Throwable> failure(block: () -> Unit): E {
         try {
@@ -53,7 +51,7 @@ class NativePlaylistsTest {
 
         assertEquals(listOf("p2"), api.smartPlaylists().map { it.id })
         // Navidrome's `smart` filter returns the ordinary ones, whatever its value (Task 0)
-        assertNull(fake.requests("/api/playlist").single().requestUrl!!.queryParameter("smart"))
+        assertNull(fake.requests("/api/playlist").single().url.queryParameter("smart"))
     }
 
     @Test

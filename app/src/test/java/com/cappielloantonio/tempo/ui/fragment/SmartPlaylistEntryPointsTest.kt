@@ -12,7 +12,6 @@ import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog
 import com.cappielloantonio.tempo.util.Constants
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -25,7 +24,6 @@ import java.util.concurrent.Executor
 
 /** Smart playlists' rules open from the places a playlist can be held or opened (spec §2). */
 @RunWith(AndroidJUnit4::class)
-@OptIn(ExperimentalOkHttpApi::class)
 class SmartPlaylistEntryPointsTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

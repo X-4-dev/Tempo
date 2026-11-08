@@ -20,7 +20,6 @@ import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -37,7 +36,6 @@ import java.util.concurrent.Executor
 
 /** The Smart playlists section on Library, the full list, and their ⋮ menu (spec §1–2; mockup builder.html panels 1–2). */
 @RunWith(AndroidJUnit4::class)
-@OptIn(ExperimentalOkHttpApi::class)
 class SmartPlaylistsSectionTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

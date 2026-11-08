@@ -29,12 +29,10 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowToast
 import java.util.concurrent.Executor
-import okhttp3.ExperimentalOkHttpApi
 
 /** The login page in the running app (Robolectric, MainActivity): the saved servers and signing in. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE) // a login opens the local library, whose search tables need unicode61
-@OptIn(ExperimentalOkHttpApi::class)
 class LoginFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

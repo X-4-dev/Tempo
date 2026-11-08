@@ -12,7 +12,6 @@ import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -24,7 +23,6 @@ import org.robolectric.annotation.SQLiteMode
 /** The start-up listening check: recent plays, loves and (daily) ratings into the local copy (spec §12.2). */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@OptIn(ExperimentalOkHttpApi::class)
 class ListeningCheckTest {
     private val fake = FakeNavidrome()
     private val library = InMemoryLibrary()
@@ -105,7 +103,7 @@ class ListeningCheckTest {
         assertEquals(NativeRules.epochMillis("2026-10-01T10:00:00Z").toString(), fact("r1-s", "play_date"))
         assertEquals("2", fact("r2-s", "play_count"))
         assertNull("r3 was played before the mark", fact("r3-s", "play_count"))
-        val asked = fake.requests("/api/song").flatMap { it.requestUrl!!.queryParameterValues("album_id") }
+        val asked = fake.requests("/api/song").flatMap { it.url.queryParameterValues("album_id") }
         assertEquals(setOf("r1", "r2"), asked.toSet())
         assertEquals(now, listeningMark())
     }
@@ -249,7 +247,7 @@ class ListeningCheckTest {
 
         assertEquals("dropped on the server", 0, albumRating("a"))
         assertEquals(4, albumRating("b"))
-        assertTrue(fake.requests("/api/album").all { it.requestUrl!!.queryParameter("has_rating") == "true" })
+        assertTrue(fake.requests("/api/album").all { it.url.queryParameter("has_rating") == "true" })
     }
 
     @Test
@@ -306,7 +304,7 @@ class ListeningCheckTest {
 
         check().run()
 
-        assertTrue(fake.requests("/api/song").none { it.requestUrl!!.queryParameter("has_rating") == "true" })
+        assertTrue(fake.requests("/api/song").none { it.url.queryParameter("has_rating") == "true" })
     }
 
     @Test

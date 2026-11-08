@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.navidrome.TokenStore
 import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -28,7 +27,6 @@ import org.robolectric.annotation.SQLiteMode
 /** Full Scan: every stage written with its joins, stubs, missing rows, ready flags, resume. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@OptIn(ExperimentalOkHttpApi::class)
 class FullScanTest {
     private val fake = FakeNavidrome()
     private lateinit var db: LibraryDatabase
@@ -115,7 +113,7 @@ class FullScanTest {
     private fun state() = db.syncDao().state()!!
 
     private fun songStarts(from: Int = 0) =
-        fake.requests.drop(from).filter { it.requestUrl!!.encodedPath == "/api/song" }.map { it.requestUrl!!.queryParameter("_start")!!.toInt() }
+        fake.requests.drop(from).filter { it.url.encodedPath == "/api/song" }.map { it.url.queryParameter("_start")!!.toInt() }
 
     @Test
     fun theFirstCheckAfterARebuildStartsFromTheSync() {
@@ -237,7 +235,7 @@ class FullScanTest {
 
         assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
         assertEquals(4, songStarts(before).first())
-        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath == "/api/genre" })
+        assertEquals(0, fake.requests.drop(before).count { it.url.encodedPath == "/api/genre" })
         assertEquals(5, count("SELECT COUNT(*) FROM song"))
     }
 
@@ -272,7 +270,7 @@ class FullScanTest {
         scan(resume = false)
 
         assertEquals(2L, state().scanId)
-        val paths = fake.requests.drop(before).map { it.requestUrl!!.encodedPath }.distinct()
+        val paths = fake.requests.drop(before).map { it.url.encodedPath }.distinct()
         assertEquals("/rest/getScanStatus", paths.first())
         assertEquals("/api/genre", paths.first { it.startsWith("/api/") })
         assertEquals(listOf(0, 2, 4), songStarts(before))
@@ -343,7 +341,7 @@ class FullScanTest {
         scan()
         removeFromServer("a3")
         fake.beforeAnswer("/api/song") { request ->
-            if (request.requestUrl!!.queryParameter("_start") == "4") fake.extraTotal["/api/song"] = 1 // 5 at first, 6 at the end
+            if (request.url.queryParameter("_start") == "4") fake.extraTotal["/api/song"] = 1 // 5 at first, 6 at the end
         }
 
         val outcome = scan()
@@ -358,7 +356,7 @@ class FullScanTest {
         removeFromServer("a3")
         // 6 on the first page, 5 after it: the 5 rows received match the last total, not the first
         fake.beforeAnswer("/api/song") { request ->
-            fake.extraTotal["/api/song"] = if (request.requestUrl!!.queryParameter("_start") == "0") 1 else 0
+            fake.extraTotal["/api/song"] = if (request.url.queryParameter("_start") == "0") 1 else 0
         }
 
         val outcome = scan()
@@ -371,7 +369,7 @@ class FullScanTest {
         scan()
         removeFromServer("a3", "s5")
         fake.beforeAnswer("/api/song") { request ->
-            if (request.requestUrl!!.queryParameter("_start") == "2") fake.lastScan = "2026-10-12T08:00:00Z"
+            if (request.url.queryParameter("_start") == "2") fake.lastScan = "2026-10-12T08:00:00Z"
         }
 
         val outcome = scan()
@@ -464,7 +462,7 @@ class FullScanTest {
 
         assertEquals(SyncOutcome.Done(emptySet()), outcome)
         // Only the stages after songs (artist data) are fetched
-        assertEquals(0, fake.requests.drop(before).count { it.requestUrl!!.encodedPath.startsWith("/api/") && it.requestUrl!!.encodedPath !in setOf("/api/song", "/api/artistdata") })
+        assertEquals(0, fake.requests.drop(before).count { it.url.encodedPath.startsWith("/api/") && it.url.encodedPath !in setOf("/api/song", "/api/artistdata") })
         assertEquals(ScanResult.DONE, state().result)
     }
 
@@ -476,7 +474,7 @@ class FullScanTest {
         fake.artistData += fake.artistData("ar3", changedAt = "2026-10-23T11:00:00Z") // not an album artist here: kept harmlessly
     }
 
-    private fun paths(from: Int = 0) = fake.requests.drop(from).map { it.requestUrl!!.encodedPath }
+    private fun paths(from: Int = 0) = fake.requests.drop(from).map { it.url.encodedPath }
 
     @Test
     fun fullScanFetchesArtistDataAfterSongsAndSweepsUnseenRows() {
@@ -550,7 +548,7 @@ class FullScanTest {
 
         assertTrue(scan(resume = true) is SyncOutcome.Done)
 
-        val starts = fake.requests.drop(before).filter { it.requestUrl!!.encodedPath == "/api/artistdata" }.map { it.requestUrl!!.queryParameter("_start") }
+        val starts = fake.requests.drop(before).filter { it.url.encodedPath == "/api/artistdata" }.map { it.url.queryParameter("_start") }
         assertEquals(listOf("2"), starts)
         assertEquals(3, count("SELECT COUNT(*) FROM artist_data"))
         assertEquals(0, paths(before).count { it == "/api/song" })

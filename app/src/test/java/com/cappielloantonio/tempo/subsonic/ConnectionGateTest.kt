@@ -4,7 +4,6 @@ import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.ExperimentalOkHttpApi
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
@@ -26,7 +25,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import javax.net.SocketFactory
 
-@OptIn(ExperimentalOkHttpApi::class)
 class ConnectionGateTest {
     private val server = MockWebServer()
     private val gate = ConnectionGate()
@@ -120,6 +118,7 @@ class ConnectionGateTest {
     fun aFailedConnectionLetsTheNextCallTry() {
         val client = client(Protocol.H2_PRIOR_KNOWLEDGE)
         // Nothing listening yet: the first call's connection fails
+        server.start()
         val address = server.url("/rest/ping")
         server.close()
         val failed = runCatching { client.newCall(Request.Builder().url(address).build()).execute() }
