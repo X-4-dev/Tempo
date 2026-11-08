@@ -10,6 +10,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
+import com.cappielloantonio.tempo.subsonic.ServerAddress
 import com.cappielloantonio.tempo.util.NetworkMonitor
 import java.io.EOFException
 
@@ -33,6 +34,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     private val handler = Handler(Looper.getMainLooper())
     private val context = context.applicationContext
     private var recovering = false
+    private var released = false
 
     /** Whether a network error is being retried: the service stays when the app is swiped away (PB-4). */
     val isRecovering: Boolean get() = recovering
@@ -100,14 +102,21 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     }
 
     fun release() {
+        released = true
         stop()
         player.removeListener(this)
         NetworkMonitor.unlisten(context, networkListener)
     }
 
     private fun tryRecover() {
-        // Re-preparing resumes from the current position; a failure lands in onPlayerError again
-        if (player.playerError != null) player.prepare()
+        if (player.playerError == null) return
+        // The address may be what failed (NET-2): playback started at home on the local address
+        // retried it for ever once the phone had left. Decided again first, then the stream opened
+        // again (it is built from the address in use as it opens, SongUri)
+        ServerAddress.decide {
+            // Re-preparing resumes from the current position; a failure lands in onPlayerError again
+            if (!released && player.playerError != null) player.prepare()
+        }
     }
 
     private fun skip(error: PlaybackException) {

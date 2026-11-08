@@ -30,6 +30,16 @@ import retrofit2.Response;
 
 public class SystemRepository {
     /**
+     * Whether the server answered that it doesn't accept the saved login: status "failed" with
+     * Subsonic error 40 (wrong user name or password) or 41 (token login not allowed for this user).
+     */
+    public static boolean isRejectedLogin(@Nullable SubsonicResponse response) {
+        if (response == null || !"failed".equals(response.getStatus()) || response.getError() == null) return false;
+        Integer code = response.getError().getCode();
+        return code != null && (code == 40 || code == 41);
+    }
+
+    /**
      * Why a server can't be used: null for Navidrome (in any case), else "Tempo works with Navidrome
      * only" with the server's type, or "unknown" when it gives none.
      */

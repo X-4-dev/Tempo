@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.cappielloantonio.tempo.library.read.FtsQuery
 
 /** An album; the indexes end in `id` so offset paging has a total order. */
 @Keep
@@ -44,4 +45,12 @@ data class AlbumRow(
     @ColumnInfo(name = "seen_scan") var seenScan: Long = 0,
     /** The user's rating, 0 = unrated. */
     @ColumnInfo(name = "rating") var rating: Int = 0,
-)
+) {
+    // The word index's columns (LIB-1): the names folded by FtsQuery.fold, which the index's tokenizer
+    // can't do for Greek. Derived from the names whatever writes the row (the sync's upserts, Room's
+    // inserts), so never out of step with them; a value set is ignored
+    @ColumnInfo(name = "search_name") var searchName: String? = null
+        get() = FtsQuery.fold(name)
+    @ColumnInfo(name = "search_album_artist") var searchAlbumArtist: String? = null
+        get() = FtsQuery.fold(albumArtist)
+}

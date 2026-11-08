@@ -121,6 +121,16 @@ class LibraryDatabaseTest {
     }
 
     @Test
+    fun songsLeavingAlbumsAreFoundForAnyAlbumListThatFitsAndRefusedPastIt() {
+        // LIB-7: the album list is bound into every chunk; at 900 albums the songs' chunks were empty
+        dao.upsertSongs(listOf(SongRow(id = "s1", albumId = "old"), SongRow(id = "s2", albumId = "a1")))
+        val albums = listOf("a1") + (2..450).map { "a$it" }
+
+        assertEquals(listOf("old"), dao.albumsSongsLeave(listOf("s1", "s2"), albums))
+        assertEquals(IllegalArgumentException::class.java, runCatching { dao.albumsSongsLeave(listOf("s1"), albums + "a451") }.exceptionOrNull()?.javaClass)
+    }
+
+    @Test
     fun theSyncStateStartsEmptyAndKeepsOneRow() {
         assertNull(dao.state())
 

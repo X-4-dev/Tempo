@@ -91,12 +91,13 @@ class ChangedUpsert<T>(
             "song",
             listOf("id", "album_id", "title", "sort_title", "artist", "artist_id", "album", "album_artist_id", "track", "disc",
                 "year", "duration", "bit_rate", "sample_rate", "bit_depth", "channels", "suffix", "content_type", "size", "path",
-                "cover_art", "genre", "created_at", "library_id", "seen_scan"),
+                "cover_art", "genre", "created_at", "library_id", "seen_scan", "search_title", "search_artist", "search_album"),
             { r ->
                 text(r.id); text(r.albumId); text(r.title); text(r.sortTitle); text(r.artist); text(r.artistId); text(r.album)
                 text(r.albumArtistId); int(r.track); int(r.disc); int(r.year); int(r.duration); int(r.bitRate); int(r.sampleRate)
                 int(r.bitDepth); int(r.channels); text(r.suffix); text(r.contentType); long(r.size); text(r.path); text(r.coverArt)
                 text(r.genre); long(r.createdAt); intOrNull(r.libraryId); long(r.seenScan)
+                text(r.searchTitle); text(r.searchArtist); text(r.searchAlbum)
             },
             { it.id }, { it.seenScan },
         )
@@ -106,12 +107,12 @@ class ChangedUpsert<T>(
             "album",
             listOf("id", "name", "sort_name", "album_artist_id", "album_artist", "album_artist_sort", "min_year", "max_year", "date",
                 "song_count", "duration", "release_type", "compilation", "cover_art", "imported_at", "created_at", "library_id",
-                "genre", "seen_scan", "rating"),
+                "genre", "seen_scan", "rating", "search_name", "search_album_artist"),
             { r ->
                 text(r.id); text(r.name); text(r.sortName); text(r.albumArtistId); text(r.albumArtist); text(r.albumArtistSort)
                 int(r.minYear); int(r.maxYear); text(r.date); int(r.songCount); int(r.duration); text(r.releaseType)
                 bool(r.compilation); text(r.coverArt); long(r.importedAt); long(r.createdAt); intOrNull(r.libraryId)
-                text(r.genre); long(r.seenScan); int(r.rating)
+                text(r.genre); long(r.seenScan); int(r.rating); text(r.searchName); text(r.searchAlbumArtist)
             },
             { it.id }, { it.seenScan },
         )
@@ -119,10 +120,10 @@ class ChangedUpsert<T>(
         @JvmField
         val ARTISTS = ChangedUpsert<ArtistRow>(
             "artist",
-            listOf("id", "name", "sort_name", "album_count", "song_count", "cover_art", "library_id", "seen_scan"),
+            listOf("id", "name", "sort_name", "album_count", "song_count", "cover_art", "library_id", "seen_scan", "search_name"),
             { r ->
                 text(r.id); text(r.name); text(r.sortName); int(r.albumCount); int(r.songCount); text(r.coverArt)
-                intOrNull(r.libraryId); long(r.seenScan)
+                intOrNull(r.libraryId); long(r.seenScan); text(r.searchName)
             },
             { it.id }, { it.seenScan },
         )

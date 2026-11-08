@@ -10,7 +10,6 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SharePageLoader;
 import com.cappielloantonio.tempo.repository.ShareSongs;
@@ -19,7 +18,6 @@ import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
 import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.util.Preferences;
-import com.cappielloantonio.tempo.util.ServerAddressCheck;
 
 import java.util.HashSet;
 import java.util.List;
@@ -196,11 +194,6 @@ public class MainViewModel extends AndroidViewModel {
     @NonNull
     public LiveData<SubsonicResponse> ping() {
         return systemRepository.ping();
-    }
-
-    /** Pings the local address through its own client, leaving the address in use alone. */
-    public void probeLocalAddress(SystemRepository.PingAnswer answer) {
-        systemRepository.probe(App.getSubsonicClientFor(Preferences.getLocalAddress()), ServerAddressCheck.PROBE_TIMEOUT_MS, answer);
     }
 
     @NonNull

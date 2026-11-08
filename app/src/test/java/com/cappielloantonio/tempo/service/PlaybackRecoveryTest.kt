@@ -7,10 +7,15 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.subsonic.ServerAddress
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
+import com.cappielloantonio.tempo.testing.AppRule
+import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.Mockito.mock
@@ -29,6 +34,9 @@ import java.time.Duration
  */
 @RunWith(AndroidJUnit4::class)
 class PlaybackRecoveryTest {
+    @get:Rule
+    val app = AppRule()
+
     private val context: Context = ApplicationProvider.getApplicationContext()
     private val player: Player = mock(Player::class.java)
     private lateinit var recovery: PlaybackRecovery
@@ -41,6 +49,7 @@ class PlaybackRecoveryTest {
     @After
     fun tearDown() {
         recovery.release()
+        ServerAddress.reset()
     }
 
     private fun error(code: Int) = PlaybackException("test", null, code)
@@ -65,6 +74,43 @@ class PlaybackRecoveryTest {
         verify(player, never()).prepare()
         after(1)
         verify(player).prepare()
+    }
+
+    @Test
+    fun aRetryOnTheLocalAddressDecidesTheAddressAgainFirst() {
+        // NET-2: started at home on the local address, playback retried it for ever after leaving
+        Preferences.setServer("https://music.example")
+        Preferences.setLocalAddress("http://192.168.1.2:4533")
+        Preferences.setInUseServerAddress("http://192.168.1.2:4533")
+        val probed = mutableListOf<(SubsonicResponse?) -> Unit>()
+        ServerAddress.probe = ServerAddress.Probe { _, answer -> probed += answer }
+        failing()
+        recovery.onPlayerError(networkError)
+
+        after(2_000)
+        assertEquals(1, probed.size)
+        verify(player, never()).prepare()
+
+        // The local address doesn't answer: the stream opens again on the public one
+        probed.single()(null)
+        verify(player).prepare()
+        assertEquals("https://music.example", Preferences.getInUseServerAddress())
+    }
+
+    @Test
+    fun aRetryAnsweredAfterTheServiceWentPreparesNothing() {
+        Preferences.setServer("https://music.example")
+        Preferences.setLocalAddress("http://192.168.1.2:4533")
+        val probed = mutableListOf<(SubsonicResponse?) -> Unit>()
+        ServerAddress.probe = ServerAddress.Probe { _, answer -> probed += answer }
+        failing()
+        recovery.onPlayerError(networkError)
+        after(2_000)
+
+        recovery.release()
+        probed.single()(null)
+
+        verify(player, never()).prepare()
     }
 
     @Test

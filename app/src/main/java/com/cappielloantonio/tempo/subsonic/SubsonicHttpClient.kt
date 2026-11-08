@@ -128,6 +128,9 @@ internal object SubsonicHttpClient {
     internal fun artistPhotos(images: OkHttpClient): OkHttpClient =
         images.newBuilder()
             .dispatcher(Dispatcher().apply { maxRequestsPerHost = ARTIST_PHOTOS_AT_ONCE })
+            // Connecting may take longer too (NET-11): a cold connection over a slow route (a
+            // Tailscale relay) took more than the covers' 2.5 s for its handshake alone
+            .connectTimeout(10, TimeUnit.SECONDS)
             .readTimeout(10, TimeUnit.SECONDS)
             .build()
 

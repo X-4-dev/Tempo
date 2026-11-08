@@ -20,7 +20,7 @@ import java.util.concurrent.Executor;
  */
 @TypeConverters(ScanConverters.class)
 @Database(
-        version = 10,
+        version = 11,
         entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
@@ -39,7 +39,9 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
     private static RoomDatabase.Builder<LibraryDatabase> builder(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                .addMigrations(restoringSongIndexes(MIGRATION_9_10))
+                // Version 11 (LIB-1) has no migration: its word index needs every name folded again,
+                // so every older library starts empty and is synced again. A later migration goes
+                // through restoringSongIndexes
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
@@ -57,8 +59,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
      *
      * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
      * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
-     * checks a migrated table's indexes against the entities', so every migration from version 5 drops them first
-     * ({@link #dropOpenIndexes}); this recreates them after it.
+     * checks a migrated table's indexes against the entities', so a migration must drop them first
+     * ({@link #dropOpenIndexes}; none does today: version 11 has no migration); this recreates them after it.
      */
     public static final RoomDatabase.Callback TRIGGERS = new RoomDatabase.Callback() {
         @Override
@@ -88,11 +90,16 @@ public abstract class LibraryDatabase extends RoomDatabase {
             // The word indexes' update triggers fire only when an indexed column is written (LIB-P1):
             // Room's fire on any update, so a scan stamping a row seen deleted and reinserted its words
             // Not while a first Full Scan writes its songs without them (LIB-P2): restoreSongIndexes makes them
-            if (!songIndexesDropped(db)) indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
-            indexedUpdateTriggers(db, "album_fts", "album", "name", "album_artist");
-            indexedUpdateTriggers(db, "artist_fts", "artist", "name");
+            if (!songIndexesDropped(db)) indexedUpdateTriggers(db, "song_fts", "song", SONG_WORDS);
+            indexedUpdateTriggers(db, "album_fts", "album", ALBUM_WORDS);
+            indexedUpdateTriggers(db, "artist_fts", "artist", ARTIST_WORDS);
         }
     };
+
+    // The word indexes' columns: the folded names (LIB-1), as SongFts, AlbumFts and ArtistFts declare them
+    static final String[] SONG_WORDS = {"search_title", "search_artist", "search_album"};
+    static final String[] ALBUM_WORDS = {"search_name", "search_album_artist"};
+    static final String[] ARTIST_WORDS = {"search_name"};
 
     // Room's BEFORE/AFTER UPDATE content-sync triggers of [fts], made again as UPDATE OF [columns]
     static void indexedUpdateTriggers(SupportSQLiteDatabase db, String fts, String content, String... columns) {
@@ -146,23 +153,6 @@ public abstract class LibraryDatabase extends RoomDatabase {
         }
         return wrapped;
     }
-
-    /**
-     * The genre rows gain their songs' rowids (code health PERF-1). Only the column here, which costs
-     * nothing: filling it over 7.1 M rows took about 10 minutes, so GenreRowids fills it in the
-     * background and then makes its index; the search reads genres the old way until then.
-     */
-    static final Migration MIGRATION_9_10 = new Migration(9, 10) {
-        @Override
-        public void migrate(@NonNull SupportSQLiteDatabase db) {
-            dropOpenIndexes(db);
-            boolean has = false;
-            try (android.database.Cursor c = db.query("PRAGMA table_info(`song_genre`)")) {
-                while (c.moveToNext()) has |= "song_rowid".equals(c.getString(c.getColumnIndexOrThrow("name")));
-            }
-            if (!has) db.execSQL("ALTER TABLE `song_genre` ADD COLUMN `song_rowid` INTEGER NOT NULL DEFAULT 0");
-        }
-    };
 
     // The content-sync triggers of the FTS4 index [fts] over [columns] of [content], as Room makes them
     private static void ftsTriggers(SupportSQLiteDatabase db, String fts, String content, String... columns) {
@@ -232,8 +222,8 @@ public abstract class LibraryDatabase extends RoomDatabase {
         // fails (a full disk) or is killed leaves the marker absent, so the next run restores again.
         // Nothing writes songs in between (the scan's own thread)
         db.execSQL("INSERT INTO `song_fts`(`song_fts`) VALUES('rebuild')");
-        ftsTriggers(db, "song_fts", "song", "title", "artist", "album");
-        indexedUpdateTriggers(db, "song_fts", "song", "title", "artist", "album");
+        ftsTriggers(db, "song_fts", "song", SONG_WORDS);
+        indexedUpdateTriggers(db, "song_fts", "song", SONG_WORDS);
     }
 
     public abstract SyncDao syncDao();

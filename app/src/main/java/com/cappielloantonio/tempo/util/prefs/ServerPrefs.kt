@@ -16,6 +16,7 @@ object ServerPrefs {
     private const val IN_USE_SERVER_ADDRESS = "in_use_server_address"
     private const val NEXT_SERVER_SWITCH = "next_server_switch"
     private const val SERVER_UNREACHABLE = "server_unreachable"
+    private const val SIGN_IN_AGAIN_ASKED = "sign_in_again_asked"
     private const val ACTIVE_MUSIC_FOLDER_ID = "active_music_folder_id"
     private const val NATIVE_TOKEN = "native_token"
     private const val SERVER_VERSION = "server_version"
@@ -44,6 +45,7 @@ object ServerPrefs {
     private var storedInUseAddress by nullableStringPref(IN_USE_SERVER_ADDRESS)
     private val nextSwitch = Stamp(NEXT_SERVER_SWITCH, 15_000)
     private val unreachableAsked = Stamp(SERVER_UNREACHABLE, 86_400_000)
+    private val signInAgainAsked = Stamp(SIGN_IN_AGAIN_ASKED, 86_400_000)
 
     val password: String? get() = storedPassword
 
@@ -81,6 +83,11 @@ object ServerPrefs {
     fun showServerUnreachableDialog(): Boolean = unreachableAsked.hasPassed()
 
     fun setServerUnreachableDatetime() = unreachableAsked.mark()
+
+    /** Whether the "sign in again" question may be asked: not within a day of a "Not now" (NET-6). */
+    fun showSignInAgainDialog(): Boolean = signInAgainAsked.hasPassed()
+
+    fun setSignInAgainAsked() = signInAgainAsked.mark()
 
     /**
      * A folder id means nothing on a server that did not issue it, so each server keeps its own.

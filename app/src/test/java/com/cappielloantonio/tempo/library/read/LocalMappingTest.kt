@@ -146,6 +146,20 @@ class LocalMappingTest {
     }
 
     @Test
+    fun untaggedSongsComeInTheSameOrderOnTheAlbumPageAndFromSeveralAlbums() {
+        // LIB-6: the album page ordered disc/track ties by title, the multi-album read by id, so
+        // "play album" from search or an artist played an untagged album in another order
+        db.syncDao().upsertSongs(listOf(
+            SongRow(id = "s1", albumId = "a1", title = "Zebra"),
+            SongRow(id = "s2", albumId = "a1", title = "apple"),
+            SongRow(id = "s3", albumId = "a1", title = "Mango"),
+        ))
+
+        assertEquals(listOf("s2", "s3", "s1"), db.browseDao().songsOfAlbum("a1").map { it.id })
+        assertEquals(listOf("s2", "s3", "s1"), db.browseDao().songsOfAlbums(listOf("a1")).map { it.id })
+    }
+
+    @Test
     fun anArtistsAlbumsAreNewestFirstIncludingThoseCreditedOnlyInTheJoin() {
         val dao = db.syncDao()
         dao.upsertArtists(listOf(ArtistRow(id = "ar1", name = "R"), ArtistRow(id = "ar2", name = "S")))

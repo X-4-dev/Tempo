@@ -195,7 +195,7 @@ public abstract class BrowseDao {
     }
 
     /** Albums whose name matches [match] (the name column alone: the index holds the album artist too), by name. */
-    @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts.name MATCH :match "
+    @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts.search_name MATCH :match "
             + "AND (:lib IS NULL OR album.library_id = :lib) ORDER BY album.sort_name, album.id LIMIT :limit")
     public abstract List<AlbumRow> searchAlbums(String match, Integer lib, int limit);
 
@@ -377,7 +377,8 @@ public abstract class BrowseDao {
     @Query("SELECT * FROM album WHERE rowid IN (:rowids) AND (:lib IS NULL OR library_id = :lib)")
     protected abstract List<AlbumRow> albumsByRowidsChunk(List<Long> rowids, Integer lib);
 
-    @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, id")
+    // Within an album as SONGS_OF_ALBUM orders them (LIB-6): untagged songs (disc and track 0) by title
+    @Query("SELECT * FROM song WHERE album_id IN (:albumIds) ORDER BY album_id, disc, track, title COLLATE NOCASE, id")
     protected abstract List<SongRow> songsOfAlbumsChunk(List<String> albumIds);
 
     @Query("SELECT * FROM album WHERE id IN (:ids)")

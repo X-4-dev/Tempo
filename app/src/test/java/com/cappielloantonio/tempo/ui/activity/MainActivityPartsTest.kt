@@ -8,6 +8,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
+import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog
 import com.cappielloantonio.tempo.util.Preferences
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -43,7 +44,7 @@ class MainActivityPartsTest {
     fun setUp() {
         screen = MainScreen()
         // Asked at most once a day: the clock here starts near 0, so "never asked" is a day before it
-        screen.store.edit().putLong(SERVER_UNREACHABLE, -2 * 86_400_000L).apply()
+        screen.store.edit().putLong(SERVER_UNREACHABLE, -2 * 86_400_000L).putLong("sign_in_again_asked", -2 * 86_400_000L).apply()
     }
 
     @After
@@ -203,6 +204,63 @@ class MainActivityPartsTest {
         screen.idle()
 
         assertEquals(1, unreachableDialogs().size)
+    }
+
+    // NET-6: a password changed on the server made every page load nothing, and nothing said why
+
+    private fun signInAgainDialogs() =
+        screen.activity.supportFragmentManager.fragments.filterIsInstance<SignInAgainDialog>()
+
+    private fun refusingTheLogin() {
+        screen.server.last("ping").reply {
+            it.type = "navidrome"
+            it.status = "failed"
+            it.error = com.cappielloantonio.tempo.subsonic.models.Error().apply { code = 40; message = "Wrong username or password" }
+        }
+        screen.idle()
+    }
+
+    private fun press(button: Int) {
+        (signInAgainDialogs().single().dialog as androidx.appcompat.app.AlertDialog).getButton(button).performClick()
+        screen.idle()
+    }
+
+    @Test
+    fun aServerThatRefusesTheLoginAsksToSignInAgain() {
+        screen.signedIn().launch()
+
+        refusingTheLogin()
+
+        assertEquals(1, signInAgainDialogs().size)
+        assertTrue(unreachableDialogs().isEmpty())
+        assertEquals(R.id.homeFragment, screen.destination)
+    }
+
+    @Test
+    fun goingToLoginFromTheQuestionLogsOut() {
+        screen.signedIn().launch()
+        refusingTheLogin()
+
+        press(android.content.DialogInterface.BUTTON_POSITIVE)
+
+        assertEquals(R.id.loginFragment, screen.destination)
+        assertNull(Preferences.getPassword())
+    }
+
+    @Test
+    fun notNowIsntAskedAgainTheSameDay() {
+        screen.signedIn().launch()
+        refusingTheLogin()
+        press(android.content.DialogInterface.BUTTON_NEGATIVE)
+        assertTrue(signInAgainDialogs().isEmpty())
+
+        screen.controller().pause().stop()
+        screen.controller().start().resume()
+        screen.idle()
+        refusingTheLogin()
+
+        assertTrue(signInAgainDialogs().isEmpty())
+        assertEquals(R.id.homeFragment, screen.destination)
     }
 
     // ---- Share links ----

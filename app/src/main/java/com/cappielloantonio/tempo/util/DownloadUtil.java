@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.util;
 
 import android.content.Context;
+import android.net.Uri;
 
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.database.DatabaseProvider;
@@ -70,9 +71,16 @@ public final class DownloadUtil {
             // from http to https as DefaultHttpDataSource was set to. The user agent is the one
             // HttpURLConnection sent: Navidrome tells players apart by it. A song the server no
             // longer has fails as gone (ServerItemGone), not as audio it can't parse.
-            httpDataSourceFactory = new ServerItemGone.Factory(new OkHttpDataSource
+            // Every server address opened on the address and credentials in use (MediaUrls.inUse,
+            // NET-3): a download's, stored when it was queued, too. Under every cache, whose keys
+            // are computed from the address as stored before this sees it
+            httpDataSourceFactory = new ResolvingDataSource.Factory(new ServerItemGone.Factory(new OkHttpDataSource
                     .Factory(SubsonicHttpClient.getMediaClient())
-                    .setUserAgent(System.getProperty("http.agent")));
+                    .setUserAgent(System.getProperty("http.agent"))),
+                    dataSpec -> {
+                        Uri moved = MediaUrls.inUse(dataSpec.uri);
+                        return moved == dataSpec.uri ? dataSpec : dataSpec.withUri(moved);
+                    });
         }
 
         return httpDataSourceFactory;

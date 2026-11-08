@@ -217,6 +217,10 @@
     <string name="server_unreachable_dialog_positive_button">Συνέχεια ούτως ή άλλως</string>
     <string name="server_unreachable_dialog_summary">Ο διακομιστής σας δεν είναι προσβάσιμος. Αν συνεχίσετε, δεν θα ερωτηθείτε ξανά για μία ώρα.</string>
     <string name="server_unreachable_dialog_title">Ο διακομιστής δεν είναι προσβάσιμος</string>
+    <string name="sign_in_again_dialog_negative_button">Όχι τώρα</string>
+    <string name="sign_in_again_dialog_positive_button">Μετάβαση στη σύνδεση</string>
+    <string name="sign_in_again_dialog_summary">Ο διακομιστής δεν δέχτηκε την αποθηκευμένη σύνδεση. Ίσως άλλαξε ο κωδικός πρόσβασης.</string>
+    <string name="sign_in_again_dialog_title">Συνδεθείτε ξανά</string>
     <string name="settings_about_title">Σχετικά</string>
     <string name="settings_download_storage_title">Χώρος αποθήκευσης λήψεων</string>
     <string name="settings_github_summary">Το έργο στο οποίο βασίζεται το Tempo</string>

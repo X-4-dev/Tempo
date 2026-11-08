@@ -18,6 +18,8 @@ public final class Chunks {
 
     /** Consecutive sublists of at most {@code size} items; none for an empty list. */
     public static <T> List<List<T>> of(List<T> list, int size) {
+        // A size of 0 looped for ever (LIB-7)
+        if (size <= 0) throw new IllegalArgumentException("chunk size " + size);
         List<List<T>> chunks = new ArrayList<>();
         for (int start = 0; start < list.size(); start += size) {
             chunks.add(list.subList(start, Math.min(list.size(), start + size)));

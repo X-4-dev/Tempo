@@ -4,8 +4,8 @@ import com.cappielloantonio.tempo.library.db.LibrarySql
 import androidx.sqlite.db.SimpleSQLiteQuery
 import com.cappielloantonio.tempo.library.db.SongArtistRow
 import com.cappielloantonio.tempo.library.db.SongValueRow
+import com.cappielloantonio.tempo.library.read.FtsQuery
 import com.cappielloantonio.tempo.search.SearchSql
-import java.text.Normalizer
 import java.time.LocalDate
 import java.time.ZoneOffset
 import java.util.Locale
@@ -111,14 +111,14 @@ object GeneratorQuery {
         val value = card.value ?: return null
         val match = card.match
         return when (card.field.key) {
-            "title" -> words("title", match, value, args) ?: text("COALESCE(s.title, '')", match, value, args)
-            "album" -> words("album", match, value, args) ?: text("COALESCE(s.album, '')", match, value, args)
+            "title" -> words("search_title", match, value, args) ?: text("COALESCE(s.title, '')", match, value, args)
+            "album" -> words("search_album", match, value, args) ?: text("COALESCE(s.album, '')", match, value, args)
             // From the genre's rows, not a test per song: 0.1 s instead of 23 s on 1.6 M songs. The genres
             // are looked up first: as a join, the name test's OR made SQLite scan every song_genre row
             "genre" -> anyNone(match, value, args) { values, like -> "s.id IN (${genreSongIds(values, like, args)})" }
             "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
             "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
-            "artist" -> words("artist", match, value, args) ?: credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
+            "artist" -> words("search_artist", match, value, args) ?: credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
             "albumartist" -> credited(SongArtistRow.ROLE_ALBUM_ARTIST, "a.album_artist", match, value, args)
             "compilation" -> bool("COALESCE(f.compilation, a.compilation, 0)", value, args)
             "year" -> number("s.year", match, value, args)
@@ -189,7 +189,8 @@ object GeneratorQuery {
      */
     private fun words(ftsColumn: String, match: Match, value: CardValue, args: MutableList<Any?>): String? {
         if (match != Match.CONTAINS && match != Match.NOT_CONTAINS) return null
-        val values = texts(value).map { Normalizer.normalize(it, Normalizer.Form.NFC).lowercase(Locale.ROOT) }
+        // Folded as the index's columns are (LIB-1)
+        val values = texts(value).map { FtsQuery.fold(it).orEmpty() }
         if (values.isEmpty() || !values.all { wordShaped.matches(it) }) return null
         val any = "(" + values.joinToString(" OR ") { v ->
             args += "\"" + v.split(' ').filter { it.isNotEmpty() }.joinToString(" ") + "*\""

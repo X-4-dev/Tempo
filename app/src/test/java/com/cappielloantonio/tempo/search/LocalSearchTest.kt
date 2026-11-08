@@ -103,6 +103,26 @@ class LocalSearchTest {
     }
 
     @Test
+    fun greekTypedWithoutAccentsFindsAndOrdersAccentedNames() {
+        // LIB-1: the word index kept Greek accents, so "αγαπη" found none of these; the best-match
+        // order compared with NOCASE, which folds ASCII only. No order names: the lead run, read from
+        // them, would place these songs itself
+        library.seed {
+            artist(ArtistRow(id = "gr-ar", name = "Μάλαμας", albumCount = 1))
+            album(AlbumRow(id = "gr", name = "Τραγούδια", albumArtistId = "gr-ar", maxYear = 2000, minYear = 2000))
+            song(SongRow(id = "mia", albumId = "gr", title = "Μια Αγάπη", artistId = "gr-ar", year = 2000))
+            song(SongRow(id = "mou", albumId = "gr", title = "ΑΓΑΠΗ ΜΟΥ", artistId = "gr-ar", year = 2000))
+            song(SongRow(id = "agapi", albumId = "gr", title = "Αγάπη", artistId = "gr-ar", year = 2000))
+        }
+
+        assertEquals(listOf("agapi", "mou", "mia"), songIds(SearchSpec("αγαπη")))
+        assertEquals(listOf("agapi", "mou", "mia"), songIds(SearchSpec("ΑΓΆΠΗ")))
+        assertEquals(3, LocalSearch.songCount(library.db, SearchSpec("αγαπη"), null, null))
+        assertEquals(listOf("gr"), albumIds(SearchSpec("τραγουδια")))
+        assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμας")))
+    }
+
+    @Test
     fun textWithoutWordsFindsNothing() {
         assertEquals(emptyList<String>(), songIds(SearchSpec("?!")))
     }
@@ -256,6 +276,19 @@ class LocalSearchTest {
         assertEquals(SearchSort.ALBUM_ORDER, SearchSpec(type = SearchType.SONGS, scope = album).effectiveSort())
         // Chosen by name, they are by name
         assertEquals(listOf("t2", "d2", "t1"), songIds(SearchSpec(type = SearchType.SONGS, sort = SearchSort.NAME, scope = album)))
+    }
+
+    @Test
+    fun untaggedSongsInsideAnAlbumComeInTheAlbumPagesOrder() {
+        // LIB-6 (code review): disc and track ties went by order title here, by title on the album page
+        library.seed {
+            song(SongRow(id = "u1", albumId = "bare", title = "Zebra", sortTitle = "a zebra"))
+            song(SongRow(id = "u2", albumId = "bare", title = "apple", sortTitle = "z apple"))
+        }
+        val album = SearchScope.album("Bare", "bare")
+
+        assertEquals(listOf("u2", "u1"), songIds(SearchSpec(type = SearchType.SONGS, scope = album)))
+        assertEquals(listOf("u2", "u1"), library.db.browseDao().songsOfAlbum("bare").map { it.id })
     }
 
     @Test

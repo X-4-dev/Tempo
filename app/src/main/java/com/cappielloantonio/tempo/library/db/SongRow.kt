@@ -5,6 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import com.cappielloantonio.tempo.library.read.FtsQuery
 
 @Keep
 @Entity(
@@ -43,4 +44,14 @@ data class SongRow(
     @ColumnInfo(name = "created_at") var createdAt: Long = 0,
     @ColumnInfo(name = "library_id") var libraryId: Int? = null,
     @ColumnInfo(name = "seen_scan") var seenScan: Long = 0,
-)
+) {
+    // The word index's columns (LIB-1): the names folded by FtsQuery.fold, which the index's tokenizer
+    // can't do for Greek. Derived from the names whatever writes the row (the sync's upserts, Room's
+    // inserts), so never out of step with them; a value set is ignored
+    @ColumnInfo(name = "search_title") var searchTitle: String? = null
+        get() = FtsQuery.fold(title)
+    @ColumnInfo(name = "search_artist") var searchArtist: String? = null
+        get() = FtsQuery.fold(artist)
+    @ColumnInfo(name = "search_album") var searchAlbum: String? = null
+        get() = FtsQuery.fold(album)
+}

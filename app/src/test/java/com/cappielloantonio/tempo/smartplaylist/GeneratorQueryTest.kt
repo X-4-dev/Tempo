@@ -190,6 +190,20 @@ class GeneratorQueryTest {
     }
 
     @Test
+    fun titleContainsGreekWordsWhateverTheirAccents() {
+        // LIB-1: through the word index, which held Greek accents as written
+        library.seed {
+            song(SongRow(id = "agapi", albumId = "al", title = "Αγάπη μου", sortTitle = "αγαπη μου", artist = "ΜΑΛΑΜΑΣ"))
+            song(SongRow(id = "kosmos", albumId = "al", title = "ΚΟΣΜΟΣ", sortTitle = "κοσμος"))
+        }
+
+        assertEquals(listOf("agapi"), songs(card("title", Match.CONTAINS, CardValue.Text("αγαπη"))))
+        assertEquals(listOf("kosmos"), songs(card("title", Match.CONTAINS, CardValue.Text("κόσμος"))))
+        assertEquals(listOf("agapi"), songs(card("artist", Match.CONTAINS, CardValue.Text("Μάλαμας"))))
+        assertTrue("agapi" !in songs(card("title", Match.NOT_CONTAINS, CardValue.Text("ΑΓΑΠΗ"))))
+    }
+
+    @Test
     fun doesntContainKeepsSongsWithoutTheText() {
         val result = songs(card("title", Match.NOT_CONTAINS, CardValue.Text("tango")))
 

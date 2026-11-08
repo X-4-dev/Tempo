@@ -72,6 +72,8 @@ object Preferences {
     @JvmStatic fun setServerSwitchableTimer() = ServerPrefs.setServerSwitchableTimer()
     @JvmStatic fun showServerUnreachableDialog(): Boolean = ServerPrefs.showServerUnreachableDialog()
     @JvmStatic fun setServerUnreachableDatetime() = ServerPrefs.setServerUnreachableDatetime()
+    @JvmStatic fun showSignInAgainDialog(): Boolean = ServerPrefs.showSignInAgainDialog()
+    @JvmStatic fun setSignInAgainAsked() = ServerPrefs.setSignInAgainAsked()
 
     // ---- Playback ------------------------------------------------------------------------------
 

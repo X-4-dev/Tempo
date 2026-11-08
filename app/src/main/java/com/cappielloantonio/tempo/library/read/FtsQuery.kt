@@ -65,8 +65,7 @@ object FtsQuery {
     /**
      * [userText] with the apostrophe put back into the contractions that can only be one ("dont stop"
      * → "don't stop", wherever they stand: "dont, stop" too): the text that titles start with, for the
-     * best-match order. Everything else stays as typed, case included: SQLite's NOCASE and LIKE fold
-     * ASCII only, so a lower-cased "σ" would miss "Σ".
+     * best-match order. Everything else stays as typed, case included: its callers fold it.
      */
     @JvmStatic
     fun withApostrophes(userText: String): String =
@@ -76,16 +75,19 @@ object FtsQuery {
             else apostropheSplits(word).firstOrNull()?.let { val (stem, ending) = it.split(' '); "$stem'$ending" } ?: typed.value
         }
 
-    // [userText]'s words, lower-cased
-    private fun words(userText: String): List<String> {
-        val text = Normalizer.normalize(userText, Normalizer.Form.NFC).lowercase(Locale.ROOT)
-        return word.findAll(text).map { it.value }.toList()
-    }
+    // [userText]'s words, folded as the word index's columns are (LIB-1)
+    private fun words(userText: String): List<String> = word.findAll(fold(userText).orEmpty()).map { it.value }.toList()
 
-    /** [text] without accents, lower-cased (for indexing names when the tokenizer can't fold). */
+    /**
+     * [text] without accents, lower-cased: what the word index holds (`song.search_title` and the
+     * other `search_` columns) and what is looked up in it. SQLite's unicode61 tokenizer folds the
+     * accents of Latin letters only, so Greek "Αγάπη" stayed "αγάπη" and missed a typed "αγαπη" (LIB-1).
+     * Plain ASCII (most names) only needs the lower case.
+     */
     @JvmStatic
     fun fold(text: String?): String? {
         if (text == null) return null
+        if (text.all { it.code < 0x80 }) return text.lowercase(Locale.ROOT)
         return marks.replace(Normalizer.normalize(text, Normalizer.Form.NFD), "").lowercase(Locale.ROOT)
     }
 }

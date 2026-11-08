@@ -19,14 +19,28 @@ class FtsQueryTest {
     }
 
     @Test
-    fun lettersOutsideAsciiStayWords() {
-        assertEquals("\"björk*\"", FtsQuery.matchText("Björk"))
+    fun lettersOutsideAsciiStayWordsWithoutTheirAccents() {
+        // Folded as the index's columns are (LIB-1)
+        assertEquals("\"bjork*\"", FtsQuery.matchText("Björk"))
+        assertEquals("\"αγαπη*\" \"μου*\"", FtsQuery.matchText("Αγάπη μου"))
+        assertEquals("\"κοσμος*\"", FtsQuery.matchText("ΚΌΣΜΟΣ"))
     }
 
     @Test
     fun aDecomposedAccentStaysInItsWord() {
-        // "nai" + U+0308 (combining diaeresis) + "ve": one word, answered in NFC
-        assertEquals("\"naïve*\"", FtsQuery.matchText("naïve"))
+        // "nai" + U+0308 (combining diaeresis) + "ve": one word, its accent dropped
+        assertEquals("\"naive*\"", FtsQuery.matchText("naïve"))
+    }
+
+    @Test
+    fun foldingDropsGreekAccentsAndEndsAWordWithAFinalSigma() {
+        assertEquals("αγαπη μου", FtsQuery.fold("Αγάπη μου"))
+        assertEquals("ο κοσμος", FtsQuery.fold("Ο ΚΌΣΜΟΣ"))
+        assertEquals("ο κοσμος", FtsQuery.fold("Ο ΚΟΣΜΟΣ"))
+        // Dialytika too, with and without tonos
+        assertEquals("ρολοι αυπνια", FtsQuery.fold("Ρολόι ΑΫΠΝΊΑ"))
+        assertEquals("cafe del mar", FtsQuery.fold("Café del Mar"))
+        assertEquals("plain ascii", FtsQuery.fold("Plain ASCII"))
     }
 
     @Test
@@ -45,7 +59,7 @@ class FtsQueryTest {
         assertEquals("i'm yours", FtsQuery.withApostrophes("im yours"))
         // Words of their own stay as typed
         assertEquals("its well were", FtsQuery.withApostrophes("its well were"))
-        // Case kept: SQLite's NOCASE and LIKE fold ASCII only, so "σ" would miss a title starting "Σ"
+        // Case kept: its callers fold the text themselves
         assertEquals("Σήμερα", FtsQuery.withApostrophes("Σήμερα"))
         // Next to punctuation or other spaces too
         assertEquals("don't, stop\tdon't", FtsQuery.withApostrophes("dont, stop\tdont"))
