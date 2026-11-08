@@ -239,8 +239,8 @@ final class SessionController {
     private void resetUserSession() {
         FavoriteRegistry.clear();
         RatingRegistry.clear();
-        // Offline star changes wait with no account column: the next login would send them (DATA-1)
-        AppContainer.get().favorites().forgetQueued();
+        // Offline star changes wait for the login that made them; only rows with none are dropped (DATA-1)
+        AppContainer.get().favorites().forgetUnowned();
 
         // The local library closes but stays on disk for the next login; the native token goes with the login
         LocalLibrary.get().close();

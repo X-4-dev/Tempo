@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.testing.FakeDatabase
 import com.cappielloantonio.tempo.testing.FakeSubsonic
 import com.cappielloantonio.tempo.util.FavoriteRegistry
 import com.cappielloantonio.tempo.util.NetworkUtil
+import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -61,6 +62,9 @@ class FavoriteRepositoryStarTest {
         database = FakeDatabase()
         network = mockStatic(NetworkUtil::class.java)
         network.`when`<Boolean> { NetworkUtil.isOffline() }.thenAnswer { offline }
+        com.cappielloantonio.tempo.testing.FakePreferences.installOn(server.app)
+        Preferences.setServerId(SERVER)
+        Preferences.setUser(USER)
         repository = FavoriteRepository()
     }
 
@@ -140,7 +144,37 @@ class FavoriteRepositoryStarTest {
     // ---- The offline queue, replayed once at start-up (it was Home's view model's job: DATA-2) ----
 
     private fun queue(vararg favorites: Favorite) {
-        `when`(database.dao(com.cappielloantonio.tempo.database.dao.FavoriteDao::class.java).all).thenReturn(favorites.toList())
+        `when`(database.dao(FavoriteDao::class.java).takeAll(SERVER, USER)).thenReturn(favorites.toList())
+    }
+
+    // DATA-1 (v1 review): each change is sent with the login that made it, never with another
+    @Test
+    fun aReplayReadsOnlyTheLoggedInLoginsChanges() {
+        queue(Favorite(1, "a", null, null, true, SERVER, USER))
+
+        repository.replayQueued()
+
+        verify(database.dao(FavoriteDao::class.java)).takeAll(SERVER, USER)
+        assertEquals(listOf("a"), server.calls("star").map { it.arg<String>(0) })
+    }
+
+    @Test
+    fun withNoLoginNothingIsReplayed() {
+        Preferences.setServerId(null)
+
+        repository.replayQueued()
+
+        verify(database.dao(FavoriteDao::class.java), never()).takeAll(any(), any())
+        assertEquals(0, server.count("star"))
+    }
+
+    @Test
+    fun aQueuedChangeKeepsTheLoginThatMadeIt() {
+        repository.starLater("a", null, null, true)
+
+        val row = queued().single()
+        assertEquals(SERVER, row.serverId)
+        assertEquals(USER, row.user)
     }
 
     @Test
@@ -321,5 +355,10 @@ class FavoriteRepositoryStarTest {
         repository.star(null, "al", null, callback)
 
         verify(database.dao(QueueDao::class.java), never()).setStarred(any(), any())
+    }
+
+    private companion object {
+        const val SERVER = "srv-1"
+        const val USER = "ana"
     }
 }

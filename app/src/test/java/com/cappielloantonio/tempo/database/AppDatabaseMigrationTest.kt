@@ -16,9 +16,9 @@ import java.util.concurrent.Executors
 
 /**
  * An app database file of an older [version] opened by this one, built from the schema Room exported
- * for it. Version 19 is where 1.0.0 starts (no install has an older one: the app id is new), so today
- * the only case is the baseline itself; the next schema change adds its migration's case here, with
- * its rows (AppDatabaseBaselineTest fails until AppDatabase.MIGRATIONS has the step).
+ * for it. Version 19 is where 1.0.0 starts (no install has an older one: the app id is new); each later
+ * schema change adds its migration's case here, with its rows (AppDatabaseBaselineTest fails until
+ * AppDatabase.MIGRATIONS has the step).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -80,6 +80,30 @@ class AppDatabaseMigrationTest {
         assertEquals(listOf("q|Q|1|3"), read("SELECT id, name, pinned, contents_version FROM queue_list"))
         assertEquals(listOf("s1|q|0"), read("SELECT id, queue_id, track_order FROM queue"))
         assertEquals(listOf("q|s1|4200"), read("SELECT queue_id, song_id, position_ms FROM queue_resume"))
-        assertEquals(listOf("19"), read("PRAGMA user_version"))
+        assertEquals(listOf("20"), read("PRAGMA user_version"))
+    }
+
+    // 19 to 20: the star queue keeps its rows, with an empty login for the next replay to claim
+    // (DATA-1), and the unused recent_search table goes (DATA-8, UTIL-7)
+    @Test
+    fun version19ToVersion20KeepsTheStarQueueAndDropsTheRecentSearches() {
+        olderVersion(19) {
+            execSQL("INSERT INTO favorite (timestamp, songId, albumId, artistId, toStar) VALUES (7, 's1', NULL, NULL, 1)")
+            execSQL("INSERT INTO recent_search (search, timestamp) VALUES ('bach', 1)")
+            execSQL("INSERT INTO download (id, is_dir, is_video, title) VALUES ('d1', 0, 0, 'So What')")
+            execSQL("INSERT INTO chronology (id, is_dir, is_video, timestamp, server) VALUES ('c1', 0, 0, 5, 'srv')")
+            execSQL("INSERT INTO playlist (id, name, duration, coverArt) VALUES ('p1', 'Pinned', 60, 'cv')")
+        }
+
+        open()
+
+        assertEquals(listOf("7|s1|1||"), read("SELECT timestamp, songId, toStar, server_id, user FROM favorite"))
+        assertEquals(emptyList<String>(), read("SELECT name FROM sqlite_master WHERE name = 'recent_search'"))
+        assertEquals(listOf("d1|So What"), read("SELECT id, title FROM download"))
+        assertEquals(listOf("c1|srv"), read("SELECT id, server FROM chronology"))
+        assertEquals(listOf("p1|Pinned|60|cv"), read("SELECT id, name, duration, coverArt FROM playlist"))
+        // Room checked the result against version 20's entities when it opened: a column missing,
+        // extra or of another type would have thrown
+        assertEquals(listOf("20"), read("PRAGMA user_version"))
     }
 }
