@@ -93,6 +93,16 @@ class MediaService : MediaLibraryService() {
 
         @JvmStatic
         fun isRunning(): Boolean = running
+
+        /**
+         * Whether swiping the app away leaves the service running: only while music plays, is
+         * loading, or PlaybackRecovery is retrying a network error. ExoPlayer keeps playWhenReady
+         * on at the end of the queue and after an error recovery gave up, so the service and its
+         * stale notification stayed until the system killed the process (v1 review PB-4).
+         */
+        @JvmStatic
+        fun keepsRunningWhenSwipedAway(playWhenReady: Boolean, items: Int, state: Int, recovering: Boolean): Boolean =
+            playWhenReady && items > 0 && (state == Player.STATE_READY || state == Player.STATE_BUFFERING || recovering)
     }
 
     // The player's audio session as announced to equalizer apps; unset while there is none
@@ -240,7 +250,8 @@ class MediaService : MediaLibraryService() {
 
     // Swiping the app away with nothing playing stops the service, so its notification goes too
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!player.playWhenReady || player.mediaItemCount == 0) {
+        val recovering = this::playbackRecovery.isInitialized && playbackRecovery.isRecovering
+        if (!keepsRunningWhenSwipedAway(player.playWhenReady, player.mediaItemCount, player.playbackState, recovering)) {
             stopSelf()
         }
     }

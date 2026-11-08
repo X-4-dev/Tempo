@@ -603,14 +603,32 @@ class MediaServiceTest {
     }
 
     @Test
-    fun swipingTheAppAwayWhilePlayingKeepsTheService() {
+    fun swipingTheAppAwayWithPlayOnButNothingPlayingStopsTheService() {
+        // v1 review PB-4: ExoPlayer keeps playWhenReady at the end of the queue and after an error
+        // recovery gave up (idle); the service and its stale notification stayed
         val service = start()
         val player = service.player()
         player.queue("a")
         player.playWhenReady = true
 
         service.onTaskRemoved(null)
-        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun onlyPlayingLoadingOrARetryKeepTheServiceWhenTheAppIsSwipedAway() {
+        fun keeps(playWhenReady: Boolean = true, items: Int = 3, state: Int, recovering: Boolean = false) =
+            MediaService.keepsRunningWhenSwipedAway(playWhenReady, items, state, recovering)
+
+        assertTrue(keeps(state = Player.STATE_READY))
+        assertTrue(keeps(state = Player.STATE_BUFFERING))
+        // A network error being retried (PlaybackRecovery): idle between attempts
+        assertTrue(keeps(state = Player.STATE_IDLE, recovering = true))
+
+        assertFalse("the queue played to its end", keeps(state = Player.STATE_ENDED))
+        assertFalse("an error recovery gave up on", keeps(state = Player.STATE_IDLE))
+        assertFalse("paused", keeps(playWhenReady = false, state = Player.STATE_READY))
+        assertFalse("no queue", keeps(items = 0, state = Player.STATE_READY))
     }
 
     @Test
