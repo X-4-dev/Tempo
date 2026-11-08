@@ -101,7 +101,7 @@ public class HomeViewModelTest {
 
     private HomeViewModel viewModel() {
         return com.cappielloantonio.tempo.testing.Sections.observed(new HomeViewModel(mock(Application.class), songRepository, albumRepositories, artistRepository, chronologyRepository,
-                favoriteRepositories, playlistRepositories, starredSyncRepositories));
+                playlistRepositories, starredSyncRepositories));
     }
 
     private static Playlist playlist(String id) {

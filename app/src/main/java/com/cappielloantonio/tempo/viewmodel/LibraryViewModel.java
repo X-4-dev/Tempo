@@ -41,8 +41,6 @@ import java.util.function.LongSupplier;
 import java.util.function.Supplier;
 
 public class LibraryViewModel extends AndroidViewModel {
-    private static final String TAG = "LibraryViewModel";
-
     private final DirectoryRepository directoryRepository;
     private final AlbumRepository albumRepository;
     private final ArtistRepository artistRepository;

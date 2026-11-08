@@ -106,7 +106,7 @@ class HomeViewModelSectionsTest {
         app.close()
     }
 
-    private fun viewModel() = com.cappielloantonio.tempo.testing.Sections.observed(HomeViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, chronologyRepository, favoriteRepository, playlistRepository, starredSyncRepository))
+    private fun viewModel() = com.cappielloantonio.tempo.testing.Sections.observed(HomeViewModel(mock(Application::class.java), songRepository, albumRepository, artistRepository, chronologyRepository, playlistRepository, starredSyncRepository))
 
     @Suppress("UNCHECKED_CAST")
     private fun <T> repository(type: Class<T>): T =

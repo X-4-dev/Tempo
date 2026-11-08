@@ -59,7 +59,7 @@ class ListPageViewModelsTest {
     fun tearDown() {
     }
 
-    private fun albumPage(title: String) = AlbumListPageViewModel(mock(Application::class.java), albumRepositories, downloadRepositories).apply { this.title = title }
+    private fun albumPage(title: String) = AlbumListPageViewModel(mock(Application::class.java), albumRepositories).apply { this.title = title }
 
     private fun album(id: String, created: Date? = null) = AlbumID3().apply { this.id = id; this.created = created }
 

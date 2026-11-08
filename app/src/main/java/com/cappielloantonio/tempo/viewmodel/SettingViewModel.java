@@ -18,8 +18,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class SettingViewModel extends AndroidViewModel {
-    private static final String TAG = "SettingViewModel";
-
     private final DirectoryRepository directoryRepository;
 
     private final MutableLiveData<List<MusicFolder>> musicFolders = new MutableLiveData<>(null);

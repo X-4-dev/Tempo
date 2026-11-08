@@ -23,8 +23,6 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class PlaylistEditorViewModel extends AndroidViewModel {
-    private static final String TAG = "PlaylistEditorViewModel";
-
     private final PlaylistRepository playlistRepository;
     private final SharingRepository sharingRepository;
 

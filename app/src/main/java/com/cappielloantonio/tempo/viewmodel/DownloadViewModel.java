@@ -22,8 +22,6 @@ import java.util.Objects;
 import java.util.stream.Collectors;
 
 public class DownloadViewModel extends AndroidViewModel {
-    private static final String TAG = "DownloadViewModel";
-
     private final DownloadRepository downloadRepository;
 
     private final Section<List<Child>> downloadedTrackSample = new Section<>();
