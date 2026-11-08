@@ -92,6 +92,37 @@ class ClosedForGoodTest {
         assertFalse(opened.db.isOpen)
     }
 
+    @Test
+    fun roomsOwnRefreshQueuedBeforeTheCloseDoesntFail() {
+        // A sync's write queues Room's invalidation refresh on the reads lane; an account switch can
+        // close the library before it runs. Room 2.7.2 checks the library is open first, so the guard
+        // never fails Room's own work: this pins that (it passes with the guard broken too)
+        val queued = ArrayDeque<Runnable>()
+        val db = androidx.room.Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), LibraryDatabase::class.java)
+            .setQueryExecutor { queued.addLast(it) }
+            .setTransactionExecutor { it.run() }
+            .openHelperFactory(ClosedForGood(androidx.sqlite.db.framework.FrameworkSQLiteOpenHelperFactory()))
+            .build()
+        val observer = object : androidx.room.InvalidationTracker.Observer(arrayOf("genre")) {
+            override fun onInvalidated(tables: Set<String>) = Unit
+        }
+        offMain {
+            db.invalidationTracker.addObserver(observer)
+            db.runInTransaction { db.syncDao().insertIgnoreGenres(listOf(GenreRow(id = "g1", name = "Rock"))) }
+        }
+        assertTrue("Room queued its refresh", queued.isNotEmpty())
+        db.close()
+
+        val failures = offMain {
+            val found = mutableListOf<Throwable>()
+            while (queued.isNotEmpty()) runCatching { queued.removeFirst().run() }.exceptionOrNull()?.let { found += it }
+            found
+        }
+
+        assertEquals(emptyList<Throwable>(), failures)
+        assertFalse(db.isOpen)
+    }
+
     private companion object {
         const val FILE = "closed-for-good.db"
     }
