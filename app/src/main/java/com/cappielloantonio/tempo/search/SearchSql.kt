@@ -295,7 +295,8 @@ object SearchSql {
             // With words, one sort of their matches: as two runs each read them all again ("l": 0.6 s became 1 s)
             SearchSort.MOST_PLAYED -> if (text) q.order = "COALESCE(f.play_count, 0) DESC, $ties" else mostPlayed(q, "f.play_count DESC, $ties", PLAYED_SONGS, ties, byName)
             SearchSort.RECENTLY_ADDED -> q.order = "song.created_at DESC, song.id DESC"
-            SearchSort.ALBUM_ORDER -> q.order = "song.disc, song.track, $ties"
+            // As the album page orders them (LIB-6): untagged songs by title
+            SearchSort.ALBUM_ORDER -> q.order = "song.disc, song.track, song.title COLLATE NOCASE, song.id"
         }
         // By year or date added the walk takes their indexes: Pop by year 0.97 s became 0.10 s, by date 0.99 s 0.07 s
         val walkIndex = when {

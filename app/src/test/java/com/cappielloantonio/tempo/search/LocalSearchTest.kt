@@ -279,6 +279,19 @@ class LocalSearchTest {
     }
 
     @Test
+    fun untaggedSongsInsideAnAlbumComeInTheAlbumPagesOrder() {
+        // LIB-6 (code review): disc and track ties went by order title here, by title on the album page
+        library.seed {
+            song(SongRow(id = "u1", albumId = "bare", title = "Zebra", sortTitle = "a zebra"))
+            song(SongRow(id = "u2", albumId = "bare", title = "apple", sortTitle = "z apple"))
+        }
+        val album = SearchScope.album("Bare", "bare")
+
+        assertEquals(listOf("u2", "u1"), songIds(SearchSpec(type = SearchType.SONGS, scope = album)))
+        assertEquals(listOf("u2", "u1"), library.db.browseDao().songsOfAlbum("bare").map { it.id })
+    }
+
+    @Test
     fun starredRatedAndNeverPlayedReadTheSongsFacts() {
         assertEquals(listOf("romance"), songIds(SearchSpec(filters = SearchFilters(starred = true))))
         assertEquals(listOf("romance"), songIds(SearchSpec(filters = SearchFilters(ratedFourPlus = true))))
