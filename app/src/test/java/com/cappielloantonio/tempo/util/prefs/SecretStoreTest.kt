@@ -33,13 +33,14 @@ class SecretStoreTest {
 
     @Test
     fun aLostStoreEndsTheLoginButKeepsTheOtherSettings() {
-        settings.edit().putString("token", "t").putString("salt", "s").putString("native_token", "n").putString("user", "anna").apply()
+        settings.edit().putString("token", "t").putString("salt", "s").putString("native_token_s1_anna", "n").putString("native_token_s2_bob", "m").putString("user", "anna").apply()
 
         SecretStore.forgetLogin(settings)
 
         assertFalse(settings.contains("token"))
         assertFalse(settings.contains("salt"))
-        assertFalse(settings.contains("native_token"))
+        assertFalse(settings.contains("native_token_s1_anna"))
+        assertFalse(settings.contains("native_token_s2_bob"))
         assertEquals("anna", settings.getString("user", null))
     }
 

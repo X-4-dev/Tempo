@@ -50,7 +50,10 @@ object SecretStore {
      */
     @JvmStatic
     fun forgetLogin(settings: SharedPreferences) {
-        settings.edit().remove("token").remove("salt").remove("native_token").apply()
+        val editor = settings.edit().remove("token").remove("salt")
+        // One per login: native_token_<server>_<user>
+        settings.all.keys.filter { it.startsWith("native_token_") }.forEach(editor::remove)
+        editor.apply()
     }
 
     // Left in place, a damaged key would fail the new store the same way
