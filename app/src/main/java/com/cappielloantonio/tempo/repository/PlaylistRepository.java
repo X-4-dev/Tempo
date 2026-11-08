@@ -107,7 +107,9 @@ public class PlaylistRepository {
     /**
      * As {@link #getPlaylists}, without smart playlists, which have their own section (smart playlists
      * spec §1); with {@code editableOnly}, also without the ones the server won't let this user change.
-     * Waits until the smart playlists are known, so none slips into a list shown before.
+     * Waits until the smart playlists are known, so none slips into a list shown before. Null when the
+     * request fails, as there: an empty list hid Library's playlists offline and had the chooser say
+     * "No playlists created".
      */
     @NonNull
     public MutableLiveData<List<Playlist>> getOrdinaryPlaylists(boolean random, int size, boolean editableOnly) {
@@ -115,7 +117,7 @@ public class PlaylistRepository {
         SmartPlaylistRepository smart = SmartPlaylistRepository.get();
 
         smart.whenIdsKnown(() -> allPlaylists.get(all ->
-                listLivePlaylists.setValue(ordinary(all != null ? all : new ArrayList<>(), smart::isSmart, editableOnly, random, size))));
+                listLivePlaylists.setValue(all != null ? ordinary(all, smart::isSmart, editableOnly, random, size) : null)));
 
         return listLivePlaylists;
     }

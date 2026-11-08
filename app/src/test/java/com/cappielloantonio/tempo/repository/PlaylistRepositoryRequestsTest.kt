@@ -7,6 +7,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs
@@ -115,6 +116,23 @@ class PlaylistRepositoryRequestsTest {
         assertTrue(failed.isInitialized)
         assertEquals(null, failed.value)
         assertEquals(emptyList<Playlist>(), none.value)
+    }
+
+    // Review of fix/v1-mediums: VM-3 left the non-smart lists out, so offline Library hid its playlists
+    // and the chooser said "No playlists created"
+    @Test
+    fun ordinaryPlaylistsAnswerNullWhenTheRequestFails() {
+        val direct = java.util.concurrent.Executor { it.run() }
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }))
+        try {
+            val failed = repository.getOrdinaryPlaylists(false, -1, true)
+            server.only("getPlaylists").fail()
+
+            assertTrue(failed.isInitialized)
+            assertEquals(null, failed.value)
+        } finally {
+            SmartPlaylistRepository.install(null)
+        }
     }
 
     @Test
