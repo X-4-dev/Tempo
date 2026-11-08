@@ -344,34 +344,69 @@ class PlaylistRepositoryRequestsTest {
         assertEquals(0, server.count("getPlaylist"))
     }
 
+    // v1 review NET-5: every index went into one address (songIndexToRemove=N per song), over a
+    // proxy's 8 KB limit past about 350 songs. The first fix sent createPlaylist with the id and no
+    // songs, which Navidrome answers ok but ignores (emulator, 2026-11-08: the playlist kept its
+    // songs). Now the indexes go in a form, as savePlayQueue's do (NET-4): no address limit
     @Test
-    fun emptyingAPlaylistReplacesItsSongsWithNoneInOneShortRequest() {
-        // v1 review NET-5: every index went into one address (songIndexToRemove=N per song), over a
-        // proxy's 8 KB limit past about 350 songs. Navidrome's createPlaylist with the playlist's id
-        // and no songs empties it, keeping its id, name and visibility
+    fun emptyingAPlaylistRemovesEveryIndexInAForm() {
         repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
         server.only("updatePlaylist").reply { }
 
-        val replace = server.only("createPlaylist")
-        assertEquals("p", replace.arg<String>(0))
-        assertEquals(null, replace.arg<String>(1))
-        assertEquals(emptyList<String>(), replace.arg<List<String>>(2))
-        assertEquals(0, server.count("getPlaylist"))
-        assertEquals(1, server.count("updatePlaylist"))
+        server.only("getPlaylist").reply {
+            it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child("a"), Child("b"), Child("a")) }
+        }
 
-        replace.reply { }
+        val remove = server.last("updatePlaylist")
+        assertEquals(2, server.count("updatePlaylist"))
+        assertEquals(0, server.count("createPlaylist"))
+        assertEquals("p", remove.arg<String>(0))
+        assertEquals(listOf(0, 1, 2), remove.arg<List<Int>>(1))
+        val method = PlaylistServiceMethods.named("removeAllSongs")
+        assertTrue(method.isAnnotationPresent(retrofit2.http.FormUrlEncoded::class.java))
+        assertEquals("updatePlaylist", method.getAnnotation(retrofit2.http.POST::class.java)?.value)
+
+        remove.reply { }
         assertEquals(2, changes)
+    }
+
+    @Test
+    fun aPlaylistAlreadyEmptyOnTheServerSendsNoRemoval() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+
+        server.only("getPlaylist").reply { it.playlist = PlaylistWithSongs("p") }
+
+        assertEquals(1, server.count("updatePlaylist"))
+        assertEquals(2, changes)
+        assertEquals(emptyList<Int>(), failures)
     }
 
     @Test
     fun aRefusedEmptyingSaysSo() {
         repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
         server.only("updatePlaylist").reply { }
+        server.only("getPlaylist").reply { it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child("a")) } }
 
-        server.only("createPlaylist").refuse(50, "not allowed")
+        server.last("updatePlaylist").refuse(50, "not allowed")
 
         assertEquals(listOf(R.string.playlist_editor_dialog_action_save_failure), failures)
         assertEquals(1, changes)
+    }
+
+    @Test
+    fun anEmptyingWhoseSongsCantBeReadSaysSo() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+
+        server.only("getPlaylist").fail()
+
+        assertEquals(listOf(R.string.playlist_editor_dialog_action_save_failure), failures)
+        assertEquals(1, server.count("updatePlaylist"))
+    }
+
+    private object PlaylistServiceMethods {
+        fun named(name: String) = com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService::class.java.methods.single { it.name == name }
     }
 
     @Test

@@ -383,13 +383,30 @@ public class PlaylistRepository {
             return;
         }
 
-        // Emptied as it is replaced: Navidrome's createPlaylist with the playlist's id and no songs
-        // clears its tracks and keeps its id, name and visibility. Removing every index went in one
-        // address, over a proxy's 8 KB limit past about 350 songs (v1 review NET-5)
+        // Emptied by removing every index the server has, in a form: in the address they went over a
+        // proxy's 8 KB limit past about 350 songs (v1 review NET-5). createPlaylist with the id and
+        // no songs is answered ok but leaves the songs (seen on Navidrome, 2026-11-08)
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
-                .createPlaylist(playlistId, null, new ArrayList<>())
-                .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                .getPlaylist(playlistId)
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getPlaylist() == null) {
+                        showFailure(R.string.playlist_editor_dialog_action_save_failure);
+                        return;
+                    }
+                    List<Child> entries = response.getPlaylist().getEntries();
+                    int count = entries != null ? entries.size() : 0;
+                    if (count == 0) {
+                        notifyPlaylistsChanged();
+                        return;
+                    }
+                    List<Integer> indexes = new ArrayList<>(count);
+                    for (int i = 0; i < count; i++) indexes.add(i);
+                    App.getSubsonicClientInstance(false)
+                            .getPlaylistClient()
+                            .removeAllSongs(playlistId, indexes)
+                            .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                }));
     }
 
     public void updatePlaylist(String playlistId, String name, Boolean isPublic, ArrayList<String> songIdToAdd, ArrayList<Integer> songIndexToRemove) {
