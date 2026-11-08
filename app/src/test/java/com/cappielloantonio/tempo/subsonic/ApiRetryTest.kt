@@ -2,7 +2,6 @@ package com.cappielloantonio.tempo.subsonic
 
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.ExperimentalOkHttpApi
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.junit.After
@@ -14,7 +13,6 @@ import org.junit.Test
 import java.io.IOException
 
 /** One more try for an API read that met a busy server; none for anything else (code health NET-6). */
-@OptIn(ExperimentalOkHttpApi::class)
 class ApiRetryTest {
     private val server = MockWebServer()
     private var offline = false
@@ -82,7 +80,7 @@ class ApiRetryTest {
 
     @Test
     fun aReadCutOffMidAnswerIsAskedOnceMore() {
-        server.enqueue(MockResponse(socketPolicy = mockwebserver3.SocketPolicy.DisconnectAfterRequest))
+        server.enqueue(MockResponse.Builder().onResponseStart(mockwebserver3.SocketEffect.ShutdownConnection).build())
         server.enqueue(MockResponse(body = "ok"))
 
         get("getAlbum").use { assertEquals(200, it.code) }

@@ -8,8 +8,7 @@ import mockwebserver3.Dispatcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
-import mockwebserver3.SocketPolicy
-import okhttp3.ExperimentalOkHttpApi
+import mockwebserver3.SocketEffect
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicInteger
 
@@ -20,7 +19,6 @@ import java.util.concurrent.atomic.AtomicInteger
  * participants, MusicBrainz ids. Listings are served in list order (the server's "default order"),
  * sliced by `_start`/`_end`, with `X-Total-Count`.
  */
-@OptIn(ExperimentalOkHttpApi::class)
 class FakeNavidrome : AutoCloseable {
     private val server = MockWebServer()
 
@@ -252,7 +250,7 @@ class FakeNavidrome : AutoCloseable {
     /** The next request to [path] loses its connection partway through the body. */
     fun disconnectMidBodyNext(path: String) {
         oneShots += path to { request ->
-            answer(request).newBuilder().socketPolicy(SocketPolicy.DisconnectDuringResponseBody).build()
+            answer(request).newBuilder().onResponseBody(mockwebserver3.SocketEffect.ShutdownConnection).build()
         }
     }
 
@@ -279,7 +277,7 @@ class FakeNavidrome : AutoCloseable {
     // ---- Serving -------------------------------------------------------------------------------
 
     private fun pathOf(request: RecordedRequest): String =
-        request.requestUrl!!.encodedPath.removePrefix(pathPrefix.trimEnd('/'))
+        request.url.encodedPath.removePrefix(pathPrefix.trimEnd('/'))
 
     private fun answer(request: RecordedRequest): MockResponse {
         val path = pathOf(request)
@@ -320,7 +318,7 @@ class FakeNavidrome : AutoCloseable {
         issuedTokens += token
         if (path == "/api/playlist" || path.startsWith("/api/playlist/")) return playlistApi(request, path)
 
-        val url = request.requestUrl!!
+        val url = request.url
         var rows: List<JsonObject> = when (path) {
             "/api/song" -> synchronized(songs) { songs.toList() }
             "/api/album" -> synchronized(albums) { albums.toList() }
@@ -364,7 +362,7 @@ class FakeNavidrome : AutoCloseable {
         if (path == "/api/playlist") {
             var rows = synchronized(playlists) { playlists.map { it.deepCopy() } }
             // As the real server: any `smart` value selects the ordinary playlists (archive/handoff/SMART_PLAYLISTS.md)
-            if (request.requestUrl!!.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
+            if (request.url.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
             return json(JsonArray().apply { rows.forEach(::add) }.toString(), rows.size)
         }
 

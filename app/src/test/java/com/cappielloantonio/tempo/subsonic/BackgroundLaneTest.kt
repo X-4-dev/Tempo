@@ -6,7 +6,6 @@ import mockwebserver3.MockWebServer
 import mockwebserver3.RecordedRequest
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.ExperimentalOkHttpApi
 import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
@@ -22,7 +21,6 @@ import java.util.Collections
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
-@OptIn(ExperimentalOkHttpApi::class)
 class BackgroundLaneTest {
     private val server = MockWebServer()
 
@@ -35,7 +33,7 @@ class BackgroundLaneTest {
     fun setUp() {
         server.dispatcher = object : Dispatcher() {
             override fun dispatch(request: RecordedRequest): MockResponse {
-                val path = request.path!!.substringBefore('?')
+                val path = request.target.substringBefore('?')
                 received.add(path)
                 if ("hold" in path) release.await(10, TimeUnit.SECONDS)
                 return MockResponse(body = "ok")

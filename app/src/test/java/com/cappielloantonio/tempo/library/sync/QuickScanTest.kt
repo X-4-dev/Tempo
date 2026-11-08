@@ -16,7 +16,6 @@ import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonObject
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -34,7 +33,6 @@ import org.robolectric.annotation.SQLiteMode
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@OptIn(ExperimentalOkHttpApi::class)
 class QuickScanTest {
     private val fake = FakeNavidrome()
     private lateinit var db: LibraryDatabase
@@ -129,7 +127,7 @@ class QuickScanTest {
 
     private fun state() = db.syncDao().state()!!
 
-    private fun requestsSince(mark: Int, path: String) = fake.requests.drop(mark).count { it.requestUrl!!.encodedPath == path }
+    private fun requestsSince(mark: Int, path: String) = fake.requests.drop(mark).count { it.url.encodedPath == path }
 
     @Test
     fun quickScanStopsAtTheWatermark() {
@@ -211,7 +209,7 @@ class QuickScanTest {
 
         assertEquals(SyncOutcome.UpToDate, outcome)
         assertEquals(ScanResult.UP_TO_DATE, state().result)
-        assertEquals(0, fake.requests.drop(mark).count { it.requestUrl!!.encodedPath.startsWith("/api/") })
+        assertEquals(0, fake.requests.drop(mark).count { it.url.encodedPath.startsWith("/api/") })
     }
 
     @Test
@@ -279,8 +277,8 @@ class QuickScanTest {
     // ---- Artist photos found after the Full Scan -------------------------------------------------
 
     private fun artistIdsAsked(mark: Int) =
-        fake.requests.drop(mark).filter { it.requestUrl!!.encodedPath == "/api/artist" }
-            .flatMap { it.requestUrl!!.queryParameterValues("id") }
+        fake.requests.drop(mark).filter { it.url.encodedPath == "/api/artist" }
+            .flatMap { it.url.queryParameterValues("id") }
 
     @Test
     fun anArtistWithoutACoverTakesThePhotoTheServerFoundLaterThoughNothingElseChanged() {
@@ -378,7 +376,7 @@ class QuickScanTest {
     // ---- Artist data (offline artist data, plan Task 3) -----------------------------------------
 
     private fun artistDataRequests(mark: Int) =
-        fake.requests.drop(mark).filter { it.requestUrl!!.encodedPath == "/api/artistdata" }.map { it.requestUrl!! }
+        fake.requests.drop(mark).filter { it.url.encodedPath == "/api/artistdata" }.map { it.url }
 
     @Test
     fun quickScanSendsChangedSinceFromTheLastMark() {
@@ -425,7 +423,7 @@ class QuickScanTest {
         val outcome = quickScan()
 
         assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
-        assertEquals(listOf("/rest/getScanStatus"), fake.requests.drop(mark).map { it.requestUrl!!.encodedPath })
+        assertEquals(listOf("/rest/getScanStatus"), fake.requests.drop(mark).map { it.url.encodedPath })
         assertEquals("2026-10-11T21:50:03.085972352Z", state().lastSuccessLastScan)
         // The finished Full Scan stays finished: not offered for resuming
         assertEquals(ScanResult.DONE, state().result)

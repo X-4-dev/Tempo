@@ -25,7 +25,7 @@ object ServerPrefs {
 
     var server by nullableStringPref(SERVER)
     var user by nullableStringPref(USER)
-    var storedPassword by nullableStringPref(PASSWORD)
+    var storedPassword by secretStringPref(PASSWORD)
     var token by nullableStringPref(TOKEN)
     var salt by nullableStringPref(SALT)
     var serverId by nullableStringPref(SERVER_ID)

@@ -5,7 +5,6 @@ import com.cappielloantonio.tempo.subsonic.BackgroundLane
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -18,7 +17,6 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 
 /** The native API client: the token, one re-login, redirects, and what each failure means. */
-@OptIn(ExperimentalOkHttpApi::class)
 class NativeApiTest {
     private val fake = FakeNavidrome()
     private val store = MemoryTokens()
@@ -154,7 +152,7 @@ class NativeApiTest {
 
         api.login()
 
-        val body = fake.requests("/auth/login").single().body.clone().readUtf8()
+        val body = fake.requests("/auth/login").single().body!!.utf8()
         assertEquals("a\"b\\c", JsonParser.parseString(body).asJsonObject["password"].asString)
         assertEquals("test", JsonParser.parseString(body).asJsonObject["username"].asString)
         assertEquals("test-token", store.get())
@@ -269,10 +267,10 @@ class NativeApiTest {
         assertEquals(listOf("s2"), api.songs(0, 100, albumIds = listOf("c")).items.map { it.row.id })
         assertEquals(listOf("s1", "s2"), api.songs(0, 2, ids = listOf("s2", "s1")).items.map { it.row.id }.sorted())
 
-        val url = fake.requests("/api/album").single().requestUrl!!
+        val url = fake.requests("/api/album").single().url
         assertEquals(listOf("a", "b"), url.queryParameterValues("id"))
-        assertEquals("albumartist", fake.requests("/api/artist").single().requestUrl!!.queryParameter("role"))
-        val songRequests = fake.requests("/api/song").map { it.requestUrl!! }
+        assertEquals("albumartist", fake.requests("/api/artist").single().url.queryParameter("role"))
+        val songRequests = fake.requests("/api/song").map { it.url }
         assertEquals(listOf("c"), songRequests[0].queryParameterValues("album_id"))
         assertEquals(listOf("s2", "s1"), songRequests[1].queryParameterValues("id"))
     }
@@ -294,7 +292,7 @@ class NativeApiTest {
         val page = api.genres()
 
         assertEquals(listOf("Rock", "Jazz"), page.items.map { it.row.name })
-        assertEquals(null, fake.requests("/api/genre").single().requestUrl!!.queryParameter("_end"))
+        assertEquals(null, fake.requests("/api/genre").single().url.queryParameter("_end"))
     }
 
     @Test
@@ -304,8 +302,8 @@ class NativeApiTest {
         base = { fake.baseUrl + "/" }
 
         assertEquals(1, api.songs(0, 10).items.size)
-        assertEquals("/nd/api/song", fake.requests.last().requestUrl!!.encodedPath)
-        assertEquals("/nd/auth/login", fake.requests.first().requestUrl!!.encodedPath)
+        assertEquals("/nd/api/song", fake.requests.last().url.encodedPath)
+        assertEquals("/nd/auth/login", fake.requests.first().url.encodedPath)
     }
 
     @Test
@@ -317,7 +315,7 @@ class NativeApiTest {
 
         assertEquals("2026-10-12T08:00:00Z", state.lastScan)
         assertTrue(state.scanning)
-        assertEquals("test", fake.requests("/rest/getScanStatus").single().requestUrl!!.queryParameter("u"))
+        assertEquals("test", fake.requests("/rest/getScanStatus").single().url.queryParameter("u"))
     }
 
     @Test
@@ -347,7 +345,7 @@ class NativeApiTest {
         assertEquals(listOf("ar1", "ar2"), all.items.map { it.artistId })
         assertEquals(listOf("ar2"), changed.items.map { it.artistId })
         assertEquals(1, changed.total)
-        val (first, second) = fake.requests("/api/artistdata").map { it.requestUrl!! }
+        val (first, second) = fake.requests("/api/artistdata").map { it.url }
         assertEquals(null, first.queryParameter("changedSince"))
         assertEquals("2000", first.queryParameter("_end"))
         assertEquals("2026-10-23T11:00:00.000Z", second.queryParameter("changedSince"))

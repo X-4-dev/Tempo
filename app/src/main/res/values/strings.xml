@@ -223,9 +223,9 @@
     <string name="server_unreachable_dialog_title">Server unreachable</string>
     <string name="settings_about_title">About</string>
     <string name="settings_download_storage_title">Download storage</string>
-    <string name="settings_github_link">https://github.com/CappielloAntonio/tempo</string>
-    <string name="settings_github_summary">Follow the development</string>
-    <string name="settings_github_title">GitHub</string>
+    <string name="settings_github_link" translatable="false">https://github.com/CappielloAntonio/tempo</string>
+    <string name="settings_github_summary">The project Tempo is based on</string>
+    <string name="settings_github_title">Original project</string>
     <string name="settings_language">Language</string>
     <string name="settings_logout_title">Log out</string>
     <string name="settings_music_library">Music library</string>

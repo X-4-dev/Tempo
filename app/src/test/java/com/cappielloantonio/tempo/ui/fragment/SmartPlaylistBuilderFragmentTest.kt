@@ -35,7 +35,6 @@ import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel
 import com.google.android.material.chip.ChipGroup
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -57,7 +56,6 @@ import java.util.concurrent.Executor
 /** The builder: generators made and edited on the device; Navidrome smart playlists view-only (spec §10.4–10.6). */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
-@OptIn(ExperimentalOkHttpApi::class)
 class SmartPlaylistBuilderFragmentTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

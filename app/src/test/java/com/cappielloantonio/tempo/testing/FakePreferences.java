@@ -28,6 +28,7 @@ public final class FakePreferences implements SharedPreferences {
         FakePreferences preferences = new FakePreferences();
         App instance = mock(App.class);
         when(instance.getPreferences()).thenReturn(preferences);
+        when(instance.getSecrets()).thenReturn(preferences);
         app.when(App::getInstance).thenReturn(instance);
         return preferences;
     }

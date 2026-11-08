@@ -4,7 +4,6 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.testing.FakeNavidrome
 import com.google.gson.JsonParser
-import okhttp3.ExperimentalOkHttpApi
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -16,7 +15,6 @@ import java.util.Date
 import java.util.concurrent.Executor
 
 /** The smart playlists Tempo knows of, and the writes that change them (spec §3, §7). */
-@OptIn(ExperimentalOkHttpApi::class)
 class SmartPlaylistRepositoryTest {
     @get:Rule
     val instantTaskExecutorRule = InstantTaskExecutorRule()

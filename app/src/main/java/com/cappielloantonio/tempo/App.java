@@ -21,6 +21,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 public class App extends Application implements androidx.work.Configuration.Provider {
     private static App instance;
     private static Context context;
+    private SharedPreferences secrets;
     // Read from the queue thread, workers and OkHttp's threads while the main thread replaces it
     private static volatile Subsonic subsonic;
     // The server and user the shared client was made for: another pair is another account (NET-2)
@@ -59,6 +60,10 @@ public class App extends Application implements androidx.work.Configuration.Prov
         // The download table, read into memory off the main thread before anything looks a file up (DATA-8)
         com.cappielloantonio.tempo.repository.DownloadIndex.load();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
+
+        // Before anything reads the password: an earlier build kept these in plain text (v1 review NET-9)
+        com.cappielloantonio.tempo.util.prefs.SecretStore.movePassword(preferences, this::getSecrets);
+        com.cappielloantonio.tempo.repository.ServerRepository.movePasswords();
 
         // Before any request: no screen or service may start on an untested local address
         Preferences.startOnPublicAddress();
@@ -131,6 +136,12 @@ public class App extends Application implements androidx.work.Configuration.Prov
         return new Subsonic(preferences);
     }
 
+    /** Passwords, encrypted. Opened on first use: it costs a Keystore call. */
+    public synchronized SharedPreferences getSecrets() {
+        if (secrets == null) secrets = com.cappielloantonio.tempo.util.prefs.SecretStore.open(context);
+        return secrets;
+    }
+
     public SharedPreferences getPreferences() {
         if (preferences == null) {
             preferences = PreferenceManager.getDefaultSharedPreferences(context);
@@ -186,9 +197,10 @@ public class App extends Application implements androidx.work.Configuration.Prov
     private static SubsonicPreferences getSubsonicPreferences() {
         String server = Preferences.getInUseServerAddress();
         String username = Preferences.getUser();
-        String password = Preferences.getPassword();
         String token = Preferences.getToken();
         String salt = Preferences.getSalt();
+        // Only when it will be used (a stored token wins): reading it costs a Keystore call on the main thread
+        String password = token != null && salt != null ? null : Preferences.getPassword();
 
         SubsonicPreferences preferences = new SubsonicPreferences();
         preferences.setServerUrl(server);

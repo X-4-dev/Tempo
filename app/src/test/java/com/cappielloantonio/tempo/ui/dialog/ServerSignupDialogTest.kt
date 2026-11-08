@@ -70,7 +70,7 @@ class ServerSignupDialogTest {
 
     private fun servers(): List<Server> {
         DatabaseWorker.read({ null }, null)
-        return database.db.serverDao().all.answer()!!
+        return database.db.serverDao().all.answer()!!.map { row -> row.copy(password = screens.store.getString("server_password_" + row.serverId, null) ?: row.password) }
     }
 
     private fun isOpen() = dialog.dialog?.isShowing == true

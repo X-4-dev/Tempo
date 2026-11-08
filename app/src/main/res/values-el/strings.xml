@@ -219,9 +219,8 @@
     <string name="server_unreachable_dialog_title">Ο διακομιστής δεν είναι προσβάσιμος</string>
     <string name="settings_about_title">Σχετικά</string>
     <string name="settings_download_storage_title">Χώρος αποθήκευσης λήψεων</string>
-    <string name="settings_github_link">https://github.com/CappielloAntonio/tempo</string>
-    <string name="settings_github_summary">Παρακολουθήστε την ανάπτυξη</string>
-    <string name="settings_github_title">GitHub</string>
+    <string name="settings_github_summary">Το έργο στο οποίο βασίζεται το Tempo</string>
+    <string name="settings_github_title">Αρχικό έργο</string>
     <string name="settings_language">Γλώσσα</string>
     <string name="settings_logout_title">Αποσύνδεση</string>
     <string name="settings_music_library">Μουσική βιβλιοθήκη</string>

@@ -537,7 +537,9 @@ class MediaService : MediaLibraryService() {
             session: MediaSession,
             controller: ControllerInfo
         ): MediaSession.ConnectionResult {
-            val connectionResult = super.onConnect(session, controller)
+            // Not super.onConnect: since Media3 1.11 that is an empty marker result. This default gives trusted
+            // controllers (this app, the system) everything and any other app read access
+            val connectionResult = MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller).build()
             val availableSessionCommands = connectionResult.availableSessionCommands.buildUpon()
 
             // Without these the notification's buttons send commands the session refuses
@@ -545,7 +547,7 @@ class MediaService : MediaLibraryService() {
             // and the app's own (play next under shuffle)
             appSessionCommands(session, controller).forEach { availableSessionCommands.add(it) }
 
-            return MediaSession.ConnectionResult.AcceptedResultBuilder(session)
+            return MediaSession.ConnectionResult.AcceptedResultBuilder(session, controller)
                 .setAvailableSessionCommands(availableSessionCommands.build())
                 .setAvailablePlayerCommands(connectionResult.availablePlayerCommands)
                 .setCustomLayout(modeButtons.layout(session.player))

@@ -9,7 +9,6 @@ import com.cappielloantonio.tempo.util.NetworkUtil
 import com.cappielloantonio.tempo.util.Preferences
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import okhttp3.ExperimentalOkHttpApi
 import okhttp3.HttpUrl
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -31,7 +30,6 @@ import java.util.concurrent.TimeUnit
  * set-up to a local server, which records the path and query. Covers the credentials on every
  * request, the server address, the chosen music library, and the parameters of each call.
  */
-@OptIn(ExperimentalOkHttpApi::class)
 class SubsonicRequestsTest {
     private val server = MockWebServer()
     private lateinit var app: MockedStatic<App>
@@ -72,7 +70,7 @@ class SubsonicRequestsTest {
     private fun sent(subsonic: Subsonic = subsonic(), build: (Subsonic) -> Call<ApiResponse>): HttpUrl {
         server.enqueue(MockResponse(body = """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""))
         build(subsonic).execute()
-        return server.takeRequest(5, TimeUnit.SECONDS)!!.requestUrl!!
+        return server.takeRequest(5, TimeUnit.SECONDS)!!.url
     }
 
     private fun HttpUrl.params(): Map<String, List<String>> =
@@ -228,11 +226,11 @@ class SubsonicRequestsTest {
         val request = server.takeRequest(5, TimeUnit.SECONDS)!!
 
         assertEquals("POST", request.method)
-        assertEquals("/rest/savePlayQueue", request.requestUrl!!.encodedPath)
-        assertNull(request.requestUrl!!.queryParameter("id"))
+        assertEquals("/rest/savePlayQueue", request.url.encodedPath)
+        assertNull(request.url.queryParameter("id"))
         // The credentials stay in the address
-        assertEquals("anna", request.requestUrl!!.queryParameter("u"))
-        assertEquals("id=s1&id=s2&id=s1&current=s2&position=12345", request.body.readUtf8())
+        assertEquals("anna", request.url.queryParameter("u"))
+        assertEquals("id=s1&id=s2&id=s1&current=s2&position=12345", request.body!!.utf8())
     }
 
     @Test

@@ -4,8 +4,7 @@ import com.bumptech.glide.Priority
 import com.bumptech.glide.load.data.DataFetcher
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
-import mockwebserver3.SocketPolicy
-import okhttp3.ExperimentalOkHttpApi
+import mockwebserver3.SocketEffect
 import okhttp3.OkHttpClient
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -25,9 +24,8 @@ import java.util.concurrent.TimeUnit
  * stays stuck until the app's cache is cleared; the ones that may pass by themselves are
  * {@link CoverFailures.Temporary}, which CoverRetry asks for once more.
  */
-@OptIn(ExperimentalOkHttpApi::class)
 class CoverFetchTest {
-    private val server = MockWebServer()
+    private val server = MockWebServer().apply { start() }
     private val client = OkHttpClient()
 
     @After
@@ -165,7 +163,7 @@ class CoverFetchTest {
 
     @Test
     fun aConnectionDroppedPartWayIsTemporaryAndNothingIsHandedOn() {
-        val result = fetch(image(ByteArray(200_000)).socketPolicy(SocketPolicy.DisconnectDuringResponseBody).build())
+        val result = fetch(image(ByteArray(200_000)).onResponseBody(mockwebserver3.SocketEffect.ShutdownConnection).build())
 
         assertNull(result.bytes)
         assertNotNull(result.temporary)
@@ -241,7 +239,7 @@ class CoverFetchTest {
 
         assertNull(result.error)
         assertArrayEquals(cover, result.bytes)
-        assertEquals(listOf("/rest/getCoverArt?id=al-1&size=300", "/rest/getCoverArt?id=al-1&size=300"), List(2) { server.takeRequest(5, TimeUnit.SECONDS)?.path })
+        assertEquals(listOf("/rest/getCoverArt?id=al-1&size=300", "/rest/getCoverArt?id=al-1&size=300"), List(2) { server.takeRequest(5, TimeUnit.SECONDS)?.target })
     }
 
     @Test
@@ -273,7 +271,7 @@ class CoverFetchTest {
 
     @Test
     fun anArtistPhotoCutShortIsTemporaryToo() {
-        val (result, _) = fetchArtistPhoto(image(ByteArray(200_000)).socketPolicy(SocketPolicy.DisconnectDuringResponseBody).build())
+        val (result, _) = fetchArtistPhoto(image(ByteArray(200_000)).onResponseBody(mockwebserver3.SocketEffect.ShutdownConnection).build())
 
         assertNull(result.bytes)
         assertNotNull(result.temporary)

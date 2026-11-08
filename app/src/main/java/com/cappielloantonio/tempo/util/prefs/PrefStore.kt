@@ -15,6 +15,9 @@ internal object PrefStore {
     // Read each time: tests replace the application, and with it the store
     val prefs: SharedPreferences get() = App.getInstance().preferences
 
+    /** Passwords, encrypted (SecretStore). */
+    val secrets: SharedPreferences get() = App.getInstance().secrets
+
     /** One Gson for the settings stored as JSON (a new one was made per write). */
     val gson = Gson()
 
@@ -42,6 +45,14 @@ internal fun nullableStringPref(key: String) = object : ReadWriteProperty<Any?, 
     override fun getValue(thisRef: Any?, property: KProperty<*>): String? = PrefStore.prefs.getString(key, null)
     override fun setValue(thisRef: Any?, property: KProperty<*>, value: String?) =
         PrefStore.edit { if (value == null) remove(key) else putString(key, value) }
+}
+
+/** As [nullableStringPref], in the encrypted store. */
+internal fun secretStringPref(key: String) = object : ReadWriteProperty<Any?, String?> {
+    override fun getValue(thisRef: Any?, property: KProperty<*>): String? = SecretStore.read(PrefStore.secrets, key)
+    override fun setValue(thisRef: Any?, property: KProperty<*>, value: String?) {
+        PrefStore.secrets.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
+    }
 }
 
 internal fun booleanPref(key: String, default: Boolean) = object : ReadWriteProperty<Any?, Boolean> {
