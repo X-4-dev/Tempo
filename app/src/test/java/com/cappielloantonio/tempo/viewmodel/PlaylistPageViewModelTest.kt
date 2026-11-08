@@ -307,6 +307,61 @@ class PlaylistPageViewModelTest {
         assertEquals(-1, viewModel.indexInPlaylist(Child(id = "a")))
     }
 
+    // ---- Download: once, with the server's songs (v1 review FRAG-4, VM-4) ----------------------------
+
+    private val page = object : androidx.lifecycle.LifecycleOwner {
+        val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }
+        override val lifecycle: androidx.lifecycle.Lifecycle get() = registry
+    }
+
+    @Test
+    fun aDownloadTapTakesTheShownSongsOnceAndNotAgainOnLaterUpdates() {
+        val all = listOf(Child(id = "a"), Child(id = "b"))
+        songs.value = shown(all)
+        val downloaded = mutableListOf<List<String>>()
+
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+        // A removal sends the list again: observing it downloaded the playlist again each time
+        songs.value = shown(listOf(all[0]))
+
+        assertEquals(listOf(listOf("a", "b")), downloaded)
+    }
+
+    @Test
+    fun withTheKeptSongsShowingTheDownloadWaitsForTheServersOnce() {
+        serverAnswersAtOnce = false
+        viewModel.setPlaylist(Playlist("q"))
+        viewModel.playlistSongLiveList.observeForever { }
+        songs.value = shown(listOf(Child(id = "old")))
+        val downloaded = mutableListOf<List<String>>()
+
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+        assertEquals(emptyList<List<String>>(), downloaded)
+
+        onCurrent.single().run()
+        songs.value = shown(listOf(Child(id = "a"), Child(id = "b")))
+        songs.value = shown(listOf(Child(id = "a")))
+
+        // Two taps while waiting: still one download, of the server's songs
+        assertEquals(listOf(listOf("a", "b")), downloaded)
+    }
+
+    @Test
+    fun aDownloadWaitingForAPlaylistLeftNeverRuns() {
+        serverAnswersAtOnce = false
+        viewModel.setPlaylist(Playlist("q"))
+        val downloaded = mutableListOf<List<String>>()
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+
+        viewModel.setPlaylist(Playlist("r"))
+        viewModel.playlistSongLiveList.observeForever { }
+        onCurrent[1].run()
+        songs.value = shown(listOf(Child(id = "r1")))
+
+        assertEquals(emptyList<List<String>>(), downloaded)
+    }
+
     private fun songsEditable(playlist: Playlist): Boolean {
         val direct = java.util.concurrent.Executor { it.run() }
         SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }))

@@ -7,9 +7,11 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Observer;
 
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.PlaylistSongsCache;
@@ -21,6 +23,7 @@ import androidx.lifecycle.Transformations;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 
 public class PlaylistPageViewModel extends AndroidViewModel {
     private final PlaylistRepository playlistRepository;
@@ -33,6 +36,11 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private boolean removing;
     // Set once the page shows the server's songs, not the ones kept from a last visit
     private boolean current;
+    // The Download waiting for the server's songs, and the list it waits on (whenSongsCurrent)
+    @Nullable
+    private Observer<List<Child>> waitingForCurrent;
+    @Nullable
+    private LiveData<List<Child>> waitingOn;
     private boolean isOffline;
 
     public PlaylistPageViewModel(@NonNull Application application) {
@@ -55,6 +63,35 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     @NonNull
     public LiveData<List<Child>> getPlaylistSongLiveList() {
         return songLiveList;
+    }
+
+    /**
+     * Calls {@code onSongs} once with the playlist's songs as the server has them: at once when the
+     * page shows them, otherwise when they arrive (the songs kept from a last visit may be stale).
+     * For the Download action, which observed the list on every tap and downloaded the playlist
+     * again on every later update: the server's answer, each removal (v1 review FRAG-4, VM-4). A
+     * second tap while the first still waits takes its place: one download.
+     */
+    public void whenSongsCurrent(@NonNull LifecycleOwner owner, @NonNull Consumer<List<Child>> onSongs) {
+        LiveData<List<Child>> songs = songLiveList;
+        if (current && songs.getValue() != null) {
+            onSongs.accept(songs.getValue());
+            return;
+        }
+        if (waitingOn != null && waitingForCurrent != null) waitingOn.removeObserver(waitingForCurrent);
+        Observer<List<Child>> waiting = new Observer<List<Child>>() {
+            @Override
+            public void onChanged(List<Child> value) {
+                if (!current || value == null || songs != songLiveList) return;
+                songs.removeObserver(this);
+                waitingForCurrent = null;
+                waitingOn = null;
+                onSongs.accept(value);
+            }
+        };
+        waitingForCurrent = waiting;
+        waitingOn = songs;
+        songs.observe(owner, waiting);
     }
 
     @Nullable
