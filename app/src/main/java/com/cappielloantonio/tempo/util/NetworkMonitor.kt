@@ -121,7 +121,7 @@ object NetworkMonitor {
             }
 
             override fun onLost(network: Network) {
-                changed(OFFLINE)
+                lost(network)
             }
         }
         try {
@@ -151,6 +151,17 @@ object NetworkMonitor {
             val before = last
             last = now
             for (listener in listeners) listener.onChanged(before, now)
+        }
+    }
+
+    // Offline only if the lost network is still the default: a late onLost for the network left
+    // behind, after onAvailable for the new one, marked the app offline on the new one (UTIL-11)
+    private fun lost(network: Network) {
+        main.post {
+            if (last.network != network) return@post
+            val before = last
+            last = OFFLINE
+            for (listener in listeners) listener.onChanged(before, OFFLINE)
         }
     }
 

@@ -78,6 +78,33 @@ class NetworkMonitorTest {
     }
 
     @Test
+    fun aLateLossOfTheNetworkLeftBehindDoesntMarkTheAppOffline() {
+        // UTIL-11: Wi-Fi to mobile, then Wi-Fi's onLost after mobile's onAvailable
+        val heard = mutableListOf<NetworkMonitor.State>()
+        val listener = NetworkMonitor.Listener { _, now -> heard += now }
+        NetworkMonitor.listen(context, listener)
+        try {
+            val callback = connectivity.networkCallbacks.single()
+            val wifi = mock(Network::class.java)
+            val mobile = mock(Network::class.java)
+            callback.onCapabilitiesChanged(wifi, capabilities(NetworkCapabilities.TRANSPORT_WIFI))
+            callback.onCapabilitiesChanged(mobile, capabilities(NetworkCapabilities.TRANSPORT_CELLULAR, unmetered = false))
+            callback.onLost(wifi)
+            idle()
+
+            assertEquals(2, heard.size)
+            assertTrue(heard.last().online)
+            assertEquals(mobile, heard.last().network)
+
+            callback.onLost(mobile)
+            idle()
+            assertFalse(heard.last().online)
+        } finally {
+            NetworkMonitor.unlisten(context, listener)
+        }
+    }
+
+    @Test
     fun theStateIsReadAsItIsNow() {
         val manager = context.getSystemService(ConnectivityManager::class.java)
         val active = manager.activeNetwork!!
@@ -105,7 +132,8 @@ class NetworkMonitorTest {
         NetworkMonitor.live.observeForever(observer)
         try {
             assertEquals(1, seen.size)
-            connectivity.networkCallbacks.single().onLost(mock(Network::class.java))
+            // The default network itself (UTIL-11: another one's loss leaves the app online)
+            connectivity.networkCallbacks.single().onLost(context.getSystemService(ConnectivityManager::class.java).activeNetwork!!)
             idle()
             assertFalse(seen.last().online)
         } finally {
