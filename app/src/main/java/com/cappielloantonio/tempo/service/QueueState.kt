@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.service
 import androidx.media3.common.Player
 import androidx.media3.common.Timeline
 import com.cappielloantonio.tempo.util.MusicUtil
+import java.lang.ref.WeakReference
 
 /**
  * Where a queue was left, read from the player: the song and position, the modes, and (shuffle on)
@@ -34,14 +35,15 @@ data class QueueState(
         }
 
         // Several events per transition read the same timeline: its order is encoded once per
-        // timeline, not each time (code health PB-12). The player's thread only.
-        private var lastTimeline: Timeline? = null
+        // timeline, not each time (code health PB-12). The player's thread only. Held weakly, so
+        // the last timeline and its items don't outlive the player (v1 review PB-13)
+        private var lastTimeline = WeakReference<Timeline>(null)
         private var lastOrder: String? = null
 
         private fun shuffleOrderOf(timeline: Timeline): String? {
-            if (timeline !== lastTimeline) {
+            if (timeline !== lastTimeline.get()) {
                 lastOrder = ShuffleOrders.playOrder(timeline)?.let(ShuffleOrders::encode)
-                lastTimeline = timeline
+                lastTimeline = WeakReference(timeline)
             }
             return lastOrder
         }
