@@ -617,14 +617,6 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         });
     }
 
-    /**
-     * True once the page is gone. isAdded alone stays true while Settings sits on the back stack
-     * without a view.
-     */
-    private boolean isViewGone() {
-        return !isAdded() || getView() == null;
-    }
-
     private void actionKeepScreenOn() {
         if (findPreference("always_on_display") == null) return;
         findPreference("always_on_display").setOnPreferenceChangeListener((preference, newValue) -> {

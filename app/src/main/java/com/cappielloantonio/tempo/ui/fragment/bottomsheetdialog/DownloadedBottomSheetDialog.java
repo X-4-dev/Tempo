@@ -42,7 +42,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment {
         View view = inflater.inflate(R.layout.bottom_sheet_downloaded_dialog, container, false);
 
         Bundle args = getArguments();
-        if (args == null || (songs = args.getParcelableArrayList(Constants.DOWNLOAD_GROUP)) == null || UIUtil.hasLostArguments(args)) {
+        if (args == null || (songs = args.getParcelableArrayList(Constants.DOWNLOAD_GROUP)) == null || songs.isEmpty() || UIUtil.hasLostArguments(args)) {
             dismissAllowingStateLoss();
             return view;
         }

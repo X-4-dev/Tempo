@@ -153,6 +153,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     public void onStart() {
         super.onStart();
         host.setBottomNavigationBarVisibility(true);
+        host.setBottomSheetVisibility(true);
     }
 
     @Override
