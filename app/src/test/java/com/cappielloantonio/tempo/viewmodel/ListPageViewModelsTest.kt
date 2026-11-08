@@ -11,6 +11,7 @@ import com.cappielloantonio.tempo.subsonic.models.ArtistID3
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -22,6 +23,8 @@ import org.mockito.ArgumentMatchers.anyInt
 import org.mockito.ArgumentMatchers.anyString
 import org.mockito.ArgumentMatchers.nullable
 import org.mockito.Mockito.mock
+import org.mockito.Mockito.times
+import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import java.util.Calendar
 import java.util.Date
@@ -115,6 +118,50 @@ class ListPageViewModelsTest {
         // The page says it couldn't load (DATA-1), rather than showing an empty list
         assertTrue(list.isInitialized)
         assertNull(list.value)
+    }
+
+    // ---- Asked once per view model (v1 review VM-5) -----------------------------------------------
+
+    @Test
+    fun aRotationOrABackToTheListAsksTheServerNothingAgain() {
+        val page = albumPage(Constants.ALBUM_MOST_PLAYED)
+        val first = page.getAlbumList().also { it.observeForever { } }
+        albumRequests.single().answer.value = listOf(album("a1"))
+
+        // The page's view made again: the 500-album request was sent again
+        val again = page.getAlbumList()
+
+        assertSame(first, again)
+        assertEquals(1, albumRequests.size)
+        assertEquals(listOf("a1"), again.value!!.map { it.id })
+    }
+
+    @Test
+    fun beforeTheAnswerTheListHasNoValueNotAnEmptyOne() {
+        // An empty list first read "0 albums" in the subtitle
+        val list = albumPage(Constants.ALBUM_MOST_PLAYED).getAlbumList().also { it.observeForever { } }
+
+        assertFalse(list.isInitialized)
+    }
+
+    @Test
+    fun aListThatCouldNotBeLoadedIsAskedForAgain() {
+        val page = albumPage(Constants.ALBUM_RECENTLY_ADDED)
+        page.getAlbumList().also { it.observeForever { } }
+        albumRequests.single().answer.value = null
+
+        page.getAlbumList()
+
+        assertEquals(2, albumRequests.size)
+    }
+
+    @Test
+    fun theStarredAlbumsAreReadAgainForAStarChangedSince() {
+        val page = albumPage(Constants.ALBUM_STARRED)
+        page.getAlbumList()
+        page.getAlbumList()
+
+        verify(albumRepositories, times(2)).getStarredAlbums(false, -1)
     }
 
     @Test
