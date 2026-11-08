@@ -1277,6 +1277,27 @@ class MediaManagerTest {
             sent.map { it.mediaMetadata.extras!!.getString("type") })
     }
 
+    // A song added later and then played is still the old queue's once a switch is under way
+    @Test
+    fun songsAddedToThePlayerTakeTheQueueOfTheSongPlaying() {
+        MediaManager.shownQueueId = "B"
+        nowPlaying = MediaManager.forQueue("A", listOf(item("a1"))).single()
+
+        val added = MediaManager.forQueueOn(browser, listOf(item("x")))
+
+        assertEquals(listOf("A"), added.map { MediaManager.queueOf(it) })
+    }
+
+    @Test
+    fun songsAddedBesideAnUnmarkedSongTakeTheShownQueue() {
+        MediaManager.shownQueueId = "B"
+        nowPlaying = item("a1")
+
+        val added = MediaManager.forQueueOn(browser, listOf(item("x")))
+
+        assertEquals(listOf("B"), added.map { MediaManager.queueOf(it) })
+    }
+
     @Test
     fun deletingTheCurrentQueueSwitchesPausedToTheNextOne() {
         isPlaying = true
