@@ -55,6 +55,7 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
 import kotlin.random.Random
 
@@ -637,6 +638,31 @@ class MediaService : MediaLibraryService() {
                     .build()
             }
             return Futures.immediateFuture(updatedMediaItems)
+        }
+
+        // Media3's own onSetMediaItems keeps the start index, which pointed into the list before
+        // onAddMediaItems dropped the items with no address: it moves with them, to the same song
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val playable = { item: MediaItem -> item.requestMetadata.mediaUri != null }
+            return Futures.transform(onAddMediaItems(mediaSession, controller, mediaItems), { added ->
+                if (startIndex == C.INDEX_UNSET || startIndex !in mediaItems.indices) {
+                    MediaSession.MediaItemsWithStartPosition(added, startIndex, startPositionMs)
+                } else {
+                    val kept = mediaItems.subList(0, startIndex).count(playable)
+                    val sameSong = playable(mediaItems[startIndex])
+                    MediaSession.MediaItemsWithStartPosition(
+                        added,
+                        kept.coerceAtMost(added.size - 1),
+                        if (sameSong) startPositionMs else C.TIME_UNSET
+                    )
+                }
+            }, MoreExecutors.directExecutor())
         }
     }
 

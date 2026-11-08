@@ -526,6 +526,26 @@ class MediaServiceTest {
         assertTrue(runCatching { none.get() }.isFailure)
     }
 
+    // Review of fix/v1-mediums: the dropped items shifted the positions the start index points at
+    @Test
+    fun aSetListStartsOnTheSameSongWithTheItemsWithoutAnAddressDropped() {
+        val service = start()
+        val byId = MediaItem.Builder().setMediaId("s9").build()
+        fun song(id: String) = MediaItem.Builder().setMediaId(id)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://music.example/rest/stream?id=$id")).build())
+            .build()
+
+        val set = service.sessionCallback.onSetMediaItems(service.session(), systemUi(), listOf(byId, song("a"), song("b")), 2, 5000L).get()
+        assertEquals(listOf("a", "b"), set.mediaItems.map { it.mediaId })
+        assertEquals(1, set.startIndex)
+        assertEquals(5000L, set.startPositionMs)
+
+        // The start was one without an address: the next song, from its start
+        val next = service.sessionCallback.onSetMediaItems(service.session(), systemUi(), listOf(song("a"), byId, song("b")), 1, 5000L).get()
+        assertEquals(1, next.startIndex)
+        assertEquals(androidx.media3.common.C.TIME_UNSET, next.startPositionMs)
+    }
+
     @Test
     fun theServiceDoesNotClaimVoiceSearch() {
         // BUILD-10: MEDIA_PLAY_FROM_SEARCH advertised a search nothing implements
