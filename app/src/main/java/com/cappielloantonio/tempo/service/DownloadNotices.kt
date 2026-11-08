@@ -18,7 +18,8 @@ import com.cappielloantonio.tempo.util.DownloadUtil
  *
  * A batch ends when the download manager goes idle with nothing left to download: the next one
  * counts from zero again, and its notice replaces the last. Downloads paused (waiting for Wi-Fi)
- * leave it idle too, with them still queued: the batch goes on. On the main thread, where the download manager's listeners run.
+ * leave it idle too, with them still queued: the batch goes on. On the main thread, where the
+ * download manager's listeners run.
  */
 @OptIn(UnstableApi::class)
 class DownloadNotices(context: Context) {
