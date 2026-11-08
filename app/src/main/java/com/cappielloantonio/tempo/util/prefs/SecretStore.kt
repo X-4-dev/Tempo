@@ -3,10 +3,13 @@ package com.cappielloantonio.tempo.util.prefs
 import android.content.Context
 import android.content.SharedPreferences
 import android.util.Log
+import androidx.preference.PreferenceManager
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import java.io.IOException
 import java.security.GeneralSecurityException
+import java.security.KeyStore
+import java.security.ProviderException
 
 /**
  * Passwords, encrypted with a key held by the Android Keystore (v1 review NET-9): the login in use
@@ -28,13 +31,51 @@ object SecretStore {
             startAfresh(context, e)
         } catch (e: IOException) {
             startAfresh(context, e)
+        } catch (e: ProviderException) {
+            // How the Keystore reports many of its failures: unchecked
+            startAfresh(context, e)
         }
 
     private fun startAfresh(context: Context, cause: Exception): SharedPreferences {
         Log.w(TAG, "The password store can't be read: starting a new one", cause)
         context.deleteSharedPreferences(FILE)
+        deleteMasterKey()
+        forgetLogin(PreferenceManager.getDefaultSharedPreferences(context))
         return create(context)
     }
+
+    /**
+     * Without its password a login can't sign in to Navidrome again: left in place, the token would
+     * keep the app "signed in" while the library sync fails once the session expires.
+     */
+    @JvmStatic
+    fun forgetLogin(settings: SharedPreferences) {
+        settings.edit().remove("token").remove("salt").remove("native_token").apply()
+    }
+
+    // Left in place, a damaged key would fail the new store the same way
+    private fun deleteMasterKey() {
+        try {
+            KeyStore.getInstance("AndroidKeyStore").run {
+                load(null)
+                deleteEntry(MasterKey.DEFAULT_MASTER_KEY_ALIAS)
+            }
+        } catch (e: GeneralSecurityException) {
+            Log.w(TAG, "The password store's key could not be deleted", e)
+        } catch (e: IOException) {
+            Log.w(TAG, "The password store's key could not be deleted", e)
+        }
+    }
+
+    /** The value at [key]; null when there is none, or it can't be decrypted (sign in again, no crash). */
+    @JvmStatic
+    fun read(secrets: SharedPreferences, key: String): String? =
+        try {
+            secrets.getString(key, null)
+        } catch (e: SecurityException) {
+            Log.w(TAG, "A stored password can't be decrypted", e)
+            null
+        }
 
     private fun create(context: Context): SharedPreferences =
         EncryptedSharedPreferences.create(
@@ -52,14 +93,19 @@ object SecretStore {
     @JvmStatic
     fun movePassword(settings: SharedPreferences, secrets: () -> SharedPreferences) {
         val password = settings.getString(PASSWORD, null) ?: return
-        secrets().edit().putString(PASSWORD, password).commit()
-        settings.edit().remove(PASSWORD).apply()
+        // The plain copy stays until the encrypted one is on disk
+        if (secrets().edit().putString(PASSWORD, password).commit()) settings.edit().remove(PASSWORD).apply()
     }
 
     /** The saved server's password; empty when there is none. */
     @JvmStatic
     fun serverPassword(secrets: SharedPreferences, serverId: String): String =
-        secrets.getString(SERVER_PASSWORD + serverId, null) ?: ""
+        read(secrets, SERVER_PASSWORD + serverId) ?: ""
+
+    /** As [setServerPassword], on disk when it returns: for a caller that next deletes the only other copy. */
+    @JvmStatic
+    fun moveServerPassword(secrets: SharedPreferences, serverId: String, password: String): Boolean =
+        secrets.edit().putString(SERVER_PASSWORD + serverId, password).commit()
 
     /** @param password null deletes it */
     @JvmStatic

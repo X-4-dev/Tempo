@@ -1,7 +1,11 @@
 package com.cappielloantonio.tempo.repository
 
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
+import android.database.Cursor
 import androidx.lifecycle.MutableLiveData
+import androidx.sqlite.db.SupportSQLiteDatabase
+import androidx.sqlite.db.SupportSQLiteOpenHelper
+import com.cappielloantonio.tempo.database.AppDatabase
 import com.cappielloantonio.tempo.database.dao.ServerDao
 import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.testing.AppRule
@@ -14,6 +18,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.mockito.ArgumentCaptor
+import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
@@ -37,6 +42,16 @@ class ServerRepositoryTest {
     fun tearDown() = database.close()
 
     private fun server(password: String) = Server("s1", "Home", "anna", password, "https://music.example", null, 1L)
+
+    private fun scrubWorks() {
+        val db = mock(SupportSQLiteDatabase::class.java)
+        val helper = mock(SupportSQLiteOpenHelper::class.java)
+        val checkpoint = mock(Cursor::class.java)
+        `when`(checkpoint.moveToFirst()).thenReturn(true)
+        `when`(db.query("PRAGMA wal_checkpoint(TRUNCATE)")).thenReturn(checkpoint)
+        `when`(helper.writableDatabase).thenReturn(db)
+        `when`(AppDatabase.getInstance().openHelper).thenReturn(helper)
+    }
 
     private fun settle() = com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
 
@@ -80,6 +95,7 @@ class ServerRepositoryTest {
     @Test
     fun passwordsAlreadyInTheDatabaseMoveOnce() {
         `when`(dao.withPasswords()).thenReturn(listOf(server("old")))
+        scrubWorks()
 
         ServerRepository.movePasswords()
         settle()
@@ -87,6 +103,27 @@ class ServerRepositoryTest {
         assertEquals("old", app.prefs.getString("server_password_s1", null))
         assertEquals("", written().password)
         assertTrue(app.prefs.getBoolean("server_passwords_moved", false))
+    }
+
+    @Test
+    fun aDatabaseNotScrubbedIsTriedAgainAtTheNextStart() {
+        `when`(dao.withPasswords()).thenReturn(listOf(server("old")))
+
+        ServerRepository.movePasswords()
+        settle()
+
+        assertEquals("", written().password)
+        assertFalse(app.prefs.getBoolean("server_passwords_moved", false))
+    }
+
+    @Test
+    fun aRowNotMovedYetKeepsItsPassword() {
+        `when`(dao.getAll()).thenReturn(MutableLiveData(listOf(server("old"))))
+
+        val servers = ServerRepository().getLiveServer()
+        servers.observeForever { }
+
+        assertEquals("old", servers.value!!.single().password)
     }
 
     @Test

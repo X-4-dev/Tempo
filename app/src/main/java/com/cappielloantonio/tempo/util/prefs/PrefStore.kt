@@ -49,7 +49,7 @@ internal fun nullableStringPref(key: String) = object : ReadWriteProperty<Any?, 
 
 /** As [nullableStringPref], in the encrypted store. */
 internal fun secretStringPref(key: String) = object : ReadWriteProperty<Any?, String?> {
-    override fun getValue(thisRef: Any?, property: KProperty<*>): String? = PrefStore.secrets.getString(key, null)
+    override fun getValue(thisRef: Any?, property: KProperty<*>): String? = SecretStore.read(PrefStore.secrets, key)
     override fun setValue(thisRef: Any?, property: KProperty<*>, value: String?) {
         PrefStore.secrets.edit().apply { if (value == null) remove(key) else putString(key, value) }.apply()
     }

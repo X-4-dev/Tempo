@@ -55,7 +55,8 @@ final class SessionController {
     // Saved details still being checked with the server are no login yet (Preferences.isLoginPending)
     static boolean hasCredentials() {
         if (Preferences.isLoginPending()) return false;
-        return Preferences.getPassword() != null || (Preferences.getToken() != null && Preferences.getSalt() != null);
+        // The token first: the password is a Keystore call, and this runs on the main thread at every start
+        return (Preferences.getToken() != null && Preferences.getSalt() != null) || Preferences.getPassword() != null;
     }
 
     private NavController nav() {

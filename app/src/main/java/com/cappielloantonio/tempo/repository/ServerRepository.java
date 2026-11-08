@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.repository;
 
 import android.content.SharedPreferences;
+import android.database.Cursor;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -33,7 +34,8 @@ public class ServerRepository {
         return Transformations.map(serverDao.getAll(), rows -> {
             SharedPreferences secrets = App.getInstance().getSecrets();
             List<Server> servers = new ArrayList<>();
-            for (Server row : rows) servers.add(withPassword(row, SecretStore.serverPassword(secrets, row.getServerId())));
+            // A row still holding its password hasn't moved yet: the store has none for it
+            for (Server row : rows) servers.add(row.getPassword().isEmpty() ? withPassword(row, SecretStore.serverPassword(secrets, row.getServerId())) : row);
             return servers;
         });
     }
@@ -56,24 +58,28 @@ public class ServerRepository {
         SharedPreferences secrets = App.getInstance().getSecrets();
         DatabaseWorker.write(() -> {
             ServerDao dao = AppDatabase.getInstance().serverDao();
-            List<Server> rows = dao.withPasswords();
-            for (Server row : rows) {
-                SecretStore.setServerPassword(secrets, row.getServerId(), row.getPassword());
-                dao.insert(withPassword(row, ""));
+            boolean allMoved = true;
+            for (Server row : dao.withPasswords()) {
+                if (SecretStore.moveServerPassword(secrets, row.getServerId(), row.getPassword())) dao.insert(withPassword(row, ""));
+                else allMoved = false;
             }
-            if (!rows.isEmpty()) scrub();
-            settings.edit().putBoolean(PASSWORDS_MOVED, true).apply();
+            // Asked again at the next start until the old values are really gone
+            if (allMoved && scrub()) settings.edit().putBoolean(PASSWORDS_MOVED, true).apply();
         });
     }
 
     // SQLite leaves a replaced value in free pages and the write-ahead log until they are rewritten
-    private static void scrub() {
+    private static boolean scrub() {
         try {
             SupportSQLiteDatabase db = AppDatabase.getInstance().getOpenHelper().getWritableDatabase();
             db.execSQL("VACUUM");
-            db.query("PRAGMA wal_checkpoint(TRUNCATE)").close();
+            // A cursor runs its statement only when it is read. The first column is 1 if readers kept it busy
+            try (Cursor checkpoint = db.query("PRAGMA wal_checkpoint(TRUNCATE)")) {
+                return checkpoint.moveToFirst() && checkpoint.getInt(0) == 0;
+            }
         } catch (RuntimeException e) {
             Log.w(TAG, "The old passwords may stay in the database's free space until it is next rewritten", e);
+            return false;
         }
     }
 

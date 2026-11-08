@@ -32,6 +32,18 @@ class SecretStoreTest {
     }
 
     @Test
+    fun aLostStoreEndsTheLoginButKeepsTheOtherSettings() {
+        settings.edit().putString("token", "t").putString("salt", "s").putString("native_token", "n").putString("user", "anna").apply()
+
+        SecretStore.forgetLogin(settings)
+
+        assertFalse(settings.contains("token"))
+        assertFalse(settings.contains("salt"))
+        assertFalse(settings.contains("native_token"))
+        assertEquals("anna", settings.getString("user", null))
+    }
+
+    @Test
     fun eachServerHasItsOwnPassword() {
         SecretStore.setServerPassword(secrets, "a", "one")
         SecretStore.setServerPassword(secrets, "b", "two")

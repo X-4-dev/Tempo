@@ -197,9 +197,10 @@ public class App extends Application implements androidx.work.Configuration.Prov
     private static SubsonicPreferences getSubsonicPreferences() {
         String server = Preferences.getInUseServerAddress();
         String username = Preferences.getUser();
-        String password = Preferences.getPassword();
         String token = Preferences.getToken();
         String salt = Preferences.getSalt();
+        // Only when it will be used (a stored token wins): reading it costs a Keystore call on the main thread
+        String password = token != null && salt != null ? null : Preferences.getPassword();
 
         SubsonicPreferences preferences = new SubsonicPreferences();
         preferences.setServerUrl(server);
