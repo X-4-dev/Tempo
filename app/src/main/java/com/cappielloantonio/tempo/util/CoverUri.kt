@@ -50,6 +50,7 @@ object CoverUri {
     @JvmStatic
     fun resolving(upstream: DataSource.Factory): DataSource.Factory =
         ResolvingDataSource.Factory(upstream) { dataSpec ->
-            if (isCover(dataSpec.uri)) dataSpec.withUri(resolve(dataSpec.uri)) else dataSpec
+            val uri = resolve(dataSpec.uri)
+            if (uri === dataSpec.uri) dataSpec else dataSpec.withUri(uri)
         }
 }
