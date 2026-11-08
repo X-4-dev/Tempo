@@ -19,7 +19,10 @@ import com.cappielloantonio.tempo.util.AppExecutors;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.concurrent.Executor;
 import java.util.function.Consumer;
@@ -64,8 +67,13 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     static Executor mainThread = AppExecutors.main();
 
     private List<T> items = Collections.emptyList();
-    // Each setItems moves it; a diff worked out for an older list is dropped (main thread only)
+    // Each setItems moves it, and only setItems: a diff worked out for an older list is dropped. A
+    // row moved or removed, or a sort, meanwhile doesn't drop the list: every local change moved it
+    // too, so the new list was lost (v1 review COMP-5). Main thread only
     private int generation;
+    // The order chosen with a sort, kept for the lists set after it (sortRows, shuffleRows); null keeps theirs
+    @Nullable
+    private Comparator<? super T> order;
 
     // ---- What each list says ---------------------------------------------------------------------
 
@@ -104,6 +112,10 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     @MainThread
     public void setItems(@Nullable List<T> list) {
         List<T> fresh = list != null ? new ArrayList<>(list) : new ArrayList<>();
+        // In the order chosen with a sort: a refresh showed the server's order again while the Sort
+        // button still named the chosen one (v1 review COMP-6)
+        if (order != null) fresh.sort(order);
+        Comparator<? super T> sortedBy = order;
         List<T> old = items;
         int asked = ++generation;
         if (old.isEmpty() || fresh.isEmpty()) {
@@ -121,9 +133,12 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
             DiffUtil.DiffResult diff = diff(old, fresh);
             mainThread.execute(() -> {
                 if (asked != generation) return;
-                // Rows changed since the diff was worked out (an item removed): worked out again
+                // Sorted since (a sort as the list came): in that order
+                boolean resorted = order != null && order != sortedBy;
+                if (resorted) fresh.sort(order);
+                // Rows changed since the diff was worked out (a row removed or moved, a sort): worked out again
                 int before = items.size();
-                DiffUtil.DiffResult apply = items == old ? diff : diff(items, fresh);
+                DiffUtil.DiffResult apply = items == old && !resorted ? diff : diff(items, fresh);
                 items = fresh;
                 show(apply, before);
             });
@@ -171,8 +186,37 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     @MainThread
     protected void showReordered(@NonNull List<T> reordered) {
         items = new ArrayList<>(reordered);
-        generation++;
         notifyDataSetChanged();
+    }
+
+    /**
+     * Sorts the rows by {@code by}, and every list set from now on (a refresh) the same (v1 review
+     * COMP-6). Null keeps the order lists come in, from the next one on.
+     */
+    @MainThread
+    protected void sortRows(@Nullable Comparator<? super T> by) {
+        order = by;
+        if (by == null) return;
+        List<T> sorted = new ArrayList<>(items);
+        sorted.sort(by);
+        showReordered(sorted);
+    }
+
+    /**
+     * Shuffles the rows once. A list set later keeps the shuffled places of the rows it still has, its
+     * new rows last, rather than shuffling again under the finger or going back to the server's order.
+     */
+    @MainThread
+    protected void shuffleRows() {
+        List<T> shuffled = new ArrayList<>(items);
+        Collections.shuffle(shuffled);
+        Map<Object, Integer> places = new HashMap<>();
+        for (int i = 0; i < shuffled.size(); i++) places.putIfAbsent(idOf(shuffled.get(i)), i);
+        order = Comparator.comparingInt(item -> {
+            Integer place = places.get(idOf(item));
+            return place != null ? place : Integer.MAX_VALUE;
+        });
+        showReordered(shuffled);
     }
 
     /**
@@ -185,7 +229,6 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
         List<T> fewer = new ArrayList<>(items);
         fewer.remove(position);
         items = fewer;
-        generation++;
         notifyItemRemoved(position);
     }
 
@@ -200,7 +243,6 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
         List<T> moved = new ArrayList<>(items);
         moved.add(to, moved.remove(from));
         items = moved;
-        generation++;
         notifyItemMoved(from, to);
     }
 

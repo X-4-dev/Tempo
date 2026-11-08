@@ -55,6 +55,7 @@ import androidx.media3.session.SessionError
 import com.google.common.collect.ImmutableList
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import com.google.common.util.concurrent.MoreExecutors
 import com.google.common.util.concurrent.SettableFuture
 import kotlin.random.Random
 
@@ -93,6 +94,16 @@ class MediaService : MediaLibraryService() {
 
         @JvmStatic
         fun isRunning(): Boolean = running
+
+        /**
+         * Whether swiping the app away leaves the service running: only while music plays, is
+         * loading, or PlaybackRecovery is retrying a network error. ExoPlayer keeps playWhenReady
+         * on at the end of the queue and after an error recovery gave up, so the service and its
+         * stale notification stayed until the system killed the process (v1 review PB-4).
+         */
+        @JvmStatic
+        fun keepsRunningWhenSwipedAway(playWhenReady: Boolean, items: Int, state: Int, recovering: Boolean): Boolean =
+            playWhenReady && items > 0 && (state == Player.STATE_READY || state == Player.STATE_BUFFERING || recovering)
     }
 
     // The player's audio session as announced to equalizer apps; unset while there is none
@@ -240,7 +251,8 @@ class MediaService : MediaLibraryService() {
 
     // Swiping the app away with nothing playing stops the service, so its notification goes too
     override fun onTaskRemoved(rootIntent: Intent?) {
-        if (!player.playWhenReady || player.mediaItemCount == 0) {
+        val recovering = this::playbackRecovery.isInitialized && playbackRecovery.isRecovering
+        if (!keepsRunningWhenSwipedAway(player.playWhenReady, player.mediaItemCount, player.playbackState, recovering)) {
             stopSelf()
         }
     }
@@ -598,7 +610,14 @@ class MediaService : MediaLibraryService() {
             if (!mayAddItems(mediaSession, controller)) {
                 return Futures.immediateFailedFuture(UnsupportedOperationException("${controller.packageName} may not add items"))
             }
-            val updatedMediaItems = mediaItems.map { mediaItem ->
+            // An item with no address (a play-from-search or a media id from an assistant) built a
+            // MediaItem the player can't load: checkNotNull(localConfiguration) failed when it was
+            // set. Nothing searches or looks ids up here, so they are dropped (v1 review PB-5)
+            val playable = mediaItems.filter { it.requestMetadata.mediaUri != null }
+            if (playable.isEmpty()) {
+                return Futures.immediateFailedFuture(UnsupportedOperationException("No item with an address to play"))
+            }
+            val updatedMediaItems = playable.map { mediaItem ->
                 val mediaMetadata = mediaItem.mediaMetadata
 
                 val artist = if (mediaMetadata.artist != null) mediaMetadata.artist
@@ -619,6 +638,31 @@ class MediaService : MediaLibraryService() {
                     .build()
             }
             return Futures.immediateFuture(updatedMediaItems)
+        }
+
+        // Media3's own onSetMediaItems keeps the start index, which pointed into the list before
+        // onAddMediaItems dropped the items with no address: it moves with them, to the same song
+        override fun onSetMediaItems(
+            mediaSession: MediaSession,
+            controller: ControllerInfo,
+            mediaItems: List<MediaItem>,
+            startIndex: Int,
+            startPositionMs: Long
+        ): ListenableFuture<MediaSession.MediaItemsWithStartPosition> {
+            val playable = { item: MediaItem -> item.requestMetadata.mediaUri != null }
+            return Futures.transform(onAddMediaItems(mediaSession, controller, mediaItems), { added ->
+                if (startIndex == C.INDEX_UNSET || startIndex !in mediaItems.indices) {
+                    MediaSession.MediaItemsWithStartPosition(added, startIndex, startPositionMs)
+                } else {
+                    val kept = mediaItems.subList(0, startIndex).count(playable)
+                    val sameSong = playable(mediaItems[startIndex])
+                    MediaSession.MediaItemsWithStartPosition(
+                        added,
+                        kept.coerceAtMost(added.size - 1),
+                        if (sameSong) startPositionMs else C.TIME_UNSET
+                    )
+                }
+            }, MoreExecutors.directExecutor())
         }
     }
 

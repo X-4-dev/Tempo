@@ -51,6 +51,7 @@ class Screens : AutoCloseable {
 
         val tracker = mock(DownloaderManager::class.java)
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
+        `when`(tracker.isDownloadedOrPending(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
         downloads.`when`<Boolean> { DownloadUtil.isDownloadedIfTracked(any()) }.thenAnswer { it.getArgument<String>(0) in downloaded }
     }

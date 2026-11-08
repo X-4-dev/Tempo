@@ -243,7 +243,7 @@ public class HomeTabMusicFragment extends Fragment {
 
         homeViewModel.getStarredToSync(kind).observe(getViewLifecycleOwner(), groups -> {
             DownloaderManager manager = DownloadUtil.getDownloadTracker(requireContext());
-            List<String> names = StarredSync.namesNeedingSync(groups, manager::isDownloaded);
+            List<String> names = StarredSync.namesNeedingSync(groups, manager::isDownloadedOrPending);
 
             if (names.isEmpty()) {
                 card.getRoot().setVisibility(View.GONE);

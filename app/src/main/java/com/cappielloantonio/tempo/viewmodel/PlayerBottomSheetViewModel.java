@@ -36,6 +36,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -323,15 +324,18 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         return queueRepository.getPlayQueue();
     }
 
-    /** Saves the queue on the server, playing song first; false (nothing sent) without one. */
-    public boolean savePlayQueue() {
+    /**
+     * Saves the queue on the server, playing song first; false (nothing sent) without one.
+     * {@code onSaved} hears whether the server stored it (v1 review NET-4).
+     */
+    public boolean savePlayQueue(@NonNull Consumer<Boolean> onSaved) {
         Child media = getLiveMedia().getValue();
         if (media == null) return false;
 
         // The queue is read off the main thread (code health DATA-2), then sent
         queueRepository.getMedia(queue -> {
             List<String> ids = queue.stream().map(Child::getId).collect(Collectors.toList());
-            queueRepository.savePlayQueue(ids, media.getId(), 0);
+            queueRepository.savePlayQueue(ids, media.getId(), 0, onSaved);
         });
         return true;
     }

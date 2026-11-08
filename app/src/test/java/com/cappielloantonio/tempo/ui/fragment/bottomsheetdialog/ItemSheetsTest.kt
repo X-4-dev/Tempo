@@ -154,6 +154,17 @@ class ItemSheetsTest {
         assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_download)))
     }
 
+    // Review of fix/v1-mediums: once PB-3 counted only finished downloads, a queued or stuck one showed
+    // Download, which queued it again, and the sheet had no way to cancel it
+    @Test
+    fun aSongWhoseDownloadIsOnItsWayOffersRemove() {
+        screen.pending += "s1"
+        openSong()
+
+        assertTrue(rows().contains(context.getString(R.string.song_bottom_sheet_remove)))
+        assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_download)))
+    }
+
     @Test
     fun aSongWithoutAlbumOrArtistHasNoWayToThem() {
         openSong(Child("s9").apply { title = "Untitled" })

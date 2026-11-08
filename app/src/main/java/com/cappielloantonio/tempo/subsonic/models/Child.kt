@@ -92,4 +92,23 @@ open class Child(
     var originalWidth: Int? = null,
     @ColumnInfo(name = "original_height")
     var originalHeight: Int? = null
-) : Parcelable
+) : Parcelable {
+    /**
+     * This song as a plain Child, for a Bundle. Parcelize writes only the primary-constructor
+     * properties of the class it is on: a Queue, Download or Chronology row parcels its id alone, so
+     * after process death a song sheet showed a song with no title or artist (v1 review DATA-3).
+     * A plain Child is itself.
+     */
+    fun forBundle(): Child = if (javaClass == Child::class.java) this else Child(
+        id, parentId, isDir, title, album, artist, track, year, genre, coverArtId, size, contentType,
+        suffix, transcodedContentType, transcodedSuffix, duration, bitrate, samplingRate, bitDepth, path,
+        isVideo, userRating, averageRating, playCount, discNumber, created, starred, albumId, artistId,
+        type, bookmarkPosition, originalWidth, originalHeight,
+    )
+
+    companion object {
+        /** Each song as a plain Child, for a Bundle ([forBundle]). */
+        @JvmStatic
+        fun forBundle(songs: List<Child>): ArrayList<Child> = songs.mapTo(ArrayList(songs.size)) { it.forBundle() }
+    }
+}

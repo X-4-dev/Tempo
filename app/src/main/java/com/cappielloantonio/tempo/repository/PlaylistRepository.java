@@ -76,17 +76,23 @@ public class PlaylistRepository {
     private final PlaylistDao playlistDao = AppDatabase.getInstance().playlistDao();
 
     /**
-     * The server's playlists, or an empty list when the request fails. No initial value, as in
-     * AlbumRepository.getAlbums: an empty list handed out before the answer hid Library's playlist
-     * section on every visit and flashed "No playlists created" in the playlist chooser.
+     * The server's playlists, or null when the request fails: an empty list read as "no playlists",
+     * which emptied Home's pinned playlists offline and left search's Playlists empty for the visit
+     * (v1 review VM-3). No initial value, as in AlbumRepository.getAlbums: an empty list handed out
+     * before the answer hid Library's playlist section on every visit and flashed "No playlists
+     * created" in the playlist chooser.
      */
     @NonNull
     public MutableLiveData<List<Playlist>> getPlaylists(boolean random, int size) {
         MutableLiveData<List<Playlist>> listLivePlaylists = new MutableLiveData<>();
 
         allPlaylists.get(all -> {
+            if (all == null) {
+                listLivePlaylists.setValue(null);
+                return;
+            }
             // A copy: the answer is shared, and a sample is shuffled
-            List<Playlist> playlists = all != null ? new ArrayList<>(all) : new ArrayList<>();
+            List<Playlist> playlists = new ArrayList<>(all);
             if (random) {
                 Collections.shuffle(playlists);
                 listLivePlaylists.setValue(playlists.subList(0, Math.min(playlists.size(), size)));
@@ -101,7 +107,9 @@ public class PlaylistRepository {
     /**
      * As {@link #getPlaylists}, without smart playlists, which have their own section (smart playlists
      * spec §1); with {@code editableOnly}, also without the ones the server won't let this user change.
-     * Waits until the smart playlists are known, so none slips into a list shown before.
+     * Waits until the smart playlists are known, so none slips into a list shown before. Null when the
+     * request fails, as there: an empty list hid Library's playlists offline and had the chooser say
+     * "No playlists created".
      */
     @NonNull
     public MutableLiveData<List<Playlist>> getOrdinaryPlaylists(boolean random, int size, boolean editableOnly) {
@@ -109,7 +117,7 @@ public class PlaylistRepository {
         SmartPlaylistRepository smart = SmartPlaylistRepository.get();
 
         smart.whenIdsKnown(() -> allPlaylists.get(all ->
-                listLivePlaylists.setValue(ordinary(all != null ? all : new ArrayList<>(), smart::isSmart, editableOnly, random, size))));
+                listLivePlaylists.setValue(all != null ? ordinary(all, smart::isSmart, editableOnly, random, size) : null)));
 
         return listLivePlaylists;
     }
@@ -198,6 +206,15 @@ public class PlaylistRepository {
      */
     @NonNull
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, @NonNull Runnable onCurrent) {
+        return getShownPlaylistSongsKeptFirst(id, onCurrent, () -> { });
+    }
+
+    /**
+     * As above, with {@code onFailed} run when the server's songs don't come (before the null, if
+     * nothing is shown): the kept songs, if any, are all there will be.
+     */
+    @NonNull
+    public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, @NonNull Runnable onCurrent, @NonNull Runnable onFailed) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
         boolean[] current = {false};
 
@@ -213,6 +230,7 @@ public class PlaylistRepository {
                 .getPlaylist(id)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     if (response == null || response.getPlaylist() == null) {
+                        onFailed.run();
                         if (shown.getValue() == null) shown.setValue(null);
                         return;
                     }
@@ -365,28 +383,30 @@ public class PlaylistRepository {
             return;
         }
 
-        // Servers disagree on what createPlaylist without songs means, so empty the playlist by
-        // removing every current index instead
+        // Emptied by removing every index the server has, in a form: in the address they went over a
+        // proxy's 8 KB limit past about 350 songs (v1 review NET-5). createPlaylist with the id and
+        // no songs is answered ok but leaves the songs (seen on Navidrome, 2026-11-08)
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
                 .getPlaylist(playlistId)
-                .enqueue(SubsonicCallbacks.onAccepted(response -> {
-                    if (response.getPlaylist() == null) {
+                .enqueue(SubsonicCallbacks.onAnswer(response -> {
+                    if (response == null || response.getPlaylist() == null) {
                         showFailure(R.string.playlist_editor_dialog_action_save_failure);
                         return;
                     }
-
-                    List<Child> current = response.getPlaylist().getEntries();
-                    if (current == null || current.isEmpty()) return;
-
-                    ArrayList<Integer> indexes = new ArrayList<>();
-                    for (int i = 0; i < current.size(); i++) indexes.add(i);
-
+                    List<Child> entries = response.getPlaylist().getEntries();
+                    int count = entries != null ? entries.size() : 0;
+                    if (count == 0) {
+                        notifyPlaylistsChanged();
+                        return;
+                    }
+                    List<Integer> indexes = new ArrayList<>(count);
+                    for (int i = 0; i < count; i++) indexes.add(i);
                     App.getSubsonicClientInstance(false)
                             .getPlaylistClient()
-                            .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
-                            .enqueue(reportFailure(R.string.playlist_editor_dialog_action_save_failure));
-                }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
+                            .removeAllSongs(playlistId, indexes)
+                            .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
+                }));
     }
 
     public void updatePlaylist(String playlistId, String name, Boolean isPublic, ArrayList<String> songIdToAdd, ArrayList<Integer> songIndexToRemove) {

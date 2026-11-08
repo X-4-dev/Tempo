@@ -15,10 +15,7 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MediaText;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.List;
 
 /** Playlist rows (the Playlists catalogue), sortable by name or shuffled. */
 public class PlaylistHorizontalAdapter extends BindingListAdapter<Playlist, ItemHorizontalPlaylistBinding> {
@@ -66,17 +63,16 @@ public class PlaylistHorizontalAdapter extends BindingListAdapter<Playlist, Item
         return new ImageView[]{holder.item.playlistCoverImageView};
     }
 
+    /** Sorts the rows, and the lists set after (a refresh), by {@code order} (COMP-6). */
     public void sort(String order) {
-        List<Playlist> sorted = new ArrayList<>(getItems());
         switch (order) {
             case Constants.PLAYLIST_ORDER_BY_NAME:
-                sorted.sort(Comparator.comparing(Playlist::getName, Comparator.nullsLast(Comparator.naturalOrder())));
+                sortRows(Comparator.comparing(Playlist::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.PLAYLIST_ORDER_BY_RANDOM:
-                Collections.shuffle(sorted);
+                shuffleRows();
                 break;
         }
-        showReordered(sorted);
     }
 
     private static Bundle bundle(Playlist playlist) {

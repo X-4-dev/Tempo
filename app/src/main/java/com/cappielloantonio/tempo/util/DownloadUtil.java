@@ -1,9 +1,7 @@
 package com.cappielloantonio.tempo.util;
 
-import android.app.Notification;
 import android.content.Context;
 
-import androidx.core.app.NotificationCompat;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.database.DatabaseProvider;
 import androidx.media3.database.StandaloneDatabaseProvider;
@@ -31,15 +29,12 @@ import com.cappielloantonio.tempo.service.ServerItemGone;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 
 import java.io.File;
-import java.util.ArrayList;
 import java.util.concurrent.Executors;
 
 @UnstableApi
 public final class DownloadUtil {
 
     public static final String DOWNLOAD_NOTIFICATION_CHANNEL_ID = "download_channel";
-    public static final String DOWNLOAD_NOTIFICATION_SUCCESSFUL_GROUP = "com.cappielloantonio.tempo.SuccessfulDownload";
-    public static final String DOWNLOAD_NOTIFICATION_FAILED_GROUP = "com.cappielloantonio.tempo.FailedDownload";
 
     private static final String STREAMING_CACHE_CONTENT_DIRECTORY = "streaming_cache";
     private static final String DOWNLOAD_CONTENT_DIRECTORY = "downloads";
@@ -294,6 +289,89 @@ public final class DownloadUtil {
         return streamingCacheDirectory;
     }
 
+    /**
+     * Switches downloads to {@code preference} (0: the phone, 1: the SD card). The songs downloaded so
+     * far are removed. The download cache and its manager stay on the location they were opened on
+     * until the app restarts, so new downloads wrote to the old place and were lost on the next start
+     * (v1 review UTIL-2): downloads are held until then, and go to the new place. Switching back
+     * before a restart lets them run again. Answers whether anything changed. On the main thread.
+     */
+    public static boolean switchDownloadStorage(Context context, int preference) {
+        if (Preferences.getDownloadStoragePreference() == preference) return false;
+        getDownloadTracker(context).removeAll();
+        Preferences.setDownloadStoragePreference(preference);
+        boolean sameFolder;
+        synchronized (DownloadUtil.class) {
+            // The folder the download cache was opened on (by the tracker above) is kept for the
+            // process; a missing card falls back to the phone's, so folders are compared, not settings
+            sameFolder = storageDirectory(context, preference).equals(getDownloadDirectory(context));
+        }
+        holdUntilRestart(getDownloadManager(context), sameFolder);
+        return true;
+    }
+
+    /** Holds the downloads while the chosen folder isn't the one in use; lets them run when it is again. */
+    @VisibleForTesting
+    static void holdUntilRestart(DownloadManager manager, boolean sameFolder) {
+        heldForSwitch = !sameFolder;
+        if (sameFolder && !heldForTimeout) manager.resumeDownloads();
+        else manager.pauseDownloads();
+    }
+
+    // Why the downloads are held, if they are: a location switch (until the restart) or Android 15's
+    // daily limit for data-sync services (until the app is opened again). On the main thread.
+    private static boolean heldForSwitch;
+    private static boolean heldForTimeout;
+
+    /**
+     * Android 15 gives data-sync foreground services 6 hours a day, shared with the library sync.
+     * When they are used up the download service must stop within seconds, or the app is killed
+     * (v1 review PB-7, BUILD-1; Media3 1.5.1's DownloadService doesn't handle it): the downloads are
+     * held until the app is opened again ({@link #resumeAfterTimeout}).
+     */
+    public static void holdForTimeout(DownloadManager manager) {
+        heldForTimeout = true;
+        manager.pauseDownloads();
+    }
+
+    /**
+     * When the app is opened again after {@link #holdForTimeout}: the downloads run again (unless a
+     * location switch still holds them) and {@code startService} is called. Answers whether they did.
+     */
+    public static boolean resumeAfterTimeout(DownloadManager manager, Runnable startService) {
+        if (!heldForTimeout) return false;
+        heldForTimeout = false;
+        if (heldForSwitch) return false;
+        manager.resumeDownloads();
+        startService.run();
+        return true;
+    }
+
+    /** As {@link #resumeAfterTimeout(DownloadManager, Runnable)}, only if the manager exists already. */
+    public static void resumeAfterTimeout(Runnable startService) {
+        DownloadManager manager;
+        synchronized (DownloadUtil.class) {
+            manager = downloadManager;
+        }
+        if (manager != null) resumeAfterTimeout(manager, startService);
+    }
+
+    /**
+     * Puts a hold back after Media3's {@code DownloadService.onCreate}, which resumes the manager the
+     * first time the service is made in a process. Without it a download started after a location
+     * switch ran into the old folder and was lost on the next start (emulator, 2026-11-08), and one
+     * after the daily limit ran on. On the main thread.
+     */
+    public static void keepHolds(DownloadManager manager) {
+        if (heldForSwitch || heldForTimeout) manager.pauseDownloads();
+    }
+
+    @VisibleForTesting
+    static void resetHoldsForTesting() {
+        heldForSwitch = false;
+        heldForTimeout = false;
+    }
+
     private static synchronized File getDownloadDirectory(Context context) {
         if (downloadDirectory == null) {
             if (Preferences.getDownloadStoragePreference() != 0 && context.getExternalFilesDirs(null).length < 2) {
@@ -329,44 +407,7 @@ public final class DownloadUtil {
                 .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR);
     }
 
-    public static synchronized void eraseDownloadFolder(Context context) {
-        File directory = getDownloadDirectory(context);
-
-        ArrayList<File> files = listFiles(directory, new ArrayList<>());
-
-        for (File file : files) {
-            file.delete();
-        }
-    }
-
-    private static synchronized ArrayList<File> listFiles(File directory, ArrayList<File> files) {
-        if (directory.isDirectory()) {
-            File[] list = directory.listFiles();
-
-            if (list != null) {
-                for (File file : list) {
-                    if (file.isFile() && file.getName().toLowerCase().endsWith(".exo")) {
-                        files.add(file);
-                    } else if (file.isDirectory()) {
-                        listFiles(file, files);
-                    }
-                }
-            }
-        }
-
-        return files;
-    }
-
     public static synchronized long getStreamingCacheSize(Context context) {
         return getStreamingCache(context).getCacheSpace();
-    }
-
-    public static Notification buildGroupSummaryNotification(Context context, String channelId, String groupId, int icon, String title) {
-        return new NotificationCompat.Builder(context, channelId)
-                .setContentTitle(title)
-                .setSmallIcon(icon)
-                .setGroup(groupId)
-                .setGroupSummary(true)
-                .build();
     }
 }

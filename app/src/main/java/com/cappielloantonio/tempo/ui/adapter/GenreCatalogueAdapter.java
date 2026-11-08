@@ -13,10 +13,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.Pastels;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.Comparator;
-import java.util.List;
 
 /** The Genres catalogue's tiles, sortable by name or shuffled. */
 public class GenreCatalogueAdapter extends BindingListAdapter<Genre, ItemLibraryCatalogueGenreBinding> {
@@ -61,18 +58,16 @@ public class GenreCatalogueAdapter extends BindingListAdapter<Genre, ItemLibrary
         return genre.getGenre();
     }
 
+    /** Sorts the rows, and the lists set after (a refresh), by {@code order} (COMP-6). Copies: the view model's list isn't changed. */
     public void sort(String order) {
-        // A copy: the shown list isn't changed in place (the view model's LiveData value stays as it came)
-        List<Genre> sorted = new ArrayList<>(getItems());
         switch (order) {
             case Constants.GENRE_ORDER_BY_NAME:
                 // A genre without a name goes last: it threw before (UI-A7)
-                sorted.sort(Comparator.comparing(Genre::getGenre, Comparator.nullsLast(Comparator.naturalOrder())));
+                sortRows(Comparator.comparing(Genre::getGenre, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.GENRE_ORDER_BY_RANDOM:
-                Collections.shuffle(sorted);
+                shuffleRows();
                 break;
         }
-        showReordered(sorted);
     }
 }

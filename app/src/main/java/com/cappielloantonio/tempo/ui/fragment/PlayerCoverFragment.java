@@ -161,9 +161,12 @@ public class PlayerCoverFragment extends Fragment {
                 });
 
                 bind.innerButtonBottomRight.setOnClickListener(view -> {
-                    if (playerBottomSheetViewModel.savePlayQueue()) {
-                        Snackbar.make(requireView(), R.string.player_queue_save_queue_success, Snackbar.LENGTH_LONG).show();
-                    }
+                    // Said once the server answers: "saved" showed at once, offline or refused alike (NET-4)
+                    playerBottomSheetViewModel.savePlayQueue(saved -> {
+                        View page = getView();
+                        if (page == null) return;
+                        Snackbar.make(page, saved ? R.string.player_queue_save_queue_success : R.string.player_queue_save_queue_failed, Snackbar.LENGTH_LONG).show();
+                    });
                 });
 
                 bind.innerButtonBottomRightAlternative.setOnClickListener(view -> {

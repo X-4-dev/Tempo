@@ -65,10 +65,35 @@ public class DownloaderManager {
                 .copyWithId(mediaItem.mediaId);
     }
 
+    /**
+     * Whether the song's download has finished. Only a completed one: after a restart Media3's index
+     * also lists the queued, running and stopped ones, which counted too, so offline a half-downloaded
+     * song stayed on the player and its stream was retried (v1 review PB-3).
+     */
     public boolean isDownloaded(String mediaId) {
         if (mediaId == null) return false;
         @Nullable Download download = downloads.get(mediaId);
-        return download != null && download.state != Download.STATE_FAILED;
+        return download != null && download.state == Download.STATE_COMPLETED;
+    }
+
+    /**
+     * Whether the song is downloaded or its download is still on its way (queued, running, stopped
+     * by a requirement): for the starred sync, which shouldn't ask again for what Media3 already has.
+     */
+    public boolean isDownloadedOrPending(String mediaId) {
+        if (mediaId == null) return false;
+        @Nullable Download download = downloads.get(mediaId);
+        if (download == null) return false;
+        switch (download.state) {
+            case Download.STATE_COMPLETED:
+            case Download.STATE_QUEUED:
+            case Download.STATE_DOWNLOADING:
+            case Download.STATE_STOPPED:
+            case Download.STATE_RESTARTING:
+                return true;
+            default:
+                return false;
+        }
     }
 
     public boolean isDownloaded(MediaItem mediaItem) {
@@ -114,7 +139,13 @@ public class DownloaderManager {
     public void removeAll() {
         DownloadService.sendRemoveAllDownloads(context, DownloaderService.class, false);
         deleteAllDatabase();
-        DownloadUtil.eraseDownloadFolder(context);
+        // Media3 removes each download's content from the download cache. The folder sweep that
+        // followed walked the whole volume and also wiped the streaming cache, on the main thread
+        // (v1 review UTIL-1)
+
+        // Forgotten at once: removed songs stayed "downloaded" until each onDownloadRemoved arrived (PB-3)
+        downloads.clear();
+        DownloadChanges.changed();
     }
 
     private void loadDownloads() {

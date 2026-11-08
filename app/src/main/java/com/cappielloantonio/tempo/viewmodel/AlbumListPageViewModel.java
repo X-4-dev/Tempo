@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.util.Section;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.List;
+import java.util.Objects;
 
 public class AlbumListPageViewModel extends AndroidViewModel {
     private final AlbumRepository albumRepository;
@@ -27,6 +28,8 @@ public class AlbumListPageViewModel extends AndroidViewModel {
     public ArtistID3 artist;
 
     private MutableLiveData<List<AlbumID3>> albumList;
+    // The page the list above was asked for
+    private String albumListTitle;
 
     public int maxNumber = 500;
 
@@ -42,8 +45,19 @@ public class AlbumListPageViewModel extends AndroidViewModel {
         this.downloadRepository = downloadRepository;
     }
 
+    /**
+     * The page's albums. Asked for once per view model: a rotation or a Back to the page asked the
+     * server again, 500 albums for Most played, and showed an empty page meanwhile (v1 review VM-5).
+     * Asked again when it couldn't be loaded, and for the starred albums, which are shared for 10 s
+     * (StarredLoader) and must show a star changed on an album page since.
+     */
     @NonNull
     public LiveData<List<AlbumID3>> getAlbumList() {
+        boolean failed = albumList != null && albumList.isInitialized() && albumList.getValue() == null;
+        if (albumList != null && !failed && Objects.equals(albumListTitle, title) && !Constants.ALBUM_STARRED.equals(title)) {
+            return albumList;
+        }
+        albumListTitle = title;
         albumList = new MutableLiveData<>(new ArrayList<>());
 
         switch (title) {
@@ -72,10 +86,10 @@ public class AlbumListPageViewModel extends AndroidViewModel {
         return albumList;
     }
 
-    // An empty list until the answer comes
+    // No value until the answer comes: an empty list first read "0 albums" and the restored scroll
+    // position raced the answer (VM-5)
     private static MutableLiveData<List<AlbumID3>> following(LiveData<List<AlbumID3>> request) {
         Section<List<AlbumID3>> list = new Section<>();
-        list.setValue(new ArrayList<>());
         list.show(request, list::setValue);
         return list;
     }

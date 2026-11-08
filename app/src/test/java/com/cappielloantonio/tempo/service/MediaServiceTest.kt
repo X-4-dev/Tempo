@@ -496,12 +496,62 @@ class MediaServiceTest {
         val service = start()
         val sent = MediaItem.Builder()
             .setMediaId("r")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://radio.example/live")).build())
             .setMediaMetadata(MediaMetadata.Builder().setTitle("Station").setExtras(bundleOf("uri" to "https://radio.example/live")).build())
             .build()
 
         val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(sent)).get().single()
 
         assertEquals("https://radio.example/live", added.mediaMetadata.artist)
+    }
+
+    @Test
+    fun itemsWithoutAnAddressAreDroppedNotHandedToThePlayer() {
+        // v1 review PB-5: a play-from-search or a media id from a trusted controller (an assistant)
+        // came with no address, and the player's checkNotNull(localConfiguration) failed
+        val service = start()
+        val searched = MediaItem.Builder()
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setSearchQuery("tango").build())
+            .build()
+        val byId = MediaItem.Builder().setMediaId("s9").build()
+        val song = MediaItem.Builder().setMediaId("a")
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://music.example/rest/stream?id=a")).build())
+            .build()
+
+        val added = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(searched, byId, song)).get()
+        assertEquals(listOf("a"), added.map { it.mediaId })
+        assertTrue(added.all { it.localConfiguration != null })
+
+        val none = service.sessionCallback.onAddMediaItems(service.session(), systemUi(), listOf(searched))
+        assertTrue(runCatching { none.get() }.isFailure)
+    }
+
+    // Review of fix/v1-mediums: the dropped items shifted the positions the start index points at
+    @Test
+    fun aSetListStartsOnTheSameSongWithTheItemsWithoutAnAddressDropped() {
+        val service = start()
+        val byId = MediaItem.Builder().setMediaId("s9").build()
+        fun song(id: String) = MediaItem.Builder().setMediaId(id)
+            .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://music.example/rest/stream?id=$id")).build())
+            .build()
+
+        val set = service.sessionCallback.onSetMediaItems(service.session(), systemUi(), listOf(byId, song("a"), song("b")), 2, 5000L).get()
+        assertEquals(listOf("a", "b"), set.mediaItems.map { it.mediaId })
+        assertEquals(1, set.startIndex)
+        assertEquals(5000L, set.startPositionMs)
+
+        // The start was one without an address: the next song, from its start
+        val next = service.sessionCallback.onSetMediaItems(service.session(), systemUi(), listOf(song("a"), byId, song("b")), 1, 5000L).get()
+        assertEquals(1, next.startIndex)
+        assertEquals(androidx.media3.common.C.TIME_UNSET, next.startPositionMs)
+    }
+
+    @Test
+    fun theServiceDoesNotClaimVoiceSearch() {
+        // BUILD-10: MEDIA_PLAY_FROM_SEARCH advertised a search nothing implements
+        val found = context.packageManager.queryIntentServices(
+            android.content.Intent("android.media.action.MEDIA_PLAY_FROM_SEARCH").setPackage(context.packageName), 0)
+        assertTrue(found.isEmpty())
     }
 
     @Test
@@ -603,14 +653,32 @@ class MediaServiceTest {
     }
 
     @Test
-    fun swipingTheAppAwayWhilePlayingKeepsTheService() {
+    fun swipingTheAppAwayWithPlayOnButNothingPlayingStopsTheService() {
+        // v1 review PB-4: ExoPlayer keeps playWhenReady at the end of the queue and after an error
+        // recovery gave up (idle); the service and its stale notification stayed
         val service = start()
         val player = service.player()
         player.queue("a")
         player.playWhenReady = true
 
         service.onTaskRemoved(null)
-        assertFalse(shadowOf(service).isStoppedBySelf)
+        assertTrue(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun onlyPlayingLoadingOrARetryKeepTheServiceWhenTheAppIsSwipedAway() {
+        fun keeps(playWhenReady: Boolean = true, items: Int = 3, state: Int, recovering: Boolean = false) =
+            MediaService.keepsRunningWhenSwipedAway(playWhenReady, items, state, recovering)
+
+        assertTrue(keeps(state = Player.STATE_READY))
+        assertTrue(keeps(state = Player.STATE_BUFFERING))
+        // A network error being retried (PlaybackRecovery): idle between attempts
+        assertTrue(keeps(state = Player.STATE_IDLE, recovering = true))
+
+        assertFalse("the queue played to its end", keeps(state = Player.STATE_ENDED))
+        assertFalse("an error recovery gave up on", keeps(state = Player.STATE_IDLE))
+        assertFalse("paused", keeps(playWhenReady = false, state = Player.STATE_READY))
+        assertFalse("no queue", keeps(items = 0, state = Player.STATE_READY))
     }
 
     @Test

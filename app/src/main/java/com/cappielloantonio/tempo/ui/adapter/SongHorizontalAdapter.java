@@ -529,7 +529,8 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (position == RecyclerView.NO_POSITION) return false;
 
             Bundle bundle = new Bundle();
-            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position));
+            // A plain Child: a Download or Chronology row parcels its id alone (v1 review DATA-3)
+            bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position).forBundle());
 
             click.onMediaLongClick(bundle);
 

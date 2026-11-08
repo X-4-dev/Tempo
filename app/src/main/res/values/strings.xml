@@ -67,7 +67,7 @@
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet</string>
     <string name="download_shuffle_all_subtitle">Shuffle all</string>
-    <string name="download_storage_dialog_sub_summary">Applies after a restart.</string>
+    <string name="download_storage_dialog_sub_summary">Applies after a restart. New downloads wait until then.</string>
     <string name="download_storage_dialog_summary">Switching deletes the songs downloaded to the other location.</string>
     <string name="download_storage_dialog_title">Download location</string>
     <string name="download_storage_external_dialog_positive_button">SD card</string>
@@ -190,6 +190,7 @@
     <string name="player_lyrics_download_success">Lyrics saved</string>
     <string name="player_lyrics_download_failure">No lyrics to save</string>
     <string name="player_lyrics_empty_title">No lyrics found</string>
+    <string name="player_queue_save_queue_failed">Couldn\'t save the play queue</string>
     <string name="player_queue_save_queue_success">Saved play queue</string>
     <string name="player_connection_failed">Couldn\'t connect to the player. Try again.</string>
     <string name="player_server_priority">Server Priority</string>
@@ -352,6 +353,14 @@
     <string name="sleep_timer_dialog_end_of_track_active">Stop after this song</string>
     <string name="sleep_timer_end_of_track_label">End of song</string>
     <string name="sleep_timer_custom">Custom…</string>
+    <plurals name="downloads_completed_notice">
+        <item quantity="one">%1$d song downloaded</item>
+        <item quantity="other">%1$d songs downloaded</item>
+    </plurals>
+    <plurals name="downloads_failed_notice">
+        <item quantity="one">%1$d download failed</item>
+        <item quantity="other">%1$d downloads failed</item>
+    </plurals>
     <plurals name="download_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
@@ -558,6 +567,7 @@
     </plurals>
     <string name="queue_pinned">Pinned</string>
     <string name="queue_actions">Queue actions</string>
+    <string name="more_options">More options</string>
     <string name="save_queue_title_menu">Save as playlist…</string>
     <string name="playback_resume_channel">Playback</string>
     <string name="playback_resume_blocked">Tap to carry on playing</string>

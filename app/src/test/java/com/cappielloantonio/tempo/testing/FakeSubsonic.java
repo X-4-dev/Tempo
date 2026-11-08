@@ -62,10 +62,11 @@ public final class FakeSubsonic implements AutoCloseable {
         return mock(type, invocation -> {
             if (invocation.getMethod().getReturnType() != Call.class) return RETURNS_DEFAULTS.answer(invocation);
 
-            // Named by the endpoint asked for (the @GET path), not the Java method: getAlbumList2InFolder
+            // Named by the endpoint asked for (the @GET or @POST path), not the Java method: getAlbumList2InFolder
             // is a request to getAlbumList2, as tests count it
             GET get = invocation.getMethod().getAnnotation(GET.class);
-            String endpoint = get != null ? get.value() : invocation.getMethod().getName();
+            retrofit2.http.POST post = invocation.getMethod().getAnnotation(retrofit2.http.POST.class);
+            String endpoint = get != null ? get.value() : post != null ? post.value() : invocation.getMethod().getName();
             FakeCall call = new FakeCall(endpoint, invocation.getArguments());
             calls.add(call);
             return call;

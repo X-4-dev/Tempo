@@ -83,6 +83,8 @@ public class HomeViewModel extends AndroidViewModel {
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
     private boolean followingPins;
     private List<Playlist> serverPlaylists;
+    // The server couldn't be asked yet (offline): the pins show as Room has them meanwhile (VM-3)
+    private boolean serverUnknown;
     private List<Playlist> pins;
 
     private List<HomeSector> sectors;
@@ -251,7 +253,10 @@ public class HomeViewModel extends AndroidViewModel {
         }
 
         LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), remote -> {
-            serverPlaylists = remote;
+            // A failure keeps the last answer: read as "no playlists", it emptied the section offline
+            // or on a refresh during a network drop, though Room still had the pins (v1 review VM-3)
+            if (remote != null) serverPlaylists = remote;
+            else serverUnknown = true;
             showPinnedPlaylists();
         });
 
@@ -265,7 +270,11 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     private void showPinnedPlaylists() {
-        if (serverPlaylists == null || pins == null) return;
+        if (pins == null) return;
+        if (serverPlaylists == null) {
+            if (serverUnknown) pinnedPlaylists.setValue(new ArrayList<>(pins));
+            return;
+        }
 
         Set<String> pinned = new HashSet<>();
         for (Playlist pin : pins) pinned.add(pin.getId());

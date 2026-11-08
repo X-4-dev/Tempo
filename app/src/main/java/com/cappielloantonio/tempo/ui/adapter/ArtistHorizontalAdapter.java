@@ -16,7 +16,6 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.util.Constants;
 
-import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
@@ -92,20 +91,19 @@ public class ArtistHorizontalAdapter extends BindingListAdapter<ArtistID3, ItemH
         return position >= 0 && position < getItemCount() ? getItem(position).getCoverArtId() : null;
     }
 
+    /** Sorts the rows, and the lists set after (a refresh), by {@code order} (COMP-6). */
     public void sort(String order) {
-        List<ArtistID3> sorted = new ArrayList<>(super.getItems());
         switch (order) {
             case Constants.ARTIST_ORDER_BY_NAME:
-                sorted.sort(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
+                sortRows(Comparator.comparing(ArtistID3::getName, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_MOST_RECENTLY_STARRED:
-                sorted.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
+                sortRows(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.reverseOrder())));
                 break;
             case Constants.ARTIST_ORDER_BY_LEAST_RECENTLY_STARRED:
-                sorted.sort(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
+                sortRows(Comparator.comparing(ArtistID3::getStarred, Comparator.nullsLast(Comparator.naturalOrder())));
                 break;
         }
-        showReordered(sorted);
     }
 
     private static Bundle bundle(ArtistID3 artist) {

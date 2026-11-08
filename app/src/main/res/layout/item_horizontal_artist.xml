@@ -53,6 +53,9 @@
         android:id="@+id/artist_more_button"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:minWidth="@dimen/touch_target"
+        android:minHeight="@dimen/touch_target"
+        android:contentDescription="@string/more_options"
         android:padding="12dp"
         app:layout_constraintBottom_toBottomOf="@+id/artist_cover_image_view"
         app:layout_constraintEnd_toEndOf="parent"
@@ -61,6 +64,7 @@
         <ImageView
             android:layout_width="18dp"
             android:layout_height="18dp"
+            android:layout_gravity="center"
             android:background="@drawable/ic_more_vert"
             android:foreground="?android:attr/selectableItemBackgroundBorderless" />
     </FrameLayout>

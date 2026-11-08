@@ -36,6 +36,8 @@ class BindingListAdapterTest {
         override fun idOf(item: String) = item.substringBefore(':')
         override fun sameContents(before: String, after: String) = before == after
         fun reorder(items: List<String>) = showReordered(items)
+        fun remove(position: Int) = removeAt(position)
+        fun sortByText() = sortRows(compareBy { it.substringAfter(':') })
     }
 
     private val held = mutableListOf<Runnable>()
@@ -161,6 +163,49 @@ class BindingListAdapterTest {
         assertEquals(setOf("inserted 3+1", "changed 1+1"), events.toSet())
         assertEquals(listOf("a:Alpha", "b:Bravo (live)", "c:Charlie", "d:Delta"), adapter.items)
         assertEquals("diffed at once, not on the differ", 0, held.size)
+    }
+
+    // ---- v1 review COMP-5: a local change while a long list is diffed --------------------------
+    // Every move, removal or sort moved the same counter as a list set, so the list on its way was
+    // dropped: in the playlist editor a removal posted as a new list was lost to a drag started at once
+
+    @Test
+    fun aRowMovedWhileALongListIsDiffedStillGetsTheNewList() {
+        val long = (0 until 200).map { "s$it:Song $it" }
+        val adapter = Names().apply { setItems(long) }
+
+        adapter.setItems(long.drop(1))
+        adapter.moveItem(5, 6)
+        held.single().run()
+
+        assertEquals(199, adapter.itemCount)
+        assertEquals(long.drop(1), adapter.items)
+    }
+
+    @Test
+    fun aRowRemovedWhileALongListIsDiffedStillGetsTheNewList() {
+        val long = (0 until 200).map { "s$it:Song $it" }
+        val adapter = Names().apply { setItems(long) }
+
+        adapter.setItems(long + "x:New")
+        adapter.remove(0)
+        held.single().run()
+
+        assertEquals(long + "x:New", adapter.items)
+    }
+
+    @Test
+    fun aSortWhileALongListIsDiffedSortsTheNewList() {
+        val long = (0 until 200).map { "s$it:Song ${1000 - it}" }
+        val adapter = Names().apply { setItems(long) }
+
+        adapter.setItems(long + "x:Aaa")
+        adapter.sortByText()
+        held.single().run()
+
+        assertEquals(201, adapter.itemCount)
+        assertEquals("x:Aaa", adapter.getItem(0))
+        assertEquals((long + "x:Aaa").sortedBy { it.substringAfter(':') }, adapter.items)
     }
 
     @Test

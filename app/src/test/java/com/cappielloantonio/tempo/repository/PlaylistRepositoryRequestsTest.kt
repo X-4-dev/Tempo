@@ -7,6 +7,7 @@ import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.lifecycle.Observer
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.Playlist
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs
@@ -102,7 +103,7 @@ class PlaylistRepositoryRequestsTest {
     }
 
     @Test
-    fun playlistsAnswerEmptyWhenThereAreNoneOrTheRequestFails() {
+    fun playlistsAnswerEmptyWhenThereAreNoneAndNullWhenTheRequestFails() {
         val failed = repository.getPlaylists(false, -1)
         server.only("getPlaylists").fail()
 
@@ -111,8 +112,27 @@ class PlaylistRepositoryRequestsTest {
         server.last("getPlaylists").reply { it.playlists = Playlists() }
 
         assertEquals(2, server.count("getPlaylists"))
-        assertEquals(emptyList<Playlist>(), failed.value)
+        // v1 review VM-3: a failure answered an empty list, read as "no playlists"
+        assertTrue(failed.isInitialized)
+        assertEquals(null, failed.value)
         assertEquals(emptyList<Playlist>(), none.value)
+    }
+
+    // Review of fix/v1-mediums: VM-3 left the non-smart lists out, so offline Library hid its playlists
+    // and the chooser said "No playlists created"
+    @Test
+    fun ordinaryPlaylistsAnswerNullWhenTheRequestFails() {
+        val direct = java.util.concurrent.Executor { it.run() }
+        SmartPlaylistRepository.install(SmartPlaylistRepository({ null }, direct, direct, { 0L }))
+        try {
+            val failed = repository.getOrdinaryPlaylists(false, -1, true)
+            server.only("getPlaylists").fail()
+
+            assertTrue(failed.isInitialized)
+            assertEquals(null, failed.value)
+        } finally {
+            SmartPlaylistRepository.install(null)
+        }
     }
 
     @Test
@@ -324,16 +344,69 @@ class PlaylistRepositoryRequestsTest {
         assertEquals(0, server.count("getPlaylist"))
     }
 
+    // v1 review NET-5: every index went into one address (songIndexToRemove=N per song), over a
+    // proxy's 8 KB limit past about 350 songs. The first fix sent createPlaylist with the id and no
+    // songs, which Navidrome answers ok but ignores (emulator, 2026-11-08: the playlist kept its
+    // songs). Now the indexes go in a form, as savePlayQueue's do (NET-4): no address limit
     @Test
-    fun emptyingAPlaylistRemovesEveryIndex() {
+    fun emptyingAPlaylistRemovesEveryIndexInAForm() {
         repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
         server.only("updatePlaylist").reply { }
 
         server.only("getPlaylist").reply {
-            it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child(id = "a"), Child(id = "b")) }
+            it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child("a"), Child("b"), Child("a")) }
         }
 
-        assertEquals(listOf(0, 1), server.last("updatePlaylist").arg<List<Int>>(4))
+        val remove = server.last("updatePlaylist")
+        assertEquals(2, server.count("updatePlaylist"))
+        assertEquals(0, server.count("createPlaylist"))
+        assertEquals("p", remove.arg<String>(0))
+        assertEquals(listOf(0, 1, 2), remove.arg<List<Int>>(1))
+        val method = PlaylistServiceMethods.named("removeAllSongs")
+        assertTrue(method.isAnnotationPresent(retrofit2.http.FormUrlEncoded::class.java))
+        assertEquals("updatePlaylist", method.getAnnotation(retrofit2.http.POST::class.java)?.value)
+
+        remove.reply { }
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun aPlaylistAlreadyEmptyOnTheServerSendsNoRemoval() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+
+        server.only("getPlaylist").reply { it.playlist = PlaylistWithSongs("p") }
+
+        assertEquals(1, server.count("updatePlaylist"))
+        assertEquals(2, changes)
+        assertEquals(emptyList<Int>(), failures)
+    }
+
+    @Test
+    fun aRefusedEmptyingSaysSo() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+        server.only("getPlaylist").reply { it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child("a")) } }
+
+        server.last("updatePlaylist").refuse(50, "not allowed")
+
+        assertEquals(listOf(R.string.playlist_editor_dialog_action_save_failure), failures)
+        assertEquals(1, changes)
+    }
+
+    @Test
+    fun anEmptyingWhoseSongsCantBeReadSaysSo() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+
+        server.only("getPlaylist").fail()
+
+        assertEquals(listOf(R.string.playlist_editor_dialog_action_save_failure), failures)
+        assertEquals(1, server.count("updatePlaylist"))
+    }
+
+    private object PlaylistServiceMethods {
+        fun named(name: String) = com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService::class.java.methods.single { it.name == name }
     }
 
     @Test

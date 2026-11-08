@@ -2,14 +2,11 @@ package com.cappielloantonio.tempo.ui.fragment;
 
 import android.os.Bundle;
 import android.text.Editable;
-import android.text.InputType;
 import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.ArrayAdapter;
 import android.widget.AutoCompleteTextView;
-import android.widget.EditText;
 import android.widget.Toast;
 
 import androidx.activity.OnBackPressedCallback;
@@ -35,17 +32,15 @@ import com.cappielloantonio.tempo.smartplaylist.GeneratorRulesKt;
 import com.cappielloantonio.tempo.smartplaylist.RulesForm;
 import com.cappielloantonio.tempo.smartplaylist.RulesReadout;
 import com.cappielloantonio.tempo.smartplaylist.RulesWriter;
-import com.cappielloantonio.tempo.smartplaylist.SmartFields;
 import com.cappielloantonio.tempo.smartplaylist.SmartLabels;
-import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.ConditionCardAdapter;
 import com.cappielloantonio.tempo.ui.adapter.PickOnlyAdapter;
+import com.cappielloantonio.tempo.ui.dialog.SmartBuilderPrompt;
 import com.cappielloantonio.tempo.ui.dialog.SmartPlaylistActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.SmartPlaylistBuilderViewModel;
 import com.google.android.material.datepicker.MaterialDatePicker;
-import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 import java.time.Instant;
 import java.time.LocalDate;
@@ -73,17 +68,25 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     private SmartPlaylistBuilderViewModel viewModel;
     private ConditionCardAdapter adapter;
     private boolean rendering;
+    // The card the date picker shown is for, kept across a rotation (FRAG-6)
+    private static final String DATE_PICKER = "smart_date";
+    private static final String DATE_POSITION = "smart_date_position";
+    private int datePosition = -1;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         host = PlayerHost.of(this);
         bind = FragmentSmartPlaylistBuilderBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(this).get(SmartPlaylistBuilderViewModel.class);
+        if (savedInstanceState != null) datePosition = savedInstanceState.getInt(DATE_POSITION, -1);
 
         initBar();
         initName();
         initConditions();
         initMenus();
+        // The prompts and the date picker answer the page made after a rotation too (FRAG-6)
+        getChildFragmentManager().setFragmentResultListener(SmartBuilderPrompt.REQUEST, getViewLifecycleOwner(), this::onPromptAnswered);
+        listenToARestoredDatePicker();
 
         viewModel.getLoadFailed().observe(getViewLifecycleOwner(), failed -> {
             if (!Boolean.TRUE.equals(failed)) return;
@@ -113,6 +116,12 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
         super.onStop();
         NavDestination shown = NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).getCurrentDestination();
         if (shown == null || shown.getId() != R.id.smartPlaylistBuilderFragment) host.setBottomSheetVisibility(true);
+    }
+
+    @Override
+    public void onSaveInstanceState(@NonNull Bundle outState) {
+        super.onSaveInstanceState(outState);
+        outState.putInt(DATE_POSITION, datePosition);
     }
 
     @Override
@@ -293,57 +302,45 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     /** A value for a card's chips: free text, with the library's own values offered (spec §4). */
     @Override
     public void onAddValue(int position, Card card) {
-        View content = getLayoutInflater().inflate(R.layout.dialog_smart_value, null);
-        AutoCompleteTextView input = content.findViewById(R.id.chip_input);
-        String field = card.getField().getKey();
-        switch (field) {
-            case "genre":
-                SmartSuggestions.genres(names -> offer(input, names));
-                break;
-            case "releasetype":
-                offer(input, SmartFields.RELEASE_TYPES);
-                break;
-            case "artist":
-            case "albumartist":
-            case "album":
-                input.addTextChangedListener(new TextWatcher() {
-                    @Override
-                    public void beforeTextChanged(CharSequence s, int start, int count, int after) {
-                    }
+        SmartBuilderPrompt.askValue(this, position, card.getField().getKey());
+    }
 
-                    @Override
-                    public void onTextChanged(CharSequence s, int start, int before, int count) {
-                    }
-
-                    @Override
-                    public void afterTextChanged(Editable s) {
-                        if (field.equals("album")) SmartSuggestions.albums(s.toString(), names -> offer(input, names));
-                        else SmartSuggestions.artists(s.toString(), names -> offer(input, names));
-                    }
-                });
+    /**
+     * A prompt answered (v1 review FRAG-6): the card is read again by its place, as the page may be
+     * a new one since (a rotation).
+     */
+    private void onPromptAnswered(@NonNull String key, @NonNull Bundle result) {
+        switch (result.getString(SmartBuilderPrompt.KIND, "")) {
+            case SmartBuilderPrompt.KIND_VALUE: {
+                int position = result.getInt(SmartBuilderPrompt.POSITION, -1);
+                Card card = cardAt(position);
+                String typed = result.getString(SmartBuilderPrompt.VALUE);
+                if (card == null || typed == null) return;
+                List<String> values = new ArrayList<>(card.getValue() instanceof CardValue.Texts ? ((CardValue.Texts) card.getValue()).getValues() : new ArrayList<>());
+                values.add(typed);
+                List<String> clean = RulesWriter.clean(values);
+                if (!clean.isEmpty()) viewModel.updateCard(position, new Card(card.getField(), card.getMatch(), new CardValue.Texts(clean)));
+                break;
+            }
+            case SmartBuilderPrompt.KIND_LIMIT:
+                // Cancelled: the menu shows "Other…" until it shows the limit again
+                if (result.getBoolean(SmartBuilderPrompt.CANCELLED)) render();
+                else viewModel.setLimit(result.getInt(SmartBuilderPrompt.LIMIT));
+                break;
+            case SmartBuilderPrompt.KIND_DISCARD:
+                NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp();
                 break;
             default:
                 break;
         }
-
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.smart_add_value_title)
-                .setView(content)
-                .setPositiveButton(R.string.smart_add, (dialog, which) -> {
-                    List<String> values = new ArrayList<>(card.getValue() instanceof CardValue.Texts ? ((CardValue.Texts) card.getValue()).getValues() : new ArrayList<>());
-                    values.add(input.getText().toString());
-                    List<String> clean = RulesWriter.clean(values);
-                    if (!clean.isEmpty()) viewModel.updateCard(position, new Card(card.getField(), card.getMatch(), new CardValue.Texts(clean)));
-                })
-                .setNegativeButton(android.R.string.cancel, null)
-                .show();
     }
 
-    private void offer(AutoCompleteTextView input, List<String> names) {
-        if (bind == null) return;
-        ArrayAdapter<String> suggestions = new ArrayAdapter<>(requireContext(), R.layout.item_smart_menu, names);
-        input.setAdapter(suggestions);
-        if (input.hasFocus() && input.getText().length() > 0) input.showDropDown();
+    @Nullable
+    private Card cardAt(int position) {
+        GeneratorBuilderState state = viewModel.getGeneratorState();
+        if (state == null) return null;
+        List<Card> cards = state.getForm().getCards();
+        return position >= 0 && position < cards.size() ? cards.get(position) : null;
     }
 
     @Override
@@ -353,30 +350,31 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             builder.setSelection(((CardValue.Date) card.getValue()).getValue().atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli());
         }
         MaterialDatePicker<Long> picker = builder.build();
-        picker.addOnPositiveButtonClickListener(millis -> {
-            LocalDate date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate();
-            viewModel.updateCard(position, new Card(card.getField(), card.getMatch(), new CardValue.Date(date)));
-        });
-        picker.show(getChildFragmentManager(), "smart_date");
+        datePosition = position;
+        picker.addOnPositiveButtonClickListener(this::onDatePicked);
+        picker.show(getChildFragmentManager(), DATE_PICKER);
+    }
+
+    /**
+     * The picker is a DialogFragment, restored after a rotation, but not the listener added when it
+     * was shown: the date picked then was dropped (v1 review FRAG-6). Listened to again, for the card
+     * kept in {@link #datePosition}.
+     */
+    @SuppressWarnings("unchecked")
+    private void listenToARestoredDatePicker() {
+        Fragment shown = getChildFragmentManager().findFragmentByTag(DATE_PICKER);
+        if (shown instanceof MaterialDatePicker) ((MaterialDatePicker<Long>) shown).addOnPositiveButtonClickListener(this::onDatePicked);
+    }
+
+    private void onDatePicked(Long millis) {
+        Card card = cardAt(datePosition);
+        if (card == null || millis == null) return;
+        LocalDate date = Instant.ofEpochMilli(millis).atZone(ZoneOffset.UTC).toLocalDate();
+        viewModel.updateCard(datePosition, new Card(card.getField(), card.getMatch(), new CardValue.Date(date)));
     }
 
     private void askLimit() {
-        View content = getLayoutInflater().inflate(R.layout.dialog_smart_value, null);
-        EditText input = content.findViewById(R.id.chip_input);
-        input.setInputType(InputType.TYPE_CLASS_NUMBER);
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.smart_builder_limit)
-                .setView(content)
-                .setPositiveButton(android.R.string.ok, (dialog, which) -> {
-                    try {
-                        int limit = Integer.parseInt(input.getText().toString().trim());
-                        if (limit > 0) viewModel.setLimit(limit);
-                    } catch (NumberFormatException ignored) {
-                        // Nothing typed, or not a number: the limit stays
-                    }
-                })
-                .setNegativeButton(android.R.string.cancel, (dialog, which) -> render())
-                .show();
+        SmartBuilderPrompt.askLimit(this);
     }
 
     // ---- Leaving -------------------------------------------------------------------------------
@@ -400,10 +398,6 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
             NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp();
             return;
         }
-        new MaterialAlertDialogBuilder(requireContext())
-                .setTitle(R.string.smart_discard_title)
-                .setPositiveButton(R.string.smart_discard, (dialog, which) -> NavHostFragment.findNavController(SmartPlaylistBuilderFragment.this).navigateUp())
-                .setNegativeButton(R.string.smart_keep_editing, null)
-                .show();
+        SmartBuilderPrompt.askDiscard(this);
     }
 }

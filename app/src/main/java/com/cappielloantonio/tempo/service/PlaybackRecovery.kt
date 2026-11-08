@@ -33,6 +33,9 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     private val handler = Handler(Looper.getMainLooper())
     private val context = context.applicationContext
     private var recovering = false
+
+    /** Whether a network error is being retried: the service stays when the app is swiped away (PB-4). */
+    val isRecovering: Boolean get() = recovering
     private var attempt = 0
     private var skips = 0
     private var songEndedTooSoon = C.INDEX_UNSET

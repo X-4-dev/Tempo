@@ -83,4 +83,143 @@ class DownloadServiceStartTest {
         stored("waiting", Download.STATE_QUEUED)
         assertEquals(1, startsAfterReading(manager()))
     }
+
+    // ---- Android 15's daily foreground limit (v1 review PB-7, BUILD-1) ------------------------------
+
+    @Test
+    fun whenTheDailyForegroundTimeRunsOutTheServiceHoldsTheDownloadsAndStops() {
+        val manager = manager().also { it.resumeDownloads() }
+        org.mockito.Mockito.mockStatic(DownloadUtil::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { util ->
+            util.`when`<DownloadManager> { DownloadUtil.getDownloadManager(org.mockito.ArgumentMatchers.any()) }.thenReturn(manager)
+            val service = org.robolectric.Robolectric.buildService(com.cappielloantonio.tempo.service.DownloaderService::class.java).create().get()
+
+            service.onTimeout(1, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
+            shadowOf(Looper.getMainLooper()).idle()
+
+            assertEquals(true, manager.downloadsPaused)
+            assertEquals(true, shadowOf(service).isStoppedBySelf)
+        }
+        DownloadUtil.resetHoldsForTesting()
+    }
+
+    @Test
+    fun downloadsHeldForTheDailyLimitRunAgainWhenTheAppIsOpened() {
+        val manager = manager().also { it.resumeDownloads() }
+        var started = 0
+        try {
+            DownloadUtil.holdForTimeout(manager)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+
+            assertEquals(true, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(false, manager.downloadsPaused)
+            assertEquals(1, started)
+
+            // Once: the next opening has nothing to resume
+            assertEquals(false, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            assertEquals(1, started)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
+    @Test
+    fun openingTheAppAfterTheDailyLimitLeavesALocationSwitchsHoldInPlace() {
+        val manager = manager().also { it.resumeDownloads() }
+        var started = 0
+        try {
+            DownloadUtil.holdUntilRestart(manager, false)
+            DownloadUtil.holdForTimeout(manager)
+
+            assertEquals(false, DownloadUtil.resumeAfterTimeout(manager) { started++ })
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+            assertEquals(0, started)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
+    @Test
+    fun switchingBackWhileHeldForTheDailyLimitKeepsThemHeld() {
+        val manager = manager().also { it.resumeDownloads() }
+        try {
+            DownloadUtil.holdForTimeout(manager)
+            DownloadUtil.holdUntilRestart(manager, true)
+            shadowOf(Looper.getMainLooper()).idle()
+            assertEquals(true, manager.downloadsPaused)
+        } finally {
+            DownloadUtil.resetHoldsForTesting()
+        }
+    }
+
+    // ---- A download-location switch (v1 review UTIL-2) -------------------------------------------
+
+    @Test
+    fun afterASwitchDownloadsWaitForTheRestartThatMovesTheCache() {
+        // The cache stays on the old folder for the process: new downloads were written there and
+        // lost on the next start
+        val manager = manager().also { it.resumeDownloads() }
+
+        DownloadUtil.holdUntilRestart(manager, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(true, manager.downloadsPaused)
+
+        // Switching back before a restart: the folder in use again, so they run
+        DownloadUtil.holdUntilRestart(manager, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(false, manager.downloadsPaused)
+        DownloadUtil.resetHoldsForTesting()
+    }
+
+    // Emulator, 2026-11-08: Media3's DownloadService.onCreate resumes the manager the first time the
+    // service is made in a process, so a download started after a switch ran into the old folder
+    @Test
+    fun theDownloadServiceStartingAfterASwitchKeepsTheHold() {
+        val manager = manager().also { it.resumeDownloads() }
+        firstServiceInThisProcess()
+        org.mockito.Mockito.mockStatic(DownloadUtil::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { util ->
+            util.`when`<DownloadManager> { DownloadUtil.getDownloadManager(org.mockito.ArgumentMatchers.any()) }.thenReturn(manager)
+            try {
+                DownloadUtil.holdUntilRestart(manager, false)
+
+                org.robolectric.Robolectric.buildService(com.cappielloantonio.tempo.service.DownloaderService::class.java).create()
+                shadowOf(Looper.getMainLooper()).idle()
+
+                assertEquals(true, manager.downloadsPaused)
+            } finally {
+                DownloadUtil.resetHoldsForTesting()
+                firstServiceInThisProcess()
+            }
+        }
+    }
+
+    @Test
+    fun theDownloadServiceStartingAfterTheDailyLimitKeepsTheHold() {
+        val manager = manager().also { it.resumeDownloads() }
+        firstServiceInThisProcess()
+        org.mockito.Mockito.mockStatic(DownloadUtil::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { util ->
+            util.`when`<DownloadManager> { DownloadUtil.getDownloadManager(org.mockito.ArgumentMatchers.any()) }.thenReturn(manager)
+            try {
+                DownloadUtil.holdForTimeout(manager)
+
+                org.robolectric.Robolectric.buildService(com.cappielloantonio.tempo.service.DownloaderService::class.java).create()
+                shadowOf(Looper.getMainLooper()).idle()
+
+                assertEquals(true, manager.downloadsPaused)
+            } finally {
+                DownloadUtil.resetHoldsForTesting()
+                firstServiceInThisProcess()
+            }
+        }
+    }
+
+    // Media3 keeps one helper per service class for the process and resumes the manager only when it
+    // makes that helper: forgotten, the next create is the first again
+    private fun firstServiceInThisProcess() {
+        val helpers = androidx.media3.exoplayer.offline.DownloadService::class.java.getDeclaredField("downloadManagerHelpers")
+        helpers.isAccessible = true
+        (helpers.get(null) as MutableMap<*, *>).clear()
+    }
 }

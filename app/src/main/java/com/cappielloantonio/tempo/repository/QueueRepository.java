@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.function.Consumer;
 
 /**
  * The play queues' songs. Every write runs on the queue lane ({@link DatabaseWorker#queue()}), in
@@ -111,11 +112,15 @@ public class QueueRepository implements QueueManager.Store {
         return playQueue;
     }
 
-    public void savePlayQueue(List<String> ids, String current, long position) {
+    /**
+     * Saves the queue on the server; {@code onSaved} hears whether the server stored it. The answer
+     * was ignored and the page said "saved" at once, offline or refused alike (v1 review NET-4).
+     */
+    public void savePlayQueue(List<String> ids, String current, long position, @NonNull Consumer<Boolean> onSaved) {
         App.getSubsonicClientInstance(false)
                 .getBookmarksClient()
                 .savePlayQueue(ids, current, position)
-                .enqueue(SubsonicCallbacks.IGNORED);
+                .enqueue(SubsonicCallbacks.onAccepted(response -> onSaved.accept(true), () -> onSaved.accept(false)));
     }
 
     public void insert(Child media, boolean reset, int afterIndex) {

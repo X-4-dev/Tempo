@@ -113,18 +113,20 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             return true;
         }
         if (item.getItemId() == R.id.action_download_playlist) {
-            playlistPageViewModel.getPlaylistSongLiveList().observe(getViewLifecycleOwner(), songs -> {
-                if (songs != null && isVisible() && getActivity() != null) {
-                    DownloadUtil.getDownloadTracker(requireContext()).download(
-                            MappingUtil.mapDownloads(songs),
-                            songs.stream().map(child -> {
-                                Download toDownload = new Download(child);
-                                toDownload.setPlaylistId(playlistPageViewModel.getPlaylist().getId());
-                                toDownload.setPlaylistName(playlistPageViewModel.getPlaylist().getName());
-                                return toDownload;
-                            }).collect(Collectors.toList())
-                    );
-                }
+            // Once, with the server's songs (v1 review FRAG-4, VM-4)
+            Playlist playlist = playlistPageViewModel.getPlaylist();
+            if (playlist == null) return true;
+            playlistPageViewModel.whenSongsCurrent(getViewLifecycleOwner(), songs -> {
+                if (songs.isEmpty() || getActivity() == null) return;
+                DownloadUtil.getDownloadTracker(requireContext()).download(
+                        MappingUtil.mapDownloads(songs),
+                        songs.stream().map(child -> {
+                            Download toDownload = new Download(child);
+                            toDownload.setPlaylistId(playlist.getId());
+                            toDownload.setPlaylistName(playlist.getName());
+                            return toDownload;
+                        }).collect(Collectors.toList())
+                );
             });
             return true;
         } else if (item.getItemId() == R.id.action_smart_rules) {
