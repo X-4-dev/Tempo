@@ -227,7 +227,7 @@ public final class MediaActions {
 
     public static void rate(@NonNull FragmentActivity activity, @NonNull Child song) {
         Bundle bundle = new Bundle();
-        bundle.putParcelable(Constants.TRACK_OBJECT, song);
+        bundle.putParcelable(Constants.TRACK_OBJECT, song.forBundle());
         RatingDialog dialog = new RatingDialog();
         dialog.setArguments(bundle);
         dialog.show(activity.getSupportFragmentManager(), null);
