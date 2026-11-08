@@ -128,12 +128,42 @@ class ServerAddressTest {
 
         ServerAddress.decide { answers += it }
         ServerAddress.decide { answers += it }
-        ServerAddress.onNetworkChanged(on(wifi), on(mobile))
 
         assertEquals(1, probes.size)
         answerProbe(reachable = true)
         assertEquals(2, answers.size)
         assertTrue(answers.all { it != null })
+    }
+
+    @Test
+    fun aProbeSentOnTheNetworkLeftBehindIsAskedAgain() {
+        val answers = mutableListOf<SubsonicResponse?>()
+
+        ServerAddress.decide { answers += it }
+        ServerAddress.onNetworkChanged(on(wifi), on(mobile))
+        assertEquals(2, probes.size)
+
+        // The first probe answered from home: it says nothing of the network now
+        answerProbe(reachable = true)
+        assertEquals(public, Preferences.getInUseServerAddress())
+        assertTrue(answers.isEmpty())
+
+        answerProbe(reachable = false)
+        assertEquals(public, Preferences.getInUseServerAddress())
+        assertEquals(listOf<SubsonicResponse?>(null), answers)
+    }
+
+    @Test
+    fun goingOfflineDuringAProbeAnswersItsCallers() {
+        val answers = mutableListOf<SubsonicResponse?>()
+
+        ServerAddress.decide { answers += it }
+        ServerAddress.onNetworkChanged(on(wifi), on(null))
+
+        assertEquals(listOf<SubsonicResponse?>(null), answers)
+        answerProbe(reachable = true)
+        assertEquals(public, Preferences.getInUseServerAddress())
+        assertEquals(1, answers.size)
     }
 
     @Test

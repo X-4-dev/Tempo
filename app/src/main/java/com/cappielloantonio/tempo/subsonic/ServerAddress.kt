@@ -26,7 +26,8 @@ import com.cappielloantonio.tempo.util.ServerAddressCheck
  *
  * The local address is only ever tested through a client of its own ([probe]), never by making it
  * the address in use first (see ServerAddressCheck). One probe at a time; callers asking meanwhile
- * get its answer. Main thread only.
+ * get its answer. A network change drops the answer of a probe sent before it and probes again.
+ * Main thread only.
  */
 @MainThread
 object ServerAddress {
@@ -49,6 +50,8 @@ object ServerAddress {
     var probe: Probe = defaultProbe
 
     private var probing = false
+    // The probe whose answer counts; a network change moves past one sent on the network left behind
+    private var round = 0
     private val waiting = ArrayList<Answer>()
     private var started = false
 
@@ -69,7 +72,12 @@ object ServerAddress {
         if (before.network == now.network || localAddress() == null) return
         // Leaving the network the local address may have answered on
         use(local = false)
-        if (now.online) decide(null)
+        // A probe under way was sent on the network left behind: its answer says nothing of this one
+        if (probing) {
+            probing = false
+            round++
+        }
+        if (now.online) decide(null) else answerWaiting(null)
     }
 
     /**
@@ -87,16 +95,22 @@ object ServerAddress {
         if (answer != null) waiting += answer
         if (probing) return
         probing = true
+        val sent = ++round
         probe.ping(local) { response ->
+            if (sent != round) return@ping
             probing = false
             // Stamped on the answer: the activity's next probe waits its window from here
             Preferences.setServerSwitchableTimer()
             // Logged out, or another login, meanwhile: the answer says nothing of the address now
             if (localAddress() == local) use(local = response != null)
-            val answers = ArrayList(waiting)
-            waiting.clear()
-            for (each in answers) each.onAnswer(response)
+            answerWaiting(response)
         }
+    }
+
+    private fun answerWaiting(response: SubsonicResponse?) {
+        val answers = ArrayList(waiting)
+        waiting.clear()
+        for (each in answers) each.onAnswer(response)
     }
 
     private fun use(local: Boolean) {
