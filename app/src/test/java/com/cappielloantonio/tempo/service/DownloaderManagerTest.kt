@@ -89,6 +89,51 @@ class DownloaderManagerTest {
     }
 
     @Test
+    fun afterARestartOnlyFinishedDownloadsCountAsDownloaded() {
+        // v1 review PB-3: every unfinished entry in Media3's index counted after a restart, so
+        // offline the half-downloaded songs stayed on the player and their streams were retried
+        val tracker = manager(
+            download("done"), download("queued", Download.STATE_QUEUED),
+            download("running", Download.STATE_DOWNLOADING), download("stopped", Download.STATE_STOPPED),
+            download("removing", Download.STATE_REMOVING), download("restarting", Download.STATE_RESTARTING),
+        )
+
+        assertTrue(tracker.isDownloaded("done"))
+        for (id in listOf("queued", "running", "stopped", "removing", "restarting")) {
+            assertFalse(id, tracker.isDownloaded(id))
+        }
+    }
+
+    @Test
+    fun anUnfinishedDownloadStillCountsAsAskedForSoTheStarredSyncDoesNotQueueItAgain() {
+        val tracker = manager(
+            download("done"), download("queued", Download.STATE_QUEUED),
+            download("running", Download.STATE_DOWNLOADING), download("failed", Download.STATE_FAILED),
+            download("removing", Download.STATE_REMOVING),
+        )
+
+        assertTrue(tracker.isDownloadedOrPending("done"))
+        assertTrue(tracker.isDownloadedOrPending("queued"))
+        assertTrue(tracker.isDownloadedOrPending("running"))
+        assertFalse(tracker.isDownloadedOrPending("failed"))
+        assertFalse(tracker.isDownloadedOrPending("removing"))
+        assertFalse(tracker.isDownloadedOrPending("unknown"))
+        assertFalse(tracker.isDownloadedOrPending(null))
+    }
+
+    @Test
+    fun removingAllForgetsEveryDownloadAtOnce() {
+        // PB-3: removed songs stayed "downloaded" until each onDownloadRemoved arrived
+        val tracker = manager(download("s1"), download("s2"))
+        org.mockito.Mockito.mockStatic(androidx.media3.exoplayer.offline.DownloadService::class.java).use {
+            tracker.removeAll()
+        }
+
+        assertFalse(tracker.isDownloaded("s1"))
+        assertFalse(tracker.isDownloaded("s2"))
+    }
+
+    @Test
     fun aDownloadTheServiceFinishesShowsUntilTheServiceRemovesIt() {
         val tracker = manager()
         DownloaderManager.updateRequestDownload(download("s3"))

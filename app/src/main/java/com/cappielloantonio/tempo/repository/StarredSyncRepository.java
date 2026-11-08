@@ -96,7 +96,7 @@ public class StarredSyncRepository {
     @OptIn(markerClass = UnstableApi.class)
     public static int downloadMissing(@NonNull Context context, List<StarredSync.Group> groups) {
         DownloaderManager manager = DownloadUtil.getDownloadTracker(context);
-        List<Child> missing = StarredSync.missing(groups, manager::isDownloaded);
+        List<Child> missing = StarredSync.missing(groups, manager::isDownloadedOrPending);
         for (Child song : missing) {
             manager.download(MappingUtil.mapDownload(song), new Download(song));
         }
