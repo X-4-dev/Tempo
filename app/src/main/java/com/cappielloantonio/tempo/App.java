@@ -42,6 +42,10 @@ public class App extends Application implements androidx.work.Configuration.Prov
     public void onCreate() {
         super.onCreate();
 
+        // First: whatever start-up code reads a setting finds this application (v1 review UTIL-8)
+        instance = this;
+        context = getApplicationContext();
+
         // Debug builds log main-thread disk and network use, and leaks (T-8); first, so start-up's own is counted
         if (BuildConfig.DEBUG) DebugChecks.install();
 
@@ -51,11 +55,6 @@ public class App extends Application implements androidx.work.Configuration.Prov
         SharedPreferences sharedPreferences = PreferenceManager.getDefaultSharedPreferences(getApplicationContext());
         String themePref = sharedPreferences.getString(Preferences.THEME, ThemeHelper.DEFAULT_MODE);
         ThemeHelper.applyTheme(themePref);
-
-        // This application, not a new App() that was never attached: harmless only while every
-        // caller of getInstance() reads its static preferences (code health ARCH-5)
-        instance = this;
-        context = getApplicationContext();
 
         // The download table, read into memory off the main thread before anything looks a file up (DATA-8)
         com.cappielloantonio.tempo.repository.DownloadIndex.load();
@@ -78,18 +77,12 @@ public class App extends Application implements androidx.work.Configuration.Prov
     }
 
     public static App getInstance() {
-        if (instance == null) {
-            instance = new App();
-        }
-
+        if (instance == null) throw new IllegalStateException("App.getInstance() before Application.onCreate");
         return instance;
     }
 
     public static Context getContext() {
-        if (context == null) {
-            context = getInstance();
-        }
-
+        if (context == null) return getInstance();
         return context;
     }
 
