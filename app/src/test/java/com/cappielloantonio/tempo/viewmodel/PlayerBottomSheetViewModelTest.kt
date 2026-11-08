@@ -88,7 +88,6 @@ class PlayerBottomSheetViewModelTest {
         `when`(artistRepository.getArtist(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<ArtistID3>()).also(artistRequests::add).second }
         `when`(openRepository.getLyricsBySongId(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<LyricsList>()).also(structuredRequests::add).second }
         `when`(lyricsRepository.observeLyrics(anyString())).thenAnswer { savedLyrics.getOrPut(it.getArgument(0)) { MutableLiveData() } }
-        `when`(queueRepository.media).thenAnswer { queueMedia }
         org.mockito.Mockito.doAnswer { it.getArgument<java.util.function.Consumer<List<Child>>>(0).accept(queueMedia); null }
             .`when`(queueRepository).getMedia(any<java.util.function.Consumer<List<Child>>>())
         `when`(favoriteRepository.toggleSong(any())).thenAnswer { starredNow }

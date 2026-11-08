@@ -28,7 +28,6 @@ import androidx.lifecycle.LifecycleRegistry;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
@@ -72,7 +71,6 @@ public class HomeViewModelTest {
     private final MutableLiveData<List<Playlist>> pins = new MutableLiveData<>();
     private final List<MutableLiveData<List<Playlist>>> serverPlaylistRequests = new ArrayList<>();
     private final List<MutableLiveData<List<AlbumID3>>> albumRequests = new ArrayList<>();
-    private List<Favorite> queuedStars = new ArrayList<>();
     private String activeMusicFolder = null;
 
     private final TestOwner owner = new TestOwner();
@@ -88,7 +86,6 @@ public class HomeViewModelTest {
             serverPlaylistRequests.add(request);
             return request;
         });
-        when(favoriteRepositories.getFavorites()).thenAnswer(i -> queuedStars);
         when(albumRepositories.getAlbums(any(), anyInt(), any(), any())).thenAnswer(i -> {
             MutableLiveData<List<AlbumID3>> request = new MutableLiveData<>();
             albumRequests.add(request);

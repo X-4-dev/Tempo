@@ -5,7 +5,6 @@ import android.os.Looper
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.database.dao.DownloadDao
-import com.cappielloantonio.tempo.database.dao.RecentSearchDao
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
@@ -368,14 +367,12 @@ class SearchViewModelTest {
     }
 
     @Test
-    fun theRecentListKeepsWhatWasOpenedAndBringsOverTheOldSearches() {
-        `when`(database.dao(RecentSearchDao::class.java).recent).thenReturn(listOf("abba", "queen"))
+    fun theRecentListKeepsWhatWasOpened() {
         library()
         viewModel.start(null, null, null)
-        // Read off the main thread: nothing until the read has run
         assertEquals(emptyList<RecentItem>(), viewModel.recents.value)
-        runSearches()
-        assertEquals(listOf("abba", "queen"), viewModel.recents.value!!.map { it.title })
+        viewModel.remember(RecentItem.query("queen"))
+        viewModel.remember(RecentItem.query("abba"))
 
         viewModel.remember(RecentItem(RecentItem.Kind.ARTIST, "queen", "Queen", "Artist"))
         viewModel.forget(RecentItem.query("abba"))

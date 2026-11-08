@@ -209,12 +209,6 @@ public class FavoriteRepository {
         });
     }
 
-    /** The queued star changes. Blocks until the writes asked for before have landed. */
-    @NonNull
-    public List<Favorite> getFavorites() {
-        return DatabaseWorker.read(favoriteDao::getAll, new ArrayList<>());
-    }
-
     public void starLater(@Nullable String id, String albumId, String artistId, boolean toStar) {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.SONG, id, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ALBUM, albumId, toStar);

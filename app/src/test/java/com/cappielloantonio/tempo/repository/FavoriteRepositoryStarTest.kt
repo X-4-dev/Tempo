@@ -232,11 +232,9 @@ class FavoriteRepositoryStarTest {
     }
 
     @Test
-    fun theQueueIsReadBack() {
+    fun aQueuedStarIsDeleted() {
         val row = Favorite(1, "s", null, null, false)
-        `when`(database.dao(FavoriteDao::class.java).getAll()).thenReturn(listOf(row))
 
-        assertEquals(listOf(row), repository.favorites)
         repository.delete(row)
         verify(database.dao(FavoriteDao::class.java)).delete(row)
     }

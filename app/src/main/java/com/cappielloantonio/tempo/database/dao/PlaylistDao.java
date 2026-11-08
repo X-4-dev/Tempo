@@ -13,9 +13,6 @@ import java.util.List;
 
 @Dao
 public interface PlaylistDao {
-    // @Query("SELECT * FROM playlist WHERE server=:serverId")
-    // LiveData<List<Playlist>> getAll(String serverId);
-
     @Query("SELECT * FROM playlist")
     LiveData<List<Playlist>> getAll();
 

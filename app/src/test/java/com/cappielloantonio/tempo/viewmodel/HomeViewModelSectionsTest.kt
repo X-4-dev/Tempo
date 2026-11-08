@@ -6,7 +6,6 @@ import androidx.lifecycle.MutableLiveData
 import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.interfaces.StarCallback
 import com.cappielloantonio.tempo.model.Chronology
-import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.model.HomeSector
 import com.cappielloantonio.tempo.repository.AlbumRepository
 import com.cappielloantonio.tempo.repository.ArtistRepository
@@ -76,7 +75,6 @@ class HomeViewModelSectionsTest {
     private val albumRequests = mutableListOf<Pair<String, MutableLiveData<List<AlbumID3>>>>()
     private val decadeRequests = mutableListOf<MutableLiveData<List<Int>>>()
     private val randomSampleRequests = mutableListOf<MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>>()
-    private var queuedStars = listOf<Favorite>()
 
     @Before
     fun setUp() {
@@ -100,7 +98,6 @@ class HomeViewModelSectionsTest {
         `when`(songRepository.getStarredSongs(anyBoolean(), anyInt())).thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>() }
         `when`(songRepository.getRandomSample(anyInt(), nullable(Int::class.javaObjectType), nullable(Int::class.javaObjectType)))
             .thenAnswer { MutableLiveData<List<com.cappielloantonio.tempo.subsonic.models.Child>>().also(randomSampleRequests::add) }
-        `when`(favoriteRepository.favorites).thenAnswer { queuedStars }
     }
 
     @After

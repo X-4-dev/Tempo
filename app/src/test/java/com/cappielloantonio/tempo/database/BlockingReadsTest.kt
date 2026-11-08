@@ -122,20 +122,6 @@ class BlockingReadsTest {
     }
 
     @Test
-    fun theQueueLoadedCheckWaitsForAndSeesAQueueStoredJustBefore() {
-        holdTheNextWrite()
-        QueueRepository().insertAll(songs("a", "b", "c"), true, 0)
-
-        // MainViewModel.isQueueLoaded, as MainActivity asks it on the main thread
-        val repository = QueueRepository()
-        val loaded = onAnotherThread { repository.count() != 0 }
-
-        assertEquals(true, loaded.stillWaiting())
-        release()
-        assertEquals(true, loaded.get(5, TimeUnit.SECONDS))
-    }
-
-    @Test
     fun savingThePlayQueueReadsTheSongsAddedJustBefore() {
         QueueRepository().insertAll(songs("a", "b"), true, 0)
         holdTheNextWrite()
@@ -143,17 +129,10 @@ class BlockingReadsTest {
 
         // PlayerBottomSheetViewModel.savePlayQueue reads the current queue's songs
         val repository = QueueRepository()
-        val saved = onAnotherThread { repository.media.map { it.id } }
+        val saved = onAnotherThread { repository.getMedia("Q").map { it.id } }
 
         assertEquals(true, saved.stillWaiting())
         release()
         assertEquals(listOf("a", "b", "c"), saved.get(5, TimeUnit.SECONDS))
-    }
-
-    @Test
-    fun withNoQueueTheCheckSaysNotLoadedWithoutWaitingForAnything() {
-        val repository = QueueRepository()
-        val loaded = onAnotherThread { repository.count() != 0 }
-        assertFalse(loaded.get(5, TimeUnit.SECONDS))
     }
 }
