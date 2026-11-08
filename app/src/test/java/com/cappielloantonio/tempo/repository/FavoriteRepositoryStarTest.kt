@@ -256,6 +256,21 @@ class FavoriteRepositoryStarTest {
         assertTrue(queued().single().toStar)
     }
 
+    // Code review of fix/v1-migration-20: a failure answered after a logout and another login is
+    // still the first login's change, not the new one's (DATA-1)
+    @Test
+    fun aFailureAnsweredAfterAnotherLoginIsQueuedForTheLoginThatStarred() {
+        assertTrue(repository.toggleSong(Child(id = "s")))
+        Preferences.setServerId("srv-2")
+        Preferences.setUser("bob")
+
+        server.only("star").fail()
+
+        val row = queued().single()
+        assertEquals(SERVER, row.serverId)
+        assertEquals(USER, row.user)
+    }
+
     @Test
     fun twoChangesQueuedInOneMillisecondKeepBoth() {
         repository.starLater("a", null, null, true)

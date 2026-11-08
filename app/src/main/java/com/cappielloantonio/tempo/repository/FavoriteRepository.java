@@ -88,10 +88,14 @@ public class FavoriteRepository {
             return false;
         }
 
+        // The login making the change: a failure answered after a logout and another login still
+        // queues it for this one (v1 review DATA-1)
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
         StarCallback queueOnError = new StarCallback() {
             @Override
             public void onError() {
-                starLater(id, albumId, artistId, toStar);
+                starLater(id, albumId, artistId, toStar, serverId, user);
             }
         };
 
@@ -214,6 +218,10 @@ public class FavoriteRepository {
     }
 
     public void starLater(@Nullable String id, String albumId, String artistId, boolean toStar) {
+        starLater(id, albumId, artistId, toStar, Preferences.getServerId(), Preferences.getUser());
+    }
+
+    private void starLater(@Nullable String id, String albumId, String artistId, boolean toStar, String serverId, String user) {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.SONG, id, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ALBUM, albumId, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ARTIST, artistId, toStar);
@@ -221,8 +229,6 @@ public class FavoriteRepository {
         if (id != null) toSavedSongs(id, toStar ? new Date() : null);
         lastQueuedAt = Math.max(System.currentTimeMillis(), lastQueuedAt + 1);
 
-        String serverId = Preferences.getServerId();
-        String user = Preferences.getUser();
         // No login, nothing to send it with later (and nothing could star without one)
         if (serverId == null || serverId.isEmpty() || user == null) return;
         Favorite favorite = new Favorite(lastQueuedAt, id, albumId, artistId, toStar, serverId, user);
