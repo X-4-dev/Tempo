@@ -346,6 +346,14 @@
     <string name="sleep_timer_dialog_end_of_track_active">Διακοπή μετά από αυτό το τραγούδι</string>
     <string name="sleep_timer_end_of_track_label">Τέλος τραγουδιού</string>
     <string name="sleep_timer_custom">Προσαρμογή…</string>
+    <plurals name="downloads_completed_notice">
+        <item quantity="one">Λήφθηκε %1$d τραγούδι</item>
+        <item quantity="other">Λήφθηκαν %1$d τραγούδια</item>
+    </plurals>
+    <plurals name="downloads_failed_notice">
+        <item quantity="one">Απέτυχε %1$d λήψη</item>
+        <item quantity="other">Απέτυχαν %1$d λήψεις</item>
+    </plurals>
     <plurals name="download_item_count">
         <item quantity="one">%1$d στοιχείο</item>
         <item quantity="other">%1$d στοιχεία</item>

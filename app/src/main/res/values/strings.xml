@@ -352,6 +352,14 @@
     <string name="sleep_timer_dialog_end_of_track_active">Stop after this song</string>
     <string name="sleep_timer_end_of_track_label">End of song</string>
     <string name="sleep_timer_custom">Custom…</string>
+    <plurals name="downloads_completed_notice">
+        <item quantity="one">%1$d song downloaded</item>
+        <item quantity="other">%1$d songs downloaded</item>
+    </plurals>
+    <plurals name="downloads_failed_notice">
+        <item quantity="one">%1$d download failed</item>
+        <item quantity="other">%1$d downloads failed</item>
+    </plurals>
     <plurals name="download_item_count">
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
