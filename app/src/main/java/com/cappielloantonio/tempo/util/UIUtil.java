@@ -211,7 +211,7 @@ public class UIUtil {
             if (locale != null) {
                 localeArrayList.add(
                         new AbstractMap.SimpleEntry<>(
-                                Util.toPascalCase(locale.getDisplayName()),
+                                Util.toPascalCase(locale.getDisplayName(locale)),
                                 locale.toLanguageTag()
                         )
                 );
