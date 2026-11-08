@@ -856,6 +856,19 @@ class MediaManagerTest {
     }
 
     @Test
+    fun theSecondCopyOfASongQueuedTwiceIsFoundAsPlaying() {
+        MediaManager.shownQueueId = "Q"
+        prefs.edit().putString("current_queue_id", "Q").apply()
+        onThePlayer("x", "a", "x")
+        fake.currentIndex = 2
+        val rows = songs("x", "b", "a", "x")
+
+        assertEquals(3, MediaManager.playingRow(browser, rows))
+        assertEquals(true, MediaManager.removable(browser, rows, 0))
+        assertEquals(false, MediaManager.removable(browser, rows, 3))
+    }
+
+    @Test
     fun editsDuringASwitchAreIgnored() {
         // The page shows the new queue while the player still holds the old one
         MediaManager.shownQueueId = "A"

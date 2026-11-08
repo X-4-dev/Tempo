@@ -1036,7 +1036,19 @@ public class MediaManager {
      * {@link #remove} keeps (the row sprang back with no word why, v1 review PB-11).
      */
     public static boolean removable(Player player, List<Child> rows, int row) {
+        if (row < 0 || row >= rows.size()) return true;
+        // Called on every move of a touch (getSwipeDirs): a row of another song is answered
+        // without going through the queue (v1 review code review)
+        MediaItem playing = playingItem(player);
+        if (playing == null || !playing.mediaId.equals(rows.get(row).getId())) return true;
         return row != playingRow(player, rows);
+    }
+
+    @Nullable
+    private static MediaItem playingItem(Player player) {
+        int current = player.getCurrentMediaItemIndex();
+        if (current < 0 || current >= player.getMediaItemCount()) return null;
+        return player.getMediaItemAt(current);
     }
 
     /**
@@ -1067,11 +1079,19 @@ public class MediaManager {
 
     /** The queue page's row of the song playing now, or -1 when it isn't one of {@code rows}. */
     public static int playingRow(Player player, List<Child> rows) {
+        MediaItem playing = playingItem(player);
+        if (playing == null) return -1;
+        // As playerPlaces, without its maps (this runs for every queue row drawn): the playing item
+        // is its song's k-th on the player, so its row is that song's k-th row
+        String id = playing.mediaId;
         int current = player.getCurrentMediaItemIndex();
-        if (current < 0) return -1;
-        int[] at = playerPlaces(rows, player);
-        for (int row = 0; row < at.length; row++) {
-            if (at[row] == current) return row;
+        int k = 0;
+        for (int i = 0; i < current; i++) {
+            MediaItem item = player.getMediaItemAt(i);
+            if (item != null && id.equals(item.mediaId)) k++;
+        }
+        for (int row = 0; row < rows.size(); row++) {
+            if (id.equals(rows.get(row).getId()) && k-- == 0) return row;
         }
         return -1;
     }
