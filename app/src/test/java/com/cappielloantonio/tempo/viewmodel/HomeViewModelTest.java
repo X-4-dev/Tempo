@@ -288,4 +288,19 @@ public class HomeViewModelTest {
             return lifecycle;
         }
     }
+
+    // A refresh straight after a playlist change can be answered before the request ahead of it (v1 review VM-9)
+    @Test
+    public void anOlderServerAnswerLandingLastIsDropped() {
+        HomeViewModel viewModel = viewModel();
+        LiveData<List<Playlist>> pinned = viewModel.getPinnedPlaylists();
+        pinned.observe(owner, playlists -> { });
+        pins.setValue(Arrays.asList(playlist("a"), playlist("b")));
+
+        viewModel.getPinnedPlaylists();
+        serverPlaylistRequests.get(1).setValue(Collections.singletonList(playlist("a")));
+        serverPlaylistRequests.get(0).setValue(Arrays.asList(playlist("a"), playlist("b")));
+
+        assertEquals(Collections.singletonList("a"), ids(pinned.getValue()));
+    }
 }

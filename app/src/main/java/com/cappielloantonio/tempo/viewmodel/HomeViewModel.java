@@ -81,6 +81,7 @@ public class HomeViewModel extends AndroidViewModel {
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
     // the pins in Room, which are followed for as long as Home observes this
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
+    private int pinsAsked;
     private boolean followingPins;
     private List<Playlist> serverPlaylists;
     // The server couldn't be asked yet (offline): the pins show as Room has them meanwhile (VM-3)
@@ -252,7 +253,9 @@ public class HomeViewModel extends AndroidViewModel {
             });
         }
 
+        int asked = ++pinsAsked;
         LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), remote -> {
+            if (asked != pinsAsked) return; // An older request answered last (v1 review VM-9)
             // A failure keeps the last answer: read as "no playlists", it emptied the section offline
             // or on a refresh during a network drop, though Room still had the pins (v1 review VM-3)
             if (remote != null) serverPlaylists = remote;
