@@ -406,4 +406,29 @@ class SyncEngineTest {
         assertEquals(true, storedState().listeningChecked)
         assertEquals(ScanResult.DONE, storedState().result)
     }
+
+    // LIB-5: the listening check moves the mark while a sync holds its older copy of the row
+    @Test
+    fun aScansOlderCopyOfTheStateKeepsTheListeningMark() {
+        val engine = engine()
+        val state = engine.state().apply { kind = ScanKind.QUICK; listeningMark = 100 }
+        engine.save(state)
+
+        db.syncDao().setListeningMark(500)
+        engine.save(state.apply { result = ScanResult.DONE })
+
+        assertEquals(500L, storedState().listeningMark)
+        assertEquals(ScanResult.DONE, storedState().result)
+    }
+
+    @Test
+    fun aNewerMarkFromTheSyncIsSaved() {
+        val engine = engine()
+        val state = engine.state().apply { listeningMark = 100 }
+        engine.save(state)
+
+        engine.save(state.apply { listeningMark = 900 })
+
+        assertEquals(900L, storedState().listeningMark)
+    }
 }

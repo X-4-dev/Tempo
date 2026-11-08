@@ -354,9 +354,33 @@ class GeneratorRunnerTest {
     }
 
     @Test
-    fun aDatabaseErrorChangesNothing() {
+    fun aDatabaseErrorChangesNothingAndSaysSo() {
+        // DATA-6: a tap that read nothing tells the user
         generator(1)
         result = null
+
+        runner.run(1, Trigger.PLAY)
+
+        assertTrue(written.isEmpty())
+        assertEquals(listOf(Notice.READ_FAILED), notices)
+    }
+
+    @Test
+    fun aDatabaseErrorAtStartUpSaysNothing() {
+        generator(1)
+        result = null
+
+        runner.run(1, Trigger.START_UP)
+
+        assertTrue(written.isEmpty())
+        assertTrue(notices.isEmpty())
+    }
+
+    @Test
+    fun aReadDroppedByAnAccountChangeSaysNothing() {
+        generator(1)
+        result = null
+        duringGeneration = { login = "s1/u2" }
 
         runner.run(1, Trigger.PLAY)
 

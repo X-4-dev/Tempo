@@ -45,7 +45,10 @@ class SyncEngine(
 
     fun save(state: SyncStateRow) {
         // The listening check marks the row beside a running scan: the scan's older copy mustn't clear it
-        if (!state.listeningChecked) state.listeningChecked = db.syncDao().state()?.listeningChecked == true
+        // and the mark it moved (review LIB-5): it only moves forward
+        val stored = db.syncDao().state()
+        if (!state.listeningChecked) state.listeningChecked = stored?.listeningChecked == true
+        if (stored != null && stored.listeningMark > state.listeningMark) state.listeningMark = stored.listeningMark
         db.syncDao().saveState(state)
     }
 

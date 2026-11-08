@@ -122,16 +122,16 @@ public class StarredSyncRepository {
             return;
         }
 
-        List<StarredSync.Group> groups = new ArrayList<>(Collections.nCopies(albums.size(), null));
-        AtomicInteger remaining = new AtomicInteger(albums.size());
-        for (int i = 0; i < albums.size(); i++) {
-            final int slot = i;
-            AlbumID3 album = albums.get(i);
-            albumRepository.getTracksOfAlbums(Collections.singletonList(album), songs -> {
-                groups.set(slot, new StarredSync.Group(album.getName(), songs));
-                if (remaining.decrementAndGet() == 0) callback.onGroups(groups);
-            });
-        }
+        // One library read for them all (review DATA-9), not one per album
+        List<String> ids = new ArrayList<>();
+        for (AlbumID3 album : albums) ids.add(album.getId());
+        AlbumRepository.getTracksByAlbum(ids, byAlbum -> {
+            List<StarredSync.Group> groups = new ArrayList<>();
+            for (int i = 0; i < albums.size(); i++) {
+                groups.add(new StarredSync.Group(albums.get(i).getName(), byAlbum.get(i)));
+            }
+            callback.onGroups(groups);
+        });
     }
 
     private void artistGroups(List<ArtistID3> artists, GroupsCallback callback) {

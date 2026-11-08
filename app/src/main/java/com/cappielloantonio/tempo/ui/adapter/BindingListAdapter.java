@@ -13,7 +13,6 @@ import androidx.recyclerview.widget.DiffUtil;
 import androidx.recyclerview.widget.RecyclerView;
 import androidx.viewbinding.ViewBinding;
 
-import com.bumptech.glide.Glide;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.util.AppExecutors;
 
@@ -275,8 +274,7 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     @Override
     public void onViewRecycled(@NonNull Holder<VB> holder) {
         super.onViewRecycled(holder);
-        // Through the application's Glide: a row recycled as its screen is destroyed can't ask that screen's
-        for (ImageView cover : covers(holder)) Glide.with(cover.getContext().getApplicationContext()).clear(cover);
+        for (ImageView cover : covers(holder)) RowDiffAdapter.clear(cover);
     }
 
     /**

@@ -97,6 +97,8 @@ class SmartPlaylistRepository @JvmOverloads constructor(
             val answer = failSafe { api()?.smartPlaylists() }
             main.execute {
                 loading = false
+                // Read for a login since left: dropped, and asked again; the waiting callbacks wait for that answer
+                if (identity() != who) return@execute load()
                 loadedFor = who
                 if (answer != null) {
                     ids = answer.map { it.id }.toSet()

@@ -383,7 +383,7 @@ public class MediaManager {
     // song to resume is found by id, and a stored order for the old count is thrown away.
     private static Loaded load(QueueInfo queue, boolean lastPlayedFallback) {
         List<Child> media = getQueueRepository().getMedia(queue.getId());
-        List<MediaItem> items = MappingUtil.mapMediaItems(MappingUtil.playable(media));
+        List<MediaItem> items = forQueue(queue.getId(), MappingUtil.mapMediaItems(MappingUtil.playable(media)));
         String songId = queue.getCurrentSongId();
         if (songId == null && lastPlayedFallback) {
             QueueResume lastPlayed = getQueueRepository().getLastPlayedMedia(queue.getId());
@@ -640,9 +640,9 @@ public class MediaManager {
             // the next queue command sees it.
             backgroundExecutor.execute(() -> {
                 QueueManager.Started started = queues().prepareStart(source);
-                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
-                int seekIndex = startIndexIn(items, snapshot, startIndex);
                 QueueInfo queue = started.getQueue();
+                List<MediaItem> items = forQueue(queue.getId(), MappingUtil.mapMediaItems(snapshot));
+                int seekIndex = startIndexIn(items, snapshot, startIndex);
                 long version = queue.getContentsVersion();
 
                 mainThread.execute(() -> applyQueue(browser, queue.getId(), version, items, seekIndex, 0,
@@ -670,9 +670,9 @@ public class MediaManager {
                 QueueInfo queue = queues().current();
                 if (queue == null) queue = queues().ensureCurrent(App.getContext().getString(R.string.queue_name_manual));
                 // The page lists the stored rows; offline, the songs that can't play stay off the player
-                List<MediaItem> items = MappingUtil.mapMediaItems(MappingUtil.playable(snapshot));
-                int seekIndex = startIndexIn(items, snapshot, startIndex);
                 String queueId = queue.getId();
+                List<MediaItem> items = forQueue(queueId, MappingUtil.mapMediaItems(MappingUtil.playable(snapshot)));
+                int seekIndex = startIndexIn(items, snapshot, startIndex);
                 long version = queue.getContentsVersion();
 
                 mainThread.execute(() -> applyQueue(browser, queueId, version, items, seekIndex, 0, null, null, true));
@@ -842,7 +842,7 @@ public class MediaManager {
                     if (!fresh.isEmpty()) {
                         int index = browser.getCurrentMediaItemIndex() + 1;
                         enqueueDatabase(fresh, false, index);
-                        browser.addMediaItems(index, items);
+                        browser.addMediaItems(index, forQueueOn(browser, items));
                     }
                 });
             });
@@ -867,7 +867,7 @@ public class MediaManager {
                         insertPlayNext(browser, items);
                     } else {
                         enqueueDatabase(snapshot, false, browser.getMediaItemCount());
-                        browser.addMediaItems(items);
+                        browser.addMediaItems(forQueueOn(browser, items));
                     }
                 });
             });
@@ -890,7 +890,7 @@ public class MediaManager {
                         insertPlayNext(browser, Collections.singletonList(item));
                     } else {
                         enqueueDatabase(media, false, browser.getMediaItemCount());
-                        browser.addMediaItem(item);
+                        browser.addMediaItems(forQueueOn(browser, Collections.singletonList(item)));
                     }
                 });
             });
@@ -942,7 +942,7 @@ public class MediaManager {
             }
         }, MoreExecutors.directExecutor());
 
-        browser.addMediaItems(insertPos, items);
+        browser.addMediaItems(insertPos, forQueueOn(browser, items));
     }
 
     /**
@@ -978,7 +978,7 @@ public class MediaManager {
                     // The song changed while mapping: the tail is no longer the one shuffled
                     if (browser.getCurrentMediaItemIndex() != current || browser.getMediaItemCount() != count) return;
                     browser.removeMediaItems(current + 1, count);
-                    browser.addMediaItems(items);
+                    browser.addMediaItems(forQueueOn(browser, items));
                 });
             });
         });
@@ -1109,13 +1109,54 @@ public class MediaManager {
 
     /** Stores where the queue on the player was left (song, position, modes, shuffle order). */
     public static void saveQueueState(Player player) {
-        saveShown(shownQueueId, QueueState.of(player, shownVersion));
+        String queueId = shownQueueId;
+        // Still the last queue's songs: a switch has set the new one, the player hasn't got it yet
+        if (!isOf(player.getCurrentMediaItem(), queueId)) return;
+        saveShown(queueId, QueueState.of(player, shownVersion));
     }
 
     // The per-song writes go to the queue on the player, not to whatever is current
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
         String queueId = shownQueueId;
-        if (mediaItem != null && queueId != null) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
+        if (mediaItem != null && queueId != null && isOf(mediaItem, queueId)) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
+    }
+
+    /**
+     * {@code items} marked with the queue they were put on the player for, so a save made before
+     * the player has them isn't stored under that queue (v1 review PB-12). Songs added later
+     * (Add to queue, Play next, mixes, continuous play, a shuffled tail) get their queue's mark
+     * through {@link #forQueueOn}; an item with no mark counts as the shown queue's.
+     */
+    static List<MediaItem> forQueue(String queueId, List<MediaItem> items) {
+        List<MediaItem> marked = new ArrayList<>(items.size());
+        for (MediaItem item : items) {
+            Bundle extras = item.mediaMetadata.extras != null ? new Bundle(item.mediaMetadata.extras) : new Bundle();
+            extras.putString(Constants.QUEUE_ID_EXTRA, queueId);
+            marked.add(item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build());
+        }
+        return marked;
+    }
+
+    /**
+     * {@code items} added to {@code player}, marked with the queue of the song it is on (the shown
+     * queue when that has no mark): a song added and then played is still known as that queue's.
+     */
+    static List<MediaItem> forQueueOn(Player player, List<MediaItem> items) {
+        String queueId = queueOf(player.getCurrentMediaItem());
+        if (queueId == null) queueId = shownQueueId;
+        return queueId == null ? items : forQueue(queueId, items);
+    }
+
+    /** The queue {@code item} was put on the player for; null when it carries none (see {@link #forQueue}). */
+    @Nullable
+    static String queueOf(@Nullable MediaItem item) {
+        Bundle extras = item != null ? item.mediaMetadata.extras : null;
+        return extras != null ? extras.getString(Constants.QUEUE_ID_EXTRA) : null;
+    }
+
+    private static boolean isOf(@Nullable MediaItem item, @Nullable String queueId) {
+        String marked = queueOf(item);
+        return marked == null || marked.equals(queueId);
     }
 
     // Several player events fire when a track starts (tracks changed, playback started), each
@@ -1205,7 +1246,7 @@ public class MediaManager {
                     }
                     int insertAt = player.getMediaItemCount();
                     enqueueDatabase(snapshot, false, insertAt);
-                    player.addMediaItems(insertAt, items);
+                    player.addMediaItems(insertAt, forQueueOn(player, items));
                     playNextUnderShuffle(player, insertAt, items.size());
                 });
             });

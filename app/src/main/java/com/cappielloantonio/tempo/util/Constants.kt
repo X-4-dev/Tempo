@@ -128,4 +128,7 @@ object Constants {
     const val CUSTOM_COMMAND_SET_SHUFFLE_ORDER = "com.cappielloantonio.tempo.SET_SHUFFLE_ORDER"
     const val SHUFFLE_ORDER = "shuffle_order"
     const val SHUFFLE_ORDER_IDS = "shuffle_order_ids"
+
+    /** A MediaItem extra: the queue it was put on the player for (MediaManager.forQueue, v1 review PB-12). */
+    const val QUEUE_ID_EXTRA = "tempo.queue_id"
 }
