@@ -34,6 +34,10 @@ public interface FavoriteDao {
     @Delete
     void delete(Favorite favorite);
 
+    /** A deleted server's queued changes: no login can send them again (v1 review DATA-10). */
+    @Query("DELETE FROM favorite WHERE server_id = :serverId")
+    void deleteForServer(String serverId);
+
     /** Rows no replay claimed: from before version 20, with nobody logged in since to claim them. */
     @Query("DELETE FROM favorite WHERE server_id = ''")
     void deleteUnowned();

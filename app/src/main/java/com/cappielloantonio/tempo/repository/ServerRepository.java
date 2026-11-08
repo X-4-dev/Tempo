@@ -46,9 +46,19 @@ public class ServerRepository {
         DatabaseWorker.write(() -> serverDao.insert(row));
     }
 
+    /**
+     * Deletes a saved server with what this database keeps for it: its smart playlist generators and
+     * its queued star changes, which no login could reach again (v1 review DATA-10). Its queues went
+     * at logout; the Home pins carry no server and stay (Home shows only the server's own playlists).
+     */
     public void delete(Server server) {
         SecretStore.setServerPassword(App.getInstance().getSecrets(), server.getServerId(), null);
-        DatabaseWorker.write(() -> serverDao.delete(server));
+        String serverId = server.getServerId();
+        DatabaseWorker.write(() -> AppDatabase.getInstance().runInTransaction(() -> {
+            serverDao.delete(server);
+            AppDatabase.getInstance().generatorDao().deleteForServer(serverId);
+            AppDatabase.getInstance().favoriteDao().deleteForServer(serverId);
+        }));
     }
 
     /** Once: the passwords an earlier build left in the table move to the encrypted store. */
