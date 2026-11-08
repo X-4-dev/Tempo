@@ -275,6 +275,25 @@ class ArtistIndexFragmentTest {
         assertEquals(names + "Zoot Sims", shownNames())
     }
 
+    // Choosing another library changes neither the sync count nor the database
+    @Test
+    fun anotherLibraryChosenIsReadWhenThePageComesBack() {
+        val dao = library.db.syncDao()
+        dao.replaceLibraries(listOf(com.cappielloantonio.tempo.library.db.LibraryRow(1, "Music"), com.cappielloantonio.tempo.library.db.LibraryRow(2, "Spoken")))
+        dao.upsertAlbums(listOf(AlbumRow(id = "a1", name = "A", libraryId = 1), AlbumRow(id = "a2", name = "B", libraryId = 2)))
+        LocalLibrary.get().reloadLibraries()
+        screen.idle()
+        com.cappielloantonio.tempo.util.Preferences.setActiveMusicFolderId("1")
+        open()
+        val viewModel = androidx.lifecycle.ViewModelProvider(screen.page<ArtistIndexFragment>())[com.cappielloantonio.tempo.viewmodel.ArtistIndexViewModel::class.java]
+        assertEquals(1, viewModel.loads)
+
+        com.cappielloantonio.tempo.util.Preferences.setActiveMusicFolderId("2")
+        awayAndBack()
+
+        assertEquals(2, viewModel.loads)
+    }
+
     @Test
     fun anUnchangedLibraryIsNotReadAgainOnTheWayBack() {
         jazz()
