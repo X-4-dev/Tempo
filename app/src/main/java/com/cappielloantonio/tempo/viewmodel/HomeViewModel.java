@@ -14,6 +14,7 @@ import androidx.lifecycle.Observer;
 import com.cappielloantonio.tempo.interfaces.StarCallback;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.model.Chronology;
+import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.model.HomeSector;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
@@ -73,7 +74,7 @@ public class HomeViewModel extends AndroidViewModel {
     private long lovesSeen = versionOf(LocalListening.lovesChanges());
     private long playsSeen = versionOf(LocalListening.playsChanges());
 
-    private final Section<List<Chronology>> thisGridTopSong = new Section<>();
+    private final Section<List<Child>> thisGridTopSong = new Section<>();
     // Home shows the server's playlists that are pinned here: the latest server answer, filtered by
     // the pins in Room, which are followed for as long as Home observes this
     private final MediatorLiveData<List<Playlist>> pinnedPlaylists = new MediatorLiveData<>();
@@ -130,7 +131,7 @@ public class HomeViewModel extends AndroidViewModel {
     }
 
     @NonNull
-    public LiveData<List<Chronology>> getChronologySample() {
+    public LiveData<List<Child>> getChronologySample() {
         // A new view shows last week, as its menu label does
         chronologyPeriod = 0;
         topSongsPage = 0;
@@ -145,7 +146,7 @@ public class HomeViewModel extends AndroidViewModel {
     private final Observer<List<Chronology>> topSongsObserver = chronologies -> {
         int answer = ++topSongsAnswer;
         if (chronologies == null) thisGridTopSong.postValue(null);
-        else LocalFilter.songsThen(chronologies, songs -> {
+        else LocalFilter.songsThen(SongColumns.toChildren(chronologies), songs -> {
             if (answer != topSongsAnswer) return;
             thisGridTopSong.postValue(this.samplePages.page(PAGES_TOP_SONGS, this.topSongsPage, songs));
             // A list too short for the page starts over at the first: the next play's answer keeps it there

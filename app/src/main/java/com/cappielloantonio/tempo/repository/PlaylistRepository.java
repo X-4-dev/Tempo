@@ -10,6 +10,7 @@ import android.widget.Toast;
 
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
+import androidx.lifecycle.Transformations;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.R;
@@ -20,6 +21,7 @@ import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.model.PinnedPlaylist;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.PlaylistWithSongs;
 import com.cappielloantonio.tempo.util.PlaylistSongIds;
@@ -423,7 +425,7 @@ public class PlaylistRepository {
                 .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, () -> {
                     PlaylistSongsCache.forget(playlistId);
                     // A deleted playlist no longer stays pinned to Home in the local database
-                    DatabaseWorker.write(() -> playlistDao.delete(new Playlist(playlistId)));
+                    DatabaseWorker.write(() -> playlistDao.delete(new PinnedPlaylist(playlistId)));
                     notifyPlaylistsChanged();
                 }));
     }
@@ -455,14 +457,20 @@ public class PlaylistRepository {
 
     @NonNull
     public LiveData<List<Playlist>> getPinnedPlaylists() {
-        return playlistDao.getAll();
+        return Transformations.map(playlistDao.getAll(), pins -> {
+            List<Playlist> playlists = new ArrayList<>(pins.size());
+            for (PinnedPlaylist pin : pins) playlists.add(pin.toPlaylist());
+            return playlists;
+        });
     }
 
     public void insert(Playlist playlist) {
-        DatabaseWorker.write(() -> playlistDao.insert(playlist));
+        PinnedPlaylist pin = PinnedPlaylist.of(playlist);
+        DatabaseWorker.write(() -> playlistDao.insert(pin));
     }
 
     public void delete(Playlist playlist) {
-        DatabaseWorker.write(() -> playlistDao.delete(playlist));
+        PinnedPlaylist pin = PinnedPlaylist.of(playlist);
+        DatabaseWorker.write(() -> playlistDao.delete(pin));
     }
 }

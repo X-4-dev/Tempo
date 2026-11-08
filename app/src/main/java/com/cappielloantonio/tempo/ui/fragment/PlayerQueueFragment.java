@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.ui.dialog.QueueActions;
 import com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog.ManageQueuesBottomSheet;
 import com.cappielloantonio.tempo.ui.player.QueueChips;
 import com.cappielloantonio.tempo.model.QueueSummary;
+import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.google.android.material.chip.Chip;
@@ -229,7 +230,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         bind.playerQueueRecyclerView.setAdapter(playerSongQueueAdapter);
         playerBottomSheetViewModel.getQueueSong().observe(getViewLifecycleOwner(), queue -> {
             if (queue != null) {
-                playerSongQueueAdapter.setItems(queue.stream().map(item -> (Child) item).collect(Collectors.toList()));
+                playerSongQueueAdapter.setItems(SongColumns.toChildren(queue));
             }
         });
 

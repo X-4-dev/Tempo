@@ -23,17 +23,18 @@ import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.model.LyricsCache;
+import com.cappielloantonio.tempo.model.PinnedPlaylist;
 import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueResume;
 import com.cappielloantonio.tempo.model.GeneratorRow;
 import com.cappielloantonio.tempo.model.RecentSearch;
 import com.cappielloantonio.tempo.model.Server;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
+
 
 @Database(
         version = 19,
-        entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class, QueueResume.class}
+        entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, PinnedPlaylist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class, QueueResume.class}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {

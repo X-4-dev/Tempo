@@ -465,7 +465,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
             Bundle bundle = new Bundle();
 
             // Plain Childs: a Download row parcels its id alone, and the sheet closed after process death (DATA-3)
-            bundle.putParcelableArrayList(Constants.DOWNLOAD_GROUP, Child.forBundle(filteredSongs));
+            bundle.putParcelableArrayList(Constants.DOWNLOAD_GROUP, filteredSongs);
             bundle.putString(Constants.DOWNLOAD_GROUP_TITLE, item.downloadedItemTitleTextView.getText().toString());
             bundle.putString(Constants.DOWNLOAD_GROUP_SUBTITLE, item.downloadedItemSubtitleTextView.getText().toString());
             click.onDownloadGroupLongClick(bundle);

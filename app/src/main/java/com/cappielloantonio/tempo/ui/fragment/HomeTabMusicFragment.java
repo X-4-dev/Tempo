@@ -416,9 +416,8 @@ public class HomeTabMusicFragment extends Fragment {
         return pagedGrid(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, bind.topSongsRecyclerView,
                 R.layout.item_horizontal_track, adapter, homeViewModel.getChronologySample(), chronologies -> {
                     if (chronologies.isEmpty()) return;
-                    List<Child> topSongs = chronologies.stream().map(played -> (Child) played).collect(Collectors.toList());
                     adapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
-                    adapter.setItems(topSongs);
+                    adapter.setItems(chronologies);
                 });
     }
 
