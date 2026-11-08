@@ -18,6 +18,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 @OptIn(markerClass = UnstableApi.class)
 public class BatteryOptimizationDialog extends DialogFragment {
+    public static final String TAG = "BatteryOptimizationDialog";
+
 
     @NonNull
     @Override

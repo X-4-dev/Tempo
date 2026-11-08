@@ -37,6 +37,7 @@ public class ServerSignupDialog extends DialogFragment {
         bind = DialogServerSignupBinding.inflate(getLayoutInflater());
 
         loginViewModel = new ViewModelProvider(requireActivity()).get(LoginViewModel.class);
+        setServerInfo(savedInstanceState == null);
 
         return new MaterialAlertDialogBuilder(getActivity())
                 .setView(bind.getRoot())
@@ -51,7 +52,6 @@ public class ServerSignupDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
 
-        setServerInfo();
         setButtonAction();
     }
 
@@ -61,11 +61,17 @@ public class ServerSignupDialog extends DialogFragment {
         bind = null;
     }
 
-    private void setServerInfo() {
+    /**
+     * Once per dialog, from its arguments. The fields are filled only the first time: after a
+     * rotation the restored dialog puts back what was typed. This ran in onStart, so every return to
+     * the app (from a password manager, say) emptied the password and put the old name and address
+     * back (v1 review COMP-2).
+     */
+    private void setServerInfo(boolean fillFields) {
         if (getArguments() != null) {
             loginViewModel.setServerToEdit(requireArguments().getParcelable("server_object"));
 
-            if (loginViewModel.getServerToEdit() != null) {
+            if (fillFields && loginViewModel.getServerToEdit() != null) {
                 bind.serverNameTextView.setText(loginViewModel.getServerToEdit().getServerName());
                 bind.usernameTextView.setText(loginViewModel.getServerToEdit().getUsername());
                 bind.passwordTextView.setText("");

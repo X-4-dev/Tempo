@@ -163,6 +163,27 @@ class MainActivityTest {
         assertEquals("the bottom navigation stays out of the way", screen.activity.bind.bottomNavigation.height.toFloat(), screen.activity.bind.bottomNavigation.translationY)
     }
 
+    // FRAG-3: the start-up checks ran in every onCreate, so a rotation asked about the battery
+    // again after "Not now", and stacked a second prompt over one left open
+    @Test
+    fun theBatteryPromptIsAskedOnceAcrossRotations() {
+        screen.store.edit().putBoolean("battery_optimization", true).apply()
+        screen.signedIn().launch()
+        assertEquals(1, batteryPrompts())
+
+        screen.recreate()
+        assertEquals("the open prompt is restored, not doubled", 1, batteryPrompts())
+
+        (screen.activity.supportFragmentManager.findFragmentByTag(com.cappielloantonio.tempo.ui.dialog.BatteryOptimizationDialog.TAG)
+                as androidx.fragment.app.DialogFragment).dismiss()
+        screen.idle()
+        screen.recreate()
+        assertEquals("answered, not asked again on a rotation", 0, batteryPrompts())
+    }
+
+    private fun batteryPrompts() = screen.activity.supportFragmentManager.fragments
+        .count { it is com.cappielloantonio.tempo.ui.dialog.BatteryOptimizationDialog }
+
     @Test
     fun theMiniPlayerStaysCollapsedWhenThePhoneTurns() {
         screen.queued("Afrodisia")

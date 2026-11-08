@@ -69,6 +69,14 @@ class MusicUtilFormattingTest {
         assertEquals("", MediaText.getReadableLyrics(null))
     }
 
+    // UTIL-4: "&amp;" became an apostrophe ("Rock ' Roll")
+    @Test
+    fun anEscapedAmpersandIsAnAmpersand() {
+        assertEquals("Rock & Roll\n<b> \"x\"", MediaText.getReadableLyrics("Rock &amp; Roll&#xA;&lt;b&gt; &quot;x&quot;"))
+        // Decoded once: an escaped entity stays as text
+        assertEquals("&#39;", MediaText.decodeEntities("&amp;#39;"))
+    }
+
     @Test
     fun aShortListIsPlayedWhole() {
         val songs = (1..10).map { Child(id = "$it") }

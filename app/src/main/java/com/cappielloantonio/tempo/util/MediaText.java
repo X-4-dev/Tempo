@@ -81,10 +81,7 @@ public final class MediaText {
 
     public static String forceReadableString(String string) {
         if (string != null) {
-            return getReadableString(string)
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
+            return decodeEntities(getReadableString(string))
                     .replaceAll("<a\\s+([^>]+)>((?:.(?!</a>))*.)</a>", "");
         }
 
@@ -93,14 +90,27 @@ public final class MediaText {
 
     public static String getReadableLyrics(String string) {
         if (string != null) {
-            return string
-                    .replaceAll("&#34;", "\"")
-                    .replaceAll("&#39;", "'")
-                    .replaceAll("&amp;", "'")
-                    .replaceAll("&#xA;", "\n");
+            return decodeEntities(string.replace("&#xA;", "\n"));
         }
 
         return "";
+    }
+
+    /**
+     * The entities lyrics and notes come with, decoded. {@code &amp;} is an ampersand (it was turned
+     * into an apostrophe: "Rock ' Roll", v1 review UTIL-4), and it goes last, so within this one
+     * pass {@code &amp;#39;} reads as the text {@code &#39;}. {@link #forceReadableString} runs it
+     * after {@code Html.fromHtml} on purpose: notes and bios (Last.fm) often come encoded twice.
+     */
+    static String decodeEntities(String string) {
+        return string
+                .replace("&#34;", "\"")
+                .replace("&quot;", "\"")
+                .replace("&#39;", "'")
+                .replace("&apos;", "'")
+                .replace("&lt;", "<")
+                .replace("&gt;", ">")
+                .replace("&amp;", "&");
     }
 
     public static String getReadableByteCount(long bytes) {

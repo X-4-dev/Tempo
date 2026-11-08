@@ -64,7 +64,9 @@ class DialogRestartTest {
     private fun backgroundAndBack() {
         host.pause().stop()
         screens.idle()
-        host.start().resume()
+        // restart(), as the system does: a second stop and start() left the fragments stopped,
+        // so their onStart never ran again and a missing once-per-view guard went unseen
+        host.restart().resume()
         screens.idle()
     }
 
@@ -104,6 +106,104 @@ class DialogRestartTest {
         assertEquals("Road trip 2", name.text.toString())
         // ItemTouchHelper attaches itself as an item decoration
         assertEquals(1, songs.itemDecorationCount)
+    }
+
+    // COMP-2: after a rotation the dialog is a new fragment, so the once-per-view guard ran the
+    // fill again and the playlist's name went back over the one typed
+    @Test
+    fun thePlaylistEditorKeepsTheTypedNameAndSwitchAfterARotation() {
+        val dialog = PlaylistEditorDialog().apply {
+            arguments = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, Playlist("p").apply { name = "Road trip" }) }
+        }
+        show(dialog)
+        dialog.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).setText("Road trip 2")
+        dialog.requireDialog().findViewById<android.widget.CompoundButton>(R.id.playlist_public_switch).isChecked = true
+
+        host.recreate()
+        screens.idle()
+
+        val again = host.get().supportFragmentManager.findFragmentByTag("dialog") as PlaylistEditorDialog
+        assertEquals("Road trip 2", again.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).text.toString())
+        assertEquals(true, again.requireDialog().findViewById<android.widget.CompoundButton>(R.id.playlist_public_switch).isChecked)
+    }
+
+    // VM-2 / COMP-3: the restored editor set the playlist again, which replaced the edited songs
+    // with a fresh load from the server
+    @Test
+    fun thePlaylistEditorKeepsItsEditedSongsAfterARotation() {
+        val dialog = PlaylistEditorDialog().apply {
+            arguments = Bundle().apply { putParcelable(Constants.PLAYLIST_OBJECT, Playlist("p").apply { name = "Road trip" }) }
+        }
+        show(dialog)
+        val viewModel = androidx.lifecycle.ViewModelProvider(host.get())[com.cappielloantonio.tempo.viewmodel.PlaylistEditorViewModel::class.java]
+        val edited = viewModel.playlistSongLiveList
+
+        host.recreate()
+        screens.idle()
+
+        val again = androidx.lifecycle.ViewModelProvider(host.get())[com.cappielloantonio.tempo.viewmodel.PlaylistEditorViewModel::class.java]
+        assertSame(viewModel, again)
+        assertSame(edited, again.playlistSongLiveList)
+    }
+
+    @Test
+    fun aNewPlaylistsClearedNameStaysClearedAfterARotation() {
+        // The queue's suggested name came back when the user had emptied the field
+        val dialog = PlaylistEditorDialog().apply {
+            arguments = Bundle().also {
+                PlaylistSongIds.put(it, arrayListOf(Child(id = "s")))
+                it.putString(Constants.PLAYLIST_NAME_SUGGESTION, "Manual queue")
+            }
+        }
+        show(dialog)
+        val name = dialog.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view)
+        assertEquals("Manual queue", name.text.toString())
+        name.setText("")
+
+        host.recreate()
+        screens.idle()
+
+        val again = host.get().supportFragmentManager.findFragmentByTag("dialog") as PlaylistEditorDialog
+        assertEquals("", again.requireDialog().findViewById<EditText>(R.id.playlist_name_text_view).text.toString())
+    }
+
+    // COMP-4: both Reorganize dialogs built their list again in every onStart, so a return to the
+    // app left two drag handlers on it
+    @Test
+    fun theReorganizeDialogsKeepOneDragHandler() {
+        for (dialog in listOf(HomeRearrangementDialog(), LibraryRearrangementDialog())) {
+            show(dialog)
+            val list = dialog.requireDialog().findViewById<RecyclerView>(R.id.home_sector_item_recycler_view)
+            val adapter = list.adapter
+
+            backgroundAndBack()
+
+            assertEquals(1, list.itemDecorationCount)
+            assertSame(adapter, list.adapter)
+            dialog.dismiss()
+            screens.idle()
+        }
+    }
+
+    // COMP-4: Home's dialog dropped its unsaved changes on a rotation (Library's kept them)
+    @Test
+    fun homeReorganizeKeepsItsChangesAfterARotation() {
+        show(HomeRearrangementDialog())
+        val viewModel = androidx.lifecycle.ViewModelProvider(host.get())[com.cappielloantonio.tempo.viewmodel.HomeRearrangementViewModel::class.java]
+        val sectors = viewModel.homeSectorList
+        sectors[0].isVisible = false
+        viewModel.orderSectorLiveListAfterSwap(sectors.toMutableList().apply { reverse() })
+        val order = viewModel.homeSectorList.map { it.id }
+
+        host.recreate()
+        screens.idle()
+
+        val again = host.get().supportFragmentManager.findFragmentByTag("dialog") as HomeRearrangementDialog
+        @Suppress("UNCHECKED_CAST")
+        val shown = (again.requireDialog().findViewById<RecyclerView>(R.id.home_sector_item_recycler_view).adapter
+                as com.cappielloantonio.tempo.ui.adapter.HomeSectorHorizontalAdapter).items
+        assertEquals(order, shown.map { it.id })
+        assertEquals(false, shown.last().isVisible)
     }
 
     @Test

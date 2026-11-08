@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.RatingRegistry;
 import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.google.common.util.concurrent.ListenableFuture;
@@ -67,7 +68,7 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
         @Override
         public void onEvents(@NonNull Player player, @NonNull Player.Events events) {
             if (!events.contains(Player.EVENT_MEDIA_ITEM_TRANSITION)) return;
-            int now = player.getCurrentMediaItemIndex();
+            int now = MediaManager.playingRow(player, songs);
             int before = playingIndex;
             playingIndex = now;
             int count = getItemCount();
@@ -94,9 +95,9 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
         super.onBindViewHolder(holder, position, payloads);
     }
 
-    /** Dims the songs before the playing one. */
+    /** Dims the songs before the playing one (its row: offline the player holds only some rows). */
     private void showPlayed(ViewHolder holder) {
-        MediaManager.getCurrentIndex(mediaBrowserListenableFuture, index -> {
+        MediaManager.getPlayingRow(mediaBrowserListenableFuture, songs, index -> {
             float alpha = holder.getLayoutPosition() < index ? 0.2f : 1.0f;
             holder.item.queueSongTitleTextView.setAlpha(alpha);
             holder.item.queueSongSubtitleTextView.setAlpha(alpha);
@@ -142,13 +143,16 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
     private void showStarAndRating(ViewHolder holder, Child song) {
         if (showRatings) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
-            holder.item.ratingIndicatorImageView.setVisibility(isStarred || song.getUserRating() != null ? View.VISIBLE : View.GONE);
+            // As the song lists: a rating set elsewhere (the playing song's sheet) isn't in the
+            // stored row, so it's resolved now, as the star is (v1 review COMP-10)
+            Integer rating = RatingRegistry.resolve(song.getId(), song.getUserRating());
+            holder.item.ratingIndicatorImageView.setVisibility(isStarred || rating != null ? View.VISIBLE : View.GONE);
 
             holder.item.preferredIcon.setVisibility(isStarred ? View.VISIBLE : View.GONE);
-            holder.item.ratingBarLayout.setVisibility(song.getUserRating() != null ? View.VISIBLE : View.GONE);
+            holder.item.ratingBarLayout.setVisibility(rating != null ? View.VISIBLE : View.GONE);
 
-            if (song.getUserRating() != null) {
-                RatingStars.show(song.getUserRating(), holder.item.oneStarIcon, holder.item.twoStarIcon,
+            if (rating != null) {
+                RatingStars.show(rating, holder.item.oneStarIcon, holder.item.twoStarIcon,
                         holder.item.threeStarIcon, holder.item.fourStarIcon, holder.item.fiveStarIcon);
             }
         } else {

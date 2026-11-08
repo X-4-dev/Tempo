@@ -88,6 +88,16 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         return toEdit;
     }
 
+    /**
+     * The editor shown again after a rotation (v1 review VM-2 / COMP-3): when it is the playlist
+     * already being edited, the edited songs and the instance the calling page shows are kept;
+     * setting it again threw the removals and the new order away and asked the server again.
+     */
+    public void keepEditing(@NonNull Playlist playlist) {
+        if (toEdit != null && toEdit.getId() != null && toEdit.getId().equals(playlist.getId())) return;
+        setPlaylistToEdit(playlist);
+    }
+
     public void setPlaylistToEdit(@Nullable Playlist playlist) {
         this.toEdit = playlist;
 

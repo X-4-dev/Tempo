@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.InMemoryDatabase.Companion.answer
 import com.cappielloantonio.tempo.testing.Screens
+import com.cappielloantonio.tempo.testing.ThemedActivity
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -22,6 +23,7 @@ import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.android.controller.ActivityController
 import java.io.File
 
 /**
@@ -36,6 +38,7 @@ class ServerSignupDialogTest {
     private lateinit var screens: Screens
     private lateinit var database: InMemoryDatabase
     private lateinit var dialog: ServerSignupDialog
+    private lateinit var host: ActivityController<ThemedActivity>
 
     @Before
     fun setUp() {
@@ -50,9 +53,9 @@ class ServerSignupDialogTest {
     }
 
     private fun open(editing: Server? = null) {
-        val activity = screens.activity().get()
+        host = screens.activity()
         dialog = ServerSignupDialog().apply { if (editing != null) arguments = Bundle().apply { putParcelable("server_object", editing) } }
-        dialog.show(activity.supportFragmentManager, "signup")
+        dialog.show(host.get().supportFragmentManager, "signup")
         screens.idle()
     }
 
@@ -197,6 +200,74 @@ class ServerSignupDialogTest {
         database.db.serverDao().insert(saved)
         open(editing = saved)
         type(R.id.server_name_text_view, "Home (new name)")
+        save()
+
+        assertEquals("sesame", servers().single().password)
+    }
+
+    // ---- What was typed stays (COMP-2) -----------------------------------------------------------
+
+    /** The user edits the server, then fetches the password from a password manager and comes back. */
+    private fun backgroundAndBack() {
+        host.pause().stop()
+        screens.idle()
+        host.start().resume()
+        screens.idle()
+    }
+
+    private fun typeEdits() {
+        type(R.id.server_name_text_view, "Home (new name)")
+        type(R.id.password_text_view, "pasted password")
+        type(R.id.server_text_view, "https://music.example/navidrome")
+        type(R.id.local_address_text_view, "http://192.168.1.2:4533")
+    }
+
+    private fun assertEditsKept() {
+        assertEquals("Home (new name)", field(R.id.server_name_text_view).text.toString())
+        assertEquals("anna", field(R.id.username_text_view).text.toString())
+        assertEquals("pasted password", field(R.id.password_text_view).text.toString())
+        assertEquals("https://music.example/navidrome", field(R.id.server_text_view).text.toString())
+        assertEquals("http://192.168.1.2:4533", field(R.id.local_address_text_view).text.toString())
+    }
+
+    @Test
+    fun whatWasTypedStaysAfterLeavingTheAppAndComingBack() {
+        // The fields were filled again on every start: the password emptied, the old name back
+        open(editing = saved)
+        typeEdits()
+
+        backgroundAndBack()
+
+        assertEditsKept()
+    }
+
+    @Test
+    fun whatWasTypedStaysAfterARotationAndSavesTheSameServer() {
+        database.db.serverDao().insert(saved)
+        open(editing = saved)
+        typeEdits()
+
+        host.recreate()
+        screens.idle()
+        dialog = host.get().supportFragmentManager.findFragmentByTag("signup") as ServerSignupDialog
+
+        assertEditsKept()
+        save()
+        val after = servers().single()
+        assertEquals("srv-1", after.serverId)
+        assertEquals("Home (new name)", after.serverName)
+        assertEquals("pasted password", after.password)
+    }
+
+    @Test
+    fun aRotationWithThePasswordLeftEmptyStillKeepsTheSavedOne() {
+        database.db.serverDao().insert(saved)
+        open(editing = saved)
+        type(R.id.server_name_text_view, "Home (new name)")
+
+        host.recreate()
+        screens.idle()
+        dialog = host.get().supportFragmentManager.findFragmentByTag("signup") as ServerSignupDialog
         save()
 
         assertEquals("sesame", servers().single().password)

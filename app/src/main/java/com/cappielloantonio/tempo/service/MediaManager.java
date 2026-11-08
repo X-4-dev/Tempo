@@ -945,48 +945,160 @@ public class MediaManager {
         browser.addMediaItems(insertPos, items);
     }
 
+    /**
+     * Shuffles the queue page's rows from {@code startIndex} to {@code endIndex} (already shuffled in
+     * {@code media}) into the table, and the songs after the playing one on the player to match. The
+     * player can hold fewer songs than the page lists (offline only the downloaded ones), so its tail
+     * is rebuilt from the shuffled rows that are on it, not replaced by row positions (v1 review PB-2).
+     */
     public static void shuffle(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, int endIndex) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             List<Child> shuffled = new ArrayList<>(media.subList(startIndex, endIndex + 1));
             reorderDatabase(media);
+            if (switching()) return;
+
+            int current = browser.getCurrentMediaItemIndex();
+            int count = browser.getMediaItemCount();
+            Set<String> tail = new HashSet<>();
+            for (int i = current + 1; i < count; i++) {
+                MediaItem item = browser.getMediaItemAt(i);
+                if (item != null) tail.add(item.mediaId);
+            }
+            List<Child> onPlayer = new ArrayList<>();
+            for (Child song : shuffled) {
+                if (tail.contains(song.getId())) onPlayer.add(song);
+            }
 
             // Only the shuffled range is replaced, so only it needs mapping.
             backgroundExecutor.execute(() -> {
-                List<MediaItem> items = MappingUtil.mapMediaItems(shuffled);
+                List<MediaItem> items = MappingUtil.mapMediaItems(onPlayer);
 
                 mainThread.execute(() -> {
                     if (!browser.isConnected()) return;
-                    browser.removeMediaItems(startIndex, endIndex + 1);
+                    // The song changed while mapping: the tail is no longer the one shuffled
+                    if (browser.getCurrentMediaItemIndex() != current || browser.getMediaItemCount() != count) return;
+                    browser.removeMediaItems(current + 1, count);
                     browser.addMediaItems(items);
                 });
             });
         });
     }
 
+    /**
+     * A drag on the queue page: {@code media} is already in its new order, the song moved from row
+     * {@code from} to row {@code to}. On the player it moves among the songs that are on it, found by
+     * id: row positions are not player positions when the player holds only some rows (PB-2).
+     */
     public static void swap(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int from, int to) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             if (switching()) return;
-            browser.moveMediaItem(from, to);
+            if (from < 0 || to < 0 || from >= media.size() || to >= media.size()) return;
+
+            List<Child> before = new ArrayList<>(media);
+            before.add(from, before.remove(to));
+            int[] at = playerPlaces(before, browser);
+            if (at[from] != -1) {
+                // Where it lands: after the songs on the player that now come before it
+                int target = 0;
+                for (int row = 0; row < before.size(); row++) {
+                    if (row == from || at[row] == -1) continue;
+                    int moved = row < from ? row : row - 1;
+                    if (moved < to) target++;
+                }
+                if (target != at[from]) browser.moveMediaItem(at[from], target);
+            }
             moveDatabase(media, from, to);
         });
     }
 
+    /**
+     * A swipe on the queue page. A row not on the player (offline, not downloaded) only leaves the
+     * table; the playing song stays; any other leaves both, found on the player by id (PB-2).
+     */
     public static void remove(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int toRemove) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
             if (switching()) return;
-            if (browser.getMediaItemCount() > 1 && browser.getCurrentMediaItemIndex() != toRemove) {
-                browser.removeMediaItem(toRemove);
+            if (toRemove < 0 || toRemove >= media.size()) return;
+
+            int place = playerPlaces(media, browser)[toRemove];
+            if (place == -1) {
                 removeDatabase(media, toRemove);
-            } else {
-                removeDatabase(media, -1);
+            } else if (browser.getMediaItemCount() > 1 && browser.getCurrentMediaItemIndex() != place) {
+                browser.removeMediaItem(place);
+                removeDatabase(media, toRemove);
             }
+            // The song playing stays: the queue page doesn't let its row be swiped (removable, PB-11)
         });
     }
 
-    public static void getCurrentIndex(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, IntConsumer callback) {
-        withBrowser(mediaBrowserListenableFuture, browser -> {
-            callback.accept(browser.getCurrentMediaItemIndex());
-        });
+    /**
+     * Whether the queue page's {@code row} can be swiped away: every row but the song playing, which
+     * {@link #remove} keeps (the row sprang back with no word why, v1 review PB-11).
+     */
+    public static boolean removable(Player player, List<Child> rows, int row) {
+        if (row < 0 || row >= rows.size()) return true;
+        // Called on every move of a touch (getSwipeDirs): a row of another song is answered
+        // without going through the queue (v1 review code review)
+        MediaItem playing = playingItem(player);
+        if (playing == null || !playing.mediaId.equals(rows.get(row).getId())) return true;
+        return row != playingRow(player, rows);
+    }
+
+    @Nullable
+    private static MediaItem playingItem(Player player) {
+        int current = player.getCurrentMediaItemIndex();
+        if (current < 0 || current >= player.getMediaItemCount()) return null;
+        return player.getMediaItemAt(current);
+    }
+
+    /**
+     * Where each of the queue page's rows is on the player, or -1 for a row that isn't on it. The page
+     * lists every stored row, while the player holds only the ones it could play (offline, the
+     * downloaded ones), in the same order. A row is matched by id: the k-th row of a song is that
+     * song's k-th item on the player (a song is either on the player every time or not at all).
+     */
+    @VisibleForTesting
+    static int[] playerPlaces(List<Child> rows, Player player) {
+        Map<String, List<Integer>> places = new HashMap<>();
+        int count = player.getMediaItemCount();
+        for (int i = 0; i < count; i++) {
+            MediaItem item = player.getMediaItemAt(i);
+            if (item != null) places.computeIfAbsent(item.mediaId, id -> new ArrayList<>()).add(i);
+        }
+
+        Map<String, Integer> seen = new HashMap<>();
+        int[] at = new int[rows.size()];
+        for (int row = 0; row < rows.size(); row++) {
+            String id = rows.get(row).getId();
+            int k = seen.merge(id, 1, Integer::sum) - 1;
+            List<Integer> found = places.get(id);
+            at[row] = found != null && k < found.size() ? found.get(k) : -1;
+        }
+        return at;
+    }
+
+    /** The queue page's row of the song playing now, or -1 when it isn't one of {@code rows}. */
+    public static int playingRow(Player player, List<Child> rows) {
+        MediaItem playing = playingItem(player);
+        if (playing == null) return -1;
+        // As playerPlaces, without its maps (this runs for every queue row drawn): the playing item
+        // is its song's k-th on the player, so its row is that song's k-th row
+        String id = playing.mediaId;
+        int current = player.getCurrentMediaItemIndex();
+        int k = 0;
+        for (int i = 0; i < current; i++) {
+            MediaItem item = player.getMediaItemAt(i);
+            if (item != null && id.equals(item.mediaId)) k++;
+        }
+        for (int row = 0; row < rows.size(); row++) {
+            if (id.equals(rows.get(row).getId()) && k-- == 0) return row;
+        }
+        return -1;
+    }
+
+    /** The queue page's row of the song playing now ({@link #playingRow}), or -1. */
+    public static void getPlayingRow(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> rows, IntConsumer callback) {
+        withBrowser(mediaBrowserListenableFuture, browser -> callback.accept(playingRow(browser, rows)));
     }
 
     // While a switch maps the new queue, the queue page already lists it but the player still holds

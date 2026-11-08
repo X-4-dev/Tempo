@@ -39,6 +39,7 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
 import com.cappielloantonio.tempo.util.Constants
+import com.cappielloantonio.tempo.util.CoverUri
 import com.cappielloantonio.tempo.util.DownloadUtil
 import com.cappielloantonio.tempo.util.DynamicMediaSourceFactory
 import com.cappielloantonio.tempo.util.MappingUtil
@@ -329,12 +330,13 @@ class MediaService : MediaLibraryService() {
             MediaLibrarySession.Builder(this, player, sessionCallback)
                 .setSessionActivity(openAppIntent())
                 // Media3's own loader, as the session builds it, but on the API's connections: the
-                // notification's cover went through HttpURLConnection, a connection of its own
+                // notification's cover went through HttpURLConnection, a connection of its own.
+                // Items carry tempo://cover/ addresses, without credentials, resolved here (NET-1)
                 .setBitmapLoader(
                     CacheBitmapLoader(
                         DataSourceBitmapLoader(
                             checkNotNull(DataSourceBitmapLoader.DEFAULT_EXECUTOR_SERVICE.get()),
-                            DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient)),
+                            CoverUri.resolving(DefaultDataSource.Factory(this, OkHttpDataSource.Factory(SubsonicHttpClient.artworkClient))),
                             /* options= */ null,
                             // A cover that came bigger (a server that ignores size=) is scaled down
                             // as it is decoded, not held in full in the session
@@ -389,7 +391,9 @@ class MediaService : MediaLibraryService() {
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (mediaItem == null) return
 
-            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
+            // REPEAT too: a repeat-one replay was marked by onPositionDiscontinuity before PB-10
+            if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_SEEK || reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO ||
+                reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT) {
                 MediaManager.setLastPlayedTimestamp(mediaItem)
             }
             MediaManager.saveQueueState(player)
@@ -470,10 +474,8 @@ class MediaService : MediaLibraryService() {
                     MediaManager.scrobble(oldPosition.mediaItem, true)
                     MediaManager.saveChronology(oldPosition.mediaItem)
                 }
-
-                if (MusicUtil.isMusic(newPosition.mediaItem?.mediaMetadata)) {
-                    MediaManager.setLastPlayedTimestamp(newPosition.mediaItem)
-                }
+                // The new song is marked last played by onMediaItemTransition (REASON_AUTO): it was
+                // written twice on every automatic track change (v1 review PB-10)
             } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
                 // A skip to another track: scrobble the one being left if enough of it was played
                 if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {

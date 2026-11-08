@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Before
 import org.junit.Rule
@@ -118,6 +119,48 @@ class MappingUtilMediaItemTest {
     private fun sessionCoverSize(setting: String?): String? {
         if (setting != null) store.edit().putString("image_size", setting).apply()
         return MappingUtil.mapMediaItem(song("s1")).mediaMetadata.artworkUri!!.getQueryParameter("size")
+    }
+
+    // v1 review NET-1: the session hands every item's artwork address to any app that connects
+    @Test
+    fun theSessionsCoverAddressCarriesNoCredentials() {
+        val artwork = MappingUtil.mapMediaItem(song("s1")).mediaMetadata.artworkUri!!
+
+        assertEquals("tempo", artwork.scheme)
+        for (credential in listOf("u", "t", "s", "p")) assertNull(credential, artwork.getQueryParameter(credential))
+        // As the session's bitmap loader opens it: the server's cover, with the credentials
+        val opened = CoverUri.resolve(artwork)
+        assertEquals("/rest/getCoverArt", opened.path)
+        assertEquals("al-1", opened.getQueryParameter("id"))
+        assertEquals("600", opened.getQueryParameter("size"))
+        assertNotNull(opened.getQueryParameter("t"))
+    }
+
+    @Test
+    fun theBitmapLoadersReadsOpenTheServersCover() {
+        // What MediaService's bitmap loader is built on: the read below it gets the real address
+        val opened = mutableListOf<Uri>()
+        val upstream = androidx.media3.datasource.DataSource.Factory {
+            object : androidx.media3.datasource.BaseDataSource(true) {
+                override fun open(dataSpec: androidx.media3.datasource.DataSpec): Long { opened += dataSpec.uri; return 0 }
+                override fun read(buffer: ByteArray, offset: Int, length: Int) = androidx.media3.common.C.RESULT_END_OF_INPUT
+                override fun getUri(): Uri? = opened.lastOrNull()
+                override fun close() {}
+            }
+        }
+        val artwork = MappingUtil.mapMediaItem(song("s1")).mediaMetadata.artworkUri!!
+
+        CoverUri.resolving(upstream).createDataSource().open(androidx.media3.datasource.DataSpec(artwork))
+        CoverUri.resolving(upstream).createDataSource().open(androidx.media3.datasource.DataSpec(Uri.parse("https://elsewhere.example/a.jpg")))
+
+        assertEquals("/rest/getCoverArt", opened[0].path)
+        assertEquals("al-1", opened[0].getQueryParameter("id"))
+        assertEquals(Uri.parse("https://elsewhere.example/a.jpg"), opened[1])
+    }
+
+    @Test
+    fun aSongWithoutACoverHasNoArtworkAddress() {
+        assertNull(MappingUtil.mapMediaItem(song("s1").apply { coverArtId = null }).mediaMetadata.artworkUri)
     }
 
     /** "High" (the default) asked the notification for the original cover, often megabytes a song. */
@@ -276,8 +319,7 @@ class MappingUtilMediaItemTest {
             assertEquals("Kind of Blue", albumTitle.toString())
             assertEquals(1, trackNumber)
             assertEquals(1959, releaseYear)
-            assertEquals("/rest/getCoverArt", artworkUri!!.path)
-            assertEquals("al-1", artworkUri!!.getQueryParameter("id"))
+            assertEquals(Uri.parse("tempo://cover/al-1?size=600&square=true"), artworkUri)
         }
         with(item.extras()) {
             assertEquals("music", getString("type"))

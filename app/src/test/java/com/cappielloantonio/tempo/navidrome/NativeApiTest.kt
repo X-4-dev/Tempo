@@ -186,6 +186,16 @@ class NativeApiTest {
         assertEquals(2, fake.requests("/api/song").size)
     }
 
+    // NET-10: a same-host redirect from https to http was followed, with the login's password
+    @Test
+    fun aRedirectMayMoveToHttpsButNotBackToHttp() {
+        fun url(text: String) = okhttp3.HttpUrl.Companion.run { text.toHttpUrl() }
+        assertTrue(NativeApi.keepsTheScheme(url("http://music.example/a"), url("https://music.example/a")))
+        assertTrue(NativeApi.keepsTheScheme(url("https://music.example/a"), url("https://music.example/b")))
+        assertTrue(NativeApi.keepsTheScheme(url("http://music.example/a"), url("http://music.example/b")))
+        assertEquals(false, NativeApi.keepsTheScheme(url("https://music.example/a"), url("http://music.example/a")))
+    }
+
     @Test
     fun aRedirectLoopStopsAfterThree() {
         store.token = "test-token"
