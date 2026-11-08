@@ -83,4 +83,22 @@ class DownloadServiceStartTest {
         stored("waiting", Download.STATE_QUEUED)
         assertEquals(1, startsAfterReading(manager()))
     }
+
+    // ---- A download-location switch (v1 review UTIL-2) -------------------------------------------
+
+    @Test
+    fun afterASwitchDownloadsWaitForTheRestartThatMovesTheCache() {
+        // The cache stays on the old folder for the process: new downloads were written there and
+        // lost on the next start
+        val manager = manager().also { it.resumeDownloads() }
+
+        DownloadUtil.holdUntilRestart(manager, false)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(true, manager.downloadsPaused)
+
+        // Switching back before a restart: the folder in use again, so they run
+        DownloadUtil.holdUntilRestart(manager, true)
+        shadowOf(Looper.getMainLooper()).idle()
+        assertEquals(false, manager.downloadsPaused)
+    }
 }

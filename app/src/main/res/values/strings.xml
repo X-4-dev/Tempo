@@ -67,7 +67,7 @@
     <string name="download_info_empty_subtitle">Once you download a song, you\'ll find it here</string>
     <string name="download_info_empty_title">No downloads yet</string>
     <string name="download_shuffle_all_subtitle">Shuffle all</string>
-    <string name="download_storage_dialog_sub_summary">Applies after a restart.</string>
+    <string name="download_storage_dialog_sub_summary">Applies after a restart. New downloads wait until then.</string>
     <string name="download_storage_dialog_summary">Switching deletes the songs downloaded to the other location.</string>
     <string name="download_storage_dialog_title">Download location</string>
     <string name="download_storage_external_dialog_positive_button">SD card</string>

@@ -139,7 +139,10 @@ public class DownloaderManager {
     public void removeAll() {
         DownloadService.sendRemoveAllDownloads(context, DownloaderService.class, false);
         deleteAllDatabase();
-        DownloadUtil.eraseDownloadFolder(context);
+        // Media3 removes each download's content from the download cache. The folder sweep that
+        // followed walked the whole volume and also wiped the streaming cache, on the main thread
+        // (v1 review UTIL-1)
+
         // Forgotten at once: removed songs stayed "downloaded" until each onDownloadRemoved arrived (PB-3)
         downloads.clear();
         DownloadChanges.changed();

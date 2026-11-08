@@ -134,6 +134,30 @@ class DownloaderManagerTest {
     }
 
     @Test
+    fun removingAllLeavesTheStreamingCacheAlone() {
+        // v1 review UTIL-1: the sweep after Remove all walked the whole volume, the streaming cache's
+        // folder included (both on the phone by default), and deleted every cached song
+        val volume = context.getExternalFilesDirs(null)[0]
+        val streamed = java.io.File(volume, "streaming_cache/0.0.1.exo").apply { parentFile!!.mkdirs(); writeText("song") }
+        try {
+            val tracker = manager(download("s1"))
+            org.mockito.Mockito.mockStatic(androidx.media3.exoplayer.offline.DownloadService::class.java).use { service ->
+                tracker.removeAll()
+                // Media3 removes the downloads' own content
+                service.verify {
+                    androidx.media3.exoplayer.offline.DownloadService.sendRemoveAllDownloads(
+                        org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.eq(DownloaderService::class.java),
+                        org.mockito.ArgumentMatchers.eq(false))
+                }
+            }
+
+            assertTrue(streamed.exists())
+        } finally {
+            streamed.parentFile!!.deleteRecursively()
+        }
+    }
+
+    @Test
     fun aDownloadTheServiceFinishesShowsUntilTheServiceRemovesIt() {
         val tracker = manager()
         DownloaderManager.updateRequestDownload(download("s3"))

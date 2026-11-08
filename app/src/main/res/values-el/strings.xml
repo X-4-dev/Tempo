@@ -68,7 +68,7 @@
     <string name="download_info_empty_subtitle">Τα τραγούδια που κατεβάζετε θα εμφανίζονται εδώ</string>
     <string name="download_info_empty_title">Καμία λήψη ακόμα</string>
     <string name="download_shuffle_all_subtitle">Όλα σε τυχαία σειρά</string>
-    <string name="download_storage_dialog_sub_summary">Ισχύει μετά από επανεκκίνηση.</string>
+    <string name="download_storage_dialog_sub_summary">Ισχύει μετά από επανεκκίνηση. Οι νέες λήψεις περιμένουν μέχρι τότε.</string>
     <string name="download_storage_dialog_summary">Η αλλαγή διαγράφει τα τραγούδια που κατεβάσατε στην άλλη θέση.</string>
     <string name="download_storage_dialog_title">Θέση λήψεων</string>
     <string name="download_storage_external_dialog_positive_button">Κάρτα SD</string>

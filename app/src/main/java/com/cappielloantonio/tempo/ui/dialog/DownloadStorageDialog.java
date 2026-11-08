@@ -12,7 +12,6 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogDownloadStorageBinding;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.Preferences;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -59,28 +58,16 @@ public class DownloadStorageDialog extends DialogFragment {
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                int currentPreference = Preferences.getDownloadStoragePreference();
-                int newPreference = 1;
-
-                if (currentPreference != newPreference) {
-                    Preferences.setDownloadStoragePreference(newPreference);
-                    DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    changed(true);
-                }
+                // Downloads wait for a restart, which moves the download cache (v1 review UTIL-2)
+                if (DownloadUtil.switchDownloadStorage(requireContext(), 1)) changed(true);
 
                 dialog.dismiss();
             });
 
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
-                int currentPreference = Preferences.getDownloadStoragePreference();
-                int newPreference = 0;
-
-                if (currentPreference != newPreference) {
-                    Preferences.setDownloadStoragePreference(newPreference);
-                    DownloadUtil.getDownloadTracker(requireContext()).removeAll();
-                    changed(false);
-                }
+                // Downloads wait for a restart, which moves the download cache (v1 review UTIL-2)
+                if (DownloadUtil.switchDownloadStorage(requireContext(), 0)) changed(false);
 
                 dialog.dismiss();
             });
