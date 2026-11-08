@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.repository.SystemRepository;
 import com.cappielloantonio.tempo.subsonic.ServerAddress;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
+import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
@@ -101,6 +102,10 @@ final class ServerReachability implements DefaultLifecycleObserver {
             if (activity.getLifecycle().getCurrentState() == Lifecycle.State.DESTROYED) return;
 
             if (response != null) {
+                if (askToSignInAgainIfRejected(response)) {
+                    addressCheck.settle();
+                    return;
+                }
                 if (refuseIfNotNavidrome(response)) {
                     // Logged out: the queue's restore waiting on this check is for the login just left
                     addressCheck.abandon();
@@ -125,6 +130,7 @@ final class ServerReachability implements DefaultLifecycleObserver {
             if (subsonicResponse == null) {
                 if (Preferences.showServerUnreachableDialog()) askAboutTheServer();
             } else {
+                if (askToSignInAgainIfRejected(subsonicResponse)) return;
                 if (refuseIfNotNavidrome(subsonicResponse)) return;
                 Preferences.setOpenSubsonic(subsonicResponse.getOpenSubsonic() != null && subsonicResponse.getOpenSubsonic());
             }
@@ -139,6 +145,20 @@ final class ServerReachability implements DefaultLifecycleObserver {
         FragmentManager fragments = activity.getSupportFragmentManager();
         if (fragments.isStateSaved() || fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
         new ServerUnreachableDialog().showNow(fragments, ServerUnreachableDialog.TAG);
+    }
+
+    /**
+     * A server that refuses the saved login (its password changed) answers every request with an
+     * error, and only the library's sync status said so (v1 review NET-6): asks to sign in again,
+     * once (not again within a day of "Not now", nor over one already up). True when refused.
+     */
+    private boolean askToSignInAgainIfRejected(SubsonicResponse response) {
+        if (!SystemRepository.isRejectedLogin(response)) return false;
+        FragmentManager fragments = activity.getSupportFragmentManager();
+        if (Preferences.showSignInAgainDialog() && !fragments.isStateSaved() && fragments.findFragmentByTag(SignInAgainDialog.TAG) == null) {
+            new SignInAgainDialog().showNow(fragments, SignInAgainDialog.TAG);
+        }
+        return true;
     }
 
     /**

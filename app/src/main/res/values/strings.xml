@@ -221,6 +221,8 @@
     <string name="server_unreachable_dialog_positive_button">Continue anyway</string>
     <string name="server_unreachable_dialog_summary">Can\'t reach your server. If you continue, you won\'t be asked again for an hour.</string>
     <string name="server_unreachable_dialog_title">Server unreachable</string>
+    <string name="sign_in_again_dialog_summary">The server didn\'t accept the saved login. Its password may have changed.</string>
+    <string name="sign_in_again_dialog_title">Sign in again</string>
     <string name="settings_about_title">About</string>
     <string name="settings_download_storage_title">Download storage</string>
     <string name="settings_github_link" translatable="false">https://github.com/CappielloAntonio/tempo</string>
