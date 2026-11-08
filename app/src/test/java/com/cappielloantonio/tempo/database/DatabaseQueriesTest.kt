@@ -8,7 +8,6 @@ import com.cappielloantonio.tempo.model.Download
 import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.model.LyricsCache
 import com.cappielloantonio.tempo.model.Queue
-import com.cappielloantonio.tempo.model.RecentSearch
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
 import com.cappielloantonio.tempo.testing.InMemoryDatabase.Companion.answer
 import org.junit.After
@@ -297,47 +296,40 @@ class DatabaseQueriesTest {
 
     @Test
     fun queuedStarChangesAreKeptUntilSent() {
-        val star = Favorite(1_000, "s1", null, null, true)
-        val unstar = Favorite(1_001, null, "al-1", null, false)
+        val star = Favorite(1_000, "s1", null, null, true, "srv", "ana")
+        val unstar = Favorite(1_001, null, "al-1", null, false, "srv", "ana")
         db.favoriteDao().insert(star)
         db.favoriteDao().insert(unstar)
 
-        assertEquals(listOf(star, unstar), db.favoriteDao().all)
+        assertEquals(listOf(star, unstar), db.favoriteDao().getAll("srv", "ana"))
 
         db.favoriteDao().delete(star)
-        assertEquals(listOf(unstar), db.favoriteDao().all)
+        assertEquals(listOf(unstar), db.favoriteDao().getAll("srv", "ana"))
     }
 
-    // ---- Recent searches -----------------------------------------------------------------------
-
+    // DATA-1 (v1 review): a login reads its own changes only, and claims those from before version 20
     @Test
-    fun recentSearchesAreNewestFirst() {
-        db.recentSearchDao().insert(RecentSearch("bach", 1_000))
-        db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
-        db.recentSearchDao().insert(RecentSearch("mozart", 3_000))
+    fun aLoginTakesItsOwnChangesAndTheUnownedOnly() {
+        val mine = Favorite(1_000, "s1", null, null, true, "srv", "ana")
+        val sameServerOtherUser = Favorite(1_001, "s2", null, null, true, "srv", "bob")
+        val otherServer = Favorite(1_002, "s3", null, null, true, "srv-2", "ana")
+        val unowned = Favorite(1_003, "s4", null, null, false)
+        listOf(mine, sameServerOtherUser, otherServer, unowned).forEach(db.favoriteDao()::insert)
 
-        assertEquals(listOf("mozart", "zappa", "bach"), db.recentSearchDao().recent)
-    }
-
-    @Test
-    fun searchingAgainMovesASearchToTheTop() {
-        db.recentSearchDao().insert(RecentSearch("bach", 1_000))
-        db.recentSearchDao().insert(RecentSearch("zappa", 2_000))
-        db.recentSearchDao().insert(RecentSearch("bach", 3_000))
-
-        assertEquals(listOf("bach", "zappa"), db.recentSearchDao().recent)
+        assertEquals(listOf(mine, unowned.copy(serverId = "srv", user = "ana")), db.favoriteDao().takeAll("srv", "ana"))
+        // Claimed once: bob finds none of them
+        assertEquals(listOf(sameServerOtherUser), db.favoriteDao().takeAll("srv", "bob"))
     }
 
     @Test
-    fun aRepeatedSearchIsKeptOnce() {
-        db.recentSearchDao().insert(RecentSearch("nina simone"))
-        db.recentSearchDao().insert(RecentSearch("nina simone"))
-        db.recentSearchDao().insert(RecentSearch("bach"))
+    fun onlyUnownedChangesAreDroppedAtLogout() {
+        val mine = Favorite(1_000, "s1", null, null, true, "srv", "ana")
+        db.favoriteDao().insert(mine)
+        db.favoriteDao().insert(Favorite(1_001, "s2", null, null, true))
 
-        assertEquals(2, db.recentSearchDao().recent.size)
+        db.favoriteDao().deleteUnowned()
 
-        db.recentSearchDao().delete(RecentSearch("bach"))
-        assertEquals(listOf("nina simone"), db.recentSearchDao().recent)
+        assertEquals(listOf(mine), db.favoriteDao().takeAll("srv", "ana"))
     }
 
     private companion object {

@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
+import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 
 import java.util.ArrayList;
@@ -87,10 +88,14 @@ public class FavoriteRepository {
             return false;
         }
 
+        // The login making the change: a failure answered after a logout and another login still
+        // queues it for this one (v1 review DATA-1)
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
         StarCallback queueOnError = new StarCallback() {
             @Override
             public void onError() {
-                starLater(id, albumId, artistId, toStar);
+                starLater(id, albumId, artistId, toStar, serverId, user);
             }
         };
 
@@ -173,10 +178,14 @@ public class FavoriteRepository {
      * Sends the star changes made offline (the retry queue), the latest per item, and drops the rest.
      * A change the server answers, or refuses, is dropped too: retrying a refusal would be refused
      * again (Tempus d2d8da7b). Run once at start-up (MainActivity); Home's view model did it, on the
-     * main thread, blocking on the read (code health DATA-2).
+     * main thread, blocking on the read (code health DATA-2). Only the logged-in login's changes: each
+     * is sent with the account that made it (v1 review DATA-1).
      */
     public void replayQueued() {
-        DatabaseWorker.read(favoriteDao::getAll, new ArrayList<Favorite>(), queued -> {
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
+        if (serverId == null || serverId.isEmpty() || user == null) return;
+        DatabaseWorker.read(() -> favoriteDao.takeAll(serverId, user), new ArrayList<Favorite>(), queued -> {
             Map<String, Favorite> latest = new HashMap<>();
             for (Favorite favorite : queued) {
                 Favorite kept = latest.get(favorite.toString());
@@ -209,6 +218,10 @@ public class FavoriteRepository {
     }
 
     public void starLater(@Nullable String id, String albumId, String artistId, boolean toStar) {
+        starLater(id, albumId, artistId, toStar, Preferences.getServerId(), Preferences.getUser());
+    }
+
+    private void starLater(@Nullable String id, String albumId, String artistId, boolean toStar, String serverId, String user) {
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.SONG, id, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ALBUM, albumId, toStar);
         FavoriteRegistry.supersede(FavoriteRegistry.Kind.ARTIST, artistId, toStar);
@@ -216,16 +229,19 @@ public class FavoriteRepository {
         if (id != null) toSavedSongs(id, toStar ? new Date() : null);
         lastQueuedAt = Math.max(System.currentTimeMillis(), lastQueuedAt + 1);
 
-        Favorite favorite = new Favorite(lastQueuedAt, id, albumId, artistId, toStar);
+        // No login, nothing to send it with later (and nothing could star without one)
+        if (serverId == null || serverId.isEmpty() || user == null) return;
+        Favorite favorite = new Favorite(lastQueuedAt, id, albumId, artistId, toStar, serverId, user);
         DatabaseWorker.write(() -> favoriteDao.insert(favorite));
     }
 
     /**
-     * Drops every star change waiting to be sent: they belong to the login being left, and the
-     * queue has no account column, so the next login would send them as its own (v1 review DATA-1).
+     * At logout: drops the star changes that have no login (from before version 20, never claimed),
+     * which the next login would otherwise claim as its own. The rest wait for their own login to come
+     * back (v1 review DATA-1).
      */
-    public void forgetQueued() {
-        DatabaseWorker.write(favoriteDao::deleteAll);
+    public void forgetUnowned() {
+        DatabaseWorker.write(favoriteDao::deleteUnowned);
     }
 
     public void delete(Favorite favorite) {

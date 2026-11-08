@@ -263,18 +263,23 @@ class MainActivityTest {
         screen.media.verify { MediaManager.forgetAllQueues() }
     }
 
-    // DATA-1 (v1 review): the offline star queue has no account column, and the next login's
-    // start-up replay sent the last account's stars and unstars with the new account
+    // DATA-1 (v1 review): the next login's start-up replay sent the last account's stars and unstars
+    // with the new account. Since version 20 each change keeps its login and waits for it to come back;
+    // only rows with no login (from before 20, never claimed) are dropped, as the next login would claim them
     @Test
-    fun loggingOutDropsTheStarChangesWaitingToBeSent() {
+    fun loggingOutKeepsTheLoginsStarChangesAndDropsTheUnowned() {
         screen.signedIn().launch()
-        screen.database.db.favoriteDao().insert(com.cappielloantonio.tempo.model.Favorite(1L, "s1", null, null, true))
+        val serverId = com.cappielloantonio.tempo.util.Preferences.getServerId()!!
+        val user = com.cappielloantonio.tempo.util.Preferences.getUser()!!
+        val mine = com.cappielloantonio.tempo.model.Favorite(1L, "s1", null, null, true, serverId, user)
+        screen.database.db.favoriteDao().insert(mine)
+        screen.database.db.favoriteDao().insert(com.cappielloantonio.tempo.model.Favorite(2L, "s2", null, null, true))
 
         screen.activity.quit()
         screen.idle()
         screen.settleDatabase()
 
-        assertEquals(emptyList<Any>(), screen.database.db.favoriteDao().getAll())
+        assertEquals(listOf(mine), screen.database.db.favoriteDao().takeAll(serverId, user))
     }
 
     // FRAG-1 (v1 review): "Server unreachable → Go to login" can come over any page; goToLogin only

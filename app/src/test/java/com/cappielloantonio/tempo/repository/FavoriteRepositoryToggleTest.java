@@ -62,6 +62,10 @@ public class FavoriteRepositoryToggleTest {
         when(annotations.unstar(any(), any(), any())).thenAnswer(invocation -> mock(Call.class));
         app = mockStatic(App.class);
         app.when(() -> App.getSubsonicClientInstance(false)).thenReturn(subsonic);
+        // A change queued offline keeps the login that made it (DATA-1)
+        com.cappielloantonio.tempo.testing.FakePreferences.installOn(app);
+        com.cappielloantonio.tempo.util.Preferences.setServerId("srv");
+        com.cappielloantonio.tempo.util.Preferences.setUser("ana");
     }
 
     @After

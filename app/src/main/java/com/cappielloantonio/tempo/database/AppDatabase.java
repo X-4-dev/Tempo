@@ -6,6 +6,7 @@ import androidx.room.Room;
 import androidx.room.RoomDatabase;
 import androidx.room.TypeConverters;
 import androidx.room.migration.Migration;
+import androidx.sqlite.db.SupportSQLiteDatabase;
 
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.database.converter.DateConverters;
@@ -17,32 +18,46 @@ import com.cappielloantonio.tempo.database.dao.PlaylistDao;
 import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.database.dao.QueueListDao;
 import com.cappielloantonio.tempo.database.dao.GeneratorDao;
-import com.cappielloantonio.tempo.database.dao.RecentSearchDao;
 import com.cappielloantonio.tempo.database.dao.ServerDao;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.Download;
 import com.cappielloantonio.tempo.model.Favorite;
 import com.cappielloantonio.tempo.model.LyricsCache;
+import com.cappielloantonio.tempo.model.PinnedPlaylist;
 import com.cappielloantonio.tempo.model.Queue;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueResume;
 import com.cappielloantonio.tempo.model.GeneratorRow;
-import com.cappielloantonio.tempo.model.RecentSearch;
 import com.cappielloantonio.tempo.model.Server;
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
+
 
 @Database(
-        version = 19,
-        entities = {Queue.class, Server.class, RecentSearch.class, Download.class, Chronology.class, Favorite.class, Playlist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class, QueueResume.class}
+        version = 20,
+        entities = {Queue.class, Server.class, Download.class, Chronology.class, Favorite.class, PinnedPlaylist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class, QueueResume.class}
 )
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
     /**
-     * The hand-written migrations, for every builder of this database (the app's and the tests'). None:
-     * version 19 is where 1.0.0 starts (a new app id, so no install has an older one); versions 1 to 18
-     * and their migrations went with that (2026-11-07). The next schema change adds its migration here.
+     * 19 to 20: the offline star queue keeps the login that made each change (v1 review DATA-1); rows
+     * already there get an empty login, claimed by the next replay (see Favorite). The recent_search
+     * table goes: nothing has read or written it since the unified search, and under 1.0.0's new app
+     * id it can only be empty (v1 review DATA-8, UTIL-7).
      */
-    public static final Migration[] MIGRATIONS = {};
+    static final Migration MIGRATION_19_20 = new Migration(19, 20) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("ALTER TABLE `favorite` ADD COLUMN `server_id` TEXT NOT NULL DEFAULT ''");
+            db.execSQL("ALTER TABLE `favorite` ADD COLUMN `user` TEXT NOT NULL DEFAULT ''");
+            db.execSQL("DROP TABLE IF EXISTS `recent_search`");
+        }
+    };
+
+    /**
+     * The hand-written migrations, for every builder of this database (the app's and the tests').
+     * Version 19 is where 1.0.0 starts (a new app id, so no install has an older one); versions 1 to 18
+     * and their migrations went with that (2026-11-07). Each later version adds its step here.
+     */
+    public static final Migration[] MIGRATIONS = {MIGRATION_19_20};
 
     private final static String DB_NAME = "tempo_db";
     private static AppDatabase instance;
@@ -72,8 +87,6 @@ public abstract class AppDatabase extends RoomDatabase {
     public abstract GeneratorDao generatorDao();
 
     public abstract ServerDao serverDao();
-
-    public abstract RecentSearchDao recentSearchDao();
 
     public abstract DownloadDao downloadDao();
 

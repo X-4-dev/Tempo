@@ -424,7 +424,7 @@ class PlaylistRepositoryRequestsTest {
 
         server.only("deletePlaylist").reply { }
 
-        val unpinned = org.mockito.ArgumentCaptor.forClass(Playlist::class.java)
+        val unpinned = org.mockito.ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.PinnedPlaylist::class.java)
         org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java)).delete(unpinned.capture())
         assertEquals("p", unpinned.value.id)
     }

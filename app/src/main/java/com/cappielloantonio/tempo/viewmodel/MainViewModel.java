@@ -181,13 +181,15 @@ public class MainViewModel extends AndroidViewModel {
         queueRepository.hasSongs(onAnswer);
     }
 
-    // The offline star changes were sent for this activity (a rotation re-creates it, not this)
-    private boolean favoritesReplayed;
+    // The login whose offline star changes were sent for this activity (a rotation re-creates it, not
+    // this). Per login: changes wait for their own login (DATA-1), which may come back without a restart
+    private String favoritesReplayedFor;
 
-    /** Sends the star changes made offline, once while this activity lives: not again on a rotation. */
+    /** Sends the login's star changes made offline, once per login while this activity lives: not again on a rotation. */
     public void replayQueuedFavoritesOnce() {
-        if (favoritesReplayed) return;
-        favoritesReplayed = true;
+        String login = Preferences.getServerId() + "/" + Preferences.getUser();
+        if (login.equals(favoritesReplayedFor)) return;
+        favoritesReplayedFor = login;
         new com.cappielloantonio.tempo.repository.FavoriteRepository().replayQueued();
     }
 

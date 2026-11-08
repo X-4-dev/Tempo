@@ -10,6 +10,7 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.model.DownloadStack;
+import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
@@ -42,13 +43,9 @@ public class DownloadViewModel extends AndroidViewModel {
 
     @NonNull
     public LiveData<List<Child>> getDownloadedTracks() {
-        // Each download is a song: the list is handed on as it is, not copied on the main thread (VM-3).
-        // Room gives a new list per change, which nothing adds to.
-        downloadedTrackSample.show(downloadRepository.getLiveDownload(), downloads -> {
-            @SuppressWarnings("unchecked")
-            List<Child> songs = downloads != null ? (List<Child>) (List<? extends Child>) downloads : null;
-            downloadedTrackSample.setValue(songs);
-        });
+        // Each download row's song (a row is not a Child since DATA-2); one small object per row
+        downloadedTrackSample.show(downloadRepository.getLiveDownload(), downloads ->
+                downloadedTrackSample.setValue(downloads != null ? SongColumns.toChildren(downloads) : null));
         return downloadedTrackSample;
     }
 

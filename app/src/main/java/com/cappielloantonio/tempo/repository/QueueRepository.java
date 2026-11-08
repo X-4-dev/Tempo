@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.QueueDao;
 import com.cappielloantonio.tempo.database.dao.QueueListDao;
 import com.cappielloantonio.tempo.model.Queue;
+import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.model.QueueInfo;
 import com.cappielloantonio.tempo.model.QueueResume;
 import com.cappielloantonio.tempo.model.QueueSummary;
@@ -87,7 +88,7 @@ public class QueueRepository implements QueueManager.Store {
     @NonNull
     public List<Child> getMedia(String queueId) {
         List<Queue> rows = DB.read(() -> queueDao.getAllSimple(queueId), Collections.emptyList());
-        return new ArrayList<>(rows);
+        return SongColumns.toChildren(rows);
     }
 
     @NonNull
@@ -245,7 +246,7 @@ public class QueueRepository implements QueueManager.Store {
             onAnswer.accept(new ArrayList<>());
             return;
         }
-        DB.read(() -> new ArrayList<Child>(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
+        DB.read(() -> SongColumns.toChildren(queueDao.getAllSimple(id)), new ArrayList<>(), onAnswer);
     }
 
     public void setLastPlayedTimestamp(String queueId, String id) {

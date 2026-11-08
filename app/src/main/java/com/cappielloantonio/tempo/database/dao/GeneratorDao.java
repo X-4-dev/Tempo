@@ -35,6 +35,10 @@ public interface GeneratorDao {
     @Query("UPDATE generator SET waiting = :waiting WHERE id = :id")
     void setWaiting(long id, boolean waiting);
 
+    /** A deleted server's generators: no login can reach them again (v1 review DATA-10). */
+    @Query("DELETE FROM generator WHERE server_id = :serverId")
+    void deleteForServer(String serverId);
+
     @Query("DELETE FROM generator WHERE id = :id")
     void delete(long id);
 }

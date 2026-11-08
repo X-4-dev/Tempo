@@ -11,6 +11,7 @@ import androidx.lifecycle.MutableLiveData;
 
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.model.Chronology;
+import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
@@ -186,7 +187,7 @@ public class SongListPageViewModel extends AndroidViewModel {
         songs.addSource(plays, played -> {
             int answer = ++topSongsAnswer;
             if (played == null) songs.setValue(null);
-            else LocalFilter.songsThen(played, local -> {
+            else LocalFilter.songsThen(SongColumns.toChildren(played), local -> {
                 if (answer == topSongsAnswer) songs.setValue(new ArrayList<>(local));
             });
         });

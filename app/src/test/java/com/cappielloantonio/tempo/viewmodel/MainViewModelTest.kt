@@ -55,6 +55,26 @@ class MainViewModelTest {
         app.close()
     }
 
+    // Code review of fix/v1-migration-20: queued star changes wait for their own login (DATA-1), so a
+    // login that comes back in the same activity has its changes sent; a rotation doesn't send again
+    @Test
+    fun theStarChangesAreReplayedOncePerLogin() {
+        val favorites = database.dao(com.cappielloantonio.tempo.database.dao.FavoriteDao::class.java)
+        fun replay(user: String) {
+            Preferences.setUser(user)
+            viewModel.replayQueuedFavoritesOnce()
+            com.cappielloantonio.tempo.database.DatabaseWorker.read({ null }, null)
+        }
+
+        replay("ana")
+        replay("ana")
+        replay("bob")
+        replay("ana")
+
+        org.mockito.Mockito.verify(favorites, org.mockito.Mockito.times(2)).takeAll("server", "ana")
+        org.mockito.Mockito.verify(favorites).takeAll("server", "bob")
+    }
+
     @Test
     fun choosingALibraryTellsTheScreensOnDisplay() {
         assertNull(viewModel.activeMusicFolderId.value)

@@ -36,7 +36,6 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.repository.PlaylistRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.service.DownloaderManager;
-import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter;
 import com.cappielloantonio.tempo.ui.adapter.AlbumHorizontalAdapter;
 import com.cappielloantonio.tempo.ui.adapter.ArtistAdapter;
@@ -64,7 +63,6 @@ import androidx.annotation.LayoutRes;
 import androidx.lifecycle.LiveData;
 import java.util.Arrays;
 import java.util.List;
-import java.util.stream.Collectors;
 
 @UnstableApi
 public class HomeTabMusicFragment extends Fragment {
@@ -416,9 +414,8 @@ public class HomeTabMusicFragment extends Fragment {
         return pagedGrid(Constants.HOME_SECTOR_TOP_SONGS, bind.homeGridTracksSector, bind.topSongsRecyclerView,
                 R.layout.item_horizontal_track, adapter, homeViewModel.getChronologySample(), chronologies -> {
                     if (chronologies.isEmpty()) return;
-                    List<Child> topSongs = chronologies.stream().map(played -> (Child) played).collect(Collectors.toList());
                     adapter.setFirstRank(homeViewModel.getTopSongsFirstRank());
-                    adapter.setItems(topSongs);
+                    adapter.setItems(chronologies);
                 });
     }
 

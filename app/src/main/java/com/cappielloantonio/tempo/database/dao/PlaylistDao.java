@@ -7,18 +7,18 @@ import androidx.room.Insert;
 import androidx.room.OnConflictStrategy;
 import androidx.room.Query;
 
-import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.model.PinnedPlaylist;
 
 import java.util.List;
 
 @Dao
 public interface PlaylistDao {
     @Query("SELECT * FROM playlist")
-    LiveData<List<Playlist>> getAll();
+    LiveData<List<PinnedPlaylist>> getAll();
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
-    void insert(Playlist playlist);
+    void insert(PinnedPlaylist playlist);
 
     @Delete
-    void delete(Playlist playlist);
+    void delete(PinnedPlaylist playlist);
 }
