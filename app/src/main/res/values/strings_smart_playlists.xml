@@ -20,7 +20,6 @@
     <string name="smart_menu_view_rules">View rules</string>
     <string name="smart_menu_rename">Rename</string>
     <string name="smart_menu_delete">Delete</string>
-    <string name="smart_delete_title">Delete “%1$s”?</string>
     <string name="smart_rename_title">Rename smart playlist</string>
     <string name="smart_more">More options</string>
 
@@ -39,11 +38,9 @@
     <string name="smart_builder_refresh">Refresh</string>
     <string name="smart_locked_owner">Owned by %1$s</string>
     <string name="smart_locked_file">Can only be edited on the server</string>
-    <string name="smart_locked_rules">Uses rules Tempo can\'t edit</string>
     <string name="smart_discard_title">Discard changes?</string>
     <string name="smart_discard">Discard</string>
     <string name="smart_keep_editing">Keep editing</string>
-    <string name="smart_save_failed">Couldn\'t save: %1$s</string>
     <string name="smart_load_failed">Couldn\'t load this smart playlist</string>
     <string name="smart_add_value">+ add</string>
     <string name="smart_add_value_title">Add a value</string>

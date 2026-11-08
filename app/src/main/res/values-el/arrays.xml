@@ -105,18 +105,7 @@
         <item>Δύο δευτερόλεπτα</item>
     </string-array>
 
-    <string-array name="rounded_corner_size_titles">
-        <item>Μεγάλες</item>
-        <item>Μεσαίες</item>
-        <item>Μικρές</item>
-    </string-array>
 
-    <string-array name="transcoded_download_option_list_titles">
-        <item>Χωρίς μετατροπή</item>
-        <item>Ρυθμίσεις διακομιστή</item>
-        <item>Μορφή μετατροπής για Wi-Fi</item>
-        <item>Μορφή μετατροπής για δεδομένα κινητής</item>
-    </string-array>
 
     <string-array name="buffering_strategy_titles">
         <item>Λιγότερο</item>
@@ -125,13 +114,6 @@
         <item>Πολύ περισσότερο</item>
     </string-array>
 
-    <string-array name="skip_min_star_rating_titles">
-        <item>Τουλάχιστον 0 αστέρια</item>
-        <item>Τουλάχιστον 1 αστέρι</item>
-        <item>Τουλάχιστον 2 αστέρια</item>
-        <item>Τουλάχιστον 3 αστέρια</item>
-        <item>Τουλάχιστον 4 αστέρια</item>
-    </string-array>
 
     <string-array name="precache_tracks_titles">
         <item>Ανενεργή</item>

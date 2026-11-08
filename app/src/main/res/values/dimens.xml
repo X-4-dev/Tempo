@@ -7,17 +7,14 @@
     <dimen name="spacing_xl">24dp</dimen>
     <dimen name="spacing_xxl">32dp</dimen>
 
-    <dimen name="appbar_header_height">296dp</dimen>
     <!-- The artist page's photo: shorter than appbar_header_height so the page starts sooner (UI polish, 2026-10-28) -->
     <dimen name="artist_header_height">256dp</dimen>
-    <dimen name="activity_margin_content">24dp</dimen>
     <dimen name="bottom_sheet_behavior_peek_height">136dp</dimen>
     <dimen name="bottom_sheet_peek_height">56dp</dimen>
     <dimen name="now_playing_bottom_peek_height">64dp</dimen>
     <dimen name="global_padding_bottom">164dp</dimen>
     <dimen name="radius">2dp</dimen>
     <dimen name="dots_height">2dp</dimen>
-    <dimen name="downloaded_item_padding">12dp</dimen>
     <dimen name="touch_target">48dp</dimen>
     <dimen name="library_artist_avatar">40dp</dimen>
     <!-- The colour bar on a genre or decade tile -->

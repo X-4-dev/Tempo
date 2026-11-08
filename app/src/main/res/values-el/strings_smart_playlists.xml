@@ -19,7 +19,6 @@
     <string name="smart_menu_view_rules">Προβολή κανόνων</string>
     <string name="smart_menu_rename">Μετονομασία</string>
     <string name="smart_menu_delete">Διαγραφή</string>
-    <string name="smart_delete_title">Διαγραφή της «%1$s»;</string>
     <string name="smart_rename_title">Μετονομασία έξυπνης λίστας</string>
     <string name="smart_more">Περισσότερες επιλογές</string>
 
@@ -38,11 +37,9 @@
     <string name="smart_builder_refresh">Ανανέωση</string>
     <string name="smart_locked_owner">Ιδιοκτήτης: %1$s</string>
     <string name="smart_locked_file">Επεξεργάζεται μόνο στον διακομιστή</string>
-    <string name="smart_locked_rules">Χρησιμοποιεί κανόνες που το Tempo δεν μπορεί να επεξεργαστεί</string>
     <string name="smart_discard_title">Απόρριψη αλλαγών;</string>
     <string name="smart_discard">Απόρριψη</string>
     <string name="smart_keep_editing">Συνέχεια επεξεργασίας</string>
-    <string name="smart_save_failed">Η αποθήκευση απέτυχε: %1$s</string>
     <string name="smart_load_failed">Δεν ήταν δυνατή η φόρτωση αυτής της έξυπνης λίστας</string>
     <string name="smart_add_value">+ προσθήκη</string>
     <string name="smart_add_value_title">Προσθήκη τιμής</string>
