@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.viewmodel.DownloadRows
 import org.junit.After
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -122,6 +123,18 @@ class CoverRecycleTest {
 
         assertNull(albumRow.item.itemCoverImageView.request())
         assertNull(head.item.groupCoverImageView.request())
+    }
+
+    @Test
+    fun aGroupHeadRedrawnKeepsItsCoversLoad() {
+        // Clearing before loading again cancelled a load under way on every redraw
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_TRACK, null, songs)) }
+        val head = adapter.bound(0)
+        val loading = head.item.groupCoverImageView.request()
+
+        adapter.bindViewHolder(head, 0)
+
+        assertSame(loading, head.item.groupCoverImageView.request())
     }
 
     @Test

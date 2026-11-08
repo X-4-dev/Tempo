@@ -61,7 +61,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
     public void onBindViewHolder(ViewHolder holder, int position) {
         // Only the songs grouped by album show track numbers and a cover at the group's head
         holder.item.trackNumberTextView.setVisibility(View.GONE);
-        hide(holder.item.groupCoverImageView, View.GONE);
+        holder.item.groupCoverImageView.setVisibility(View.GONE);
         switch (rows.view) {
             case Constants.DOWNLOAD_TYPE_TRACK:
                 initTrackLayout(holder, position);
@@ -79,6 +79,9 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
                 initYearLayout(holder, position);
                 break;
         }
+        // Cleared only when not shown: clearing a group head's cover before loading it again
+        // cancelled a load under way on every redraw (see CustomGlideRequest.createRequestOptions)
+        if (holder.item.groupCoverImageView.getVisibility() != View.VISIBLE) clear(holder.item.groupCoverImageView);
 
         bindSelection(holder, rows.get(position));
     }
