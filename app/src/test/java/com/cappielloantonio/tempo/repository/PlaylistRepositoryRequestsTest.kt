@@ -325,15 +325,33 @@ class PlaylistRepositoryRequestsTest {
     }
 
     @Test
-    fun emptyingAPlaylistRemovesEveryIndex() {
+    fun emptyingAPlaylistReplacesItsSongsWithNoneInOneShortRequest() {
+        // v1 review NET-5: every index went into one address (songIndexToRemove=N per song), over a
+        // proxy's 8 KB limit past about 350 songs. Navidrome's createPlaylist with the playlist's id
+        // and no songs empties it, keeping its id, name and visibility
         repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
         server.only("updatePlaylist").reply { }
 
-        server.only("getPlaylist").reply {
-            it.playlist = PlaylistWithSongs("p").apply { entries = listOf(Child(id = "a"), Child(id = "b")) }
-        }
+        val replace = server.only("createPlaylist")
+        assertEquals("p", replace.arg<String>(0))
+        assertEquals(null, replace.arg<String>(1))
+        assertEquals(emptyList<String>(), replace.arg<List<String>>(2))
+        assertEquals(0, server.count("getPlaylist"))
+        assertEquals(1, server.count("updatePlaylist"))
 
-        assertEquals(listOf(0, 1), server.last("updatePlaylist").arg<List<Int>>(4))
+        replace.reply { }
+        assertEquals(2, changes)
+    }
+
+    @Test
+    fun aRefusedEmptyingSaysSo() {
+        repository.renameAndReplaceSongs("p", "Name", null, arrayListOf(), null)
+        server.only("updatePlaylist").reply { }
+
+        server.only("createPlaylist").refuse(50, "not allowed")
+
+        assertEquals(listOf(R.string.playlist_editor_dialog_action_save_failure), failures)
+        assertEquals(1, changes)
     }
 
     @Test

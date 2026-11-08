@@ -365,28 +365,13 @@ public class PlaylistRepository {
             return;
         }
 
-        // Servers disagree on what createPlaylist without songs means, so empty the playlist by
-        // removing every current index instead
+        // Emptied as it is replaced: Navidrome's createPlaylist with the playlist's id and no songs
+        // clears its tracks and keeps its id, name and visibility. Removing every index went in one
+        // address, over a proxy's 8 KB limit past about 350 songs (v1 review NET-5)
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()
-                .getPlaylist(playlistId)
-                .enqueue(SubsonicCallbacks.onAccepted(response -> {
-                    if (response.getPlaylist() == null) {
-                        showFailure(R.string.playlist_editor_dialog_action_save_failure);
-                        return;
-                    }
-
-                    List<Child> current = response.getPlaylist().getEntries();
-                    if (current == null || current.isEmpty()) return;
-
-                    ArrayList<Integer> indexes = new ArrayList<>();
-                    for (int i = 0; i < current.size(); i++) indexes.add(i);
-
-                    App.getSubsonicClientInstance(false)
-                            .getPlaylistClient()
-                            .updatePlaylist(playlistId, null, visibility(isPublic), null, indexes)
-                            .enqueue(reportFailure(R.string.playlist_editor_dialog_action_save_failure));
-                }, () -> showFailure(R.string.playlist_editor_dialog_action_save_failure)));
+                .createPlaylist(playlistId, null, new ArrayList<>())
+                .enqueue(reportResult(R.string.playlist_editor_dialog_action_save_failure, PlaylistRepository::notifyPlaylistsChanged));
     }
 
     public void updatePlaylist(String playlistId, String name, Boolean isPublic, ArrayList<String> songIdToAdd, ArrayList<Integer> songIndexToRemove) {
