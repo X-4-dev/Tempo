@@ -137,6 +137,7 @@
     <string name="generator_no_songs">No songs match these rules</string>
     <string name="generator_waiting">Waiting for the library to finish syncing</string>
     <string name="generator_queue_busy">Kept the playing queue. Tap Regenerate again to replace it.</string>
+    <string name="generator_read_failed">Couldn\'t read the library. Try again.</string>
     <string name="smart_menu_regenerate">Regenerate</string>
     <string name="smart_menu_save">Save as playlist…</string>
     <string name="generator_row_not_generated">not generated yet</string>

@@ -43,7 +43,7 @@ class GeneratorRunner(
 
     enum class Trigger { PLAY, SHUFFLE, REGENERATE, SAVED_NEW, SAVED_EDIT, START_UP, LIBRARY_READY }
 
-    enum class Notice { NO_SONGS, WAITING, QUEUE_BUSY }
+    enum class Notice { NO_SONGS, WAITING, QUEUE_BUSY, READ_FAILED }
 
     /** The generators of the signed-in login ([GeneratorStore]). */
     interface Store {
@@ -82,7 +82,12 @@ class GeneratorRunner(
         }
 
         val form = RulesReader.readGenerator(store.get(generatorId)?.rules ?: return)
-        val found = songs(form) ?: return
+        val found = songs(form)
+        if (found == null) {
+            // The library couldn't be read (LibraryHealth has the error); null from an account change says nothing
+            if (trigger in ASKED_BY_THE_USER && login() == who) notify(Notice.READ_FAILED)
+            return
+        }
         if (found.isEmpty()) {
             store.setWaiting(generatorId, false)
             if (trigger in ASKED_BY_THE_USER) notify(Notice.NO_SONGS)
@@ -206,6 +211,7 @@ class GeneratorRunner(
                     Notice.NO_SONGS -> R.string.generator_no_songs
                     Notice.WAITING -> R.string.generator_waiting
                     Notice.QUEUE_BUSY -> R.string.generator_queue_busy
+                    Notice.READ_FAILED -> R.string.generator_read_failed
                 }
                 Handler(Looper.getMainLooper()).post { Toast.makeText(App.getContext(), text, Toast.LENGTH_LONG).show() }
             },

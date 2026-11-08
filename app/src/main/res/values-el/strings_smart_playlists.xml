@@ -136,6 +136,7 @@
     <string name="generator_no_songs">Κανένα τραγούδι δεν ταιριάζει με αυτούς τους κανόνες</string>
     <string name="generator_waiting">Αναμονή για να ολοκληρωθεί ο συγχρονισμός της βιβλιοθήκης</string>
     <string name="generator_queue_busy">Η ουρά που παίζει κρατήθηκε. Πατήστε ξανά Νέα δημιουργία για να την αντικαταστήσετε.</string>
+    <string name="generator_read_failed">Δεν ήταν δυνατή η ανάγνωση της βιβλιοθήκης. Δοκιμάστε ξανά.</string>
     <string name="smart_menu_regenerate">Νέα δημιουργία</string>
     <string name="smart_menu_save">Αποθήκευση ως λίστα αναπαραγωγής…</string>
     <string name="generator_row_not_generated">δεν έχει δημιουργηθεί ακόμα</string>
