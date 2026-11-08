@@ -17,7 +17,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 @OptIn(markerClass = UnstableApi.class)
 public class StreamingCacheStorageDialog extends DialogFragment {
     /**
-     * The fragment result sent on the activity's fragment manager when the storage changes, with
+     * The fragment result sent on the parent fragment manager when the storage changes, with
      * {@link #EXTERNAL}: a result, not a callback, so a dialog re-created after a rotation still
      * reaches Settings (code health ARCH-4; the callback was lost then).
      */

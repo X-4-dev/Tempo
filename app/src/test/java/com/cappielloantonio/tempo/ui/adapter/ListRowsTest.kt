@@ -381,4 +381,19 @@ class ListRowsTest {
 
         org.junit.Assert.assertNull(cover.imageTintList)
     }
+
+    // ViewPager2 reuses a page that left the screen: it must zoom again from the start (v1 review COMP-12)
+    @Test
+    fun aDiscoverPageThatLeavesStartsItsZoomAgain() = with(screens) {
+        val adapter = DiscoverSongAdapter(click).apply { setItems(listOf(Child(id = "s-1"))) }
+        settle()
+        val holder = list(adapter).row<BindingListAdapter.Holder<com.cappielloantonio.tempo.databinding.ItemHomeDiscoverSongBinding>>(0)
+        holder.item.discoverSongCoverImageView.scaleX = 1.4f
+        holder.item.discoverSongCoverImageView.scaleY = 1.4f
+
+        adapter.onViewDetachedFromWindow(holder)
+
+        assertEquals(1f, holder.item.discoverSongCoverImageView.scaleX)
+        assertEquals(1f, holder.item.discoverSongCoverImageView.scaleY)
+    }
 }
