@@ -103,7 +103,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         holder.itemView.setActivated(number > 0);
         holder.item.downloadedItemMoreButton.setContentDescription(selecting
                 ? holder.itemView.getContext().getString(number > 0 ? R.string.download_select_unpick : R.string.download_select_pick)
-                : null);
+                : holder.itemView.getContext().getString(R.string.more_options));
     }
 
     @Override
