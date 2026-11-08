@@ -41,7 +41,6 @@ public class SongListPageViewModel extends AndroidViewModel {
     public String toolbarTitle;
     public Genre genre;
     public ArtistID3 artist;
-    public AlbumID3 album;
 
     private MutableLiveData<List<Child>> songList;
     private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);

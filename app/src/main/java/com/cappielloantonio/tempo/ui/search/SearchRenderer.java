@@ -83,8 +83,8 @@ public final class SearchRenderer {
         this.openFilters = openFilters;
 
         songAdapter = new SongHorizontalAdapter(clicks, true, false, null);
-        albumRowAdapter = new AlbumHorizontalAdapter(clicks, false);
-        albumGridAdapter = new AlbumHorizontalAdapter(clicks, false, true);
+        albumRowAdapter = new AlbumHorizontalAdapter(clicks);
+        albumGridAdapter = new AlbumHorizontalAdapter(clicks, true);
         artistAdapter = new ArtistHorizontalAdapter(clicks);
         playlistAdapter = new PlaylistHorizontalAdapter(clicks);
         genreAdapter = new GenreCatalogueAdapter(clicks);

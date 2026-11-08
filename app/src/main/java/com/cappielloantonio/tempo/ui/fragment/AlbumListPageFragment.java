@@ -129,7 +129,6 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
 
         albumHorizontalAdapter = new AlbumHorizontalAdapter(
                 this,
-                false,
                 true
         );
         // Defer scroll position restoration until the async album list has loaded; otherwise

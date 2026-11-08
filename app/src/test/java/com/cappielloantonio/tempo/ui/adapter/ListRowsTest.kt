@@ -79,7 +79,7 @@ class ListRowsTest {
 
     @Test
     fun anAlbumListSortsAndItsOwnOrderComesBack() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
 
         adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
         assertEquals(listOf("A", "B", "C"), adapter.names())
@@ -98,7 +98,7 @@ class ListRowsTest {
 
     @Test
     fun anAlbumListsOwnOrderIsntChangedByASort() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
 
         adapter.sort(Constants.ALBUM_ORDER_BY_NAME)
         adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
@@ -212,7 +212,7 @@ class ListRowsTest {
 
     @Test
     fun aRefreshedAlbumListKeepsTheChosenOrderUntilItsOwnIsChosenAgain() {
-        val adapter = AlbumHorizontalAdapter(click, false).apply { setItems(ranked) }
+        val adapter = AlbumHorizontalAdapter(click).apply { setItems(ranked) }
         adapter.sort(Constants.ALBUM_ORDER_BY_YEAR)
 
         adapter.setItems(ranked + album("D", "Ann", 1980, 4))

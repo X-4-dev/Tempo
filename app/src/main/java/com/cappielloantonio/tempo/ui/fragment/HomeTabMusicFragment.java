@@ -295,7 +295,7 @@ public class HomeTabMusicFragment extends Fragment {
                             R.layout.item_horizontal_track, adapter, homeViewModel.getStarredTracks(), adapter::setItems);
                 }),
                 new HomeSection(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, () -> {
-                    AlbumHorizontalAdapter adapter = new AlbumHorizontalAdapter(clicks, false);
+                    AlbumHorizontalAdapter adapter = new AlbumHorizontalAdapter(clicks);
                     return pagedGrid(Constants.HOME_SECTOR_STARRED_ALBUMS, bind.starredAlbumsSector, bind.starredAlbumsRecyclerView,
                             R.layout.item_horizontal_album, adapter, homeViewModel.getStarredAlbums(), adapter::setItems);
                 }),

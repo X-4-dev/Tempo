@@ -1,6 +1,5 @@
 package com.cappielloantonio.tempo.util
 
-import com.cappielloantonio.tempo.App
 import com.cappielloantonio.tempo.model.HomeSector
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
 import com.cappielloantonio.tempo.util.prefs.CachePrefs
