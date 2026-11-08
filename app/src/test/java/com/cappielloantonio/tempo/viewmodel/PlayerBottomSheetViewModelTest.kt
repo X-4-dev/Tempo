@@ -332,16 +332,16 @@ class PlayerBottomSheetViewModelTest {
         play("s2")
         songRequests.single().second.value = song("s2")
 
-        assertTrue(viewModel.savePlayQueue())
-        verify(repository(QueueRepository::class.java)).savePlayQueue(listOf("s1", "s2", "s3"), "s2", 0)
+        assertTrue(viewModel.savePlayQueue { })
+        verify(repository(QueueRepository::class.java)).savePlayQueue(org.mockito.ArgumentMatchers.eq(listOf("s1", "s2", "s3")), org.mockito.ArgumentMatchers.eq("s2"), org.mockito.ArgumentMatchers.eq(0L), any())
     }
 
     @Test
     fun withNoSongPlayingTheQueueIsntSaved() {
         queueMedia = listOf(song("s1"))
 
-        assertFalse(viewModel.savePlayQueue())
-        verify(repository(QueueRepository::class.java), never()).savePlayQueue(any(), anyString(), anyLong())
+        assertFalse(viewModel.savePlayQueue { })
+        verify(repository(QueueRepository::class.java), never()).savePlayQueue(any(), anyString(), anyLong(), any())
     }
 
     @Test

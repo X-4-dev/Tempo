@@ -239,9 +239,18 @@ class SubsonicRequestsTest {
     }
 
     @Test
-    fun theSavedQueueSendsEverySongAndThePosition() {
-        assertQuery(sent { it.bookmarksClient.savePlayQueue(listOf("s1", "s2", "s1"), "s2", 12_345L) },
-            mapOf("id" to listOf("s1", "s2", "s1"), "current" to "s2", "position" to 12_345L))
+    fun theSavedQueueSendsEverySongAndThePositionInAFormNotTheAddress() {
+        // v1 review NET-4: up to 5,000 ids in the address went over a proxy's 8 KB header limit
+        server.enqueue(MockResponse(body = """{"subsonic-response":{"status":"ok","version":"1.16.1"}}"""))
+        subsonic().bookmarksClient.savePlayQueue(listOf("s1", "s2", "s1"), "s2", 12_345L).execute()
+        val request = server.takeRequest(5, TimeUnit.SECONDS)!!
+
+        assertEquals("POST", request.method)
+        assertEquals("/rest/savePlayQueue", request.requestUrl!!.encodedPath)
+        assertNull(request.requestUrl!!.queryParameter("id"))
+        // The credentials stay in the address
+        assertEquals("anna", request.requestUrl!!.queryParameter("u"))
+        assertEquals("id=s1&id=s2&id=s1&current=s2&position=12345", request.body.readUtf8())
     }
 
     @Test

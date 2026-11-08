@@ -190,6 +190,7 @@
     <string name="player_lyrics_download_success">Lyrics saved</string>
     <string name="player_lyrics_download_failure">No lyrics to save</string>
     <string name="player_lyrics_empty_title">No lyrics found</string>
+    <string name="player_queue_save_queue_failed">Couldn\'t save the play queue</string>
     <string name="player_queue_save_queue_success">Saved play queue</string>
     <string name="player_connection_failed">Couldn\'t connect to the player. Try again.</string>
     <string name="player_server_priority">Server Priority</string>

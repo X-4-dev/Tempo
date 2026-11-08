@@ -147,11 +147,27 @@ class LibraryRepositoriesRequestsTest {
 
     @Test
     fun theQueueIsSavedWithItsCurrentSong() {
-        QueueRepository().savePlayQueue(listOf("a", "b"), "b", 1500)
+        QueueRepository().savePlayQueue(listOf("a", "b"), "b", 1500) { }
 
         val save = server.only("savePlayQueue")
         assertEquals(listOf("a", "b"), save.arg<List<String>>(0))
         assertEquals("b", save.arg<String>(1))
         assertEquals(1500L, save.arg<Long>(2))
+    }
+
+    // v1 review NET-4: the answer was ignored and the page said "saved" at once
+    @Test
+    fun savingTheQueueSaysWhetherTheServerStoredIt() {
+        val answers = mutableListOf<Boolean>()
+        val repository = QueueRepository()
+
+        repository.savePlayQueue(listOf("a"), "a", 0) { answers += it }
+        server.calls("savePlayQueue")[0].reply { }
+        repository.savePlayQueue(listOf("a"), "a", 0) { answers += it }
+        server.calls("savePlayQueue")[1].refuse(0, "no")
+        repository.savePlayQueue(listOf("a"), "a", 0) { answers += it }
+        server.calls("savePlayQueue")[2].fail()
+
+        assertEquals(listOf(true, false, false), answers)
     }
 }
