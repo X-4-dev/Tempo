@@ -62,7 +62,6 @@ public class App extends Application implements androidx.work.Configuration.Prov
 
         // Before any request: no screen or service may start on an untested local address
         Preferences.startOnPublicAddress();
-        Preferences.removeRetiredKeys();
 
         // Generations that waited for the library run when its songs are ready, without starting playback.
         // Set before the library opens: reading its state runs them too when the songs are ready already

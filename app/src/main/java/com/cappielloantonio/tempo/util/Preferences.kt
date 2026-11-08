@@ -74,19 +74,6 @@ object Preferences {
     @JvmStatic fun showServerUnreachableDialog(): Boolean = ServerPrefs.showServerUnreachableDialog()
     @JvmStatic fun setServerUnreachableDatetime() = ServerPrefs.setServerUnreachableDatetime()
 
-    // Settings of features that are gone (the Podcast and Radio tabs, skip silence)
-    private val RETIRED_KEYS = listOf("podcast_section_visibility", "radio_section_visibility", "skip_silence")
-
-    /** Drops the settings of removed features from an install that still has them. */
-    @JvmStatic
-    fun removeRetiredKeys() {
-        val preferences = App.getInstance().preferences
-        if (RETIRED_KEYS.none(preferences::contains)) return
-        val editor = preferences.edit()
-        RETIRED_KEYS.forEach(editor::remove)
-        editor.apply()
-    }
-
     // ---- Playback ------------------------------------------------------------------------------
 
     @JvmStatic fun getPlaybackSpeed(): Float = PlaybackPrefs.playbackSpeed
@@ -163,7 +150,6 @@ object Preferences {
     /** The search's recent items as JSON (search.RecentItems); null before the first. */
     @JvmStatic fun getSearchRecents(): String? = UiPrefs.searchRecents
     @JvmStatic fun setSearchRecents(json: String) { UiPrefs.searchRecents = json }
-    @JvmStatic fun mayAdoptOldSearches(): Boolean = UiPrefs.mayAdoptOldSearches()
     @JvmStatic fun askForOptimization(): Boolean = UiPrefs.askForOptimization
     @JvmStatic fun dontAskForOptimization() { UiPrefs.askForOptimization = false }
     @JvmStatic fun isCornerRoundingEnabled(): Boolean = UiPrefs.isCornerRoundingEnabled

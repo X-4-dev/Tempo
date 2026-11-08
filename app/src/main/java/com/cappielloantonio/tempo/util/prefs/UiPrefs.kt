@@ -5,31 +5,14 @@ import com.cappielloantonio.tempo.model.HomeSector
 /** What the screens show and remember (code health ARCH-2). */
 object UiPrefs {
     private const val SEARCH_RECENTS = "search_recents"
-    private const val SEARCH_RECENTS_ADOPTED = "search_recents_adopted"
     private const val SECTION_ROWS = "section_rows_"
     private const val ROUNDED_CORNER = "rounded_corner"
     private const val ROUNDED_CORNER_SIZE = "rounded_corner_size"
 
     /** The search's recent items as JSON (search.RecentItems), this account's; null before the first. */
     var searchRecents: String?
-        get() {
-            // The one list from before they were per account goes to the first account to read it
-            PrefStore.prefs.getString(SEARCH_RECENTS, null)?.let { old ->
-                PrefStore.edit { remove(SEARCH_RECENTS); putBoolean(SEARCH_RECENTS_ADOPTED, true); putString(searchRecentsKey(), old) }
-            }
-            return PrefStore.prefs.getString(searchRecentsKey(), null)
-        }
+        get() = PrefStore.prefs.getString(searchRecentsKey(), null)
         set(json) = PrefStore.edit { putString(searchRecentsKey(), json) }
-
-    /**
-     * Whether the old recent_search table may become this account's list: once, for whoever comes
-     * first. The table has no account, so a second one would be shown another's searches.
-     */
-    fun mayAdoptOldSearches(): Boolean {
-        if (PrefStore.prefs.getBoolean(SEARCH_RECENTS_ADOPTED, false)) return false
-        PrefStore.edit { putBoolean(SEARCH_RECENTS_ADOPTED, true) }
-        return true
-    }
 
     // Each login its own: one list showed an account what another had searched for
     private fun searchRecentsKey(): String = "${SEARCH_RECENTS}_${ServerPrefs.serverId}_${ServerPrefs.user}"

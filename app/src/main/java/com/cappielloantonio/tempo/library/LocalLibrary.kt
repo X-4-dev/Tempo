@@ -92,9 +92,6 @@ class LocalLibrary(
         }
         LibraryHealth.clear()
         counted(lanes.reads) {
-            // The folder index the server used to send was kept here (MusicIndexCache, replaced by
-            // the local copy in plan deviation 26): gone once it is deleted
-            File(context.cacheDir, "indexes").takeIf { it.exists() }?.deleteRecursively()
             load(current, opened)
         }
     }
