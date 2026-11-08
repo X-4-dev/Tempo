@@ -415,6 +415,18 @@ class FullScanTest {
     }
 
     @Test
+    fun aResyncKeepsTheGenreCountsWhileItRuns() {
+        // The server's genre listing has no counts: a resync wrote them as 0 until its recount at the end
+        scan()
+        val during = mutableListOf<Int>()
+
+        scan(afterPage = { stage, _ -> if (stage == Stage.ARTISTS) during += count("SELECT song_count FROM genre WHERE id = 'g1'") })
+
+        assertEquals(3, during.first())
+        assertEquals(3, count("SELECT song_count FROM genre WHERE id = 'g1'"))
+    }
+
+    @Test
     fun genreCountsAreCountedLocally() {
         scan()
 
