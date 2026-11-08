@@ -376,6 +376,28 @@ class LocalReadsTest {
         assertEquals(0, server.count("getAlbum"))
     }
 
+    @Test
+    fun starredAlbumSyncReadsTheLibraryOnce() {
+        // DATA-9: one read for every starred album, each group still in the starred order
+        library().albumWithSongs("a1", *songsOfA1())
+        library!!.albumWithSongs("a0", SongRow(id = "z1", albumId = "a0", title = "Z", track = 1))
+        library!!.holdReads()
+
+        val groups = StarredSyncRepository().getGroups(com.cappielloantonio.tempo.util.StarredSync.Kind.ALBUMS)
+        server.calls("getStarred2")[0].reply {
+            it.starred2 = com.cappielloantonio.tempo.subsonic.models.Starred2().apply {
+                albums = listOf("a0", "aNew", "a1").map { id -> AlbumID3().apply { this.id = id; name = "N$id" } }
+            }
+        }
+
+        assertEquals(1, library!!.heldReads)
+        library!!.runHeldRead()
+        assertEquals(
+            listOf("Na0: z1", "NaNew: ", "Na1: s1,s2,s3"),
+            groups.value!!.map { group -> "${group.name}: " + group.songs.joinToString(",") { it.id } },
+        )
+    }
+
     // Each read waits for its own stage: while the songs stage runs, an album's songs are only partly
     // written (Phase 4 mutation check: a read gated on the album stage passed every test)
     @Test

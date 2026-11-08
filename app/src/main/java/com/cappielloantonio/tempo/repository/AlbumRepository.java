@@ -151,24 +151,46 @@ public class AlbumRepository {
     }
 
     private static void getTracksOfAlbumIds(List<String> ids, AlbumsTracksCallback callback) {
+        getTracksByAlbum(ids, byAlbum -> {
+            List<Child> songs = new ArrayList<>();
+            for (List<Child> album : byAlbum) songs.addAll(album);
+            callback.onSongsCollected(songs);
+        });
+    }
+
+    /**
+     * The tracks of each album in [ids] from the local copy, in one read: one list per id, in the
+     * given order, disc and track within; empty for an album that isn't synced, and all empty when
+     * the read fails. Answered once, on the main thread.
+     */
+    public static void getTracksByAlbum(List<String> ids, Consumer<List<List<Child>>> callback) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.SONGS);
 
         library.read(() -> {
-            List<Child> songs = new ArrayList<>();
-            if (!ready || ids.isEmpty()) return songs;
-            // One query; songsOfAlbums answers album by album in id order, so regroup in the given order
-            Map<String, List<SongRow>> byAlbum = new HashMap<>();
-            for (SongRow row : db.browseDao().songsOfAlbums(new ArrayList<>(new LinkedHashSet<>(ids)))) {
-                byAlbum.computeIfAbsent(row.getAlbumId(), key -> new ArrayList<>()).add(row);
+            Map<String, List<Child>> byAlbum = new HashMap<>();
+            if (ready && !ids.isEmpty()) {
+                // One query; songsOfAlbums answers album by album in id order, so regroup in the given order
+                List<Child> all = new ArrayList<>();
+                for (SongRow row : db.browseDao().songsOfAlbums(new ArrayList<>(new LinkedHashSet<>(ids)))) {
+                    Child song = LocalMapping.song(row);
+                    all.add(song);
+                    byAlbum.computeIfAbsent(row.getAlbumId(), key -> new ArrayList<>()).add(song);
+                }
+                LocalStarred.apply(all, FavoriteRegistry.Kind.SONG);
             }
-            for (String id : ids) {
-                List<SongRow> rows = byAlbum.get(id);
-                if (rows != null) for (SongRow row : rows) songs.add(LocalMapping.song(row));
-            }
-            return LocalStarred.apply(songs, FavoriteRegistry.Kind.SONG);
-        }, callback::onSongsCollected, () -> callback.onSongsCollected(new ArrayList<>()));
+            return inOrder(ids, byAlbum);
+        }, callback, () -> callback.accept(inOrder(ids, new HashMap<>())));
+    }
+
+    private static List<List<Child>> inOrder(List<String> ids, Map<String, List<Child>> byAlbum) {
+        List<List<Child>> groups = new ArrayList<>();
+        for (String id : ids) {
+            List<Child> songs = byAlbum.get(id);
+            groups.add(songs != null ? new ArrayList<>(songs) : new ArrayList<>());
+        }
+        return groups;
     }
 
     @NonNull
