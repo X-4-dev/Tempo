@@ -68,4 +68,13 @@ class RatingRegistryTest {
 
         assertEquals(4, Download(read(null)).userRating)
     }
+
+    @Test
+    fun switchingAccountForgetsTheRatings() {
+        RatingRegistry.set("s", 4)
+
+        AccountScope.switched()
+
+        assertEquals(2, RatingRegistry.resolve("s", 2))
+    }
 }

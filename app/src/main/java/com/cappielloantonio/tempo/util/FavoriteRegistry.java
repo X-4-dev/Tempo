@@ -18,6 +18,10 @@ public final class FavoriteRegistry {
 
     private static final WeakListeners<Listener> listeners = new WeakListeners<>();
 
+    static {
+        AccountScope.onSwitch(FavoriteRegistry::clear);
+    }
+
     // One request's decision and the one before it. A refusal strikes its own record and, skipping
     // records already struck, the unaccepted records beneath it that carry the same decision, since
     // those are earlier attempts at the same decision. Any other failed request is withdrawn alone

@@ -19,6 +19,10 @@ public final class RatingRegistry {
     private static final Map<String, Integer> ratings = new ConcurrentHashMap<>();
     private static final WeakListeners<Listener> listeners = new WeakListeners<>();
 
+    static {
+        AccountScope.onSwitch(RatingRegistry::clear);
+    }
+
     private RatingRegistry() {
     }
 
