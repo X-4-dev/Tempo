@@ -10,7 +10,7 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
-import com.cappielloantonio.tempo.database.AppDatabase;
+import com.cappielloantonio.tempo.AppContainer;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.model.GeneratorRow;
 import com.cappielloantonio.tempo.model.QueueInfo;
@@ -88,7 +88,8 @@ public class SmartPlaylistBuilderViewModel extends AndroidViewModel {
         long id = generatorId;
         DatabaseWorker.write(() -> {
             GeneratorRow row = store.get(id);
-            QueueInfo queue = row == null ? null : AppDatabase.getInstance().queueListDao().findBySource(QueueSource.Type.GENERATOR.name(), String.valueOf(id));
+            // Through the queues' lane: on this one a new generator's queue still waiting there was missed (DATA-4)
+            QueueInfo queue = row == null ? null : AppContainer.get().queues().findBySource(QueueSource.Type.GENERATOR.name(), String.valueOf(id));
             main.execute(() -> {
                 if (row == null) {
                     loadFailed.setValue(true);

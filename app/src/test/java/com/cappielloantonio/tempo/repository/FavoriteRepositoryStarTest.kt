@@ -299,6 +299,25 @@ class FavoriteRepositoryStarTest {
         savedStars("s").forEach { assertNull(it.single()) }
     }
 
+    // v1 review DATA-4: the queue's copy was written on the main lane, unordered against the queue
+    // lane's rewrites (a reorder, a shuffle) asked for before, which could put the old star back
+    @Test
+    fun aStarReachesTheQueueOnTheQueuesOwnLane() {
+        val queueLane = org.mockito.Mockito.mock(com.cappielloantonio.tempo.database.DatabaseWorker.Lane::class.java)
+        val queued = mutableListOf<Runnable>()
+        org.mockito.Mockito.doAnswer { queued += it.getArgument<Runnable>(0); null }.`when`(queueLane).write(any())
+        mockStatic(com.cappielloantonio.tempo.database.DatabaseWorker::class.java, org.mockito.Mockito.CALLS_REAL_METHODS).use { worker ->
+            worker.`when`<com.cappielloantonio.tempo.database.DatabaseWorker.Lane> { com.cappielloantonio.tempo.database.DatabaseWorker.queue() }.thenReturn(queueLane)
+
+            repository.star("s", null, null, callback)
+
+            verify(database.dao(ChronologyDao::class.java)).setStarred(eq("s"), any())
+            verify(database.dao(QueueDao::class.java), never()).setStarred(any(), any())
+            queued.forEach { it.run() }
+            verify(database.dao(QueueDao::class.java)).setStarred(eq("s"), any())
+        }
+    }
+
     @Test
     fun anAlbumStarLeavesTheSavedSongsAlone() {
         repository.star(null, "al", null, callback)

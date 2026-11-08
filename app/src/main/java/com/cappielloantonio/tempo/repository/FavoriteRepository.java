@@ -142,9 +142,11 @@ public class FavoriteRepository {
     // and Home's lists show after a restart
     private static void toSavedSongs(String id, Date starred) {
         AppDatabase database = AppDatabase.getInstance();
-        // One transaction for the three, one commit (code health LIB-P10)
+        // The queues on their own lane, as ratings are: on the main lane a rewrite of their rows asked
+        // for before (a reorder, a shuffle) could land after and put the old star back (v1 review DATA-4)
+        DatabaseWorker.queue().write(() -> database.queueDao().setStarred(id, starred));
+        // One transaction for the other two, one commit (code health LIB-P10)
         DatabaseWorker.write(() -> database.runInTransaction(() -> {
-            database.queueDao().setStarred(id, starred);
             database.chronologyDao().setStarred(id, starred);
             database.downloadDao().setStarred(id, starred);
         }));
