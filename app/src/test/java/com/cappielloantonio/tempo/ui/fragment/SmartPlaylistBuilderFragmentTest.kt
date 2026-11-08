@@ -306,6 +306,82 @@ class SmartPlaylistBuilderFragmentTest {
         assertEquals(4, cards())
     }
 
+    // ---- The prompts after a rotation (v1 review FRAG-6) ----------------------------------------
+    // Plain dialogs were gone after a rotation, the text typed with them; the date picker came back
+    // without its listener and dropped the date
+
+    @Test
+    fun aValueBeingTypedSurvivesARotationAndIsAdded() {
+        open()
+        viewModel().addCard(Card(f("genre"), f("genre").matches.first(), null))
+        screen.idle()
+        view<RecyclerView>(R.id.builder_conditions).findViewHolderForAdapterPosition(0)!!.itemView
+            .findViewById<ChipGroup>(R.id.condition_chips).findViewById<View>(R.id.condition_add_chip).performClick()
+        screen.idle()
+        dialog().findViewById<AutoCompleteTextView>(R.id.chip_input)!!.setText("Tango")
+
+        screen.recreate()
+        settle()
+
+        val input = dialog().findViewById<AutoCompleteTextView>(R.id.chip_input)!!
+        assertEquals("Tango", input.text.toString())
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+        assertEquals(CardValue.Texts(listOf("Tango")), viewModel().generatorState!!.form.cards.single().value)
+    }
+
+    @Test
+    fun aLimitBeingTypedSurvivesARotation() {
+        open()
+        val limit = view<AutoCompleteTextView>(R.id.builder_limit)
+        limit.onItemClickListener.onItemClick(null, null, limit.adapter.count - 1, 0)
+        screen.idle()
+        dialog().findViewById<EditText>(R.id.chip_input)!!.setText("300")
+
+        screen.recreate()
+        settle()
+
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+        assertEquals(300, viewModel().generatorState!!.form.limit)
+    }
+
+    @Test
+    fun theDiscardPromptSurvivesARotationAndStillLeaves() {
+        openGenerator(generator())
+        viewModel().setName("Changed")
+        screen.idle()
+        close()
+
+        screen.recreate()
+        settle()
+
+        assertTrue(dialog().isShowing)
+        dialog().getButton(AlertDialog.BUTTON_POSITIVE).performClick()
+        screen.idle()
+        assertTrue(screen.destination != R.id.smartPlaylistBuilderFragment)
+    }
+
+    @Test
+    fun aDatePickedAfterARotationIsKept() {
+        open()
+        val card = Card(f("dateadded"), Match.AFTER_DATE, CardValue.Date(java.time.LocalDate.of(2020, 1, 1)))
+        viewModel().addCard(card)
+        screen.idle()
+        (screen.page as com.cappielloantonio.tempo.ui.fragment.SmartPlaylistBuilderFragment).onPickDate(0, card)
+        screen.idle()
+        // So only the picker's answer can bring 2020 back
+        viewModel().updateCard(0, Card(f("dateadded"), Match.AFTER_DATE, CardValue.Date(java.time.LocalDate.of(2024, 6, 1))))
+
+        screen.recreate()
+        settle()
+
+        val picker = screen.page.childFragmentManager.findFragmentByTag("smart_date") as com.google.android.material.datepicker.MaterialDatePicker<*>
+        picker.requireDialog().findViewById<View>(com.google.android.material.R.id.confirm_button).performClick()
+        screen.idle()
+        assertEquals(CardValue.Date(java.time.LocalDate.of(2020, 1, 1)), viewModel().generatorState!!.form.cards.single().value)
+    }
+
     // ---- Editing a generator ---------------------------------------------------------------------
 
     @Test
