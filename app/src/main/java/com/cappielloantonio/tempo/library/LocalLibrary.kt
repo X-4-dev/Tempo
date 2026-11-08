@@ -568,6 +568,16 @@ class LocalLibrary(
         @JvmStatic
         fun syncEnded() {
             syncRuns.updateAndGet { maxOf(0, it - 1) }
+            syncsEnded.incrementAndGet()
         }
+
+        private val syncsEnded = java.util.concurrent.atomic.AtomicInteger()
+
+        /**
+         * Moves each time a sync ends, whatever it wrote: a list read once and kept (the artist
+         * index) reads again when this has moved since (v1 review VM-6).
+         */
+        @JvmStatic
+        fun contentVersion(): Int = syncsEnded.get()
     }
 }
