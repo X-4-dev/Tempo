@@ -36,6 +36,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.Collectors;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -327,7 +328,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
      * Saves the queue on the server, playing song first; false (nothing sent) without one.
      * {@code onSaved} hears whether the server stored it (v1 review NET-4).
      */
-    public boolean savePlayQueue(@NonNull java.util.function.Consumer<Boolean> onSaved) {
+    public boolean savePlayQueue(@NonNull Consumer<Boolean> onSaved) {
         Child media = getLiveMedia().getValue();
         if (media == null) return false;
 
