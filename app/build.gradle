@@ -43,13 +43,13 @@ android {
     testOptions {
         unitTests.returnDefaultValues = true
         unitTests.includeAndroidResources = true
-        // Gradle's default 512 MB ran out near the end of the suite, in the Robolectric screen tests;
-        // 2 GB did too once the smart playlist screen tests came (2026-10-21: the CPU went to garbage
-        // collection). The build box has RAM to spare but few cores, so the heap is generous.
-        // Two test JVMs (code health T-7, 2026-10-31): the box has 4 cores and 16 GB, and each JVM
-        // holds about half the Robolectric classes, so 4 GB each.
+        // Two test JVMs (code health T-7, 2026-10-31): the box has 4 cores. The heap went 512 MB ->
+        // 2 GB -> 6 GB -> 4 GB each as the suite ran out of it, but that growth was a leak: Mockito's
+        // inline mocks kept every earlier test's activities and themes (2026-11-08, fixed in
+        // testing/TestApplication). Since the fix a JVM keeps under 0.5 GB live and its heap never grew
+        // past 1.6 GB under a 4 GB cap, so 2 GB each (handoff/TESTING.md, "Memory").
         unitTests.all {
-            maxHeapSize = "4g"
+            maxHeapSize = "2g"
             maxParallelForks = 2
             // JVM screenshots (Roborazzi, owner approved 2026-11-03): -Proborazzi.record=true writes the
             // reference images (src/test/screenshots, each test names its file), -Proborazzi.verify=true
