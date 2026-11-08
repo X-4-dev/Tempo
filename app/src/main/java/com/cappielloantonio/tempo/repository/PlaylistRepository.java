@@ -206,6 +206,15 @@ public class PlaylistRepository {
      */
     @NonNull
     public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, @NonNull Runnable onCurrent) {
+        return getShownPlaylistSongsKeptFirst(id, onCurrent, () -> { });
+    }
+
+    /**
+     * As above, with {@code onFailed} run when the server's songs don't come (before the null, if
+     * nothing is shown): the kept songs, if any, are all there will be.
+     */
+    @NonNull
+    public MutableLiveData<ShownPlaylist> getShownPlaylistSongsKeptFirst(String id, @NonNull Runnable onCurrent, @NonNull Runnable onFailed) {
         MutableLiveData<ShownPlaylist> shown = new MutableLiveData<>();
         boolean[] current = {false};
 
@@ -221,6 +230,7 @@ public class PlaylistRepository {
                 .getPlaylist(id)
                 .enqueue(SubsonicCallbacks.onAnswer(response -> {
                     if (response == null || response.getPlaylist() == null) {
+                        onFailed.run();
                         if (shown.getValue() == null) shown.setValue(null);
                         return;
                     }

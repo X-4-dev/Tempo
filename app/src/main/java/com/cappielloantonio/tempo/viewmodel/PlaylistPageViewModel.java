@@ -7,6 +7,7 @@ import android.app.Application;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
+import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.LifecycleOwner;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
@@ -36,6 +37,8 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     private boolean removing;
     // Set once the page shows the server's songs, not the ones kept from a last visit
     private boolean current;
+    // Set when the server's songs didn't come: the ones shown (kept from a last visit) are all there are
+    private boolean failed;
     // The Download waiting for the server's songs, and the list it waits on (whenSongsCurrent)
     @Nullable
     private Observer<List<Child>> waitingForCurrent;
@@ -70,11 +73,12 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * page shows them, otherwise when they arrive (the songs kept from a last visit may be stale).
      * For the Download action, which observed the list on every tap and downloaded the playlist
      * again on every later update: the server's answer, each removal (v1 review FRAG-4, VM-4). A
-     * second tap while the first still waits takes its place: one download.
+     * second tap while the first still waits takes its place: one download. If the server's songs
+     * don't come (offline), the shown ones are taken, as before the fix; with none shown, nothing.
      */
     public void whenSongsCurrent(@NonNull LifecycleOwner owner, @NonNull Consumer<List<Child>> onSongs) {
         LiveData<List<Child>> songs = songLiveList;
-        if (current && songs.getValue() != null) {
+        if ((current || failed) && songs.getValue() != null) {
             onSongs.accept(songs.getValue());
             return;
         }
@@ -82,7 +86,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         Observer<List<Child>> waiting = new Observer<List<Child>>() {
             @Override
             public void onChanged(List<Child> value) {
-                if (!current || value == null || songs != songLiveList) return;
+                if (!(current || failed) || value == null || songs != songLiveList) return;
                 songs.removeObserver(this);
                 waitingForCurrent = null;
                 waitingOn = null;
@@ -92,6 +96,15 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         waitingForCurrent = waiting;
         waitingOn = songs;
         songs.observe(owner, waiting);
+        // This model outlives the page: a wait whose page went first lets go of it (the callback holds the page)
+        owner.getLifecycle().addObserver(new DefaultLifecycleObserver() {
+            @Override
+            public void onDestroy(@NonNull LifecycleOwner destroyed) {
+                if (waitingForCurrent != waiting) return;
+                waitingForCurrent = null;
+                waitingOn = null;
+            }
+        });
     }
 
     @Nullable
@@ -119,6 +132,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         boolean another = this.playlist == null || !Objects.equals(this.playlist.getId(), playlist.getId());
         this.playlist = playlist;
         current = false;
+        failed = false;
         if (shown != null) songLiveList.removeSource(shown);
         // A list of its own, with no value yet: the page (observing after this) shows it loading.
         // Setting null cleared the last songs but read as "Couldn't load these songs", Play off, for
@@ -126,6 +140,12 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         if (another) songLiveList = new MediatorLiveData<>();
         shown = playlistRepository.getShownPlaylistSongsKeptFirst(playlist.getId(), () -> {
             if (this.playlist == playlist) current = true;
+        }, () -> {
+            if (this.playlist != playlist) return;
+            failed = true;
+            // A Download waiting with the kept songs on screen takes them: no later value will wake it
+            Observer<List<Child>> waiting = waitingForCurrent;
+            if (waiting != null && waitingOn == songLiveList) waiting.onChanged(songLiveList.getValue());
         });
         MediatorLiveData<List<Child>> into = songLiveList;
         into.addSource(shown, playlistShown -> {

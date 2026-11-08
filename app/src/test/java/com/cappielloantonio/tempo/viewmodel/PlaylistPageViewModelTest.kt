@@ -41,12 +41,16 @@ class PlaylistPageViewModelTest {
     // Whether the server's songs count as arrived at once; off to test the songs kept from a last visit
     private var serverAnswersAtOnce = true
     private val onCurrent = mutableListOf<Runnable>()
+    private val onFailed = mutableListOf<Runnable>()
 
     @Before
     fun setUp() {
-        `when`(playlists.getShownPlaylistSongsKeptFirst(anyString(), any())).thenAnswer {
+        `when`(playlists.getShownPlaylistSongsKeptFirst(anyString(), any(), any())).thenAnswer {
             val current = it.getArgument<Runnable>(1)
-            if (serverAnswersAtOnce) current.run() else onCurrent.add(current)
+            if (serverAnswersAtOnce) current.run() else {
+                onCurrent.add(current)
+                onFailed.add(it.getArgument(2))
+            }
             songs
         }
         `when`(playlists.getPinnedPlaylists()).thenReturn(pins)
@@ -150,7 +154,7 @@ class PlaylistPageViewModelTest {
     fun anotherPlaylistDoesNotShowTheLastOnesSongsWhileItsOwnLoad() {
         songs.value = shown(listOf(Child(id = "a"), Child(id = "b")))
         val other = MutableLiveData<ShownPlaylist>()
-        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any())).thenReturn(other)
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any(), any())).thenReturn(other)
 
         viewModel.setPlaylist(Playlist("q"))
 
@@ -172,7 +176,7 @@ class PlaylistPageViewModelTest {
     @Test
     fun aPlaylistWhoseSongsFailedSaysSo() {
         val failed = MutableLiveData<ShownPlaylist>()
-        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any())).thenReturn(failed)
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("q"), any(), any())).thenReturn(failed)
         viewModel.setPlaylist(Playlist("q"))
         val seen = mutableListOf<List<Child>?>()
         viewModel.playlistSongLiveList.observeForever { seen += it }
@@ -187,7 +191,7 @@ class PlaylistPageViewModelTest {
     fun theSamePlaylistSetAgainKeepsItsSongsMeanwhile() {
         songs.value = shown(listOf(Child(id = "a")))
         val again = MutableLiveData<ShownPlaylist>()
-        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())).thenReturn(again)
+        `when`(repository().getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any(), any())).thenReturn(again)
 
         viewModel.setPlaylist(Playlist("p"))
 
@@ -275,7 +279,7 @@ class PlaylistPageViewModelTest {
 
         verify(repository()).insert(playlist)
         verify(repository()).delete(playlist)
-        verify(repository(), times(1)).getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any())
+        verify(repository(), times(1)).getShownPlaylistSongsKeptFirst(org.mockito.ArgumentMatchers.eq("p"), any(), any())
         assertTrue(viewModel.playlist === playlist)
     }
 
@@ -345,6 +349,25 @@ class PlaylistPageViewModelTest {
 
         // Two taps while waiting: still one download, of the server's songs
         assertEquals(listOf(listOf("a", "b")), downloaded)
+    }
+
+    // Review of fix/v1-mediums: offline, the wait for the server's songs never ended and Download did nothing
+    @Test
+    fun whenTheServersSongsDontComeTheDownloadTakesTheShownOnes() {
+        serverAnswersAtOnce = false
+        viewModel.setPlaylist(Playlist("q"))
+        viewModel.playlistSongLiveList.observeForever { }
+        songs.value = shown(listOf(Child(id = "kept")))
+        val downloaded = mutableListOf<List<String>>()
+
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+        onFailed.single().run()
+        // A tap after the failure takes them at once
+        viewModel.whenSongsCurrent(page) { list -> downloaded.add(list.map { it.id }) }
+
+        assertEquals(listOf(listOf("kept"), listOf("kept")), downloaded)
+        // Still not current: a removal by position stays off
+        assertEquals(-1, viewModel.indexInPlaylist(Child(id = "kept")))
     }
 
     @Test
