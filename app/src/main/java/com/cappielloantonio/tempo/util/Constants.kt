@@ -1,7 +1,6 @@
 package com.cappielloantonio.tempo.util
 
 object Constants {
-    const val SHARED_PREF_KEY = "play-shared-preferences"
 
     // The unified search's arguments (search.SearchSpec and friends, Serializable)
     const val SEARCH_SCOPE = "SEARCH_SCOPE"
@@ -32,10 +31,6 @@ object Constants {
     // A song sheet opened from a playlist page: the playlist and the song's index in all of it (B8)
     const val PLAYLIST_ID = "PLAYLIST_ID"
     const val PLAYLIST_INDEX = "PLAYLIST_INDEX"
-    const val MUSIC_FOLDER_OBJECT = "MUSIC_FOLDER_OBJECT"
-    const val MUSIC_DIRECTORY_OBJECT = "MUSIC_DIRECTORY_OBJECT"
-    const val MUSIC_INDEX_OBJECT = "MUSIC_DIRECTORY_OBJECT"
-    const val MUSIC_DIRECTORY_ID = "MUSIC_DIRECTORY_ID"
 
     const val ALBUM_RECENTLY_PLAYED = "ALBUM_RECENTLY_PLAYED"
     const val ALBUM_MOST_PLAYED = "ALBUM_MOST_PLAYED"
@@ -68,8 +63,6 @@ object Constants {
     const val PLAYLIST_ORDER_BY_RANDOM = "ORDER_BY_RANDOM"
 
     const val MEDIA_TYPE_MUSIC = "music"
-    const val MEDIA_TYPE_AUDIOBOOK = "audiobook"
-    const val MEDIA_TYPE_VIDEO = "video"
 
     const val MEDIA_RECENTLY_PLAYED = "MEDIA_RECENTLY_PLAYED"
     const val MEDIA_MOST_PLAYED = "MEDIA_MOST_PLAYED"

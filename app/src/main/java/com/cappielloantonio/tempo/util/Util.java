@@ -19,12 +19,8 @@ public class Util {
     }
 
     public static <T> Predicate<T> distinctByKey(Function<? super T, Object> keyExtractor) {
-        try {
-            Map<Object, Boolean> uniqueMap = new ConcurrentHashMap<>();
-            return t -> uniqueMap.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
-        } catch (NullPointerException exception) {
-            return null;
-        }
+        Map<Object, Boolean> uniqueMap = new ConcurrentHashMap<>();
+        return t -> uniqueMap.putIfAbsent(keyExtractor.apply(t), Boolean.TRUE) == null;
     }
 
     public static String toPascalCase(String name) {
