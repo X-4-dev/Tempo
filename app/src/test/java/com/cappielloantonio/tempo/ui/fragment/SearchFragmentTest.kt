@@ -227,6 +227,53 @@ class SearchFragmentTest {
         assertTrue(Preferences.getSearchRecents()!!.contains("\"kob\""))
     }
 
+    // ---- Back from a result (v1 review FRAG-5) -----------------------------------------------------
+
+    private fun keyboardUp(): Boolean {
+        val keyboard = screen.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
+        return org.robolectric.Shadows.shadowOf(keyboard).isSoftInputVisible
+    }
+
+    @Test
+    fun comingBackFromAResultDoesNotOpenTheKeyboardAgain() {
+        synced()
+        openSearch()
+        assertTrue("the first opening asks for the keyboard", keyboardUp())
+        type("kind")
+
+        row("Kind of Blue").performClick()
+        screen.idle()
+        assertEquals(R.id.albumPageFragment, screen.destination)
+        assertFalse(keyboardUp())
+
+        screen.activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+
+        assertEquals(R.id.searchFragment, screen.destination)
+        assertFalse(keyboardUp())
+    }
+
+    @Test
+    fun comingBackFromAResultDoesNotOpenTheFilterSheetAgain() {
+        synced()
+        openSearch(Bundle().apply {
+            putSerializable(Constants.SEARCH_PRESET, com.cappielloantonio.tempo.search.SearchSpec())
+            putBoolean(Constants.SEARCH_OPEN_FILTERS, true)
+        })
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        sheet.dismiss()
+        settle()
+        type("kind")
+
+        row("Kind of Blue").performClick()
+        screen.idle()
+        screen.activity.onBackPressedDispatcher.onBackPressed()
+        settle()
+
+        assertEquals(R.id.searchFragment, screen.destination)
+        assertEquals(null, screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG))
+    }
+
     @Test
     fun theSongsChipListsSongsAndPlaysThemAll() {
         synced()

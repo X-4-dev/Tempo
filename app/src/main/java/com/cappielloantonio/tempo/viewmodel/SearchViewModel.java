@@ -121,10 +121,12 @@ public class SearchViewModel extends AndroidViewModel {
 
     /**
      * Sets up the search a page opened, once per view model (a rotation keeps what the user did
-     * since): its scope and kind, or a fresh start.
+     * since): its scope and kind, or a fresh start. Answers whether this was the first: the page focuses
+     * the field and opens the filter sheet only then, not on a return from the back stack or a
+     * rotation (v1 review FRAG-5).
      */
-    public void start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
-        if (started) return;
+    public boolean start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
+        if (started) return false;
         started = true;
         // A long list comes back from its file; gone (the cache cleared), the search looks everywhere
         SearchScope resolved = ScopeStore.resolve(getApplication(), preset != null ? preset.getScope() : scope);
@@ -133,6 +135,7 @@ public class SearchViewModel extends AndroidViewModel {
         spec.setValue(first);
         loadStartPage();
         run();
+        return true;
     }
 
     @NonNull
