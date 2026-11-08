@@ -193,13 +193,14 @@ object SearchSql {
     }
 
     /**
-     * [column] being the words, then starting with them, then the rest, [then] between equals. With
-     * [indexed], the full-text column holding [column]: the rows found by the index's other columns
-     * come after all of these (see Query.parts).
+     * [column] being the words, then starting with them, then the rest, [then] between equals. [column]
+     * is a folded name (`search_`, LIB-1), compared with the words folded alike: SQLite's NOCASE and
+     * LIKE fold ASCII only, so "αγαπη" didn't put "Αγάπη" first. With [indexed], the full-text column
+     * holding [column]: the rows found by the index's other columns come after all of these (see Query.parts).
      */
     private fun Query.bestMatch(column: String, spec: SearchSpec, then: String, indexed: String? = null) {
-        val text = FtsQuery.withApostrophes(spec.text.trim())
-        order = "CASE WHEN $column = ? COLLATE NOCASE THEN 0 WHEN $column LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, $then"
+        val text = FtsQuery.fold(FtsQuery.withApostrophes(spec.text.trim())).orEmpty()
+        order = "CASE WHEN $column = ? THEN 0 WHEN $column LIKE ? ESCAPE '\\' THEN 1 ELSE 2 END, $then"
         orderArgs.add(text)
         orderArgs.add(likePrefix(text))
         nameColumn = indexed
@@ -285,10 +286,10 @@ object SearchSql {
             // Walked, each run comes in name order from the index: the names that are the words or start
             // with them come first, in their own run (namesStartingWith), as they do without a walk
             SearchSort.BEST_MATCH -> if (walked) {
-                q.bestMatch("song.title", spec, ties, indexed = "title")
+                q.bestMatch("song.search_title", spec, ties, indexed = "search_title")
                 q.order = ties
                 q.orderArgs.clear()
-            } else q.bestMatch("song.title", spec, ties, indexed = "title")
+            } else q.bestMatch("song.search_title", spec, ties, indexed = "search_title")
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "song.year DESC, $ties"
             // With words, one sort of their matches: as two runs each read them all again ("l": 0.6 s became 1 s)
@@ -546,7 +547,7 @@ object SearchSql {
         }
         val ties = "album.sort_name, album.id"
         when (spec.effectiveSort()) {
-            SearchSort.BEST_MATCH -> q.bestMatch("album.name", spec, ties, indexed = "name")
+            SearchSort.BEST_MATCH -> q.bestMatch("album.search_name", spec, ties, indexed = "search_name")
             SearchSort.NAME -> q.order = ties
             SearchSort.YEAR -> q.order = "album.max_year DESC, $ties"
             SearchSort.MOST_PLAYED -> mostPlayed(q, "(SELECT SUM(f.play_count) FROM song s JOIN song_facts f ON f.song_rowid = s.rowid WHERE s.album_id = album.id) DESC, $ties", PLAYED_ALBUMS, ties, q.from)
@@ -596,7 +597,7 @@ object SearchSql {
         }
         val ties = "artist.sort_name, artist.id"
         // Artists have no year, plays or date added of their own: those orders keep the name
-        if (spec.effectiveSort() == SearchSort.BEST_MATCH) q.bestMatch("artist.name", spec, "artist.album_count DESC, $ties") else q.order = ties
+        if (spec.effectiveSort() == SearchSort.BEST_MATCH) q.bestMatch("artist.search_name", spec, "artist.album_count DESC, $ties") else q.order = ties
         return q
     }
 

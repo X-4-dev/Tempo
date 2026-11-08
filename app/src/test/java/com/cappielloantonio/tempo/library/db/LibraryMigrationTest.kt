@@ -6,7 +6,6 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import org.junit.After
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -14,9 +13,10 @@ import org.robolectric.annotation.SQLiteMode
 import java.util.concurrent.Executors
 
 /**
- * An older library opened by this version. Version 9 to 10 (the genre rows' song rowids, filled in the
- * background) has a migration. Anything older is rebuilt and synced again: migrations 2 to 8 were
- * pruned once every device was on 9 or later (code health LIB-X1, owner 2026-11-04).
+ * An older library opened by this version. None has a migration: version 11's word index needs every
+ * name folded again (LIB-1), so anything older is rebuilt and synced again. Migrations 2 to 8 were
+ * pruned once every device was on 9 or later (code health LIB-X1, owner 2026-11-04), 9 to 10 with
+ * version 11.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
@@ -59,7 +59,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(10, db!!.openHelper.readableDatabase.version)
+            assertEquals(11, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -94,7 +94,7 @@ class LibraryMigrationTest {
             assertEquals(null, dao.album("a1"))
             assertTrue(dao.lovedSongs().isEmpty())
             assertEquals(null, db!!.syncDao().state())
-            assertEquals(10, db!!.openHelper.readableDatabase.version)
+            assertEquals(11, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -113,42 +113,32 @@ class LibraryMigrationTest {
     private fun count(sql: String): Int =
         db!!.openHelper.readableDatabase.query(sql).use { it.moveToFirst(); it.getInt(0) }
 
-    /** A version 9 file: two songs in a genre, its genre rows without the song_rowid column and its index. */
-    private fun versionNine() {
+    /** A file numbered version 10 (made with this schema; only the number decides): an album, a song and a finished sync. */
+    private fun versionTen() {
         LibraryDatabase.open(context, name).apply { openHelper.writableDatabase; close() }
         SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { old ->
-            // Back to version 9's genre rows (the SQLite here can drop a column)
-            old.execSQL("DROP INDEX ${com.cappielloantonio.tempo.search.SearchSql.GENRE_ROWID_INDEX}")
-            old.execSQL("ALTER TABLE song_genre DROP COLUMN song_rowid")
-            old.execSQL("INSERT INTO genre (id, name, song_count, album_count, seen_scan) VALUES ('g1', 'Pop', 2, 1, 1)")
-            for ((rowid, id) in listOf(7 to "s1", 9 to "s2")) {
-                old.execSQL("INSERT INTO song (rowid, id, album_id, title, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan) "
-                    + "VALUES ($rowid, '$id', 'a1', 'Song $id', 1, 1, 2015, 60, 320, 44100, 16, 2, 0, 5, 1)")
-            }
-            old.execSQL("INSERT INTO song_genre (song_id, genre_id) VALUES ('s1', 'g1'), ('s2', 'g1')")
-            old.version = 9
+            old.execSQL("INSERT INTO album (id, name, song_count, duration, min_year, max_year, compilation, imported_at, created_at, seen_scan, rating) VALUES ('a1', 'Αγάπη', 1, 0, 0, 1999, 0, 0, 5, 1, 0)")
+            old.execSQL("INSERT INTO song (id, album_id, title, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan) "
+                + "VALUES ('s1', 'a1', 'Αγάπη μου', 1, 1, 2015, 60, 320, 44100, 16, 2, 0, 5, 1)")
+            old.execSQL("INSERT INTO sync_state (id, scan_id, next_offset, stage_first_total, stage_last_total, stage_received, sweep_ok, scan_moved, started_at, finished_at, pending_watermark, watermark, ready_genres, ready_artists, ready_albums, ready_songs, full_scan_done, last_success_at, listening_mark) VALUES (1, 1, 0, -1, -1, 0, '', 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0)")
+            old.version = 10
         }
     }
 
     @Test
-    fun migratesNineToTenKeepingTheGenreRowsForTheBackgroundFill() {
-        versionNine()
-        db = androidx.room.Room.databaseBuilder(context, LibraryDatabase::class.java, name)
-            .addMigrations(LibraryDatabase.MIGRATION_9_10)
-            .addCallback(LibraryDatabase.TRIGGERS)
-            .build()
+    fun aVersionTenLibraryIsRebuiltForTheFoldedWordIndex() {
+        // LIB-1: its word index holds Greek names with their accents; folding them needs every name again
+        versionTen()
+
+        db = LibraryDatabase.open(context, name)
 
         Executors.newSingleThreadExecutor().submit {
-            val raw = db!!.openHelper.writableDatabase
-            assertEquals(10, raw.version)
-            // The rows are kept, their rowids not filled yet, and the search reads genres the old way
-            assertEquals(2, count("SELECT COUNT(*) FROM song_genre WHERE song_rowid = 0"))
-            assertFalse(GenreRowids.indexed(raw))
-            var after: Long? = GenreRowids.start(raw)
-            while (after != null) after = GenreRowids.step(raw, after)
-            assertTrue(GenreRowids.indexed(raw))
-            assertEquals(7, count("SELECT song_rowid FROM song_genre WHERE song_id = 's1'"))
-            assertEquals(9, count("SELECT song_rowid FROM song_genre WHERE song_id = 's2'"))
+            assertEquals(null, db!!.browseDao().album("a1"))
+            assertEquals(null, db!!.syncDao().state())
+            assertEquals(0, count("SELECT COUNT(*) FROM song"))
+            assertEquals(11, db!!.openHelper.readableDatabase.version)
+            // The word indexes' update triggers are there for the new tables
+            assertEquals(6, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_%_UPDATE'"))
         }.get()
     }
 

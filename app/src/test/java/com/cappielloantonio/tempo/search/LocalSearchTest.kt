@@ -103,6 +103,26 @@ class LocalSearchTest {
     }
 
     @Test
+    fun greekTypedWithoutAccentsFindsAndOrdersAccentedNames() {
+        // LIB-1: the word index kept Greek accents, so "αγαπη" found none of these; the best-match
+        // order compared with NOCASE, which folds ASCII only. No order names: the lead run, read from
+        // them, would place these songs itself
+        library.seed {
+            artist(ArtistRow(id = "gr-ar", name = "Μάλαμας", albumCount = 1))
+            album(AlbumRow(id = "gr", name = "Τραγούδια", albumArtistId = "gr-ar", maxYear = 2000, minYear = 2000))
+            song(SongRow(id = "mia", albumId = "gr", title = "Μια Αγάπη", artistId = "gr-ar", year = 2000))
+            song(SongRow(id = "mou", albumId = "gr", title = "ΑΓΑΠΗ ΜΟΥ", artistId = "gr-ar", year = 2000))
+            song(SongRow(id = "agapi", albumId = "gr", title = "Αγάπη", artistId = "gr-ar", year = 2000))
+        }
+
+        assertEquals(listOf("agapi", "mou", "mia"), songIds(SearchSpec("αγαπη")))
+        assertEquals(listOf("agapi", "mou", "mia"), songIds(SearchSpec("ΑΓΆΠΗ")))
+        assertEquals(3, LocalSearch.songCount(library.db, SearchSpec("αγαπη"), null, null))
+        assertEquals(listOf("gr"), albumIds(SearchSpec("τραγουδια")))
+        assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμας")))
+    }
+
+    @Test
     fun textWithoutWordsFindsNothing() {
         assertEquals(emptyList<String>(), songIds(SearchSpec("?!")))
     }
