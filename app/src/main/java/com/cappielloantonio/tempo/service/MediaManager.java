@@ -318,6 +318,7 @@ public class MediaManager {
         if (!browser.isConnected()) return;
         shownQueueId = queueId;
         shownVersion = version;
+        items = forQueue(queueId, items);
         // A start index past the songs that mapped would throw
         int at = items.isEmpty() ? 0 : Math.max(0, Math.min(index, items.size() - 1));
         // setMediaItems keeps play-when-ready: a queue that shouldn't play would carry on the old one's playing
@@ -621,7 +622,7 @@ public class MediaManager {
                 }
                 shownQueueId = loaded.queue.getId();
                 shownVersion = loaded.queue.getContentsVersion();
-                onLoaded.accept(loaded);
+                onLoaded.accept(new Loaded(loaded.queue, forQueue(loaded.queue.getId(), loaded.items), loaded.index, loaded.positionMs, loaded.order));
             });
         });
     }
@@ -1109,13 +1110,43 @@ public class MediaManager {
 
     /** Stores where the queue on the player was left (song, position, modes, shuffle order). */
     public static void saveQueueState(Player player) {
-        saveShown(shownQueueId, QueueState.of(player, shownVersion));
+        String queueId = shownQueueId;
+        // Still the last queue's songs: a switch has set the new one, the player hasn't got it yet
+        if (!isOf(player.getCurrentMediaItem(), queueId)) return;
+        saveShown(queueId, QueueState.of(player, shownVersion));
     }
 
     // The per-song writes go to the queue on the player, not to whatever is current
     public static void setLastPlayedTimestamp(MediaItem mediaItem) {
         String queueId = shownQueueId;
-        if (mediaItem != null && queueId != null) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
+        if (mediaItem != null && queueId != null && isOf(mediaItem, queueId)) getQueueRepository().setLastPlayedTimestamp(queueId, mediaItem.mediaId);
+    }
+
+    /**
+     * {@code items} marked with the queue they were put on the player for, so a save made before
+     * the player has them isn't stored under that queue (v1 review PB-12). Songs added later
+     * (Add to queue, Play next, continuous play) carry no mark and count as the shown queue's.
+     */
+    static List<MediaItem> forQueue(String queueId, List<MediaItem> items) {
+        List<MediaItem> marked = new ArrayList<>(items.size());
+        for (MediaItem item : items) {
+            Bundle extras = item.mediaMetadata.extras != null ? new Bundle(item.mediaMetadata.extras) : new Bundle();
+            extras.putString(Constants.QUEUE_ID_EXTRA, queueId);
+            marked.add(item.buildUpon().setMediaMetadata(item.mediaMetadata.buildUpon().setExtras(extras).build()).build());
+        }
+        return marked;
+    }
+
+    /** The queue {@code item} was put on the player for; null when it carries none (see {@link #forQueue}). */
+    @Nullable
+    static String queueOf(@Nullable MediaItem item) {
+        Bundle extras = item != null ? item.mediaMetadata.extras : null;
+        return extras != null ? extras.getString(Constants.QUEUE_ID_EXTRA) : null;
+    }
+
+    private static boolean isOf(@Nullable MediaItem item, @Nullable String queueId) {
+        String marked = queueOf(item);
+        return marked == null || marked.equals(queueId);
     }
 
     // Several player events fire when a track starts (tracks changed, playback started), each

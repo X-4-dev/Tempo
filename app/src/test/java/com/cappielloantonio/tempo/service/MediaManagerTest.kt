@@ -1238,6 +1238,45 @@ class MediaManagerTest {
         verify(queues).saveState(equal("Q"), matching { it.shuffle && it.shuffleOrder == "2,0,1" })
     }
 
+    // PB-12: between a switch and the player getting the new songs, the player still plays the old
+    // queue's; a song both queues hold must not have the old one's position saved under the new one
+    @Test
+    fun aSaveBeforeTheSwitchReachesThePlayerIsDropped() {
+        MediaManager.shownQueueId = "B"
+        nowPlaying = MediaManager.forQueue("A", listOf(item("shared"))).single()
+
+        MediaManager.saveQueueState(browser)
+        runThreads()
+
+        verify(queues, never()).saveState(anyString(), anything())
+    }
+
+    @Test
+    fun aSongOfTheShownQueueIsSaved() {
+        MediaManager.shownQueueId = "B"
+        nowPlaying = MediaManager.forQueue("B", listOf(item("shared"))).single()
+
+        MediaManager.saveQueueState(browser)
+        runThreads()
+
+        verify(queues).saveState(equal("B"), matching { it.currentSongId == "shared" })
+    }
+
+    @Test
+    fun theSongsASwitchPutsOnThePlayerNameTheirQueue() {
+        `when`(queues.makeCurrent("N")).thenReturn(queueInfo("N"))
+        stored("N", "n1", "n2")
+        var sent: List<MediaItem> = emptyList()
+
+        MediaManager.switchQueue(future, "N")
+        runThreads()
+
+        verify(browser).setMediaItems(matching<List<MediaItem>> { sent = it; true }, anyInt(), anyLong())
+        assertEquals(listOf("N", "N"), sent.map { MediaManager.queueOf(it) })
+        assertEquals("the song's own extras stay", listOf(Constants.MEDIA_TYPE_MUSIC, Constants.MEDIA_TYPE_MUSIC),
+            sent.map { it.mediaMetadata.extras!!.getString("type") })
+    }
+
     @Test
     fun deletingTheCurrentQueueSwitchesPausedToTheNextOne() {
         isPlaying = true
