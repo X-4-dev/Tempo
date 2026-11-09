@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.service;
 
 import android.app.Notification;
 import android.content.Context;
+import android.content.res.Resources;
 import android.util.Log;
 
 import androidx.annotation.NonNull;
@@ -14,6 +15,7 @@ import androidx.media3.exoplayer.scheduler.Requirements;
 import androidx.media3.exoplayer.scheduler.Scheduler;
 
 import com.cappielloantonio.tempo.R;
+import com.cappielloantonio.tempo.util.AppLocale;
 import com.cappielloantonio.tempo.util.DownloadUtil;
 
 import java.util.List;
@@ -27,6 +29,14 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
 
     public DownloaderService() {
         super(FOREGROUND_NOTIFICATION_ID, DEFAULT_FOREGROUND_NOTIFICATION_UPDATE_INTERVAL, DownloadUtil.DOWNLOAD_NOTIFICATION_CHANNEL_ID, R.string.exo_download_notification_channel_name, 0);
+    }
+
+    private final AppLocale.Holder locale = new AppLocale.Holder();
+
+    // Its notifications in the in-app language on Android 11 and 12 too (v1 review UTIL-3)
+    @Override
+    public Resources getResources() {
+        return locale.resources(getBaseContext(), super.getResources());
     }
 
     @Override

@@ -6,6 +6,7 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
+import android.content.res.Resources
 import android.media.audiofx.AudioEffect
 import android.net.Network
 import android.os.Bundle
@@ -38,6 +39,7 @@ import android.widget.Toast
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
+import com.cappielloantonio.tempo.util.AppLocale
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.CoverUri
 import com.cappielloantonio.tempo.util.DownloadUtil
@@ -114,6 +116,11 @@ class MediaService : MediaLibraryService() {
     private lateinit var playbackRecovery: PlaybackRecovery
     private lateinit var modeButtons: NotificationModeButtons
     private var customLayout = ImmutableList.of<CommandButton>()
+
+    private val locale = AppLocale.Holder()
+
+    // Its notifications and messages in the in-app language on Android 11 and 12 too (v1 review UTIL-3)
+    override fun getResources(): Resources = locale.resources(baseContext, super.getResources())
 
     override fun onCreate() {
         super.onCreate()
