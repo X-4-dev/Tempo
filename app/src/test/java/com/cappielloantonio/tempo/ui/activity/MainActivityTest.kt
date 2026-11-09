@@ -163,6 +163,23 @@ class MainActivityTest {
         assertEquals("the bottom navigation stays out of the way", screen.activity.bind.bottomNavigation.height.toFloat(), screen.activity.bind.bottomNavigation.translationY)
     }
 
+    // FRAG-8 (code review): the sheet's slide skips the mini player while the player has no view, so
+    // a player replaced while open (as at login) must start with its mini player out of the way
+    @Test
+    fun aPlayerReplacedWhileOpenHidesItsMiniPlayer() {
+        playerOpen()
+
+        screen.activity.supportFragmentManager.beginTransaction()
+            .replace(R.id.player_bottom_sheet, com.cappielloantonio.tempo.ui.fragment.PlayerBottomSheetFragment(), "PlayerBottomSheet")
+            .commitNow()
+        screen.idleFor(1_000)
+
+        assertEquals(STATE_EXPANDED, sheet().state)
+        val header = screen.activity.findViewById<View>(R.id.player_header_layout)
+        assertEquals(View.GONE, header.visibility)
+        assertEquals(0f, header.alpha)
+    }
+
     // FRAG-3: the start-up checks ran in every onCreate, so a rotation asked about the battery
     // again after "Not now", and stacked a second prompt over one left open
     @Test
