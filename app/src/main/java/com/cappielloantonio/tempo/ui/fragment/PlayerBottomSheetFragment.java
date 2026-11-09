@@ -11,12 +11,14 @@ import android.view.ViewGroup;
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
+import androidx.annotation.VisibleForTesting;
 import androidx.core.view.OneShotPreDrawListener;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
+import androidx.media3.common.util.Util;
 import androidx.media3.session.MediaBrowser;
 import androidx.viewpager2.widget.ViewPager2;
 
@@ -38,6 +40,7 @@ import com.google.android.material.elevation.SurfaceColors;
 import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.Objects;
+import java.util.function.Consumer;
 import java.util.stream.IntStream;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -193,8 +196,22 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void setHeaderMediaController() {
-        bind.playerHeaderLayout.playerHeaderButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_play_pause).performClick());
-        bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view -> bind.getRoot().findViewById(R.id.exo_next).performClick());
+        bind.playerHeaderLayout.playerHeaderButton.setOnClickListener(view ->
+                pressPlayerButton(bind == null ? null : bind.getRoot(), R.id.exo_play_pause, connectedBrowser, Util::handlePlayPauseButtonAction));
+        bind.playerHeaderLayout.playerHeaderNextMediaButton.setOnClickListener(view ->
+                pressPlayerButton(bind == null ? null : bind.getRoot(), R.id.exo_next, connectedBrowser, Player::seekToNext));
+    }
+
+    /**
+     * The full player's button {@code id}, else {@code action} on the player directly. The full
+     * player is built after the first frame (initViewPager), so a tap on the mini player just after a
+     * cold start found no button and crashed (v1 review FRAG-8).
+     */
+    @VisibleForTesting
+    static void pressPlayerButton(@Nullable View root, int id, @Nullable Player player, Consumer<Player> action) {
+        View button = root == null ? null : root.findViewById(id);
+        if (button != null) button.performClick();
+        else if (player != null) action.accept(player);
     }
 
     private void setHeaderNextButtonState(boolean isEnabled) {
@@ -202,8 +219,11 @@ public class PlayerBottomSheetFragment extends Fragment {
         bind.playerHeaderLayout.playerHeaderNextMediaButton.setAlpha(isEnabled ? (float) 1.0 : (float) 0.3);
     }
 
+    /** The mini player, or null while this has no view (FRAG-8: e.g. just after the player is replaced at logout). */
+    @Nullable
     public View getPlayerHeader() {
-        return requireView().findViewById(R.id.player_header_layout);
+        View view = getView();
+        return view == null ? null : view.findViewById(R.id.player_header_layout);
     }
 
     public void goBackToFirstPage() {

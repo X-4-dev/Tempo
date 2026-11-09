@@ -237,10 +237,11 @@ final class PlayerSheetController {
 
     private void animateSheet(float slideOffset) {
         PlayerBottomSheetFragment player = player();
-        if (player != null) {
+        View header = player == null ? null : player.getPlayerHeader();
+        if (header != null) {
             float condensedSlideOffset = Math.max(0.0f, Math.min(0.2f, slideOffset - 0.2f)) / 0.2f;
-            player.getPlayerHeader().setAlpha(1 - condensedSlideOffset);
-            player.getPlayerHeader().setVisibility(condensedSlideOffset > 0.99 ? View.GONE : View.VISIBLE);
+            header.setAlpha(1 - condensedSlideOffset);
+            header.setVisibility(condensedSlideOffset > 0.99 ? View.GONE : View.VISIBLE);
         }
     }
 
