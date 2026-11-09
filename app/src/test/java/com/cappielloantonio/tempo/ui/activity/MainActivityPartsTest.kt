@@ -6,6 +6,8 @@ import android.view.View
 import androidx.arch.core.executor.testing.InstantTaskExecutorRule
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.subsonic.ServerAddress
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
 import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog
@@ -187,6 +189,32 @@ class MainActivityPartsTest {
         assertEquals(R.id.loginFragment, screen.destination)
         assertNull(Preferences.getPassword())
         assertTrue(ShadowToast.getTextOfLatestToast().contains("gonic"))
+    }
+
+    // v1 review FRAG-9: a local-address probe answering after a rotation reached the destroyed
+    // activity too, which logged out a second time on the dead activity (its quit() cleared the view
+    // models the new one had inherited)
+    @Test
+    fun aProbeAnsweringAfterARotationIsHandledByTheNewActivityOnly() {
+        val probes = mutableListOf<(SubsonicResponse?) -> Unit>()
+        ServerAddress.probe = ServerAddress.Probe { _, answer -> probes += answer }
+        try {
+            screen.signedIn()
+            Preferences.setLocalAddress("http://192.168.1.10:4533")
+            screen.launch()
+            assertEquals("the start's check probes the local address", 1, probes.size)
+
+            screen.recreate()
+            screen.idle()
+
+            probes.single()(SubsonicResponse().apply { status = "ok"; type = "gonic" })
+            screen.idle()
+
+            assertEquals(R.id.loginFragment, screen.destination)
+            assertEquals("one refusal, from the new activity", 1, ShadowToast.shownToastCount())
+        } finally {
+            ServerAddress.reset()
+        }
     }
 
     // Bug fix (UI-D): back from another app with the question still up, a second failed check
