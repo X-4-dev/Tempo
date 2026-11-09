@@ -109,7 +109,7 @@ class QueuePreloaderTest {
     }
 
     private fun upcoming(count: Int = 2) =
-        QueuePreloader.collectUpcomingStreamUris(context, player, count).map { it.getQueryParameter("id") ?: it.toString() }
+        QueuePreloader.collectUpcomingStreamUris(context, player, count, DownloadUtil.getDownloadTracker(context)).map { it.getQueryParameter("id") ?: it.toString() }
 
     private fun network(type: Int) {
         shadowOf(context.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(

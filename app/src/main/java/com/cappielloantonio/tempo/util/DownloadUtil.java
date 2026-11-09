@@ -215,7 +215,7 @@ public final class DownloadUtil {
      * the io lane at start-up, and {@link DownloadChanges} then redraws the marks on show.
      */
     public static boolean isDownloadedIfTracked(String songId) {
-        DownloaderManager tracker = downloaderManager;
+        DownloaderManager tracker = trackerIfBuilt();
         return tracker != null && tracker.isDownloaded(songId);
     }
 

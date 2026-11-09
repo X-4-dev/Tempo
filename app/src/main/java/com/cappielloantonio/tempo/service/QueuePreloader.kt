@@ -122,7 +122,7 @@ object QueuePreloader {
         context: Context,
         player: Player,
         count: Int,
-        tracker: DownloaderManager = DownloadUtil.getDownloadTracker(context)
+        tracker: DownloaderManager
     ): List<Uri> {
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return emptyList()
