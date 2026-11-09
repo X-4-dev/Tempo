@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo;
 import android.app.Application;
 import android.content.Context;
 import android.content.SharedPreferences;
+import android.content.res.Resources;
 
 import androidx.annotation.NonNull;
 import androidx.preference.PreferenceManager;
@@ -14,6 +15,7 @@ import com.cappielloantonio.tempo.subsonic.Subsonic;
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient;
 import com.cappielloantonio.tempo.subsonic.SubsonicPreferences;
 import com.cappielloantonio.tempo.util.AccountScope;
+import com.cappielloantonio.tempo.util.AppLocale;
 import com.cappielloantonio.tempo.util.DebugChecks;
 import com.cappielloantonio.tempo.util.FreshStart;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -37,6 +39,18 @@ public class App extends Application implements androidx.work.Configuration.Prov
     @Override
     public androidx.work.Configuration getWorkManagerConfiguration() {
         return new androidx.work.Configuration.Builder().build();
+    }
+
+    private final AppLocale.Holder locale = new AppLocale.Holder();
+
+    /**
+     * In the in-app language on Android 11 and 12 too, where AppCompat applies it only to its
+     * activities: queue names, toasts, notifications and the workers' texts read their strings
+     * here (v1 review UTIL-3).
+     */
+    @Override
+    public Resources getResources() {
+        return locale.resources(getBaseContext(), super.getResources());
     }
 
     @Override

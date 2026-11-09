@@ -29,6 +29,7 @@ import org.mockito.ArgumentMatchers.anyString
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.mockStatic
+import org.mockito.Mockito.never
 import org.mockito.Mockito.`when`
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkInfo
@@ -52,6 +53,7 @@ class QueuePreloaderTest {
     private lateinit var originalExecutor: Executor
     private lateinit var downloads: MockedStatic<DownloadUtil>
     private val downloaded = mutableSetOf<String>()
+    private var trackerBuilt = true
 
     // The player's queue: song ids, the one playing, the modes
     private var queue = listOf<String>()
@@ -72,6 +74,7 @@ class QueuePreloaderTest {
         val tracker = mock(DownloaderManager::class.java)
         `when`(tracker.isDownloaded(anyString())).thenAnswer { it.getArgument<String>(0) in downloaded }
         downloads.`when`<DownloaderManager> { DownloadUtil.getDownloadTracker(any()) }.thenReturn(tracker)
+        downloads.`when`<DownloaderManager?> { DownloadUtil.trackerIfBuilt() }.thenAnswer { if (trackerBuilt) tracker else null }
         // Read live here, so a test can turn the streaming cache off
         downloads.`when`<Boolean> { DownloadUtil.isStreamingCacheOn() }.thenAnswer { com.cappielloantonio.tempo.util.Preferences.getStreamingCacheSize() > 0 }
 
@@ -106,7 +109,7 @@ class QueuePreloaderTest {
     }
 
     private fun upcoming(count: Int = 2) =
-        QueuePreloader.collectUpcomingStreamUris(context, player, count).map { it.getQueryParameter("id") ?: it.toString() }
+        QueuePreloader.collectUpcomingStreamUris(context, player, count, DownloadUtil.getDownloadTracker(context)).map { it.getQueryParameter("id") ?: it.toString() }
 
     private fun network(type: Int) {
         shadowOf(context.getSystemService(ConnectivityManager::class.java)).setActiveNetworkInfo(
@@ -171,6 +174,21 @@ class QueuePreloaderTest {
 
         assertEquals(1, held.size)
         assertEquals(listOf(uri("b"), uri("c")), QueuePreloader.runningUris)
+    }
+
+    @Test
+    fun beforeTheDownloadsAreReadItWaitsRatherThanReadThemOnThePlayersThread() {
+        // PB-8: building the tracker waits on DownloadUtil's lock while the io lane opens the caches
+        trackerBuilt = false
+        queue("a", "b", "c")
+        QueuePreloader.preload(context, player)
+        assertTrue(held.isEmpty())
+        downloads.verify({ DownloadUtil.getDownloadTracker(any()) }, never())
+
+        // Read on the io lane: the next call (the service's, on DownloadChanges) caches
+        trackerBuilt = true
+        QueuePreloader.preload(context, player)
+        assertEquals(1, held.size)
     }
 
     @Test

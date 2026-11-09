@@ -21,10 +21,15 @@ class DynamicMediaSourceFactory(
     // Chosen once, as the streaming cache's size is (DownloadUtil builds the cache once): read per
     // song, a size changed in Settings switched the cache on or off while the old size still
     // applied (code health PB-5). A change takes effect when the app next starts.
-    private val dataSourceFactory: DataSource.Factory by lazy {
+    private val chosenFactory: DataSource.Factory by lazy {
         if (DownloadUtil.isStreamingCacheOn()) DownloadUtil.getCacheDataSourceFactory(context)
         else DownloadUtil.getUpstreamDataSourceFactory(context)
     }
+
+    // Chosen when the first song's stream is opened, on the player's own thread: building it opens
+    // the caches, or waits under DownloadUtil's lock for the io lane opening them at start-up, which
+    // the main thread (setting the queue) must not do (v1 review PB-8)
+    private val dataSourceFactory = DataSource.Factory { chosenFactory.createDataSource() }
 
     override fun createMediaSource(mediaItem: MediaItem): MediaSource {
 

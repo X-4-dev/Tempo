@@ -6,6 +6,7 @@ import android.app.PendingIntent.FLAG_IMMUTABLE
 import android.app.PendingIntent.FLAG_UPDATE_CURRENT
 import android.app.TaskStackBuilder
 import android.content.Intent
+import android.content.res.Resources
 import android.media.audiofx.AudioEffect
 import android.net.Network
 import android.os.Bundle
@@ -38,6 +39,7 @@ import android.widget.Toast
 import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import com.cappielloantonio.tempo.ui.activity.MainActivity
+import com.cappielloantonio.tempo.util.AppLocale
 import com.cappielloantonio.tempo.util.Constants
 import com.cappielloantonio.tempo.util.CoverUri
 import com.cappielloantonio.tempo.util.DownloadUtil
@@ -115,6 +117,11 @@ class MediaService : MediaLibraryService() {
     private lateinit var modeButtons: NotificationModeButtons
     private var customLayout = ImmutableList.of<CommandButton>()
 
+    private val locale = AppLocale.Holder()
+
+    // Its notifications and messages in the in-app language on Android 11 and 12 too (v1 review UTIL-3)
+    override fun getResources(): Resources = locale.resources(baseContext, super.getResources())
+
     override fun onCreate() {
         super.onCreate()
         running = true
@@ -131,6 +138,12 @@ class MediaService : MediaLibraryService() {
         refreshModeButtons()
         initializeSleepTimer()
         NetworkMonitor.listen(this, networkListener)
+        // Until the tracker is built (downloadsChanged stops it then)
+        if (DownloadUtil.trackerIfBuilt() == null) {
+            DownloadChanges.listen(downloadsChanged)
+            // Built just before the listener was there: its news went to nobody
+            downloadsChanged.run()
+        }
         setListener(foregroundBlockedListener)
     }
 
@@ -268,6 +281,7 @@ class MediaService : MediaLibraryService() {
         if (player.mediaItemCount > 0) MediaManager.saveQueueState(player)
         QueuePreloader.cancel()
         NetworkMonitor.unlisten(this, networkListener)
+        DownloadChanges.stop(downloadsChanged)
         SleepTimerManager.getInstance().detachPlayer()
         SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
@@ -680,6 +694,16 @@ class MediaService : MediaLibraryService() {
     // (when Wi-Fi only) and restarts it on an unmetered one (NetworkMonitor, code health NET-4)
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (now.unmetered != before.unmetered || !now.online) preloadQueue()
+    }
+
+    // The pre-cache waits for the downloads to be read at start-up (v1 review PB-8): once the tracker
+    // is built it runs again, and stops listening (each download's change would rerun it otherwise)
+    private val downloadsChanged: Runnable = object : Runnable {
+        override fun run() {
+            if (DownloadUtil.trackerIfBuilt() == null) return
+            DownloadChanges.stop(this)
+            preloadQueue()
+        }
     }
 
     private fun initializeLoadControl(): DefaultLoadControl {
