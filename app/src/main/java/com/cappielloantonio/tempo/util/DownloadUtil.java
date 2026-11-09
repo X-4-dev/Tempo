@@ -19,6 +19,7 @@ import androidx.media3.datasource.okhttp.OkHttpDataSource;
 import androidx.media3.exoplayer.DefaultRenderersFactory;
 import androidx.media3.exoplayer.RenderersFactory;
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.VisibleForTesting;
 import androidx.media3.exoplayer.offline.DownloadManager;
 import androidx.media3.exoplayer.offline.DownloadNotificationHelper;
@@ -218,13 +219,43 @@ public final class DownloadUtil {
         return tracker != null && tracker.isDownloaded(songId);
     }
 
-    public static synchronized DownloaderManager getDownloadTracker(Context context) {
-        ensureDownloadManagerInitialized(context);
-        if (downloaderManager == null) {
-            downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
-            DownloadChanges.changed();
+    /**
+     * The tracker, built on first use. Once built it is handed out without the class lock, which the
+     * io lane holds at start-up while it opens the caches (v1 review PB-8): the main thread's callers
+     * (the pre-cache, a song's address, the song sheet) no longer wait for that.
+     */
+    public static DownloaderManager getDownloadTracker(Context context) {
+        DownloaderManager tracker = downloaderManager;
+        if (tracker != null) return tracker;
+        synchronized (DownloadUtil.class) {
+            ensureDownloadManagerInitialized(context);
+            if (downloaderManager == null) {
+                downloaderManager = new DownloaderManager(context, getHttpDataSourceFactory(), downloadManager);
+                DownloadChanges.changed();
+            }
+            return downloaderManager;
         }
+    }
+
+    /**
+     * The tracker if it has been built, else null, never building it: building it reads every
+     * download and waits for the caches (PB-8). Built on the io lane at start-up, which then tells
+     * {@link DownloadChanges}.
+     */
+    @Nullable
+    public static DownloaderManager trackerIfBuilt() {
         return downloaderManager;
+    }
+
+    @VisibleForTesting
+    static void setTrackerForTesting(@Nullable DownloaderManager tracker) {
+        downloaderManager = tracker;
+    }
+
+    @VisibleForTesting
+    static void resetForTesting() {
+        downloaderManager = null;
+        streamingCacheOn = null;
     }
 
     private static synchronized Cache getDownloadCache(Context context) {
@@ -237,12 +268,18 @@ public final class DownloadUtil {
     }
 
     // Whether the player reads through the streaming cache: read once per process, as the cache's
-    // size is, so the player and the pre-cache agree until the next start (code health PB-5)
-    private static Boolean streamingCacheOn;
+    // size is, so the player and the pre-cache agree until the next start (code health PB-5).
+    // Without the class lock, which the io lane holds while it opens the caches (v1 review PB-8);
+    // two first reads at once read the same setting
+    private static volatile Boolean streamingCacheOn;
 
-    public static synchronized boolean isStreamingCacheOn() {
-        if (streamingCacheOn == null) streamingCacheOn = Preferences.getStreamingCacheSize() > 0;
-        return streamingCacheOn;
+    public static boolean isStreamingCacheOn() {
+        Boolean on = streamingCacheOn;
+        if (on == null) {
+            on = Preferences.getStreamingCacheSize() > 0;
+            streamingCacheOn = on;
+        }
+        return on;
     }
 
     public static synchronized SimpleCache getStreamingCache(Context context) {

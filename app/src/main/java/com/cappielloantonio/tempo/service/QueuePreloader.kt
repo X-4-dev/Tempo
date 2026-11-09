@@ -67,7 +67,12 @@ object QueuePreloader {
             return
         }
 
-        val uris = collectUpcomingStreamUris(appContext, player, count)
+        // Not before the io lane has read the downloads at start-up: building the tracker here would
+        // wait on this thread for the caches it opens (v1 review PB-8). The service calls again
+        // when it is built (DownloadChanges)
+        val tracker = DownloadUtil.trackerIfBuilt() ?: return
+
+        val uris = collectUpcomingStreamUris(appContext, player, count, tracker)
 
         // Not while the player is still fetching the song it is on: the pre-cache would take its
         // bandwidth, and a tap or skip would wait for it (code health PB-12). A task for other
@@ -113,7 +118,12 @@ object QueuePreloader {
     }
 
     @VisibleForTesting
-    internal fun collectUpcomingStreamUris(context: Context, player: Player, count: Int): List<Uri> {
+    internal fun collectUpcomingStreamUris(
+        context: Context,
+        player: Player,
+        count: Int,
+        tracker: DownloaderManager = DownloadUtil.getDownloadTracker(context)
+    ): List<Uri> {
         val timeline = player.currentTimeline
         if (timeline.isEmpty) return emptyList()
 
@@ -132,7 +142,7 @@ object QueuePreloader {
 
             val mediaItem = player.getMediaItemAt(index)
 
-            if (DownloadUtil.getDownloadTracker(context).isDownloaded(mediaItem.mediaId)) continue
+            if (tracker.isDownloaded(mediaItem.mediaId)) continue
 
             val raw = mediaItem.localConfiguration?.uri
                 ?: mediaItem.requestMetadata.mediaUri

@@ -131,6 +131,7 @@ class MediaService : MediaLibraryService() {
         refreshModeButtons()
         initializeSleepTimer()
         NetworkMonitor.listen(this, networkListener)
+        DownloadChanges.listen(downloadsChanged)
         setListener(foregroundBlockedListener)
     }
 
@@ -268,6 +269,7 @@ class MediaService : MediaLibraryService() {
         if (player.mediaItemCount > 0) MediaManager.saveQueueState(player)
         QueuePreloader.cancel()
         NetworkMonitor.unlisten(this, networkListener)
+        DownloadChanges.stop(downloadsChanged)
         SleepTimerManager.getInstance().detachPlayer()
         SleepTimerManager.getInstance().setServiceActionListener(null)
         if (this::playbackRecovery.isInitialized) playbackRecovery.release()
@@ -681,6 +683,10 @@ class MediaService : MediaLibraryService() {
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (now.unmetered != before.unmetered || !now.online) preloadQueue()
     }
+
+    // The pre-cache waits for the downloads to be read at start-up (v1 review PB-8), and skips the
+    // downloaded songs: both change here
+    private val downloadsChanged = Runnable { preloadQueue() }
 
     private fun initializeLoadControl(): DefaultLoadControl {
         return DefaultLoadControl.Builder()
