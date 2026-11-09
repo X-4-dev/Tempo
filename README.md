@@ -108,7 +108,7 @@ Tempo builds with the Gradle wrapper and JDK 17:
 ./gradlew testDegoogledDebugUnitTest      # the unit and screen tests
 ```
 
-`handoff/TESTING.md` describes the tests, the JVM screenshots and the test helpers. Release builds are signed with `handoff/tools/sign-release.sh`. Older design notes and the development history are in `archive/`.
+`handoff/TESTING.md` describes the tests, the JVM screenshots and the test helpers. `handoff/RELEASE.md` lists the steps of a release; builds are signed with `handoff/tools/sign-release.sh`. Older design notes and the development history are in `archive/`.
 
 ## Credits
 
