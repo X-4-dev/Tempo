@@ -138,7 +138,12 @@ class MediaService : MediaLibraryService() {
         refreshModeButtons()
         initializeSleepTimer()
         NetworkMonitor.listen(this, networkListener)
-        DownloadChanges.listen(downloadsChanged)
+        // Until the tracker is built (downloadsChanged stops it then)
+        if (DownloadUtil.trackerIfBuilt() == null) {
+            DownloadChanges.listen(downloadsChanged)
+            // Built just before the listener was there: its news went to nobody
+            downloadsChanged.run()
+        }
         setListener(foregroundBlockedListener)
     }
 
@@ -691,9 +696,15 @@ class MediaService : MediaLibraryService() {
         if (now.unmetered != before.unmetered || !now.online) preloadQueue()
     }
 
-    // The pre-cache waits for the downloads to be read at start-up (v1 review PB-8), and skips the
-    // downloaded songs: both change here
-    private val downloadsChanged = Runnable { preloadQueue() }
+    // The pre-cache waits for the downloads to be read at start-up (v1 review PB-8): once the tracker
+    // is built it runs again, and stops listening (each download's change would rerun it otherwise)
+    private val downloadsChanged: Runnable = object : Runnable {
+        override fun run() {
+            if (DownloadUtil.trackerIfBuilt() == null) return
+            DownloadChanges.stop(this)
+            preloadQueue()
+        }
+    }
 
     private fun initializeLoadControl(): DefaultLoadControl {
         return DefaultLoadControl.Builder()
