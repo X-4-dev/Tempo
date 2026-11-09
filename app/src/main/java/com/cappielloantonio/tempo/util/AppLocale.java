@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.util;
 
 import android.content.Context;
+import android.content.SharedPreferences;
 import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.os.Build;
@@ -38,10 +39,10 @@ public final class AppLocale {
      */
     @Nullable
     @VisibleForTesting
-    static String chosenTags(Context base) {
+    static String chosenTags(SharedPreferences settings) {
         LocaleListCompat chosen = AppCompatDelegate.getApplicationLocales();
         if (!chosen.isEmpty()) return chosen.toLanguageTags();
-        String stored = PreferenceManager.getDefaultSharedPreferences(base).getString(LANGUAGE_KEY, null);
+        String stored = settings.getString(LANGUAGE_KEY, null);
         return stored == null || stored.isEmpty() || SYSTEM.equals(stored) ? null : stored;
     }
 
@@ -50,6 +51,8 @@ public final class AppLocale {
         private String tags;
         private Configuration madeFor;
         private Resources localized;
+        // Looked up once: every getString of the context comes through here
+        private volatile SharedPreferences settings;
 
         /** {@code plain} (the context's own resources) in the in-app language. */
         public Resources resources(@Nullable Context base, Resources plain) {
@@ -60,21 +63,26 @@ public final class AppLocale {
         Resources resources(@Nullable Context base, Resources plain, int sdk) {
             // Not before the context is attached; from Android 13 the system does it
             if (base == null || plain == null || sdk >= Build.VERSION_CODES.TIRAMISU) return plain;
-            return forTags(base, plain, chosenTags(base));
+            SharedPreferences read = settings;
+            if (read == null) settings = read = PreferenceManager.getDefaultSharedPreferences(base);
+            return forTags(base, plain, chosenTags(read));
         }
 
         @VisibleForTesting
         synchronized Resources forTags(Context base, Resources plain, @Nullable String chosen) {
             if (chosen == null) return plain;
             Configuration now = plain.getConfiguration();
-            LocaleList locales = LocaleList.forLanguageTags(chosen);
-            if (locales.isEmpty() || locales.equals(now.getLocales())) return plain;
             // Kept while the language and the rest of the configuration (night mode, size) stay
             if (localized != null && chosen.equals(tags) && now.equals(madeFor)) return localized;
 
-            Configuration config = new Configuration(now);
-            config.setLocales(locales);
-            localized = base.createConfigurationContext(config).getResources();
+            LocaleList locales = LocaleList.forLanguageTags(chosen);
+            if (locales.isEmpty() || locales.equals(now.getLocales())) {
+                localized = plain;
+            } else {
+                Configuration config = new Configuration(now);
+                config.setLocales(locales);
+                localized = base.createConfigurationContext(config).getResources();
+            }
             tags = chosen;
             madeFor = new Configuration(now);
             return localized;
