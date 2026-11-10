@@ -12,7 +12,8 @@ import com.cappielloantonio.tempo.navidrome.SongItem
 /**
  * Brings a fully synced library up to date with what Navidrome changed since (spec §8): the albums
  * it imported at or after the watermark, newest first, then their songs and album artists, then the
- * artist data that changed since the last sync read it. Needs a finished Full Scan, and doesn't
+ * artist data that changed since the last sync read it, then the AudioMuse listings an import changed
+ * ([ListingPass]). Needs a finished Full Scan, and doesn't
  * start while Navidrome is scanning. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
  * again, the run ends to be retried later. A stopped Quick Scan isn't resumed but run again.
  *
@@ -59,7 +60,9 @@ class QuickScan(
         if (scan.busy) return@run engine.waitForServer()
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since;
         // a scan or an import since the last successful sync is a change
-        if (scan.lastScan == state.lastSuccessLastScan && scan.lastImport == state.lastSuccessLastImport && state.readyArtistData) {
+        if (scan.lastScan == state.lastSuccessLastScan && scan.lastImport == state.lastSuccessLastImport && state.readyArtistData &&
+            !dao.listingPassUnderWay()
+        ) {
             return@run upToDate(state)
         }
 
@@ -113,10 +116,24 @@ class QuickScan(
         artists(changes.artists + dao.artistsWithoutCover(engine.clock() - COVER_RECHECK_MS), state)
         phase(state, Stage.ARTIST_DATA)
         artistData(state)
+        // The AudioMuse listings, only those an import changed or a killed pass left part way: on a
+        // server without imports nothing more runs, not even a check
+        for (listing in listings().filter { it.isDue(state) }) {
+            phase(state, listing.stage)
+            listing.run(state)
+        }
         // No phase check comes after this one: a scan that started during it is noted for finish
         engine.lastScanMoved(state)
         return finish(state)
     }
+
+    /** The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. */
+    private fun listings(): List<ListingPass<*>> = listOf(
+        ListingPass(engine, Stage.TAGS, api::songTags, dao::replaceSongTags),
+        ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),
+        ListingPass(engine, Stage.ALBUM_SOUNDS_LIKE, api::albumSoundsLike, dao::replaceAlbumSoundsLike),
+        ListingPass(engine, Stage.SAME_AUDIO, api::songSameAudio, dao::replaceSameAudio),
+    )
 
     /** What the albums phase found: albums still listed, every changed id, and album artists to check. */
     private class Changes {

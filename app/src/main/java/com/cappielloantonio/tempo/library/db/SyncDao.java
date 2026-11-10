@@ -469,6 +469,10 @@ public abstract class SyncDao {
     @Upsert
     public abstract void saveListingPass(ListingPassRow row);
 
+    /** Whether a Quick Scan's listing pass was left part way (killed or stopped). */
+    @Query("SELECT EXISTS (SELECT 1 FROM listing_pass WHERE pass IS NOT NULL)")
+    public abstract boolean listingPassUnderWay();
+
     private static String lower(String text) {
         return text.toLowerCase(Locale.ROOT);
     }
