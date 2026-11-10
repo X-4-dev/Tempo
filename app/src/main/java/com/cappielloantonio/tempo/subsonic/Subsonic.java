@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalServ
 import com.cappielloantonio.tempo.subsonic.api.open.OpenService;
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService;
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService;
+import com.cappielloantonio.tempo.subsonic.api.sonic.SonicService;
 import com.cappielloantonio.tempo.subsonic.api.system.SystemService;
 import com.cappielloantonio.tempo.subsonic.base.Version;
 import com.cappielloantonio.tempo.subsonic.utils.EmptyDateTypeAdapter;
@@ -113,6 +114,10 @@ public class Subsonic {
 
     public OpenService getOpenClient() {
         return service(OpenService.class);
+    }
+
+    public SonicService getSonicClient() {
+        return service(SonicService.class);
     }
 
     // Retrofit's base: the server's, or, signed out (no address), one that can't be reached, so a

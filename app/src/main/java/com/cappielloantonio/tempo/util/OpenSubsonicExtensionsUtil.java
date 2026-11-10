@@ -27,4 +27,29 @@ public class OpenSubsonicExtensionsUtil {
     public static boolean isSongLyricsExtensionAvailable() {
         return getOpenSubsonicExtension("songLyrics") != null;
     }
+
+    // AudioMuse, through Navidrome (spec 2026-11-09 §4.6). Read once per session: an engine that
+    // goes off later shows up as a failed call
+
+    /** Song mixes and paths: advertised whenever the AudioMuse plugin is loaded. */
+    public static boolean isSonicSimilarityAvailable() {
+        return getOpenSubsonicExtension("sonicSimilarity") != null;
+    }
+
+    public static boolean isAudioMuseClapAvailable() {
+        return getOpenSubsonicExtension("audioMuseClap") != null;
+    }
+
+    public static boolean isAudioMuseAlchemyAvailable() {
+        return getOpenSubsonicExtension("audioMuseAlchemy") != null;
+    }
+
+    public static boolean isAudioMuseLlmAvailable() {
+        return getOpenSubsonicExtension("audioMuseLlm") != null;
+    }
+
+    /** The artist radio behind the Artist mix. */
+    public static boolean isAudioMuseRadioAvailable() {
+        return getOpenSubsonicExtension("audioMuseRadio") != null;
+    }
 }
