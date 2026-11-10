@@ -82,7 +82,7 @@ public class ArtistRepository {
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist. None starred is an empty list.
             // Only the synced ones, sampled after filtering (plan deviation 22).
-            java.util.function.Consumer<List<ArtistID3>> sample = synced -> {
+            Consumer<List<ArtistID3>> sample = synced -> {
                 List<ArtistID3> artists = synced;
                 if (random) {
                     Collections.shuffle(artists);

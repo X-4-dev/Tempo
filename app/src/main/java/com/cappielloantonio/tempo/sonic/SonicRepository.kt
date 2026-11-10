@@ -7,6 +7,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks
+import com.cappielloantonio.tempo.util.AccountScope
 import com.cappielloantonio.tempo.util.NetworkUtil
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil
 import retrofit2.Call
@@ -109,9 +110,13 @@ class SonicRepository {
 
     private fun resolve(matches: List<SonicMatch>, answer: SonicAnswer) {
         val library = LocalLibrary.get()
-        // A failed local read still has Navidrome's own entries to play
-        library.read({ SonicResolve.resolve(library.database(), matches, library.libraryFilter()).songs },
-            { answer.onSongs(it) }, { answer.onSongs(SonicResolve.resolve(null, matches, null).songs) })
+        val account = AccountScope.epoch()
+        // A failed local read still has Navidrome's own entries to play, unless the account changed
+        // meanwhile (the read then fails on purpose, LIB-R4): they're the old server's songs
+        library.read({ SonicResolve.resolve(library.database(), matches, library.libraryFilter()).songs }, { answer.onSongs(it) }, {
+            if (AccountScope.isCurrent(account)) answer.onSongs(SonicResolve.resolve(null, matches, null).songs)
+            else answer.onUnavailable()
+        })
     }
 
     private fun client() = App.getSubsonicClientInstance(false).sonicClient

@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.repository.RatingRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -37,7 +38,6 @@ import com.cappielloantonio.tempo.viewmodel.AlbumBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -211,11 +211,10 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         MediaActions.Later later = MediaActions.later(requireActivity());
         Context app = later.app();
         QueueSource source = new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName()));
-        AppContainer.get().sonic().albumMix(album.getId(), MediaActions.INSTANT_MIX_SIZE, new com.cappielloantonio.tempo.sonic.SonicAnswer() {
+        AppContainer.get().sonic().albumMix(album.getId(), MediaActions.INSTANT_MIX_SIZE, new SonicAnswer() {
             @Override
             public void onSongs(@NonNull List<Child> media) {
-                List<Child> songs = new ArrayList<>(media);
-                RatingRepository.filterByMinimum(songs);
+                List<Child> songs = RatingRepository.withMinimum(media);
                 if (!songs.isEmpty()) {
                     later.play(songs, source);
                 } else {

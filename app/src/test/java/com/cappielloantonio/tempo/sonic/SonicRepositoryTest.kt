@@ -217,6 +217,31 @@ class SonicRepositoryTest {
         assertEquals(listOf("s3", "s1"), r.songs)
     }
 
+    // The local read fails (here: its database closed meanwhile)
+    private fun answerThenFailTheLocalRead(switchAccount: Boolean): Recorder {
+        library.holdReads()
+        val r = Recorder()
+        repository.similarTracks("s1", 20, r)
+        Sonic.answer(server.only("getSonicSimilarTracks"), "x2")
+        if (switchAccount) com.cappielloantonio.tempo.util.AccountScope.switched()
+        library.db.close()
+        library.runHeldRead()
+        return r
+    }
+
+    @Test
+    fun aFailedLocalReadStillPlaysNavidromesEntries() {
+        assertEquals(listOf("x2"), answerThenFailTheLocalRead(switchAccount = false).songs)
+    }
+
+    @Test
+    fun aFailedLocalReadAfterAnAccountSwitchIsUnavailable() {
+        // Navidrome's entries are the old server's songs then: never queued against the new account
+        val r = answerThenFailTheLocalRead(switchAccount = true)
+        assertEquals(null, r.songs)
+        assertEquals(true, r.unavailable)
+    }
+
     @Test
     fun pathAsksFromAndToAndKeepsBothEnds() {
         val r = Recorder()

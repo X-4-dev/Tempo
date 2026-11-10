@@ -28,8 +28,7 @@ final class ArtistMixRequest {
             @Override
             public void onSongs(@NonNull List<Child> songs) {
                 // Without the songs below the minimum rating, before any is picked to play first
-                List<Child> mix = new ArrayList<>(songs);
-                RatingRepository.filterByMinimum(mix);
+                List<Child> mix = RatingRepository.withMinimum(songs);
                 if (mix.isEmpty()) {
                     callbacks.onEmpty();
                     return;

@@ -706,8 +706,7 @@ public class MediaManager {
         getSonicRepository().similarTracks(seed.getId(), count, new SonicAnswer() {
             @Override
             public void onSongs(@NonNull List<Child> songs) {
-                List<Child> mix = new ArrayList<>(songs);
-                RatingRepository.filterByMinimum(mix);
+                List<Child> mix = RatingRepository.withMinimum(songs);
                 if (mix.isEmpty()) {
                     onEmpty.run();
                     return;

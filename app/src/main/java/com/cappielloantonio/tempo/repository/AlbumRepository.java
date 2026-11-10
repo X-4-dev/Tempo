@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.AlbumRow;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
-import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalListeningLists;
 import com.cappielloantonio.tempo.library.read.LocalMapping;

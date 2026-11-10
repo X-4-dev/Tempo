@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
+import android.content.Context;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -9,12 +11,14 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -190,8 +194,8 @@ public class SongListPageViewModel extends AndroidViewModel {
      */
     private MutableLiveData<List<Child>> soundsLike() {
         MutableLiveData<List<Child>> songs = new MutableLiveData<>();
-        android.content.Context app = getApplication();
-        AppContainer.get().sonic().similarTracks(seed.getId(), SOUNDS_LIKE_SIZE, new com.cappielloantonio.tempo.sonic.SonicAnswer() {
+        Context app = getApplication();
+        AppContainer.get().sonic().similarTracks(seed.getId(), SOUNDS_LIKE_SIZE, new SonicAnswer() {
             @Override
             public void onSongs(@NonNull List<Child> found) {
                 songs.setValue(new ArrayList<>(found));
@@ -199,7 +203,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
             @Override
             public void onUnavailable() {
-                android.widget.Toast.makeText(app, com.cappielloantonio.tempo.R.string.audiomuse_unavailable, android.widget.Toast.LENGTH_SHORT).show();
+                Toast.makeText(app, R.string.audiomuse_unavailable, Toast.LENGTH_SHORT).show();
                 songs.setValue(null);
             }
         });

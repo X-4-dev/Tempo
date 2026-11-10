@@ -23,11 +23,13 @@ import com.cappielloantonio.tempo.repository.LyricsRepository;
 import com.cappielloantonio.tempo.repository.OpenRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.LyricsList;
 import com.cappielloantonio.tempo.subsonic.models.PlayQueue;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.OfflineLyrics;
@@ -309,13 +311,11 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
     }
 
     /**
-     * Songs similar to {@code media}, from a new request on every call. One LiveData used to be
-     * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
+     * The song's Instant Mix from AudioMuse, to add after it (spec 2026-11-09 T3): a new request on
+     * every call, answered to that call's {@code answer} only.
      */
-    @NonNull
-    /** The song's Instant Mix from AudioMuse, to add after it (spec 2026-11-09 T3). */
-    public void instantMix(@NonNull Child media, @NonNull com.cappielloantonio.tempo.sonic.SonicAnswer answer) {
-        com.cappielloantonio.tempo.AppContainer.get().sonic().similarTracks(media.getId(), com.cappielloantonio.tempo.ui.MediaActions.INSTANT_MIX_SIZE, answer);
+    public void instantMix(@NonNull Child media, @NonNull SonicAnswer answer) {
+        AppContainer.get().sonic().similarTracks(media.getId(), MediaActions.INSTANT_MIX_SIZE, answer);
     }
 
     @NonNull

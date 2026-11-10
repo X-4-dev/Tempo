@@ -199,8 +199,7 @@ public final class MediaActions {
         AppContainer.get().sonic().path(from, to, SonicJourney.SIZE, new SonicAnswer() {
             @Override
             public void onSongs(@NonNull List<Child> songs) {
-                List<Child> path = new ArrayList<>(songs);
-                RatingRepository.filterByMinimum(path);
+                List<Child> path = RatingRepository.withMinimum(songs);
                 if (path.isEmpty()) Toast.makeText(app, R.string.journey_empty, Toast.LENGTH_SHORT).show();
                 else later.play(path, source);
             }
