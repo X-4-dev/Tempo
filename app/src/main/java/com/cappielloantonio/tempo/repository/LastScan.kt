@@ -22,16 +22,18 @@ class LastScan(
     private val main: Executor,
 ) {
     /**
-     * Answers the scan status, or null while Navidrome scans or imports; [onFailure] when it couldn't
-     * be asked (signed out, offline, an error).
+     * Answers the scan status, or null while Navidrome scans; [onFailure] when it couldn't be asked
+     * (signed out, offline, an error). An import comes through with [ScanState.importing] set:
+     * [com.cappielloantonio.tempo.library.SyncNowChoice] never counts it as nothing new, but a
+     * stopped Full Scan can still resume across it (an import never shifts its listings).
      */
     fun ask(onScan: Consumer<ScanState?>, onFailure: Runnable) {
         background.execute {
             val scan = try {
                 val state = (api() ?: throw IllegalStateException("not signed in")).scanStatus()
-                // Navidrome holds lastScan while it scans (and lastImport while it imports): unknown
-                // until it ends, so "Sync now" doesn't take one in progress for nothing new
-                if (state.busy) null else state
+                // Navidrome holds lastScan while it scans: unknown until the scan ends, so "Sync now"
+                // doesn't take one in progress for nothing new
+                if (state.scanning) null else state
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't ask Navidrome for its last scan", e)
                 main.execute(onFailure)

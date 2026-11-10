@@ -340,14 +340,8 @@ object SearchSql {
                 q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
             }
         }
-        if (filters.releaseTypes.isNotEmpty()) {
-            q.whereRowFree(
-                "$rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
-                *filters.releaseTypes.toTypedArray(),
-            )
-        }
-        // AudioMuse's moods and vocals, as the album types: from the (kind, value) key
-        for ((kind, values) in listOf(SongValueRow.KIND_MOOD to filters.moods, SongValueRow.KIND_VOCALS to filters.vocals)) {
+        // The album types and AudioMuse's moods and vocals: from the (kind, value) key
+        for ((kind, values) in valueSets(filters)) {
             if (values.isEmpty()) continue
             q.whereRowFree(
                 "$rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = $kind AND v.value IN (${placeholders(values.size)}))",
@@ -357,6 +351,13 @@ object SearchSql {
         // The BPM range, from song_facts' bpm index; an unknown BPM (null) never matches
         bpmRange(filters) { range, args -> q.whereRowFree("$rowid IN (SELECT b.song_rowid FROM song_facts b WHERE $range)", *args) }
     }
+
+    /** The filters read from song_value: each kind with its chosen values (empty: not filtered). */
+    private fun valueSets(filters: SearchFilters): List<Pair<Int, Set<String>>> = listOf(
+        SongValueRow.KIND_ALBUM_TYPE to filters.releaseTypes,
+        SongValueRow.KIND_MOOD to filters.moods,
+        SongValueRow.KIND_VOCALS to filters.vocals,
+    )
 
     /**
      * The BPM range's test on `b.bpm` and its arguments, if one is set: an open start is from 1, as a
@@ -549,18 +550,11 @@ object SearchSql {
         if (filters.neverPlayed) q.where("NOT ($PLAYED_ALBUMS)")
         if (filters.genres.isNotEmpty()) q.where("album.id IN (SELECT ag.album_id FROM album_genre ag WHERE ag.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
         q.years("album.max_year", filters)
-        // Its songs' album types, as the songs filter reads them: the album row keeps MusicBrainz's
-        // primary type alone ("album"), so a LIKE on it found 23 of the 2,429 live albums, reading all
-        // 181 k albums (0.47 s); this 0.035 s (emulator pass 2026-10-29)
-        if (filters.releaseTypes.isNotEmpty()) {
-            q.where(
-                "album.id IN (SELECT s.album_id FROM song_value v JOIN song s ON s.rowid = v.song_rowid " +
-                    "WHERE v.kind = ${SongValueRow.KIND_ALBUM_TYPE} AND v.value IN (${placeholders(filters.releaseTypes.size)}))",
-                *filters.releaseTypes.toTypedArray(),
-            )
-        }
-        // An album matches when any of its songs does, as for the album types
-        for ((kind, values) in listOf(SongValueRow.KIND_MOOD to filters.moods, SongValueRow.KIND_VOCALS to filters.vocals)) {
+        // Its songs' album types, moods and vocals, as the songs filter reads them: an album matches when
+        // any of its songs does. The album row keeps MusicBrainz's primary type alone ("album"), so a
+        // LIKE on it found 23 of the 2,429 live albums, reading all 181 k albums (0.47 s); this 0.035 s
+        // (emulator pass 2026-10-29)
+        for ((kind, values) in valueSets(filters)) {
             if (values.isEmpty()) continue
             q.where(
                 "album.id IN (SELECT s.album_id FROM song_value v JOIN song s ON s.rowid = v.song_rowid " +

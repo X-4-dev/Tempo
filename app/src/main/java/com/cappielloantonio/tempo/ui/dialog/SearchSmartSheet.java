@@ -143,10 +143,11 @@ public class SearchSmartSheet extends BottomSheetDialogFragment {
         } else if (value instanceof CardValue.Text) {
             shown = "“" + ((CardValue.Text) value).getValue() + "”";
         } else if (value instanceof CardValue.Range && card.getField().getKey().equals("bpm")) {
-            // The BPM range as the filter chip reads it: an open start is saved as from 1
+            // The BPM range as the filter chip reads it ("90–120 BPM": the label names the field itself,
+            // so no "BPM 90–120 BPM"); an open start is saved as from 1
             long from = ((CardValue.Range) value).getFrom();
             long to = ((CardValue.Range) value).getTo();
-            return field + " " + SearchLabels.bpm(requireContext(), from <= 1 ? null : (int) from, (int) to);
+            return SearchLabels.bpm(requireContext(), from <= 1 ? null : (int) from, (int) to);
         } else if (value instanceof CardValue.Range) {
             shown = ((CardValue.Range) value).getFrom() + "–" + ((CardValue.Range) value).getTo();
         } else if (value instanceof CardValue.Number) {

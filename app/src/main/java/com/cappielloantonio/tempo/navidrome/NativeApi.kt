@@ -86,11 +86,8 @@ class NativeApi(
      * [changedSince] (RFC 3339) when it's given. A server without the listing answers
      * [NativeApiException.NotSupported].
      */
-    fun artistData(start: Int, end: Int, changedSince: String? = null): NativePage<ArtistDataItem> {
-        val url = paged("api/artistdata", start, end)
-        if (changedSince != null) url.addQueryParameter("changedSince", changedSince)
-        return listing(url.build(), NativeParser::artistData, notFoundIsUnsupported = true)
-    }
+    fun artistData(start: Int, end: Int, changedSince: String? = null): NativePage<ArtistDataItem> =
+        changes("api/artistdata", start, end, changedSince, NativeParser::artistData)
 
     /** Tracks whose AudioMuse moods, vocals or BPM changed (spec 2026-11-09 §4.3); [NativeApiException.NotSupported] without the listing. */
     fun songTags(start: Int, end: Int, changedSince: String? = null): NativePage<SongTagsItem> =

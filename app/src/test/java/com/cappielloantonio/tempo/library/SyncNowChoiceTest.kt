@@ -90,4 +90,16 @@ class SyncNowChoiceTest {
         val stopped = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, lastScanAtStart = lastScan)
         assertTrue(SyncNowChoice.options(stopped, now(lastScan, lastImport = anImport)).resume)
     }
+
+    @Test
+    fun anImportRunningNowIsNeverUpToDateButKeepsResume() {
+        // Navidrome holds lastImport while it imports: what it says isn't known yet
+        val importing = ScanState(lastScan, scanning = false, importing = true, lastImport = anImport)
+        val seen = finished().apply { lastSuccessLastImport = anImport }
+
+        assertFalse(SyncNowChoice.options(seen, importing).quickUpToDate)
+        assertFalse(SyncNowChoice.options(seen, importing).fullNeedsConfirm)
+        val stopped = SyncStateRow(kind = ScanKind.FULL, result = ScanResult.STOPPED, lastScanAtStart = lastScan)
+        assertTrue(SyncNowChoice.options(stopped, importing).resume)
+    }
 }

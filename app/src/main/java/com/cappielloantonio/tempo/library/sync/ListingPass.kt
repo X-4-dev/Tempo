@@ -42,7 +42,9 @@ class ListingPass<T>(
             val page = try {
                 fetch(start, start + engine.pageSizes.artistData, since)
             } catch (e: NativeApiException.NotSupported) {
-                // Gone or never there: the rows and the mark stay, and it isn't due again until a new import
+                // Gone or never there: the rows and the mark stay. With a mark it isn't due again until a
+                // new import; without one (never read) it's asked again on each Quick Scan after an import,
+                // so a server that adds the listing later is read in full
                 dao.saveListingPass(row.copy(offset = 0, pass = null))
                 return
             }

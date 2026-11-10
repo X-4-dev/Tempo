@@ -20,7 +20,7 @@ public final class FilterPart {
     private static final int STARRED = 0, DOWNLOADED = 1, RATED = 2, NEVER_PLAYED = 3, GENRE = 4, YEARS = 5, RELEASE = 6,
             MOOD = 7, VOCALS = 8, BPM = 9;
     // The year or BPM range's ends, for its chip
-    private Integer yearFrom, yearTo;
+    private Integer from, to;
 
     private FilterPart(int kind, String value) {
         this.kind = kind;
@@ -38,8 +38,8 @@ public final class FilterPart {
         for (String genre : genres) parts.add(new FilterPart(GENRE, genre));
         if (filters.hasYears()) {
             FilterPart years = new FilterPart(YEARS, "");
-            years.yearFrom = filters.getYearFrom();
-            years.yearTo = filters.getYearTo();
+            years.from = filters.getYearFrom();
+            years.to = filters.getYearTo();
             parts.add(years);
         }
         List<String> types = new ArrayList<>(filters.getReleaseTypes());
@@ -53,8 +53,8 @@ public final class FilterPart {
         for (String value : vocals) parts.add(new FilterPart(VOCALS, value));
         if (filters.hasBpm()) {
             FilterPart bpm = new FilterPart(BPM, "");
-            bpm.yearFrom = filters.getBpmFrom();
-            bpm.yearTo = filters.getBpmTo();
+            bpm.from = filters.getBpmFrom();
+            bpm.to = filters.getBpmTo();
             parts.add(bpm);
         }
         return parts;
@@ -73,13 +73,13 @@ public final class FilterPart {
             case GENRE:
                 return context.getString(R.string.search_filter_genre, value);
             case YEARS:
-                return SearchLabels.years(context, yearFrom, yearTo);
+                return SearchLabels.years(context, from, to);
             case MOOD:
                 return SearchLabels.mood(value);
             case VOCALS:
                 return SearchLabels.vocals(context, value);
             case BPM:
-                return SearchLabels.bpm(context, yearFrom, yearTo);
+                return SearchLabels.bpm(context, from, to);
             default:
                 return SearchLabels.releaseType(context, value);
         }

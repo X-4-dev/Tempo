@@ -63,13 +63,16 @@ class LastScanTest {
     }
 
     @Test
-    fun aServerImportingIsntKnownYetEither() {
-        // An AudioMuse import holds the sync back as a scan does (spec 2026-11-09 §5.1)
+    fun aServerImportingAnswersWithTheImportSaid() {
+        // An import holds lastImport, not lastScan: the answer comes, marked importing, so a stopped
+        // Full Scan still offers Resume while SyncNowChoice never takes it as nothing new
+        fake.lastScan = "2026-10-23T13:34:03Z"
         fake.importing = true
 
         ask()
 
-        assertEquals(listOf<String?>(null), answers)
+        assertEquals(listOf<String?>("2026-10-23T13:34:03Z"), answers)
+        assertEquals(true, states.single()!!.importing)
     }
 
     @Test
