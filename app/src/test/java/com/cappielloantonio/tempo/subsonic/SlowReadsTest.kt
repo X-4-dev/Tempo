@@ -60,10 +60,17 @@ class SlowReadsTest {
     }
 
     @Test
-    fun theAppGivesJourneysMoreThanNavidromesLimit() {
-        // Navidrome answers code 0 after 50 s; the phone has to still be listening
-        val seconds = SlowReads.LIMITS_MS.getValue("findSonicPath") / 1_000
-        assertTrue("was $seconds s", seconds >= 55)
+    fun theAppListensLongerThanNavidromeWaitsForAudioMuse() {
+        // Navidrome's limits per call (its handoff §7.2, ee0c27e6): past one it answers code 0, and the
+        // phone has to still be listening, with room for a slow network
+        val navidromeSeconds = mapOf(
+            "getSonicSimilarTracks" to 30, "findSonicPath" to 50, "searchSonicText" to 35,
+            "warmupSonicText" to 65, "createSonicAlchemy" to 35, "getSonicArtistRadio" to 35,
+        )
+        for ((call, limit) in navidromeSeconds) {
+            val seconds = (SlowReads.LIMITS_MS[call] ?: 30_000) / 1_000
+            assertTrue("$call: $seconds s for Navidrome's $limit s", seconds >= limit + 5)
+        }
         assertTrue(SubsonicHttpClient.build().interceptors.any { it is SlowReads })
     }
 }

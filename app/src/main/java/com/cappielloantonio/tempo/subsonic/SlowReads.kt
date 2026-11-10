@@ -5,16 +5,16 @@ import okhttp3.Response
 import java.util.concurrent.TimeUnit
 
 /**
- * API calls that may take longer than the client's 30 s read to answer get the wait they need, on
- * the same client (its connections, dispatcher and lanes). Navidrome sends nothing until AudioMuse
- * answers, so the read timeout is the whole wait.
+ * AudioMuse's calls get the wait they need, past the client's 30 s read, on the same client (its
+ * connections, dispatcher and lanes). Navidrome sends nothing until AudioMuse answers, so the read
+ * timeout is the whole wait; past its own limit Navidrome answers code 0, and the phone has to still
+ * be listening to hear it.
  *
- * - **`findSonicPath` (journeys), 60 s:** Navidrome waits up to 50 s for AudioMuse's path, then
- *   answers code 0; a cold journey took 21 s during AudioMuse's import (Navidrome `ee0c27e6`, plugin
- *   1.1.1, handoff/AUDIOMUSE-SERVER-FIXES.md). At 30 s the phone gave up while the server still waited.
- *
- * Not `getSonicSimilarTracks`: Navidrome's 30 s fits the 30 s read already. An application
- * interceptor: OkHttp lets only those change a timeout.
+ * Each is Navidrome's limit plus 10 s (Navidrome `ee0c27e6`, plugin 1.1.1; its
+ * `docs/audiomuse-tempo-sync-handoff.md` §7.2, and handoff/AUDIOMUSE-SERVER-FIXES.md). A cold journey
+ * took 21 s during AudioMuse's import. `getSonicTextSuggestions` (15 s) fits the read already;
+ * `createPromptPlaylist` (130 s) also needs more than the client's 2-minute call timeout, so it gets
+ * a client of its own with plan 5. An application interceptor: OkHttp lets only those change a timeout.
  */
 class SlowReads(private val limitsMs: Map<String, Int> = LIMITS_MS) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -24,6 +24,13 @@ class SlowReads(private val limitsMs: Map<String, Int> = LIMITS_MS) : Intercepto
     }
 
     companion object {
-        val LIMITS_MS: Map<String, Int> = mapOf("findSonicPath" to 60_000)
+        val LIMITS_MS: Map<String, Int> = mapOf(
+            "getSonicSimilarTracks" to 40_000, // Navidrome 30 s
+            "findSonicPath" to 60_000, // 50 s
+            "searchSonicText" to 45_000, // 35 s
+            "warmupSonicText" to 75_000, // 65 s
+            "createSonicAlchemy" to 45_000, // 35 s
+            "getSonicArtistRadio" to 45_000, // 35 s
+        )
     }
 }
