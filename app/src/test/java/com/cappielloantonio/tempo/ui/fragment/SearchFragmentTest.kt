@@ -334,6 +334,62 @@ class SearchFragmentTest {
         assertEquals(View.GONE, view(R.id.search_active_filters_scroll).visibility)
     }
 
+    private fun sheetChip(sheet: SearchFilterSheet, group: Int, text: String): Chip {
+        val chips = sheet.requireView().findViewById<ChipGroup>(group)
+        return (0 until chips.childCount).map { chips.getChildAt(it) as Chip }.first { it.text.toString() == text }
+    }
+
+    @Test
+    fun soundGroupSetsFilters() {
+        // AudioMuse's Sound group (spec 2026-11-09 T2): moods from the local copy, vocals, a BPM preset
+        synced()
+        library!!.seed { value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD, "happy") }
+        openSearch()
+        type("blue")
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        assertEquals(View.VISIBLE, sheet.requireView().findViewById<View>(R.id.filters_moods).visibility)
+
+        sheetChip(sheet, R.id.filters_moods, "Happy").performClick()
+        sheetChip(sheet, R.id.filters_vocals, "Female").performClick()
+        sheetChip(sheet, R.id.filters_bpm, "Medium (90–120)").performClick()
+        assertEquals("90", sheet.requireView().findViewById<EditText>(R.id.filters_bpm_from).text.toString())
+        // Another choice after them keeps them
+        (sheet.requireView().findViewById<ChipGroup>(R.id.filters_show_only).getChildAt(0) as Chip).performClick()
+        // A second preset replaces the first
+        sheetChip(sheet, R.id.filters_bpm, "Fast (over 120)").performClick()
+        sheetChip(sheet, R.id.filters_bpm, "Medium (90–120)").performClick()
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+
+        val filters = androidx.lifecycle.ViewModelProvider(screen.page).get(SearchViewModel::class.java).current().filters
+        assertEquals(setOf("happy"), filters.moods)
+        assertEquals(setOf("female"), filters.vocals)
+        assertEquals(90 to 120, filters.bpmFrom to filters.bpmTo)
+        assertTrue(filters.starred)
+        assertEquals("90–120 BPM", chip(R.id.search_active_filters, "90–120 BPM").text.toString())
+    }
+
+    @Test
+    fun aBpmRangeTypedInTheSheetIsTurnedRoundWhenShown() {
+        synced()
+        openSearch()
+        type("blue")
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+        // No mood in the library: the mood chips aren't shown
+        assertEquals(View.GONE, sheet.requireView().findViewById<View>(R.id.filters_moods).visibility)
+
+        sheet.requireView().findViewById<EditText>(R.id.filters_bpm_from).setText("130")
+        sheet.requireView().findViewById<EditText>(R.id.filters_bpm_to).setText("100")
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+
+        assertEquals("100–130 BPM", chip(R.id.search_active_filters, "100–130 BPM").text.toString())
+    }
+
     @Test
     fun aYearRangeTypedInTheSheetFiltersAndShowsAsOneChip() {
         synced()

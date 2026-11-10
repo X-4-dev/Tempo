@@ -109,6 +109,12 @@
     <string name="search_sheet_year_from">From</string>
     <string name="search_sheet_year_to">To</string>
     <string name="search_sheet_release_type">Release type</string>
+    <string name="search_filter_sound">Sound</string>
+    <string name="search_filter_bpm_slow">Slow (under 90)</string>
+    <string name="search_filter_bpm_mid">Medium (90–120)</string>
+    <string name="search_filter_bpm_fast">Fast (over 120)</string>
+    <string name="search_sheet_bpm_from">BPM from</string>
+    <string name="search_sheet_bpm_to">BPM to</string>
     <string name="search_sheet_sort">Sort by</string>
     <string name="search_sheet_smart">Smart playlist</string>
     <string name="search_sheet_show_results">Show results</string>

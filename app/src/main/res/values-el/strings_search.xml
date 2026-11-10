@@ -109,6 +109,12 @@
     <string name="search_sheet_year_from">Από</string>
     <string name="search_sheet_year_to">Έως</string>
     <string name="search_sheet_release_type">Τύπος κυκλοφορίας</string>
+    <string name="search_filter_sound">Ήχος</string>
+    <string name="search_filter_bpm_slow">Αργό (κάτω από 90)</string>
+    <string name="search_filter_bpm_mid">Μέτριο (90–120)</string>
+    <string name="search_filter_bpm_fast">Γρήγορο (πάνω από 120)</string>
+    <string name="search_sheet_bpm_from">BPM από</string>
+    <string name="search_sheet_bpm_to">BPM έως</string>
     <string name="search_sheet_sort">Ταξινόμηση</string>
     <string name="search_sheet_smart">Έξυπνη λίστα</string>
     <string name="search_sheet_show_results">Εμφάνιση αποτελεσμάτων</string>
