@@ -22,6 +22,9 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** AudioMuse's search by sound: id = name = the words. */
         SONIC_TEXT,
+
+        /** AudioMuse's Song Alchemy: id = null (each Make its own queue), name = the blend's titles. */
+        ALCHEMY,
     }
 
     companion object {

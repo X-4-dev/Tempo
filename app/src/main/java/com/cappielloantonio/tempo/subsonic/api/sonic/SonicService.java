@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.subsonic.api.sonic;
 
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 
+import java.util.List;
+
 import retrofit2.Call;
 import retrofit2.http.GET;
 import retrofit2.http.Query;
@@ -34,4 +36,13 @@ public interface SonicService {
     /** Example searches, as {@code suggestion} ({@code audioMuseClap}). */
     @GET("getSonicTextSuggestions")
     Call<ApiResponse> getSonicTextSuggestions();
+
+    /**
+     * Song Alchemy ({@code audioMuseAlchemy}): songs like the added songs and artists and unlike the
+     * subtracted ones. Each list sends its ids as a repeated parameter (none when empty); at least one add.
+     */
+    @GET("createSonicAlchemy")
+    Call<ApiResponse> createSonicAlchemy(@Query("addSong") List<String> addSong, @Query("addArtist") List<String> addArtist,
+                                         @Query("subtractSong") List<String> subtractSong, @Query("subtractArtist") List<String> subtractArtist,
+                                         @Query("count") int count, @Query("temperature") double temperature);
 }

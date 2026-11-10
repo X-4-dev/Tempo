@@ -83,7 +83,30 @@ class SonicRepository {
             answer.onUnavailable()
             return SonicCall { }
         }
-        val call = client().searchSonicText(query, count)
+        return askCancellable(client().searchSonicText(query, count), answer)
+    }
+
+    /**
+     * AudioMuse's Song Alchemy for [blend] (`audioMuseAlchemy`, T5): the raw answer, in its order.
+     * Only the user's Make sends one; a blend with nothing to sound like sends nothing. A cancelled
+     * call never answers.
+     */
+    fun alchemy(blend: SonicBlend, count: Int, answer: SonicMatches): SonicCall {
+        if (!blend.canMake() || !usable(OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable())) {
+            answer.onUnavailable()
+            return SonicCall { }
+        }
+        fun ids(items: List<BlendItem>, kind: BlendItem.Kind) = items.filter { it.kind == kind }.map { it.id }
+        val call = client().createSonicAlchemy(
+            ids(blend.add, BlendItem.Kind.SONG), ids(blend.add, BlendItem.Kind.ARTIST),
+            ids(blend.subtract, BlendItem.Kind.SONG), ids(blend.subtract, BlendItem.Kind.ARTIST),
+            count, blend.temperature,
+        )
+        return askCancellable(call, answer)
+    }
+
+    /** Sends [call]; its answer goes to [answer] as it came, unless the returned handle cancelled it. */
+    private fun askCancellable(call: Call<ApiResponse>, answer: SonicMatches): SonicCall {
         var cancelled = false
         call.enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
             if (cancelled) return@Reply

@@ -400,4 +400,97 @@ class SonicRepositoryTest {
         assertEquals(emptyList<String>(), none)
         assertEquals(2, server.count("getSonicTextSuggestions"))
     }
+
+    // ---- Song Alchemy (plan 4, T5) ----
+
+    private fun alchemyOn() = Sonic.advertise("sonicSimilarity", "audioMuseAlchemy")
+
+    private fun item(kind: BlendItem.Kind, id: String) = BlendItem(kind, id, id)
+
+    private fun blend(): SonicBlend = SonicBlend()
+        .with(item(BlendItem.Kind.SONG, "s1"), BlendSide.ADD)!!
+        .with(item(BlendItem.Kind.ARTIST, "a1"), BlendSide.ADD)!!
+        .with(item(BlendItem.Kind.SONG, "s2"), BlendSide.ADD)!!
+        .with(item(BlendItem.Kind.ARTIST, "a2"), BlendSide.SUBTRACT)!!
+
+    @Test
+    fun alchemySendsEachIdInItsList() {
+        alchemyOn()
+        repository.alchemy(blend(), 50, Matches())
+        val call = server.only("createSonicAlchemy")
+        assertEquals(listOf("s1", "s2"), call.arg<List<String>>(0))
+        assertEquals(listOf("a1"), call.arg<List<String>>(1))
+        assertEquals(emptyList<String>(), call.arg<List<String>>(2))
+        assertEquals(listOf("a2"), call.arg<List<String>>(3))
+        assertEquals(50, call.arg<Int>(4))
+        assertEquals(1.0, call.arg<Double>(5), 1e-9)
+    }
+
+    @Test
+    fun alchemyReturnsTheRawMatchesInOrder() {
+        alchemyOn()
+        val m = Matches()
+        repository.alchemy(blend(), 50, m)
+        Sonic.answer(server.only("createSonicAlchemy"), "s9", "x1", "s3")
+        library.idle()
+        assertEquals(listOf("s9", "x1", "s3"), m.ids)
+    }
+
+    @Test
+    fun alchemyWithoutTheExtensionSendsNothing() {
+        val m = Matches()
+        repository.alchemy(blend(), 50, m)
+        library.idle()
+        assertEquals(true, m.unavailable)
+        assertEquals(0, server.count("createSonicAlchemy"))
+    }
+
+    @Test
+    fun alchemyOfflineSendsNothing() {
+        alchemyOn()
+        offline = true
+        val m = Matches()
+        repository.alchemy(blend(), 50, m)
+        library.idle()
+        assertEquals(true, m.unavailable)
+        assertEquals(0, server.count("createSonicAlchemy"))
+    }
+
+    @Test
+    fun alchemyWithNoAddSendsNothing() {
+        alchemyOn()
+        val m = Matches()
+        repository.alchemy(SonicBlend().with(item(BlendItem.Kind.ARTIST, "a2"), BlendSide.SUBTRACT)!!, 50, m)
+        library.idle()
+        assertEquals(true, m.unavailable)
+        assertEquals(0, server.count("createSonicAlchemy"))
+    }
+
+    @Test
+    fun aRefusedOrFailedAlchemyIsUnavailable() {
+        alchemyOn()
+        val answers = List(4) { Matches() }
+        repository.alchemy(blend(), 50, answers[0])
+        server.last("createSonicAlchemy").refuse(0, "AudioMuse isn't available: timeout")
+        repository.alchemy(blend(), 50, answers[1])
+        server.last("createSonicAlchemy").refuse(70, "not found")
+        repository.alchemy(blend(), 50, answers[2])
+        server.last("createSonicAlchemy").httpError(502)
+        repository.alchemy(blend(), 50, answers[3])
+        server.last("createSonicAlchemy").fail()
+        library.idle()
+        assertEquals(listOf(true, true, true, true), answers.map { it.unavailable })
+    }
+
+    @Test
+    fun aCancelledAlchemyNeverAnswers() {
+        alchemyOn()
+        val m = Matches()
+        repository.alchemy(blend(), 50, m).cancel()
+        val call = server.only("createSonicAlchemy")
+        assertEquals(true, call.isCanceled)
+        Sonic.answer(call, "s1")
+        library.idle()
+        assertEquals(0, m.answers)
+    }
 }
