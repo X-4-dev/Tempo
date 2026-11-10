@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.ListingPassRow
 import com.cappielloantonio.tempo.library.db.ScanKind
 import com.cappielloantonio.tempo.library.db.ScanResult
 import com.cappielloantonio.tempo.library.db.SyncStateRow
@@ -10,12 +11,15 @@ import com.cappielloantonio.tempo.navidrome.ArtistDataItem
 import com.cappielloantonio.tempo.navidrome.ArtistItem
 import com.cappielloantonio.tempo.navidrome.NativeApiException
 import com.cappielloantonio.tempo.navidrome.NativePage
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.navidrome.ScanState
 import com.cappielloantonio.tempo.navidrome.SongItem
 
 /**
  * Downloads the whole library (spec §7): genres, album artists, albums, songs and artist data, each
- * row marked with this scan's id, so that what the server no longer lists can be swept at the end.
+ * row marked with this scan's id, so that what the server no longer lists can be swept at the end;
+ * then AudioMuse's "Sounds like" and same-audio listings in full (spec 2026-11-09 §5.2), whose rows
+ * aren't swept: tombstones and the items' deletions remove them. The tags come with the songs.
  * A stopped or killed scan resumes at its next page, unless Navidrome scanned meanwhile: then the
  * stage it was in starts again. Nothing starts while Navidrome is scanning.
  */
@@ -72,7 +76,7 @@ class FullScan(private val engine: SyncEngine) {
     private fun sweep(state: SyncStateRow) {
         val calm = !engine.lastScanMoved(state) && !state.scanMoved
         if (!calm) return
-        for (stage in Stage.values()) {
+        for (stage in Stage.SWEPT) {
             if (stage.name !in sweptStages(state)) continue
             while (true) {
                 val deleted = engine.db.runInTransaction<Int> { sweepChunk(stage, state.scanId) }
@@ -87,6 +91,8 @@ class FullScan(private val engine: SyncEngine) {
         Stage.ALBUMS -> dao.sweepAlbums(scanId)
         Stage.SONGS -> dao.sweepSongs(scanId)
         Stage.ARTIST_DATA -> dao.sweepArtistData(scanId)
+        // Never swept (see Stage.SWEPT): a tombstone or the item's deletion removes these rows
+        Stage.TAGS, Stage.ARTIST_SOUNDS_LIKE, Stage.ALBUM_SOUNDS_LIKE, Stage.SAME_AUDIO -> 0
     }
 
     /** The stages whose counts held; none count once Navidrome scanned during the sync. */
@@ -94,7 +100,7 @@ class FullScan(private val engine: SyncEngine) {
         if (state.scanMoved) emptySet() else state.sweepOk.split(",").filter { it.isNotEmpty() }.toSet()
 
     private fun finish(state: SyncStateRow): SyncOutcome {
-        val skipped = Stage.values().filter { it.name !in sweptStages(state) }.toSet()
+        val skipped = Stage.SWEPT.filter { it.name !in sweptStages(state) }.toSet()
         dao.recountGenres()
         engine.finishScan(state, KIND, if (skipped.isEmpty()) ScanResult.DONE else ScanResult.DONE_PARTIAL, dao.maxArtistDataChangedAt())
         state.apply {
@@ -102,9 +108,25 @@ class FullScan(private val engine: SyncEngine) {
             // Every song's listening data was just written: the listening check starts from here
             listeningMark = startedAt
         }
-        engine.save(state)
+        engine.db.runInTransaction {
+            // Every listing read in full (the tags with the songs) is up to the import seen at the start:
+            // one stamp per import run makes that exact. A listing that answered 404 has no mark, so a
+            // server that adds it later is read in full
+            val mark = NativeRules.epochMillis(state.lastImportAtStart).takeIf { it > 0 }
+            val answered = answeredListings(state)
+            for (stage in Stage.LISTINGS) {
+                val read = stage == Stage.TAGS || stage.name in answered
+                dao.saveListingPass(ListingPassRow(stage.name, mark = if (read) mark else null, offset = 0, pass = null))
+            }
+            // song_same_audio has no deletion trigger: the groups of songs no longer there go here
+            dao.deleteOrphanSameAudio()
+            engine.save(state)
+        }
         return SyncOutcome.Done(skipped)
     }
+
+    private fun answeredListings(state: SyncStateRow): Set<String> =
+        state.listingsAnswered.split(",").filter { it.isNotEmpty() }.toSet()
 
     private fun isResumable(state: SyncStateRow) = state.isInterruptedFullScan()
 
@@ -146,11 +168,35 @@ class FullScan(private val engine: SyncEngine) {
                 engine.pageThrough(stage, state, sizes.artistData, { start, end -> api.artistData(start, end) }, ::writeArtistData)
             } catch (e: NativeApiException.NotSupported) {
                 // A server without the listing has no artist data: what was stored goes in the sweep
-                state.stageFirstTotal = 0
-                state.stageLastTotal = 0
-                engine.save(state)
+                notListed(state)
             }
+            Stage.ARTIST_SOUNDS_LIKE -> listing(stage, state, { s, e -> api.artistSoundsLike(s, e) }) { dao.replaceArtistSoundsLike(it) }
+            Stage.ALBUM_SOUNDS_LIKE -> listing(stage, state, { s, e -> api.albumSoundsLike(s, e) }) { dao.replaceAlbumSoundsLike(it) }
+            Stage.SAME_AUDIO -> listing(stage, state, { s, e -> api.songSameAudio(s, e) }) { dao.replaceSameAudio(it) }
+            // The songs carry the tags (spec 2026-11-09 T1): never a Full Scan step
+            Stage.TAGS -> throw IllegalStateException("TAGS isn't a Full Scan stage")
         }
+    }
+
+    /**
+     * An AudioMuse listing read in full, each listed item's rows replaced. A server without it (a
+     * 404) keeps the stored rows and leaves the listing unanswered, so it gets no mark.
+     */
+    private fun <T> listing(stage: Stage, state: SyncStateRow, fetch: (Int, Int) -> NativePage<T>, write: (List<T>) -> Unit) {
+        try {
+            engine.pageThrough(stage, state, engine.pageSizes.artistData, fetch) { page, st ->
+                write(page.items)
+                if (stage.name !in answeredListings(st)) st.listingsAnswered = (answeredListings(st) + stage.name).joinToString(",")
+            }
+        } catch (e: NativeApiException.NotSupported) {
+            notListed(state)
+        }
+    }
+
+    private fun notListed(state: SyncStateRow) {
+        state.stageFirstTotal = 0
+        state.stageLastTotal = 0
+        engine.save(state)
     }
 
     private fun writeArtists(page: NativePage<ArtistItem>, state: SyncStateRow) {
@@ -196,8 +242,12 @@ class FullScan(private val engine: SyncEngine) {
 
         val newlyReady = !state.isReady(stage)
         if (newlyReady) state.setReady(stage)
+        // The songs carry their moods, vocals and BPM: the tags are ready with them
+        val tagsNow = stage == Stage.SONGS && !state.isReady(Stage.TAGS)
+        if (tagsNow) state.setReady(Stage.TAGS)
         engine.save(state)
         if (newlyReady) engine.onReady(stage)
+        if (tagsNow) engine.onReady(Stage.TAGS)
     }
 
 
@@ -205,6 +255,6 @@ class FullScan(private val engine: SyncEngine) {
         val KIND = ScanKind.FULL
         const val SWEEP = "SWEEP"
         const val FINISH = "FINISH"
-        val STEPS = Stage.values().map { it.name } + listOf(SWEEP, FINISH)
+        val STEPS = Stage.values().filter { it != Stage.TAGS }.map { it.name } + listOf(SWEEP, FINISH)
     }
 }

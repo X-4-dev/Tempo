@@ -416,6 +416,10 @@
     <string name="library_stage_albums">άλμπουμ</string>
     <string name="library_stage_songs">τραγούδια</string>
     <string name="library_stage_artist_data">πληροφορίες καλλιτεχνών</string>
+    <string name="library_stage_tags">διαθέσεις και ρυθμός</string>
+    <string name="library_stage_artist_sounds_like">καλλιτέχνες με παρόμοιο ήχο</string>
+    <string name="library_stage_album_sounds_like">άλμπουμ με παρόμοιο ήχο</string>
+    <string name="library_stage_same_audio">διπλές ηχογραφήσεις</string>
     <string name="library_sync_now">Συγχρονισμός τώρα</string>
     <string name="library_sync_title">Συγχρονισμός βιβλιοθήκης</string>
     <string name="library_sync_button">Συγχρονισμός</string>

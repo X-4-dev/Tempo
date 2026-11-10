@@ -48,6 +48,10 @@ object SyncNotification {
             Stage.ALBUMS -> R.string.library_stage_albums
             Stage.SONGS -> R.string.library_stage_songs
             Stage.ARTIST_DATA -> R.string.library_stage_artist_data
+            Stage.TAGS -> R.string.library_stage_tags
+            Stage.ARTIST_SOUNDS_LIKE -> R.string.library_stage_artist_sounds_like
+            Stage.ALBUM_SOUNDS_LIKE -> R.string.library_stage_album_sounds_like
+            Stage.SAME_AUDIO -> R.string.library_stage_same_audio
         }
     )
 

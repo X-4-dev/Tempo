@@ -423,6 +423,10 @@
     <string name="library_stage_albums">albums</string>
     <string name="library_stage_songs">songs</string>
     <string name="library_stage_artist_data">artist info</string>
+    <string name="library_stage_tags">moods and tempo</string>
+    <string name="library_stage_artist_sounds_like">similar-sounding artists</string>
+    <string name="library_stage_album_sounds_like">similar-sounding albums</string>
+    <string name="library_stage_same_audio">duplicate recordings</string>
     <string name="library_sync_now">Sync now</string>
     <string name="library_sync_title">Sync library</string>
     <string name="library_sync_button">Sync</string>

@@ -75,6 +75,10 @@ data class SyncStateRow(
         Stage.ALBUMS -> readyAlbums
         Stage.SONGS -> readySongs
         Stage.ARTIST_DATA -> readyArtistData
+        Stage.TAGS -> readyTags
+        Stage.ARTIST_SOUNDS_LIKE -> readyArtistSoundsLike
+        Stage.ALBUM_SOUNDS_LIKE -> readyAlbumSoundsLike
+        Stage.SAME_AUDIO -> readySameAudio
     }
 
     fun setReady(stage: Stage) {
@@ -84,6 +88,10 @@ data class SyncStateRow(
             Stage.ALBUMS -> readyAlbums = true
             Stage.SONGS -> readySongs = true
             Stage.ARTIST_DATA -> readyArtistData = true
+            Stage.TAGS -> readyTags = true
+            Stage.ARTIST_SOUNDS_LIKE -> readyArtistSoundsLike = true
+            Stage.ALBUM_SOUNDS_LIKE -> readyAlbumSoundsLike = true
+            Stage.SAME_AUDIO -> readySameAudio = true
         }
     }
 
