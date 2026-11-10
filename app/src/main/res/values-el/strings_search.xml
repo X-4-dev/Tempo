@@ -24,6 +24,10 @@
     <string name="search_filter_years">%1$d–%2$d</string>
     <string name="search_filter_year_from">Από %1$d</string>
     <string name="search_filter_year_to">Έως %1$d</string>
+    <string name="search_filter_bpm">%1$d–%2$d BPM</string>
+    <string name="search_filter_bpm_one">%1$d BPM</string>
+    <string name="search_filter_bpm_from">%1$d BPM και πάνω</string>
+    <string name="search_filter_bpm_to">Έως %1$d BPM</string>
     <string name="search_filter_remove">Αφαίρεση του φίλτρου %1$s</string>
 
     <string name="search_release_album">Άλμπουμ</string>

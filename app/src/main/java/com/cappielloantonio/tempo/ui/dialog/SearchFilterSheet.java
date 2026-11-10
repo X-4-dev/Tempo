@@ -148,14 +148,12 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     }
 
     private void setYears() {
-        setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(),
-                year(bind.filtersYearFrom.getText()), year(bind.filtersYearTo.getText()), f2.getReleaseTypes())));
+        setFilters(copy(f2 -> f2.withYearsAsTyped(year(bind.filtersYearFrom.getText()), year(bind.filtersYearTo.getText()))));
     }
 
     /** The draft as it is applied: a range typed the wrong way round turned round. */
     private SearchSpec finished() {
-        SearchFilters f = draft.getFilters();
-        return new SearchSpec(draft.getText(), draft.getType(), f.withYears(f.getYearFrom(), f.getYearTo()), draft.getSort(), draft.getScope());
+        return new SearchSpec(draft.getText(), draft.getType(), draft.getFilters().applied(), draft.getSort(), draft.getScope());
     }
 
     @Override
@@ -192,10 +190,10 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         SearchFilters f = draft.getFilters();
         ChipGroup only = bind.filtersShowOnly;
         only.removeAllViews();
-        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> new SearchFilters(on, f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), on, f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), on, f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), on, f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> f2.withStarred(on))));
+        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> f2.withDownloaded(on))));
+        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> f2.withRatedFourPlus(on))));
+        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> f2.withNeverPlayed(on))));
 
         settingYears = true;
         bind.filtersYearFrom.setText(f.getYearFrom() != null ? String.valueOf(f.getYearFrom()) : "");
@@ -208,7 +206,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(types, SearchLabels.releaseType(requireContext(), type), f.getReleaseTypes().contains(type), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getReleaseTypes());
                 if (on) set.add(type); else set.remove(type);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), set)));
+                setFilters(copy(f2 -> f2.withReleaseTypes(set)));
             });
         }
 
@@ -259,7 +257,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(group, name, chosen.contains(name), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getGenres());
                 if (on) set.add(name); else set.remove(name);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), set, f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes())));
+                setFilters(copy(f2 -> f2.withGenres(set)));
             });
         }
     }

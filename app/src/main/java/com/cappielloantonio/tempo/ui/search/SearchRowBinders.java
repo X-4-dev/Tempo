@@ -266,9 +266,9 @@ public final class SearchRowBinders {
 
     private void bindBrowse(View view) {
         view.findViewById(R.id.search_browse_starred).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(true, false, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, SearchFilters.starredOnly(), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_downloaded).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(false, true, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, SearchFilters.downloadedOnly(), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_added).setOnClickListener(v ->
                 viewModel.apply(new SearchSpec("", SearchType.ALBUMS, new SearchFilters(), SearchSort.RECENTLY_ADDED, null)));
         view.findViewById(R.id.search_browse_years).setOnClickListener(v -> actions.openFilters());
@@ -282,7 +282,7 @@ public final class SearchRowBinders {
                 chip.setCheckable(false);
                 chip.setText(genre);
                 chip.setOnClickListener(v -> viewModel.apply(new SearchSpec("", SearchType.SONGS,
-                        new SearchFilters(false, false, false, false, Collections.singleton(genre), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                        SearchFilters.genre(genre), SearchSort.BEST_MATCH, null)));
                 genres.addView(chip);
             }
         }

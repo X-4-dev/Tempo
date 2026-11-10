@@ -467,4 +467,65 @@ class LocalSearchTest {
         assertEquals(listOf("other"), LocalSearch.songs(library.db, SearchSpec("tango"), 2, null, 50, 0).map { it.id })
         assertTrue(songIds(SearchSpec("tango")).containsAll(listOf("diablo", "other")))
     }
+
+    // ---- AudioMuse's moods, vocals and BPM (spec 2026-11-09 T2) ----------------------------------
+
+    @Test
+    fun moodFilterFindsSongsAndTheirAlbums() {
+        library.seed {
+            value("diablo", SongValueRow.KIND_MOOD, "happy")
+            value("love", SongValueRow.KIND_MOOD, "calm")
+            value("angel", SongValueRow.KIND_VOCALS, "happy") // a vocals row with the same text: not a mood
+        }
+        val happy = SearchSpec(filters = SearchFilters(moods = setOf("happy")))
+
+        assertEquals(listOf("diablo"), songIds(happy))
+        assertEquals(listOf("concierto"), albumIds(happy))
+        assertEquals(listOf("diablo", "love"), songIds(SearchSpec(filters = SearchFilters(moods = setOf("happy", "calm")))).sorted())
+    }
+
+    @Test
+    fun vocalsFilterIsAnyOf() {
+        library.seed {
+            value("diablo", SongValueRow.KIND_VOCALS, "female")
+            value("angel", SongValueRow.KIND_VOCALS, "instrumental")
+            value("love", SongValueRow.KIND_VOCALS, "male")
+        }
+        val spec = SearchSpec(filters = SearchFilters(vocals = setOf("female", "instrumental")))
+
+        assertEquals(listOf("angel", "diablo"), songIds(spec).sorted())
+        assertEquals(listOf("concierto", "tres"), albumIds(spec).filterNotNull().sorted())
+        assertEquals(2, LocalSearch.songCount(library.db, spec, null, null))
+    }
+
+    @Test
+    fun bpmRangeIncludesBothEnds() {
+        library.seed {
+            facts("angel") { bpm = 120 }
+            facts("hash") { bpm = 121 }
+            facts("love") { bpm = null }
+        }
+        val sql = library.db.openHelper.writableDatabase
+        sql.execSQL("UPDATE song_facts SET bpm = 89 WHERE song_rowid = (SELECT rowid FROM song WHERE id = 'diablo')")
+        sql.execSQL("UPDATE song_facts SET bpm = 90 WHERE song_rowid = (SELECT rowid FROM song WHERE id = 'romance')")
+        fun bpm(from: Int?, to: Int?) = SearchSpec(filters = SearchFilters().withBpm(from, to))
+
+        assertEquals(listOf("angel", "romance"), songIds(bpm(90, 120)).sorted())
+        assertEquals(listOf("hash"), songIds(bpm(121, null)))
+        assertEquals(listOf("diablo"), songIds(bpm(null, 89)))
+        // No BPM (null, or no facts row at all) never matches, however wide the range
+        assertEquals(listOf("angel", "diablo", "hash", "romance"), songIds(bpm(null, 500)).sorted())
+        assertEquals(listOf("love-al"), albumIds(bpm(121, null)))
+        assertEquals(listOf("concierto", "tres"), albumIds(bpm(89, 120)).filterNotNull().sorted())
+    }
+
+    @Test
+    fun noWalkWithSoundFilters() {
+        val genre = SearchFilters(genres = setOf("Tango"))
+        assertTrue(SearchSql.mayWalkGenre(SearchSpec(filters = genre)))
+
+        for (f in listOf(genre.withMoods(setOf("happy")), genre.withVocals(setOf("male")), genre.withBpm(90, 120), genre.withBpm(null, 89))) {
+            assertEquals(f.toString(), false, SearchSql.mayWalkGenre(SearchSpec(filters = f)))
+        }
+    }
 }

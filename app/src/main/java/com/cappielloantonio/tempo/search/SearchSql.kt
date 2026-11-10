@@ -346,6 +346,30 @@ object SearchSql {
                 *filters.releaseTypes.toTypedArray(),
             )
         }
+        // AudioMuse's moods and vocals, as the album types: from the (kind, value) key
+        for ((kind, values) in listOf(SongValueRow.KIND_MOOD to filters.moods, SongValueRow.KIND_VOCALS to filters.vocals)) {
+            if (values.isEmpty()) continue
+            q.whereRowFree(
+                "$rowid IN (SELECT v.song_rowid FROM song_value v WHERE v.kind = $kind AND v.value IN (${placeholders(values.size)}))",
+                *values.toTypedArray(),
+            )
+        }
+        // The BPM range, from song_facts' bpm index; an unknown BPM (null) never matches
+        bpmRange(filters) { range, args -> q.whereRowFree("$rowid IN (SELECT b.song_rowid FROM song_facts b WHERE $range)", *args) }
+    }
+
+    /**
+     * The BPM range's test on `b.bpm` and its arguments, if one is set: an open start is from 1, as a
+     * track without BPM has 0 on the server (spec 2026-11-09 T2).
+     */
+    private fun bpmRange(filters: SearchFilters, use: (String, Array<Any?>) -> Unit) {
+        val from = filters.bpmFrom
+        val to = filters.bpmTo
+        when {
+            from != null && to != null -> use("b.bpm BETWEEN ? AND ?", arrayOf(minOf(from, to), maxOf(from, to)))
+            from != null -> use("b.bpm >= ?", arrayOf(from))
+            to != null -> use("b.bpm BETWEEN 1 AND ?", arrayOf(to))
+        }
     }
 
     // The year range as a set of rowids from the year index; see years
@@ -473,7 +497,8 @@ object SearchSql {
     fun mayWalkGenre(spec: SearchSpec): Boolean {
         val filters = spec.filters
         return spec.text.isBlank() && spec.scope == null && filters.genres.isNotEmpty() && !filters.starred && !filters.ratedFourPlus &&
-            !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded
+            !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded &&
+            filters.moods.isEmpty() && filters.vocals.isEmpty() && !filters.hasBpm()
     }
 
     /** Songs in the chosen genres at least, for [bigGenre]: past about √(60 × 1.7 M) the walk reads fewer rows than the sort. */
@@ -534,6 +559,16 @@ object SearchSql {
                 *filters.releaseTypes.toTypedArray(),
             )
         }
+        // An album matches when any of its songs does, as for the album types
+        for ((kind, values) in listOf(SongValueRow.KIND_MOOD to filters.moods, SongValueRow.KIND_VOCALS to filters.vocals)) {
+            if (values.isEmpty()) continue
+            q.where(
+                "album.id IN (SELECT s.album_id FROM song_value v JOIN song s ON s.rowid = v.song_rowid " +
+                    "WHERE v.kind = $kind AND v.value IN (${placeholders(values.size)}))",
+                *values.toTypedArray(),
+            )
+        }
+        bpmRange(filters) { range, args -> q.where("album.id IN (SELECT s.album_id FROM song_facts b JOIN song s ON s.rowid = b.song_rowid WHERE $range)", *args) }
         if (filters.downloaded) q.whereIds(downloaded.orEmpty()) { set -> "album.id IN (SELECT s.album_id FROM song s WHERE s.id IN ($set))" }
         val scope = spec.scope
         if (scope != null) {

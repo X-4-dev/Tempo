@@ -205,4 +205,70 @@ class SearchPartsTest {
         // Album order outside an album is the name
         assertEquals(SearchSort.NAME, SearchSpec(sort = SearchSort.ALBUM_ORDER).effectiveSort())
     }
+
+    // ---- AudioMuse's moods, vocals and BPM (spec 2026-11-09 T2) ----------------------------------
+
+    private val sound = SearchFilters(moods = setOf("happy", "calm"), vocals = setOf("female"), bpmFrom = 90, bpmTo = 120)
+
+    @Test
+    fun soundFiltersDontApplyToArtists() {
+        for (f in listOf(SearchFilters(moods = setOf("happy")), SearchFilters(vocals = setOf("male")), SearchFilters(bpmTo = 89))) {
+            assertFalse(f.toString(), f.appliesTo(SearchType.ARTISTS))
+            assertTrue(f.appliesTo(SearchType.SONGS))
+            assertTrue(f.appliesTo(SearchType.ALBUMS))
+            assertFalse(f.appliesTo(SearchType.PLAYLISTS))
+            assertFalse(f.appliesTo(SearchType.GENRES))
+        }
+    }
+
+    @Test
+    fun soundFiltersCountOnTheButton() {
+        // Two moods and a BPM range: 3, the range counting as one
+        assertEquals(3, SearchFilters(moods = setOf("a", "b"), bpmFrom = 90).count())
+        assertEquals(4, sound.count())
+        assertFalse(SearchFilters(bpmTo = 89).isEmpty())
+    }
+
+    @Test
+    fun searchWithSoundFiltersSavesAsRules() {
+        val cards = SearchRules.from(SearchSpec(filters = sound), null).form.cards.associate { it.field.key to (it.match to it.value) }
+
+        assertEquals(Match.IS_ANY_OF to CardValue.Texts(listOf("calm", "happy")), cards["mood"])
+        assertEquals(Match.IS_ANY_OF to CardValue.Texts(listOf("female")), cards["vocals"])
+        assertEquals(Match.BETWEEN to CardValue.Range(90, 120), cards["bpm"])
+    }
+
+    @Test
+    fun bpmOpenEndsSaveAsRules() {
+        fun bpm(from: Int?, to: Int?) = SearchRules.from(SearchSpec(filters = SearchFilters().withBpm(from, to)), null).form.cards.single()
+
+        // From 121: strictly more than 120, as the year rules
+        val fast = bpm(121, null)
+        assertEquals(Match.MORE_THAN to CardValue.Number(120), fast.match to fast.value)
+        // Up to 89: from 1, never "fewer than", which would take every track without BPM (0 on the server)
+        val slow = bpm(null, 89)
+        assertEquals(Match.BETWEEN to CardValue.Range(1, 89), slow.match to slow.value)
+    }
+
+    @Test
+    fun typingYearsDoesNotSwapThemMidway() {
+        // "2000" then "19…" on the way to "1999": turned round only when applied
+        assertEquals(2000 to 19, SearchFilters().withYearsAsTyped(2000, 19).let { it.yearFrom to it.yearTo })
+        assertEquals(19 to 2000, SearchFilters().withYears(2000, 19).let { it.yearFrom to it.yearTo })
+        assertEquals(130 to 9, SearchFilters().withBpmAsTyped(130, 9).let { it.bpmFrom to it.bpmTo })
+        assertEquals(9 to 130, SearchFilters().withBpmAsTyped(130, 9).applied().let { it.bpmFrom to it.bpmTo })
+    }
+
+    @Test
+    fun removingAGenreChipKeepsTheSoundFilters() {
+        val f = sound.withGenres(setOf("Tango", "Pop")).withStarred(true).withYearsAsTyped(1970, 1979).withReleaseTypes(setOf("live"))
+        val parts = com.cappielloantonio.tempo.ui.search.FilterPart.of(f)
+        assertEquals(9, parts.size) // starred, 2 genres, years, live, 2 moods, female, BPM
+
+        val withoutTango = parts[2].without(f) // the genres are sorted: Pop, Tango
+        assertEquals(sound.withGenres(setOf("Pop")).withStarred(true).withYearsAsTyped(1970, 1979).withReleaseTypes(setOf("live")), withoutTango)
+        // Each part removes itself alone
+        for (part in parts) assertEquals(f.count() - 1, part.without(f).count())
+        assertEquals(f.withBpmAsTyped(null, null), parts.last().without(f))
+    }
 }
