@@ -51,6 +51,15 @@ android {
         unitTests.all {
             maxHeapSize = "2g"
             maxParallelForks = 2
+            // The test JVMs run on Eclipse Temurin 21, not Android Studio's JBR 21.0.10 (which builds
+            // the app): JBR's C2 JIT compiler crashed the test JVM (EXCEPTION_ACCESS_VIOLATION at
+            // jvm.dll+0x6b5aa0) about one full run in three, compiling lambda and invokedynamic call
+            // sites (Robolectric's SQLiteProgram constructor, Room's Transactor lambda; 2026-10-22 on,
+            // three times on 2026-11-10). Java 21: Robolectric needs it for SDK 35.
+            javaLauncher = project.extensions.getByType(JavaToolchainService).launcherFor {
+                languageVersion = JavaLanguageVersion.of(21)
+                vendor = JvmVendorSpec.ADOPTIUM
+            }
             // JVM screenshots (Roborazzi, owner approved 2026-11-03): -Proborazzi.record=true writes the
             // reference images (src/test/screenshots, each test names its file), -Proborazzi.verify=true
             // fails a test whose screen no longer matches its image, and -Proborazzi.compare=true writes

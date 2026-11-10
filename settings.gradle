@@ -1,3 +1,9 @@
+plugins {
+    // Downloads the JDK a toolchain asks for when the box hasn't got it: the unit tests run on
+    // Temurin 21 (app/build.gradle, unitTests.all)
+    id 'org.gradle.toolchains.foojay-resolver-convention' version '0.9.0'
+}
+
 include ':app'
 // The Baseline Profile's generator and the start-up benchmark (BLD-1): run on a device
 include ':baselineprofile'
