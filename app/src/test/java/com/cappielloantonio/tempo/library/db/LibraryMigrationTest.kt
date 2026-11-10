@@ -59,7 +59,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(11, db!!.openHelper.readableDatabase.version)
+            assertEquals(12, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -94,7 +94,7 @@ class LibraryMigrationTest {
             assertEquals(null, dao.album("a1"))
             assertTrue(dao.lovedSongs().isEmpty())
             assertEquals(null, db!!.syncDao().state())
-            assertEquals(11, db!!.openHelper.readableDatabase.version)
+            assertEquals(12, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -126,6 +126,25 @@ class LibraryMigrationTest {
     }
 
     @Test
+    fun aVersionElevenLibraryIsWiped() {
+        // Version 12 (AudioMuse, spec 2026-11-09 §5.3) has no migration: the library is synced again
+        versionTen()
+        SQLiteDatabase.openDatabase(context.getDatabasePath(name).path, null, SQLiteDatabase.OPEN_READWRITE).use { it.version = 11 }
+
+        db = LibraryDatabase.open(context, name)
+
+        Executors.newSingleThreadExecutor().submit {
+            assertEquals(null, db!!.browseDao().album("a1"))
+            assertEquals(null, db!!.syncDao().state())
+            assertEquals(0, count("SELECT COUNT(*) FROM song"))
+            assertEquals(12, db!!.openHelper.readableDatabase.version)
+            assertEquals(0, count("SELECT COUNT(*) FROM song_same_audio"))
+            // The new deletion triggers are there on the rebuilt file
+            assertEquals(2, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN ('album_gone', 'artist_gone')"))
+        }.get()
+    }
+
+    @Test
     fun aVersionTenLibraryIsRebuiltForTheFoldedWordIndex() {
         // LIB-1: its word index holds Greek names with their accents; folding them needs every name again
         versionTen()
@@ -136,7 +155,7 @@ class LibraryMigrationTest {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertEquals(null, db!!.syncDao().state())
             assertEquals(0, count("SELECT COUNT(*) FROM song"))
-            assertEquals(11, db!!.openHelper.readableDatabase.version)
+            assertEquals(12, db!!.openHelper.readableDatabase.version)
             // The word indexes' update triggers are there for the new tables
             assertEquals(6, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_%_UPDATE'"))
         }.get()

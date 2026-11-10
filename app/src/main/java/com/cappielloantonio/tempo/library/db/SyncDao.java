@@ -368,6 +368,12 @@ public abstract class SyncDao {
     @Query("UPDATE artist SET seen_scan = :scanId WHERE id IN (:ids)")
     protected abstract void touchArtistsChunk(List<String> ids, long scanId);
 
+    // ---- AudioMuse listings (spec 2026-11-09 §5.2, T1, T7, T8) ----------------------------------
+
+    /** Same-audio groups of tracks no longer stored (Full Scan's finish: the table has no trigger). */
+    @Query("DELETE FROM song_same_audio WHERE song_id NOT IN (SELECT id FROM song)")
+    public abstract void deleteOrphanSameAudio();
+
     // ---- Rule fields (smart playlist generators), keyed on song.rowid ---------------------------
 
     /** The rowids of the stored songs among {@code ids}; songs not stored are left out. */

@@ -17,11 +17,14 @@ import java.util.concurrent.Executor;
  * schema change wipes it (a resync, an hour on a large library) unless a migration is given: index
  * changes come by migration. Never VACUUM it: FTS joins, random samples and
  * the seeded order rely on implicit rowids.
+ *
+ * Version 12 (AudioMuse, spec 2026-11-09 §5.3: vocals, "Sounds like", same-audio groups, the
+ * listing passes) has no migration: every older library is wiped and synced again.
  */
 @TypeConverters(ScanConverters.class)
 @Database(
-        version = 11,
-        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class}
+        version = 12,
+        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class, ArtistSoundsLikeRow.class, AlbumSoundsLikeRow.class, SongSameAudioRow.class, ListingPassRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
@@ -39,9 +42,9 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
     private static RoomDatabase.Builder<LibraryDatabase> builder(Context context, String fileName) {
         return Room.databaseBuilder(context.getApplicationContext(), LibraryDatabase.class, fileName)
-                // Version 11 (LIB-1) has no migration: its word index needs every name folded again,
-                // so every older library starts empty and is synced again. A later migration goes
-                // through restoringSongIndexes
+                // Versions 11 (LIB-1: its word index needs every name folded again) and 12 (AudioMuse)
+                // have no migration, so every older library starts empty and is synced again. A later
+                // migration goes through restoringSongIndexes
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
@@ -61,7 +64,12 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
      * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
      * checks a migrated table's indexes against the entities', so a migration must drop them first
-     * ({@link #dropOpenIndexes}; none does today: version 11 has no migration); this recreates them after it.
+     * ({@link #dropOpenIndexes}; none does today: version 12 has no migration); this recreates them after it.
+     *
+     * The AudioMuse "Sounds like" rows go with their album or artist the same way ({@code album_gone},
+     * {@code artist_gone}), whichever path deletes it: Quick Scan's checks, Full Scan's missing ids,
+     * the sweeps. Rows naming a deleted one as {@code other_id} stay: readers skip ids not synced.
+     * {@code song_same_audio} has none (see {@link SongSameAudioRow}).
      */
     public static final RoomDatabase.Callback TRIGGERS = new RoomDatabase.Callback() {
         @Override
@@ -79,6 +87,12 @@ public abstract class LibraryDatabase extends RoomDatabase {
                     + "DELETE FROM song_facts WHERE song_rowid = old.rowid; "
                     + "DELETE FROM song_value WHERE song_rowid = old.rowid; "
                     + "DELETE FROM song_artist WHERE song_rowid = old.rowid; "
+                    + "END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS album_gone AFTER DELETE ON album BEGIN "
+                    + "DELETE FROM album_sounds_like WHERE album_id = old.id; "
+                    + "END");
+            db.execSQL("CREATE TRIGGER IF NOT EXISTS artist_gone AFTER DELETE ON artist BEGIN "
+                    + "DELETE FROM artist_sounds_like WHERE artist_id = old.id; "
                     + "END");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_loved ON song_facts (starred_at) WHERE starred = 1");
             db.execSQL("CREATE INDEX IF NOT EXISTS song_facts_played ON song_facts (play_date) WHERE play_date > 0");

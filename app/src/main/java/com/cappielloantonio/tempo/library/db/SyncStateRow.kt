@@ -55,6 +55,18 @@ data class SyncStateRow(
     /** Quick Scan's artist data phase: the listing pass it was reading (its mark and Navidrome's lastScan) and how far it got, so a killed run carries on. */
     @ColumnInfo(name = "artist_data_pass") var artistDataPass: String? = null,
     @ColumnInfo(name = "artist_data_offset", defaultValue = "0") var artistDataOffset: Int = 0,
+    /** Navidrome's `lastImport` when this sync started (spec 2026-11-09 §5.1); a Full Scan keeps it across a resume. */
+    @ColumnInfo(name = "last_import_at_start") var lastImportAtStart: String? = null,
+    /** The `lastImport` last read from the server, to tell when an import happened mid-sync. */
+    @ColumnInfo(name = "last_import_seen") var lastImportSeen: String? = null,
+    /** The `lastImport` at the start of the last successful sync: Quick Scan is up to date only while it holds. */
+    @ColumnInfo(name = "last_success_last_import") var lastSuccessLastImport: String? = null,
+    /** Comma-separated listing stage names whose listing answered in this Full Scan (not a 404). */
+    @ColumnInfo(name = "listings_answered", defaultValue = "") var listingsAnswered: String = "",
+    @ColumnInfo(name = "ready_tags", defaultValue = "0") var readyTags: Boolean = false,
+    @ColumnInfo(name = "ready_artist_sounds_like", defaultValue = "0") var readyArtistSoundsLike: Boolean = false,
+    @ColumnInfo(name = "ready_album_sounds_like", defaultValue = "0") var readyAlbumSoundsLike: Boolean = false,
+    @ColumnInfo(name = "ready_same_audio", defaultValue = "0") var readySameAudio: Boolean = false,
 ) {
     /** Whether [stage] has been fully read once, so its lists can be read locally. */
     fun isReady(stage: Stage): Boolean = when (stage) {
