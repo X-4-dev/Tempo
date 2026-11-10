@@ -43,8 +43,8 @@ class QuickScan(
     /** The last sync didn't finish: what it rewrote no longer looks changed, so every genre is recounted. */
     private var recountAll = false
 
-    /** Navidrome scanned during this pass. */
-    private class ServerScanned : RuntimeException("Navidrome scanned during the Quick Scan")
+    /** Navidrome scanned or imported during this pass. */
+    private class ServerScanned : RuntimeException("Navidrome scanned or imported during the Quick Scan")
 
     /** The pass can't go on (too many changes); the outcome says why. */
     private class Ended(val outcome: SyncOutcome) : RuntimeException()
@@ -55,10 +55,13 @@ class QuickScan(
         recountAll = state.result?.interrupted == true
 
         var scan = api.scanStatus()
-        // Never while Navidrome scans: its artist data fill writes until the scan ends
-        if (scan.scanning) return@run engine.waitForServer()
-        // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
-        if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) return@run upToDate(state)
+        // Never while Navidrome scans or imports: its artist data fill and AudioMuse's import write until they end
+        if (scan.busy) return@run engine.waitForServer()
+        // A library synced before artist data existed reads it even when Navidrome hasn't scanned since;
+        // a scan or an import since the last successful sync is a change
+        if (scan.lastScan == state.lastSuccessLastScan && scan.lastImport == state.lastSuccessLastImport && state.readyArtistData) {
+            return@run upToDate(state)
+        }
 
         var restarted = false
         while (true) {
@@ -71,8 +74,8 @@ class QuickScan(
                 if (restarted) return@run SyncOutcome.Retry(e)
                 restarted = true
                 scan = api.scanStatus()
-                // Still scanning (a fill takes hours): wait for it, as a sync starting now would
-                if (scan.scanning) return@run engine.waitForServer()
+                // Still scanning or importing (a fill takes hours): wait for it, as a sync starting now would
+                if (scan.busy) return@run engine.waitForServer()
             }
         }
         throw IllegalStateException("Quick Scan ended without finishing")
@@ -122,9 +125,9 @@ class QuickScan(
         val artists = LinkedHashSet<String>()
     }
 
-    /** Before each phase: starts the pass again if Navidrome has scanned since it began. */
+    /** Before each phase: starts the pass again if Navidrome has scanned or imported since it began. */
     private fun phase(state: SyncStateRow, stage: Stage) {
-        if (engine.lastScanMoved(state)) throw ServerScanned()
+        if (engine.serverMoved(state)) throw ServerScanned()
         state.stage = stage.name
         engine.save(state)
     }

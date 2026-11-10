@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.library.LiveStatus;
 import com.cappielloantonio.tempo.library.SetupState;
 import com.cappielloantonio.tempo.library.SetupStates;
 import com.cappielloantonio.tempo.library.SyncNowChoice;
+import com.cappielloantonio.tempo.navidrome.ScanState;
 import com.cappielloantonio.tempo.library.SyncStatusText;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
 import com.cappielloantonio.tempo.library.sync.SyncConstraints;
@@ -50,7 +51,7 @@ public class LibrarySetupFragment extends Fragment {
 
     @Nullable private List<WorkInfo> infos;
     @Nullable private SyncStateRow state;
-    @Nullable private String lastScanNow;
+    @Nullable private ScanState lastScanNow;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -72,8 +73,8 @@ public class LibrarySetupFragment extends Fragment {
             });
         }
         // Whether a stopped first sync can resume depends on Navidrome not having scanned since
-        LastScan.get().ask(lastScan -> {
-            lastScanNow = lastScan;
+        LastScan.get().ask(scan -> {
+            lastScanNow = scan;
             render();
         }, this::render);
         refresh();

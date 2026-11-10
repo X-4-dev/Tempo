@@ -26,9 +26,9 @@ class FullScan(private val engine: SyncEngine) {
 
     fun run(resume: Boolean): SyncOutcome = engine.run {
         val state = engine.state()
-        // Never while Navidrome scans: its artist data fill writes until the scan ends
+        // Never while Navidrome scans or imports: its artist data fill and AudioMuse's import write until they end
         val scan = api.scanStatus()
-        if (scan.scanning) return@run engine.waitForServer()
+        if (scan.busy) return@run engine.waitForServer()
         if (resume && isResumable(state)) {
             state.result = ScanResult.RUNNING
             state.waitingForScan = false

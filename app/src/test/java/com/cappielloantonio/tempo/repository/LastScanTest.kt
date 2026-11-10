@@ -11,6 +11,7 @@ class LastScanTest {
     private val fake = FakeNavidrome()
     private val direct = Executor { it.run() }
     private val answers = mutableListOf<String?>()
+    private val states = mutableListOf<com.cappielloantonio.tempo.navidrome.ScanState?>()
 
     @After
     fun tearDown() {
@@ -18,7 +19,7 @@ class LastScanTest {
     }
 
     private fun ask(lastScan: LastScan = LastScan({ fake.nativeApi() }, direct, direct)) =
-        lastScan.ask({ answers += it }, { answers += "failed" })
+        lastScan.ask({ answers += it?.lastScan; states += it }, { answers += "failed" })
 
     @Test
     fun aFinishedScanAnswersItsTime() {
@@ -59,5 +60,24 @@ class LastScanTest {
         posted.forEach(Runnable::run)
 
         assertEquals(listOf(fake.lastScan), answers)
+    }
+
+    @Test
+    fun aServerImportingIsntKnownYetEither() {
+        // An AudioMuse import holds the sync back as a scan does (spec 2026-11-09 §5.1)
+        fake.importing = true
+
+        ask()
+
+        assertEquals(listOf<String?>(null), answers)
+    }
+
+    @Test
+    fun theAnswerCarriesTheLastImport() {
+        fake.lastImport = "2026-11-09T10:00:00.123Z"
+
+        ask()
+
+        assertEquals("2026-11-09T10:00:00.123Z", states.single()!!.lastImport)
     }
 }

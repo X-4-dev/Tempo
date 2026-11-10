@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.testing.FakeNavidrome
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -703,5 +704,62 @@ class FullScanTest {
         assertTrue(dropped())
         LibraryDatabase.restoreSongIndexes(sql)
         assertEquals(8, songIndexes())
+    }
+
+    // ---- AudioMuse imports (spec 2026-11-09 §5.1) -----------------------------------------------
+
+    private val anImport = "2026-11-09T10:00:00.123Z"
+    private val aLaterImport = "2026-11-09T11:00:00.000Z"
+
+    @Test
+    fun fullScanWaitsWhileNavidromeImports() {
+        fake.importing = true
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertEquals(listOf("/rest/getScanStatus"), paths())
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun fullScanRecordsLastImportAtStart() {
+        fake.lastImport = anImport
+
+        assertTrue(scan() is SyncOutcome.Done)
+
+        assertEquals(anImport, state().lastImportAtStart)
+        assertEquals(anImport, state().lastSuccessLastImport)
+    }
+
+    @Test
+    fun anImportDuringAFullScanKeepsTheSweeps() {
+        scan()
+        removeFromServer("a3", "s5")
+        fake.beforeAnswer("/api/album") { fake.lastImport = aLaterImport }
+
+        val outcome = scan()
+
+        // An import never shifts the song, album or artist listings: nothing is held back for it
+        assertEquals(SyncOutcome.Done(emptySet()), outcome)
+        assertFalse(state().scanMoved)
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        // The marks come from the import seen at the start
+        assertNull(state().lastSuccessLastImport)
+    }
+
+    @Test
+    fun anImportBeforeAResumeDoesntRestartTheStage() {
+        // SONGS is up to 1.84M rows: an import alone mustn't start it again
+        fake.lastImport = anImport
+        scanKilledAtSongs(2)
+        fake.lastImport = aLaterImport
+        val before = fake.requests.size
+
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+
+        assertEquals(2, songStarts(before).first())
+        assertEquals(anImport, state().lastImportAtStart)
     }
 }

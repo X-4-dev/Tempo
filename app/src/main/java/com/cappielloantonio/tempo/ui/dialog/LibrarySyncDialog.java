@@ -21,6 +21,7 @@ import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.SyncNowChoice;
+import com.cappielloantonio.tempo.navidrome.ScanState;
 import com.cappielloantonio.tempo.library.SyncNowOptions;
 import com.cappielloantonio.tempo.library.SyncStatusText;
 import com.cappielloantonio.tempo.library.db.SyncStateRow;
@@ -114,14 +115,15 @@ public class LibrarySyncDialog extends DialogFragment {
     private static void offer(FragmentActivity activity, String serverId, String user) {
         new ViewModelProvider(activity).get(LibrarySyncStatusViewModel.class).readState(serverId, user, state ->
                 LastScan.get().ask(
-                        lastScan -> show(activity, state, lastScan),
+                        scan -> show(activity, state, scan),
                         () -> show(activity, state, null)),
                 () -> show(activity, null, null));
     }
 
-    private static void show(FragmentActivity activity, @Nullable SyncStateRow state, @Nullable String lastScan) {
+    private static void show(FragmentActivity activity, @Nullable SyncStateRow state, @Nullable ScanState scanNow) {
         if (activity.isFinishing() || activity.getSupportFragmentManager().isStateSaved()) return;
-        SyncNowOptions options = SyncNowChoice.options(state, lastScan);
+        // Unchanged needs no scan or import since the last sync (spec 2026-11-09 §5.1)
+        SyncNowOptions options = SyncNowChoice.options(state, scanNow);
         newInstance(SyncStatusText.lastSyncLine(activity, state, ZoneId.systemDefault()), options.getResume(), options.getQuickEnabled(), options.getQuickUpToDate(), options.getFullNeedsConfirm())
                 .show(activity.getSupportFragmentManager(), "library_sync");
     }
