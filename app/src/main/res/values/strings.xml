@@ -271,6 +271,14 @@
     <string name="song_bottom_sheet_instant_mix_generating">Making a mix…</string>
     <string name="song_bottom_sheet_instant_mix_empty">Couldn\'t make a mix for this song</string>
     <string name="audiomuse_mix_unavailable">This mix needs AudioMuse, which isn\'t available right now</string>
+    <string name="audiomuse_unavailable">This needs AudioMuse, which isn\'t available right now</string>
+    <string name="song_bottom_sheet_sounds_like">Similar-sounding songs</string>
+    <string name="song_list_page_sounds_like">Sounds like %s</string>
+    <string name="song_bottom_sheet_journey_from">Start a journey here</string>
+    <string name="song_bottom_sheet_journey_to">Journey here from %s</string>
+    <string name="journey_pick_end">Now open another song\'s menu and choose Journey here</string>
+    <string name="journey_empty">Couldn\'t find a way between these two songs</string>
+    <string name="queue_name_journey">%1$s → %2$s</string>
     <string name="song_bottom_sheet_play_next">Play next</string>
     <string name="song_bottom_sheet_rate">Rate</string>
     <string name="song_bottom_sheet_remove">Remove</string>

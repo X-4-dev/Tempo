@@ -117,6 +117,10 @@ public class SongListPageFragment extends Fragment implements Navigates {
             songListPageViewModel.title = Constants.MEDIA_CHRONOLOGY;
             songListPageViewModel.chronologyPeriod = args.getInt(Constants.CHRONOLOGY_PERIOD, 0);
             songListPageViewModel.toolbarTitle = getString(R.string.home_title_top_songs);
+        } else if (args.getString(Constants.MEDIA_SOUNDS_LIKE_SONG) != null) {
+            songListPageViewModel.title = Constants.MEDIA_SOUNDS_LIKE_SONG;
+            songListPageViewModel.seed = args.getParcelable(Constants.TRACK_OBJECT);
+            songListPageViewModel.toolbarTitle = getString(R.string.song_list_page_sounds_like, songListPageViewModel.seed.getTitle());
         }
     }
 
@@ -316,6 +320,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
                 break;
             case Constants.MEDIA_BY_ARTIST:
             case Constants.MEDIA_STARRED:
+            case Constants.MEDIA_SOUNDS_LIKE_SONG:
                 bind.pageSubtitleLabel.setText(getResources().getQuantityString(R.plurals.list_count_songs, children.size(), children.size()));
                 break;
             case Constants.MEDIA_CHRONOLOGY:
@@ -339,6 +344,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
             case Constants.MEDIA_BY_ARTIST:
             case Constants.MEDIA_STARRED:
             case Constants.MEDIA_CHRONOLOGY:
+            case Constants.MEDIA_SOUNDS_LIKE_SONG:
                 bind.songListSortImageView.setVisibility(View.VISIBLE);
                 break;
         }
@@ -361,6 +367,9 @@ public class SongListPageFragment extends Fragment implements Navigates {
         }
         if (Constants.MEDIA_BY_YEAR.equals(title)) {
             return new QueueSource(QueueSource.Type.SONG_LIST, "decade:" + songListPageViewModel.year, name);
+        }
+        if (Constants.MEDIA_SOUNDS_LIKE_SONG.equals(title) && songListPageViewModel.seed != null) {
+            return new QueueSource(QueueSource.Type.SONG_LIST, "sonic:" + songListPageViewModel.seed.getId(), name);
         }
         return new QueueSource(QueueSource.Type.SONG_LIST, title, name);
     }

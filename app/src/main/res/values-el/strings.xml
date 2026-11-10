@@ -265,6 +265,14 @@
     <string name="song_bottom_sheet_instant_mix_generating">Δημιουργία μείγματος…</string>
     <string name="song_bottom_sheet_instant_mix_empty">Δεν έγινε μείγμα για αυτό το τραγούδι</string>
     <string name="audiomuse_mix_unavailable">Αυτή η μίξη χρειάζεται το AudioMuse, που δεν είναι διαθέσιμο αυτή τη στιγμή</string>
+    <string name="audiomuse_unavailable">Χρειάζεται το AudioMuse, που δεν είναι διαθέσιμο αυτή τη στιγμή</string>
+    <string name="song_bottom_sheet_sounds_like">Τραγούδια με παρόμοιο ήχο</string>
+    <string name="song_list_page_sounds_like">Ακούγεται σαν %s</string>
+    <string name="song_bottom_sheet_journey_from">Ξεκίνα ένα ταξίδι από εδώ</string>
+    <string name="song_bottom_sheet_journey_to">Ταξίδι ως εδώ από %s</string>
+    <string name="journey_pick_end">Άνοιξε τώρα το μενού άλλου τραγουδιού και διάλεξε «Ταξίδι ως εδώ»</string>
+    <string name="journey_empty">Δεν βρέθηκε διαδρομή ανάμεσα σε αυτά τα δύο τραγούδια</string>
+    <string name="queue_name_journey">%1$s → %2$s</string>
     <string name="song_bottom_sheet_play_next">Αναπαραγωγή μετά</string>
     <string name="song_bottom_sheet_rate">Βαθμολογία</string>
     <string name="song_bottom_sheet_remove">Αφαίρεση</string>

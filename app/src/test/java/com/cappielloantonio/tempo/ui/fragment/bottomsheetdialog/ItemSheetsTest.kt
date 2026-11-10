@@ -30,6 +30,7 @@ import com.cappielloantonio.tempo.util.Constants
 import com.google.common.util.concurrent.ListenableFuture
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -75,6 +76,7 @@ class ItemSheetsTest {
 
     @After
     fun tearDown() {
+        com.cappielloantonio.tempo.sonic.SonicJourney.start = null
         try {
             library.close()
         } finally {
@@ -192,6 +194,102 @@ class ItemSheetsTest {
 
         screen.media.verify { MediaManager.startInstantMix(anyFuture(), any(Child::class.java), eq(20), any(), any(), any()) }
         assertEquals(null, sheet())
+    }
+
+    // ---- AudioMuse in the song menu (spec 2026-11-09 T9) ---------------------------------------
+
+    private val sonicRows get() = label(R.string.song_bottom_sheet_sounds_like, R.string.song_bottom_sheet_journey_from)
+
+    @Test
+    fun theSonicEntriesAreHiddenWithoutTheExtension() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise()
+        com.cappielloantonio.tempo.sonic.SonicJourney.start = song("s2")
+        openSong()
+
+        val shown = rows()
+        sonicRows.forEach { assertFalse(it, shown.contains(it)) }
+        assertFalse(shown.any { it.startsWith(context.getString(R.string.song_bottom_sheet_journey_to, "")) })
+    }
+
+    @Test
+    fun theSonicEntriesAreHiddenOffline() {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
+        try {
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(true)
+            openSong()
+            val shown = rows()
+            sonicRows.forEach { assertFalse(it, shown.contains(it)) }
+        } finally {
+            network.close()
+        }
+    }
+
+    @Test
+    fun theSonicEntriesShowWhenAdvertisedAndOnline() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        openSong()
+        assertTrue(rows().containsAll(sonicRows))
+    }
+
+    @Test
+    fun journeyHereShowsOnlyOnAnotherSongOnceStarted() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        openSong()
+        tap(R.string.song_bottom_sheet_journey_from)
+        assertEquals("s1", com.cappielloantonio.tempo.sonic.SonicJourney.start?.id)
+        assertEquals(context.getString(R.string.journey_pick_end), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+
+        openSong()
+        assertFalse(rows().contains(context.getString(R.string.song_bottom_sheet_journey_to, "So What")))
+        openSong(song("s2").apply { title = "Freddie Freeloader" })
+        assertTrue(rows().contains(context.getString(R.string.song_bottom_sheet_journey_to, "So What")))
+    }
+
+    @Test
+    fun similarSoundingSongsOpensTheListPage() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        openSong()
+        tap(R.string.song_bottom_sheet_sounds_like)
+
+        assertEquals(R.id.songListPageFragment, screen.destination)
+        val args = screen.page.requireArguments()
+        assertEquals(Constants.MEDIA_SOUNDS_LIKE_SONG, args.getString(Constants.MEDIA_SOUNDS_LIKE_SONG))
+        assertEquals("s1", args.getParcelable<Child>(Constants.TRACK_OBJECT)?.id)
+    }
+
+    private fun startJourneyFromS1ThenTapOnS9() {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        com.cappielloantonio.tempo.sonic.SonicJourney.start = song("s1")
+        openSong(song("s9").apply { title = "Nine" })
+        val label = context.getString(R.string.song_bottom_sheet_journey_to, "So What")
+        textViews(sheet()!!.requireDialog().window!!.decorView).single { it.isShown && it.isClickable && it.text.toString() == label }.performClick()
+        settle()
+    }
+
+    @Test
+    fun aJourneyPlaysThePathAsAQueue() = online {
+        startJourneyFromS1ThenTapOnS9()
+        val call = screen.server.only("findSonicPath")
+        assertEquals(listOf<Any>("s1", "s9", 25), listOf<Any>(call.arg<String>(0), call.arg<String>(1), call.arg<Int>(2)))
+        com.cappielloantonio.tempo.testing.Sonic.answer(call, "s1", "s5", "s9")
+        settle()
+
+        screen.media.verify {
+            MediaManager.startQueue(anyFuture(), argThat<List<Child>> { it.map { song -> song.id } == listOf("s1", "s5", "s9") }, eq(0),
+                argThat<QueueSource> { it.type == QueueSource.Type.SONIC_PATH && it.name == "So What → Nine" })
+        }
+        assertNull(com.cappielloantonio.tempo.sonic.SonicJourney.start)
+    }
+
+    @Test
+    fun anUnavailableJourneySaysSoAndPlaysNothing() = online {
+        startJourneyFromS1ThenTapOnS9()
+        screen.server.only("findSonicPath").refuse(0, "down")
+        settle()
+
+        assertEquals(context.getString(R.string.audiomuse_unavailable), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        screen.media.verify({ MediaManager.startQueue(anyFuture(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyInt(), any(QueueSource::class.java)) }, org.mockito.Mockito.never())
     }
 
     @Test

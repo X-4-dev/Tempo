@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import com.cappielloantonio.tempo.sonic.SonicJourney;
+import com.cappielloantonio.tempo.util.NetworkUtil;
+import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -104,6 +107,14 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
         menu.findItem(R.id.sheet_share).setVisible(Preferences.isSharingEnabled());
         menu.findItem(R.id.sheet_go_to_album).setVisible(song.getAlbumId() != null);
         menu.findItem(R.id.sheet_go_to_artist).setVisible(song.getArtistId() != null);
+        // AudioMuse's live features show only while they can work (spec 2026-11-09 §5.4)
+        boolean sonic = OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable() && !NetworkUtil.isOffline();
+        Child journeyStart = SonicJourney.getStart();
+        boolean journeyHere = sonic && journeyStart != null && !journeyStart.getId().equals(song.getId());
+        menu.findItem(R.id.sheet_sounds_like).setVisible(sonic);
+        menu.findItem(R.id.sheet_journey_from).setVisible(sonic);
+        menu.findItem(R.id.sheet_journey_to).setVisible(journeyHere);
+        if (journeyHere) menu.findItem(R.id.sheet_journey_to).setTitle(getString(R.string.song_bottom_sheet_journey_to, journeyStart.getTitle()));
         ActionSheet.addRows(context, view.findViewById(R.id.option_linear_layout), menu, null, this::onAction);
     }
 
@@ -119,8 +130,20 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
     private boolean onAction(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.sheet_instant_mix) {
-            // The seed plays at once and the similar songs follow, after this sheet has closed
+            // AudioMuse answers after this sheet has closed: the seed and the songs like it play then
             MediaActions.instantMix(requireActivity(), song);
+        } else if (id == R.id.sheet_sounds_like) {
+            Bundle bundle = new Bundle();
+            bundle.putString(Constants.MEDIA_SOUNDS_LIKE_SONG, Constants.MEDIA_SOUNDS_LIKE_SONG);
+            bundle.putParcelable(Constants.TRACK_OBJECT, song);
+            NavigationUtil.navigate(this, R.id.songListPageFragment, bundle);
+        } else if (id == R.id.sheet_journey_from) {
+            SonicJourney.setStart(song);
+            Toast.makeText(requireContext().getApplicationContext(), R.string.journey_pick_end, Toast.LENGTH_LONG).show();
+        } else if (id == R.id.sheet_journey_to) {
+            Child from = SonicJourney.getStart();
+            SonicJourney.setStart(null);
+            if (from != null) MediaActions.journey(requireActivity(), from, song);
         } else if (id == R.id.sheet_play_next) {
             MediaActions.playNext(requireActivity(), song);
         } else if (id == R.id.sheet_add_to_queue) {

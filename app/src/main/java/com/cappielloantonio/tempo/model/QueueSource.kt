@@ -16,6 +16,9 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** A server share (a share link, or Home's Shares): id = the share's id. */
         SHARE,
+
+        /** AudioMuse's journey between two songs: id = "start>end". */
+        SONIC_PATH,
     }
 
     companion object {
