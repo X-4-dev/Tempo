@@ -147,23 +147,40 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <!-- AudioMuse's moods (from the local copy; hidden without any), vocals and a BPM range -->
+            <!-- AudioMuse's moods (from the local copy; hidden with their title without any), vocals and a BPM range -->
             <TextView
+                android:id="@+id/filters_moods_title"
                 style="@style/TextBodySecondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_lg"
-                android:text="@string/search_filter_sound" />
+                android:text="@string/search_filter_mood" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filters_moods"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
+            <TextView
+                android:id="@+id/filters_vocals_title"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_filter_vocals" />
+
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filters_vocals"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/filters_bpm_title"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_filter_bpm_title" />
 
             <com.google.android.material.chip.ChipGroup
                 android:id="@+id/filters_bpm"

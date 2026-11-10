@@ -109,7 +109,9 @@
     <string name="search_sheet_year_from">From</string>
     <string name="search_sheet_year_to">To</string>
     <string name="search_sheet_release_type">Release type</string>
-    <string name="search_filter_sound">Sound</string>
+    <string name="search_filter_mood">Mood</string>
+    <string name="search_filter_vocals">Vocals</string>
+    <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Slow (under 90)</string>
     <string name="search_filter_bpm_mid">Medium (90–120)</string>
     <string name="search_filter_bpm_fast">Fast (over 120)</string>

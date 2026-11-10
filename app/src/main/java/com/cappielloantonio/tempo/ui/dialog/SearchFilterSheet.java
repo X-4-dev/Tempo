@@ -282,7 +282,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         count();
     }
 
-    /** The moods in the local copy, and any chosen that it no longer has; hidden when there are none. */
+    /** The moods in the local copy, and any chosen that it no longer has; hidden with their title when there are none. */
     private void showMoods() {
         if (bind == null) return;
         ChipGroup group = bind.filtersMoods;
@@ -299,6 +299,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         Collections.sort(others);
         for (String value : others) if (!shown.contains(value)) shown.add(value);
         group.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+        bind.filtersMoodsTitle.setVisibility(group.getVisibility());
         for (String value : shown) {
             addToggle(group, SearchLabels.mood(value), chosen.contains(value), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getMoods());
