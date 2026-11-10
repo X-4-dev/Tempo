@@ -144,6 +144,8 @@ public class SearchViewModel extends AndroidViewModel {
 
     /** Where the search is kept for a process death (v1 review VM-10). */
     static final String KEY_SPEC = "search_spec";
+    /** Whether the search was By sound, kept with it. */
+    static final String KEY_SOUND = "search_sound";
 
     private final SavedStateHandle saved;
 
@@ -170,6 +172,8 @@ public class SearchViewModel extends AndroidViewModel {
         if (!first.types().contains(first.getType())) first = withType(first, first.types().get(0));
         setSpec(first);
         loadStartPage();
+        // By sound comes back too (refused inside a scope); its answer, a model inference, isn't asked again
+        if (Boolean.TRUE.equals(saved.get(KEY_SOUND))) setMode(SearchMode.SOUND);
         run();
         return true;
     }
@@ -310,7 +314,9 @@ public class SearchViewModel extends AndroidViewModel {
             if (current().getScope() != null) return;
             typing.removeCallbacksAndMessages(null);
             cancelCalls();
-            mode.setValue(SearchMode.SOUND);
+            // The word answer goes first: the page would otherwise draw it, and play or save it, as sound's
+            soundStart();
+            switchMode(SearchMode.SOUND);
             if (!soundWarmed) {
                 soundWarmed = true;
                 AppContainer.get().sonic().warmupText();
@@ -324,8 +330,15 @@ public class SearchViewModel extends AndroidViewModel {
             return;
         }
         cancelSound(false);
-        mode.setValue(SearchMode.WORDS);
+        // The sound answer goes first: kept, the word answer for the same words would be taken for its next page
+        soundStart();
+        switchMode(SearchMode.WORDS);
         run();
+    }
+
+    private void switchMode(SearchMode next) {
+        mode.setValue(next);
+        saved.set(KEY_SOUND, next == SearchMode.SOUND);
     }
 
     /** Stops the sound search under way: back to the last answer, or the start page without one. */
@@ -357,10 +370,13 @@ public class SearchViewModel extends AndroidViewModel {
         int generation = soundGeneration;
         results.setValue(null);
         status.setValue(Status.SEARCHING);
-        soundCall = AppContainer.get().sonic().searchText(words, SOUND_COUNT, new SonicMatches() {
+        // An answer can come before searchText returns (AudioMuse not offered): then no call is under way
+        boolean[] answered = {false};
+        SonicCall call = AppContainer.get().sonic().searchText(words, SOUND_COUNT, new SonicMatches() {
             @Override
             public void onMatches(@NonNull List<SonicMatch> matches) {
                 if (generation != soundGeneration) return;
+                answered[0] = true;
                 soundCall = null;
                 soundMatches = matches;
                 soundWords = words;
@@ -370,11 +386,13 @@ public class SearchViewModel extends AndroidViewModel {
             @Override
             public void onUnavailable() {
                 if (generation != soundGeneration) return;
+                answered[0] = true;
                 soundCall = null;
                 results.setValue(null);
                 status.setValue(Status.SOUND_UNAVAILABLE);
             }
         });
+        if (!answered[0]) soundCall = call;
     }
 
     /** The kept answer as the filters leave it, read on the phone; a newer search or change drops it. */
@@ -384,7 +402,7 @@ public class SearchViewModel extends AndroidViewModel {
         int generation = ++soundGeneration;
         SearchSpec now = current();
         SearchSpec songs = withType(now, SearchType.SONGS);
-        SearchFilters filters = now.getFilters().applied();
+        SearchFilters filters = now.getFilters();
         LocalLibrary library = LocalLibrary.get();
         library.read(() -> SonicTextResults.shown(library.database(), matches, filters, library.libraryFilter(),
                 filters.getDownloaded() ? downloadedIds() : null), shown -> {
@@ -537,7 +555,7 @@ public class SearchViewModel extends AndroidViewModel {
                 onCount.accept(-1);
                 return;
             }
-            SearchFilters filters = candidate.getFilters().applied();
+            SearchFilters filters = candidate.getFilters();
             library.read(() -> SonicTextResults.shown(library.database(), matches, filters, library.libraryFilter(),
                     filters.getDownloaded() ? downloadedIds() : null).getSongs().size(), onCount::accept, () -> onCount.accept(-1));
             return;
@@ -740,7 +758,8 @@ public class SearchViewModel extends AndroidViewModel {
             // for the rest of the visit (v1 review VM-3). The playlists kind says it failed
             playlistsCall = null;
             playlists = null;
-            if (now.getType() == SearchType.PLAYLISTS) {
+            // By sound shows AudioMuse's answer, not a word search's failure
+            if (now.getType() == SearchType.PLAYLISTS && !isSound()) {
                 results.setValue(null);
                 status.setValue(Status.FAILED);
             }

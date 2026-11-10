@@ -136,8 +136,8 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         viewModel.getRecents().observe(getViewLifecycleOwner(), recents -> renderStartPage());
         viewModel.getTopGenres().observe(getViewLifecycleOwner(), genres -> renderStartPage());
         viewModel.getMode().observe(getViewLifecycleOwner(), mode -> showMode());
+        // The not-in-library count needs no observer of its own: it is always set just before the answer it goes with
         viewModel.getSoundSuggestions().observe(getViewLifecycleOwner(), suggestions -> renderStartPage());
-        viewModel.getSoundNotInLibrary().observe(getViewLifecycleOwner(), count -> render());
     }
 
     @Override
@@ -280,10 +280,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     @Override
     public void searchSound(String words) {
         if (bind == null) return;
-        settingText = true;
-        bind.searchInput.setText(words);
-        bind.searchInput.setSelection(words.length());
-        settingText = false;
+        // The box follows the search's words (showSpec)
         viewModel.searchNow(words);
         hideKeyboard();
     }

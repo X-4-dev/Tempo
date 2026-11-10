@@ -68,6 +68,8 @@ class SearchSoundModeTest {
     }
 
     private val asked = mutableListOf<Asked>()
+    // AudioMuse not offered: the repository answers before searchText returns
+    private var unavailableAtOnce = false
     private var suggestionsAsked = 0
     private var suggestions: (List<String>) -> Unit = {}
 
@@ -90,7 +92,10 @@ class SearchSoundModeTest {
         doAnswer {
             val a = Asked(it.getArgument(0), it.getArgument(1), it.getArgument(2))
             asked += a
-            SonicCall { a.cancelled = true }
+            if (unavailableAtOnce) {
+                a.answer.onUnavailable()
+                SonicCall { }
+            } else SonicCall { a.cancelled = true }
         }.`when`(sonic).searchText(anyString(), anyInt(), anything())
         doAnswer {
             suggestionsAsked++
@@ -364,5 +369,56 @@ class SearchSoundModeTest {
         idle()
         assertEquals(listOf("s3", "s1"), shownIds())
         assertEquals(1, asked.size)
+    }
+
+    // ---- Code review (high), 2026-11-10 ----
+
+    @Test
+    fun switchingModesNeverShowsTheOtherModesAnswer() {
+        sound()
+        viewModel.searchNow("local")
+        answered("s3")
+        viewModel.setMode(SearchMode.WORDS)
+        // Before the word search answers, nothing of By sound's is left to draw, play or save as words
+        assertNull(viewModel.results.value)
+        idle()
+        assertEquals(Status.RESULTS, viewModel.status.value)
+        viewModel.setMode(SearchMode.SOUND)
+        // And the word answer isn't drawn as sound's while the kept answer is read again
+        assertNull(viewModel.results.value)
+        idle()
+        assertEquals(listOf("s3"), shownIds())
+    }
+
+    @Test
+    fun aSearchRefusedAtOnceStillLetsTheFiltersNarrowTheKeptAnswer() {
+        sound()
+        viewModel.searchNow("rain")
+        answered("s3", "s2", "s1")
+        unavailableAtOnce = true
+        viewModel.searchNow("rain")
+        assertEquals(Status.SOUND_UNAVAILABLE, viewModel.status.value)
+        viewModel.setFilters(SearchFilters(moods = setOf("calm")))
+        idle()
+        assertEquals(listOf("s3", "s1"), shownIds())
+    }
+
+    @Test
+    fun aWordSearchsFailedPlaylistsNeverReplaceBySound() {
+        viewModel.start(null, SearchType.PLAYLISTS, null)
+        idle()
+        viewModel.setMode(SearchMode.SOUND)
+        server.only("getPlaylists").fail()
+        idle()
+        assertEquals(Status.START, viewModel.status.value)
+    }
+
+    @Test
+    fun bySoundComesBackAfterAProcessDeath() {
+        val restored = SearchViewModel(mock(Application::class.java), androidx.lifecycle.SavedStateHandle(mapOf<String, Any?>("search_sound" to true)))
+        restored.start(null, null, null)
+        idle()
+        assertEquals(SearchMode.SOUND, restored.mode.value)
+        assertEquals(0, asked.size)
     }
 }

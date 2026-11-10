@@ -104,6 +104,9 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         });
         // A sentence isn't a rule: By sound saves no smart playlist (plan 3)
         bind.filtersSmart.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
+        // Nor an order: By sound keeps AudioMuse's
+        bind.filtersSortTitle.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
+        bind.filtersSort.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
         bind.filtersSmart.setOnClickListener(v -> {
             draft = finished();
             viewModel.apply(draft);

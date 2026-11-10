@@ -284,6 +284,8 @@ class SearchSoundScreenTest {
         settle()
         val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
         assertEquals(View.GONE, sheet.requireView().findViewById<View>(R.id.filters_smart).visibility)
+        // Nor an order: By sound keeps AudioMuse's (code review, 2026-11-10)
+        assertEquals(View.GONE, sheet.requireView().findViewById<View>(R.id.filters_sort).visibility)
     }
 
     @Test
