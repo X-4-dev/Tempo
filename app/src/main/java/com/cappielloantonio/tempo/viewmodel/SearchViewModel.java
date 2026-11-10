@@ -26,6 +26,7 @@ import com.cappielloantonio.tempo.search.RecentItem;
 import com.cappielloantonio.tempo.search.RecentItems;
 import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.SearchFilters;
+import com.cappielloantonio.tempo.search.SearchMode;
 import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
@@ -37,6 +38,10 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
+import com.cappielloantonio.tempo.subsonic.models.SonicMatch;
+import com.cappielloantonio.tempo.sonic.SonicCall;
+import com.cappielloantonio.tempo.sonic.SonicMatches;
+import com.cappielloantonio.tempo.sonic.SonicTextResults;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
@@ -55,6 +60,11 @@ import com.google.common.util.concurrent.ListenableFuture;
  * The unified search (boards 2–6): one search, its words, kind, filters, order and scope in a
  * {@link SearchSpec}, run on the local copy as the words are typed. "All" answers an
  * {@link Overview}; one kind answers a list read a page at a time.
+ *
+ * <p>In {@link SearchMode#SOUND} (spec 2026-11-09 T4) the words go to AudioMuse's text search on
+ * submit only, never as they are typed: each is a model inference. Its answer is kept, and the
+ * filters narrow it on the phone, so changing them never asks again. Its songs go out as an
+ * ordinary songs answer.
  */
 public class SearchViewModel extends AndroidViewModel {
     /** Rows read at a time for one kind. */
@@ -70,7 +80,10 @@ public class SearchViewModel extends AndroidViewModel {
      * Where the page stands: the start page (nothing to look for), a hint (songs need words or a
      * filter: 1.6 M songs by name is no list), a library not synced yet, waiting, results, none, or failed.
      */
-    public enum Status {START, HINT, NOT_SYNCED, SEARCHING, RESULTS, NO_RESULTS, FAILED}
+    public enum Status {START, HINT, NOT_SYNCED, SEARCHING, RESULTS, NO_RESULTS, FAILED, SOUND_UNAVAILABLE}
+
+    /** Songs asked of AudioMuse's text search: the most it gives, so that the filters leave enough (T4). */
+    public static final int SOUND_COUNT = 200;
 
     /** One answer: an overview for "All", or a kind's rows so far with their total. */
     public static final class Results {
@@ -97,6 +110,9 @@ public class SearchViewModel extends AndroidViewModel {
     private final MutableLiveData<Results> results = new MutableLiveData<>();
     private final MutableLiveData<List<RecentItem>> recents = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<String>> topGenres = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<SearchMode> mode = new MutableLiveData<>(SearchMode.WORDS);
+    private final MutableLiveData<List<String>> soundSuggestions = new MutableLiveData<>(Collections.emptyList());
+    private final MutableLiveData<Integer> soundNotInLibrary = new MutableLiveData<>(0);
 
     private final Handler typing = new Handler(Looper.getMainLooper());
     private final RecentItems recentItems = new RecentItems(Preferences::getSearchRecents, json -> {
@@ -115,6 +131,16 @@ public class SearchViewModel extends AndroidViewModel {
     @Nullable
     private LiveData<List<Playlist>> playlistsCall;
     private final Observer<List<Playlist>> playlistsObserver = this::onPlaylists;
+
+    // By sound: the call under way, the last answer and the words it was for (the queue's name), and
+    // which call or local reading is current (a late one is dropped)
+    @Nullable
+    private SonicCall soundCall;
+    @Nullable
+    private List<SonicMatch> soundMatches;
+    private String soundWords = "";
+    private int soundGeneration = 0;
+    private boolean soundWarmed = false;
 
     /** Where the search is kept for a process death (v1 review VM-10). */
     static final String KEY_SPEC = "search_spec";
@@ -179,13 +205,35 @@ public class SearchViewModel extends AndroidViewModel {
         return topGenres;
     }
 
+    @NonNull
+    public LiveData<SearchMode> getMode() {
+        return mode;
+    }
+
+    public boolean isSound() {
+        return mode.getValue() == SearchMode.SOUND;
+    }
+
+    /** AudioMuse's example searches for the By sound start page (none until they come, or if they don't). */
+    @NonNull
+    public LiveData<List<String>> getSoundSuggestions() {
+        return soundSuggestions;
+    }
+
+    /** How many of the By sound answer's songs the filters couldn't check, not being synced yet. */
+    @NonNull
+    public LiveData<Integer> getSoundNotInLibrary() {
+        return soundNotInLibrary;
+    }
+
     // ---- Changing the search ----
 
-    /** New words: searched once typing pauses. */
+    /** New words: searched once typing pauses. By sound, only kept: a sound search waits for the submit. */
     public void setText(String text) {
         SearchSpec now = current();
         if (now.getText().equals(text)) return;
         setSpec(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        if (isSound()) return;
         typing.removeCallbacksAndMessages(null);
         typing.postDelayed(this::run, TYPING_DELAY_MS);
     }
@@ -195,6 +243,10 @@ public class SearchViewModel extends AndroidViewModel {
         typing.removeCallbacksAndMessages(null);
         SearchSpec now = current();
         setSpec(new SearchSpec(text, now.getType(), now.getFilters(), now.getSort(), now.getScope()));
+        if (isSound()) {
+            searchSound(text.trim());
+            return;
+        }
         if (!text.trim().isEmpty()) recentItems.add(RecentItem.query(text));
         loadRecents();
         run();
@@ -226,6 +278,11 @@ public class SearchViewModel extends AndroidViewModel {
         typing.removeCallbacksAndMessages(null);
         if (!next.types().contains(next.getType())) next = withType(next, next.types().get(0));
         setSpec(next);
+        if (isSound()) {
+            // The kept answer, narrowed again on the phone: never a new call (T4)
+            if (soundMatches != null && soundCall == null) showSound();
+            return;
+        }
         run();
     }
 
@@ -237,6 +294,124 @@ public class SearchViewModel extends AndroidViewModel {
 
     private static SearchSpec withType(SearchSpec spec, SearchType type) {
         return new SearchSpec(spec.getText(), type, spec.getFilters(), spec.getSort(), spec.getScope());
+    }
+
+    // ---- By sound (T4) ----
+
+    /**
+     * Switches between searching names and searching by sound. By sound needs the whole library, so
+     * it isn't taken inside a scope. Entering it the first time warms AudioMuse's text model and reads
+     * its suggestions; it shows the last sound answer, if any. Leaving it stops a sound search under
+     * way and searches the words as names.
+     */
+    public void setMode(@NonNull SearchMode next) {
+        if (next == mode.getValue()) return;
+        if (next == SearchMode.SOUND) {
+            if (current().getScope() != null) return;
+            typing.removeCallbacksAndMessages(null);
+            cancelCalls();
+            mode.setValue(SearchMode.SOUND);
+            if (!soundWarmed) {
+                soundWarmed = true;
+                AppContainer.get().sonic().warmupText();
+                AppContainer.get().sonic().textSuggestions(list -> {
+                    soundSuggestions.setValue(list);
+                    return kotlin.Unit.INSTANCE;
+                });
+            }
+            if (soundMatches != null) showSound();
+            else soundStart();
+            return;
+        }
+        cancelSound(false);
+        mode.setValue(SearchMode.WORDS);
+        run();
+    }
+
+    /** Stops the sound search under way: back to the last answer, or the start page without one. */
+    public void cancelSound() {
+        cancelSound(true);
+    }
+
+    private void cancelSound(boolean show) {
+        soundGeneration++;
+        if (soundCall != null) soundCall.cancel();
+        soundCall = null;
+        if (!show) return;
+        if (soundMatches != null) showSound();
+        else soundStart();
+    }
+
+    private void soundStart() {
+        results.setValue(null);
+        status.setValue(Status.START);
+    }
+
+    private void searchSound(String words) {
+        cancelSound(false);
+        if (words.isEmpty()) {
+            soundMatches = null;
+            soundStart();
+            return;
+        }
+        int generation = soundGeneration;
+        results.setValue(null);
+        status.setValue(Status.SEARCHING);
+        soundCall = AppContainer.get().sonic().searchText(words, SOUND_COUNT, new SonicMatches() {
+            @Override
+            public void onMatches(@NonNull List<SonicMatch> matches) {
+                if (generation != soundGeneration) return;
+                soundCall = null;
+                soundMatches = matches;
+                soundWords = words;
+                showSound();
+            }
+
+            @Override
+            public void onUnavailable() {
+                if (generation != soundGeneration) return;
+                soundCall = null;
+                results.setValue(null);
+                status.setValue(Status.SOUND_UNAVAILABLE);
+            }
+        });
+    }
+
+    /** The kept answer as the filters leave it, read on the phone; a newer search or change drops it. */
+    private void showSound() {
+        List<SonicMatch> matches = soundMatches;
+        if (matches == null) return;
+        int generation = ++soundGeneration;
+        SearchSpec now = current();
+        SearchSpec songs = withType(now, SearchType.SONGS);
+        SearchFilters filters = now.getFilters().applied();
+        LocalLibrary library = LocalLibrary.get();
+        library.read(() -> SonicTextResults.shown(library.database(), matches, filters, library.libraryFilter(),
+                filters.getDownloaded() ? downloadedIds() : null), shown -> {
+            if (generation != soundGeneration || !isSound()) return;
+            List<Object> items = new ArrayList<>(shown.getSongs());
+            soundNotInLibrary.setValue(shown.getNotInLibrary());
+            results.setValue(new Results(songs, null, items, items.size()));
+            status.setValue(items.isEmpty() ? Status.NO_RESULTS : Status.RESULTS);
+        }, () -> {
+            if (generation != soundGeneration || !isSound()) return;
+            results.setValue(null);
+            status.setValue(Status.FAILED);
+        });
+    }
+
+    /** The songs By sound shows now, in its order (for Save as playlist); none in the other mode. */
+    @NonNull
+    public List<Child> shownSongs() {
+        Results shown = results.getValue();
+        List<Child> songs = new ArrayList<>();
+        if (!isSound() || shown == null) return songs;
+        for (Object item : shown.items) if (item instanceof Child) songs.add((Child) item);
+        return songs;
+    }
+
+    private QueueSource soundSource() {
+        return new QueueSource(QueueSource.Type.SONIC_TEXT, soundWords, soundWords);
     }
 
     // ---- Running it ----
@@ -251,6 +426,8 @@ public class SearchViewModel extends AndroidViewModel {
     }
 
     private void run() {
+        // By sound shows AudioMuse's answer: a word search (a late playlists answer's) never replaces it
+        if (isSound()) return;
         cancelCalls();
         SearchSpec now = current();
         if (now.isBlank()) {
@@ -353,6 +530,18 @@ public class SearchViewModel extends AndroidViewModel {
      */
     public void count(@NonNull SearchSpec candidate, @NonNull Consumer<Integer> onCount) {
         LocalLibrary library = LocalLibrary.get();
+        if (isSound()) {
+            // The kept answer under [candidate]'s filters; nothing to count before an answer
+            List<SonicMatch> matches = soundMatches;
+            if (matches == null) {
+                onCount.accept(-1);
+                return;
+            }
+            SearchFilters filters = candidate.getFilters().applied();
+            library.read(() -> SonicTextResults.shown(library.database(), matches, filters, library.libraryFilter(),
+                    filters.getDownloaded() ? downloadedIds() : null).getSongs().size(), onCount::accept, () -> onCount.accept(-1));
+            return;
+        }
         if (!ready(library) || needsNarrowing(candidate)) {
             onCount.accept(-1);
             return;
@@ -440,6 +629,14 @@ public class SearchViewModel extends AndroidViewModel {
     public void playFound(Supplier<ListenableFuture<MediaBrowser>> browser, boolean shuffle, String fallbackName, Runnable onStarted) {
         Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
         if (tapped == null) return;
+        if (isSound()) {
+            List<Child> shown = shownSongs();
+            if (shown.isEmpty()) return;
+            List<Child> queue = new ArrayList<>(shown.subList(0, Math.min(shown.size(), PLAY_LIMIT)));
+            if (shuffle) Collections.shuffle(queue);
+            start(tapped, queue, 0, soundSource(), onStarted);
+            return;
+        }
         SearchSpec spec = current();
         songsToPlay(songs -> {
             if (songs.isEmpty()) return;
@@ -457,7 +654,7 @@ public class SearchViewModel extends AndroidViewModel {
         if (tracks == null || position >= tracks.size()) return;
         Child song = tracks.get(position);
         rememberSong(song);
-        start(browser, tracks, position, QueueSource.tappedSong(song), onStarted);
+        start(browser, tracks, position, isSound() ? soundSource() : QueueSource.tappedSong(song), onStarted);
     }
 
     /** One song on its own (the top result), remembered. */
@@ -598,6 +795,7 @@ public class SearchViewModel extends AndroidViewModel {
     protected void onCleared() {
         typing.removeCallbacksAndMessages(null);
         cancelCalls();
+        cancelSound(false);
         if (playlistsCall != null) playlistsCall.removeObserver(playlistsObserver);
     }
 }
