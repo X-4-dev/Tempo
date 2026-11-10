@@ -16,6 +16,7 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension;
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
+import com.cappielloantonio.tempo.util.AccountScope;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
@@ -134,6 +135,42 @@ public class SystemRepository {
                 pingResult.postValue(null);
             }
         }));
+    }
+
+    /** How long a refreshed extension list stands before {@link #refreshExtensions} asks again. */
+    public static final long REFRESH_MS = 60_000L;
+
+    // When the extension list was last asked for again; NEVER: not since start-up or the last account switch
+    private static final long NEVER = Long.MIN_VALUE / 2;
+    private static volatile long lastRefresh = NEVER;
+
+    static {
+        AccountScope.onSwitch(() -> lastRefresh = NEVER);
+    }
+
+    /**
+     * Reads the server's extension list again and saves it, then runs {@code onDone} on the main
+     * thread, whatever happened (plan 3): Navidrome advertises AudioMuse's engines only once its first
+     * poll ends, and an engine can come back mid-session, while the session reads the list once. At most
+     * once per {@link #REFRESH_MS}; a call within it runs {@code onDone} at once. A failed read, or an
+     * answer without a list, keeps the saved one.
+     */
+    public void refreshExtensions(@NonNull Runnable onDone) {
+        long now = android.os.SystemClock.elapsedRealtime();
+        if (now - lastRefresh < REFRESH_MS) {
+            onDone.run();
+            return;
+        }
+        lastRefresh = now;
+        App.getSubsonicClientInstance(false)
+                .getSystemClient()
+                .getOpenSubsonicExtensions()
+                .enqueue(SubsonicCallbacks.onReply(response -> {
+                    if (response != null && response.getOpenSubsonicExtensions() != null) {
+                        Preferences.setOpenSubsonicExtensions(response.getOpenSubsonicExtensions());
+                    }
+                    onDone.run();
+                }, onDone));
     }
 
     @NonNull

@@ -21,6 +21,20 @@ interface SonicAnswer {
     fun onUnavailable()
 }
 
+/** What a text search tells its caller: at most one of the two, on the main thread, and nothing once cancelled. */
+interface SonicMatches {
+    /** AudioMuse's answer as it came, in its order (possibly empty). */
+    fun onMatches(matches: List<SonicMatch>)
+
+    /** AudioMuse can't be asked or didn't answer (spec 2026-11-09 §4.7). */
+    fun onUnavailable()
+}
+
+/** A live call under way: [cancel] stops it, and its answer never comes. */
+fun interface SonicCall {
+    fun cancel()
+}
+
 /**
  * AudioMuse's mixes, through Navidrome (spec 2026-11-09 T3, T9). There is no local stand-in when
  * AudioMuse fails (O2, O8): the caller says so instead. Nothing here waits on AudioMuse unless a
@@ -57,6 +71,46 @@ class SonicRepository {
     fun path(from: Child, to: Child, count: Int, answer: SonicAnswer) {
         if (!usable(OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable(), answer)) return
         ask(client().findSonicPath(from.id, to.id, count), { it }, answer)
+    }
+
+    /**
+     * Songs that sound like [query], from AudioMuse's text search (`audioMuseClap`, T4): the raw
+     * answer, in its order, for the caller to resolve and filter on the phone. Each query is a model
+     * inference, so only a submit sends one. A cancelled search never answers.
+     */
+    fun searchText(query: String, count: Int, answer: SonicMatches): SonicCall {
+        if (query.isBlank() || !usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) {
+            answer.onUnavailable()
+            return SonicCall { }
+        }
+        val call = client().searchSonicText(query, count)
+        var cancelled = false
+        call.enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
+            if (cancelled) return@Reply
+            if (response == null || ResponseStatus.OK != response.status) answer.onUnavailable()
+            else answer.onMatches(response.sonicMatch.orEmpty())
+        }, Runnable { if (!cancelled) answer.onUnavailable() }))
+        return SonicCall {
+            cancelled = true
+            call.cancel()
+        }
+    }
+
+    /** Loads AudioMuse's text model ahead of a search (T4: when the mode opens); the answer is ignored. */
+    fun warmupText() {
+        if (!usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) return
+        client().warmupSonicText().enqueue(SubsonicCallbacks.IGNORED)
+    }
+
+    /** AudioMuse's example searches, or none when it can't be asked or doesn't answer; once, on the main thread. */
+    fun textSuggestions(onSuggestions: (List<String>) -> Unit) {
+        if (!usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) {
+            onSuggestions(emptyList())
+            return
+        }
+        client().getSonicTextSuggestions().enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
+            onSuggestions(if (response != null && ResponseStatus.OK == response.status) response.suggestion.orEmpty() else emptyList())
+        }, Runnable { onSuggestions(emptyList()) }))
     }
 
     private fun seedAlbum(tracks: List<String>, count: Int, answer: SonicAnswer) {
@@ -96,10 +150,12 @@ class SonicRepository {
     }
 
     private fun usable(advertised: Boolean, answer: SonicAnswer): Boolean {
-        if (advertised && !NetworkUtil.isOffline()) return true
+        if (usable(advertised)) return true
         answer.onUnavailable()
         return false
     }
+
+    private fun usable(advertised: Boolean): Boolean = advertised && !NetworkUtil.isOffline()
 
     private fun ask(call: Call<ApiResponse>, keep: (List<SonicMatch>) -> List<SonicMatch>, answer: SonicAnswer) {
         call.enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
