@@ -32,6 +32,10 @@
     <string name="search_release_compilation">Compilation</string>
     <string name="search_release_live">Live</string>
 
+    <string name="search_vocals_female">Female</string>
+    <string name="search_vocals_male">Male</string>
+    <string name="search_vocals_instrumental">Instrumental</string>
+
     <string name="search_sort_best_match">Best match</string>
     <string name="search_sort_name">Name</string>
     <string name="search_sort_year">Year</string>

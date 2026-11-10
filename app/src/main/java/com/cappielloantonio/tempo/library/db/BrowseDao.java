@@ -414,6 +414,16 @@ public abstract class BrowseDao {
     @Query(PLAYED_GENRE_NAMES)
     public abstract List<String> playedGenreNames(int limit, Integer lib);
 
+    /**
+     * The distinct values of one kind (moods, say), sorted: a skip-scan over the (kind, value, song)
+     * key, one seek per value. A plain DISTINCT walks every row of the kind, one or more per song.
+     */
+    @Query("WITH RECURSIVE m(v) AS ("
+            + "SELECT (SELECT MIN(value) FROM song_value WHERE kind = :kind) "
+            + "UNION ALL SELECT (SELECT MIN(value) FROM song_value WHERE kind = :kind AND value > m.v) FROM m WHERE v IS NOT NULL"
+            + ") SELECT v FROM m WHERE v IS NOT NULL")
+    public abstract List<String> distinctValues(int kind);
+
     /** The largest genres (with a library, those with albums in it), to fill the start page's genres when few have been played. */
     @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag "
             + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")

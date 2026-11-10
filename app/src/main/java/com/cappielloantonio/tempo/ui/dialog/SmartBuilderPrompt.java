@@ -122,6 +122,13 @@ public class SmartBuilderPrompt extends DialogFragment {
             case "releasetype":
                 offer(SmartFields.RELEASE_TYPES);
                 break;
+            case "mood":
+                // From the local copy: AudioMuse's vocabulary changes while it's tuned
+                SmartSuggestions.moods(this::offer);
+                break;
+            case "vocals":
+                offer(SmartFields.VOCALS);
+                break;
             case "artist":
             case "albumartist":
             case "album":

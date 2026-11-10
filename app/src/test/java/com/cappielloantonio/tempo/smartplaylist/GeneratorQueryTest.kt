@@ -580,4 +580,31 @@ class GeneratorQueryTest {
 
         assertTrue(songs(card("bpm", Match.CONTAINS, CardValue.Number(1))).isNotEmpty())
     }
+
+    // ---- AudioMuse vocals (spec 2026-11-09 T2) --------------------------------------------------
+
+    private fun seedVocals() = library.seed {
+        value("nonino", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_VOCALS, "female")
+        value("late", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_VOCALS, "male")
+    }
+
+    @Test
+    fun vocalsRuleMatchesLocally() {
+        seedVocals()
+
+        // The English value as sent to Navidrome; stored lower-cased
+        assertEquals(listOf("nonino"), songs(card("vocals", Match.IS_ANY_OF, texts("Female"))))
+        assertEquals(listOf("late", "nonino"), songs(card("vocals", Match.IS_ANY_OF, texts("Female", "Male"))).sorted())
+    }
+
+    @Test
+    fun vocalsRuleSamplesByRowid() {
+        seedVocals()
+
+        val sample = sampleOf(card("vocals", Match.IS_ANY_OF, texts("Female"))) as GeneratorQuery.Sample.Keys
+
+        assertTrue(sample.byRowid)
+        val rowid = db.query("SELECT rowid FROM song WHERE id = 'nonino'", null).use { it.moveToFirst(); it.getLong(0) }
+        assertEquals(listOf(rowid), db.query(sample.query).use { c -> generateSequence { if (c.moveToNext()) c.getLong(0) else null }.toList() })
+    }
 }

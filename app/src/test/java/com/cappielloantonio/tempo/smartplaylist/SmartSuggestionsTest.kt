@@ -65,4 +65,34 @@ class SmartSuggestionsTest {
 
         assertEquals(listOf(listOf("La Revancha del Tango")), offered)
     }
+
+    @Test
+    fun moodSuggestionsComeFromTheLocalCopy() {
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            for (id in listOf("s1", "s2", "s3")) song(com.cappielloantonio.tempo.library.db.SongRow(id = id, albumId = "al", title = id))
+            value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD, "happy")
+            value("s2", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD, "calm")
+            value("s3", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD, "happy")
+            value("s3", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_VOCALS, "female") // another kind: not a mood
+        }
+
+        SmartSuggestions.moods(offered::add)
+        library.idle()
+
+        assertEquals(listOf(listOf("Calm", "Happy")), offered)
+    }
+
+    @Test
+    fun distinctValuesSkipScansOneKind() {
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            for (id in listOf("s1", "s2")) song(com.cappielloantonio.tempo.library.db.SongRow(id = id, albumId = "al", title = id))
+            value("s1", 0, "b"); value("s2", 0, "a"); value("s2", 0, "b"); value("s1", 1, "live")
+        }
+
+        assertEquals(listOf("a", "b"), library.db.browseDao().distinctValues(0))
+        assertEquals(listOf("live"), library.db.browseDao().distinctValues(1))
+        assertEquals(emptyList<String>(), library.db.browseDao().distinctValues(2))
+    }
 }

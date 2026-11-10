@@ -32,6 +32,10 @@
     <string name="search_release_compilation">Συλλογή</string>
     <string name="search_release_live">Ζωντανά</string>
 
+    <string name="search_vocals_female">Γυναικεία</string>
+    <string name="search_vocals_male">Ανδρικά</string>
+    <string name="search_vocals_instrumental">Ορχηστρικό</string>
+
     <string name="search_sort_best_match">Καλύτερη αντιστοιχία</string>
     <string name="search_sort_name">Όνομα</string>
     <string name="search_sort_year">Έτος</string>

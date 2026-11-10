@@ -39,6 +39,20 @@ public final class SearchLabels {
         }
     }
 
+    /** A vocals value, stored lower-cased ("female") or as sent ("Female"), as the sheet shows it; an unknown one as it is. */
+    public static String vocals(Context context, String value) {
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "female":
+                return context.getString(R.string.search_vocals_female);
+            case "male":
+                return context.getString(R.string.search_vocals_male);
+            case "instrumental":
+                return context.getString(R.string.search_vocals_instrumental);
+            default:
+                return value;
+        }
+    }
+
     @StringRes
     public static int sort(SearchSort sort) {
         switch (sort) {
