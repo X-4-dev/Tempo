@@ -19,6 +19,9 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** AudioMuse's journey between two songs: id = "start>end". */
         SONIC_PATH,
+
+        /** AudioMuse's search by sound: id = name = the words. */
+        SONIC_TEXT,
     }
 
     companion object {

@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.subsonic
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.model.QueueSource
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.testing.FakePreferences
 import com.cappielloantonio.tempo.testing.FakeSubsonic
@@ -76,5 +77,36 @@ class SonicContractTest {
         assertFalse(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())
         assertFalse(OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable())
         assertFalse(OpenSubsonicExtensionsUtil.isAudioMuseLlmAvailable())
+    }
+
+    @Test
+    fun suggestionsParse() {
+        val json = """{"subsonic-response":{"status":"ok","suggestion":["rainy night","upbeat funk"]}}"""
+        val r = Gson().fromJson(json, ApiResponse::class.java).subsonicResponse
+        assertEquals(listOf("rainy night", "upbeat funk"), r.suggestion)
+    }
+
+    @Test
+    fun noSuggestionsIsEmpty() {
+        val empty = Gson().fromJson("""{"subsonic-response":{"status":"ok","suggestion":[]}}""", ApiResponse::class.java).subsonicResponse
+        assertEquals(emptyList<String>(), empty.suggestion)
+        val absent = Gson().fromJson("""{"subsonic-response":{"status":"ok"}}""", ApiResponse::class.java).subsonicResponse
+        assertNull(absent.suggestion)
+    }
+
+    @Test
+    fun aTextSearchAnswerIsSonicMatch() {
+        val json = """{"subsonic-response":{"status":"ok","sonicMatch":[
+            {"entry":{"id":"s7","title":"Rain"},"similarity":0.31},
+            {"entry":{"id":"s2","title":"Night"},"similarity":0.29}]}}"""
+        val r = Gson().fromJson(json, ApiResponse::class.java).subsonicResponse
+        assertEquals(listOf("s7", "s2"), r.sonicMatch!!.map { it.entry?.id })
+        assertEquals(0.31, r.sonicMatch!![0].similarity!!, 1e-9)
+    }
+
+    @Test
+    fun aSearchBySoundHasItsOwnQueueType() {
+        val source = QueueSource(QueueSource.Type.SONIC_TEXT, "rainy night", "rainy night")
+        assertEquals("SONIC_TEXT", source.type.name)
     }
 }
