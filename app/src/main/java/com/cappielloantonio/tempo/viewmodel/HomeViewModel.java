@@ -109,7 +109,7 @@ public class HomeViewModel extends AndroidViewModel {
         dicoverSongSample = new Section<>(() -> songRepository.getRandomSample(10, null, null), musicFolder);
         newReleasedAlbum = new Section<>(musicFolder);
         starredTracksSample = new Section<>(() -> songRepository.getStarredSongs(true, 10));
-        starredArtistsSample = new Section<>(() -> artistRepository.getStarredArtists(true, 10));
+        starredArtistsSample = new Section<>(() -> artistRepository.getArtistMixArtists(10));
         bestOfArtists = new Section<>(() -> artistRepository.getStarredArtists(true, 20));
         starredTracks = new Section<>(() -> songRepository.getStarredSongs(true, 20));
         starredAlbums = new Section<>(() -> albumRepository.getStarredAlbums(true, 20));

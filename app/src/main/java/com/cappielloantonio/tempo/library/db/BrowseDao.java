@@ -231,6 +231,18 @@ public abstract class BrowseDao {
         return Chunks.collect(ids, Chunks.MAX, chunk -> storedArtistIdsChunk(chunk));
     }
 
+    /** Those of these artists that have a "Sounds like" list (spec 2026-11-09 T7): AudioMuse has their profile. */
+    public List<String> artistsWithSoundsLike(List<String> ids) {
+        return Chunks.collect(ids, Chunks.MAX, chunk -> artistsWithSoundsLikeChunk(chunk));
+    }
+
+    /** Whether any artist has a "Sounds like" list: a server without the listing has none. */
+    @Query("SELECT EXISTS(SELECT 1 FROM artist_sounds_like)")
+    public abstract boolean anySoundsLike();
+
+    @Query("SELECT DISTINCT artist_id FROM artist_sounds_like WHERE artist_id IN (:ids)")
+    protected abstract List<String> artistsWithSoundsLikeChunk(List<String> ids);
+
     public List<String> storedSongIds(List<String> ids) {
         return Chunks.collect(ids, Chunks.MAX, chunk -> storedSongIdsChunk(chunk));
     }

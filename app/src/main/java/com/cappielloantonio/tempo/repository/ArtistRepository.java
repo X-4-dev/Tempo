@@ -56,6 +56,19 @@ public class ArtistRepository {
 
     @NonNull
     public MutableLiveData<List<ArtistID3>> getStarredArtists(boolean random, int size) {
+        return starredArtists(random, size, false);
+    }
+
+    /**
+     * Home's Artist mixes: as {@link #getStarredArtists} sampled, narrowed to the artists AudioMuse has a
+     * profile for once the "Sounds like" listing has synced (spec 2026-11-09 T3; LocalFilter.mixArtists).
+     */
+    @NonNull
+    public MutableLiveData<List<ArtistID3>> getArtistMixArtists(int size) {
+        return starredArtists(true, size, true);
+    }
+
+    private MutableLiveData<List<ArtistID3>> starredArtists(boolean random, int size, boolean forMixes) {
         // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
         // Home's outlined sections at once
         MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>();
@@ -69,7 +82,7 @@ public class ArtistRepository {
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist. None starred is an empty list.
             // Only the synced ones, sampled after filtering (plan deviation 22).
-            LocalFilter.artistsThen(starred.getArtists(), synced -> {
+            java.util.function.Consumer<List<ArtistID3>> sample = synced -> {
                 List<ArtistID3> artists = synced;
                 if (random) {
                     Collections.shuffle(artists);
@@ -78,7 +91,9 @@ public class ArtistRepository {
 
                 starredArtists.setValue(artists);
                 fetchMissingCovers(artists, starredArtists);
-            });
+            };
+            if (forMixes) LocalFilter.mixArtistsThen(starred.getArtists(), sample);
+            else LocalFilter.artistsThen(starred.getArtists(), sample);
         });
 
         return starredArtists;
