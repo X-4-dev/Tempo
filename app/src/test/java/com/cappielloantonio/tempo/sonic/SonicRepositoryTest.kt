@@ -1,0 +1,230 @@
+package com.cappielloantonio.tempo.sonic
+
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.subsonic.models.Child
+import com.cappielloantonio.tempo.testing.FakePreferences
+import com.cappielloantonio.tempo.testing.FakeSubsonic
+import com.cappielloantonio.tempo.testing.InMemoryLibrary
+import com.cappielloantonio.tempo.testing.Sonic
+import com.cappielloantonio.tempo.util.NetworkUtil
+import com.cappielloantonio.tempo.util.Preferences
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.fail
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.mockito.MockedStatic
+import org.mockito.Mockito.mockStatic
+import org.robolectric.annotation.SQLiteMode
+
+/** AudioMuse's mixes through Navidrome: one answer, songs or unavailable, never a local stand-in (spec 2026-11-09 T3). */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class SonicRepositoryTest {
+    private lateinit var server: FakeSubsonic
+    private lateinit var library: InMemoryLibrary
+    private lateinit var network: MockedStatic<NetworkUtil>
+    private var offline = false
+    private val repository = SonicRepository()
+
+    /** Records the one answer; a second fails the test. */
+    private class Recorder : SonicAnswer {
+        var songs: List<String>? = null
+        var unavailable = false
+        private var answers = 0
+
+        override fun onSongs(songs: List<Child>) {
+            if (++answers > 1) fail("answered twice")
+            this.songs = songs.map { it.id }
+        }
+
+        override fun onUnavailable() {
+            if (++answers > 1) fail("answered twice")
+            unavailable = true
+        }
+    }
+
+    @Before
+    fun setUp() {
+        server = FakeSubsonic()
+        FakePreferences.installOn(server.app)
+        network = mockStatic(NetworkUtil::class.java)
+        network.`when`<Boolean> { NetworkUtil.isOffline() }.thenAnswer { offline }
+        library = InMemoryLibrary()
+        library.seed {
+            album(AlbumRow(id = "a1", name = "Album"))
+            for (i in 0..6) song(SongRow(id = "t$i", albumId = "a1", title = "T$i", track = i + 1))
+            album(AlbumRow(id = "empty", name = "Nothing synced"))
+        }
+        Sonic.advertise("sonicSimilarity", "audioMuseRadio")
+    }
+
+    @After
+    fun tearDown() {
+        library.close()
+        network.close()
+        server.close()
+    }
+
+    private fun seed() = Child(id = "s1").apply { title = "One" }
+
+    private fun similar(count: Int = 20) = Recorder().also { repository.similarTracks(seed(), count, it); library.idle() }
+
+    @Test
+    fun offlineIsUnavailableWithoutARequest() {
+        offline = true
+        assertEquals(true, similar().unavailable)
+        assertEquals(0, server.count("getSonicSimilarTracks"))
+    }
+
+    @Test
+    fun withoutTheExtensionIsUnavailableWithoutARequest() {
+        Sonic.advertise()
+        assertEquals(true, similar().unavailable)
+        assertEquals(0, server.count("getSonicSimilarTracks"))
+
+        Sonic.advertise("sonicSimilarity")
+        val radio = Recorder()
+        repository.artistRadio("ar1", 50, radio)
+        library.idle()
+        assertEquals(true, radio.unavailable)
+        assertEquals(0, server.count("getSonicArtistRadio"))
+    }
+
+    @Test
+    fun withoutAnExtensionListAtAllIsUnavailable() {
+        Preferences.setOpenSubsonic(false)
+        assertEquals(true, similar().unavailable)
+        assertEquals(0, server.count("getSonicSimilarTracks"))
+    }
+
+    @Test
+    fun aRefusalIsUnavailable() {
+        val r = Recorder()
+        repository.similarTracks(seed(), 20, r)
+        server.only("getSonicSimilarTracks").refuse(0, "AudioMuse is down")
+        library.idle()
+        assertEquals(true, r.unavailable)
+    }
+
+    @Test
+    fun anHttpErrorOrNoReplyIsUnavailable() {
+        val a = Recorder()
+        repository.similarTracks(seed(), 20, a)
+        server.last("getSonicSimilarTracks").httpError(502)
+        val b = Recorder()
+        repository.similarTracks(seed(), 20, b)
+        server.last("getSonicSimilarTracks").fail()
+        library.idle()
+        assertEquals(true, a.unavailable)
+        assertEquals(true, b.unavailable)
+    }
+
+    @Test
+    fun similarTracksAsksForTheCountAndDropsTheSeed() {
+        val r = Recorder()
+        repository.similarTracks(seed(), 20, r)
+        val call = server.only("getSonicSimilarTracks")
+        assertEquals("s1", call.arg<String>(0))
+        assertEquals(20, call.arg<Int>(1))
+        Sonic.answer(call, "s2", "s1", "s3")
+        library.idle()
+        assertEquals(listOf("s2", "s3"), r.songs)
+    }
+
+    @Test
+    fun anOkAnswerWithNothingIsEmptyNotUnavailable() {
+        val r = Recorder()
+        repository.similarTracks(seed(), 20, r)
+        server.only("getSonicSimilarTracks").reply { }
+        library.idle()
+        assertEquals(emptyList<String>(), r.songs)
+    }
+
+    private fun albumMix(count: Int = 20) = Recorder().also { repository.albumMix("a1", count, it); library.idle() }
+
+    @Test
+    fun albumMixSeedsFromFirstMiddleAndLast() {
+        albumMix()
+        val calls = server.calls("getSonicSimilarTracks")
+        assertEquals(listOf("t0", "t3", "t6"), calls.map { it.arg<String>(0) })
+        assertEquals(listOf(11, 11, 11), calls.map { it.arg<Int>(1) })
+    }
+
+    @Test
+    fun albumMixInterleavesAndDropsTheAlbumAndRepeats() {
+        val r = albumMix()
+        val calls = server.calls("getSonicSimilarTracks")
+        Sonic.answer(calls[0], "x1", "t2", "x2")
+        Sonic.answer(calls[1], "x3", "x1")
+        Sonic.answer(calls[2], "x4")
+        library.idle()
+        assertEquals(listOf("x1", "x3", "x4", "x2"), r.songs)
+    }
+
+    @Test
+    fun albumMixIsCutToTheCount() {
+        val r = albumMix(count = 3)
+        val calls = server.calls("getSonicSimilarTracks")
+        assertEquals(listOf(6, 6, 6), calls.map { it.arg<Int>(1) })
+        Sonic.answer(calls[0], "x1", "x2")
+        Sonic.answer(calls[1], "x3", "x4")
+        Sonic.answer(calls[2], "x5")
+        library.idle()
+        assertEquals(listOf("x1", "x3", "x5"), r.songs)
+    }
+
+    @Test
+    fun albumMixUsesWhatAnsweredWhenOneSeedFails() {
+        val r = albumMix()
+        val calls = server.calls("getSonicSimilarTracks")
+        Sonic.answer(calls[0], "x1")
+        calls[1].refuse(0, "down")
+        Sonic.answer(calls[2], "x4")
+        library.idle()
+        assertEquals(listOf("x1", "x4"), r.songs)
+    }
+
+    @Test
+    fun albumMixIsUnavailableWhenEverySeedFails() {
+        val r = albumMix()
+        server.calls("getSonicSimilarTracks").forEach { it.fail() }
+        library.idle()
+        assertEquals(true, r.unavailable)
+    }
+
+    @Test
+    fun anAlbumWithoutSyncedTracksIsEmptyWithoutARequest() {
+        val r = Recorder()
+        repository.albumMix("empty", 20, r)
+        library.idle()
+        assertEquals(emptyList<String>(), r.songs)
+        assertEquals(0, server.count("getSonicSimilarTracks"))
+    }
+
+    @Test
+    fun artistRadioAsksForTheArtist() {
+        val r = Recorder()
+        repository.artistRadio("ar1", 50, r)
+        val call = server.only("getSonicArtistRadio")
+        assertEquals("ar1", call.arg<String>(0))
+        assertEquals(50, call.arg<Int>(1))
+        Sonic.answer(call, "s3", "s1")
+        library.idle()
+        assertEquals(listOf("s3", "s1"), r.songs)
+    }
+
+    @Test
+    fun pathAsksFromAndToAndKeepsBothEnds() {
+        val r = Recorder()
+        repository.path(seed(), Child(id = "s9"), 25, r)
+        val call = server.only("findSonicPath")
+        assertEquals(listOf<Any>("s1", "s9", 25), listOf<Any>(call.arg<String>(0), call.arg<String>(1), call.arg<Int>(2)))
+        Sonic.answer(call, "s1", "s5", "s9")
+        library.idle()
+        assertEquals(listOf("s1", "s5", "s9"), r.songs)
+    }
+}

@@ -67,6 +67,7 @@ public class AppContainer {
     private final Lazy<ServerRepository> servers = new Lazy<>(ServerRepository::new);
     private final Lazy<SharingRepository> sharing = new Lazy<>(SharingRepository::new);
     private final Lazy<SongRepository> songs = new Lazy<>(SongRepository::new);
+    private final Lazy<com.cappielloantonio.tempo.sonic.SonicRepository> sonic = new Lazy<>(com.cappielloantonio.tempo.sonic.SonicRepository::new);
     private final Lazy<StarredSyncRepository> starredSync = new Lazy<>(StarredSyncRepository::new);
     private final Lazy<SystemRepository> system = new Lazy<>(SystemRepository::new);
 
@@ -86,6 +87,7 @@ public class AppContainer {
     public ServerRepository servers() { return servers.get(); }
     public SharingRepository sharing() { return sharing.get(); }
     public SongRepository songs() { return songs.get(); }
+    public com.cappielloantonio.tempo.sonic.SonicRepository sonic() { return sonic.get(); }
     public StarredSyncRepository starredSync() { return starredSync.get(); }
     public SystemRepository system() { return system.get(); }
 
