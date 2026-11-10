@@ -29,6 +29,8 @@ class SongFacts(
     val releaseTypes: List<String> = emptyList(),
     val artists: List<ArtistRef> = emptyList(),
     val albumArtists: List<ArtistRef> = emptyList(),
+    /** `tags.vocals` as read (AudioMuse's `Female`, `Male` or `Instrumental`); lower-casing is the writer's job. */
+    val vocals: List<String> = emptyList(),
 )
 
 class SongItem(val row: SongRow, val genres: List<GenreRef>, val facts: SongFacts = SongFacts())
@@ -52,5 +54,20 @@ class ArtistDataItem(
     val fetchedAt: Long?,
 )
 
-/** Navidrome's `getScanStatus`: when it last finished a scan, and whether one is running. */
-class ScanState(val lastScan: String?, val scanning: Boolean)
+/**
+ * Navidrome's `getScanStatus`: when it last finished a scan, and whether one is running; and the same
+ * for AudioMuse imports (spec 2026-11-09 §4.2). A server without the import fields is never importing.
+ */
+class ScanState(val lastScan: String?, val scanning: Boolean, val importing: Boolean = false, val lastImport: String? = null) {
+    /** A scan or an import is running: a sync waits for either (§5.1). */
+    val busy: Boolean get() = scanning || importing
+}
+
+/** One track of `/api/songtags`: its effective moods, vocals and BPM (§4.3); [changedAt] in epoch ms. */
+class SongTagsItem(val id: String, val moods: List<String>, val vocals: String?, val bpm: Int?, val changedAt: Long)
+
+/** One artist or album of `/api/artistsoundslike` / `/api/albumsoundslike`: ids in the server's rank; `[]` is a tombstone. */
+class SoundsLikeItem(val id: String, val soundsLike: List<String>, val changedAt: Long)
+
+/** One track of `/api/songsameaudio`: the other tracks with the same audio; `[]` is a tombstone. */
+class SameAudioItem(val id: String, val sameAudio: List<String>, val changedAt: Long)

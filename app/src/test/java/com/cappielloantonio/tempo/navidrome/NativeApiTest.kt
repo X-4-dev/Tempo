@@ -8,6 +8,7 @@ import com.google.gson.JsonParser
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
@@ -356,5 +357,99 @@ class NativeApiTest {
         fake.artistDataListed = false
 
         failure<NativeApiException.NotSupported> { api.artistData(0, 2000) }
+    }
+
+    // ---- AudioMuse (spec 2026-11-09 §4.2–4.4) ------------------------------------------------
+
+    @Test
+    fun scanStatusReadsImport() {
+        fake.importing = true
+        fake.lastImport = "2026-11-09T10:00:00.123Z"
+
+        val s = api.scanStatus()
+
+        assertTrue(s.importing)
+        assertEquals("2026-11-09T10:00:00.123Z", s.lastImport)
+        assertTrue(s.busy)
+    }
+
+    @Test
+    fun scanStatusWithoutImportFieldsIsNeverImporting() {
+        val s = api.scanStatus() // fake.lastImport null: both fields absent, as an older server
+
+        assertFalse(s.importing)
+        assertNull(s.lastImport)
+        assertFalse(s.busy)
+    }
+
+    @Test
+    fun songTagsListingParsesAndSendsChangedSince() {
+        fake.songTags += fake.songTags("s1", listOf("Happy", "Calm"), "Female", 120, "2026-11-09T10:00:00.123Z")
+        fake.songTags += fake.songTags("s2", emptyList(), null, null, "2026-11-09T10:00:00.123Z")
+
+        val page = api.songTags(0, 10, "2026-11-09T10:00:00.124Z")
+
+        assertEquals("2026-11-09T10:00:00.124Z", fake.requests("/api/songtags").single().url.queryParameter("changedSince"))
+        assertEquals(0, page.items.size) // "at or after": both rows are 1 ms before
+        val all = api.songTags(0, 10)
+        assertEquals(null, fake.requests("/api/songtags")[1].url.queryParameter("changedSince"))
+        assertEquals(listOf("s1", "s2"), all.items.map { it.id })
+        assertEquals(listOf("Happy", "Calm"), all.items[0].moods)
+        assertEquals("Female", all.items[0].vocals)
+        assertEquals(120, all.items[0].bpm)
+        assertEquals(NativeRules.epochMillis("2026-11-09T10:00:00.123Z"), all.items[0].changedAt)
+        assertEquals(emptyList<String>(), all.items[1].moods)
+        assertNull(all.items[1].vocals)
+        assertNull(all.items[1].bpm)
+    }
+
+    @Test
+    fun soundsLikeAndSameAudioListingsParse() {
+        fake.artistSoundsLike += fake.soundsLike("ar1", listOf("ar3", "ar2"), "2026-11-09T10:00:00.123Z")
+        fake.artistSoundsLike += fake.soundsLike("ar2", emptyList(), "2026-11-09T10:00:00.123Z")
+        fake.albumSoundsLike += fake.soundsLike("a1", listOf("a9", "a4"), "2026-11-09T10:00:00.123Z")
+        fake.songSameAudio += fake.sameAudio("s1", listOf("s7", "s3"), "2026-11-09T10:00:00.123Z")
+        fake.songSameAudio += fake.sameAudio("s2", emptyList(), "2026-11-09T10:00:00.123Z")
+
+        val artists = api.artistSoundsLike(0, 10).items
+        val albums = api.albumSoundsLike(0, 10).items
+        val same = api.songSameAudio(0, 10, "2026-11-09T10:00:00.000Z")
+
+        assertEquals(listOf("ar1", "ar2"), artists.map { it.id })
+        assertEquals(listOf("ar3", "ar2"), artists[0].soundsLike) // the server's rank, not sorted
+        assertEquals(emptyList<String>(), artists[1].soundsLike) // a tombstone
+        assertEquals(listOf("a9", "a4"), albums.single().soundsLike)
+        assertEquals(NativeRules.epochMillis("2026-11-09T10:00:00.123Z"), albums.single().changedAt)
+        assertEquals(listOf("s7", "s3"), same.items[0].sameAudio)
+        assertEquals(emptyList<String>(), same.items[1].sameAudio)
+        assertEquals(2, same.total)
+        assertEquals("2026-11-09T10:00:00.000Z", fake.requests("/api/songsameaudio").single().url.queryParameter("changedSince"))
+    }
+
+    @Test
+    fun missingListingIsNotSupported() {
+        fake.unlisted += "/api/songsameaudio"
+        fake.unlisted += "/api/songtags"
+        fake.unlisted += "/api/artistsoundslike"
+        fake.unlisted += "/api/albumsoundslike"
+
+        failure<NativeApiException.NotSupported> { api.songSameAudio(0, 10) }
+        failure<NativeApiException.NotSupported> { api.songTags(0, 10) }
+        failure<NativeApiException.NotSupported> { api.artistSoundsLike(0, 10) }
+        failure<NativeApiException.NotSupported> { api.albumSoundsLike(0, 10) }
+    }
+
+    @Test
+    fun songReadsVocalsTag() {
+        fake.albums += fake.album("a1")
+        fake.songs += fake.song("s1", "a1", moods = listOf("Happy"), vocals = "Male")
+        fake.songs += fake.song("s2", "a1")
+
+        val items = api.songs(0, 10).items
+
+        assertEquals(listOf("Male"), items[0].facts.vocals)
+        assertEquals(listOf("Happy"), items[0].facts.moods)
+        assertEquals(listOf("album"), items[0].facts.releaseTypes) // the template's other tags still read
+        assertEquals(emptyList<String>(), items[1].facts.vocals)
     }
 }
