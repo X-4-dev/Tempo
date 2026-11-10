@@ -273,6 +273,8 @@ internal object SubsonicHttpClient {
             // Offline: not sent; a read that met a busy server or a reset: once more (NET-6). The
             // 10 MB HTTP cache is gone: Navidrome's API answers carry no freshness, so it held nothing
             .addInterceptor(ApiRetry())
+            // A journey waits up to 60 s for its answer, past the 30 s read (Navidrome allows 50 s)
+            .addInterceptor(SlowReads())
             .build()
     }
 
