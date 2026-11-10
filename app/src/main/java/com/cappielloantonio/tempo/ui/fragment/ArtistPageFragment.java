@@ -276,7 +276,8 @@ public class ArtistPageFragment extends Fragment implements Navigates {
             MediaActions.Later later = MediaActions.later(requireActivity());
             MediaManager.startArtistMix(host.getMediaBrowserListenableFuture(), artistPageViewModel.getArtist(),
                     later::showMiniPlayer,
-                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
+                    () -> Toast.makeText(appContext, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show(),
+                    () -> MediaActions.mixUnavailable(appContext));
         });
     }
 

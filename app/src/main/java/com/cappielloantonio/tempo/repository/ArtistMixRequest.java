@@ -1,49 +1,48 @@
 package com.cappielloantonio.tempo.repository;
 
-import com.cappielloantonio.tempo.library.LocalLibrary;
-import com.cappielloantonio.tempo.library.db.LibraryDatabase;
-import com.cappielloantonio.tempo.library.read.LocalArtistData;
+import androidx.annotation.NonNull;
+
+import com.cappielloantonio.tempo.AppContainer;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.ArtistMix;
 
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * One artist instant mix, read from the synced artist data only (offline artist data, spec 6.3):
- * the artist's top tracks and their similar artists', or local genre and mood matches when there
- * are no similar artists. Nothing is asked of the server. The answer comes on the main thread.
+ * One Artist mix, from the AudioMuse plugin's artist radio through Navidrome (spec 2026-11-09 T3,
+ * O8): the first song the minimum rating lets through plays at once, the rest follow it in the
+ * server's order. When AudioMuse can't answer there's no local mix (O8): the caller says so. The
+ * answer comes on the main thread.
  */
 final class ArtistMixRequest {
+    /** Songs asked of the artist radio. */
+    static final int SIZE = 50;
+
     private ArtistMixRequest() {
     }
 
     static void start(ArtistID3 seed, ArtistRepository.ArtistMixCallbacks callbacks) {
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-        library.read(() -> db == null ? new ArrayList<Child>() : mix(db, seed.getId()), mix -> {
-            if (mix.isEmpty()) {
-                callbacks.onEmpty();
-                return;
+        AppContainer.get().sonic().artistRadio(seed.getId(), SIZE, new SonicAnswer() {
+            @Override
+            public void onSongs(@NonNull List<Child> songs) {
+                // Without the songs below the minimum rating, before any is picked to play first
+                List<Child> mix = new ArrayList<>(songs);
+                RatingRepository.filterByMinimum(mix);
+                if (mix.isEmpty()) {
+                    callbacks.onEmpty();
+                    return;
+                }
+                Child first = mix.get(0);
+                callbacks.onFirst(first);
+                callbacks.onBackfill(first, new ArrayList<>(mix.subList(1, mix.size())));
             }
-            Child first = mix.get(0);
-            callbacks.onFirst(first);
-            callbacks.onBackfill(first, new ArrayList<>(mix.subList(1, mix.size())));
-        }, callbacks::onEmpty);
-    }
 
-    private static List<Child> mix(LibraryDatabase db, String artistId) {
-        LocalArtistData.Ingredients ingredients = LocalArtistData.artistIngredients(db, artistId);
-        List<List<Child>> related = new ArrayList<>();
-        for (List<Child> tracks : ingredients.getRelated()) related.add(allowed(tracks));
-        return ArtistMix.build(allowed(ingredients.getSeed()), related);
-    }
-
-    // Without the songs below the minimum rating, before any is picked to play first
-    private static List<Child> allowed(List<Child> tracks) {
-        List<Child> songs = new ArrayList<>(tracks);
-        RatingRepository.filterByMinimum(songs);
-        return songs;
+            @Override
+            public void onUnavailable() {
+                callbacks.onUnavailable();
+            }
+        });
     }
 }

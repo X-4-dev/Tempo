@@ -455,7 +455,7 @@ class MediaManagerTest {
         var started = 0
         val top = artistTracks("a1", "a2")
 
-        MediaManager.startArtistMix(future, pageArtist, { started++ }) {}
+        MediaManager.startArtistMix(future, pageArtist, { started++ }, {}) {}
         verify(artists).getArtistMix(same(pageArtist), any())
 
         val mix = artistMixes.single()
@@ -475,8 +475,8 @@ class MediaManagerTest {
         val tracks = artistTracks("a1", "a2", "a3")
 
         // Two quick taps: both mixes are answered before either reaches the player
-        MediaManager.startArtistMix(future, pageArtist, {}) {}
-        MediaManager.startArtistMix(future, pageArtist, {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}, {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}, {}) {}
         artistMixes.forEach { mix ->
             mix.onFirst(tracks[0])
             mix.onBackfill(tracks[0], tracks.drop(1))
@@ -491,7 +491,7 @@ class MediaManagerTest {
     fun anArtistMixWithNothingToPlaySaysSo() {
         var empty = 0
 
-        MediaManager.startArtistMix(future, pageArtist, {}) { empty++ }
+        MediaManager.startArtistMix(future, pageArtist, {}, { empty++ }) {}
         artistMixes.single().onEmpty()
         runThreads()
 
@@ -511,10 +511,24 @@ class MediaManagerTest {
     }
 
     @Test
+    fun anUnavailableArtistMixPlaysNothing() {
+        usePlayingQueue()
+        var unavailable = 0
+        var empty = 0
+        MediaManager.startArtistMix(future, pageArtist, {}, { empty++ }) { unavailable++ }
+        artistMixes.single().onUnavailable()
+        runThreads()
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(1, unavailable)
+        assertEquals(0, empty)
+    }
+
+    @Test
     fun anArtistMixAnsweredAfterARotationPlaysThroughTheNewActivitysBrowser() {
         usePlayingQueue()
         val top = artistTracks("a1", "a2")
-        MediaManager.startArtistMix(future, pageArtist, {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}, {}) {}
 
         val rotated = rotate()
         try {
@@ -637,7 +651,7 @@ class MediaManagerTest {
         val own = FakeMediaBrowser(::item)
         val connects = mutableListOf<Context>()
         MediaManager.browserConnector = java.util.function.Function { context -> connects += context; own.future }
-        MediaManager.startArtistMix(future, pageArtist, {}) {}
+        MediaManager.startArtistMix(future, pageArtist, {}, {}) {}
         // The app left the screen before the mix answered
         released = true
         MediaManager.browserClosed(future)
@@ -659,7 +673,7 @@ class MediaManagerTest {
         // Another activity's browser is the open one, but the tap's is still connected
         MediaManager.browserOpened(other.future)
         try {
-            MediaManager.startArtistMix(future, pageArtist, {}) {}
+            MediaManager.startArtistMix(future, pageArtist, {}, {}) {}
             artistMixes.single().onFirst(artistTracks("a1")[0])
             runThreads()
 

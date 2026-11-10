@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.ArtistMix;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
@@ -234,11 +233,14 @@ public class ArtistRepository {
         /** The rest of the mix, to add after {@code first}. Called once, after {@link #onFirst}; may be empty. */
         void onBackfill(Child first, List<Child> rest);
 
-        /** No song for a mix at all. Called instead of the other two. */
+        /** No song for a mix at all. Called instead of the other three. */
         void onEmpty();
+
+        /** AudioMuse can't make the mix (offline, not advertised, or the call failed). Called instead of the other three. */
+        void onUnavailable();
     }
 
-    /** The artist instant mix ({@link ArtistMix}), from the synced artist data: the first song, then the rest. */
+    /** The Artist mix from AudioMuse's artist radio (spec 2026-11-09 O8): the first song, then the rest. */
     public void getArtistMix(ArtistID3 artist, ArtistMixCallbacks callbacks) {
         ArtistMixRequest.start(artist, callbacks);
     }

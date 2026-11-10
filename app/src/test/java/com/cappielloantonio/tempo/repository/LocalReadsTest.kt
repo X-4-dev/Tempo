@@ -760,55 +760,6 @@ class LocalReadsTest {
     }
 
     @Test
-    fun theArtistMixReadsLocally() {
-        library().mixLibrary()
-        val events = mutableListOf<String>()
-
-        ArtistRepository().getArtistMix(ArtistID3().apply { id = "ar1"; name = "One" }, object : ArtistRepository.ArtistMixCallbacks {
-            override fun onFirst(first: Child) {
-                events += "first ${first.id}"
-            }
-
-            override fun onBackfill(first: Child, rest: List<Child>) {
-                events += "rest ${rest.map { it.id }.sorted()}"
-            }
-
-            override fun onEmpty() {
-                events += "empty"
-            }
-        })
-        library!!.idle()
-
-        assertEquals(listOf("first s2", "rest [s1, t1, t2]"), events)
-        assertNoMetadataRequests()
-    }
-
-    @Test
-    fun theArtistMixLeavesOutSongsBelowTheMinimumRating() {
-        prefs.edit().putInt("min_star_rating", 3).apply()
-        library().mixLibrary().seed { facts("s2") { rating = 1 } }
-        val events = mutableListOf<String>()
-
-        ArtistRepository().getArtistMix(ArtistID3().apply { id = "ar1" }, object : ArtistRepository.ArtistMixCallbacks {
-            override fun onFirst(first: Child) {
-                events += "first ${first.id}"
-            }
-
-            override fun onBackfill(first: Child, rest: List<Child>) {
-                events += "rest ${rest.map { it.id }.sorted()}"
-            }
-
-            override fun onEmpty() {
-                events += "empty"
-            }
-        })
-        library!!.idle()
-
-        // s2, the first top song, is rated 1: it neither plays first nor at all
-        assertEquals(listOf("first s1", "rest [t1, t2]"), events)
-    }
-
-    @Test
     fun theArtistPagesInfoAndTopSongsReadLocally() {
         library().mixLibrary()
 

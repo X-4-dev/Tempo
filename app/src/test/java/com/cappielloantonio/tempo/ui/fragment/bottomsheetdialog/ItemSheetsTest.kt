@@ -330,7 +330,7 @@ class ItemSheetsTest {
         openArtist()
         tap(R.string.artist_bottom_sheet_instant_mix)
 
-        screen.media.verify { MediaManager.startArtistMix(anyFuture(), any(ArtistID3::class.java), any(), any()) }
+        screen.media.verify { MediaManager.startArtistMix(anyFuture(), any(ArtistID3::class.java), any(), any(), any()) }
         assertEquals(null, sheet())
     }
 

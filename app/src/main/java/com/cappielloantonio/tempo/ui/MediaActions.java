@@ -202,7 +202,8 @@ public final class MediaActions {
         Context app = later.app();
         Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
         MediaManager.startArtistMix(browser(activity), artist, later::showMiniPlayer,
-                () -> Toast.makeText(app, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
+                () -> Toast.makeText(app, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show(),
+                () -> mixUnavailable(app));
     }
 
     // ---- Downloads -------------------------------------------------------------------------------

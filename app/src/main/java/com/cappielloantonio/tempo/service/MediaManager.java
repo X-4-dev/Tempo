@@ -762,11 +762,12 @@ public class MediaManager {
     }
 
     /**
-     * Instant mix from an artist ({@link com.cappielloantonio.tempo.util.ArtistMix}), read from the
-     * synced artist data: its first track plays, then the rest is added.
-     * {@code onStarted} runs when something plays, {@code onEmpty} when there is nothing to play.
+     * The Artist mix, from AudioMuse's artist radio (spec 2026-11-09 O8): its first track plays,
+     * then the rest is added. {@code onStarted} runs when something plays, {@code onEmpty} when
+     * there is nothing to play, {@code onUnavailable} when AudioMuse couldn't make it (nothing plays).
      */
-    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, Runnable onStarted, Runnable onEmpty) {
+    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist,
+                                      Runnable onStarted, Runnable onEmpty, Runnable onUnavailable) {
         Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
         getArtistRepository().getArtistMix(artist, new ArtistRepository.ArtistMixCallbacks() {
             @Override
@@ -783,6 +784,11 @@ public class MediaManager {
             @Override
             public void onEmpty() {
                 onEmpty.run();
+            }
+
+            @Override
+            public void onUnavailable() {
+                onUnavailable.run();
             }
         });
     }
