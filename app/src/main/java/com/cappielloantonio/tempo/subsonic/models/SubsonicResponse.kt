@@ -32,4 +32,8 @@ class SubsonicResponse {
     var openSubsonic: Boolean? = null
     var openSubsonicExtensions: List<OpenSubsonicExtension>? = null
     var lyricsList: LyricsList? = null
+    var sonicMatch: List<SonicMatch>? = null
+
+    /** AudioMuse's text-search suggestions (`getSonicTextSuggestions`, `audioMuseClap`): `[]` when it has none. */
+    var suggestion: List<String>? = null
 }

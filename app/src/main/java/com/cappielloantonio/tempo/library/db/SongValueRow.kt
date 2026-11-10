@@ -5,7 +5,10 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.Index
 
-/** A song's mood ([KIND_MOOD]) or album type ([KIND_ALBUM_TYPE]), lower-cased for case-insensitive rules. */
+/**
+ * A song's mood ([KIND_MOOD]), album type ([KIND_ALBUM_TYPE]) or vocals ([KIND_VOCALS]: AudioMuse's
+ * female, male or instrumental), lower-cased for case-insensitive rules.
+ */
 @Keep
 @Entity(tableName = "song_value", primaryKeys = ["kind", "value", "song_rowid"], indices = [Index("song_rowid")])
 data class SongValueRow(
@@ -16,5 +19,6 @@ data class SongValueRow(
     companion object {
         const val KIND_MOOD = 0
         const val KIND_ALBUM_TYPE = 1
+        const val KIND_VOCALS = 2
     }
 }

@@ -69,7 +69,7 @@ class RowWriter(private val dao: SyncDao) {
     }
 
     /**
-     * The smart playlist rule fields of songs already stored: facts, moods and album types, credited
+     * The smart playlist rule fields of songs already stored: facts, moods, album types and vocals, credited
      * artists, each song's rows replaced. Songs not stored are skipped. [known]: their rowids, when
      * the caller has just read them.
      */
@@ -85,7 +85,8 @@ class RowWriter(private val dao: SyncDao) {
         changed(dao.storedValuesOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts
             f.moods.map { SongValueRow(SongValueRow.KIND_MOOD, lower(it), r.songRowid) } +
-                f.releaseTypes.map { SongValueRow(SongValueRow.KIND_ALBUM_TYPE, lower(it), r.songRowid) }
+                f.releaseTypes.map { SongValueRow(SongValueRow.KIND_ALBUM_TYPE, lower(it), r.songRowid) } +
+                f.vocals.map { SongValueRow(SongValueRow.KIND_VOCALS, lower(it), r.songRowid) }
         }, dao::deleteValueRows, dao::insertIgnoreValues)
         changed(dao.storedSongArtistsOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts

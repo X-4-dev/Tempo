@@ -81,6 +81,34 @@
             android:gravity="center_vertical"
             android:orientation="horizontal">
 
+            <!-- Words or By sound (plan 3): shown only while AudioMuse's text search is offered -->
+            <com.google.android.material.button.MaterialButtonToggleGroup
+                android:id="@+id/search_mode"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="@dimen/spacing_sm"
+                android:contentDescription="@string/search_mode"
+                android:visibility="gone"
+                app:checkedButton="@id/search_mode_words"
+                app:selectionRequired="true"
+                app:singleSelection="true"
+                tools:visibility="visible">
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/search_mode_words"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_mode_words" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/search_mode_sound"
+                    style="@style/Widget.Material3.Button.OutlinedButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_mode_sound" />
+            </com.google.android.material.button.MaterialButtonToggleGroup>
+
             <com.google.android.material.chip.Chip
                 android:id="@+id/search_filters_chip"
                 style="@style/Widget.Material3.Chip.Filter"

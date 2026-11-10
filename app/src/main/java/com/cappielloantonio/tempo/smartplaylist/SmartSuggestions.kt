@@ -2,7 +2,9 @@ package com.cappielloantonio.tempo.smartplaylist
 
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SongValueRow
 import com.cappielloantonio.tempo.library.read.FtsQuery
+import java.util.Locale
 import java.util.concurrent.Callable
 import java.util.function.Consumer
 
@@ -22,6 +24,22 @@ object SmartSuggestions {
         val db = LocalLibrary.get().database() ?: return onNames.accept(emptyList())
         LocalLibrary.get().read(Callable { db.browseDao().genres(null).mapNotNull { it.name }.distinct().sorted() }, onNames, Runnable { onNames.accept(emptyList()) })
     }
+
+    /**
+     * The moods in the local copy, capitalised for display ("Happy"), sorted: never a fixed list, as
+     * AudioMuse's vocabulary changes while it's tuned (spec 2026-11-09 T2).
+     */
+    @JvmStatic
+    fun moods(onNames: Consumer<List<String>>) {
+        val db = LocalLibrary.get().database() ?: return onNames.accept(emptyList())
+        LocalLibrary.get().read(
+            Callable { db.browseDao().distinctValues(SongValueRow.KIND_MOOD).map(::capitalised).distinct().sorted() },
+            onNames,
+            Runnable { onNames.accept(emptyList()) },
+        )
+    }
+
+    private fun capitalised(value: String) = value.replaceFirstChar { it.titlecase(Locale.ROOT) }
 
     /** Album artists (the local copy keeps no track-only artists: those are typed). */
     @JvmStatic

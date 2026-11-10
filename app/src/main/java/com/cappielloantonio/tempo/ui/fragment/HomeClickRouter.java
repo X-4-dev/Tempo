@@ -60,15 +60,16 @@ final class HomeClickRouter implements Navigates {
         PlayerHost activity = activity();
         if (bundle.containsKey(Constants.MEDIA_MIX)) {
             Child track = bundle.getParcelable(Constants.TRACK_OBJECT);
-            activity.showMiniPlayer();
 
             // The similar songs can arrive after the user has left Home, so the mix goes
             // through the activity's browser rather than this fragment's.
             if (track != null) {
                 Context appContext = home.requireContext().getApplicationContext();
                 Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-                MediaManager.startInstantMix(activity.getMediaBrowserListenableFuture(), track, 20, () ->
-                        Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show());
+                // The mini player once the mix plays: nothing plays when AudioMuse can't answer
+                MediaManager.startInstantMix(activity.getMediaBrowserListenableFuture(), track, MediaActions.INSTANT_MIX_SIZE, MediaActions.later(home.requireActivity())::showMiniPlayer,
+                        () -> Toast.makeText(appContext, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show(),
+                        () -> MediaActions.mixUnavailable(appContext));
             }
         } else if (bundle.containsKey(Constants.MEDIA_CHRONOLOGY)) {
             List<Child> media = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);

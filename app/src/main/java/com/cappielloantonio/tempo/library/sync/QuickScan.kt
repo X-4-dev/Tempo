@@ -12,7 +12,8 @@ import com.cappielloantonio.tempo.navidrome.SongItem
 /**
  * Brings a fully synced library up to date with what Navidrome changed since (spec §8): the albums
  * it imported at or after the watermark, newest first, then their songs and album artists, then the
- * artist data that changed since the last sync read it. Needs a finished Full Scan, and doesn't
+ * artist data that changed since the last sync read it, then the AudioMuse listings an import changed
+ * ([ListingPass]). Needs a finished Full Scan, and doesn't
  * start while Navidrome is scanning. If Navidrome scans meanwhile, the Quick Scan starts again once; if it scans
  * again, the run ends to be retried later. A stopped Quick Scan isn't resumed but run again.
  *
@@ -43,8 +44,8 @@ class QuickScan(
     /** The last sync didn't finish: what it rewrote no longer looks changed, so every genre is recounted. */
     private var recountAll = false
 
-    /** Navidrome scanned during this pass. */
-    private class ServerScanned : RuntimeException("Navidrome scanned during the Quick Scan")
+    /** Navidrome scanned or imported during this pass. */
+    private class ServerScanned : RuntimeException("Navidrome scanned or imported during the Quick Scan")
 
     /** The pass can't go on (too many changes); the outcome says why. */
     private class Ended(val outcome: SyncOutcome) : RuntimeException()
@@ -55,10 +56,15 @@ class QuickScan(
         recountAll = state.result?.interrupted == true
 
         var scan = api.scanStatus()
-        // Never while Navidrome scans: its artist data fill writes until the scan ends
-        if (scan.scanning) return@run engine.waitForServer()
-        // A library synced before artist data existed reads it even when Navidrome hasn't scanned since
-        if (scan.lastScan == state.lastSuccessLastScan && state.readyArtistData) return@run upToDate(state)
+        // Never while Navidrome scans or imports: its artist data fill and AudioMuse's import write until they end
+        if (scan.busy) return@run engine.waitForServer()
+        // A library synced before artist data existed reads it even when Navidrome hasn't scanned since;
+        // a scan or an import since the last successful sync is a change
+        if (scan.lastScan == state.lastSuccessLastScan && scan.lastImport == state.lastSuccessLastImport && state.readyArtistData &&
+            !dao.listingPassUnderWay()
+        ) {
+            return@run upToDate(state)
+        }
 
         var restarted = false
         while (true) {
@@ -71,8 +77,8 @@ class QuickScan(
                 if (restarted) return@run SyncOutcome.Retry(e)
                 restarted = true
                 scan = api.scanStatus()
-                // Still scanning (a fill takes hours): wait for it, as a sync starting now would
-                if (scan.scanning) return@run engine.waitForServer()
+                // Still scanning or importing (a fill takes hours): wait for it, as a sync starting now would
+                if (scan.busy) return@run engine.waitForServer()
             }
         }
         throw IllegalStateException("Quick Scan ended without finishing")
@@ -110,10 +116,24 @@ class QuickScan(
         artists(changes.artists + dao.artistsWithoutCover(engine.clock() - COVER_RECHECK_MS), state)
         phase(state, Stage.ARTIST_DATA)
         artistData(state)
+        // The AudioMuse listings, only those an import changed or a killed pass left part way: on a
+        // server without imports nothing more runs, not even a check
+        for (listing in listings().filter { it.isDue(state) }) {
+            phase(state, listing.stage)
+            listing.run(state)
+        }
         // No phase check comes after this one: a scan that started during it is noted for finish
         engine.lastScanMoved(state)
         return finish(state)
     }
+
+    /** The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. */
+    private fun listings(): List<ListingPass<*>> = listOf(
+        ListingPass(engine, Stage.TAGS, api::songTags, dao::replaceSongTags),
+        ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),
+        ListingPass(engine, Stage.ALBUM_SOUNDS_LIKE, api::albumSoundsLike, dao::replaceAlbumSoundsLike),
+        ListingPass(engine, Stage.SAME_AUDIO, api::songSameAudio, dao::replaceSameAudio),
+    )
 
     /** What the albums phase found: albums still listed, every changed id, and album artists to check. */
     private class Changes {
@@ -122,9 +142,9 @@ class QuickScan(
         val artists = LinkedHashSet<String>()
     }
 
-    /** Before each phase: starts the pass again if Navidrome has scanned since it began. */
+    /** Before each phase: starts the pass again if Navidrome has scanned or imported since it began. */
     private fun phase(state: SyncStateRow, stage: Stage) {
-        if (engine.lastScanMoved(state)) throw ServerScanned()
+        if (engine.serverMoved(state)) throw ServerScanned()
         state.stage = stage.name
         engine.save(state)
     }

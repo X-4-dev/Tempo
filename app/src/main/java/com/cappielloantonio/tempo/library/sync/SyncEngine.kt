@@ -55,12 +55,28 @@ class SyncEngine(
 
     /**
      * Whether Navidrome scanned since [state] last looked, or is scanning now; remembers what it saw,
-     * and marks the scan as having moved.
+     * and marks the scan as having moved. Scans only: this feeds [SyncStateRow.scanMoved] (the
+     * sweeps, the watermark, the artist data mark) and Full Scan's stage restart, which an AudioMuse
+     * import never shifts.
      */
-    fun lastScanMoved(state: SyncStateRow): Boolean {
+    fun lastScanMoved(state: SyncStateRow): Boolean = record(state, api.scanStatus())
+
+    /**
+     * As [lastScanMoved], and also whether an AudioMuse import ran since [state] last looked, or is
+     * running now (spec 2026-11-09 §5.1): Quick Scan's restart. An import never marks the scan as
+     * moved: it changes none of the listings the sweeps and the watermark depend on.
+     */
+    fun serverMoved(state: SyncStateRow): Boolean {
         val scan = api.scanStatus()
+        val imported = scan.importing || scan.lastImport != state.lastImportSeen
+        return record(state, scan) || imported
+    }
+
+    /** Remembers what [scan] says (one request for both checks); answers whether a scan moved. */
+    private fun record(state: SyncStateRow, scan: ScanState): Boolean {
         val moved = scan.lastScan != state.lastScanSeen || scan.scanning
         state.lastScanSeen = scan.lastScan
+        state.lastImportSeen = scan.lastImport
         if (moved) state.scanMoved = true
         save(state)
         return moved
@@ -172,8 +188,8 @@ class SyncEngine(
     }
 
     /**
-     * Navidrome is scanning (its artist data fill included): the sync doesn't start, so it never reads
-     * half-written data. Only the wait is recorded, for the status line: the last result and its
+     * Navidrome is scanning (its artist data fill included) or importing from AudioMuse: the sync
+     * doesn't start, so it never reads half-written data. Only the wait is recorded, for the status line: the last result and its
      * failure reason stay, so a finished scan isn't offered for resuming, an interrupted one still
      * resumes, and a failure stays explained.
      */
@@ -184,7 +200,7 @@ class SyncEngine(
 
     /**
      * Starts a new scan of [kind] in [state] (code health LIB-D3: Full and Quick Scan wrote this
-     * each): a new scan id, Navidrome's lastScan now, the first stage, nothing read of it yet, and
+     * each): a new scan id, Navidrome's lastScan and lastImport now, the first stage, nothing read of it yet, and
      * no failure or wait left from the last run. [pendingWatermark] is where the new watermark
      * starts: 0 for a Full Scan, the last one for a Quick Scan. Not saved: the caller saves.
      */
@@ -194,6 +210,9 @@ class SyncEngine(
             this.kind = kind
             lastScanAtStart = scan.lastScan
             lastScanSeen = scan.lastScan
+            lastImportAtStart = scan.lastImport
+            lastImportSeen = scan.lastImport
+            listingsAnswered = ""
             result = ScanResult.RUNNING
             stage = Stage.GENRES.name
             nextOffset = 0
@@ -223,6 +242,7 @@ class SyncEngine(
         state.apply {
             watermark = if (scanMoved) minOf(pendingWatermark, NativeRules.epochMillis(lastScanAtStart)) else pendingWatermark
             lastSuccessLastScan = lastScanAtStart
+            lastSuccessLastImport = lastImportAtStart
             lastSuccessKind = kind
             lastSuccessAt = now
             finishedAt = now

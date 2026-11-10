@@ -147,7 +147,92 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
+            <!-- AudioMuse's moods (from the local copy; hidden with their title without any), vocals and a BPM range -->
             <TextView
+                android:id="@+id/filters_moods_title"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_filter_mood" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filters_moods"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/filters_vocals_title"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_filter_vocals" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filters_vocals"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content" />
+
+            <TextView
+                android:id="@+id/filters_bpm_title"
+                style="@style/TextBodySecondary"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_lg"
+                android:text="@string/search_filter_bpm_title" />
+
+            <com.google.android.material.chip.ChipGroup
+                android:id="@+id/filters_bpm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                app:singleSelection="true" />
+
+            <!-- A BPM range, either end left empty for an open one -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_sm"
+                android:orientation="horizontal">
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="@dimen/spacing_md"
+                    android:layout_weight="1"
+                    android:hint="@string/search_sheet_bpm_from">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/filters_bpm_from"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionNext"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+
+                <com.google.android.material.textfield.TextInputLayout
+                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox.Dense"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:hint="@string/search_sheet_bpm_to">
+
+                    <com.google.android.material.textfield.TextInputEditText
+                        android:id="@+id/filters_bpm_to"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:imeOptions="actionDone"
+                        android:inputType="number"
+                        android:maxLength="3"
+                        android:singleLine="true" />
+                </com.google.android.material.textfield.TextInputLayout>
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/filters_sort_title"
                 style="@style/TextBodySecondary"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

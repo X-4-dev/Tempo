@@ -14,6 +14,7 @@ import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.ToggleButton;
 
+import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
@@ -29,6 +30,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.FavoriteRegistry;
 import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.repository.RatingRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -36,7 +38,6 @@ import com.cappielloantonio.tempo.viewmodel.AlbumBottomSheetViewModel;
 import com.cappielloantonio.tempo.viewmodel.LibraryViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
-import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Consumer;
 
@@ -204,22 +205,29 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         return true;
     }
 
-    // The album's mix (from the synced artist data), started when it's read
+    // The album's mix from AudioMuse (spec 2026-11-09 T3), played when it answers; nothing plays when it can't
     private void instantMix() {
         // Taken at the tap: the mix can come after the sheet closed or the screen turned, and still plays
         MediaActions.Later later = MediaActions.later(requireActivity());
         Context app = later.app();
         QueueSource source = new QueueSource(QueueSource.Type.MIX_ALBUM, album.getId(), getString(R.string.queue_name_mix, album.getName()));
-        // Answers once, an empty list when there's nothing to mix or the read failed
-        AppContainer.get().albums().getInstantMix(album, 20, media -> {
-            List<Child> songs = new ArrayList<>(media);
-            RatingRepository.filterByMinimum(songs);
-            if (!songs.isEmpty()) {
-                later.play(songs, source);
-            } else {
-                Toast.makeText(app, R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
+        AppContainer.get().sonic().albumMix(album.getId(), MediaActions.INSTANT_MIX_SIZE, new SonicAnswer() {
+            @Override
+            public void onSongs(@NonNull List<Child> media) {
+                List<Child> songs = RatingRepository.withMinimum(media);
+                if (!songs.isEmpty()) {
+                    later.play(songs, source);
+                } else {
+                    Toast.makeText(app, R.string.album_error_retrieving_mix, Toast.LENGTH_SHORT).show();
+                }
+                close();
             }
-            close();
+
+            @Override
+            public void onUnavailable() {
+                MediaActions.mixUnavailable(app);
+                close();
+            }
         });
     }
 }

@@ -76,59 +76,8 @@ public abstract class BrowseDao {
     @Query("SELECT song_id FROM artist_top_song WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> topSongIds(String artistId);
 
-    // What instant mixes read besides: an artist's own songs (as track artist or album artist, each by
-    // its index), and the genres, moods and BPM that lean a mix towards its seed
-
-    /** At most {@code limit} of the artist's songs at random: sorted in SQLite, so a huge artist
-     * (Various Artists) isn't read whole into the app for a mix that keeps ten of its songs. */
-    // The rowids picked first, from the indexes, and only those rows read whole (code health LIB-P10):
-    // the whole rows of every song of the artist were read, made distinct and sorted to keep ten
-    @Query("SELECT * FROM song WHERE rowid IN (SELECT r FROM (SELECT rowid AS r FROM song WHERE artist_id = :artistId "
-            + "UNION SELECT song.rowid FROM song JOIN album ON album.id = song.album_id WHERE album.album_artist_id = :artistId) "
-            + "ORDER BY RANDOM() LIMIT :limit) ORDER BY RANDOM()")
-    public abstract List<SongRow> songsOfArtist(String artistId, int limit);
-
-    @Query("SELECT genre_id FROM album_genre WHERE album_id = :albumId")
-    public abstract List<String> genreIdsOfAlbum(String albumId);
-
-    // Short runs of a genre's or mood's songs from a point, for a random sample without reading the
-    // whole set (a genre can hold hundreds of thousands): genres by song id, from the
-    // (genre_id, song_id) index, starting at a random song's id; moods by song rowid, from the key
-
-    /** The id of the song at or after this rowid: a random one, for a random rowid, whatever form the server's ids take. */
-    @Query("SELECT id FROM song WHERE rowid >= :rowid ORDER BY rowid LIMIT 1")
-    public abstract String songIdFromRowid(long rowid);
-
-    @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId AND song_id >= :from ORDER BY song_id LIMIT :limit")
-    public abstract List<String> genreSongIdsFrom(String genreId, String from, int limit);
-
-    @Query("SELECT song_id FROM song_genre WHERE genre_id = :genreId AND song_id < :from ORDER BY song_id LIMIT :limit")
-    public abstract List<String> genreSongIdsBefore(String genreId, String from, int limit);
-
-    /** Moods are stored lower-cased. */
-    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid "
-            + "WHERE song_value.kind = 0 AND song_value.value = :mood AND song_value.song_rowid >= :from ORDER BY song_value.song_rowid LIMIT :limit")
-    public abstract List<String> moodSongIdsFrom(String mood, long from, int limit);
-
-    @Query("SELECT song.id FROM song_value JOIN song ON song.rowid = song_value.song_rowid "
-            + "WHERE song_value.kind = 0 AND song_value.value = :mood AND song_value.song_rowid < :from ORDER BY song_value.song_rowid LIMIT :limit")
-    public abstract List<String> moodSongIdsBefore(String mood, long from, int limit);
-
     public List<ArtistRow> artistsByIds(List<String> ids) {
         return Chunks.collect(ids, Chunks.MAX, chunk -> artistsByIdsChunk(chunk));
-    }
-
-    /** The songs' genre ids, as {@link SongTag#getValue()}. */
-    public List<SongTag> genresOfSongs(List<String> songIds) {
-        return Chunks.collect(songIds, Chunks.MAX, chunk -> genresOfSongsChunk(chunk));
-    }
-
-    public List<SongTag> moodsOfSongs(List<String> songIds) {
-        return Chunks.collect(songIds, Chunks.MAX, chunk -> moodsOfSongsChunk(chunk));
-    }
-
-    public List<SongNumber> bpmsOfSongs(List<String> songIds) {
-        return Chunks.collect(songIds, Chunks.MAX, chunk -> bpmsOfSongsChunk(chunk));
     }
 
     /** The user's ratings of the songs rated (1 to 5). */
@@ -138,17 +87,6 @@ public abstract class BrowseDao {
 
     @Query("SELECT * FROM artist WHERE id IN (:ids)")
     protected abstract List<ArtistRow> artistsByIdsChunk(List<String> ids);
-
-    @Query("SELECT song_id AS id, genre_id AS value FROM song_genre WHERE song_id IN (:songIds)")
-    protected abstract List<SongTag> genresOfSongsChunk(List<String> songIds);
-
-    @Query("SELECT song.id AS id, song_value.value AS value FROM song JOIN song_value ON song_value.song_rowid = song.rowid "
-            + "WHERE song_value.kind = 0 AND song.id IN (:songIds)")
-    protected abstract List<SongTag> moodsOfSongsChunk(List<String> songIds);
-
-    @Query("SELECT song.id AS id, song_facts.bpm AS number FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
-            + "WHERE song_facts.bpm > 0 AND song.id IN (:songIds)")
-    protected abstract List<SongNumber> bpmsOfSongsChunk(List<String> songIds);
 
     @Query("SELECT song.id AS id, song_facts.rating AS number FROM song JOIN song_facts ON song_facts.song_rowid = song.rowid "
             + "WHERE song_facts.rating > 0 AND song.id IN (:songIds)")
@@ -293,6 +231,18 @@ public abstract class BrowseDao {
         return Chunks.collect(ids, Chunks.MAX, chunk -> storedArtistIdsChunk(chunk));
     }
 
+    /** Those of these artists that have a "Sounds like" list (spec 2026-11-09 T7): AudioMuse has their profile. */
+    public List<String> artistsWithSoundsLike(List<String> ids) {
+        return Chunks.collect(ids, Chunks.MAX, chunk -> artistsWithSoundsLikeChunk(chunk));
+    }
+
+    /** Whether any artist has a "Sounds like" list: a server without the listing has none. */
+    @Query("SELECT EXISTS(SELECT 1 FROM artist_sounds_like)")
+    public abstract boolean anySoundsLike();
+
+    @Query("SELECT DISTINCT artist_id FROM artist_sounds_like WHERE artist_id IN (:ids)")
+    protected abstract List<String> artistsWithSoundsLikeChunk(List<String> ids);
+
     public List<String> storedSongIds(List<String> ids) {
         return Chunks.collect(ids, Chunks.MAX, chunk -> storedSongIdsChunk(chunk));
     }
@@ -413,6 +363,16 @@ public abstract class BrowseDao {
 
     @Query(PLAYED_GENRE_NAMES)
     public abstract List<String> playedGenreNames(int limit, Integer lib);
+
+    /**
+     * The distinct values of one kind (moods, say), sorted: a skip-scan over the (kind, value, song)
+     * key, one seek per value. A plain DISTINCT walks every row of the kind, one or more per song.
+     */
+    @Query("WITH RECURSIVE m(v) AS ("
+            + "SELECT (SELECT MIN(value) FROM song_value WHERE kind = :kind) "
+            + "UNION ALL SELECT (SELECT MIN(value) FROM song_value WHERE kind = :kind AND value > m.v) FROM m WHERE v IS NOT NULL"
+            + ") SELECT v FROM m WHERE v IS NOT NULL")
+    public abstract List<String> distinctValues(int kind);
 
     /** The largest genres (with a library, those with albums in it), to fill the start page's genres when few have been played. */
     @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag "

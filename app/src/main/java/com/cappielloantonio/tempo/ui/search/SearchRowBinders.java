@@ -3,6 +3,7 @@ package com.cappielloantonio.tempo.ui.search;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Parcelable;
+import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.widget.ImageButton;
@@ -67,6 +68,12 @@ public final class SearchRowBinders {
         void playSong(Child song);
 
         void openRecent(RecentItem item);
+
+        /** By sound: the songs shown, to a playlist (plan 3). */
+        void saveFound();
+
+        /** By sound: a suggestion tapped, its words searched (plan 3). */
+        void searchSound(String words);
     }
 
     private final Fragment page;
@@ -140,6 +147,21 @@ public final class SearchRowBinders {
         return new Row(R.layout.item_search_browse, this::bindBrowse);
     }
 
+    /** By sound's start page (board 2): what to do, then AudioMuse's suggestions, each a chip that searches. */
+    public Row soundStart(List<String> suggestions) {
+        return new Row(R.layout.item_search_sound_start, view -> {
+            ChipGroup chips = view.findViewById(R.id.search_sound_suggestions);
+            chips.removeAllViews();
+            for (String words : suggestions) {
+                Chip chip = (Chip) LayoutInflater.from(view.getContext()).inflate(R.layout.chip_search_suggestion, chips, false);
+                chip.setText(words);
+                chip.setOnClickListener(v -> actions.searchSound(words));
+                chips.addView(chip);
+            }
+            chips.setVisibility(suggestions.isEmpty() ? View.GONE : View.VISIBLE);
+        });
+    }
+
     // ---- Binding ----
 
     private void bindSummary(View view, Results results) {
@@ -154,10 +176,20 @@ public final class SearchRowBinders {
         boolean songs = spec.getType() == SearchType.SONGS && results.total > 0;
         View shuffle = view.findViewById(R.id.search_summary_shuffle);
         View play = view.findViewById(R.id.search_summary_play);
+        View save = view.findViewById(R.id.search_summary_save);
         shuffle.setVisibility(songs ? View.VISIBLE : View.GONE);
         play.setVisibility(songs ? View.VISIBLE : View.GONE);
         shuffle.setOnClickListener(v -> actions.playFound(true));
         play.setOnClickListener(v -> actions.playFound(false));
+        // By sound (board 4): AudioMuse's order, no other; the songs can be kept as a playlist
+        boolean sound = viewModel.isSound();
+        save.setVisibility(sound && songs ? View.VISIBLE : View.GONE);
+        save.setOnClickListener(v -> actions.saveFound());
+        if (sound) {
+            sort.setText(countLabel(spec.getType(), results.total));
+            sort.setEnabled(false);
+            sort.setIconResource(0);
+        }
     }
 
     private void showSortMenu(View anchor, SearchSpec spec) {
@@ -266,9 +298,9 @@ public final class SearchRowBinders {
 
     private void bindBrowse(View view) {
         view.findViewById(R.id.search_browse_starred).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(true, false, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, SearchFilters.starredOnly(), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_downloaded).setOnClickListener(v ->
-                viewModel.apply(new SearchSpec("", SearchType.SONGS, new SearchFilters(false, true, false, false, Collections.emptySet(), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                viewModel.apply(new SearchSpec("", SearchType.SONGS, SearchFilters.downloadedOnly(), SearchSort.BEST_MATCH, null)));
         view.findViewById(R.id.search_browse_added).setOnClickListener(v ->
                 viewModel.apply(new SearchSpec("", SearchType.ALBUMS, new SearchFilters(), SearchSort.RECENTLY_ADDED, null)));
         view.findViewById(R.id.search_browse_years).setOnClickListener(v -> actions.openFilters());
@@ -282,7 +314,7 @@ public final class SearchRowBinders {
                 chip.setCheckable(false);
                 chip.setText(genre);
                 chip.setOnClickListener(v -> viewModel.apply(new SearchSpec("", SearchType.SONGS,
-                        new SearchFilters(false, false, false, false, Collections.singleton(genre), null, null, Collections.emptySet()), SearchSort.BEST_MATCH, null)));
+                        SearchFilters.genre(genre), SearchSort.BEST_MATCH, null)));
                 genres.addView(chip);
             }
         }

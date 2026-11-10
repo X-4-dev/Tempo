@@ -165,6 +165,7 @@ class RulesWriterTest {
             "artistloved" to "IS",
             "duration" to "LONGER_THAN SHORTER_THAN BETWEEN",
             "bpm" to "IS BETWEEN MORE_THAN FEWER_THAN",
+            "vocals" to "IS_ANY_OF",
         )
 
         assertEquals(expected.keys.toList(), SmartFields.ALL.map { it.key })
@@ -181,5 +182,14 @@ class RulesWriterTest {
         assertEquals(ValueKind.TEXT, f("genre").kinds[Match.CONTAINS])
         assertEquals(ValueKind.STARS, f("rating").kinds[Match.IS])
         assertEquals(ValueKind.BOOLEAN, f("compilation").kinds[Match.IS])
+    }
+
+    @Test
+    fun vocalsRuleWritesNavidromeForm() {
+        assertEquals(json("""{"all":[{"is":{"vocals":"Female"}}]}"""), one(Card(f("vocals"), Match.IS_ANY_OF, CardValue.Texts(listOf("Female")))))
+        assertEquals(
+            json("""{"all":[{"any":[{"is":{"vocals":"Female"}},{"is":{"vocals":"Male"}}]}]}"""),
+            one(Card(f("vocals"), Match.IS_ANY_OF, CardValue.Texts(listOf("Female", "Male")))),
+        )
     }
 }

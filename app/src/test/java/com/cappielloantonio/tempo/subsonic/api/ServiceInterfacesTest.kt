@@ -8,6 +8,7 @@ import com.cappielloantonio.tempo.subsonic.api.mediaretrieval.MediaRetrievalServ
 import com.cappielloantonio.tempo.subsonic.api.open.OpenService
 import com.cappielloantonio.tempo.subsonic.api.playlist.PlaylistService
 import com.cappielloantonio.tempo.subsonic.api.sharing.SharingService
+import com.cappielloantonio.tempo.subsonic.api.sonic.SonicService
 import com.cappielloantonio.tempo.subsonic.api.system.SystemService
 import org.junit.Assert.assertEquals
 import org.junit.Test
@@ -25,6 +26,7 @@ class ServiceInterfacesTest {
         AlbumSongListService::class.java, BookmarksService::class.java, BrowsingService::class.java,
         MediaAnnotationService::class.java, MediaRetrievalService::class.java, OpenService::class.java,
         PlaylistService::class.java, SharingService::class.java, SystemService::class.java,
+        SonicService::class.java,
     )
 
     @Test

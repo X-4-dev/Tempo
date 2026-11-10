@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Above one kind's list (board 4): how many, the order (tap to change it), Shuffle and Play all -->
+<!-- Above one kind's list (board 4): how many, the order (tap to change it), Shuffle and Play all;
+     By sound, Save as playlist too and no order (plan 3) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
@@ -23,6 +24,15 @@
         app:iconGravity="textEnd"
         app:iconTint="?attr/colorOnSurfaceVariant"
         tools:text="3 songs · Best match" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/search_summary_save"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/save_queue_title"
+        android:visibility="gone"
+        app:icon="@drawable/ic_playlist_add" />
 
     <com.google.android.material.button.MaterialButton
         android:id="@+id/search_summary_shuffle"

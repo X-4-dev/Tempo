@@ -151,6 +151,10 @@ public final class SearchRenderer {
         Results results = viewModel.getResults().getValue();
         SearchSpec spec = viewModel.current();
         if (status == null) return;
+        if (viewModel.isSound()) {
+            renderSound(status, results, spec);
+            return;
+        }
         if (status == Status.SEARCHING) {
             // Results or the start page stay until the answer replaces them; a hint or "no results"
             // would say something about words no longer in the box
@@ -182,6 +186,7 @@ public final class SearchRenderer {
             case NOT_SYNCED:
                 parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_not_synced), null, null)));
                 break;
+            case SOUND_UNAVAILABLE:
             case FAILED:
                 parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_status_failed), null, null)));
                 break;
@@ -195,6 +200,58 @@ public final class SearchRenderer {
                 break;
         }
         showParts(parts);
+    }
+
+    /**
+     * Search by sound (plan 3, boards 2–5): its start page, the wait with Cancel, AudioMuse away with
+     * Try again, or the songs with how many weren't synced yet. Nothing here asks AudioMuse: the
+     * buttons go through the view model.
+     */
+    private void renderSound(Status status, @Nullable Results results, SearchSpec spec) {
+        rendered = status;
+        shown = status == Status.RESULTS ? results : null;
+        List<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>> parts = new ArrayList<>();
+        switch (status) {
+            case SEARCHING:
+                parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_sound_searching),
+                        page.getString(android.R.string.cancel), viewModel::cancelSound)));
+                break;
+            case SOUND_UNAVAILABLE:
+                parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_sound_unavailable),
+                        page.getString(R.string.search_sound_retry), () -> viewModel.searchNow(viewModel.current().getText()))));
+                break;
+            case FAILED:
+                parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_status_failed), null, null)));
+                break;
+            case NO_RESULTS:
+                if (!spec.getFilters().isEmpty()) {
+                    parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_no_results_filtered), page.getString(R.string.search_clear_filters),
+                            () -> viewModel.setFilters(new SearchFilters()))));
+                } else {
+                    parts.add(SearchRowsAdapter.of(rows.statusRow(page.getString(R.string.search_sound_none), null, null)));
+                }
+                notInLibrary(parts);
+                break;
+            case RESULTS:
+                if (results == null) break;
+                parts.add(SearchRowsAdapter.of(rows.summary(results)));
+                notInLibrary(parts);
+                setKindItems(results);
+                parts.add(songAdapter);
+                break;
+            default:
+                List<String> suggestions = viewModel.getSoundSuggestions().getValue();
+                parts.add(SearchRowsAdapter.of(rows.soundStart(suggestions != null ? suggestions : new ArrayList<>())));
+                break;
+        }
+        showParts(parts);
+    }
+
+    /** "N songs aren't in your library yet": what the filters couldn't check (§5.4). */
+    private void notInLibrary(List<RecyclerView.Adapter<? extends RecyclerView.ViewHolder>> parts) {
+        Integer count = viewModel.getSoundNotInLibrary().getValue();
+        if (count == null || count <= 0) return;
+        parts.add(SearchRowsAdapter.of(rows.statusRow(page.getResources().getQuantityString(R.plurals.search_sound_not_in_library, count, count), null, null)));
     }
 
     /** The view goes: the list lets go of the parts, and they of their observers. */

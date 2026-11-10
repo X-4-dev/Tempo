@@ -26,6 +26,12 @@ object NativeParser {
 
     fun artistData(reader: Reader, total: Int): NativePage<ArtistDataItem> = page(reader, total, ::artistData)
 
+    fun songTagsListing(reader: Reader, total: Int): NativePage<SongTagsItem> = page(reader, total, ::songTagsRow)
+
+    fun soundsLike(reader: Reader, total: Int): NativePage<SoundsLikeItem> = page(reader, total, ::soundsLikeRow)
+
+    fun sameAudio(reader: Reader, total: Int): NativePage<SameAudioItem> = page(reader, total, ::sameAudioRow)
+
     /** A row read: its id, whether the server lists it as missing, and the item (null if missing). */
     private class Parsed<T>(val id: String?, val missing: Boolean, val build: () -> T)
 
@@ -225,6 +231,58 @@ object NativeParser {
         }
     }
 
+    /** An `/api/songtags` row: `bpm` and `vocals` absent or null are null. */
+    private fun songTagsRow(json: JsonReader): Parsed<SongTagsItem> {
+        var id: String? = null
+        var moods: List<String> = emptyList()
+        var vocals: String? = null
+        var bpm: Int? = null
+        var changedAt = 0L
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> id = text(json)
+                "moods" -> moods = strings(json)
+                "vocals" -> vocals = text(json)?.takeIf { it.isNotBlank() }
+                "bpm" -> bpm = intOrNull(json)
+                "changedAt" -> changedAt = NativeRules.epochMillis(text(json))
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Parsed(id?.ifEmpty { null }, false) { SongTagsItem(id!!, moods, vocals, bpm, changedAt) }
+    }
+
+    /** An `/api/artistsoundslike` or `/api/albumsoundslike` row. */
+    private fun soundsLikeRow(json: JsonReader): Parsed<SoundsLikeItem> {
+        val (id, ids, changedAt) = idList(json, "soundsLike")
+        return Parsed(id?.ifEmpty { null }, false) { SoundsLikeItem(id!!, ids, changedAt) }
+    }
+
+    /** An `/api/songsameaudio` row. */
+    private fun sameAudioRow(json: JsonReader): Parsed<SameAudioItem> {
+        val (id, ids, changedAt) = idList(json, "sameAudio")
+        return Parsed(id?.ifEmpty { null }, false) { SameAudioItem(id!!, ids, changedAt) }
+    }
+
+    /** A listing row of `id`, a list of ids named [listName], and `changedAt`. */
+    private fun idList(json: JsonReader, listName: String): Triple<String?, List<String>, Long> {
+        var id: String? = null
+        var ids: List<String> = emptyList()
+        var changedAt = 0L
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "id" -> id = text(json)
+                listName -> ids = strings(json)
+                "changedAt" -> changedAt = NativeRules.epochMillis(text(json))
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        return Triple(id, ids, changedAt)
+    }
+
     /** A song's rule fields as they're read; the album type is `tags.releasetype`, else `mbzAlbumType`. */
     private class FactsBuilder {
         var bpm: Int? = null
@@ -240,15 +298,16 @@ object NativeParser {
         var mbzAlbumType: String? = null
         var artists: List<ArtistRef> = emptyList()
         var albumArtists: List<ArtistRef> = emptyList()
+        var vocals: List<String> = emptyList()
 
         fun build() = SongFacts(
             bpm, originalYear, compilation, playCount, playDate, rating, starred, starredAt, moods,
             releaseTypes.ifEmpty { listOfNotNull(mbzAlbumType?.takeIf { it.isNotBlank() }) },
-            artists, albumArtists,
+            artists, albumArtists, vocals,
         )
     }
 
-    /** `tags`: only `mood` and `releasetype`, each a list of strings. */
+    /** `tags`: only `mood`, `vocals` and `releasetype`, each a list of strings. */
     private fun songTags(json: JsonReader, facts: FactsBuilder) {
         if (json.peek() == JsonToken.NULL) return json.nextNull()
         json.beginObject()
@@ -256,6 +315,7 @@ object NativeParser {
             when (json.nextName()) {
                 "mood" -> facts.moods = strings(json)
                 "releasetype" -> facts.releaseTypes = strings(json)
+                "vocals" -> facts.vocals = strings(json)
                 else -> json.skipValue()
             }
         }

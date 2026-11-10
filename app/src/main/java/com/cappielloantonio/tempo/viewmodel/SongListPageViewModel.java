@@ -2,6 +2,8 @@ package com.cappielloantonio.tempo.viewmodel;
 
 import com.cappielloantonio.tempo.AppContainer;
 import android.app.Application;
+import android.content.Context;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
@@ -9,12 +11,14 @@ import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MediatorLiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.model.Chronology;
 import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.repository.AlbumRepository;
 import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -42,6 +46,11 @@ public class SongListPageViewModel extends AndroidViewModel {
     public String toolbarTitle;
     public Genre genre;
     public ArtistID3 artist;
+    /** The song a "Similar-sounding songs" page is about (Constants.MEDIA_SOUNDS_LIKE_SONG). */
+    public Child seed;
+
+    /** Songs a "Similar-sounding songs" page asks AudioMuse for. */
+    public static final int SOUNDS_LIKE_SIZE = 50;
 
     private MutableLiveData<List<Child>> songList;
     private final MutableLiveData<Boolean> songListFailed = new MutableLiveData<>(false);
@@ -171,9 +180,34 @@ public class SongListPageViewModel extends AndroidViewModel {
             case Constants.MEDIA_CHRONOLOGY:
                 songList = topSongs();
                 break;
+            case Constants.MEDIA_SOUNDS_LIKE_SONG:
+                songList = soundsLike();
+                break;
         }
 
         return songList;
+    }
+
+    /**
+     * Songs that sound like the seed, from AudioMuse (spec 2026-11-09 T9), in its order. When it
+     * can't answer: said, and the list answers null (the page's "couldn't load" line).
+     */
+    private MutableLiveData<List<Child>> soundsLike() {
+        MutableLiveData<List<Child>> songs = new MutableLiveData<>();
+        Context app = getApplication();
+        AppContainer.get().sonic().similarTracks(seed.getId(), SOUNDS_LIKE_SIZE, new SonicAnswer() {
+            @Override
+            public void onSongs(@NonNull List<Child> found) {
+                songs.setValue(new ArrayList<>(found));
+            }
+
+            @Override
+            public void onUnavailable() {
+                Toast.makeText(app, R.string.audiomuse_unavailable, Toast.LENGTH_SHORT).show();
+                songs.setValue(null);
+            }
+        });
+        return songs;
     }
 
     // The library's readers may finish in any order: only the newest answer is kept (v1 review VM-7)

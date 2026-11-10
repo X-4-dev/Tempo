@@ -128,18 +128,6 @@ class AlbumRepositoryRequestsTest {
         assertNull(failed.value)
     }
 
-    @Test
-    fun anUnknownAlbumsInstantMixCallsBackEmptyWithoutARequest() {
-        // The mix reads the synced artist data (LocalReadsTest, LocalArtistDataTest)
-        var answer: List<*>? = null
-        repository.getInstantMix(album("unknown"), 10) { media ->
-            answer = media
-        }
-
-        assertEquals(emptyList<Any>(), answer)
-        assertEquals(0, server.count("getSimilarSongs2"))
-    }
-
     // getDecades' two requests: the oldest album (from 1900) and the newest (down to 1900)
     private fun firstAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(3) == 1900 }
     private fun lastAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(4) == 1900 }

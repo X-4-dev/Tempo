@@ -39,6 +39,38 @@ public final class SearchLabels {
         }
     }
 
+    /** A mood as the sync stores it ("happy") as the chips show it ("Happy"). */
+    public static String mood(String value) {
+        if (value.isEmpty()) return value;
+        return value.substring(0, 1).toUpperCase(java.util.Locale.ROOT) + value.substring(1);
+    }
+
+    /**
+     * A BPM range's chip, from its stored ends: "90–120 BPM", "Up to 89 BPM" or "121 BPM and up" (one
+     * value: "100 BPM"), so the presets (none, 89) and (121, none) read as they were picked.
+     */
+    public static String bpm(Context context, Integer from, Integer to) {
+        if (from != null && to != null) {
+            return from.equals(to) ? context.getString(R.string.search_filter_bpm_one, from) : context.getString(R.string.search_filter_bpm, from, to);
+        }
+        if (from != null) return context.getString(R.string.search_filter_bpm_from, from);
+        return context.getString(R.string.search_filter_bpm_to, to);
+    }
+
+    /** A vocals value, stored lower-cased ("female") or as sent ("Female"), as the sheet shows it; an unknown one as it is. */
+    public static String vocals(Context context, String value) {
+        switch (value.toLowerCase(java.util.Locale.ROOT)) {
+            case "female":
+                return context.getString(R.string.search_vocals_female);
+            case "male":
+                return context.getString(R.string.search_vocals_male);
+            case "instrumental":
+                return context.getString(R.string.search_vocals_instrumental);
+            default:
+                return value;
+        }
+    }
+
     @StringRes
     public static int sort(SearchSort sort) {
         switch (sort) {

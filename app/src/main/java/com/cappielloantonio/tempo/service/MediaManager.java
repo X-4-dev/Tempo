@@ -37,10 +37,11 @@ import com.cappielloantonio.tempo.repository.ArtistRepository;
 import com.cappielloantonio.tempo.repository.ChronologyRepository;
 import com.cappielloantonio.tempo.repository.QueueRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
+import com.cappielloantonio.tempo.sonic.SonicRepository;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.Constants;
-import com.cappielloantonio.tempo.util.LiveDataUtils;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -84,6 +85,8 @@ public class MediaManager {
     static Executor mainThread = new Handler(Looper.getMainLooper())::post;
 
     static final int GENRE_MIX_SIZE = 50;
+    /** Songs Continuous Play asks AudioMuse for when the queue runs out. */
+    static final int CONTINUOUS_PLAY_SIZE = 10;
 
     // A queue command that fails on the background thread (a song that won't map) is logged and
     // dropped: thrown there, it ended the app
@@ -691,14 +694,35 @@ public class MediaManager {
     }
 
     /**
-     * Instant mix from one track: plays {@code seed} at once, then adds up to {@code count}
-     * similar songs after it when the server answers, which can take tens of seconds on a
-     * large library. {@code onEmpty} runs on the main thread when nothing came back.
+     * Instant mix from one track, from AudioMuse (spec 2026-11-09 T3): asks for up to {@code count}
+     * songs like {@code seed}, then plays the seed followed by them. Nothing plays before the
+     * answer, so a failure plays nothing: {@code onUnavailable} runs then, with no local stand-in
+     * (O2). {@code onEmpty} runs when no song came back that the minimum rating lets through,
+     * {@code onStarted} when the mix plays. All on the main thread.
      */
-    public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count, Runnable onEmpty) {
-        startMix(mediaBrowserListenableFuture, seed, new QueueSource(QueueSource.Type.MIX_SONG, seed.getId(), mixName(seed.getTitle())));
+    public static void startInstantMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, Child seed, int count,
+                                       Runnable onStarted, Runnable onEmpty, Runnable onUnavailable) {
         Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
-        getSongRepository().getSimilarToTrack(seed, count, songs -> backfillMix(asked.get(), seed, songs, onEmpty));
+        getSonicRepository().similarTracks(seed.getId(), count, new SonicAnswer() {
+            @Override
+            public void onSongs(@NonNull List<Child> songs) {
+                List<Child> mix = RatingRepository.withMinimum(songs);
+                if (mix.isEmpty()) {
+                    onEmpty.run();
+                    return;
+                }
+                // After the answer: withBrowser sends it elsewhere if the tap's browser has gone meanwhile
+                ListenableFuture<MediaBrowser> browser = asked.get();
+                startMix(browser, seed, new QueueSource(QueueSource.Type.MIX_SONG, seed.getId(), mixName(seed.getTitle())));
+                onStarted.run();
+                addToMix(browser, seed.getId(), mix);
+            }
+
+            @Override
+            public void onUnavailable() {
+                onUnavailable.run();
+            }
+        });
     }
 
     /**
@@ -737,11 +761,12 @@ public class MediaManager {
     }
 
     /**
-     * Instant mix from an artist ({@link com.cappielloantonio.tempo.util.ArtistMix}), read from the
-     * synced artist data: its first track plays, then the rest is added.
-     * {@code onStarted} runs when something plays, {@code onEmpty} when there is nothing to play.
+     * The Artist mix, from AudioMuse's artist radio (spec 2026-11-09 O8): its first track plays,
+     * then the rest is added. {@code onStarted} runs when something plays, {@code onEmpty} when
+     * there is nothing to play, {@code onUnavailable} when AudioMuse couldn't make it (nothing plays).
      */
-    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist, Runnable onStarted, Runnable onEmpty) {
+    public static void startArtistMix(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, ArtistID3 artist,
+                                      Runnable onStarted, Runnable onEmpty, Runnable onUnavailable) {
         Supplier<ListenableFuture<MediaBrowser>> asked = weakly(mediaBrowserListenableFuture);
         getArtistRepository().getArtistMix(artist, new ArtistRepository.ArtistMixCallbacks() {
             @Override
@@ -758,6 +783,11 @@ public class MediaManager {
             @Override
             public void onEmpty() {
                 onEmpty.run();
+            }
+
+            @Override
+            public void onUnavailable() {
+                onUnavailable.run();
             }
         });
     }
@@ -1220,35 +1250,49 @@ public class MediaManager {
     private static void appendInstantMix(MediaItem mediaItem, Player player) {
         Preferences.setLastInstantMix();
 
-        LiveDataUtils.observeAnswer(getSongRepository().getInstantMix(mediaItem.mediaId, 10), media -> {
-            if (media == null) return;
+        getSonicRepository().similarTracks(mediaItem.mediaId, CONTINUOUS_PLAY_SIZE, new SonicAnswer() {
+            @Override
+            public void onUnavailable() {
+                // Nobody tapped anything: nothing is shown (spec 2026-11-09 T3), and the mark set
+                // above keeps the next song from asking again at once
+                Log.d(TAG, "continuousPlay: AudioMuse isn't available");
+            }
 
-            // Mapping looks up every song, so it runs in the background like startQueue's
-            List<Child> snapshot = new ArrayList<>(media);
-            backgroundExecutor.execute(() -> {
-                List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+            @Override
+            public void onSongs(@NonNull List<Child> media) {
+                appendMix(mediaItem, player, media);
+            }
+        });
+    }
 
-                mainThread.execute(() -> {
-                    // The mix can take tens of seconds. If the user has started something else
-                    // meanwhile (another album), it belongs to a queue that is gone: dropped,
-                    // rather than landing after the first song of the new one
-                    MediaItem current = player.getCurrentMediaItem();
-                    if (current == null || !mediaItem.mediaId.equals(current.mediaId)) {
-                        Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
-                        return;
-                    }
-                    // Asked again now (Y8): a restore puts the songs on the player before their stored
-                    // order and repeat mode, so a song can look like the last to play for a moment,
-                    // and the mix then landed in the middle of a queue that hadn't ended
-                    if (!queueEnds(player)) {
-                        Log.d(TAG, "continuousPlay: the queue goes on after all, dropping " + items.size() + " items");
-                        return;
-                    }
-                    int insertAt = player.getMediaItemCount();
-                    enqueueDatabase(snapshot, false, insertAt);
-                    player.addMediaItems(insertAt, forQueueOn(player, items));
-                    playNextUnderShuffle(player, insertAt, items.size());
-                });
+    @OptIn(markerClass = UnstableApi.class)
+    private static void appendMix(MediaItem mediaItem, Player player, List<Child> media) {
+        if (media.isEmpty()) return;
+        // Mapping looks up every song, so it runs in the background like startQueue's
+        List<Child> snapshot = new ArrayList<>(media);
+        backgroundExecutor.execute(() -> {
+            List<MediaItem> items = MappingUtil.mapMediaItems(snapshot);
+
+            mainThread.execute(() -> {
+                // The mix can take tens of seconds. If the user has started something else
+                // meanwhile (another album), it belongs to a queue that is gone: dropped,
+                // rather than landing after the first song of the new one
+                MediaItem current = player.getCurrentMediaItem();
+                if (current == null || !mediaItem.mediaId.equals(current.mediaId)) {
+                    Log.d(TAG, "continuousPlay: queue changed, dropping " + items.size() + " items");
+                    return;
+                }
+                // Asked again now (Y8): a restore puts the songs on the player before their stored
+                // order and repeat mode, so a song can look like the last to play for a moment,
+                // and the mix then landed in the middle of a queue that hadn't ended
+                if (!queueEnds(player)) {
+                    Log.d(TAG, "continuousPlay: the queue goes on after all, dropping " + items.size() + " items");
+                    return;
+                }
+                int insertAt = player.getMediaItemCount();
+                enqueueDatabase(snapshot, false, insertAt);
+                player.addMediaItems(insertAt, forQueueOn(player, items));
+                playNextUnderShuffle(player, insertAt, items.size());
             });
         });
     }
@@ -1285,6 +1329,10 @@ public class MediaManager {
 
     private static ArtistRepository getArtistRepository() {
         return AppContainer.get().artists();
+    }
+
+    private static SonicRepository getSonicRepository() {
+        return AppContainer.get().sonic();
     }
 
     private static ChronologyRepository getChronologyRepository() {

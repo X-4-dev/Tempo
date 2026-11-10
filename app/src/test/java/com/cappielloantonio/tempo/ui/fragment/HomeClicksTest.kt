@@ -111,7 +111,7 @@ class HomeClicksTest {
         })
         screen.idle()
 
-        screen.media.verify { MediaManager.startInstantMix(any(), any(), eq(20), any()) }
+        screen.media.verify { MediaManager.startInstantMix(any(), any(), eq(20), any(), any(), any()) }
     }
 
     @Test
@@ -139,7 +139,7 @@ class HomeClicksTest {
         })
         screen.idle()
 
-        screen.media.verify { MediaManager.startArtistMix(any(), any(), any(), any()) }
+        screen.media.verify { MediaManager.startArtistMix(any(), any(), any(), any(), any()) }
         screen.media.verify({ MediaManager.startQueue(any(), any<List<Child>>(), anyInt(), any()) }, org.mockito.Mockito.never())
     }
 

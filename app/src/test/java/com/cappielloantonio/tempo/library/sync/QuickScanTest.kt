@@ -827,4 +827,75 @@ class QuickScanTest {
 
         assertEquals(2, count("SELECT COUNT(*) FROM song WHERE album_id = 'a2'")) // s3 and s4, as before
     }
+
+    // ---- AudioMuse imports (spec 2026-11-09 §5.1) -----------------------------------------------
+
+    private val anImport = "2026-11-09T10:00:00.123Z"
+    private val aLaterImport = "2026-11-09T11:00:00.000Z"
+
+    @Test
+    fun waitsWhileNavidromeImports() {
+        fullScan()
+        fake.importing = true
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertTrue(state().waitingForScan)
+        assertEquals(0, requestsSince(mark, "/api/album"))
+        assertEquals(ScanResult.DONE, state().result)
+    }
+
+    @Test
+    fun anImportWithNoScanIsNotUpToDate() {
+        fullScan()
+        fake.lastImport = anImport
+
+        val outcome = quickScan(serverScanned = false)
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(anImport, state().lastSuccessLastImport)
+        // Seen once, it no longer counts as a change
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+    }
+
+    @Test
+    fun anImportStartingMidSyncRestartsThePass() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        // AudioMuse's import starts and ends while the songs phase reads: the next phase check sees it
+        fake.beforeAnswer("/api/song") { fake.lastImport = aLaterImport }
+        val mark = fake.requests.size
+
+        val outcome = quickScan()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(2, requestsSince(mark, "/api/album"))
+        assertEquals(aLaterImport, state().lastSuccessLastImport)
+        // An import isn't a scan: the watermark and the sweeps aren't held back for it
+        assertFalse(state().scanMoved)
+    }
+
+    @Test
+    fun anImportStillRunningAfterARestartWaits() {
+        fullScan()
+        album("a1").addProperty("importedAt", "2026-10-05T00:00:00Z")
+        fake.beforeAnswer("/api/album") { fake.importing = true }
+
+        val outcome = quickScan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun anOldServerIsUpToDateAsBefore() {
+        // No importing or lastImport in getScanStatus: nothing changes for it
+        fullScan()
+        assertNull(state().lastImportAtStart)
+
+        assertEquals(SyncOutcome.UpToDate, quickScan(serverScanned = false))
+        assertNull(state().lastSuccessLastImport)
+    }
 }

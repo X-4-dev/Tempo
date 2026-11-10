@@ -5,6 +5,7 @@ import android.os.Handler
 import android.os.Looper
 import android.util.Log
 import com.cappielloantonio.tempo.navidrome.NativeApi
+import com.cappielloantonio.tempo.navidrome.ScanState
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
 import java.util.concurrent.Executor
 import java.util.concurrent.Executors
@@ -12,8 +13,8 @@ import java.util.concurrent.TimeUnit
 import java.util.function.Consumer
 
 /**
- * When Navidrome last finished a scan, for "Sync now" and a stopped first sync: the sync's own
- * [NativeApi.scanStatus], on a thread of its own, answered on the main thread.
+ * When Navidrome last finished a scan and an AudioMuse import, for "Sync now" and a stopped first
+ * sync: the sync's own [NativeApi.scanStatus], on a thread of its own, answered on the main thread.
  */
 class LastScan(
     private val api: () -> NativeApi?,
@@ -21,22 +22,24 @@ class LastScan(
     private val main: Executor,
 ) {
     /**
-     * Answers the last scan's time, or null while Navidrome scans or when it doesn't say;
-     * [onFailure] when it couldn't be asked (signed out, offline, an error).
+     * Answers the scan status, or null while Navidrome scans; [onFailure] when it couldn't be asked
+     * (signed out, offline, an error). An import comes through with [ScanState.importing] set:
+     * [com.cappielloantonio.tempo.library.SyncNowChoice] never counts it as nothing new, but a
+     * stopped Full Scan can still resume across it (an import never shifts its listings).
      */
-    fun ask(onLastScan: Consumer<String?>, onFailure: Runnable) {
+    fun ask(onScan: Consumer<ScanState?>, onFailure: Runnable) {
         background.execute {
-            val lastScan = try {
+            val scan = try {
                 val state = (api() ?: throw IllegalStateException("not signed in")).scanStatus()
                 // Navidrome holds lastScan while it scans: unknown until the scan ends, so "Sync now"
-                // doesn't take a scan in progress for nothing new
-                if (state.scanning) null else state.lastScan
+                // doesn't take one in progress for nothing new
+                if (state.scanning) null else state
             } catch (e: Exception) {
                 Log.w(TAG, "Couldn't ask Navidrome for its last scan", e)
                 main.execute(onFailure)
                 return@execute
             }
-            main.execute { onLastScan.accept(lastScan) }
+            main.execute { onScan.accept(scan) }
         }
     }
 

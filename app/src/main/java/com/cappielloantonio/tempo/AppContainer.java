@@ -22,6 +22,7 @@ import com.cappielloantonio.tempo.repository.SharingRepository;
 import com.cappielloantonio.tempo.repository.SongRepository;
 import com.cappielloantonio.tempo.repository.StarredSyncRepository;
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.sonic.SonicRepository;
 
 import java.util.function.Supplier;
 
@@ -67,6 +68,7 @@ public class AppContainer {
     private final Lazy<ServerRepository> servers = new Lazy<>(ServerRepository::new);
     private final Lazy<SharingRepository> sharing = new Lazy<>(SharingRepository::new);
     private final Lazy<SongRepository> songs = new Lazy<>(SongRepository::new);
+    private final Lazy<SonicRepository> sonic = new Lazy<>(SonicRepository::new);
     private final Lazy<StarredSyncRepository> starredSync = new Lazy<>(StarredSyncRepository::new);
     private final Lazy<SystemRepository> system = new Lazy<>(SystemRepository::new);
 
@@ -86,6 +88,7 @@ public class AppContainer {
     public ServerRepository servers() { return servers.get(); }
     public SharingRepository sharing() { return sharing.get(); }
     public SongRepository songs() { return songs.get(); }
+    public SonicRepository sonic() { return sonic.get(); }
     public StarredSyncRepository starredSync() { return starredSync.get(); }
     public SystemRepository system() { return system.get(); }
 

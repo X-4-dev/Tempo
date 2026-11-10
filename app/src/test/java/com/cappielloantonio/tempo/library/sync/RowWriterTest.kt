@@ -34,8 +34,9 @@ class RowWriterTest {
         artists: List<ArtistRef> = emptyList(),
         albumArtists: List<ArtistRef> = emptyList(),
         playCount: Long = 0,
+        vocals: List<String> = emptyList(),
     ) = SongFacts(bpm = 120, originalYear = 1965, compilation = false, playCount = playCount, playDate = 0, rating = 0,
-        starred = false, starredAt = 0, moods = moods, releaseTypes = types, artists = artists, albumArtists = albumArtists)
+        starred = false, starredAt = 0, moods = moods, releaseTypes = types, artists = artists, albumArtists = albumArtists, vocals = vocals)
 
     private fun item(id: String, album: String = "al", facts: SongFacts = facts()) =
         SongItem(SongRow(id = id, albumId = album, title = "T$id"), emptyList(), facts)
@@ -80,6 +81,30 @@ class RowWriterTest {
             listOf("0|a1|gotan project", "0|a2|cristina vilallonga", "1|a1|gotan project"),
             strings("SELECT role, artist_id, name FROM song_artist WHERE song_rowid = ? ORDER BY role, artist_id", r),
         )
+    }
+
+    @Test
+    fun factsWriteVocalsLowerCased() {
+        write(item("s1", facts = facts(moods = listOf("Calm"), vocals = listOf("Female"))))
+
+        assertEquals(listOf("0|calm", "2|female"), strings("SELECT kind, value FROM song_value WHERE song_rowid = ? ORDER BY kind, value", rowid("s1")))
+    }
+
+    @Test
+    fun factsKeepVocalsWhenRewritten() {
+        // RowWriter.facts diffs every value kind: a Quick Scan rewriting the song from /api/song keeps its vocals
+        write(item("s1", facts = facts(types = listOf("album"), vocals = listOf("Male"))))
+        write(item("s1", facts = facts(types = listOf("album"), vocals = listOf("Male"))), scan = 2)
+
+        assertEquals(listOf("1|album", "2|male"), strings("SELECT kind, value FROM song_value ORDER BY kind"))
+    }
+
+    @Test
+    fun factsDropVocalsTheSongLost() {
+        write(item("s1", facts = facts(types = listOf("album"), vocals = listOf("Male"))))
+        write(item("s1", facts = facts(types = listOf("album"))), scan = 2)
+
+        assertEquals(listOf("1|album"), strings("SELECT kind, value FROM song_value"))
     }
 
     @Test

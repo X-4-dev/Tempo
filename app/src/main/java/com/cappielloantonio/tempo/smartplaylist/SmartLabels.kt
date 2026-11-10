@@ -26,6 +26,7 @@ object SmartLabels {
         "artistloved" to R.string.smart_field_artistloved,
         "duration" to R.string.smart_field_duration,
         "bpm" to R.string.smart_field_bpm,
+        "vocals" to R.string.smart_field_vocals,
     )
 
     /** Navidrome's operators, for rules shown as an outline. */

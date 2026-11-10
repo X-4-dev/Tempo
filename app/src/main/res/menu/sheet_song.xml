@@ -4,6 +4,9 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:id="@+id/sheet_group_play">
         <item android:id="@+id/sheet_instant_mix" android:icon="@drawable/ic_mix_from_here" android:title="@string/song_bottom_sheet_instant_mix" />
+        <item android:id="@+id/sheet_sounds_like" android:icon="@drawable/ic_graphic_eq" android:title="@string/song_bottom_sheet_sounds_like" />
+        <item android:id="@+id/sheet_journey_from" android:icon="@drawable/ic_journey" android:title="@string/song_bottom_sheet_journey_from" />
+        <item android:id="@+id/sheet_journey_to" android:icon="@drawable/ic_journey" android:title="@string/song_bottom_sheet_journey_to" />
         <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/song_bottom_sheet_play_next" />
         <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/song_bottom_sheet_add_to_queue" />
     </group>

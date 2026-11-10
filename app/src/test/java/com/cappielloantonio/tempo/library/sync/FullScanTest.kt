@@ -7,6 +7,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.navidrome.NativeRules
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
@@ -17,6 +18,7 @@ import com.cappielloantonio.tempo.testing.FakeNavidrome
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Before
@@ -191,7 +193,12 @@ class FullScanTest {
     @Test
     fun readyFlagsAreSetOncePerStageInOrder() {
         scan()
-        assertEquals(listOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS, Stage.ARTIST_DATA), ready)
+        // The tags come with the songs; the AudioMuse listings after the artist data
+        assertEquals(
+            listOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS, Stage.TAGS, Stage.ARTIST_DATA,
+                Stage.ARTIST_SOUNDS_LIKE, Stage.ALBUM_SOUNDS_LIKE, Stage.SAME_AUDIO),
+            ready,
+        )
         assertTrue(state().readyGenres && state().readyArtists && state().readyAlbums && state().readySongs && state().readyArtistData)
 
         ready.clear()
@@ -374,7 +381,7 @@ class FullScanTest {
 
         val outcome = scan()
 
-        assertEquals(SyncOutcome.Done(Stage.values().toSet()), outcome)
+        assertEquals(SyncOutcome.Done(Stage.SWEPT.toSet()), outcome)
         assertEquals(1, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
         assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
         assertEquals(ScanResult.DONE_PARTIAL, state().result)
@@ -473,8 +480,9 @@ class FullScanTest {
         val outcome = scan(resume = true)
 
         assertEquals(SyncOutcome.Done(emptySet()), outcome)
-        // Only the stages after songs (artist data) are fetched
-        assertEquals(0, fake.requests.drop(before).count { it.url.encodedPath.startsWith("/api/") && it.url.encodedPath !in setOf("/api/song", "/api/artistdata") })
+        // Only the stages after songs (artist data, the AudioMuse listings) are fetched
+        val after = setOf("/api/song", "/api/artistdata", "/api/artistsoundslike", "/api/albumsoundslike", "/api/songsameaudio")
+        assertEquals(0, fake.requests.drop(before).count { it.url.encodedPath.startsWith("/api/") && it.url.encodedPath !in after })
         assertEquals(ScanResult.DONE, state().result)
     }
 
@@ -703,5 +711,154 @@ class FullScanTest {
         assertTrue(dropped())
         LibraryDatabase.restoreSongIndexes(sql)
         assertEquals(8, songIndexes())
+    }
+
+    // ---- AudioMuse imports (spec 2026-11-09 §5.1) -----------------------------------------------
+
+    private val anImport = "2026-11-09T10:00:00.123Z"
+    private val aLaterImport = "2026-11-09T11:00:00.000Z"
+
+    @Test
+    fun fullScanWaitsWhileNavidromeImports() {
+        fake.importing = true
+
+        val outcome = scan()
+
+        assertEquals(SyncOutcome.Failed(SyncOutcome.Reason.SERVER_SCANNING, null), outcome)
+        assertEquals(listOf("/rest/getScanStatus"), paths())
+        assertTrue(state().waitingForScan)
+    }
+
+    @Test
+    fun fullScanRecordsLastImportAtStart() {
+        fake.lastImport = anImport
+
+        assertTrue(scan() is SyncOutcome.Done)
+
+        assertEquals(anImport, state().lastImportAtStart)
+        assertEquals(anImport, state().lastSuccessLastImport)
+    }
+
+    @Test
+    fun anImportDuringAFullScanKeepsTheSweeps() {
+        scan()
+        removeFromServer("a3", "s5")
+        fake.beforeAnswer("/api/album") { fake.lastImport = aLaterImport }
+
+        val outcome = scan()
+
+        // An import never shifts the song, album or artist listings: nothing is held back for it
+        assertEquals(SyncOutcome.Done(emptySet()), outcome)
+        assertFalse(state().scanMoved)
+        assertEquals(0, count("SELECT COUNT(*) FROM album WHERE id = 'a3'"))
+        assertEquals(0, count("SELECT COUNT(*) FROM song WHERE id = 's5'"))
+        // The marks come from the import seen at the start
+        assertNull(state().lastSuccessLastImport)
+    }
+
+    // ---- AudioMuse listings (spec 2026-11-09 §5.2) ----------------------------------------------
+
+    private fun mark(stage: Stage): Long? = db.syncDao().listingPass(stage.name)?.mark
+
+    @Test
+    fun fullScanReadsSoundsLikeAndSameAudioButNotTags() {
+        fake.lastImport = anImport
+        fake.songTags += fake.songTags("s1", listOf("Happy"), null, null, anImport)
+        fake.artistSoundsLike += fake.soundsLike("ar1", listOf("ar2"), anImport)
+        fake.albumSoundsLike += fake.soundsLike("a1", listOf("a3", "a2"), anImport)
+        fake.songSameAudio += fake.sameAudio("s1", listOf("s2"), anImport)
+
+        assertEquals(SyncOutcome.Done(emptySet()), scan())
+
+        // The songs carry the same tags: the tag listing is never read by a Full Scan
+        assertEquals(0, fake.requests("/api/songtags").size)
+        assertEquals(1, count("SELECT COUNT(*) FROM artist_sounds_like WHERE artist_id = 'ar1' AND other_id = 'ar2'"))
+        assertEquals(2, count("SELECT COUNT(*) FROM album_sounds_like WHERE album_id = 'a1'"))
+        assertEquals(1, count("SELECT COUNT(*) FROM song_same_audio WHERE song_id = 's1' AND other_id = 's2'"))
+        for (s in Stage.LISTINGS) assertEquals(s.name, NativeRules.epochMillis(anImport), mark(s))
+    }
+
+    @Test
+    fun fullScanOnAnOldServerIsDoneNotPartial() {
+        fake.unlisted += listOf("/api/songtags", "/api/artistsoundslike", "/api/albumsoundslike", "/api/songsameaudio")
+
+        assertEquals(SyncOutcome.Done(emptySet()), scan())
+
+        assertEquals(ScanResult.DONE, state().result)
+        for (s in Stage.LISTINGS) assertNull(s.name, mark(s))
+    }
+
+    @Test
+    fun aListingThatAnswered404HasNoMark() {
+        // A server that adds the listing later is then read in full
+        fake.lastImport = anImport
+        fake.unlisted += "/api/albumsoundslike"
+
+        assertEquals(SyncOutcome.Done(emptySet()), scan())
+
+        assertNull(mark(Stage.ALBUM_SOUNDS_LIKE))
+        for (s in Stage.LISTINGS - Stage.ALBUM_SOUNDS_LIKE) assertEquals(s.name, NativeRules.epochMillis(anImport), mark(s))
+    }
+
+    @Test
+    fun aListingNotListedKeepsItsRowsFromAnEarlierScan() {
+        fake.albumSoundsLike += fake.soundsLike("a1", listOf("a2"), anImport)
+        scan()
+        fake.unlisted += "/api/albumsoundslike"
+
+        scan()
+
+        assertEquals(1, count("SELECT COUNT(*) FROM album_sounds_like"))
+    }
+
+    @Test
+    fun everyStageIsReadyAfterAFullScan() {
+        fake.unlisted += "/api/songsameaudio"
+
+        scan()
+
+        assertTrue(Stage.values().all(state()::isReady))
+    }
+
+    @Test
+    fun aKilledFullScanResumesInAListingStage() {
+        fake.songSameAudio += listOf(fake.sameAudio("s1", listOf("s2"), anImport), fake.sameAudio("s2", listOf("s1"), anImport), fake.sameAudio("s3", listOf("s4"), anImport))
+        try {
+            scan(inFlight = 1, afterPage = { stage, next -> if (stage == Stage.SAME_AUDIO && next == 2) throw Kill() })
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        val before = fake.requests.size
+
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+
+        assertEquals(listOf("2"), fake.requests.drop(before).filter { it.url.encodedPath == "/api/songsameaudio" }.map { it.url.queryParameter("_start") })
+        assertEquals(3, count("SELECT COUNT(*) FROM song_same_audio"))
+    }
+
+    @Test
+    fun aFullScanDropsTheGroupsOfSongsNoLongerThere() {
+        fake.songSameAudio += listOf(fake.sameAudio("s5", listOf("s1"), anImport), fake.sameAudio("s1", listOf("s5"), anImport))
+        scan()
+        removeFromServer("a3", "s5")
+        fake.songSameAudio.removeAt(0) // Navidrome deleted the track: it drops out of the listing
+
+        scan()
+
+        assertEquals(listOf("s1"), db.openHelper.readableDatabase.query("SELECT song_id FROM song_same_audio").use { c -> buildList { while (c.moveToNext()) add(c.getString(0)) } })
+    }
+
+    @Test
+    fun anImportBeforeAResumeDoesntRestartTheStage() {
+        // SONGS is up to 1.84M rows: an import alone mustn't start it again
+        fake.lastImport = anImport
+        scanKilledAtSongs(2)
+        fake.lastImport = aLaterImport
+        val before = fake.requests.size
+
+        assertTrue(scan(resume = true) is SyncOutcome.Done)
+
+        assertEquals(2, songStarts(before).first())
+        assertEquals(anImport, state().lastImportAtStart)
     }
 }

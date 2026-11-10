@@ -26,6 +26,7 @@ import com.cappielloantonio.tempo.databinding.FragmentSearchBinding;
 import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.RecentItem;
 import com.cappielloantonio.tempo.search.SearchFilters;
+import com.cappielloantonio.tempo.search.SearchMode;
 import com.cappielloantonio.tempo.search.SearchScope;
 import com.cappielloantonio.tempo.search.SearchSpec;
 import com.cappielloantonio.tempo.search.SearchType;
@@ -35,7 +36,11 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
+import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.ui.dialog.SearchFilterSheet;
+import com.cappielloantonio.tempo.AppContainer;
+import com.cappielloantonio.tempo.util.NetworkUtil;
+import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.ui.search.FilterPart;
 import com.cappielloantonio.tempo.ui.search.SearchRenderer;
@@ -55,7 +60,8 @@ import java.util.Objects;
  * The unified search (2026-10-29, boards 2–6): one page for every search in the app. Opened from a
  * tab's search bar it looks everywhere; opened from a page it looks inside that page (a scope chip
  * the user can remove). Words, a kind, filters and an order make a {@link SearchSpec}, run on the
- * local copy as the words are typed.
+ * local copy as the words are typed. Where the server offers it, the words can instead describe a
+ * sound for AudioMuse, searched on submit (By sound, spec 2026-11-09 T4, plan 3).
  */
 @UnstableApi
 public class SearchFragment extends Fragment implements SearchRowBinders.Actions {
@@ -129,6 +135,20 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> render());
         viewModel.getRecents().observe(getViewLifecycleOwner(), recents -> renderStartPage());
         viewModel.getTopGenres().observe(getViewLifecycleOwner(), genres -> renderStartPage());
+        viewModel.getMode().observe(getViewLifecycleOwner(), mode -> showMode());
+        // The not-in-library count needs no observer of its own: it is always set just before the answer it goes with
+        viewModel.getSoundSuggestions().observe(getViewLifecycleOwner(), suggestions -> renderStartPage());
+    }
+
+    @Override
+    public void onResume() {
+        super.onResume();
+        offerSound();
+        // The list read at sign-in can miss AudioMuse's engines (Navidrome's first poll, an engine back
+        // since): read it again, at most once a minute, when the switch would be hidden for want of it
+        if (!OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable() && !NetworkUtil.isOffline()) {
+            AppContainer.get().system().refreshExtensions(this::offerSound);
+        }
     }
 
     // Only the start page shows the recents and top genres: results rebuilt for a song just remembered
@@ -167,6 +187,9 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         });
         bind.searchScopeChip.setOnCloseIconClickListener(v -> viewModel.clearScope());
         bind.searchFiltersChip.setOnClickListener(v -> openFilters());
+        bind.searchMode.addOnButtonCheckedListener((group, id, checked) -> {
+            if (checked) viewModel.setMode(id == R.id.search_mode_sound ? SearchMode.SOUND : SearchMode.WORDS);
+        });
 
         bind.searchInput.addTextChangedListener(new TextWatcher() {
             @Override
@@ -210,10 +233,56 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
             bind.searchScopeChip.setChipIconResource(scope.getKind() == SearchScope.Kind.DOWNLOADS ? R.drawable.ic_download : R.drawable.ic_search);
             bind.searchScopeChip.setChipIconVisible(true);
         }
-        bind.searchInput.setHint(scope != null && scope.getKind() == SearchScope.Kind.DOWNLOADS ? R.string.search_bar_hint_downloads : R.string.search_bar_hint);
+        showHint(spec);
 
         showTypeChips(spec);
         showFilterChips(spec.getFilters());
+        offerSound();
+    }
+
+    private void showHint(SearchSpec spec) {
+        SearchScope scope = spec.getScope();
+        bind.searchInput.setHint(viewModel.isSound() ? R.string.search_bar_hint_sound
+                : scope != null && scope.getKind() == SearchScope.Kind.DOWNLOADS ? R.string.search_bar_hint_downloads : R.string.search_bar_hint);
+    }
+
+    // ---- By sound (plan 3) ----
+
+    /**
+     * Shows the Words / By sound switch while AudioMuse's text search can be used: advertised, the
+     * phone online and the search not inside a page. When it can't, By sound goes back to Words.
+     */
+    private void offerSound() {
+        if (bind == null) return;
+        boolean offered = OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable() && !NetworkUtil.isOffline() && viewModel.current().getScope() == null;
+        bind.searchMode.setVisibility(offered ? View.VISIBLE : View.GONE);
+        if (!offered && viewModel.isSound()) viewModel.setMode(SearchMode.WORDS);
+    }
+
+    /** The switch, the hint and the kind chips follow the mode; By sound shows songs only. */
+    private void showMode() {
+        if (bind == null) return;
+        int checked = viewModel.isSound() ? R.id.search_mode_sound : R.id.search_mode_words;
+        if (bind.searchMode.getCheckedButtonId() != checked) bind.searchMode.check(checked);
+        SearchSpec spec = viewModel.current();
+        showHint(spec);
+        showTypeChips(spec);
+        render();
+    }
+
+    @Override
+    public void saveFound() {
+        List<Child> songs = viewModel.shownSongs();
+        if (bind == null || songs.isEmpty()) return;
+        PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
+    }
+
+    @Override
+    public void searchSound(String words) {
+        if (bind == null) return;
+        // The box follows the search's words (showSpec)
+        viewModel.searchNow(words);
+        hideKeyboard();
     }
 
     private void showTypeChips(SearchSpec spec) {
@@ -230,9 +299,9 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
                 chip.setText(typeLabel(type));
                 group.addView(chip);
             }
-            // A single kind (inside an album) needs no choice
-            group.setVisibility(types.size() > 1 ? View.VISIBLE : View.GONE);
         }
+        // A single kind (inside an album) needs no choice; By sound finds songs only
+        group.setVisibility(types.size() > 1 && !viewModel.isSound() ? View.VISIBLE : View.GONE);
         for (int i = 0; i < group.getChildCount(); i++) {
             Chip chip = (Chip) group.getChildAt(i);
             if (chip.getTag() == spec.getType() && !chip.isChecked()) chip.setChecked(true);

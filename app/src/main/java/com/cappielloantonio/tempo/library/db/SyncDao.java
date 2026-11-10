@@ -9,10 +9,18 @@ import androidx.room.RoomDatabase;
 import androidx.room.Transaction;
 import androidx.room.Upsert;
 
+import androidx.annotation.Nullable;
+
 import com.cappielloantonio.tempo.navidrome.ArtistDataItem;
+import com.cappielloantonio.tempo.navidrome.SameAudioItem;
+import com.cappielloantonio.tempo.navidrome.SongTagsItem;
+import com.cappielloantonio.tempo.navidrome.SoundsLikeItem;
 
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
+import java.util.Map;
 
 /**
  * The sync's writes. Rows are upserted, never REPLACEd: REPLACE deletes the old row first, which
@@ -367,6 +375,132 @@ public abstract class SyncDao {
 
     @Query("UPDATE artist SET seen_scan = :scanId WHERE id IN (:ids)")
     protected abstract void touchArtistsChunk(List<String> ids, long scanId);
+
+    // ---- AudioMuse listings (spec 2026-11-09 §5.2, T1, T7, T8) ----------------------------------
+
+    /**
+     * The tag listing's tracks (Quick Scan's TAGS pass): for each one stored, its moods and vocals
+     * replaced and its BPM set, nothing else. Not {@code RowWriter.facts}, which rewrites play counts,
+     * ratings and stars and diffs every value kind, album types included (spec T1). Tracks not
+     * stored are skipped.
+     */
+    @Transaction
+    public void replaceSongTags(List<SongTagsItem> items) {
+        if (items.isEmpty()) return;
+        Map<String, SongTagsItem> byId = new HashMap<>();
+        List<String> ids = new ArrayList<>();
+        for (SongTagsItem item : items) {
+            if (byId.put(item.getId(), item) == null) ids.add(item.getId());
+        }
+        List<SongRowid> rowids = rowidsOf(ids);
+        if (rowids.isEmpty()) return;
+        List<Long> keys = new ArrayList<>();
+        List<SongValueRow> values = new ArrayList<>();
+        List<SongFactsRow> bare = new ArrayList<>();
+        for (SongRowid r : rowids) {
+            SongTagsItem item = byId.get(r.getId());
+            keys.add(r.getSongRowid());
+            SongFactsRow row = new SongFactsRow();
+            row.setSongRowid(r.getSongRowid());
+            bare.add(row);
+            for (String mood : item.getMoods()) values.add(new SongValueRow(SongValueRow.KIND_MOOD, lower(mood), r.getSongRowid()));
+            if (item.getVocals() != null) values.add(new SongValueRow(SongValueRow.KIND_VOCALS, lower(item.getVocals()), r.getSongRowid()));
+        }
+        Chunks.each(keys, Chunks.MAX - 2, chunk -> deleteValuesOfKindsChunk(chunk, SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS));
+        // Two moods can fold to one key ("Happy", "happy")
+        insertIgnoreValues(values);
+        // A song without facts gets a bare row first; then BPM alone, never upsertFacts (it would zero the rest)
+        insertIgnoreFacts(bare);
+        for (SongRowid r : rowids) setBpm(r.getSongRowid(), byId.get(r.getId()).getBpm());
+    }
+
+    /** Replaces each listed artist's "Sounds like" artists, in the server's rank; {@code []} leaves none (a tombstone). */
+    @Transaction
+    public void replaceArtistSoundsLike(List<SoundsLikeItem> items) {
+        List<String> ids = new ArrayList<>();
+        List<ArtistSoundsLikeRow> rows = new ArrayList<>();
+        for (SoundsLikeItem item : items) {
+            ids.add(item.getId());
+            List<String> others = item.getSoundsLike();
+            for (int i = 0; i < others.size(); i++) rows.add(new ArtistSoundsLikeRow(item.getId(), i, others.get(i)));
+        }
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteArtistSoundsLikeChunk(chunk));
+        insertArtistSoundsLike(rows);
+    }
+
+    /** Replaces each listed album's "Sounds like" albums, in the server's rank; {@code []} leaves none (a tombstone). */
+    @Transaction
+    public void replaceAlbumSoundsLike(List<SoundsLikeItem> items) {
+        List<String> ids = new ArrayList<>();
+        List<AlbumSoundsLikeRow> rows = new ArrayList<>();
+        for (SoundsLikeItem item : items) {
+            ids.add(item.getId());
+            List<String> others = item.getSoundsLike();
+            for (int i = 0; i < others.size(); i++) rows.add(new AlbumSoundsLikeRow(item.getId(), i, others.get(i)));
+        }
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteAlbumSoundsLikeChunk(chunk));
+        insertAlbumSoundsLike(rows);
+    }
+
+    /**
+     * Replaces each listed track's same-audio group, by Navidrome id; {@code []} leaves none. Tracks
+     * not synced yet are stored too: readers skip ids that aren't songs.
+     */
+    @Transaction
+    public void replaceSameAudio(List<SameAudioItem> items) {
+        List<String> ids = new ArrayList<>();
+        List<SongSameAudioRow> rows = new ArrayList<>();
+        for (SameAudioItem item : items) {
+            ids.add(item.getId());
+            for (String other : item.getSameAudio()) rows.add(new SongSameAudioRow(item.getId(), other));
+        }
+        Chunks.each(ids, Chunks.MAX, chunk -> deleteSameAudioChunk(chunk));
+        insertIgnoreSameAudio(rows);
+    }
+
+    /** Same-audio groups of tracks no longer stored (Full Scan's finish: the table has no trigger). */
+    @Query("DELETE FROM song_same_audio WHERE song_id NOT IN (SELECT id FROM song)")
+    public abstract void deleteOrphanSameAudio();
+
+    @Query("SELECT * FROM listing_pass WHERE listing = :listing")
+    @Nullable
+    public abstract ListingPassRow listingPass(String listing);
+
+    @Upsert
+    public abstract void saveListingPass(ListingPassRow row);
+
+    /** Whether a Quick Scan's listing pass was left part way (killed or stopped). */
+    @Query("SELECT EXISTS (SELECT 1 FROM listing_pass WHERE pass IS NOT NULL)")
+    public abstract boolean listingPassUnderWay();
+
+    private static String lower(String text) {
+        return text.toLowerCase(Locale.ROOT);
+    }
+
+    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids) AND kind IN (:kindA, :kindB)")
+    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, int kindA, int kindB);
+
+    @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid")
+    protected abstract void setBpm(long rowid, @Nullable Integer bpm);
+
+    @Query("DELETE FROM artist_sounds_like WHERE artist_id IN (:ids)")
+    protected abstract void deleteArtistSoundsLikeChunk(List<String> ids);
+
+    @Query("DELETE FROM album_sounds_like WHERE album_id IN (:ids)")
+    protected abstract void deleteAlbumSoundsLikeChunk(List<String> ids);
+
+    @Query("DELETE FROM song_same_audio WHERE song_id IN (:ids)")
+    protected abstract void deleteSameAudioChunk(List<String> ids);
+
+    // The server's rank is unique per item; IGNORE only guards a listing that repeats an item in one page
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract void insertArtistSoundsLike(List<ArtistSoundsLikeRow> rows);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract void insertAlbumSoundsLike(List<AlbumSoundsLikeRow> rows);
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    protected abstract void insertIgnoreSameAudio(List<SongSameAudioRow> rows);
 
     // ---- Rule fields (smart playlist generators), keyed on song.rowid ---------------------------
 

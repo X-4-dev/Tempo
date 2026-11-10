@@ -29,6 +29,9 @@ class FakeNavidrome : AutoCloseable {
 
     @Volatile var lastScan: String = "2026-10-11T21:50:03.085972352Z"
     @Volatile var scanning: Boolean = false
+    /** AudioMuse import state (spec 2026-11-09 §4.2); [lastImport] null leaves both fields out, as an older server. */
+    @Volatile var importing: Boolean = false
+    @Volatile var lastImport: String? = null
     @Volatile var musicFolders: List<Pair<Int, String>> = listOf(1 to "Music")
 
     val songs: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
@@ -39,6 +42,13 @@ class FakeNavidrome : AutoCloseable {
     val artistData: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     /** False for a server without the artist data listing (production before the fork's fill): 404. */
     @Volatile var artistDataListed: Boolean = true
+    /** The AudioMuse listings (§4.3), served by id; `changedSince` is "at or after". */
+    val songTags: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val artistSoundsLike: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val albumSoundsLike: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    val songSameAudio: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** Paths that answer 404, as a server without that listing does. */
+    val unlisted: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
     /** Playlists as `/api/playlist` lists them, ordinary (`rules` null) and smart. */
     val playlists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     /** The `ownerName` a created playlist gets. */
@@ -135,8 +145,20 @@ class FakeNavidrome : AutoCloseable {
 
     // ---- Rows ----------------------------------------------------------------------------------
 
-    fun song(id: String, albumId: String, title: String = "T$id", genres: List<Pair<String, String>> = emptyList(), missing: Boolean = false, disc: Int = 1): JsonObject =
+    fun song(
+        id: String,
+        albumId: String,
+        title: String = "T$id",
+        genres: List<Pair<String, String>> = emptyList(),
+        missing: Boolean = false,
+        disc: Int = 1,
+        moods: List<String> = emptyList(),
+        vocals: String? = null,
+    ): JsonObject =
         songTemplate.deepCopy().apply {
+            val tags = getAsJsonObject("tags") ?: JsonObject().also { add("tags", it) }
+            if (moods.isNotEmpty()) tags.add("mood", JsonArray().apply { moods.forEach(::add) })
+            if (vocals != null) tags.add("vocals", JsonArray().apply { add(vocals) })
             addProperty("id", id)
             addProperty("albumId", albumId)
             addProperty("title", title)
@@ -182,6 +204,29 @@ class FakeNavidrome : AutoCloseable {
         add("topSongIds", JsonArray().apply { topSongIds.forEach(::add) })
         addProperty("changedAt", changedAt)
         addProperty("fetchedAt", changedAt)
+    }
+
+    /** An `/api/songtags` row (§4.3). */
+    fun songTags(id: String, moods: List<String>, vocals: String?, bpm: Int?, changedAt: String): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        add("moods", JsonArray().apply { moods.forEach(::add) })
+        if (vocals == null) add("vocals", com.google.gson.JsonNull.INSTANCE) else addProperty("vocals", vocals)
+        if (bpm == null) add("bpm", com.google.gson.JsonNull.INSTANCE) else addProperty("bpm", bpm)
+        addProperty("changedAt", changedAt)
+    }
+
+    /** An `/api/artistsoundslike` or `/api/albumsoundslike` row; `[]` for a tombstone. */
+    fun soundsLike(id: String, ids: List<String>, changedAt: String): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        add("soundsLike", JsonArray().apply { ids.forEach(::add) })
+        addProperty("changedAt", changedAt)
+    }
+
+    /** An `/api/songsameaudio` row; `[]` for a tombstone. */
+    fun sameAudio(id: String, ids: List<String>, changedAt: String): JsonObject = JsonObject().apply {
+        addProperty("id", id)
+        add("sameAudio", JsonArray().apply { ids.forEach(::add) })
+        addProperty("changedAt", changedAt)
     }
 
     fun genre(id: String, name: String): JsonObject = JsonObject().apply {
@@ -288,7 +333,9 @@ class FakeNavidrome : AutoCloseable {
             path.startsWith("/api/") -> api(request, path)
             path == "/rest/getScanStatus" -> json(
                 """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
-                    """"scanStatus":{"scanning":$scanning,"count":${songs.size},"folderCount":1,"lastScan":${Gson().toJson(lastScan)},"scanType":"quick"}}}"""
+                    """"scanStatus":{"scanning":$scanning,"count":${songs.size},"folderCount":1,"lastScan":${Gson().toJson(lastScan)},"scanType":"quick"""" +
+                    (if (lastImport != null || importing) ""","importing":$importing""" else "") +
+                    (lastImport?.let { ""","lastImport":${Gson().toJson(it)}""" } ?: "") + "}}}"
             )
             path == "/rest/getMusicFolders" -> json(
                 """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
@@ -317,6 +364,7 @@ class FakeNavidrome : AutoCloseable {
         }
         issuedTokens += token
         if (path == "/api/playlist" || path.startsWith("/api/playlist/")) return playlistApi(request, path)
+        if (path in unlisted) return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).build()
 
         val url = request.url
         var rows: List<JsonObject> = when (path) {
@@ -330,6 +378,10 @@ class FakeNavidrome : AutoCloseable {
                 synchronized(artistData) { artistData.toList() }.sortedBy { it["id"].asString }
                     .filter { since == null || !java.time.Instant.parse(it["changedAt"].asString).isBefore(since) }
             }
+            "/api/songtags" -> changedSince(songTags, url)
+            "/api/artistsoundslike" -> changedSince(artistSoundsLike, url)
+            "/api/albumsoundslike" -> changedSince(albumSoundsLike, url)
+            "/api/songsameaudio" -> changedSince(songSameAudio, url)
             else -> return MockResponse.Builder().code(404).build()
         }
 
@@ -355,6 +407,13 @@ class FakeNavidrome : AutoCloseable {
         }
 
         return json(JsonArray().apply { page.forEach(::add) }.toString(), total)
+    }
+
+    /** A listing's rows by id, those changed at or after `changedSince` when it's given. */
+    private fun changedSince(rows: MutableList<JsonObject>, url: okhttp3.HttpUrl): List<JsonObject> {
+        val since = url.queryParameter("changedSince")?.let { java.time.OffsetDateTime.parse(it).toInstant() }
+        return synchronized(rows) { rows.toList() }.sortedBy { it["id"].asString }
+            .filter { since == null || !java.time.OffsetDateTime.parse(it["changedAt"].asString).toInstant().isBefore(since) }
     }
 
     /** `/api/playlist` as Navidrome answers it: the list, and one playlist by id (Tempo never writes them). */

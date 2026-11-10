@@ -24,6 +24,10 @@
     <string name="search_filter_years">%1$d–%2$d</string>
     <string name="search_filter_year_from">From %1$d</string>
     <string name="search_filter_year_to">Up to %1$d</string>
+    <string name="search_filter_bpm">%1$d–%2$d BPM</string>
+    <string name="search_filter_bpm_one">%1$d BPM</string>
+    <string name="search_filter_bpm_from">%1$d BPM and up</string>
+    <string name="search_filter_bpm_to">Up to %1$d BPM</string>
     <string name="search_filter_remove">Remove the filter %1$s</string>
 
     <string name="search_release_album">Album</string>
@@ -31,6 +35,10 @@
     <string name="search_release_single">Single</string>
     <string name="search_release_compilation">Compilation</string>
     <string name="search_release_live">Live</string>
+
+    <string name="search_vocals_female">Female</string>
+    <string name="search_vocals_male">Male</string>
+    <string name="search_vocals_instrumental">Instrumental</string>
 
     <string name="search_sort_best_match">Best match</string>
     <string name="search_sort_name">Name</string>
@@ -101,6 +109,14 @@
     <string name="search_sheet_year_from">From</string>
     <string name="search_sheet_year_to">To</string>
     <string name="search_sheet_release_type">Release type</string>
+    <string name="search_filter_mood">Mood</string>
+    <string name="search_filter_vocals">Vocals</string>
+    <string name="search_filter_bpm_title">BPM</string>
+    <string name="search_filter_bpm_slow">Slow (under 90)</string>
+    <string name="search_filter_bpm_mid">Medium (90–120)</string>
+    <string name="search_filter_bpm_fast">Fast (over 120)</string>
+    <string name="search_sheet_bpm_from">BPM from</string>
+    <string name="search_sheet_bpm_to">BPM to</string>
     <string name="search_sheet_sort">Sort by</string>
     <string name="search_sheet_smart">Smart playlist</string>
     <string name="search_sheet_show_results">Show results</string>
@@ -120,4 +136,18 @@
     <string name="search_smart_left_scope">Uses the whole library, not just %1$s.</string>
     <string name="search_smart_order">Sorted by: %1$s</string>
     <string name="search_smart_nothing">Add a word or a filter first.</string>
+    <!-- Search by sound (spec 2026-11-09 T4, plan 3). Mode labels: the owner's, 2026-11-10 -->
+    <string name="search_mode_words">Search</string>
+    <string name="search_mode_sound">Describe</string>
+    <string name="search_mode">Search mode</string>
+    <string name="search_bar_hint_sound">Describe a song</string>
+    <string name="search_sound_start">Describe what you want to hear, then search. Or try one of these:</string>
+    <string name="search_sound_searching">Searching for songs that match your description… this can take some time so please be patient</string>
+    <string name="search_sound_unavailable">Searching for songs by description isn\'t available right now</string>
+    <string name="search_sound_retry">Try again</string>
+    <string name="search_sound_none">Nothing found by sound</string>
+    <plurals name="search_sound_not_in_library">
+        <item quantity="one">%d song isn\'t in your library yet</item>
+        <item quantity="other">%d songs aren\'t in your library yet</item>
+    </plurals>
 </resources>

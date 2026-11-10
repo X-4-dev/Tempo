@@ -52,6 +52,18 @@ object SearchRules {
             to != null -> card("year", Match.BEFORE, CardValue.Number(to + 1L))
         }
         if (filters.releaseTypes.isNotEmpty()) card("releasetype", Match.IS_ANY_OF, CardValue.Texts(filters.releaseTypes.sorted()))
+        // Navidrome matches moods and vocals without case (spec 2026-11-09 §4.5): the stored values go as they are
+        if (filters.moods.isNotEmpty()) card("mood", Match.IS_ANY_OF, CardValue.Texts(filters.moods.sorted()))
+        if (filters.vocals.isNotEmpty()) card("vocals", Match.IS_ANY_OF, CardValue.Texts(filters.vocals.sorted()))
+        val bpmFrom = filters.bpmFrom
+        val bpmTo = filters.bpmTo
+        when {
+            bpmFrom != null && bpmTo != null -> card("bpm", Match.BETWEEN, CardValue.Range(bpmFrom.toLong(), bpmTo.toLong()))
+            bpmFrom != null -> card("bpm", Match.MORE_THAN, CardValue.Number(bpmFrom - 1L))
+            // Never "fewer than": a track without BPM has 0 on the server, so "bpm lt 90" would take every
+            // untagged track, where the search reads from 1
+            bpmTo != null -> card("bpm", Match.BETWEEN, CardValue.Range(1, bpmTo.toLong()))
+        }
         if (filters.starred) card("loved", Match.IS, CardValue.Bool(true))
         if (filters.ratedFourPlus) card("rating", Match.AT_LEAST, CardValue.Number(4))
         if (filters.neverPlayed) card("playcount", Match.IS, CardValue.Number(0))

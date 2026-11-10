@@ -270,11 +270,21 @@
     <string name="song_bottom_sheet_instant_mix">Instant mix</string>
     <string name="song_bottom_sheet_instant_mix_generating">Making a mix…</string>
     <string name="song_bottom_sheet_instant_mix_empty">Couldn\'t make a mix for this song</string>
+    <string name="audiomuse_mix_unavailable">This mix needs AudioMuse, which isn\'t available right now</string>
+    <string name="audiomuse_unavailable">This needs AudioMuse, which isn\'t available right now</string>
+    <string name="song_bottom_sheet_sounds_like">Similar-sounding songs</string>
+    <string name="song_list_page_sounds_like">Sounds like %s</string>
+    <string name="song_bottom_sheet_journey_from">Start a journey here</string>
+    <string name="song_bottom_sheet_journey_to">Journey here from %s</string>
+    <string name="journey_pick_end">Now open another song\'s menu and choose Journey here</string>
+    <string name="journey_empty">Couldn\'t find a way between these two songs</string>
+    <string name="queue_name_journey">%1$s → %2$s</string>
     <string name="song_bottom_sheet_play_next">Play next</string>
     <string name="song_bottom_sheet_rate">Rate</string>
     <string name="song_bottom_sheet_remove">Remove</string>
     <string name="song_bottom_sheet_share">Share</string>
     <string name="song_list_page_load_error">Couldn\'t load these songs. Check your connection and try again.</string>
+    <string name="song_list_page_sounds_like_unavailable">Couldn\'t find similar-sounding songs. AudioMuse isn\'t available right now, so try again later.</string>
     <!-- A list page whose list couldn't be loaded, in place of its count (code health DATA-1) -->
     <string name="list_page_load_error">Couldn\'t load. Check your connection and try again.</string>
     <string name="song_list_page_starred">Starred songs</string>
@@ -423,6 +433,10 @@
     <string name="library_stage_albums">albums</string>
     <string name="library_stage_songs">songs</string>
     <string name="library_stage_artist_data">artist info</string>
+    <string name="library_stage_tags">moods and tempo</string>
+    <string name="library_stage_artist_sounds_like">similar-sounding artists</string>
+    <string name="library_stage_album_sounds_like">similar-sounding albums</string>
+    <string name="library_stage_same_audio">duplicate recordings</string>
     <string name="library_sync_now">Sync now</string>
     <string name="library_sync_title">Sync library</string>
     <string name="library_sync_button">Sync</string>

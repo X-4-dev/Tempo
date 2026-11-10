@@ -11,7 +11,6 @@ import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
-import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
@@ -62,39 +61,8 @@ public class SongRepository {
         return starredSongs;
     }
 
-    /**
-     * The song's instant mix from the synced artist data (never the server), without the song: its
-     * callers (Continuous Play, the player's mix button) add it after the song playing. Null when
-     * there's nothing to mix (an unknown song, no library) or the read fails.
-     */
-    @NonNull
-    public MutableLiveData<List<Child>> getInstantMix(String id, int count) {
-        MutableLiveData<List<Child>> instantMix = new MutableLiveData<>();
-
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-
-        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, id, count, false)),
-                songs -> instantMix.setValue(songs.isEmpty() ? null : songs), () -> instantMix.setValue(null));
-
-        return instantMix;
-    }
-
     public interface SimilarSongsCallback {
         void onSongsAvailable(List<Child> songs);
-    }
-
-    /**
-     * Songs similar to {@code seed}, without the seed itself: its song mix from the synced artist
-     * data (never the server). Always calls back exactly once, with an empty list when nothing was
-     * found or the read fails, so callers can tell the user.
-     */
-    public void getSimilarToTrack(@NonNull Child seed, int count, @NonNull SimilarSongsCallback callback) {
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-
-        library.read(() -> db == null ? new ArrayList<Child>() : starred(LocalArtistData.songMix(db, seed.getId(), count, false)),
-                callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
     }
 
     /**

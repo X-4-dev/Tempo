@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import android.content.Context;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -10,6 +11,7 @@ import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.ImageView;
+import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.fragment.app.Fragment;
@@ -26,13 +28,15 @@ import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.databinding.InnerFragmentPlayerCoverBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.Download;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.service.MediaManager;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.ui.view.CoverSwipeLayout;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.CoverSwipe;
 import com.cappielloantonio.tempo.util.DownloadUtil;
-import com.cappielloantonio.tempo.util.LiveDataUtils;
+import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.MappingUtil;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
@@ -42,6 +46,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.List;
 
 @UnstableApi
 public class PlayerCoverFragment extends Fragment {
@@ -150,13 +155,27 @@ public class PlayerCoverFragment extends Fragment {
                         }
                 );
 
-                // The similar songs can take tens of seconds: not tied to this view, so a rotation or
-                // closing the player meanwhile doesn't drop them; they go through the browser of the
-                // screen shown then (MediaActions.Later, which doesn't keep this one alive)
+                // AudioMuse's answer isn't tied to this view, so a rotation or closing the player
+                // meanwhile doesn't drop it; it goes through the browser of the screen shown then
+                // (MediaActions.Later, which doesn't keep this one alive). No answer: said, nothing added
                 bind.innerButtonBottomLeft.setOnClickListener(view -> {
                     MediaActions.Later later = MediaActions.later(requireActivity());
-                    LiveDataUtils.observeAnswer(playerBottomSheetViewModel.getMediaInstantMix(song), media -> {
-                        if (media != null) MediaManager.enqueue(later.browser(), media, true);
+                    Context app = later.app();
+                    playerBottomSheetViewModel.instantMix(song, new SonicAnswer() {
+                        @Override
+                        public void onSongs(@NonNull List<Child> media) {
+                            List<Child> songs = RatingRepository.withMinimum(media);
+                            if (songs.isEmpty()) {
+                                Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show();
+                            } else {
+                                MediaManager.enqueue(later.browser(), songs, true);
+                            }
+                        }
+
+                        @Override
+                        public void onUnavailable() {
+                            MediaActions.mixUnavailable(app);
+                        }
                     });
                 });
 

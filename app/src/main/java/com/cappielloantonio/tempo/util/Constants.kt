@@ -66,6 +66,8 @@ object Constants {
     const val MEDIA_BY_GENRE = "MEDIA_BY_GENRE"
     const val MEDIA_BY_ARTIST = "MEDIA_BY_ARTIST"
     const val MEDIA_BY_YEAR = "MEDIA_BY_YEAR"
+    /** The song list page's AudioMuse mode: songs that sound like [TRACK_OBJECT] (spec 2026-11-09 T9). */
+    const val MEDIA_SOUNDS_LIKE_SONG = "MEDIA_SOUNDS_LIKE_SONG"
     const val MEDIA_STARRED = "MEDIA_STARRED"
     const val MEDIA_MIX = "MEDIA_MIX"
     const val MEDIA_CHRONOLOGY = "MEDIA_CHRONOLOGY"

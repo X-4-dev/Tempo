@@ -24,6 +24,10 @@
     <string name="search_filter_years">%1$d–%2$d</string>
     <string name="search_filter_year_from">Από %1$d</string>
     <string name="search_filter_year_to">Έως %1$d</string>
+    <string name="search_filter_bpm">%1$d–%2$d BPM</string>
+    <string name="search_filter_bpm_one">%1$d BPM</string>
+    <string name="search_filter_bpm_from">%1$d BPM και πάνω</string>
+    <string name="search_filter_bpm_to">Έως %1$d BPM</string>
     <string name="search_filter_remove">Αφαίρεση του φίλτρου %1$s</string>
 
     <string name="search_release_album">Άλμπουμ</string>
@@ -31,6 +35,10 @@
     <string name="search_release_single">Σινγκλ</string>
     <string name="search_release_compilation">Συλλογή</string>
     <string name="search_release_live">Ζωντανά</string>
+
+    <string name="search_vocals_female">Γυναικεία</string>
+    <string name="search_vocals_male">Ανδρικά</string>
+    <string name="search_vocals_instrumental">Ορχηστρικό</string>
 
     <string name="search_sort_best_match">Καλύτερη αντιστοιχία</string>
     <string name="search_sort_name">Όνομα</string>
@@ -101,6 +109,14 @@
     <string name="search_sheet_year_from">Από</string>
     <string name="search_sheet_year_to">Έως</string>
     <string name="search_sheet_release_type">Τύπος κυκλοφορίας</string>
+    <string name="search_filter_mood">Διάθεση</string>
+    <string name="search_filter_vocals">Φωνητικά</string>
+    <string name="search_filter_bpm_title">BPM</string>
+    <string name="search_filter_bpm_slow">Αργό (κάτω από 90)</string>
+    <string name="search_filter_bpm_mid">Μέτριο (90–120)</string>
+    <string name="search_filter_bpm_fast">Γρήγορο (πάνω από 120)</string>
+    <string name="search_sheet_bpm_from">BPM από</string>
+    <string name="search_sheet_bpm_to">BPM έως</string>
     <string name="search_sheet_sort">Ταξινόμηση</string>
     <string name="search_sheet_smart">Έξυπνη λίστα</string>
     <string name="search_sheet_show_results">Εμφάνιση αποτελεσμάτων</string>
@@ -120,4 +136,18 @@
     <string name="search_smart_left_scope">Χρησιμοποιεί όλη τη βιβλιοθήκη, όχι μόνο %1$s.</string>
     <string name="search_smart_order">Ταξινόμηση: %1$s</string>
     <string name="search_smart_nothing">Προσθέστε πρώτα μια λέξη ή ένα φίλτρο.</string>
+    <!-- Αναζήτηση με ήχο (spec 2026-11-09 T4, plan 3) -->
+    <string name="search_mode_words">Αναζήτηση</string>
+    <string name="search_mode_sound">Περιγραφή</string>
+    <string name="search_mode">Τρόπος αναζήτησης</string>
+    <string name="search_bar_hint_sound">Περιγράψτε ένα τραγούδι</string>
+    <string name="search_sound_start">Περιγράψτε τι θέλετε να ακούσετε και πατήστε αναζήτηση. Ή δοκιμάστε κάποιο από αυτά:</string>
+    <string name="search_sound_searching">Αναζήτηση τραγουδιών που ταιριάζουν με την περιγραφή σας… μπορεί να πάρει λίγη ώρα, οπότε κάντε υπομονή</string>
+    <string name="search_sound_unavailable">Η αναζήτηση τραγουδιών με περιγραφή δεν είναι διαθέσιμη αυτή τη στιγμή</string>
+    <string name="search_sound_retry">Δοκιμάστε ξανά</string>
+    <string name="search_sound_none">Δεν βρέθηκε τίποτα με ήχο</string>
+    <plurals name="search_sound_not_in_library">
+        <item quantity="one">%d τραγούδι δεν είναι ακόμη στη βιβλιοθήκη σας</item>
+        <item quantity="other">%d τραγούδια δεν είναι ακόμη στη βιβλιοθήκη σας</item>
+    </plurals>
 </resources>

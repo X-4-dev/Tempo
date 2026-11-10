@@ -13,9 +13,13 @@ enum class SearchSort { BEST_MATCH, NAME, YEAR, MOST_PLAYED, RECENTLY_ADDED, ALB
 
 /**
  * The filter sheet's choices (unified search, board 5). Each set is "any of"; the sets, the switches
- * and the years all have to hold. Genres are names, as the sheet shows them; the years are a range,
- * either end open ([yearFrom] to [yearTo], both included); release types are lower-case, as the sync
- * stores them.
+ * and the ranges all have to hold. Genres are names, as the sheet shows them; the years are a range,
+ * either end open ([yearFrom] to [yearTo], both included); release types, moods and vocals are
+ * lower-case, as the sync stores them; BPM is a range like the years ([bpmFrom] to [bpmTo]), never
+ * an exact match (AudioMuse's BPM is right on 62–78% of tracks, spec 2026-11-09 T2).
+ *
+ * From Java, change one choice with the `with…` copies, never the positional constructor: one
+ * written for fewer fields would drop the ones added later.
  */
 data class SearchFilters(
     val starred: Boolean = false,
@@ -26,12 +30,20 @@ data class SearchFilters(
     val yearFrom: Int? = null,
     val yearTo: Int? = null,
     val releaseTypes: Set<String> = emptySet(),
+    val moods: Set<String> = emptySet(),
+    val vocals: Set<String> = emptySet(),
+    val bpmFrom: Int? = null,
+    val bpmTo: Int? = null,
 ) : Serializable {
     /** Whether a year range is set (either end). */
     fun hasYears(): Boolean = yearFrom != null || yearTo != null
 
-    /** How many choices are on, for the Filters button's "· 2"; the year range counts as one. */
-    fun count(): Int = listOf(starred, downloaded, ratedFourPlus, neverPlayed, hasYears()).count { it } + genres.size + releaseTypes.size
+    /** Whether a BPM range is set (either end). */
+    fun hasBpm(): Boolean = bpmFrom != null || bpmTo != null
+
+    /** How many choices are on, for the Filters button's "· 2"; each range counts as one. */
+    fun count(): Int = listOf(starred, downloaded, ratedFourPlus, neverPlayed, hasYears(), hasBpm()).count { it } +
+        genres.size + releaseTypes.size + moods.size + vocals.size
 
     fun isEmpty(): Boolean = count() == 0
 
@@ -39,19 +51,49 @@ data class SearchFilters(
     fun withYears(from: Int?, to: Int?): SearchFilters =
         if (from != null && to != null && from > to) copy(yearFrom = to, yearTo = from) else copy(yearFrom = from, yearTo = to)
 
+    /** The years as typed, not turned round yet: the sheet's fields while the user types (see [withYears] for applying). */
+    fun withYearsAsTyped(from: Int?, to: Int?): SearchFilters = copy(yearFrom = from, yearTo = to)
+
+    /** These filters with the BPM range [from] to [to] (either null), the ends swapped if typed the wrong way round. */
+    fun withBpm(from: Int?, to: Int?): SearchFilters =
+        if (from != null && to != null && from > to) copy(bpmFrom = to, bpmTo = from) else copy(bpmFrom = from, bpmTo = to)
+
+    /** The BPM range as typed, not turned round yet (see [withBpm] for applying). */
+    fun withBpmAsTyped(from: Int?, to: Int?): SearchFilters = copy(bpmFrom = from, bpmTo = to)
+
+    fun withStarred(on: Boolean): SearchFilters = copy(starred = on)
+
+    fun withDownloaded(on: Boolean): SearchFilters = copy(downloaded = on)
+
+    fun withRatedFourPlus(on: Boolean): SearchFilters = copy(ratedFourPlus = on)
+
+    fun withNeverPlayed(on: Boolean): SearchFilters = copy(neverPlayed = on)
+
+    fun withGenres(names: Set<String>): SearchFilters = copy(genres = names.toSet())
+
+    fun withReleaseTypes(types: Set<String>): SearchFilters = copy(releaseTypes = types.toSet())
+
+    fun withMoods(values: Set<String>): SearchFilters = copy(moods = values.toSet())
+
+    fun withVocals(values: Set<String>): SearchFilters = copy(vocals = values.toSet())
+
+    /** These filters as a range, with the ends turned round where typed the wrong way: what a search applies. */
+    fun applied(): SearchFilters = withYears(yearFrom, yearTo).withBpm(bpmFrom, bpmTo)
+
     /**
      * Whether every choice can be applied to [type]. A kind the filters can't judge is left out of
-     * the results rather than shown unfiltered: artists have no rating or year, playlists and genres none of it.
+     * the results rather than shown unfiltered: artists have no rating, year or sound, playlists and genres none of it.
      */
     fun appliesTo(type: SearchType): Boolean = when (type) {
         SearchType.ALL -> true
         SearchType.SONGS, SearchType.ALBUMS -> true
-        SearchType.ARTISTS -> !ratedFourPlus && !neverPlayed && !hasYears() && releaseTypes.isEmpty()
+        SearchType.ARTISTS -> !ratedFourPlus && !neverPlayed && !hasYears() && releaseTypes.isEmpty() &&
+            moods.isEmpty() && vocals.isEmpty() && !hasBpm()
         SearchType.PLAYLISTS, SearchType.GENRES -> isEmpty()
     }
 
     companion object {
-        private const val serialVersionUID = 2L
+        private const val serialVersionUID = 3L
 
         @JvmStatic
         fun genre(name: String) = SearchFilters(genres = setOf(name))
@@ -61,6 +103,9 @@ data class SearchFilters(
 
         @JvmStatic
         fun starredOnly() = SearchFilters(starred = true)
+
+        @JvmStatic
+        fun downloadedOnly() = SearchFilters(downloaded = true)
     }
 }
 

@@ -24,6 +24,7 @@ import com.cappielloantonio.tempo.search.SearchSort;
 import com.cappielloantonio.tempo.search.SearchSpec;
 import com.cappielloantonio.tempo.search.TextMatch;
 import com.cappielloantonio.tempo.smartplaylist.SmartFields;
+import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
 import com.cappielloantonio.tempo.viewmodel.SearchViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -35,13 +36,15 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
  * The search's filter sheet (board 5): show-only switches, genres (with a box to find one of
- * hundreds), a year range, release types and the order. Changes stay in the sheet until Show, which
- * counts what it would show as they're made; Smart playlist keeps them as one.
+ * hundreds), a year range, release types, the Sound group (AudioMuse's moods, vocals and a BPM
+ * range, spec 2026-11-09 T2) and the order. Changes stay in the sheet until Show, which counts what
+ * it would show as they're made; Smart playlist keeps them as one.
  */
 public class SearchFilterSheet extends BottomSheetDialogFragment {
     public static final String TAG = "SearchFilterSheet";
@@ -60,6 +63,17 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     private int countRequest = 0;
     // The year fields being filled from the draft, not typed in
     private boolean settingYears = false;
+    // The moods in the local copy, capitalised as SmartSuggestions offers them; null until read
+    @Nullable
+    private List<String> allMoods;
+    // The BPM fields being filled from the draft or a preset, not typed in
+    private boolean settingBpm = false;
+    // The preset chips being checked to follow a typed range
+    private boolean checkingPreset = false;
+
+    /** The BPM presets (spec T2): slow under 90, medium 90–120, fast over 120, each as its stored ends. */
+    private static final int[] BPM_PRESET_NAMES = {R.string.search_filter_bpm_slow, R.string.search_filter_bpm_mid, R.string.search_filter_bpm_fast};
+    private static final Integer[][] BPM_PRESETS = {{null, 89}, {90, 120}, {121, null}};
 
     @NonNull
     @Override
@@ -88,6 +102,11 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             viewModel.apply(finished());
             dismiss();
         });
+        // A sentence isn't a rule: By sound saves no smart playlist (plan 3)
+        bind.filtersSmart.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
+        // Nor an order: By sound keeps AudioMuse's
+        bind.filtersSortTitle.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
+        bind.filtersSort.setVisibility(viewModel.isSound() ? View.GONE : View.VISIBLE);
         bind.filtersSmart.setOnClickListener(v -> {
             draft = finished();
             viewModel.apply(draft);
@@ -126,7 +145,28 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         bind.filtersYearFrom.addTextChangedListener(years);
         bind.filtersYearTo.addTextChangedListener(years);
 
+        TextWatcher bpm = new TextWatcher() {
+            @Override
+            public void beforeTextChanged(CharSequence s, int start, int count, int after) {
+            }
+
+            @Override
+            public void onTextChanged(CharSequence s, int start, int before, int count) {
+            }
+
+            @Override
+            public void afterTextChanged(Editable s) {
+                if (!settingBpm) setBpm();
+            }
+        };
+        bind.filtersBpmFrom.addTextChangedListener(bpm);
+        bind.filtersBpmTo.addTextChangedListener(bpm);
+
         readGenres();
+        SmartSuggestions.moods(names -> {
+            allMoods = names;
+            if (bind != null) showMoods();
+        });
         showAll();
         return bind.getRoot();
     }
@@ -148,14 +188,30 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     }
 
     private void setYears() {
-        setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(),
-                year(bind.filtersYearFrom.getText()), year(bind.filtersYearTo.getText()), f2.getReleaseTypes())));
+        setFilters(copy(f2 -> f2.withYearsAsTyped(year(bind.filtersYearFrom.getText()), year(bind.filtersYearTo.getText()))));
+    }
+
+    /** A BPM as typed: 1 to 999, or none (an open end). */
+    @Nullable
+    public static Integer bpm(@Nullable CharSequence typed) {
+        String text = typed != null ? typed.toString().trim() : "";
+        if (text.isEmpty() || text.length() > 3) return null;
+        try {
+            int bpm = Integer.parseInt(text);
+            return bpm > 0 ? bpm : null;
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private void setBpm() {
+        setFilters(copy(f2 -> f2.withBpmAsTyped(bpm(bind.filtersBpmFrom.getText()), bpm(bind.filtersBpmTo.getText()))));
+        checkBpmPreset();
     }
 
     /** The draft as it is applied: a range typed the wrong way round turned round. */
     private SearchSpec finished() {
-        SearchFilters f = draft.getFilters();
-        return new SearchSpec(draft.getText(), draft.getType(), f.withYears(f.getYearFrom(), f.getYearTo()), draft.getSort(), draft.getScope());
+        return new SearchSpec(draft.getText(), draft.getType(), draft.getFilters().applied(), draft.getSort(), draft.getScope());
     }
 
     @Override
@@ -192,10 +248,10 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         SearchFilters f = draft.getFilters();
         ChipGroup only = bind.filtersShowOnly;
         only.removeAllViews();
-        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> new SearchFilters(on, f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), on, f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), on, f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
-        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), on, f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes()))));
+        addToggle(only, getString(R.string.search_filter_starred), f.getStarred(), on -> setFilters(copy(f2 -> f2.withStarred(on))));
+        addToggle(only, getString(R.string.search_filter_downloaded), f.getDownloaded(), on -> setFilters(copy(f2 -> f2.withDownloaded(on))));
+        addToggle(only, getString(R.string.search_filter_rated), f.getRatedFourPlus(), on -> setFilters(copy(f2 -> f2.withRatedFourPlus(on))));
+        addToggle(only, getString(R.string.search_filter_never_played), f.getNeverPlayed(), on -> setFilters(copy(f2 -> f2.withNeverPlayed(on))));
 
         settingYears = true;
         bind.filtersYearFrom.setText(f.getYearFrom() != null ? String.valueOf(f.getYearFrom()) : "");
@@ -208,13 +264,110 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(types, SearchLabels.releaseType(requireContext(), type), f.getReleaseTypes().contains(type), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getReleaseTypes());
                 if (on) set.add(type); else set.remove(type);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), f2.getGenres(), f2.getYearFrom(), f2.getYearTo(), set)));
+                setFilters(copy(f2 -> f2.withReleaseTypes(set)));
             });
         }
+
+        showMoods();
+        ChipGroup vocals = bind.filtersVocals;
+        vocals.removeAllViews();
+        for (String sent : SmartFields.VOCALS) {
+            // Stored lower-cased, as the sync stores them
+            String value = sent.toLowerCase(Locale.ROOT);
+            addToggle(vocals, SearchLabels.vocals(requireContext(), sent), f.getVocals().contains(value), on -> {
+                Set<String> set = new HashSet<>(draft.getFilters().getVocals());
+                if (on) set.add(value); else set.remove(value);
+                setFilters(copy(f2 -> f2.withVocals(set)));
+            });
+        }
+        showBpm();
 
         showSorts();
         showGenres();
         count();
+    }
+
+    /** The moods in the local copy, and any chosen that it no longer has; hidden with their title when there are none. */
+    private void showMoods() {
+        if (bind == null) return;
+        ChipGroup group = bind.filtersMoods;
+        group.removeAllViews();
+        Set<String> chosen = draft.getFilters().getMoods();
+        List<String> shown = new ArrayList<>();
+        if (allMoods != null) {
+            for (String name : allMoods) {
+                String value = name.toLowerCase(Locale.ROOT);
+                if (!shown.contains(value)) shown.add(value);
+            }
+        }
+        List<String> others = new ArrayList<>(chosen);
+        Collections.sort(others);
+        for (String value : others) if (!shown.contains(value)) shown.add(value);
+        group.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+        bind.filtersMoodsTitle.setVisibility(group.getVisibility());
+        for (String value : shown) {
+            addToggle(group, SearchLabels.mood(value), chosen.contains(value), on -> {
+                Set<String> set = new HashSet<>(draft.getFilters().getMoods());
+                if (on) set.add(value); else set.remove(value);
+                setFilters(copy(f2 -> f2.withMoods(set)));
+            });
+        }
+    }
+
+    /** The BPM presets and fields, from the draft. */
+    private void showBpm() {
+        SearchFilters f = draft.getFilters();
+        ChipGroup group = bind.filtersBpm;
+        group.removeAllViews();
+        for (int i = 0; i < BPM_PRESETS.length; i++) {
+            Integer from = BPM_PRESETS[i][0];
+            Integer to = BPM_PRESETS[i][1];
+            Chip chip = chip(group, getString(BPM_PRESET_NAMES[i]));
+            chip.setTag(i);
+            chip.setChecked(isPreset(f, from, to));
+            chip.setOnCheckedChangeListener((button, checked) -> {
+                // A range typed by hand already is the draft: the chips only follow it
+                if (checkingPreset) return;
+                SearchFilters now = draft.getFilters();
+                if (checked) {
+                    setFilters(now.withBpm(from, to));
+                } else if (isPreset(now, from, to)) {
+                    // Unchecked, not replaced by another preset (single choice): the range goes
+                    setFilters(now.withBpm(null, null));
+                } else {
+                    return;
+                }
+                fillBpmFields();
+            });
+        }
+        fillBpmFields();
+    }
+
+    private static boolean isPreset(SearchFilters f, @Nullable Integer from, @Nullable Integer to) {
+        return java.util.Objects.equals(f.getBpmFrom(), from) && java.util.Objects.equals(f.getBpmTo(), to);
+    }
+
+    private void fillBpmFields() {
+        if (bind == null) return;
+        SearchFilters f = draft.getFilters();
+        settingBpm = true;
+        bind.filtersBpmFrom.setText(f.getBpmFrom() != null ? String.valueOf(f.getBpmFrom()) : "");
+        bind.filtersBpmTo.setText(f.getBpmTo() != null ? String.valueOf(f.getBpmTo()) : "");
+        settingBpm = false;
+    }
+
+    /** A range typed by hand checks the preset it equals, and no other. */
+    private void checkBpmPreset() {
+        ChipGroup group = bind.filtersBpm;
+        SearchFilters f = draft.getFilters();
+        checkingPreset = true;
+        for (int i = 0; i < group.getChildCount(); i++) {
+            Chip chip = (Chip) group.getChildAt(i);
+            int preset = (Integer) chip.getTag();
+            boolean on = isPreset(f, BPM_PRESETS[preset][0], BPM_PRESETS[preset][1]);
+            if (chip.isChecked() != on) chip.setChecked(on);
+        }
+        checkingPreset = false;
     }
 
     private void showSorts() {
@@ -259,7 +412,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             addToggle(group, name, chosen.contains(name), on -> {
                 Set<String> set = new HashSet<>(draft.getFilters().getGenres());
                 if (on) set.add(name); else set.remove(name);
-                setFilters(copy(f2 -> new SearchFilters(f2.getStarred(), f2.getDownloaded(), f2.getRatedFourPlus(), f2.getNeverPlayed(), set, f2.getYearFrom(), f2.getYearTo(), f2.getReleaseTypes())));
+                setFilters(copy(f2 -> f2.withGenres(set)));
             });
         }
     }

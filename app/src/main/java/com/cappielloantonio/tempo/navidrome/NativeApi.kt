@@ -86,10 +86,30 @@ class NativeApi(
      * [changedSince] (RFC 3339) when it's given. A server without the listing answers
      * [NativeApiException.NotSupported].
      */
-    fun artistData(start: Int, end: Int, changedSince: String? = null): NativePage<ArtistDataItem> {
-        val url = paged("api/artistdata", start, end)
+    fun artistData(start: Int, end: Int, changedSince: String? = null): NativePage<ArtistDataItem> =
+        changes("api/artistdata", start, end, changedSince, NativeParser::artistData)
+
+    /** Tracks whose AudioMuse moods, vocals or BPM changed (spec 2026-11-09 §4.3); [NativeApiException.NotSupported] without the listing. */
+    fun songTags(start: Int, end: Int, changedSince: String? = null): NativePage<SongTagsItem> =
+        changes("api/songtags", start, end, changedSince, NativeParser::songTagsListing)
+
+    /** Album artists' "Sounds like" artists, ranked (§4.3). */
+    fun artistSoundsLike(start: Int, end: Int, changedSince: String? = null): NativePage<SoundsLikeItem> =
+        changes("api/artistsoundslike", start, end, changedSince, NativeParser::soundsLike)
+
+    /** Albums' "Sounds like" albums, ranked (§4.3). */
+    fun albumSoundsLike(start: Int, end: Int, changedSince: String? = null): NativePage<SoundsLikeItem> =
+        changes("api/albumsoundslike", start, end, changedSince, NativeParser::soundsLike)
+
+    /** Tracks' same-audio groups (§4.3). */
+    fun songSameAudio(start: Int, end: Int, changedSince: String? = null): NativePage<SameAudioItem> =
+        changes("api/songsameaudio", start, end, changedSince, NativeParser::sameAudio)
+
+    /** A paged listing of changes at or after [changedSince], like [artistData]; a 404 is [NativeApiException.NotSupported]. */
+    private fun <T> changes(path: String, start: Int, end: Int, changedSince: String?, parse: (Reader, Int) -> NativePage<T>): NativePage<T> {
+        val url = paged(path, start, end)
         if (changedSince != null) url.addQueryParameter("changedSince", changedSince)
-        return listing(url.build(), NativeParser::artistData, notFoundIsUnsupported = true)
+        return listing(url.build(), parse, notFoundIsUnsupported = true)
     }
 
     // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
@@ -144,7 +164,9 @@ class NativeApi(
         val status = subsonic("getScanStatus").getAsJsonObject("scanStatus") ?: throw changed("getScanStatus without scanStatus")
         val lastScan = status["lastScan"]?.takeUnless { it.isJsonNull }?.asString
         val scanning = status["scanning"]?.takeUnless { it.isJsonNull }?.asBoolean ?: false
-        return ScanState(lastScan, scanning)
+        val importing = status["importing"]?.takeUnless { it.isJsonNull }?.asBoolean ?: false
+        val lastImport = status["lastImport"]?.takeUnless { it.isJsonNull }?.asString?.takeIf { it.isNotBlank() }
+        return ScanState(lastScan, scanning, importing, lastImport)
     }
 
     fun musicFolders(): List<LibraryRow> {

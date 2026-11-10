@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.ui;
 
+import com.cappielloantonio.tempo.AppContainer;
+import com.cappielloantonio.tempo.sonic.SonicAnswer;
+import com.cappielloantonio.tempo.sonic.SonicJourney;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
@@ -170,15 +174,49 @@ public final class MediaActions {
     }
 
     /**
-     * Plays {@code seed} at once and adds similar songs when they arrive. The toasts go through the
-     * application: the sheet that asked is closed by then.
+     * The song's Instant Mix from AudioMuse: the seed and the songs like it, once AudioMuse answers;
+     * nothing plays when it can't (spec 2026-11-09 T3). The toasts go through the application: the
+     * sheet that asked is closed by then. The mini player comes up through the screen shown then.
      */
     public static void instantMix(@NonNull FragmentActivity activity, @NonNull Child seed) {
-        Context app = activity.getApplicationContext();
+        Later later = later(activity);
+        Context app = later.app();
         Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-        MediaManager.startInstantMix(browser(activity), seed, 20, () ->
-                Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show());
-        peek(activity);
+        MediaManager.startInstantMix(browser(activity), seed, INSTANT_MIX_SIZE, later::showMiniPlayer,
+                () -> Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show(),
+                () -> mixUnavailable(app));
+    }
+
+    /**
+     * AudioMuse's journey from {@code from} to {@code to} (spec 2026-11-09 T9), played as a queue once
+     * it answers; nothing plays when it can't. The toasts go through the application.
+     */
+    public static void journey(@NonNull FragmentActivity activity, @NonNull Child from, @NonNull Child to) {
+        Later later = later(activity);
+        Context app = later.app();
+        String name = app.getString(R.string.queue_name_journey, from.getTitle(), to.getTitle());
+        QueueSource source = new QueueSource(QueueSource.Type.SONIC_PATH, from.getId() + ">" + to.getId(), name);
+        AppContainer.get().sonic().path(from, to, SonicJourney.SIZE, new SonicAnswer() {
+            @Override
+            public void onSongs(@NonNull List<Child> songs) {
+                List<Child> path = RatingRepository.withMinimum(songs);
+                if (path.isEmpty()) Toast.makeText(app, R.string.journey_empty, Toast.LENGTH_SHORT).show();
+                else later.play(path, source);
+            }
+
+            @Override
+            public void onUnavailable() {
+                Toast.makeText(app, R.string.audiomuse_unavailable, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /** Songs an Instant Mix asks AudioMuse for, from the song menu, Home, the player and the album menu. */
+    public static final int INSTANT_MIX_SIZE = 20;
+
+    /** Said when a mix's AudioMuse call couldn't be made or failed: nothing plays (O2). */
+    public static void mixUnavailable(@NonNull Context app) {
+        Toast.makeText(app, R.string.audiomuse_mix_unavailable, Toast.LENGTH_SHORT).show();
     }
 
     /**
@@ -192,7 +230,8 @@ public final class MediaActions {
         Context app = later.app();
         Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
         MediaManager.startArtistMix(browser(activity), artist, later::showMiniPlayer,
-                () -> Toast.makeText(app, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show());
+                () -> Toast.makeText(app, R.string.artist_error_retrieving_mix, Toast.LENGTH_SHORT).show(),
+                () -> mixUnavailable(app));
     }
 
     // ---- Downloads -------------------------------------------------------------------------------

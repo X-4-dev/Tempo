@@ -28,11 +28,18 @@ class SmartField(
     override fun toString() = key
 }
 
-/** The 20 fields of spec §4, in the builder's order. */
+/** The 20 fields of spec §4 and AudioMuse's vocals (spec 2026-11-09 T2): 21, in the builder's order. */
 object SmartFields {
     /** Album type's ready-made chips. */
     @JvmField
     val RELEASE_TYPES = listOf("album", "ep", "single", "compilation", "live")
+
+    /**
+     * Vocals' chips: AudioMuse's values, sent as written (Navidrome matches them without case, spec
+     * 2026-11-09 §4.5); stored lower-cased locally.
+     */
+    @JvmField
+    val VOCALS = listOf("Female", "Male", "Instrumental")
 
     private fun field(key: String, group: FieldGroup, vararg matches: Pair<Match, ValueKind>, personal: Boolean = false) =
         SmartField(key, group, matches.map { it.first }, matches.toMap(), personal)
@@ -62,6 +69,8 @@ object SmartFields {
         field("artistloved", FieldGroup.LISTENING, Match.IS to ValueKind.BOOLEAN, personal = true),
         field("duration", FieldGroup.SOUND, Match.LONGER_THAN to ValueKind.DURATION, Match.SHORTER_THAN to ValueKind.DURATION, Match.BETWEEN to ValueKind.DURATION_RANGE),
         field("bpm", FieldGroup.SOUND, Match.IS to ValueKind.NUMBER, Match.BETWEEN to ValueKind.RANGE, Match.MORE_THAN to ValueKind.NUMBER, Match.FEWER_THAN to ValueKind.NUMBER),
+        // "is any of" only: Navidrome's "is" reads back as it (RulesReader)
+        field("vocals", FieldGroup.SOUND, Match.IS_ANY_OF to ValueKind.CHIPS),
     )
 
     private val byKey = ALL.associateBy { it.key }

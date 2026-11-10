@@ -27,7 +27,6 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistInfo2;
 import com.cappielloantonio.tempo.subsonic.models.ArtistWithAlbumsID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
-import com.cappielloantonio.tempo.util.ArtistMix;
 import com.cappielloantonio.tempo.util.ArtistSongs;
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 
@@ -57,6 +56,19 @@ public class ArtistRepository {
 
     @NonNull
     public MutableLiveData<List<ArtistID3>> getStarredArtists(boolean random, int size) {
+        return starredArtists(random, size, false);
+    }
+
+    /**
+     * Home's Artist mixes: as {@link #getStarredArtists} sampled, narrowed to the artists AudioMuse has a
+     * profile for once the "Sounds like" listing has synced (spec 2026-11-09 T3; LocalFilter.mixArtists).
+     */
+    @NonNull
+    public MutableLiveData<List<ArtistID3>> getArtistMixArtists(int size) {
+        return starredArtists(true, size, true);
+    }
+
+    private MutableLiveData<List<ArtistID3>> starredArtists(boolean random, int size, boolean forMixes) {
         // No initial value, as in AlbumRepository.getAlbums: an empty list before the answer hid
         // Home's outlined sections at once
         MutableLiveData<List<ArtistID3>> starredArtists = new MutableLiveData<>();
@@ -70,7 +82,7 @@ public class ArtistRepository {
             // each artist's name, cover and album count, which is all the starred lists show, so no
             // getArtist request per artist. None starred is an empty list.
             // Only the synced ones, sampled after filtering (plan deviation 22).
-            LocalFilter.artistsThen(starred.getArtists(), synced -> {
+            Consumer<List<ArtistID3>> sample = synced -> {
                 List<ArtistID3> artists = synced;
                 if (random) {
                     Collections.shuffle(artists);
@@ -79,7 +91,9 @@ public class ArtistRepository {
 
                 starredArtists.setValue(artists);
                 fetchMissingCovers(artists, starredArtists);
-            });
+            };
+            if (forMixes) LocalFilter.mixArtistsThen(starred.getArtists(), sample);
+            else LocalFilter.artistsThen(starred.getArtists(), sample);
         });
 
         return starredArtists;
@@ -234,11 +248,14 @@ public class ArtistRepository {
         /** The rest of the mix, to add after {@code first}. Called once, after {@link #onFirst}; may be empty. */
         void onBackfill(Child first, List<Child> rest);
 
-        /** No song for a mix at all. Called instead of the other two. */
+        /** No song for a mix at all. Called instead of the other three. */
         void onEmpty();
+
+        /** AudioMuse can't make the mix (offline, not advertised, or the call failed). Called instead of the other three. */
+        void onUnavailable();
     }
 
-    /** The artist instant mix ({@link ArtistMix}), from the synced artist data: the first song, then the rest. */
+    /** The Artist mix from AudioMuse's artist radio (spec 2026-11-09 O8): the first song, then the rest. */
     public void getArtistMix(ArtistID3 artist, ArtistMixCallbacks callbacks) {
         ArtistMixRequest.start(artist, callbacks);
     }

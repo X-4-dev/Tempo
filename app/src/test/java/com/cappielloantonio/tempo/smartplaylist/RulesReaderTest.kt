@@ -146,4 +146,23 @@ class RulesReaderTest {
     fun noRulesReadAsAnEmptyForm() {
         assertNotNull(RulesReader.read(null).form)
     }
+
+    @Test
+    fun vocalsRuleReadsBack() {
+        assertEquals(
+            form(Card(f("vocals"), Match.IS_ANY_OF, CardValue.Texts(listOf("Female")))),
+            RulesReader.read(rules("""{"all":[{"is":{"vocals":"Female"}}]}""")).form,
+        )
+        assertEquals(
+            form(Card(f("vocals"), Match.IS_ANY_OF, CardValue.Texts(listOf("Female", "Instrumental")))),
+            RulesReader.read(rules("""{"all":[{"any":[{"is":{"vocals":"Female"}},{"is":{"vocals":"Instrumental"}}]}]}""")).form,
+        )
+    }
+
+    @Test
+    fun vocalsSitsInTheSoundGroupAfterBpm() {
+        val sound = SmartFields.ALL.filter { it.group == FieldGroup.SOUND }.map { it.key }
+        assertEquals(listOf("duration", "bpm", "vocals"), sound)
+        assertEquals(listOf(Match.IS_ANY_OF), f("vocals").matches)
+    }
 }

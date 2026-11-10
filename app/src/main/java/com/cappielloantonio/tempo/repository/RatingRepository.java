@@ -10,6 +10,7 @@ import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.RatingRegistry;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -48,6 +49,13 @@ public class RatingRepository {
             database.chronologyDao().setUserRating(id, kept);
             database.downloadDao().setUserRating(id, kept);
         }));
+    }
+
+    /** A new list of the songs {@link #filterByMinimum} keeps: for an answer that may be shared. */
+    public static List<Child> withMinimum(@Nullable List<Child> songs) {
+        List<Child> kept = songs == null ? new ArrayList<>() : new ArrayList<>(songs);
+        filterByMinimum(kept);
+        return kept;
     }
 
     /** Drops, in place, the songs rated below the "minimum star rating" setting; unrated songs stay. */
