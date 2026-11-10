@@ -55,9 +55,10 @@ class SearchScreenshotTest {
         }
     }
 
-    private fun open(qualifiers: String?, args: Bundle? = null): MainScreen {
+    private fun open(qualifiers: String?, args: Bundle? = null, before: () -> Unit = {}): MainScreen {
         if (qualifiers != null) RuntimeEnvironment.setQualifiers(qualifiers)
         val screen = MainScreen().signedIn().also { screen = it }
+        before()
         com.cappielloantonio.tempo.util.Preferences.setSearchRecents("""[{"kind":"QUERY","id":"coltrane","title":"coltrane"}]""")
         screen.launch()
         library = InMemoryLibrary().also { lib ->
@@ -143,6 +144,47 @@ class SearchScreenshotTest {
         open(null, Bundle().apply { putSerializable(Constants.SEARCH_PRESET, preset) })
         shoot("songs_filtered")
     }
+
+    // ---- By sound (plan 3, boards 2 and 4) ----
+
+    /** Search by sound with AudioMuse offered: its start page with suggestions, then, with [answer], its songs. */
+    private fun bySound(name: String, qualifiers: String? = null, vararg answer: String) {
+        val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
+        try {
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(false)
+            open(qualifiers) {
+                com.cappielloantonio.tempo.util.AccountScope.switched()
+                com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseClap")
+            }
+            screen!!.page.requireView().findViewById<View>(R.id.search_mode_sound).performClick()
+            settle()
+            screen!!.server.last("getSonicTextSuggestions").reply { it.suggestion = listOf("rainy night jazz piano", "upbeat funk with horns", "calm acoustic guitar") }
+            settle()
+            if (answer.isNotEmpty()) {
+                val input = screen!!.page.requireView().findViewById<EditText>(R.id.search_input)
+                input.setText("rainy night jazz piano")
+                input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
+                settle()
+                com.cappielloantonio.tempo.testing.Sonic.answer(screen!!.server.last("searchSonicText"), *answer)
+                settle()
+            }
+            shoot(name)
+        } finally {
+            network.close()
+        }
+    }
+
+    @Test
+    fun soundStart() = bySound("sound_start")
+
+    @Test
+    fun soundResults() = bySound("sound_results", null, "s2", "x9", "s1", "s3")
+
+    @Test
+    fun soundResultsDark() = bySound("sound_results_dark", "+night", "s2", "x9", "s1", "s3")
+
+    @Test
+    fun soundStartGreek() = bySound("sound_start_el", "+el")
 
     @Test
     fun nothingFoundInsideAScope() {
