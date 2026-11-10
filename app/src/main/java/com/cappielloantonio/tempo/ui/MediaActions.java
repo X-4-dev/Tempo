@@ -170,15 +170,25 @@ public final class MediaActions {
     }
 
     /**
-     * Plays {@code seed} at once and adds similar songs when they arrive. The toasts go through the
-     * application: the sheet that asked is closed by then.
+     * The song's Instant Mix from AudioMuse: the seed and the songs like it, once AudioMuse answers;
+     * nothing plays when it can't (spec 2026-11-09 T3). The toasts go through the application: the
+     * sheet that asked is closed by then. The mini player comes up through the screen shown then.
      */
     public static void instantMix(@NonNull FragmentActivity activity, @NonNull Child seed) {
-        Context app = activity.getApplicationContext();
+        Later later = later(activity);
+        Context app = later.app();
         Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_generating, Toast.LENGTH_SHORT).show();
-        MediaManager.startInstantMix(browser(activity), seed, 20, () ->
-                Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show());
-        peek(activity);
+        MediaManager.startInstantMix(browser(activity), seed, INSTANT_MIX_SIZE, later::showMiniPlayer,
+                () -> Toast.makeText(app, R.string.song_bottom_sheet_instant_mix_empty, Toast.LENGTH_SHORT).show(),
+                () -> mixUnavailable(app));
+    }
+
+    /** Songs an Instant Mix asks AudioMuse for, from the song menu, Home, the player and the album menu. */
+    public static final int INSTANT_MIX_SIZE = 20;
+
+    /** Said when a mix's AudioMuse call couldn't be made or failed: nothing plays (O2). */
+    public static void mixUnavailable(@NonNull Context app) {
+        Toast.makeText(app, R.string.audiomuse_mix_unavailable, Toast.LENGTH_SHORT).show();
     }
 
     /**

@@ -83,7 +83,6 @@ class PlayerBottomSheetViewModelTest {
         store = FakePreferences.installOn(app)
         `when`(songRepository.getSong(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<Child>()).also(songRequests::add).second }
         `when`(songRepository.getSongLyrics(any())).thenAnswer { (it.getArgument<Child>(0).id to MutableLiveData<String>()).also(lyricsRequests::add).second }
-        `when`(songRepository.getInstantMix(anyString(), anyInt())).thenAnswer { MutableLiveData<List<Child>>() }
         `when`(albumRepository.getAlbum(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<AlbumID3>()).also(albumRequests::add).second }
         `when`(artistRepository.getArtist(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<ArtistID3>()).also(artistRequests::add).second }
         `when`(openRepository.getLyricsBySongId(anyString())).thenAnswer { (it.getArgument<String>(0) to MutableLiveData<LyricsList>()).also(structuredRequests::add).second }
@@ -117,6 +116,23 @@ class PlayerBottomSheetViewModelTest {
         val captor = ArgumentCaptor.forClass(LyricsCache::class.java)
         verify(repository(LyricsRepository::class.java)).insert(captor.capture())
         return captor.value
+    }
+
+    // ---- The player's mix button ---------------------------------------------------------------
+
+    @Test
+    fun instantMixAsksAudioMuseForTwentyLikeTheSongMenu() {
+        val sonic = org.mockito.Mockito.mock(com.cappielloantonio.tempo.sonic.SonicRepository::class.java)
+        com.cappielloantonio.tempo.AppContainer.install(object : com.cappielloantonio.tempo.AppContainer() {
+            override fun sonic() = sonic
+        })
+        try {
+            val answer = org.mockito.Mockito.mock(com.cappielloantonio.tempo.sonic.SonicAnswer::class.java)
+            viewModel.instantMix(song("s1"), answer)
+            verify(sonic).similarTracks("s1", 20, answer)
+        } finally {
+            com.cappielloantonio.tempo.AppContainer.install(null)
+        }
     }
 
     // ---- The playing song's details ------------------------------------------------------------

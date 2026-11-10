@@ -270,6 +270,7 @@
     <string name="song_bottom_sheet_instant_mix">Instant mix</string>
     <string name="song_bottom_sheet_instant_mix_generating">Making a mix…</string>
     <string name="song_bottom_sheet_instant_mix_empty">Couldn\'t make a mix for this song</string>
+    <string name="audiomuse_mix_unavailable">This mix needs AudioMuse, which isn\'t available right now</string>
     <string name="song_bottom_sheet_play_next">Play next</string>
     <string name="song_bottom_sheet_rate">Rate</string>
     <string name="song_bottom_sheet_remove">Remove</string>

@@ -190,7 +190,7 @@ class ItemSheetsTest {
         openSong()
         tap(R.string.song_bottom_sheet_instant_mix)
 
-        screen.media.verify { MediaManager.startInstantMix(anyFuture(), any(Child::class.java), eq(20), any()) }
+        screen.media.verify { MediaManager.startInstantMix(anyFuture(), any(Child::class.java), eq(20), any(), any(), any()) }
         assertEquals(null, sheet())
     }
 
@@ -232,6 +232,45 @@ class ItemSheetsTest {
             R.string.album_bottom_sheet_add_to_queue, R.string.album_bottom_sheet_download_all, R.string.album_bottom_sheet_add_to_playlist,
             R.string.album_bottom_sheet_go_to_artist,
         ), rows())
+    }
+
+    /** Runs [block] with the phone online (Robolectric's default network has no internet). */
+    private fun online(block: () -> Unit) {
+        val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
+        try {
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(false)
+            block()
+        } finally {
+            network.close()
+        }
+    }
+
+    @Test
+    fun anAlbumMixWhenAudioMuseIsUnavailableToastsAndPlaysNothing() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise()
+        openAlbum()
+        tap(R.string.album_bottom_sheet_instant_mix)
+
+        assertEquals(context.getString(R.string.audiomuse_mix_unavailable), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(0, screen.server.count("getSonicSimilarTracks"))
+        screen.media.verify({ MediaManager.startQueue(anyFuture(), org.mockito.ArgumentMatchers.anyList(), org.mockito.ArgumentMatchers.anyInt(), any(QueueSource::class.java)) }, org.mockito.Mockito.never())
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun anAlbumMixSeedsFromItsTracksAndPlaysTheAnswer() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+        openAlbum()
+        tap(R.string.album_bottom_sheet_instant_mix)
+
+        val calls = screen.server.calls("getSonicSimilarTracks")
+        assertEquals(listOf("s1", "s2"), calls.map { it.arg<String>(0) })
+        assertEquals(listOf(11, 11), calls.map { it.arg<Int>(1) })
+        com.cappielloantonio.tempo.testing.Sonic.answer(calls[0], "x1", "s2")
+        com.cappielloantonio.tempo.testing.Sonic.answer(calls[1], "x2")
+        settle()
+
+        screen.media.verify { MediaManager.startQueue(anyFuture(), argThat<List<Child>> { it.map { song -> song.id } == listOf("x1", "x2") }, eq(0), argThat<QueueSource> { it.type == QueueSource.Type.MIX_ALBUM }) }
     }
 
     @Test

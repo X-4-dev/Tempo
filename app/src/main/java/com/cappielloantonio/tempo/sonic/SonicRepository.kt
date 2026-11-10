@@ -26,10 +26,10 @@ interface SonicAnswer {
  * caller asked.
  */
 class SonicRepository {
-    /** Songs like [seed], without it: Instant Mix and Continuous Play (`sonicSimilarity`). */
-    fun similarTracks(seed: Child, count: Int, answer: SonicAnswer) {
+    /** Songs like the song [seedId], without it: Instant Mix and Continuous Play (`sonicSimilarity`). */
+    fun similarTracks(seedId: String, count: Int, answer: SonicAnswer) {
         if (!usable(OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable(), answer)) return
-        ask(client().getSonicSimilarTracks(seed.id, count), { matches -> matches.filter { it.entry?.id != seed.id } }, answer)
+        ask(client().getSonicSimilarTracks(seedId, count), { matches -> matches.filter { it.entry?.id != seedId } }, answer)
     }
 
     /**

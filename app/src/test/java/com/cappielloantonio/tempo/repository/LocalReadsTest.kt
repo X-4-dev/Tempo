@@ -809,44 +809,6 @@ class LocalReadsTest {
     }
 
     @Test
-    fun theSongInstantMixReadsLocally() {
-        library().mixLibrary()
-
-        val mix = answers(SongRepository().getInstantMix("s1", 20)).last()!!
-
-        // Its callers (Continuous Play, the player's mix button) add it after the song playing: the
-        // seed in it played twice (emulator check 2026-10-23)
-        assertEquals(setOf("s2", "t1", "t2"), mix.map { it.id }.toSet())
-        assertNoMetadataRequests()
-    }
-
-    @Test
-    fun theAlbumInstantMixReadsLocally() {
-        library().mixLibrary()
-        val mixes = mutableListOf<List<*>>()
-
-        AlbumRepository().getInstantMix(AlbumID3().apply { id = "al1"; artistId = "ar1" }, 20) { media ->
-            mixes += media
-        }
-        library!!.idle()
-
-        assertEquals(setOf("s1", "s2", "t1", "t2"), mixes.single().map { (it as Child).id }.toSet())
-        assertNoMetadataRequests()
-    }
-
-    @Test
-    fun similarToATrackReadsLocally() {
-        library().mixLibrary()
-        val answers = mutableListOf<List<Child>>()
-
-        SongRepository().getSimilarToTrack(Child(id = "s1", artistId = "ar1"), 20) { answers += it }
-        library!!.idle()
-
-        assertEquals(setOf("s2", "t1", "t2"), answers.single().map { it.id }.toSet())
-        assertNoMetadataRequests()
-    }
-
-    @Test
     fun theArtistPagesInfoAndTopSongsReadLocally() {
         library().mixLibrary()
 

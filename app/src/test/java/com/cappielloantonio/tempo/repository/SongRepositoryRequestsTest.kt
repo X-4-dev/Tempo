@@ -59,18 +59,6 @@ class SongRepositoryRequestsTest {
     private fun ids(songs: List<Child>?) = songs?.map { it.id }
 
     @Test
-    fun anUnknownSongsMixesAnswerWithoutARequest() {
-        // The mixes read the synced artist data (LocalReadsTest, LocalArtistDataTest)
-        val mix = repository.getInstantMix("unknown", 20)
-        var similar: List<Child>? = null
-        repository.getSimilarToTrack(Child(id = "unknown", artistId = "artist"), 10) { similar = it }
-
-        assertNull(mix.value)
-        assertEquals(emptyList<String>(), ids(similar))
-        assertEquals(0, server.count("getSimilarSongs2") + server.count("getSimilarSongs"))
-    }
-
-    @Test
     fun scrobbleIsSent() {
         repository.scrobble("song", true)
 

@@ -279,18 +279,6 @@ public class AlbumRepository {
     }
 
     /**
-     * The album's instant mix from the synced artist data (never the server), leaning towards the
-     * album's genres and years. Calls back once: an empty list when there's nothing to mix.
-     */
-    public void getInstantMix(@NonNull AlbumID3 album, int count, @NonNull Consumer<List<Child>> callback) {
-        LocalLibrary library = LocalLibrary.get();
-        LibraryDatabase db = library.database();
-
-        library.read(() -> db == null ? new ArrayList<Child>() : LocalStarred.apply(LocalArtistData.albumMix(db, album.getId(), count), FavoriteRegistry.Kind.SONG),
-                callback::accept, () -> callback.accept(new ArrayList<>()));
-    }
-
-    /**
      * Flashback's decades (plan deviation 16), from the local copy: those from 1920 to this year
      * that have an album, oldest first. No answer without albums, as for an empty reply.
      */

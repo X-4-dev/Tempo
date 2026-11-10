@@ -313,8 +313,9 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
      * shared and emptied by each call, so every earlier tap's observer queued the next answer too.
      */
     @NonNull
-    public LiveData<List<Child>> getMediaInstantMix(@NonNull Child media) {
-        return songRepository.getInstantMix(media.getId(), 20);
+    /** The song's Instant Mix from AudioMuse, to add after it (spec 2026-11-09 T3). */
+    public void instantMix(@NonNull Child media, @NonNull com.cappielloantonio.tempo.sonic.SonicAnswer answer) {
+        com.cappielloantonio.tempo.AppContainer.get().sonic().similarTracks(media.getId(), com.cappielloantonio.tempo.ui.MediaActions.INSTANT_MIX_SIZE, answer);
     }
 
     @NonNull

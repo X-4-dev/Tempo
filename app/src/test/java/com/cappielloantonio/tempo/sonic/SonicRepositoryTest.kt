@@ -71,7 +71,7 @@ class SonicRepositoryTest {
 
     private fun seed() = Child(id = "s1").apply { title = "One" }
 
-    private fun similar(count: Int = 20) = Recorder().also { repository.similarTracks(seed(), count, it); library.idle() }
+    private fun similar(count: Int = 20) = Recorder().also { repository.similarTracks("s1", count, it); library.idle() }
 
     @Test
     fun offlineIsUnavailableWithoutARequest() {
@@ -104,7 +104,7 @@ class SonicRepositoryTest {
     @Test
     fun aRefusalIsUnavailable() {
         val r = Recorder()
-        repository.similarTracks(seed(), 20, r)
+        repository.similarTracks("s1", 20, r)
         server.only("getSonicSimilarTracks").refuse(0, "AudioMuse is down")
         library.idle()
         assertEquals(true, r.unavailable)
@@ -113,10 +113,10 @@ class SonicRepositoryTest {
     @Test
     fun anHttpErrorOrNoReplyIsUnavailable() {
         val a = Recorder()
-        repository.similarTracks(seed(), 20, a)
+        repository.similarTracks("s1", 20, a)
         server.last("getSonicSimilarTracks").httpError(502)
         val b = Recorder()
-        repository.similarTracks(seed(), 20, b)
+        repository.similarTracks("s1", 20, b)
         server.last("getSonicSimilarTracks").fail()
         library.idle()
         assertEquals(true, a.unavailable)
@@ -126,7 +126,7 @@ class SonicRepositoryTest {
     @Test
     fun similarTracksAsksForTheCountAndDropsTheSeed() {
         val r = Recorder()
-        repository.similarTracks(seed(), 20, r)
+        repository.similarTracks("s1", 20, r)
         val call = server.only("getSonicSimilarTracks")
         assertEquals("s1", call.arg<String>(0))
         assertEquals(20, call.arg<Int>(1))
@@ -138,7 +138,7 @@ class SonicRepositoryTest {
     @Test
     fun anOkAnswerWithNothingIsEmptyNotUnavailable() {
         val r = Recorder()
-        repository.similarTracks(seed(), 20, r)
+        repository.similarTracks("s1", 20, r)
         server.only("getSonicSimilarTracks").reply { }
         library.idle()
         assertEquals(emptyList<String>(), r.songs)

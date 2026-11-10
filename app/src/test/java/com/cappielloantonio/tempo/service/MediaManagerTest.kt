@@ -92,9 +92,12 @@ class MediaManagerTest {
     private val songs = mock(SongRepository::class.java)
 
     // What the mix code asked the song repositories for; each test answers them itself
-    private val similarAnswers = mutableListOf<SongRepository.SimilarSongsCallback>()
     private val genreAnswers = mutableListOf<Pair<String, SongRepository.SimilarSongsCallback>>()
     private val mixRequests = mutableListOf<String>()
+
+    // What the mix code asked AudioMuse for (seed id, count, answer); each test answers them itself
+    private val sonic = mock(com.cappielloantonio.tempo.sonic.SonicRepository::class.java)
+    private val sonicAsks = mutableListOf<Triple<String, Int, com.cappielloantonio.tempo.sonic.SonicAnswer>>()
 
     private val artists = mock(ArtistRepository::class.java)
 
@@ -174,18 +177,15 @@ class MediaManagerTest {
         app.`when`<Context> { App.getContext() }.thenReturn(androidx.test.core.app.ApplicationProvider.getApplicationContext())
         songs.let { repository ->
             doAnswer {
-                similarAnswers.add(it.getArgument(2))
-                null
-            }.`when`(repository).getSimilarToTrack(any(Child::class.java), anyInt(), any())
-            doAnswer {
                 genreAnswers.add(it.getArgument<String>(0) to it.getArgument(2))
                 null
             }.`when`(repository).getGenreMix(anyString(), anyInt(), any())
-            doAnswer {
-                mixRequests.add(it.getArgument(0))
-                androidx.lifecycle.MutableLiveData<List<Child>>()
-            }.`when`(repository).getInstantMix(anyString(), anyInt())
         }
+        doAnswer {
+            sonicAsks.add(Triple(it.getArgument<String>(0), it.getArgument(1), it.getArgument(2)))
+            mixRequests.add(it.getArgument<String>(0))
+            null
+        }.`when`(sonic).similarTracks(anyString(), anyInt(), anything())
         artists.let { repository ->
             doAnswer {
                 artistMixes.add(it.getArgument(1))
@@ -195,6 +195,7 @@ class MediaManagerTest {
         com.cappielloantonio.tempo.AppContainer.install(object : com.cappielloantonio.tempo.AppContainer() {
             override fun songs() = this@MediaManagerTest.songs
             override fun artists() = this@MediaManagerTest.artists
+            override fun sonic() = this@MediaManagerTest.sonic
         })
     }
 
@@ -330,32 +331,74 @@ class MediaManagerTest {
         assertEquals(listOf("set first @0 0", "play", "insert 1 ok,unrated"), events)
     }
 
-    @Test
-    fun aSongMixStillPlaysTheSeedThenItsSimilarSongs() {
-        usePlayingQueue()
+    private class MixOutcome {
+        var started = 0
         var empty = 0
+        var unavailable = 0
+    }
 
-        MediaManager.startInstantMix(future, Child(id = "seed"), 20) { empty++ }
+    private fun startInstantMix(count: Int = 20) = MixOutcome().also { o ->
+        MediaManager.startInstantMix(future, Child(id = "seed"), count, { o.started++ }, { o.empty++ }, { o.unavailable++ })
         runThreads()
-        similarAnswers.single().onSongsAvailable(songs("b", "c"))
-        runThreads()
-
-        assertEquals(listOf("set seed @0 0", "play", "insert 1 b,c"), events)
-        assertEquals(0, empty)
     }
 
     @Test
-    fun aSongMixWithNothingSimilarSaysSo() {
+    fun anInstantMixPlaysTheSeedThenTheAnswerOnce() {
         usePlayingQueue()
-        var empty = 0
-
-        MediaManager.startInstantMix(future, Child(id = "seed"), 20) { empty++ }
-        runThreads()
-        similarAnswers.single().onSongsAvailable(emptyList())
+        val outcome = startInstantMix()
+        assertEquals("seed" to 20, sonicAsks.single().let { it.first to it.second })
+        sonicAsks.single().third.onSongs(songs("b", "c"))
         runThreads()
 
-        assertEquals(listOf("set seed @0 0", "play"), events)
-        assertEquals(1, empty)
+        assertEquals(listOf("set seed @0 0", "play", "insert 1 b,c"), events)
+        assertEquals(1, outcome.started)
+        assertEquals(0, outcome.empty + outcome.unavailable)
+    }
+
+    @Test
+    fun nothingPlaysBeforeTheAnswer() {
+        usePlayingQueue()
+        val outcome = startInstantMix()
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(0, outcome.started)
+    }
+
+    @Test
+    fun anUnavailableMixPlaysNothing() {
+        usePlayingQueue()
+        val outcome = startInstantMix()
+        sonicAsks.single().third.onUnavailable()
+        runThreads()
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(1, outcome.unavailable)
+        assertEquals(0, outcome.empty + outcome.started)
+    }
+
+    @Test
+    fun aSongMixWithNothingSimilarSaysSoAndPlaysNothing() {
+        usePlayingQueue()
+        val outcome = startInstantMix()
+        sonicAsks.single().third.onSongs(emptyList())
+        runThreads()
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(1, outcome.empty)
+        assertEquals(0, outcome.unavailable + outcome.started)
+    }
+
+    @Test
+    fun aMixAllBelowTheMinimumRatingIsEmpty() {
+        usePlayingQueue()
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        val outcome = startInstantMix()
+        sonicAsks.single().third.onSongs(listOf(rated("low", 1), rated("lower", 2)))
+        runThreads()
+
+        assertEquals(emptyList<String>(), events)
+        assertEquals(1, outcome.empty)
+        assertEquals(0, outcome.unavailable)
     }
 
     @Test
@@ -488,19 +531,16 @@ class MediaManagerTest {
     }
 
     @Test
-    fun aSongMixsSimilarSongsAnsweredAfterARotationFollowTheSeed() {
+    fun aSongMixAnsweredAfterARotationPlaysThroughTheNewActivitysBrowser() {
         usePlayingQueue()
-        MediaManager.startInstantMix(future, Child(id = "seed"), 20) {}
-        runThreads()
-        assertEquals(listOf("set seed @0 0", "play"), events)
+        startInstantMix()
 
-        // The same player behind the new browser: the seed is playing there
-        val rotated = rotate().apply { playing.add("seed") }
+        val rotated = rotate()
         try {
-            similarAnswers.single().onSongsAvailable(songs("b", "c"))
+            sonicAsks.single().third.onSongs(songs("b", "c"))
             runThreads()
 
-            assertEquals(listOf("insert 1 b,c"), rotated.events)
+            assertEquals(listOf("set seed @0 0", "play", "insert 1 b,c"), rotated.events)
         } finally {
             MediaManager.browserClosed(rotated.future)
         }
@@ -1500,6 +1540,22 @@ class MediaManagerTest {
         runThreads()
 
         assertEquals(listOf("last"), mixRequests)
+        assertEquals(10, sonicAsks.single().second)
+    }
+
+    @Test
+    fun continuousPlayAddsNothingWhenAudioMuseIsUnavailable() {
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val player = mock(androidx.media3.common.Player::class.java)
+
+        MediaManager.continuousPlay(item("last"), player)
+        runThreads()
+        sonicAsks.single().third.onUnavailable()
+        runThreads()
+
+        verify(player, never()).addMediaItems(anyInt(), anyList())
+        // Marked as just asked, so the next song doesn't ask again at once
+        assertFalse(com.cappielloantonio.tempo.util.Preferences.isInstantMixUsable())
     }
 
     @Test
@@ -1518,8 +1574,6 @@ class MediaManagerTest {
     @Test
     fun aMixAskedForWhileAQueueRestoresStaysOutOfIt() {
         `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
-        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
-        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
         val player = shuffledPlayer(current = 1, order = intArrayOf(0, 2, 1))
 
         MediaManager.continuousPlayIfQueueEnds(player)
@@ -1528,7 +1582,7 @@ class MediaManagerTest {
         // The stored order lands: two songs still follow this one
         `when`(player.currentTimeline).thenReturn(TestTimeline(3, intArrayOf(1, 2, 0)))
         `when`(player.nextMediaItemIndex).thenReturn(2)
-        answer.value = songs("m1", "m2")
+        sonicAsks.single().third.onSongs(songs("m1", "m2"))
         runThreads()
 
         verify(player, never()).addMediaItems(anyInt(), anyList())
@@ -1537,13 +1591,11 @@ class MediaManagerTest {
     @Test
     fun aMixAtARealEndGoesAfterEverySong() {
         `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
-        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
-        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
         val player = shuffledPlayer(current = 1, order = intArrayOf(0, 2, 1))
 
         MediaManager.continuousPlayIfQueueEnds(player)
         runThreads()
-        answer.value = songs("m1", "m2")
+        sonicAsks.single().third.onSongs(songs("m1", "m2"))
         runThreads()
 
         verify(player).addMediaItems(eq(3), anyList())
@@ -1554,13 +1606,11 @@ class MediaManagerTest {
     @Test
     fun aMixAtTheEndOfAShuffleIsWhatPlaysNext() {
         `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
-        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
-        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
         val player = exoPlayerAtTheEnd(shuffle = true, before = TestTimeline(3, intArrayOf(0, 2, 1)), after = TestTimeline(5, intArrayOf(3, 0, 2, 4, 1)))
 
         MediaManager.continuousPlayIfQueueEnds(player)
         runThreads()
-        answer.value = songs("m1", "m2")
+        sonicAsks.single().third.onSongs(songs("m1", "m2"))
         runThreads()
 
         val order = org.mockito.ArgumentCaptor.forClass(androidx.media3.exoplayer.source.ShuffleOrder::class.java)
@@ -1573,13 +1623,11 @@ class MediaManagerTest {
     @Test
     fun aMixWithoutShuffleLeavesTheShuffleOrderAlone() {
         `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
-        val answer = androidx.lifecycle.MutableLiveData<List<Child>>()
-        doAnswer { answer }.`when`(songs).getInstantMix(anyString(), anyInt())
         val player = exoPlayerAtTheEnd(shuffle = false, before = TestTimeline(2), after = TestTimeline(4))
 
         MediaManager.continuousPlayIfQueueEnds(player)
         runThreads()
-        answer.value = songs("m1", "m2")
+        sonicAsks.single().third.onSongs(songs("m1", "m2"))
         runThreads()
 
         verify(player).addMediaItems(eq(2), anyList())

@@ -111,7 +111,7 @@ class HomeClicksTest {
         })
         screen.idle()
 
-        screen.media.verify { MediaManager.startInstantMix(any(), any(), eq(20), any()) }
+        screen.media.verify { MediaManager.startInstantMix(any(), any(), eq(20), any(), any(), any()) }
     }
 
     @Test
