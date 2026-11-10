@@ -304,8 +304,11 @@ public class SongListPageFragment extends Fragment implements Navigates {
     private void setSongListPageSubtitle(List<Child> children) {
         listCouldNotLoad = children == null;
         if (children == null) {
-            // Couldn't load (a starred list): the page's error line says so, as for a genre
+            // Couldn't load (a starred list): the page's error line says so, as for a genre. Similar-sounding
+            // songs fail when AudioMuse does, not the connection (owner, 2026-11-10)
             bind.pageSubtitleLabel.setText(null);
+            bind.songListErrorTextView.setText(Constants.MEDIA_SOUNDS_LIKE_SONG.equals(songListPageViewModel.title)
+                    ? R.string.song_list_page_sounds_like_unavailable : R.string.song_list_page_load_error);
             bind.songListErrorTextView.setVisibility(View.VISIBLE);
             return;
         }

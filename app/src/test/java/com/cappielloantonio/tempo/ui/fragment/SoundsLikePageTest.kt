@@ -98,4 +98,15 @@ class SoundsLikePageTest {
         assertEquals(context.getString(R.string.audiomuse_unavailable), ShadowToast.getTextOfLatestToast())
         assertNull(songs())
     }
+
+    @Test
+    fun theUnavailableLineBlamesAudioMuseNotTheConnection() {
+        // Owner, 2026-11-10: "Check your connection" misled when AudioMuse was what failed
+        Sonic.advertise()
+        open()
+
+        val line = screen.page.requireView().findViewById<android.widget.TextView>(R.id.song_list_error_text_view)
+        assertEquals(android.view.View.VISIBLE, line.visibility)
+        assertEquals(context.getString(R.string.song_list_page_sounds_like_unavailable), line.text.toString())
+    }
 }
