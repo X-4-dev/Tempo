@@ -137,10 +137,10 @@
     <string name="search_smart_order">Ταξινόμηση: %1$s</string>
     <string name="search_smart_nothing">Προσθέστε πρώτα μια λέξη ή ένα φίλτρο.</string>
     <!-- Αναζήτηση με ήχο (spec 2026-11-09 T4, plan 3) -->
-    <string name="search_mode_words">Λέξεις</string>
-    <string name="search_mode_sound">Με ήχο</string>
+    <string name="search_mode_words">Αναζήτηση</string>
+    <string name="search_mode_sound">Περιγραφή</string>
     <string name="search_mode">Τρόπος αναζήτησης</string>
-    <string name="search_bar_hint_sound">Περιγράψτε έναν ήχο</string>
+    <string name="search_bar_hint_sound">Περιγράψτε ένα τραγούδι</string>
     <string name="search_sound_start">Περιγράψτε τι θέλετε να ακούσετε και πατήστε αναζήτηση. Ή δοκιμάστε κάποιο από αυτά:</string>
     <string name="search_sound_searching">Αναζήτηση με ήχο… μπορεί να πάρει έως και μισό λεπτό</string>
     <string name="search_sound_unavailable">Η αναζήτηση με ήχο χρειάζεται το AudioMuse, που δεν είναι διαθέσιμο αυτή τη στιγμή</string>

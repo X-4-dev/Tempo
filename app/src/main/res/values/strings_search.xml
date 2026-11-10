@@ -136,11 +136,11 @@
     <string name="search_smart_left_scope">Uses the whole library, not just %1$s.</string>
     <string name="search_smart_order">Sorted by: %1$s</string>
     <string name="search_smart_nothing">Add a word or a filter first.</string>
-    <!-- Search by sound (spec 2026-11-09 T4, plan 3). The two mode labels are the owner's placeholders -->
-    <string name="search_mode_words">Words</string>
-    <string name="search_mode_sound">By sound</string>
+    <!-- Search by sound (spec 2026-11-09 T4, plan 3). Mode labels: the owner's, 2026-11-10 -->
+    <string name="search_mode_words">Search</string>
+    <string name="search_mode_sound">Describe</string>
     <string name="search_mode">Search mode</string>
-    <string name="search_bar_hint_sound">Describe a sound</string>
+    <string name="search_bar_hint_sound">Describe a song</string>
     <string name="search_sound_start">Describe what you want to hear, then search. Or try one of these:</string>
     <string name="search_sound_searching">Searching by sound… this can take up to half a minute</string>
     <string name="search_sound_unavailable">Search by sound needs AudioMuse, which isn\'t available right now</string>

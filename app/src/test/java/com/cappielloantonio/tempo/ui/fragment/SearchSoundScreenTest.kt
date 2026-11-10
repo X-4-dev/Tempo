@@ -173,7 +173,7 @@ class SearchSoundScreenTest {
         assertEquals(View.VISIBLE, view(R.id.search_type_chips).visibility)
         bySound()
         assertEquals(View.GONE, view(R.id.search_type_chips).visibility)
-        assertEquals("Describe a sound", (view(R.id.search_input) as EditText).hint.toString())
+        assertEquals("Describe a song", (view(R.id.search_input) as EditText).hint.toString())
         // Typing asks nothing
         (view(R.id.search_input) as EditText).setText("rainy")
         settle()
