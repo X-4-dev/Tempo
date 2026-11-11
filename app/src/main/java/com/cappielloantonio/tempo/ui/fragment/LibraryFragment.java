@@ -160,9 +160,11 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Override
     public void onResume() {
         super.onResume();
-        offerBlend();
-        // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
-        MediaActions.refreshBlendOffer(this::offerBlend);
+        if (setUp.contains(Constants.LIBRARY_SECTOR_BLEND)) {
+            offerBlend();
+            // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
+            MediaActions.refreshBlendOffer(this::offerBlend);
+        }
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
         if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
@@ -199,6 +201,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     private void initShownSections() {
         Map<String, Runnable> sections = new HashMap<>();
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, this::initArtistsEntry);
+        sections.put(Constants.LIBRARY_SECTOR_BLEND, this::initBlendEntry);
         sections.put(Constants.LIBRARY_SECTOR_ALBUMS, this::initAlbumView);
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS, this::initArtistView);
         sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
@@ -250,23 +253,18 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         PageChrome.tabBar(this, materialToolbar);
     }
 
-    // The Artists A–Z card and the Blend card share a section: shown while either is
-    private void showArtistsCard(boolean shown) {
-        if (bind == null) return;
-        bind.libraryArtistsCard.setVisibility(shown ? View.VISIBLE : View.GONE);
-        showEntrySector();
+    /**
+     * The Blend's section (spec 2026-11-09 T5; its own in Reorganize, owner 2026-11-11): a card into the
+     * Blend page, shown while AudioMuse's Song Alchemy can be used (offered, online).
+     */
+    private void initBlendEntry() {
+        bind.libraryBlendCard.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.action_libraryFragment_to_blendFragment, null));
+        offerBlend();
     }
 
-    /** The Blend card (spec 2026-11-09 T5), while AudioMuse's Song Alchemy can be used: offered, online. */
     private void offerBlend() {
         if (bind == null) return;
-        bind.libraryBlendCard.setVisibility(MediaActions.blendAvailable() ? View.VISIBLE : View.GONE);
-        showEntrySector();
-    }
-
-    private void showEntrySector() {
-        boolean any = bind.libraryArtistsCard.getVisibility() == View.VISIBLE || bind.libraryBlendCard.getVisibility() == View.VISIBLE;
-        bind.libraryMusicFolderSector.setVisibility(any ? View.VISIBLE : View.GONE);
+        bind.libraryBlendSector.setVisibility(MediaActions.blendAvailable() ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -275,12 +273,8 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
      * folders hides it.
      */
     private void initArtistsEntry() {
-        bind.libraryBlendCard.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.action_libraryFragment_to_blendFragment, null));
-        // Hidden until the counts (or last time's) say there are artists
-        bind.libraryArtistsCard.setVisibility(View.GONE);
-        offerBlend();
         if (!Preferences.isMusicDirectorySectionVisible()) {
-            showArtistsCard(false);
+            bind.libraryMusicFolderSector.setVisibility(View.GONE);
             return;
         }
 
@@ -304,7 +298,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         int lastArtists = Preferences.getSectionRows(LAST_ARTIST_COUNT, 0);
         if (lastArtists > 0) {
             libraryCounts = new LibraryCounts(lastArtists, Preferences.getSectionRows(LAST_ALBUM_COUNT, 0), 0);
-            showArtistsCard(true);
+            bind.libraryMusicFolderSector.setVisibility(View.VISIBLE);
             showArtistsCaption();
         }
 
@@ -313,7 +307,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             libraryCounts = counts;
             Preferences.setSectionRows(LAST_ARTIST_COUNT, counts.getArtists());
             Preferences.setSectionRows(LAST_ALBUM_COUNT, counts.getAlbums());
-            showArtistsCard(counts.getArtists() > 0);
+            bind.libraryMusicFolderSector.setVisibility(counts.getArtists() > 0 ? View.VISIBLE : View.GONE);
             showArtistsCaption();
         });
         libraryViewModel.getMusicFolders().observe(getViewLifecycleOwner(), folders -> {
@@ -524,6 +518,9 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             switch (sector.getId()) {
                 case Constants.LIBRARY_SECTOR_ARTISTS_ENTRY:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryMusicFolderSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_BLEND:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryBlendSector);
                     break;
                 case Constants.LIBRARY_SECTOR_ALBUMS:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryAlbumSector);

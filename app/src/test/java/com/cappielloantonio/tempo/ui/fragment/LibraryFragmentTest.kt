@@ -257,7 +257,7 @@ class LibraryFragmentTest {
     fun withNothingSavedTheSectionsKeepTheirOrderAndReorganizeComesLast() {
         open()
 
-        assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_album_sector, R.id.library_artist_sector,
+        assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_blend_sector, R.id.library_album_sector, R.id.library_artist_sector,
             R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_shares_sector,
             R.id.library_sector_rearrangement_button), shownSections())
     }
@@ -271,9 +271,9 @@ class LibraryFragmentTest {
         ))
         open()
 
-        // The four left out of the saved list (saved before they existed) follow, shown
+        // The five left out of the saved list (saved before they existed) follow, shown
         assertEquals(listOf(R.id.library_playlist_sector, R.id.library_album_sector, R.id.library_music_folder_sector,
-            R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_shares_sector,
+            R.id.library_blend_sector, R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_shares_sector,
             R.id.library_sector_rearrangement_button), shownSections())
     }
 
@@ -364,8 +364,8 @@ class LibraryFragmentTest {
         rows.measure(0, 0)
         rows.layout(0, 0, 1000, 2000)
 
-        // Untick Albums, the second row
-        (rows.findViewHolderForAdapterPosition(1)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
+        // Untick Albums, the third row (under Artists A–Z and Blend)
+        (rows.findViewHolderForAdapterPosition(2)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
         alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
 
@@ -452,8 +452,8 @@ class LibraryFragmentTest {
         (dialog.dialog as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
         screen.idle()
 
-        assertEquals(8, shownSections().size)
-        assertEquals(R.id.library_album_sector, shownSections()[1])
+        assertEquals(9, shownSections().size)
+        assertEquals(R.id.library_album_sector, shownSections()[2])
     }
 
     // ---- The Blend card (spec 2026-11-09 T5, owner 2026-11-11) ---------------------------------
@@ -474,7 +474,7 @@ class LibraryFragmentTest {
         synced()
         open()
 
-        assertEquals(View.VISIBLE, view(R.id.library_blend_card).visibility)
+        assertEquals(View.VISIBLE, view(R.id.library_blend_sector).visibility)
         view(R.id.library_blend_card).performClick()
         screen.idle()
         assertEquals(R.id.blendFragment, screen.destination)
@@ -485,9 +485,9 @@ class LibraryFragmentTest {
         com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
         open()
 
-        assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
-        assertEquals(View.GONE, view(R.id.library_artists_card).visibility)
-        assertEquals(View.VISIBLE, view(R.id.library_blend_card).visibility)
+        // Its own section: shown without the Artists A–Z one
+        assertEquals(View.GONE, view(R.id.library_music_folder_sector).visibility)
+        assertEquals(View.VISIBLE, view(R.id.library_blend_sector).visibility)
     }
 
     @Test
@@ -496,7 +496,7 @@ class LibraryFragmentTest {
             com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
             synced()
             open()
-            assertEquals(View.GONE, view(R.id.library_blend_card).visibility)
+            assertEquals(View.GONE, view(R.id.library_blend_sector).visibility)
         }
         withNetwork(offline = true) {
             com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
@@ -505,7 +505,66 @@ class LibraryFragmentTest {
             screen.open(R.id.libraryFragment)
             library.idle()
             screen.idle()
-            assertEquals(View.GONE, view(R.id.library_blend_card).visibility)
+            assertEquals(View.GONE, view(R.id.library_blend_sector).visibility)
         }
+    }
+
+    // Owner 2026-11-11: Blend and Artists A–Z are reorganized and turned off independently
+    @Test
+    fun blendIsItsOwnSectionInReorganize() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", false, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_BLEND, "Blend", true, 3),
+        ))
+        synced()
+        open()
+
+        assertEquals(listOf(R.id.library_album_sector, R.id.library_blend_sector), shownSections().take(2))
+        assertTrue(R.id.library_music_folder_sector !in shownSections())
+        assertEquals(View.VISIBLE, view(R.id.library_blend_sector).visibility)
+    }
+
+    @Test
+    fun blendUntickedLeavesArtistsAZ() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_BLEND, "Blend", false, 2),
+        ))
+        synced()
+        open()
+
+        assertEquals(R.id.library_music_folder_sector, shownSections().first())
+        assertTrue(R.id.library_blend_sector !in shownSections())
+    }
+
+    // An arrangement saved before Blend existed gets it right under Artists A–Z, where the owner put it
+    @Test
+    fun aSavedArrangementGetsBlendUnderArtistsAZ() {
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", true, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, "Playlists", true, 3),
+        ))
+        open()
+
+        assertEquals(listOf(R.id.library_album_sector, R.id.library_music_folder_sector, R.id.library_blend_sector,
+            R.id.library_playlist_sector), shownSections().take(4))
+    }
+
+    // The Blend panel sits as the Artists A–Z one does: same side and top spacing, no extra margin of its own
+    @Test
+    fun theBlendSectionIsSpacedAsArtistsAZ() {
+        open()
+        val artists = view(R.id.library_music_folder_sector)
+        val blend = view(R.id.library_blend_sector)
+        assertEquals(artists.paddingTop, blend.paddingTop)
+        assertEquals(artists.paddingStart, blend.paddingStart)
+        assertEquals(artists.paddingEnd, blend.paddingEnd)
+        val artistsCard = view(R.id.library_artists_card).layoutParams as ViewGroup.MarginLayoutParams
+        val blendCard = view(R.id.library_blend_card).layoutParams as ViewGroup.MarginLayoutParams
+        assertEquals(artistsCard.topMargin, blendCard.topMargin)
     }
 }

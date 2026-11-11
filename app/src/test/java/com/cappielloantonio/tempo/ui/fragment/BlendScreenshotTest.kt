@@ -155,4 +155,13 @@ class BlendScreenshotTest {
         settle()
         shoot("picker", root)
     }
+
+    // The Blend's own Library section under Artists A–Z: spaced as the sections around it (owner, 2026-11-11)
+    @Test
+    fun libraryWithTheBlendSection() {
+        open(null, filled = false)
+        screen!!.open(R.id.libraryFragment)
+        settle()
+        shoot("library")
+    }
 }
