@@ -90,6 +90,41 @@ class QueueRepositoryTest {
         verify(dao, never()).replaceAll(anyString(), anyList())
     }
 
+    private fun storedRows(vararg ids: String) {
+        `when`(dao.count("Q")).thenReturn(ids.size)
+        `when`(dao.getAllSimple("Q")).thenReturn(ids.mapIndexed { i, id -> Queue(Child(id = id)).apply { trackOrder = i } })
+    }
+
+    // Offline the player holds only the downloaded rows (here a, c, e): its position 2 is row 3
+    @Test
+    fun songsThePlayerTookGoAfterTheRowOfTheSongBeforeThemNotAtThePlayersPosition() {
+        storedRows("a", "b", "c", "d", "e")
+
+        repository.insertAllAfter(songs("x"), 2, "c", 0)
+
+        assertEquals(listOf("x"), inserted(3))
+    }
+
+    @Test
+    fun aSongQueuedTwiceIsFoundByWhichOfItsRowsItIs() {
+        storedRows("a", "b", "a", "c")
+
+        repository.insertAllAfter(songs("x"), 2, "a", 1)
+
+        assertEquals(listOf("x"), inserted(3))
+    }
+
+    @Test
+    fun withoutTheSongBeforeThemThePlayersPositionIsUsedClamped() {
+        storedRows("a", "b")
+
+        repository.insertAllAfter(songs("x"), 0, null, 0)
+        assertEquals(listOf("x"), inserted(0))
+
+        repository.insertAllAfter(songs("y"), 9, "gone", 0)
+        assertEquals(listOf("y"), inserted(2))
+    }
+
     @Test
     fun aStalePositionIsClampedToTheEnd() {
         `when`(dao.count("Q")).thenReturn(1)

@@ -142,6 +142,36 @@ public class QueueRepository implements QueueManager.Store {
         });
     }
 
+    /**
+     * As {@link #insertAll} without a reset, for songs the player took at {@code playerIndex}: they go
+     * after the {@code occurrence}-th row (from 0) of song {@code beforeId}, the player's item before
+     * them. The player holds only the rows it can play (offline, the downloaded ones), so its
+     * positions aren't the table's. Without that row (or with {@code beforeId} null) the position is
+     * used as it is, clamped.
+     */
+    public void insertAllAfter(List<Child> toAdd, int playerIndex, @Nullable String beforeId, int occurrence) {
+        List<Child> songs = new ArrayList<>(toAdd);
+        String id = currentQueueId();
+        if (id == null) return;
+
+        DB.write(() -> {
+            List<Queue> rows = new ArrayList<>();
+            for (Child song : songs) rows.add(new Queue(song));
+            int at = Math.max(0, Math.min(playerIndex, queueDao.count(id)));
+            if (beforeId != null) {
+                int left = occurrence;
+                List<Queue> stored = queueDao.getAllSimple(id);
+                for (int row = 0; stored != null && row < stored.size(); row++) {
+                    if (beforeId.equals(stored.get(row).getId()) && left-- == 0) {
+                        at = row + 1;
+                        break;
+                    }
+                }
+            }
+            queueDao.insertAt(id, at, rows);
+        });
+    }
+
     /** Makes {@code songs} the whole of queue {@code queueId}, current or not. */
     public void replaceSongs(String queueId, List<Child> songs) {
         List<Child> snapshot = new ArrayList<>(songs);
