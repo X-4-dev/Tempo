@@ -90,6 +90,39 @@ class SoundsLikePageTest {
         assertEquals(listOf("s2", "s3"), songs()!!.map { it.id })
     }
 
+    // Every redraw of the page (Back from an album, a rotation) sent AudioMuse the same question again
+    @Test
+    fun comingBackToThePageKeepsTheAnswerWithoutAskingAgain() {
+        Sonic.advertise("sonicSimilarity")
+        open()
+        Sonic.answer(screen.server.only("getSonicSimilarTracks"), "s2", "s3")
+        settle()
+
+        val model = ViewModelProvider(screen.page)[SongListPageViewModel::class.java]
+        model.pageDrawn()
+        model.songList
+        settle()
+
+        assertEquals(1, screen.server.count("getSonicSimilarTracks"))
+        assertEquals(listOf("s2", "s3"), songs()!!.map { it.id })
+    }
+
+    @Test
+    fun aFailedAnswerIsAskedForAgainWhenThePageComesBack() {
+        Sonic.advertise("sonicSimilarity")
+        open()
+        screen.server.only("getSonicSimilarTracks").fail()
+        settle()
+        assertNull(songs())
+
+        val model = ViewModelProvider(screen.page)[SongListPageViewModel::class.java]
+        model.pageDrawn()
+        model.songList
+        settle()
+
+        assertEquals(2, screen.server.count("getSonicSimilarTracks"))
+    }
+
     @Test
     fun theSoundsLikeModeWhenUnavailableToasts() {
         Sonic.advertise()

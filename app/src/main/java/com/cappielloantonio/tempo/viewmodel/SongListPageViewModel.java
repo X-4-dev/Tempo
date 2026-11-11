@@ -107,6 +107,11 @@ public class SongListPageViewModel extends AndroidViewModel {
     public void pageDrawn() {
         boolean random = Constants.MEDIA_BY_GENRE.equals(title) || Constants.MEDIA_BY_YEAR.equals(title);
         if (random && !Boolean.TRUE.equals(songListFailed.getValue())) return;
+        // AudioMuse's answer stays too, while it is on its way or once it came: each redraw (Back from
+        // an album, a rotation) asked AudioMuse again, a model run of up to tens of seconds for the
+        // same songs. One that failed (null) is asked again
+        boolean soundsLike = Constants.MEDIA_SOUNDS_LIKE_SONG.equals(title);
+        if (soundsLike && songList != null && !(songList.isInitialized() && songList.getValue() == null)) return;
 
         songList = null;
         songListRequest++;

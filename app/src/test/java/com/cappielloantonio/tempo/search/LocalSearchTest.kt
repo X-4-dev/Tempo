@@ -129,6 +129,24 @@ class LocalSearchTest {
         assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμας")))
     }
 
+    // Greek writes s as "ς" at a word's end and "σ" elsewhere: a word typed part way ends in the
+    // other one than the name has there, and capitals have only "Σ"
+    @Test
+    fun greekWordsMatchWhicheverSigmaTheyEndIn() {
+        library.seed {
+            artist(ArtistRow(id = "gr-ar", name = "Μάλαμας", albumCount = 1))
+            album(AlbumRow(id = "gr", name = "Τραγούδια", albumArtistId = "gr-ar", maxYear = 2000, minYear = 2000))
+            song(SongRow(id = "kosmos", albumId = "gr", title = "Κόσμος", artistId = "gr-ar", year = 2000))
+        }
+
+        // "κος" on the way to "κόσμος", as a keyboard that ends words in ς types it, and in capitals
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("κος")))
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("ΚΟΣ")))
+        // The whole word with the sigma not made final
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("κοσμοσ")))
+        assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμασ")))
+    }
+
     @Test
     fun textWithoutWordsFindsNothing() {
         assertEquals(emptyList<String>(), songIds(SearchSpec("?!")))
