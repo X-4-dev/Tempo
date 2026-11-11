@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import android.graphics.drawable.Drawable;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -15,6 +16,7 @@ import androidx.recyclerview.widget.LinearLayoutManager;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentBlendBinding;
+import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.sonic.BlendItem;
 import com.cappielloantonio.tempo.sonic.BlendSide;
@@ -30,6 +32,8 @@ import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.viewmodel.BlendStatus;
 import com.cappielloantonio.tempo.viewmodel.BlendViewModel;
+import com.bumptech.glide.request.target.CustomTarget;
+import com.bumptech.glide.request.transition.Transition;
 import com.google.android.material.chip.Chip;
 import com.google.android.material.chip.ChipGroup;
 import com.google.android.material.dialog.MaterialAlertDialogBuilder;
@@ -193,8 +197,13 @@ public class BlendFragment extends Fragment implements ClickCallback {
             chip.setText(second != null ? getString(R.string.blend_chip, item.getTitle(), second) : item.getTitle());
             if (item.getKind() == BlendItem.Kind.ARTIST) {
                 chip.setChipIconResource(R.drawable.ic_person);
-                chip.setChipIconVisible(true);
+            } else {
+                // Board 4: the song's cover, a note until it loads (or if it has none)
+                chip.setChipIconResource(R.drawable.ic_placeholder_song);
+                chip.setChipIconTint(null);
+                loadCover(chip, item);
             }
+            chip.setChipIconVisible(true);
             // A long title (or the Greek note) ends in "…" rather than cut
             chip.setEllipsize(android.text.TextUtils.TruncateAt.END);
             if (gone) chip.setAlpha(0.6f);
@@ -203,6 +212,23 @@ public class BlendFragment extends Fragment implements ClickCallback {
             chip.setOnCloseIconClickListener(v -> viewModel.remove(item));
             group.addView(chip);
         }
+    }
+
+    private void loadCover(Chip chip, BlendItem item) {
+        if (item.getCoverArt() == null) return;
+        CustomGlideRequest.Builder
+                .from(requireContext(), item.getCoverArt(), CustomGlideRequest.ResourceType.Song)
+                .build()
+                .into(new CustomTarget<Drawable>() {
+                    @Override
+                    public void onResourceReady(@NonNull Drawable cover, @Nullable Transition<? super Drawable> transition) {
+                        chip.setChipIcon(cover);
+                    }
+
+                    @Override
+                    public void onLoadCleared(@Nullable Drawable placeholder) {
+                    }
+                });
     }
 
     @Override

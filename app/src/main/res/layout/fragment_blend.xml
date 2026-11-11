@@ -317,14 +317,15 @@
                     android:layout_height="wrap_content"
                     android:gravity="center_vertical"
                     android:orientation="horizontal"
-                    android:paddingHorizontal="@dimen/spacing_md">
+                    android:paddingStart="@dimen/spacing_lg"
+                    android:paddingEnd="@dimen/spacing_md">
 
+                    <!-- On the songs' line: their covers start 16dp in (device check 2026-11-11) -->
                     <TextView
                         android:id="@+id/blend_results_count"
                         style="@style/TextTitle"
                         android:layout_width="0dp"
                         android:layout_height="wrap_content"
-                        android:layout_marginStart="@dimen/spacing_sm"
                         android:layout_weight="1"
                         tools:text="50 songs" />
 

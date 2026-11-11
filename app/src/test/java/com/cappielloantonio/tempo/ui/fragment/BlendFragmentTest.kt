@@ -346,4 +346,32 @@ class BlendFragmentTest {
         assertTrue(chipTexts(R.id.blend_more_chips).isEmpty())
         assertEquals(View.GONE, view(R.id.blend_clear).visibility)
     }
+
+    // Device check 2026-11-11: "50 songs" sat 4dp right of the covers under it (the panel's 16dp line)
+    @Test
+    fun theResultsCountLinesUpWithTheSongs() {
+        BlendStore.put(s1, BlendSide.ADD)
+        openBlend()
+        make()
+        answer("s3", "s1")
+        val page = screen.page.requireView()
+        page.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(6000, View.MeasureSpec.EXACTLY))
+        page.layout(0, 0, 1080, 6000)
+        val list = view(R.id.blend_results_list) as RecyclerView
+        val cover = list.getChildAt(0).findViewById<View>(R.id.song_cover_image_view)
+        fun left(v: View) = IntArray(2).also { v.getLocationInWindow(it) }[0]
+        assertEquals(left(cover), left(view(R.id.blend_results_count)))
+    }
+
+    // Board 4: a song chip shows its cover (a note until it loads); an artist chip the person icon
+    @Test
+    fun songChipsCarryACover() {
+        BlendStore.put(s1, BlendSide.ADD)
+        BlendStore.put(a1, BlendSide.ADD)
+        openBlend()
+        val chips = chips(R.id.blend_more_chips)
+        assertNotNull(chips[0].chipIcon)
+        assertTrue(chips[0].isChipIconVisible)
+        assertNotNull(chips[1].chipIcon)
+    }
 }

@@ -133,10 +133,10 @@ public class BlendPickerSheet extends BottomSheetDialogFragment {
             row.subtitle.setText(item.getSubtitle());
             row.subtitle.setVisibility(item.getSubtitle() != null ? View.VISIBLE : View.GONE);
             row.check.setVisibility(checked.get(position) ? View.VISIBLE : View.INVISIBLE);
-            CustomGlideRequest.Builder
-                    .from(row.itemView.getContext(), item.getCoverArt(), artist ? CustomGlideRequest.ResourceType.Artist : CustomGlideRequest.ResourceType.Song)
-                    .build()
-                    .into(row.cover);
+            // Board 5: artists round, songs square, as elsewhere in the app
+            CustomGlideRequest.Builder builder = CustomGlideRequest.Builder
+                    .from(row.itemView.getContext(), item.getCoverArt(), artist ? CustomGlideRequest.ResourceType.Artist : CustomGlideRequest.ResourceType.Song);
+            (artist ? builder.round() : builder).build().into(row.cover);
             row.itemView.setOnClickListener(v -> pick(item));
         }
 
