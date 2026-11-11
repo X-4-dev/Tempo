@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Blend picker (board 5): a search of the phone's copy, artists then songs; a tap adds and the
+     sheet stays open -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/spacing_lg">
+
+    <TextView
+        android:id="@+id/blend_picker_title_bar"
+        style="@style/TextTitle"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:paddingHorizontal="@dimen/spacing_xl"
+        android:paddingTop="@dimen/spacing_lg"
+        tools:text="Add to More like" />
+
+    <EditText
+        android:id="@+id/blend_picker_input"
+        style="@style/TextBody"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:background="@drawable/bg_filter_pill"
+        android:drawablePadding="@dimen/spacing_md"
+        android:hint="@string/blend_picker_hint"
+        android:imeOptions="actionSearch"
+        android:importantForAutofill="no"
+        android:inputType="text"
+        android:paddingHorizontal="@dimen/spacing_lg"
+        android:singleLine="true"
+        app:drawableStartCompat="@drawable/ic_search"
+        app:drawableTint="?attr/colorOnSurfaceVariant" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/blend_picker_list"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:minHeight="320dp" />
+</LinearLayout>

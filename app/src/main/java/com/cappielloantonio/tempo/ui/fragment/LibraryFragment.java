@@ -57,6 +57,7 @@ import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -159,6 +160,11 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Override
     public void onResume() {
         super.onResume();
+        if (setUp.contains(Constants.LIBRARY_SECTOR_BLEND)) {
+            offerBlend();
+            // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
+            MediaActions.refreshBlendOffer(this::offerBlend);
+        }
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
         if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
@@ -195,6 +201,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     private void initShownSections() {
         Map<String, Runnable> sections = new HashMap<>();
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, this::initArtistsEntry);
+        sections.put(Constants.LIBRARY_SECTOR_BLEND, this::initBlendEntry);
         sections.put(Constants.LIBRARY_SECTOR_ALBUMS, this::initAlbumView);
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS, this::initArtistView);
         sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
@@ -244,6 +251,20 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         materialToolbar = bind.getRoot().findViewById(R.id.toolbar);
 
         PageChrome.tabBar(this, materialToolbar);
+    }
+
+    /**
+     * The Blend's section (spec 2026-11-09 T5; its own in Reorganize, owner 2026-11-11): a card into the
+     * Blend page, shown while AudioMuse's Song Alchemy can be used (offered, online).
+     */
+    private void initBlendEntry() {
+        bind.libraryBlendCard.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.action_libraryFragment_to_blendFragment, null));
+        offerBlend();
+    }
+
+    private void offerBlend() {
+        if (bind == null) return;
+        bind.libraryBlendSector.setVisibility(MediaActions.blendAvailable() ? View.VISIBLE : View.GONE);
     }
 
     /**
@@ -497,6 +518,9 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             switch (sector.getId()) {
                 case Constants.LIBRARY_SECTOR_ARTISTS_ENTRY:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryMusicFolderSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_BLEND:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryBlendSector);
                     break;
                 case Constants.LIBRARY_SECTOR_ALBUMS:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryAlbumSector);

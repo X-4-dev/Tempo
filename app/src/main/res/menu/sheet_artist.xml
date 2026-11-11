@@ -3,6 +3,8 @@
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:id="@+id/sheet_group_play">
         <item android:id="@+id/sheet_instant_mix" android:icon="@drawable/ic_mix_from_here" android:title="@string/artist_bottom_sheet_instant_mix" />
+        <item android:id="@+id/sheet_blend_add" android:icon="@drawable/ic_add" android:title="@string/sheet_blend_add" />
+        <item android:id="@+id/sheet_blend_subtract" android:icon="@drawable/ic_minus" android:title="@string/sheet_blend_subtract" />
         <item android:id="@+id/sheet_shuffle" android:icon="@drawable/ic_shuffle" android:title="@string/artist_bottom_sheet_shuffle" />
         <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/artist_bottom_sheet_play_next" />
         <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/artist_bottom_sheet_add_to_queue" />

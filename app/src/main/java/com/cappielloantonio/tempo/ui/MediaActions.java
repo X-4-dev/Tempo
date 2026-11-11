@@ -1,7 +1,13 @@
 package com.cappielloantonio.tempo.ui;
 
 import com.cappielloantonio.tempo.AppContainer;
+import com.cappielloantonio.tempo.sonic.BlendItem;
+import com.cappielloantonio.tempo.sonic.BlendSide;
+import com.cappielloantonio.tempo.sonic.BlendStore;
 import com.cappielloantonio.tempo.sonic.SonicAnswer;
+import com.cappielloantonio.tempo.sonic.SonicBlend;
+import com.cappielloantonio.tempo.util.NetworkUtil;
+import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.sonic.SonicJourney;
 import com.cappielloantonio.tempo.repository.RatingRepository;
 import android.content.ClipData;
@@ -209,6 +215,47 @@ public final class MediaActions {
                 Toast.makeText(app, R.string.audiomuse_unavailable, Toast.LENGTH_SHORT).show();
             }
         });
+    }
+
+    // ---- The blend (spec 2026-11-09 T5) -------------------------------------------------------
+
+    /** Whether the blend's rows and its page's Make can show: AudioMuse's Song Alchemy, online (§5.4). */
+    public static boolean blendAvailable() {
+        return OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline();
+    }
+
+    /**
+     * When the blend isn't offered for want of AudioMuse's Song Alchemy in the list read at sign-in,
+     * reads the list again (at most once a minute) and runs {@code onDone} on the main thread.
+     */
+    public static void refreshBlendOffer(@NonNull Runnable onDone) {
+        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
+            AppContainer.get().system().refreshExtensions(onDone);
+        }
+    }
+
+    /** A song as the blend keeps it. */
+    @NonNull
+    public static BlendItem blendItem(@NonNull Child song) {
+        return new BlendItem(BlendItem.Kind.SONG, song.getId(), song.getTitle() != null ? song.getTitle() : song.getId(),
+                song.getArtist(), song.getCoverArtId());
+    }
+
+    /** An artist as the blend keeps it. */
+    @NonNull
+    public static BlendItem blendItem(@NonNull ArtistID3 artist) {
+        return new BlendItem(BlendItem.Kind.ARTIST, artist.getId(), artist.getName() != null ? artist.getName() : artist.getId(),
+                null, artist.getCoverArtId());
+    }
+
+    /** Puts {@code item} on {@code side} of the blend and says what the blend holds, or that the side is full. */
+    public static void addToBlend(@NonNull Context app, @NonNull BlendItem item, @NonNull BlendSide side) {
+        if (!BlendStore.put(item, side)) {
+            Toast.makeText(app, R.string.blend_side_full, Toast.LENGTH_SHORT).show();
+            return;
+        }
+        SonicBlend blend = BlendStore.current();
+        Toast.makeText(app, app.getString(R.string.blend_added, blend.getAdd().size(), blend.getSubtract().size()), Toast.LENGTH_SHORT).show();
     }
 
     /** Songs an Instant Mix asks AudioMuse for, from the song menu, Home, the player and the album menu. */

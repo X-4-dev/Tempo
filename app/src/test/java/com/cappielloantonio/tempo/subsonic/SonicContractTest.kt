@@ -44,6 +44,17 @@ class SonicContractTest {
     }
 
     @Test
+    fun anAlchemyAnswerIsSonicMatch() {
+        val json = """{"subsonic-response":{"status":"ok","sonicMatch":[
+            {"entry":{"id":"s9","title":"Nine"},"similarity":0.77},
+            {"entry":{"id":"x1","title":"Other"},"similarity":0.61}]}}"""
+        val r = Gson().fromJson(json, ApiResponse::class.java).subsonicResponse
+        assertEquals(listOf("s9", "x1"), r.sonicMatch!!.map { it.entry?.id })
+        assertEquals(0.77, r.sonicMatch!![0].similarity!!, 1e-9)
+        assertEquals("ALCHEMY", QueueSource.Type.ALCHEMY.name)
+    }
+
+    @Test
     fun anOkAnswerWithoutSonicMatchHasNone() {
         val r = Gson().fromJson("""{"subsonic-response":{"status":"ok"}}""", ApiResponse::class.java).subsonicResponse
         assertNull(r.sonicMatch)
