@@ -121,6 +121,32 @@ class DownloaderManagerTest {
         assertFalse(tracker.isDownloadedOrPending(null))
     }
 
+    // The map was filled from the index once and then heard of finished downloads only: a song queued
+    // in this session wasn't on its way, and the next starred sync queued it again
+    @Test
+    fun aSongQueuedInThisSessionIsOnItsWayAtOnceAndNotDownloadedYet() {
+        val tracker = manager()
+        val item = androidx.media3.common.MediaItem.Builder().setMediaId("new")
+            .setUri("https://music.example/rest/stream?id=new")
+            .setRequestMetadata(androidx.media3.common.MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://music.example/rest/stream?id=new")).build())
+            .build()
+
+        tracker.download(item, com.cappielloantonio.tempo.model.Download(com.cappielloantonio.tempo.subsonic.models.Child(id = "new")))
+
+        assertTrue(tracker.isDownloadedOrPending("new"))
+        assertFalse(tracker.isDownloaded("new"))
+    }
+
+    @Test
+    fun aDownloadThatFailsIsNoLongerOnItsWay() {
+        val tracker = manager(download("s1", Download.STATE_QUEUED))
+
+        DownloaderManager.noteState(download("s1", Download.STATE_DOWNLOADING))
+        assertTrue(tracker.isDownloadedOrPending("s1"))
+        DownloaderManager.noteState(download("s1", Download.STATE_FAILED))
+        assertFalse(tracker.isDownloadedOrPending("s1"))
+    }
+
     @Test
     fun removingAllForgetsEveryDownloadAtOnce() {
         // PB-3: removed songs stayed "downloaded" until each onDownloadRemoved arrived
