@@ -70,7 +70,10 @@ data class SonicBlend(
             append(add.joinToString(" + ") { it.title })
             for (item in subtract) append(" − ").append(item.title)
         }
-        return if (name.length <= NAME_LENGTH) name else name.take(NAME_LENGTH - 1) + "…"
+        if (name.length <= NAME_LENGTH) return name
+        // Never half of a surrogate pair (an emoji in a title)
+        val cut = if (name[NAME_LENGTH - 2].isHighSurrogate()) NAME_LENGTH - 2 else NAME_LENGTH - 1
+        return name.take(cut) + "…"
     }
 
     companion object {

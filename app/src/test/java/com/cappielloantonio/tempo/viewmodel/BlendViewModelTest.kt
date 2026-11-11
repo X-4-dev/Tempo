@@ -288,19 +288,31 @@ class BlendViewModelTest {
         val media = mockStatic(MediaManager::class.java)
         try {
             val browser = SettableFuture.create<MediaBrowser>()
+            val ids = mutableSetOf<String?>()
             var started = 0
             viewModel.playAll({ browser }, false) { started++ }
             media.verify {
                 MediaManager.startQueue(eq(browser), argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s3", "s1") }, eq(0),
-                    eq(QueueSource(QueueSource.Type.ALCHEMY, null, "Sliver Lane + Ana − Deep")))
+                    alchemy("Sliver Lane + Ana − Deep", ids))
             }
             assertEquals(1, started)
 
-            viewModel.playTapped({ browser }, 1) {}
+            viewModel.playTapped({ browser }, viewModel.shownSongs(), 1) {}
             media.verify {
                 MediaManager.startQueue(eq(browser), argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s3", "s1") }, eq(1),
-                    eq(QueueSource(QueueSource.Type.ALCHEMY, null, "Sliver Lane + Ana − Deep")))
+                    alchemy("Sliver Lane + Ana − Deep", ids))
             }
+            // One Make, one queue: the plays share its id
+            assertEquals(1, ids.size)
+            assertTrue(ids.single() != null)
+
+            made("s1")
+            viewModel.playAll({ browser }, false) {}
+            media.verify {
+                MediaManager.startQueue(eq(browser), argThat<List<Child>> { it.size == 1 }, eq(0), alchemy("Sliver Lane + Ana − Deep", ids))
+            }
+            // Another Make, another queue
+            assertEquals(2, ids.size)
         } finally {
             media.close()
         }
@@ -318,7 +330,7 @@ class BlendViewModelTest {
             viewModel.playAll({ browser }, true) {}
             media.verify {
                 MediaManager.startQueue(eq(browser), argThat<List<Child>> { it.size == 1 }, eq(0),
-                    eq(QueueSource(QueueSource.Type.ALCHEMY, null, "Sliver Lane")))
+                    alchemy("Sliver Lane", mutableSetOf()))
             }
         } finally {
             media.close()
@@ -407,5 +419,10 @@ class BlendViewModelTest {
         idle()
         store.clear()
         assertTrue(asked[0].cancelled)
+    }
+
+    // An ALCHEMY source named [name], its id kept in [ids]
+    private fun alchemy(name: String, ids: MutableSet<String?>): QueueSource? = argThat<QueueSource> { source ->
+        (source.type == QueueSource.Type.ALCHEMY && source.name == name).also { if (it) ids.add(source.id) }
     }
 }

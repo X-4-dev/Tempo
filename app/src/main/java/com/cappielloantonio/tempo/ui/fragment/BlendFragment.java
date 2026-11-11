@@ -13,7 +13,6 @@ import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
 import androidx.recyclerview.widget.LinearLayoutManager;
 
-import com.cappielloantonio.tempo.AppContainer;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.FragmentBlendBinding;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
@@ -29,8 +28,6 @@ import com.cappielloantonio.tempo.ui.dialog.BlendPickerSheet;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.NavigationUtil;
-import com.cappielloantonio.tempo.util.NetworkUtil;
-import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
 import com.cappielloantonio.tempo.viewmodel.BlendStatus;
 import com.cappielloantonio.tempo.viewmodel.BlendViewModel;
 import com.google.android.material.chip.Chip;
@@ -101,9 +98,9 @@ public class BlendFragment extends Fragment implements ClickCallback {
         super.onResume();
         offer();
         // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
-        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
-            AppContainer.get().system().refreshExtensions(this::offer);
-        }
+        MediaActions.refreshBlendOffer(this::offer);
+        // A sync or another music folder since the page last looked
+        viewModel.recheckMissing();
     }
 
     @Override

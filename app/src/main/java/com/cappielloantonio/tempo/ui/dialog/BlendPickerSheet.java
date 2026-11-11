@@ -93,6 +93,8 @@ public class BlendPickerSheet extends BottomSheetDialogFragment {
     }
 
     private void pick(BlendItem item) {
+        // Already ticked: a second tap would only move it to the end of its side
+        if (onThisSide(viewModel.getBlend().getValue(), item)) return;
         if (!BlendStore.put(item, side)) {
             Toast.makeText(requireContext(), R.string.blend_side_full, Toast.LENGTH_SHORT).show();
         }

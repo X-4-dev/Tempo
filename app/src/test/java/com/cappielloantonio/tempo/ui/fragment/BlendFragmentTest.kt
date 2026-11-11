@@ -232,7 +232,7 @@ class BlendFragmentTest {
         settle()
         screen.media.verify {
             MediaManager.startQueue(any(), argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s3", "s1") }, eq(0),
-                eq(QueueSource(QueueSource.Type.ALCHEMY, null, "Sliver Lane")))
+                argThat<QueueSource> { it.type == QueueSource.Type.ALCHEMY && it.id != null && it.name == "Sliver Lane" })
         }
     }
 

@@ -224,6 +224,16 @@ public final class MediaActions {
         return OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline();
     }
 
+    /**
+     * When the blend isn't offered for want of AudioMuse's Song Alchemy in the list read at sign-in,
+     * reads the list again (at most once a minute) and runs {@code onDone} on the main thread.
+     */
+    public static void refreshBlendOffer(@NonNull Runnable onDone) {
+        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
+            AppContainer.get().system().refreshExtensions(onDone);
+        }
+    }
+
     /** A song as the blend keeps it. */
     @NonNull
     public static BlendItem blendItem(@NonNull Child song) {

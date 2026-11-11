@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.subsonic.models.SonicMatch
 import com.cappielloantonio.tempo.ui.MediaActions
 import com.cappielloantonio.tempo.util.AccountScope
 import com.google.common.util.concurrent.ListenableFuture
+import java.util.UUID
 import java.util.function.Supplier
 
 /** Where the Blend page is: editing, waiting for AudioMuse, or showing what it answered. */
@@ -59,14 +60,23 @@ class BlendViewModel : ViewModel() {
     private var epoch = AccountScope.epoch()
     // The queue's name: the blend that was sent, not the one edited since
     private var shownName = ""
+    // The queue's id: one per Make, so Play all, Shuffle and a tapped row of the same songs share a queue
+    private var shownId: String? = null
+    // The items the missing set was last read for: Variety alone changes none of them
+    private var readFor: Pair<List<BlendItem>, List<BlendItem>>? = null
 
     private val onBlend = Observer<SonicBlend> { blend ->
         if (!AccountScope.isCurrent(epoch)) {
             // Another login: its blend, none of the old one's call or songs
             epoch = AccountScope.epoch()
             drop()
+            readFor = null
         }
-        readMissing(blend)
+        val items = blend.add to blend.subtract
+        if (items != readFor) {
+            readFor = items
+            readMissing(blend)
+        }
     }
 
     init {
@@ -139,6 +149,7 @@ class BlendViewModel : ViewModel() {
     private fun shown(resolved: List<Child>, name: String, generation: Int) {
         if (!current(generation)) return
         shownName = name
+        shownId = UUID.randomUUID().toString()
         songsData.value = resolved
         statusData.value = if (resolved.isEmpty()) BlendStatus.NO_RESULTS else BlendStatus.RESULTS
     }
@@ -165,12 +176,18 @@ class BlendViewModel : ViewModel() {
         stopCall()
         songsData.value = emptyList()
         shownName = ""
+        shownId = null
         statusData.value = BlendStatus.EDITING
     }
 
     private fun stopCall() {
         call?.cancel()
         call = null
+    }
+
+    /** Reads again what of the blend the phone's copy lacks: a sync or another music folder since. */
+    fun recheckMissing() {
+        blend.value?.let(::readMissing)
     }
 
     private fun readMissing(blend: SonicBlend) {
@@ -195,11 +212,6 @@ class BlendViewModel : ViewModel() {
         start(browser, queue, 0, onStarted)
     }
 
-    /** A song tapped: the songs shown, from it. */
-    @UnstableApi
-    fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, index: Int, onStarted: Runnable) =
-        playTapped(browser, shownSongs(), index, onStarted)
-
     /** A song tapped in [songs], the list as its row offered it (offline, only what can play), as the blend's queue. */
     @UnstableApi
     fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, songs: List<Child>, index: Int, onStarted: Runnable) {
@@ -210,7 +222,7 @@ class BlendViewModel : ViewModel() {
     @UnstableApi
     private fun start(browser: Supplier<ListenableFuture<MediaBrowser>?>, songs: List<Child>, position: Int, onStarted: Runnable) {
         val future = browser.get() ?: return
-        MediaManager.startQueue(future, songs, position, QueueSource(QueueSource.Type.ALCHEMY, null, shownName))
+        MediaManager.startQueue(future, songs, position, QueueSource(QueueSource.Type.ALCHEMY, shownId, shownName))
         onStarted.run()
     }
 

@@ -57,8 +57,6 @@ import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
-import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
-import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
@@ -164,9 +162,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         super.onResume();
         offerBlend();
         // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
-        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
-            AppContainer.get().system().refreshExtensions(this::offerBlend);
-        }
+        MediaActions.refreshBlendOffer(this::offerBlend);
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
         if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
