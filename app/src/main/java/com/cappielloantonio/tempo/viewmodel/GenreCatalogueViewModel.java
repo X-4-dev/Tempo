@@ -7,6 +7,7 @@ import androidx.annotation.NonNull;
 import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 
+import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
@@ -29,10 +30,19 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
         this.genreRepository = genreRepository;
     }
 
+    // The library's content version the genres were read at (LocalLibrary.contentVersion)
+    private int readAt = -1;
+
     public void loadGenreList() {
         // Read by music library, and this outlives the page: another one chosen since reads them again
         boolean otherLibrary = musicFolder.changed();
-        if (genres == null || otherLibrary) {
+        // So does a sync that has ended since (new genres, other counts), and a read that failed:
+        // the list read first, or its failure, stayed until the app was restarted, as the artist
+        // browser's did (v1 review VM-6)
+        int version = LocalLibrary.contentVersion();
+        boolean failed = genres != null && genres.isInitialized() && genres.getValue() == null;
+        if (genres == null || otherLibrary || failed || version != readAt) {
+            readAt = version;
             genres = genreRepository.getGenres(false, -1);
         }
     }
