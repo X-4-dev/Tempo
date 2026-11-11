@@ -64,9 +64,10 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
     fun answerInPlace() = TestLibrary.lanes(Executor { it.run() }, Executor { it.run() })
 
     /** Runs the oldest waiting read and delivers its answer. */
-    fun runHeldRead() {
+    fun runHeldRead(idle: Boolean = true) {
         held.removeFirst().run()
-        idle()
+        // Without idling, its answer waits on the main looper: a test can post something before it runs
+        if (idle) idle()
     }
 
     /** Runs the newest waiting read first: the app's readers may finish in any order. */

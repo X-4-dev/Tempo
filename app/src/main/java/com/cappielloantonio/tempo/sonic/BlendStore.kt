@@ -21,7 +21,8 @@ object BlendStore {
 
     init {
         // Another login, another blend: never show or send one account's items to another server
-        AccountScope.onSwitch { main.post { publish(current()) } }
+        // (published even when equal: the page drops its call and results on every switch)
+        AccountScope.onSwitch { main.post { live.value = current() } }
     }
 
     /** This account's blend, as it changes; read again from the store each time it's asked for. */
