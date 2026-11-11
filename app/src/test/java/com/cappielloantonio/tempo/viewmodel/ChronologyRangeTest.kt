@@ -19,8 +19,9 @@ class ChronologyRangeTest {
 
     private fun daysBack(period: Int, now: Calendar): Long {
         val range = HomeViewModel.chronologyRange(period, now)
-        assertEquals(now.timeInMillis, range[0])
-        return (range[0] - range[1]) / day
+        // Open at the top: a play made after the list was asked for counts when the list answers again
+        assertEquals(Long.MAX_VALUE, range[0])
+        return (now.timeInMillis - range[1]) / day
     }
 
     @Test

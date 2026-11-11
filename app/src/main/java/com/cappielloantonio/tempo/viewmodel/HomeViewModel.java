@@ -346,11 +346,12 @@ public class HomeViewModel extends AndroidViewModel {
     @NonNull
     static long[] chronologyRange(int period, Calendar now) {
         Calendar cal = (Calendar) now.clone();
-        long start = cal.getTimeInMillis();
         int weeks = period == 0 ? 1 : period == 1 ? 4 : period == 2 ? 52 : -1;
         if (weeks < 0) return new long[]{0, 0};
         cal.add(Calendar.WEEK_OF_YEAR, -weeks);
-        return new long[]{start, cal.getTimeInMillis()};
+        // No upper end: the list is answered again on every play, and with "until the moment it was
+        // asked for" the play that set it off was never counted until the page was opened again
+        return new long[]{Long.MAX_VALUE, cal.getTimeInMillis()};
     }
 
     /**
