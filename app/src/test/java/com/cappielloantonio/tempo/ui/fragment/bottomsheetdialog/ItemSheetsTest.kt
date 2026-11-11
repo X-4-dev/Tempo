@@ -432,6 +432,89 @@ class ItemSheetsTest {
         assertEquals(null, sheet())
     }
 
+    // ---- The blend (spec 2026-11-09 T5) -------------------------------------------------------
+
+    private val blendRows get() = label(R.string.sheet_blend_add, R.string.sheet_blend_subtract)
+
+    private fun songCover() = song().apply { coverArtId = "cover-s1" }
+
+    @Test
+    fun blendRowsShowWithTheExtension() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        openSong()
+        assertTrue(rows().containsAll(blendRows))
+        sheet()!!.dismiss(); settle()
+        openArtist()
+        assertTrue(rows().containsAll(blendRows))
+    }
+
+    @Test
+    fun blendRowsHideWithoutItOrOffline() {
+        online {
+            com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+            openSong()
+            blendRows.forEach { assertFalse(it, rows().contains(it)) }
+            sheet()!!.dismiss(); settle()
+            openArtist()
+            blendRows.forEach { assertFalse(it, rows().contains(it)) }
+            sheet()!!.dismiss(); settle()
+        }
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
+        try {
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(true)
+            openSong()
+            blendRows.forEach { assertFalse(it, rows().contains(it)) }
+            sheet()!!.dismiss(); settle()
+            openArtist()
+            blendRows.forEach { assertFalse(it, rows().contains(it)) }
+        } finally {
+            network.close()
+        }
+    }
+
+    @Test
+    fun addToBlendFromTheSongSheet() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        openSong(songCover())
+        tap(R.string.sheet_blend_add)
+
+        val item = com.cappielloantonio.tempo.sonic.BlendItem(com.cappielloantonio.tempo.sonic.BlendItem.Kind.SONG, "s1", "So What", "Miles Davis", "cover-s1")
+        assertEquals(listOf(item), com.cappielloantonio.tempo.sonic.BlendStore.current().add)
+        assertEquals(context.getString(R.string.blend_added, 1, 0), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun subtractFromTheArtistSheet() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        open(R.id.artistBottomSheetDialog, Bundle().apply {
+            putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "miles"; name = "Miles Davis"; coverArtId = "ar-miles" })
+        })
+        tap(R.string.sheet_blend_subtract)
+
+        val item = com.cappielloantonio.tempo.sonic.BlendItem(com.cappielloantonio.tempo.sonic.BlendItem.Kind.ARTIST, "miles", "Miles Davis", null, "ar-miles")
+        assertEquals(listOf(item), com.cappielloantonio.tempo.sonic.BlendStore.current().subtract)
+        assertEquals(context.getString(R.string.blend_added, 0, 1), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun aFullSideSaysSo() = online {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        for (n in 1..com.cappielloantonio.tempo.sonic.SonicBlend.MAX_PER_SIDE) {
+            com.cappielloantonio.tempo.sonic.BlendStore.put(
+                com.cappielloantonio.tempo.sonic.BlendItem(com.cappielloantonio.tempo.sonic.BlendItem.Kind.SONG, "n$n", "Song $n"),
+                com.cappielloantonio.tempo.sonic.BlendSide.ADD)
+        }
+        val before = com.cappielloantonio.tempo.sonic.BlendStore.current()
+        openSong()
+        tap(R.string.sheet_blend_add)
+
+        assertEquals(context.getString(R.string.blend_side_full), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+        assertEquals(before, com.cappielloantonio.tempo.sonic.BlendStore.current())
+    }
+
     // ---- Downloaded ----------------------------------------------------------------------------
 
     private fun openDownloaded(vararg ids: String) = open(R.id.downloadBottomSheetDialog, Bundle().apply {

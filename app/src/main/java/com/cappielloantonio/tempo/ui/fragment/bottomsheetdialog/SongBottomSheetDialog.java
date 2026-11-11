@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import com.cappielloantonio.tempo.sonic.BlendSide;
 import com.cappielloantonio.tempo.sonic.SonicJourney;
 import com.cappielloantonio.tempo.util.NetworkUtil;
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
@@ -115,6 +116,9 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
         menu.findItem(R.id.sheet_journey_from).setVisible(sonic);
         menu.findItem(R.id.sheet_journey_to).setVisible(journeyHere);
         if (journeyHere) menu.findItem(R.id.sheet_journey_to).setTitle(getString(R.string.song_bottom_sheet_journey_to, journeyStart.getTitle()));
+        boolean blend = MediaActions.blendAvailable();
+        menu.findItem(R.id.sheet_blend_add).setVisible(blend);
+        menu.findItem(R.id.sheet_blend_subtract).setVisible(blend);
         ActionSheet.addRows(context, view.findViewById(R.id.option_linear_layout), menu, null, this::onAction);
     }
 
@@ -144,6 +148,9 @@ public class SongBottomSheetDialog extends BottomSheetDialogFragment {
             Child from = SonicJourney.getStart();
             SonicJourney.setStart(null);
             if (from != null) MediaActions.journey(requireActivity(), from, song);
+        } else if (id == R.id.sheet_blend_add || id == R.id.sheet_blend_subtract) {
+            MediaActions.addToBlend(requireContext().getApplicationContext(), MediaActions.blendItem(song),
+                    id == R.id.sheet_blend_add ? BlendSide.ADD : BlendSide.SUBTRACT);
         } else if (id == R.id.sheet_play_next) {
             MediaActions.playNext(requireActivity(), song);
         } else if (id == R.id.sheet_add_to_queue) {

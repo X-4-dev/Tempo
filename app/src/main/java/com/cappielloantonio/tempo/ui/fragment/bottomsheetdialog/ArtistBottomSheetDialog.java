@@ -21,6 +21,7 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.model.QueueSource;
+import com.cappielloantonio.tempo.sonic.BlendSide;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.dialog.ActionSheet;
@@ -87,6 +88,9 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
         menu.findItem(R.id.sheet_play_next).setEnabled(!fetchingSongs);
         menu.findItem(R.id.sheet_add_to_queue).setEnabled(!fetchingSongs);
         menu.findItem(R.id.sheet_add_to_playlist).setEnabled(!fetchingSongs);
+        boolean blend = MediaActions.blendAvailable();
+        menu.findItem(R.id.sheet_blend_add).setVisible(blend);
+        menu.findItem(R.id.sheet_blend_subtract).setVisible(blend);
         rows.removeAllViews();
         ActionSheet.addRows(context, rows, menu, null, this::onAction);
     }
@@ -98,6 +102,10 @@ public class ArtistBottomSheetDialog extends BottomSheetDialogFragment {
         if (id == R.id.sheet_instant_mix) {
             // The mix outlives the sheet, which closes at once
             MediaActions.artistMix(requireActivity(), artist);
+            dismiss();
+        } else if (id == R.id.sheet_blend_add || id == R.id.sheet_blend_subtract) {
+            MediaActions.addToBlend(requireContext().getApplicationContext(), MediaActions.blendItem(artist),
+                    id == R.id.sheet_blend_add ? BlendSide.ADD : BlendSide.SUBTRACT);
             dismiss();
         } else if (id == R.id.sheet_shuffle) {
             // Taken at the tap: the songs can come after the screen turned and this sheet went

@@ -7,6 +7,8 @@
         <item android:id="@+id/sheet_sounds_like" android:icon="@drawable/ic_graphic_eq" android:title="@string/song_bottom_sheet_sounds_like" />
         <item android:id="@+id/sheet_journey_from" android:icon="@drawable/ic_journey" android:title="@string/song_bottom_sheet_journey_from" />
         <item android:id="@+id/sheet_journey_to" android:icon="@drawable/ic_journey" android:title="@string/song_bottom_sheet_journey_to" />
+        <item android:id="@+id/sheet_blend_add" android:icon="@drawable/ic_add" android:title="@string/sheet_blend_add" />
+        <item android:id="@+id/sheet_blend_subtract" android:icon="@drawable/ic_minus" android:title="@string/sheet_blend_subtract" />
         <item android:id="@+id/sheet_play_next" android:icon="@drawable/ic_skip_next" android:title="@string/song_bottom_sheet_play_next" />
         <item android:id="@+id/sheet_add_to_queue" android:icon="@drawable/ic_queue_24" android:title="@string/song_bottom_sheet_add_to_queue" />
     </group>

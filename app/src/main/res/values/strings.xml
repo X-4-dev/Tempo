@@ -277,6 +277,10 @@
     <string name="song_bottom_sheet_journey_from">Start a journey here</string>
     <string name="song_bottom_sheet_journey_to">Journey here from %s</string>
     <string name="journey_pick_end">Now open another song\'s menu and choose Journey here</string>
+    <string name="sheet_blend_add">Add to blend</string>
+    <string name="sheet_blend_subtract">Subtract from blend</string>
+    <string name="blend_added">Added to the blend: %1$d more like, %2$d less like</string>
+    <string name="blend_side_full">That side of the blend is full (10)</string>
     <string name="journey_empty">Couldn\'t find a way between these two songs</string>
     <string name="queue_name_journey">%1$s → %2$s</string>
     <string name="song_bottom_sheet_play_next">Play next</string>

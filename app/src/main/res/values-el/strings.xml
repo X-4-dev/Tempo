@@ -271,6 +271,10 @@
     <string name="song_bottom_sheet_journey_from">Ξεκίνα ένα ταξίδι από εδώ</string>
     <string name="song_bottom_sheet_journey_to">Ταξίδι ως εδώ από %s</string>
     <string name="journey_pick_end">Άνοιξε τώρα το μενού άλλου τραγουδιού και διάλεξε «Ταξίδι ως εδώ»</string>
+    <string name="sheet_blend_add">Προσθήκη στο μείγμα</string>
+    <string name="sheet_blend_subtract">Αφαίρεση από το μείγμα</string>
+    <string name="blend_added">Προστέθηκε στο μείγμα: %1$d περισσότερο σαν, %2$d λιγότερο σαν</string>
+    <string name="blend_side_full">Αυτή η πλευρά του μείγματος είναι γεμάτη (10)</string>
     <string name="journey_empty">Δεν βρέθηκε διαδρομή ανάμεσα σε αυτά τα δύο τραγούδια</string>
     <string name="queue_name_journey">%1$s → %2$s</string>
     <string name="song_bottom_sheet_play_next">Αναπαραγωγή μετά</string>
