@@ -1,0 +1,365 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Blend page (spec 2026-11-09 T5, plan 4; boards 3–9 of https://claude.ai/artifact/4UunLWqcp99YrvTicsnHRu):
+     the two sides, Variety, Make, then a status row or AudioMuse's songs, each on a panel -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/blend_clear"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginEnd="@dimen/spacing_sm"
+            android:text="@string/blend_clear"
+            android:visibility="gone"
+            tools:visibility="visible" />
+    </com.google.android.material.appbar.MaterialToolbar>
+
+    <androidx.core.widget.NestedScrollView
+        android:id="@+id/blend_scroll"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:paddingBottom="@dimen/global_padding_bottom"
+            android:tag="end_above_bottom_bars">
+
+            <!-- More like -->
+            <LinearLayout
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:background="@drawable/bg_blend_badge"
+                        android:importantForAccessibility="no"
+                        android:padding="4dp"
+                        android:backgroundTint="?attr/colorPrimary"
+                        android:src="@drawable/ic_add"
+                        app:tint="?attr/colorOnPrimary" />
+
+                    <TextView
+                        style="@style/TextTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/spacing_md"
+                        android:layout_weight="1"
+                        android:text="@string/blend_more_like" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_add_more"
+                        style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blend_add"
+                        app:icon="@drawable/ic_add" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/blend_more_empty"
+                    style="@style/TextBodySecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:text="@string/blend_more_like_empty" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/blend_more_chips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm" />
+            </LinearLayout>
+
+            <!-- Less like -->
+            <LinearLayout
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <ImageView
+                        android:layout_width="24dp"
+                        android:layout_height="24dp"
+                        android:background="@drawable/bg_blend_badge"
+                        android:importantForAccessibility="no"
+                        android:padding="4dp"
+                        android:backgroundTint="?attr/colorTertiary"
+                        android:src="@drawable/ic_minus"
+                        app:tint="?attr/colorOnTertiary" />
+
+                    <TextView
+                        style="@style/TextTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/spacing_md"
+                        android:layout_weight="1"
+                        android:text="@string/blend_less_like" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_add_less"
+                        style="@style/Widget.Material3.Button.OutlinedButton.Icon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blend_add"
+                        app:icon="@drawable/ic_add" />
+                </LinearLayout>
+
+                <TextView
+                    android:id="@+id/blend_less_empty"
+                    style="@style/TextBodySecondary"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:text="@string/blend_less_like_empty" />
+
+                <com.google.android.material.chip.ChipGroup
+                    android:id="@+id/blend_less_chips"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm" />
+            </LinearLayout>
+
+            <!-- Variety: whole numbers 0–10, half a step of AudioMuse's temperature each (owner 2026-11-11) -->
+            <LinearLayout
+                android:id="@+id/blend_variety_panel"
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/blend_variety" />
+
+                    <TextView
+                        android:id="@+id/blend_variety_value"
+                        style="@style/TextBodySecondary"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        tools:text="2" />
+                </LinearLayout>
+
+                <com.google.android.material.slider.Slider
+                    android:id="@+id/blend_variety"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:contentDescription="@string/blend_variety"
+                    android:stepSize="1"
+                    android:value="2"
+                    android:valueFrom="0"
+                    android:valueTo="10"
+                    app:labelBehavior="gone" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        style="@style/TextCaption"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/blend_variety_close" />
+
+                    <TextView
+                        style="@style/TextCaption"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@string/blend_variety_wide" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/blend_make"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/spacing_lg"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:minHeight="@dimen/touch_target"
+                android:text="@string/blend_make" />
+
+            <TextView
+                android:id="@+id/blend_hint"
+                style="@style/TextBodySecondary"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="@dimen/spacing_xl"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/blend_hint"
+                android:visibility="gone" />
+
+            <!-- Waiting for AudioMuse -->
+            <LinearLayout
+                android:id="@+id/blend_making"
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <com.google.android.material.progressindicator.LinearProgressIndicator
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:indeterminate="true" />
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal">
+
+                    <TextView
+                        android:id="@+id/blend_making_text"
+                        style="@style/TextBody"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:text="@string/blend_making" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_cancel"
+                        style="@style/Widget.Material3.Button.TextButton"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="@android:string/cancel" />
+                </LinearLayout>
+            </LinearLayout>
+
+            <!-- AudioMuse can't be asked, or didn't answer -->
+            <LinearLayout
+                android:id="@+id/blend_unavailable"
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:visibility="gone">
+
+                <TextView
+                    style="@style/TextBody"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="@string/blend_unavailable" />
+
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/blend_retry"
+                    style="@style/Widget.Material3.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@string/search_sound_retry" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/blend_none"
+                style="@style/Widget.Tempo.HeaderPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:text="@string/blend_none"
+                android:textAppearance="@style/TextBody"
+                android:visibility="gone" />
+
+            <!-- AudioMuse's songs: how many, Save as playlist, Shuffle, Play all (no order), then the songs -->
+            <LinearLayout
+                android:id="@+id/blend_results"
+                style="@style/Widget.Tempo.SectionPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="@dimen/spacing_md"
+                android:orientation="vertical"
+                android:visibility="gone">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:gravity="center_vertical"
+                    android:orientation="horizontal"
+                    android:paddingHorizontal="@dimen/spacing_md">
+
+                    <TextView
+                        android:id="@+id/blend_results_count"
+                        style="@style/TextTitle"
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_marginStart="@dimen/spacing_sm"
+                        android:layout_weight="1"
+                        tools:text="50 songs" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_results_save"
+                        style="@style/Widget.Material3.Button.IconButton"
+                        android:layout_width="@dimen/touch_target"
+                        android:layout_height="@dimen/touch_target"
+                        android:contentDescription="@string/save_queue_title"
+                        app:icon="@drawable/ic_playlist_add" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_results_shuffle"
+                        style="@style/Widget.Material3.Button.IconButton.Outlined"
+                        android:layout_width="@dimen/touch_target"
+                        android:layout_height="@dimen/touch_target"
+                        android:contentDescription="@string/search_shuffle"
+                        app:icon="@drawable/ic_shuffle" />
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/blend_results_play"
+                        style="@style/Widget.Material3.Button.IconButton.Filled"
+                        android:layout_width="@dimen/touch_target"
+                        android:layout_height="@dimen/touch_target"
+                        android:contentDescription="@string/search_play_all"
+                        app:icon="@drawable/ic_play" />
+                </LinearLayout>
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/blend_results_list"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="@dimen/spacing_sm"
+                    android:nestedScrollingEnabled="false" />
+            </LinearLayout>
+        </LinearLayout>
+    </androidx.core.widget.NestedScrollView>
+</LinearLayout>

@@ -197,10 +197,14 @@ class BlendViewModel : ViewModel() {
 
     /** A song tapped: the songs shown, from it. */
     @UnstableApi
-    fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, index: Int, onStarted: Runnable) {
-        val shown = shownSongs()
-        if (index !in shown.indices) return
-        start(browser, shown, index, onStarted)
+    fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, index: Int, onStarted: Runnable) =
+        playTapped(browser, shownSongs(), index, onStarted)
+
+    /** A song tapped in [songs], the list as its row offered it (offline, only what can play), as the blend's queue. */
+    @UnstableApi
+    fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, songs: List<Child>, index: Int, onStarted: Runnable) {
+        if (index !in songs.indices) return
+        start(browser, songs, index, onStarted)
     }
 
     @UnstableApi

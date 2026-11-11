@@ -57,6 +57,9 @@ import com.cappielloantonio.tempo.util.Initials;
 import com.cappielloantonio.tempo.util.IntentUtil;
 import com.cappielloantonio.tempo.util.MusicFolderUtil;
 import com.cappielloantonio.tempo.util.NavigationUtil;
+import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil;
+import com.cappielloantonio.tempo.util.NetworkUtil;
+import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.util.Pastels;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.UIUtil;
@@ -159,6 +162,11 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Override
     public void onResume() {
         super.onResume();
+        offerBlend();
+        // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
+        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
+            AppContainer.get().system().refreshExtensions(this::offerBlend);
+        }
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
         if (setUp.contains(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS)) SmartPlaylistRepository.get().list();
@@ -246,14 +254,37 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         PageChrome.tabBar(this, materialToolbar);
     }
 
+    // The Artists A–Z card and the Blend card share a section: shown while either is
+    private void showArtistsCard(boolean shown) {
+        if (bind == null) return;
+        bind.libraryArtistsCard.setVisibility(shown ? View.VISIBLE : View.GONE);
+        showEntrySector();
+    }
+
+    /** The Blend card (spec 2026-11-09 T5), while AudioMuse's Song Alchemy can be used: offered, online. */
+    private void offerBlend() {
+        if (bind == null) return;
+        bind.libraryBlendCard.setVisibility(MediaActions.blendAvailable() ? View.VISIBLE : View.GONE);
+        showEntrySector();
+    }
+
+    private void showEntrySector() {
+        boolean any = bind.libraryArtistsCard.getVisibility() == View.VISIBLE || bind.libraryBlendCard.getVisibility() == View.VISIBLE;
+        bind.libraryMusicFolderSector.setVisibility(any ? View.VISIBLE : View.GONE);
+    }
+
     /**
      * The way into the artist browser (UI refresh §3a), where Music folders was: a filter button,
      * and a card with a few artists, the counts and letter shortcuts. The setting that hid the
      * folders hides it.
      */
     private void initArtistsEntry() {
+        bind.libraryBlendCard.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.action_libraryFragment_to_blendFragment, null));
+        // Hidden until the counts (or last time's) say there are artists
+        bind.libraryArtistsCard.setVisibility(View.GONE);
+        offerBlend();
         if (!Preferences.isMusicDirectorySectionVisible()) {
-            bind.libraryMusicFolderSector.setVisibility(View.GONE);
+            showArtistsCard(false);
             return;
         }
 
@@ -277,7 +308,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         int lastArtists = Preferences.getSectionRows(LAST_ARTIST_COUNT, 0);
         if (lastArtists > 0) {
             libraryCounts = new LibraryCounts(lastArtists, Preferences.getSectionRows(LAST_ALBUM_COUNT, 0), 0);
-            bind.libraryMusicFolderSector.setVisibility(View.VISIBLE);
+            showArtistsCard(true);
             showArtistsCaption();
         }
 
@@ -286,7 +317,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             libraryCounts = counts;
             Preferences.setSectionRows(LAST_ARTIST_COUNT, counts.getArtists());
             Preferences.setSectionRows(LAST_ALBUM_COUNT, counts.getAlbums());
-            bind.libraryMusicFolderSector.setVisibility(counts.getArtists() > 0 ? View.VISIBLE : View.GONE);
+            showArtistsCard(counts.getArtists() > 0);
             showArtistsCaption();
         });
         libraryViewModel.getMusicFolders().observe(getViewLifecycleOwner(), folders -> {

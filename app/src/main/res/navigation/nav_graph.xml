@@ -103,7 +103,16 @@
         <action
             android:id="@+id/action_libraryFragment_to_artistIndexFragment"
             app:destination="@id/artistIndexFragment" />
+        <action
+            android:id="@+id/action_libraryFragment_to_blendFragment"
+            app:destination="@id/blendFragment" />
     </fragment>
+    <!-- AudioMuse's Song Alchemy (spec 2026-11-09 T5), from the Library card -->
+    <fragment
+        android:id="@+id/blendFragment"
+        android:name="com.cappielloantonio.tempo.ui.fragment.BlendFragment"
+        android:label="BlendFragment"
+        tools:layout="@layout/fragment_blend" />
     <fragment
         android:id="@+id/downloadFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.DownloadFragment"

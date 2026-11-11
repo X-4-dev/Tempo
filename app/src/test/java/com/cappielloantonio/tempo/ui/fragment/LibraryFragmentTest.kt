@@ -455,4 +455,57 @@ class LibraryFragmentTest {
         assertEquals(8, shownSections().size)
         assertEquals(R.id.library_album_sector, shownSections()[1])
     }
+
+    // ---- The Blend card (spec 2026-11-09 T5, owner 2026-11-11) ---------------------------------
+
+    private fun withNetwork(offline: Boolean, block: () -> Unit) {
+        val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
+        try {
+            network.`when`<Boolean> { com.cappielloantonio.tempo.util.NetworkUtil.isOffline() }.thenReturn(offline)
+            block()
+        } finally {
+            network.close()
+        }
+    }
+
+    @Test
+    fun theBlendCardShowsWithTheExtension() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        synced()
+        open()
+
+        assertEquals(View.VISIBLE, view(R.id.library_blend_card).visibility)
+        view(R.id.library_blend_card).performClick()
+        screen.idle()
+        assertEquals(R.id.blendFragment, screen.destination)
+    }
+
+    @Test
+    fun theBlendCardShowsWithoutTheArtistsCard() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+        open()
+
+        assertEquals(View.VISIBLE, view(R.id.library_music_folder_sector).visibility)
+        assertEquals(View.GONE, view(R.id.library_artists_card).visibility)
+        assertEquals(View.VISIBLE, view(R.id.library_blend_card).visibility)
+    }
+
+    @Test
+    fun theBlendCardHidesWithoutItOrOffline() {
+        withNetwork(offline = false) {
+            com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity")
+            synced()
+            open()
+            assertEquals(View.GONE, view(R.id.library_blend_card).visibility)
+        }
+        withNetwork(offline = true) {
+            com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy")
+            screen.open(R.id.downloadFragment)
+            screen.idle()
+            screen.open(R.id.libraryFragment)
+            library.idle()
+            screen.idle()
+            assertEquals(View.GONE, view(R.id.library_blend_card).visibility)
+        }
+    }
 }
