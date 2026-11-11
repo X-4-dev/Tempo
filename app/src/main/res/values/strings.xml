@@ -282,7 +282,7 @@
     <string name="blend_added">Added to the blend: %1$d more like, %2$d less like</string>
     <string name="blend_side_full">That side of the blend is full (10)</string>
     <string name="blend_title">Blend</string>
-    <string name="library_blend_caption">More like these, less like those</string>
+    <string name="library_blend_caption">Generate mixes from songs and artists</string>
     <string name="blend_more_like">More like</string>
     <string name="blend_less_like">Less like</string>
     <string name="blend_more_like_empty">Songs or artists you want to hear</string>

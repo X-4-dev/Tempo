@@ -276,7 +276,7 @@
     <string name="blend_added">Προστέθηκε στο μείγμα: %1$d περισσότερο σαν, %2$d λιγότερο σαν</string>
     <string name="blend_side_full">Αυτή η πλευρά του μείγματος είναι γεμάτη (10)</string>
     <string name="blend_title">Μείγμα</string>
-    <string name="library_blend_caption">Περισσότερο σαν αυτά, λιγότερο σαν εκείνα</string>
+    <string name="library_blend_caption">Δημιουργήστε μίξεις από τραγούδια και καλλιτέχνες</string>
     <string name="blend_more_like">Περισσότερο σαν</string>
     <string name="blend_less_like">Λιγότερο σαν</string>
     <string name="blend_more_like_empty">Τραγούδια ή καλλιτέχνες που θέλετε να ακούσετε</string>
