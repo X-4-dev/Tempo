@@ -28,6 +28,14 @@ class DurationTextTest {
         assertNull(DurationText.parse("-1"))
     }
 
+    // Twenty digits don't fit a Long: this threw, in the builder's field as it was typed
+    @Test
+    fun moreDigitsThanANumberHoldsIsNoValue() {
+        assertNull(DurationText.parse("99999999999999999999"))
+        assertNull(DurationText.parse("99999999999999999999:30"))
+        assertNull(DurationText.parse("9223372036854775807"))
+    }
+
     @Test
     fun secondsAreShownAsMinutesAndSeconds() {
         assertEquals("5:30", DurationText.format(330))
