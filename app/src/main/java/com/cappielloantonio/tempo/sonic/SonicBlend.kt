@@ -1,14 +1,25 @@
 package com.cappielloantonio.tempo.sonic
 
-/** A song or an artist in a blend, with what the page shows of it. */
+import androidx.annotation.Keep
+import com.google.gson.annotations.SerializedName
+
+/**
+ * A song or an artist in a blend, with what the page shows of it. Kept as JSON (BlendStore), so
+ * every stored name is fixed here: R8 renames fields and enum constants in release builds.
+ */
+@Keep
 data class BlendItem(
-    val kind: Kind,
-    val id: String,
-    val title: String,
-    val subtitle: String? = null,
-    val coverArt: String? = null,
+    @SerializedName("kind") val kind: Kind,
+    @SerializedName("id") val id: String,
+    @SerializedName("title") val title: String,
+    @SerializedName("subtitle") val subtitle: String? = null,
+    @SerializedName("coverArt") val coverArt: String? = null,
 ) {
-    enum class Kind { SONG, ARTIST }
+    @Keep
+    enum class Kind {
+        @SerializedName("SONG") SONG,
+        @SerializedName("ARTIST") ARTIST,
+    }
 
     /** The same song or artist, whatever its shown text. */
     fun sameAs(other: BlendItem): Boolean = kind == other.kind && id == other.id
@@ -22,10 +33,11 @@ enum class BlendSide { ADD, SUBTRACT }
  * like ([add]) and not like ([subtract]), and how varied the answer may be. An item is on one side
  * at most, and a side holds at most [MAX_PER_SIDE].
  */
+@Keep
 data class SonicBlend(
-    val add: List<BlendItem> = emptyList(),
-    val subtract: List<BlendItem> = emptyList(),
-    val temperature: Double = DEFAULT_TEMPERATURE,
+    @SerializedName("add") val add: List<BlendItem> = emptyList(),
+    @SerializedName("subtract") val subtract: List<BlendItem> = emptyList(),
+    @SerializedName("temperature") val temperature: Double = DEFAULT_TEMPERATURE,
 ) {
     /** The blend with [item] last on [side] (moved off the other side), or null when [side] is full. */
     fun with(item: BlendItem, side: BlendSide): SonicBlend? {
@@ -44,6 +56,13 @@ data class SonicBlend(
     fun canMake(): Boolean = add.isNotEmpty()
 
     fun isEmpty(): Boolean = add.isEmpty() && subtract.isEmpty()
+
+    /** The blend without [missing] (items the library no longer has), what Make sends. */
+    fun sendable(missing: Set<BlendItem>): SonicBlend {
+        if (missing.isEmpty()) return this
+        fun gone(item: BlendItem) = missing.any { it.sameAs(item) }
+        return copy(add = add.filterNot(::gone), subtract = subtract.filterNot(::gone))
+    }
 
     /** The queue's name: "A + B − C", at most [NAME_LENGTH] characters. */
     fun queueName(): String {

@@ -5,6 +5,7 @@ import com.cappielloantonio.tempo.model.HomeSector
 /** What the screens show and remember (code health ARCH-2). */
 object UiPrefs {
     private const val SEARCH_RECENTS = "search_recents"
+    private const val SONIC_BLEND = "sonic_blend"
     private const val SECTION_ROWS = "section_rows_"
     private const val ROUNDED_CORNER = "rounded_corner"
     private const val ROUNDED_CORNER_SIZE = "rounded_corner_size"
@@ -16,6 +17,13 @@ object UiPrefs {
 
     // Each login its own: one list showed an account what another had searched for
     private fun searchRecentsKey(): String = "${SEARCH_RECENTS}_${ServerPrefs.serverId}_${ServerPrefs.user}"
+
+    /** The AudioMuse blend as JSON (sonic.BlendStore), this account's; null before the first. */
+    var sonicBlend: String?
+        get() = PrefStore.prefs.getString(sonicBlendKey(), null)
+        set(json) = PrefStore.edit { putString(sonicBlendKey(), json) }
+
+    private fun sonicBlendKey(): String = "${SONIC_BLEND}_${ServerPrefs.serverId}_${ServerPrefs.user}"
 
     var askForOptimization by booleanPref("battery_optimization", true)
     val isCornerRoundingEnabled by booleanPref(ROUNDED_CORNER, false)
