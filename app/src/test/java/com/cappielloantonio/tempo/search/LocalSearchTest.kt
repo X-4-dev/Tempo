@@ -91,6 +91,13 @@ class LocalSearchTest {
         assertEquals(listOf("love", "lovers", "hash"), songIds(SearchSpec("love")))
     }
 
+    // A list played from Search goes through the minimum rating, which reads the songs' own ratings
+    @Test
+    fun songsCarryTheUsersRatings() {
+        val songs = LocalSearch.songs(library.db, SearchSpec("diablo"), null, null, 10, 0).associate { it.id to it.userRating }
+        assertEquals(mapOf("romance" to 4, "diablo" to null), songs)
+    }
+
     @Test
     fun withoutWordsTheBestMatchIsTheNameOrder() {
         assertEquals(listOf("hash", "love", "lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Pop")))))

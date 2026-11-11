@@ -1260,7 +1260,8 @@ public class MediaManager {
 
             @Override
             public void onSongs(@NonNull List<Child> media) {
-                appendMix(mediaItem, player, media);
+                // A mix like the others: without the songs below the minimum rating
+                appendMix(mediaItem, player, RatingRepository.withMinimum(media));
             }
         });
     }

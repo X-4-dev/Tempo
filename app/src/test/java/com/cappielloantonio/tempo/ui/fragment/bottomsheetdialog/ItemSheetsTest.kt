@@ -363,7 +363,8 @@ class ItemSheetsTest {
 
         val calls = screen.server.calls("getSonicSimilarTracks")
         assertEquals(listOf("s1", "s2"), calls.map { it.arg<String>(0) })
-        assertEquals(listOf(11, 11), calls.map { it.arg<Int>(1) })
+        // Two seeds share the mix of 20: 20 / 2 + 5 each
+        assertEquals(listOf(15, 15), calls.map { it.arg<Int>(1) })
         com.cappielloantonio.tempo.testing.Sonic.answer(calls[0], "x1", "s2")
         com.cappielloantonio.tempo.testing.Sonic.answer(calls[1], "x2")
         settle()

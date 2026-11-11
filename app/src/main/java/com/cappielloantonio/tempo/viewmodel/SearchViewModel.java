@@ -37,6 +37,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import com.cappielloantonio.tempo.subsonic.models.ArtistID3;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch;
 import com.cappielloantonio.tempo.sonic.SonicCall;
@@ -648,7 +649,8 @@ public class SearchViewModel extends AndroidViewModel {
         Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
         if (tapped == null) return;
         if (isSound()) {
-            List<Child> shown = shownSongs();
+            // A played list goes through the minimum rating (owner, 2026-11-11), here and below
+            List<Child> shown = RatingRepository.withMinimum(shownSongs());
             if (shown.isEmpty()) return;
             List<Child> queue = new ArrayList<>(shown.subList(0, Math.min(shown.size(), PLAY_LIMIT)));
             if (shuffle) Collections.shuffle(queue);
@@ -657,8 +659,8 @@ public class SearchViewModel extends AndroidViewModel {
         }
         SearchSpec spec = current();
         songsToPlay(songs -> {
-            if (songs.isEmpty()) return;
-            List<Child> queue = new ArrayList<>(songs);
+            List<Child> queue = RatingRepository.withMinimum(songs);
+            if (queue.isEmpty()) return;
             if (shuffle) Collections.shuffle(queue);
             String name = !spec.getText().trim().isEmpty() ? spec.getText().trim()
                     : spec.getScope() != null ? spec.getScope().getTitle() : fallbackName;
@@ -672,7 +674,8 @@ public class SearchViewModel extends AndroidViewModel {
         if (tracks == null || position >= tracks.size()) return;
         Child song = tracks.get(position);
         rememberSong(song);
-        start(browser, tracks, position, isSound() ? soundSource() : QueueSource.tappedSong(song), onStarted);
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(tracks, position);
+        start(browser, tapped.songs, tapped.position, isSound() ? soundSource() : QueueSource.tappedSong(song), onStarted);
     }
 
     /** One song on its own (the top result), remembered. */
@@ -713,8 +716,8 @@ public class SearchViewModel extends AndroidViewModel {
         if (tapped == null) return;
         SearchScope scope = SearchScope.artist(Objects.toString(artist.getName(), ""), artist.getId());
         songsToPlay(new SearchSpec("", SearchType.SONGS, new SearchFilters(), SearchSort.MOST_PLAYED, scope), found -> {
-            if (found.isEmpty()) return;
-            List<Child> queue = new ArrayList<>(found);
+            List<Child> queue = RatingRepository.withMinimum(found);
+            if (queue.isEmpty()) return;
             Collections.shuffle(queue);
             start(tapped, queue, 0, new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, scope.getIds().get(0), scope.getTitle()), onStarted);
         });
