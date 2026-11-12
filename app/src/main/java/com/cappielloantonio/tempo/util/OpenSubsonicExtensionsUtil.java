@@ -48,6 +48,14 @@ public class OpenSubsonicExtensionsUtil {
         return getOpenSubsonicExtension("audioMuseLlm") != null;
     }
 
+    /**
+     * Describe and Ask (plan 5): either text engine. They call the LLM, and AudioMuse falls back to
+     * CLAP itself when its LLM fails, so neither hides for the LLM alone.
+     */
+    public static boolean isAudioMuseTextAvailable() {
+        return isAudioMuseClapAvailable() || isAudioMuseLlmAvailable();
+    }
+
     /** The artist radio behind the Artist mix. */
     public static boolean isAudioMuseRadioAvailable() {
         return getOpenSubsonicExtension("audioMuseRadio") != null;

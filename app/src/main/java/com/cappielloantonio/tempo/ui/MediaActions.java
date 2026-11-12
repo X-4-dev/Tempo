@@ -224,12 +224,19 @@ public final class MediaActions {
         return OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline();
     }
 
+    /** Whether Ask can show: either of AudioMuse's text engines, online (plan 5: never hidden for the LLM alone). */
+    public static boolean askAvailable() {
+        return OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable() && !NetworkUtil.isOffline();
+    }
+
     /**
-     * When the blend isn't offered for want of AudioMuse's Song Alchemy in the list read at sign-in,
-     * reads the list again (at most once a minute) and runs {@code onDone} on the main thread.
+     * When the Blend or Ask isn't offered for want of AudioMuse's Song Alchemy or text engines in the
+     * list read at sign-in, reads the list again once (at most once a minute) and runs {@code onDone}
+     * on the main thread.
      */
-    public static void refreshBlendOffer(@NonNull Runnable onDone) {
-        if (!OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() && !NetworkUtil.isOffline()) {
+    public static void refreshSonicOffers(@NonNull Runnable onDone) {
+        boolean missing = !OpenSubsonicExtensionsUtil.isAudioMuseAlchemyAvailable() || !OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable();
+        if (missing && !NetworkUtil.isOffline()) {
             AppContainer.get().system().refreshExtensions(onDone);
         }
     }

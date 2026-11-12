@@ -1,0 +1,61 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ask's results heading (board 7): the name, the count, Save as playlist, Shuffle, Play all (no order).
+     The first row of the songs' panel, which PanelDecoration draws; on the songs' line, their covers 16dp in -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/ask_results"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/spacing_sm"
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/spacing_lg"
+    android:paddingEnd="@dimen/spacing_md">
+
+    <LinearLayout
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:orientation="vertical">
+
+        <TextView
+            android:id="@+id/ask_results_title"
+            style="@style/TextTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            tools:text="upbeat 90s British guitar music for a drive" />
+
+        <TextView
+            android:id="@+id/ask_results_count"
+            style="@style/TextBodySecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            tools:text="198 songs" />
+    </LinearLayout>
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_results_save"
+        style="@style/Widget.Material3.Button.IconButton"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/save_queue_title"
+        app:icon="@drawable/ic_playlist_add" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_results_shuffle"
+        style="@style/Widget.Material3.Button.IconButton.Outlined"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/search_shuffle"
+        app:icon="@drawable/ic_shuffle" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_results_play"
+        style="@style/Widget.Material3.Button.IconButton.Filled"
+        android:layout_width="@dimen/touch_target"
+        android:layout_height="@dimen/touch_target"
+        android:contentDescription="@string/search_play_all"
+        app:icon="@drawable/ic_play" />
+</LinearLayout>

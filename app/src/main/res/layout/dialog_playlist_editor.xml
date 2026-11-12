@@ -84,6 +84,17 @@
             android:contentDescription="@string/playlist_editor_dialog_public" />
     </LinearLayout>
 
+    <!-- A name from a description (plan 5, board 8): where it came from, with the song count -->
+    <TextView
+        android:id="@+id/playlist_from_description_note"
+        style="@style/TextCaption"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="24dp"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:layout_marginEnd="24dp"
+        android:visibility="gone" />
+
     <androidx.recyclerview.widget.RecyclerView
         android:id="@+id/playlist_song_recycler_view"
         android:layout_width="match_parent"

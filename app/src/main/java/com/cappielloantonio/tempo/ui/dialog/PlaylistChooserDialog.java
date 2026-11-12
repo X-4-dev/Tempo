@@ -53,6 +53,9 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
     // Set on the fragment manager once a playlist (or New playlist) is picked, not when cancelled
     private static final String CHOSEN_RESULT = "playlist_chooser_chosen_result";
 
+    // New playlist's suggested name, from a description
+    private static final String DESCRIPTION = "playlist_chooser_description";
+
     /** Opens the chooser for these songs. */
     public static void open(FragmentManager fragmentManager, List<Child> songs) {
         open(fragmentManager, songs, null);
@@ -63,10 +66,19 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
      * {@code chosenResult} on {@code fragmentManager} (Downloads ends its selection then).
      */
     public static void open(FragmentManager fragmentManager, List<Child> songs, @Nullable String chosenResult) {
+        open(fragmentManager, songs, chosenResult, null);
+    }
+
+    /**
+     * As {@link #open(FragmentManager, List, String)}; a {@code description} (Describe's words, Ask's
+     * name, plan 5) is New playlist's suggested name, and the editor says where it came from.
+     */
+    public static void open(FragmentManager fragmentManager, List<Child> songs, @Nullable String chosenResult, @Nullable String description) {
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, songs);
         putLabel(bundle, songs);
         if (chosenResult != null) bundle.putString(CHOSEN_RESULT, chosenResult);
+        if (description != null && !description.trim().isEmpty()) bundle.putString(DESCRIPTION, description.trim());
 
         PlaylistChooserDialog dialog = new PlaylistChooserDialog();
         dialog.setArguments(bundle);
@@ -138,6 +150,11 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
     private void launchPlaylistEditor() {
         Bundle bundle = new Bundle();
         PlaylistSongIds.put(bundle, playlistChooserViewModel.getSongsToAdd());
+        String description = requireArguments().getString(DESCRIPTION);
+        if (description != null) {
+            bundle.putString(Constants.PLAYLIST_NAME_SUGGESTION, description);
+            bundle.putBoolean(Constants.PLAYLIST_FROM_DESCRIPTION, true);
+        }
 
         PlaylistEditorDialog dialog = new PlaylistEditorDialog();
         dialog.setArguments(bundle);

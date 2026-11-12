@@ -25,17 +25,16 @@ public interface SonicService {
     @GET("getSonicArtistRadio")
     Call<ApiResponse> getSonicArtistRadio(@Query("id") String id, @Query("count") int count);
 
-    /** Songs that sound like {@code query}, from AudioMuse's CLAP text search ({@code audioMuseClap}); count at most 200. */
-    @GET("searchSonicText")
-    Call<ApiResponse> searchSonicText(@Query("query") String query, @Query("count") int count);
-
     /** Loads AudioMuse's text model ahead of a search; the answer carries nothing ({@code audioMuseClap}). */
     @GET("warmupSonicText")
     Call<ApiResponse> warmupSonicText();
 
-    /** Example searches, as {@code suggestion} ({@code audioMuseClap}). */
-    @GET("getSonicTextSuggestions")
-    Call<ApiResponse> getSonicTextSuggestions();
+    /**
+     * A song list from a sentence, by AudioMuse's LLM ({@code audioMuseLlm}): {@code sonicMatch} and the
+     * playlist's {@code name}. Count 1–200; Navidrome waits up to 130 s for it.
+     */
+    @GET("createPromptPlaylist")
+    Call<ApiResponse> createPromptPlaylist(@Query("prompt") String prompt, @Query("count") int count);
 
     /**
      * Song Alchemy ({@code audioMuseAlchemy}): songs like the added songs and artists and unlike the

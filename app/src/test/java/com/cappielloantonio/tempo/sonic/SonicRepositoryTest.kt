@@ -20,6 +20,7 @@ import org.junit.runner.RunWith
 import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 import org.robolectric.annotation.SQLiteMode
+import java.util.concurrent.TimeUnit
 
 /** AudioMuse's mixes through Navidrome: one answer, songs or unavailable, never a local stand-in (spec 2026-11-09 T3). */
 @RunWith(AndroidJUnit4::class)
@@ -254,9 +255,9 @@ class SonicRepositoryTest {
         assertEquals(listOf("s1", "s5", "s9"), r.songs)
     }
 
-    // ---- Search by sound (plan 3, T4) ----
+    // ---- Warm-up (plan 3, T4) and Song Alchemy's raw answer ----
 
-    /** Records the one answer to a text search; a second fails the test. */
+    /** Records the one raw answer; a second fails the test. */
     private class Matches : SonicMatches {
         var ids: List<String?>? = null
         var unavailable = false
@@ -276,94 +277,6 @@ class SonicRepositoryTest {
     private fun clap() = Sonic.advertise("sonicSimilarity", "audioMuseClap")
 
     @Test
-    fun textSearchAsksForTheWordsAndCount() {
-        clap()
-        repository.searchText("rainy night jazz piano", 200, Matches())
-        val call = server.only("searchSonicText")
-        assertEquals("rainy night jazz piano", call.arg<String>(0))
-        assertEquals(200, call.arg<Int>(1))
-    }
-
-    @Test
-    fun textSearchReturnsTheRawMatchesInOrder() {
-        clap()
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        Sonic.answer(server.only("searchSonicText"), "s3", "x9", "s1")
-        library.idle()
-        assertEquals(listOf("s3", "x9", "s1"), m.ids)
-    }
-
-    @Test
-    fun textSearchWithoutTheExtensionSendsNothing() {
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun textSearchOfflineSendsNothing() {
-        clap()
-        offline = true
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun aBlankTextSearchSendsNothing() {
-        clap()
-        val m = Matches()
-        repository.searchText("   ", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun aRefusedOrFailedTextSearchIsUnavailable() {
-        clap()
-        val a = Matches()
-        repository.searchText("rain", 200, a)
-        server.last("searchSonicText").refuse(0, "AudioMuse isn't available: timeout")
-        val b = Matches()
-        repository.searchText("rain", 200, b)
-        server.last("searchSonicText").httpError(502)
-        val c = Matches()
-        repository.searchText("rain", 200, c)
-        server.last("searchSonicText").fail()
-        library.idle()
-        assertEquals(listOf(true, true, true), listOf(a.unavailable, b.unavailable, c.unavailable))
-    }
-
-    @Test
-    fun aCancelledTextSearchNeverAnswers() {
-        clap()
-        val m = Matches()
-        val handle = repository.searchText("rain", 200, m)
-        handle.cancel()
-        val call = server.only("searchSonicText")
-        assertEquals(true, call.isCanceled)
-        Sonic.answer(call, "s1")
-        library.idle()
-        assertEquals(0, m.answers)
-    }
-
-    @Test
-    fun aCancelledTextSearchThatFailsNeverAnswersEither() {
-        clap()
-        val m = Matches()
-        repository.searchText("rain", 200, m).cancel()
-        server.only("searchSonicText").fail()
-        library.idle()
-        assertEquals(0, m.answers)
-    }
-
-    @Test
     fun warmupIsSentOnceAndItsReplyIgnored() {
         clap()
         repository.warmupText()
@@ -376,29 +289,6 @@ class SonicRepositoryTest {
     fun warmupWithoutTheExtensionSendsNothing() {
         repository.warmupText()
         assertEquals(0, server.count("warmupSonicText"))
-    }
-
-    @Test
-    fun suggestionsOrNothing() {
-        clap()
-        var got: List<String>? = null
-        repository.textSuggestions { got = it }
-        server.only("getSonicTextSuggestions").reply { it.suggestion = listOf("a", "b") }
-        library.idle()
-        assertEquals(listOf("a", "b"), got)
-
-        var refused: List<String>? = null
-        repository.textSuggestions { refused = it }
-        server.last("getSonicTextSuggestions").refuse(0, "down")
-        library.idle()
-        assertEquals(emptyList<String>(), refused)
-
-        Sonic.advertise()
-        var none: List<String>? = null
-        repository.textSuggestions { none = it }
-        library.idle()
-        assertEquals(emptyList<String>(), none)
-        assertEquals(2, server.count("getSonicTextSuggestions"))
     }
 
     // ---- Song Alchemy (plan 4, T5) ----
@@ -492,5 +382,136 @@ class SonicRepositoryTest {
         Sonic.answer(call, "s1")
         library.idle()
         assertEquals(0, m.answers)
+    }
+
+    // ---- AudioMuse's LLM: Describe and Ask (plan 5, T4/T6) ----
+
+    /** Records the one answer to a prompt; a second fails the test. */
+    private class Prompted : SonicPrompted {
+        var name: String? = null
+        var ids: List<String?>? = null
+        var unavailable = false
+        var answers = 0
+
+        override fun onAnswer(name: String?, matches: List<SonicMatch>) {
+            if (++answers > 1) fail("answered twice")
+            this.name = name
+            ids = matches.map { it.entry?.id }
+        }
+
+        override fun onUnavailable() {
+            if (++answers > 1) fail("answered twice")
+            unavailable = true
+        }
+    }
+
+    private fun llm() = Sonic.advertise("sonicSimilarity", "audioMuseClap", "audioMuseLlm")
+
+    @Test
+    fun promptSendsThePromptAndCount() {
+        llm()
+        repository.prompt("upbeat guitar", 200, Prompted())
+        val call = server.only("createPromptPlaylist")
+        assertEquals("upbeat guitar", call.arg<String>(0))
+        assertEquals(200, call.arg<Int>(1))
+    }
+
+    @Test
+    fun aPromptWithSymbolsIsOneParameter() {
+        llm()
+        repository.prompt("rock & roll #1 \uD83C\uDFB8", 200, Prompted())
+        repository.prompt("ήρεμη μουσική", 200, Prompted())
+        assertEquals(listOf("rock & roll #1 \uD83C\uDFB8", "ήρεμη μουσική"), server.calls("createPromptPlaylist").map { it.arg<String>(0) })
+    }
+
+    @Test
+    fun promptAnswersTheNameAndTheMatchesInOrder() {
+        llm()
+        val p = Prompted()
+        repository.prompt("drive", 200, p)
+        server.only("createPromptPlaylist").reply { r ->
+            r.name = "Drive"
+            r.sonicMatch = listOf("s9", "x1", "s3").map { id -> SonicMatch().apply { entry = Child(id = id); similarity = -1.0 } }
+        }
+        library.idle()
+        assertEquals("Drive", p.name)
+        assertEquals(listOf("s9", "x1", "s3"), p.ids)
+    }
+
+    @Test
+    fun aPromptAnswerWithoutANameGivesNull() {
+        llm()
+        val p = Prompted()
+        repository.prompt("drive", 200, p)
+        Sonic.answer(server.only("createPromptPlaylist"), "s1")
+        library.idle()
+        assertEquals(1, p.answers)
+        assertEquals(null, p.name)
+        assertEquals(listOf("s1"), p.ids)
+    }
+
+    @Test
+    fun promptSendsWithoutTheLlmAdvertised() {
+        // No CLAP fallback in Tempo and no hiding for the LLM: an LLM that's off answers code 0
+        Sonic.advertise("audioMuseClap")
+        repository.prompt("drive", 200, Prompted())
+        assertEquals(1, server.count("createPromptPlaylist"))
+    }
+
+    @Test
+    fun thePromptCallWaitsPastTwoMinutes() {
+        llm()
+        repository.prompt("drive", 200, Prompted())
+        assertEquals(TimeUnit.SECONDS.toNanos(150), server.only("createPromptPlaylist").timeout().timeoutNanos())
+        alchemyOn()
+        repository.alchemy(blend(), 50, Matches())
+        assertEquals(0L, server.only("createSonicAlchemy").timeout().timeoutNanos())
+    }
+
+    @Test
+    fun promptOfflineOrBlankSendsNothing() {
+        llm()
+        val blank = Prompted()
+        repository.prompt("   ", 200, blank)
+        offline = true
+        val away = Prompted()
+        repository.prompt("drive", 200, away)
+        library.idle()
+        assertEquals(listOf(true, true), listOf(blank.unavailable, away.unavailable))
+        assertEquals(0, server.count("createPromptPlaylist"))
+    }
+
+    @Test
+    fun aRefusedOrFailedPromptIsUnavailable() {
+        llm()
+        val answers = List(4) { Prompted() }
+        repository.prompt("drive", 200, answers[0])
+        server.last("createPromptPlaylist").refuse(0, "AudioMuse isn't available: the prompt playlist is off")
+        repository.prompt("drive", 200, answers[1])
+        server.last("createPromptPlaylist").httpError(502)
+        repository.prompt("drive", 200, answers[2])
+        server.last("createPromptPlaylist").fail()
+        repository.prompt("drive", 200, answers[3])
+        server.last("createPromptPlaylist").timeOut()
+        library.idle()
+        assertEquals(listOf(true, true, true, true), answers.map { it.unavailable })
+    }
+
+    @Test
+    fun aCancelledPromptNeverAnswers() {
+        llm()
+        val p = Prompted()
+        repository.prompt("drive", 200, p).cancel()
+        val call = server.only("createPromptPlaylist")
+        assertEquals(true, call.isCanceled)
+        Sonic.answer(call, "s1")
+        library.idle()
+        assertEquals(0, p.answers)
+    }
+
+    @Test
+    fun thePromptLimitsAreShared() {
+        assertEquals(200, SonicRepository.PROMPT_COUNT)
+        assertEquals(300, SonicRepository.PROMPT_MAX)
     }
 }

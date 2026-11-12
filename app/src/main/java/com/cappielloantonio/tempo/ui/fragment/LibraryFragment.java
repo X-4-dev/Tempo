@@ -160,10 +160,10 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     @Override
     public void onResume() {
         super.onResume();
-        if (setUp.contains(Constants.LIBRARY_SECTOR_BLEND)) {
-            offerBlend();
-            // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
-            MediaActions.refreshBlendOffer(this::offerBlend);
+        if (setUp.contains(Constants.LIBRARY_SECTOR_BLEND) || setUp.contains(Constants.LIBRARY_SECTOR_ASK)) {
+            offerSonic();
+            // The list read at sign-in can miss AudioMuse's engines: read it again, once for both (at most once a minute)
+            MediaActions.refreshSonicOffers(this::offerSonic);
         }
         if (setUp.contains(Constants.LIBRARY_SECTOR_PLAYLISTS)) refreshPlaylistView();
         // Asks again when the list is older than 30 s: a change made in another app shows on return
@@ -202,6 +202,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         Map<String, Runnable> sections = new HashMap<>();
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, this::initArtistsEntry);
         sections.put(Constants.LIBRARY_SECTOR_BLEND, this::initBlendEntry);
+        sections.put(Constants.LIBRARY_SECTOR_ASK, this::initAskEntry);
         sections.put(Constants.LIBRARY_SECTOR_ALBUMS, this::initAlbumView);
         sections.put(Constants.LIBRARY_SECTOR_ARTISTS, this::initArtistView);
         sections.put(Constants.LIBRARY_SECTOR_GENRES, this::initGenreView);
@@ -265,6 +266,26 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     private void offerBlend() {
         if (bind == null) return;
         bind.libraryBlendSector.setVisibility(MediaActions.blendAvailable() ? View.VISIBLE : View.GONE);
+    }
+
+    /**
+     * Ask's section (spec 2026-11-09 T6, plan 5, board 1): a card into the Ask page, under the Blend by
+     * default, shown while either of AudioMuse's text engines can be used (offered, online).
+     */
+    private void initAskEntry() {
+        bind.libraryAskCard.setOnClickListener(v -> NavigationUtil.navigate(this, R.id.action_libraryFragment_to_askFragment, null));
+        offerAsk();
+    }
+
+    private void offerAsk() {
+        if (bind == null) return;
+        bind.libraryAskSector.setVisibility(MediaActions.askAvailable() ? View.VISIBLE : View.GONE);
+    }
+
+    /** The Blend and Ask sections, checked again: each only when it's set up. */
+    private void offerSonic() {
+        if (setUp.contains(Constants.LIBRARY_SECTOR_BLEND)) offerBlend();
+        if (setUp.contains(Constants.LIBRARY_SECTOR_ASK)) offerAsk();
     }
 
     /**
@@ -521,6 +542,9 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
                     break;
                 case Constants.LIBRARY_SECTOR_BLEND:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryBlendSector);
+                    break;
+                case Constants.LIBRARY_SECTOR_ASK:
+                    bind.libraryLinearLayoutContainer.addView(bind.libraryAskSector);
                     break;
                 case Constants.LIBRARY_SECTOR_ALBUMS:
                     bind.libraryLinearLayoutContainer.addView(bind.libraryAlbumSector);

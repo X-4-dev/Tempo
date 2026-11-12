@@ -64,13 +64,33 @@ class SlowReadsTest {
         // Navidrome's limits per call (its handoff §7.2, ee0c27e6): past one it answers code 0, and the
         // phone has to still be listening, with room for a slow network
         val navidromeSeconds = mapOf(
-            "getSonicSimilarTracks" to 30, "findSonicPath" to 50, "searchSonicText" to 35,
+            "getSonicSimilarTracks" to 30, "findSonicPath" to 50,
             "warmupSonicText" to 65, "createSonicAlchemy" to 35, "getSonicArtistRadio" to 35,
+            "createPromptPlaylist" to 130,
         )
         for ((call, limit) in navidromeSeconds) {
             val seconds = (SlowReads.LIMITS_MS[call] ?: 30_000) / 1_000
             assertTrue("$call: $seconds s for Navidrome's $limit s", seconds >= limit + 5)
         }
         assertTrue(SubsonicHttpClient.build().interceptors.any { it is SlowReads })
+    }
+
+    @Test
+    fun thePromptCallReadsFor140Seconds() {
+        // Navidrome allows the LLM 130 s (its handoff §7.2); the other calls keep theirs
+        val seen = mutableMapOf<String, Int>()
+        val client = OkHttpClient.Builder()
+            .readTimeout(30_000, TimeUnit.MILLISECONDS)
+            .addInterceptor(SlowReads())
+            .addInterceptor { chain ->
+                seen[chain.request().url.pathSegments.last()] = chain.readTimeoutMillis()
+                chain.proceed(chain.request())
+            }
+            .build()
+        for (endpoint in listOf("createPromptPlaylist", "getSonicSimilarTracks")) {
+            server.enqueue(MockResponse.Builder().body("ok").build())
+            client.newCall(Request.Builder().url(server.url("/rest/$endpoint")).build()).execute().close()
+        }
+        assertEquals(mapOf("createPromptPlaylist" to 140_000, "getSonicSimilarTracks" to 40_000), seen)
     }
 }

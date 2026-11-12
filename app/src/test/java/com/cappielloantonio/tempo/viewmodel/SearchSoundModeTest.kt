@@ -15,7 +15,7 @@ import com.cappielloantonio.tempo.search.SearchScope
 import com.cappielloantonio.tempo.search.SearchType
 import com.cappielloantonio.tempo.service.MediaManager
 import com.cappielloantonio.tempo.sonic.SonicCall
-import com.cappielloantonio.tempo.sonic.SonicMatches
+import com.cappielloantonio.tempo.sonic.SonicPrompted
 import com.cappielloantonio.tempo.sonic.SonicRepository
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch
@@ -49,7 +49,10 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.SQLiteMode
 import java.time.Duration
 
-/** Search's "By sound" mode (spec 2026-11-09 T4, plan 3): submit only, filters on the phone, one call per search. */
+/**
+ * Search's Describe mode (spec 2026-11-09 T4, plans 3 and 5): submit only, AudioMuse's LLM since plan 5, filters on
+ * the phone, one call per search.
+ */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SearchSoundModeTest {
@@ -62,16 +65,14 @@ class SearchSoundModeTest {
     private lateinit var viewModel: SearchViewModel
     private val sonic = mock(SonicRepository::class.java)
 
-    /** One text search the view model asked for: its words, its answer, and whether it was cancelled. */
-    private class Asked(val words: String, val count: Int, val answer: SonicMatches) {
+    /** One prompt the view model asked for: its words, its answer, and whether it was cancelled. */
+    private class Asked(val words: String, val count: Int, val answer: SonicPrompted) {
         var cancelled = false
     }
 
     private val asked = mutableListOf<Asked>()
-    // AudioMuse not offered: the repository answers before searchText returns
+    // Offline: the repository answers before prompt returns
     private var unavailableAtOnce = false
-    private var suggestionsAsked = 0
-    private var suggestions: (List<String>) -> Unit = {}
 
     @Before
     fun setUp() {
@@ -96,13 +97,7 @@ class SearchSoundModeTest {
                 a.answer.onUnavailable()
                 SonicCall { }
             } else SonicCall { a.cancelled = true }
-        }.`when`(sonic).searchText(anyString(), anyInt(), anything())
-        doAnswer {
-            suggestionsAsked++
-            @Suppress("UNCHECKED_CAST")
-            suggestions = it.getArgument(0) as (List<String>) -> Unit
-            null
-        }.`when`(sonic).textSuggestions(anything())
+        }.`when`(sonic).prompt(anyString(), anyInt(), anything())
         AppContainer.install(object : AppContainer() {
             override fun sonic() = this@SearchSoundModeTest.sonic
         })
@@ -136,7 +131,7 @@ class SearchSoundModeTest {
     }
 
     private fun answered(vararg ids: String) {
-        asked.last().answer.onMatches(matches(*ids))
+        asked.last().answer.onAnswer("ignored name", matches(*ids))
         idle()
     }
 
@@ -152,7 +147,7 @@ class SearchSoundModeTest {
     }
 
     @Test
-    fun submitAsksForTwoHundred() {
+    fun describeSendsTheWordsToThePromptFor200() {
         sound()
         viewModel.searchNow("  rainy night ")
         assertEquals(1, asked.size)
@@ -170,18 +165,17 @@ class SearchSoundModeTest {
     }
 
     @Test
-    fun enteringSoundWarmsUpAndReadsSuggestionsOnce() {
+    fun enteringDescribeWarmsButAsksNoSuggestions() {
         sound()
         viewModel.setMode(SearchMode.WORDS)
         viewModel.setMode(SearchMode.SOUND)
+        idle()
         verify(sonic, times(1)).warmupText()
-        assertEquals(1, suggestionsAsked)
-        suggestions(listOf("rainy night", "upbeat funk"))
-        assertEquals(listOf("rainy night", "upbeat funk"), viewModel.soundSuggestions.value)
+        assertEquals(0, server.count("getSonicTextSuggestions"))
     }
 
     @Test
-    fun theAnswerShowsAsSongsInItsOrder() {
+    fun describeShowsTheAnswerAsBefore() {
         sound()
         viewModel.searchNow("rain")
         answered("s3", "s1")
@@ -205,26 +199,40 @@ class SearchSoundModeTest {
     }
 
     @Test
-    fun anUnavailableAnswerSaysSo() {
+    fun anLlmFailureShowsUnavailableAndTryAgain() {
         sound()
         viewModel.searchNow("rain")
         asked.last().answer.onUnavailable()
         idle()
         assertEquals(Status.SOUND_UNAVAILABLE, viewModel.status.value)
         assertNull(viewModel.results.value)
+        // Try again (SearchRenderer's) submits the same words once more
+        viewModel.searchNow(viewModel.current().text)
+        assertEquals(listOf("rain", "rain"), asked.map { it.words })
+        assertEquals(Status.SEARCHING, viewModel.status.value)
     }
 
     @Test
-    fun aLateAnswerIsIgnored() {
+    fun aLateDescribeAnswerIsIgnored() {
         sound()
         viewModel.searchNow("a")
         viewModel.searchNow("b")
         assertTrue(asked[0].cancelled)
-        asked[0].answer.onMatches(matches("s1"))
+        asked[0].answer.onAnswer("a", matches("s1"))
         idle()
         assertNull(viewModel.results.value)
         assertEquals(Status.SEARCHING, viewModel.status.value)
         answered("s2")
+        assertEquals(listOf("s2"), shownIds())
+
+        // Switching to Search during a wait: the call stops and its answer never shows
+        viewModel.searchNow("c")
+        viewModel.setMode(SearchMode.WORDS)
+        assertTrue(asked[2].cancelled)
+        asked[2].answer.onAnswer("c", matches("s3"))
+        idle()
+        viewModel.setMode(SearchMode.SOUND)
+        idle()
         assertEquals(listOf("s2"), shownIds())
     }
 
@@ -296,7 +304,7 @@ class SearchSoundModeTest {
     }
 
     @Test
-    fun playAllPlaysTheShownSongsAsASonicTextQueue() {
+    fun playAllPlaysTheShownSongsAsAPromptQueue() {
         sound()
         viewModel.searchNow("rainy night")
         answered("s3", "s1")
@@ -308,7 +316,7 @@ class SearchSoundModeTest {
             idle()
             media.verify {
                 MediaManager.startQueue(eq(browser), argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s3", "s1") }, eq(0),
-                    eq(QueueSource(QueueSource.Type.SONIC_TEXT, "rainy night", "rainy night")))
+                    argThat<QueueSource> { it.type == QueueSource.Type.PROMPT && it.name == "rainy night" && it.id != null })
             }
             assertEquals(1, shown)
             assertEquals(listOf("s3", "s1"), viewModel.shownSongs().map { it.id })
@@ -328,7 +336,7 @@ class SearchSoundModeTest {
             viewModel.playTapped({ browser }, viewModel.shownSongs(), 1) {}
             media.verify {
                 MediaManager.startQueue(eq(browser), argThat<List<Child>> { songs -> songs.map { it.id } == listOf("s3", "s1") }, eq(1),
-                    eq(QueueSource(QueueSource.Type.SONIC_TEXT, "rainy night", "rainy night")))
+                    argThat<QueueSource> { it.type == QueueSource.Type.PROMPT && it.name == "rainy night" && it.id != null })
             }
         } finally {
             media.close()
@@ -420,5 +428,70 @@ class SearchSoundModeTest {
         idle()
         assertEquals(SearchMode.SOUND, restored.mode.value)
         assertEquals(0, asked.size)
+    }
+
+    // ---- Plan 5: Describe asks the LLM ----
+
+    @Test
+    fun eachDescribeAnswerIsItsOwnQueue() {
+        sound()
+        viewModel.searchNow("upbeat guitar")
+        answered("s3", "s1")
+        val media = mockStatic(MediaManager::class.java)
+        val played = mutableListOf<QueueSource>()
+        try {
+            val browser = SettableFuture.create<MediaBrowser>()
+            viewModel.playFound({ browser }, false, "Songs") {}
+            idle()
+            viewModel.playFound({ browser }, true, "Songs") {}
+            idle()
+            // A filter change keeps the answer, and its queue
+            viewModel.setFilters(SearchFilters(moods = setOf("calm")))
+            idle()
+            viewModel.playTapped({ browser }, viewModel.shownSongs(), 0) {}
+            // The same words asked again: a new answer, a new queue
+            viewModel.searchNow("upbeat guitar")
+            answered("s1")
+            viewModel.playFound({ browser }, false, "Songs") {}
+            idle()
+            val sources = org.mockito.ArgumentCaptor.forClass(QueueSource::class.java)
+            media.verify({
+                MediaManager.startQueue(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.anyList(), anyInt(), sources.capture())
+            }, times(4))
+            played += sources.allValues
+        } finally {
+            media.close()
+        }
+        assertEquals(4, played.size)
+        assertTrue(played.all { it.type == QueueSource.Type.PROMPT && it.name == "upbeat guitar" })
+        assertEquals(1, played.take(3).map { it.id }.distinct().size)
+        assertTrue(played[3].id != played[0].id)
+        assertEquals("upbeat guitar", viewModel.shownName())
+    }
+
+    @Test
+    fun theShownNameIsTheAnswersWords() {
+        sound()
+        assertEquals("", viewModel.shownName())
+        viewModel.searchNow("upbeat guitar")
+        answered("s3")
+        viewModel.searchNow("calm piano")
+        // Still waiting: the shown answer is the first one
+        assertEquals("upbeat guitar", viewModel.shownName())
+        viewModel.setMode(SearchMode.WORDS)
+        idle()
+        assertEquals("", viewModel.shownName())
+    }
+
+    // Final review: Describe sent any length while Ask stops at 300
+    @Test
+    fun describeSendsAtMost300Characters() {
+        sound()
+        viewModel.searchNow("a".repeat(299) + "\uD83C\uDFB8" + "b".repeat(20))
+        assertEquals(1, asked.size)
+        // Cut at 300, never inside a character (the emoji's two halves would be 300 and 301)
+        assertEquals("a".repeat(299), asked[0].words)
+        viewModel.searchNow("c".repeat(400))
+        assertEquals(300, asked[1].words.length)
     }
 }
