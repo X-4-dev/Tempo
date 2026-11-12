@@ -117,7 +117,11 @@ class AskFragmentTest {
         settle()
     }
 
-    private fun shownSongs(): Int = (view(R.id.ask_results_list) as RecyclerView).adapter!!.itemCount
+    // The page is one list: its own rows, then the songs
+    // The results heading leaves the page's list when there are none
+    private fun resultsShown(): Boolean = s.page.requireView().findViewById<View?>(R.id.ask_results)?.visibility == View.VISIBLE
+
+    private fun shownSongs(): Int = ((view(R.id.ask_list) as RecyclerView).adapter as androidx.recyclerview.widget.ConcatAdapter).adapters.last().itemCount
 
     private fun allFragments(fm: FragmentManager): List<Fragment> = fm.fragments.flatMap { listOf(it) + allFragments(it.childFragmentManager) }
 
@@ -135,7 +139,7 @@ class AskFragmentTest {
         type("jazz")
         assertTrue(view(R.id.ask_make).isEnabled)
         assertEquals("4 / 300", (view(R.id.ask_counter) as TextView).text.toString())
-        assertEquals(View.GONE, view(R.id.ask_results).visibility)
+        assertFalse(resultsShown())
     }
 
     @Test
@@ -197,7 +201,7 @@ class AskFragmentTest {
         openAsk()
         make("upbeat 90s British guitar music")
         answer("Drive", "s3", "x7", "s1")
-        assertEquals(View.VISIBLE, view(R.id.ask_results).visibility)
+        assertTrue(resultsShown())
         assertEquals("Drive", (view(R.id.ask_results_title) as TextView).text.toString())
         assertEquals("3 songs", (view(R.id.ask_results_count) as TextView).text.toString())
         assertEquals(3, shownSongs())
@@ -262,7 +266,7 @@ class AskFragmentTest {
         assertEquals(View.VISIBLE, view(R.id.ask_make).visibility)
         assertFalse(view(R.id.ask_make).isEnabled)
         // What's shown still plays
-        assertEquals(View.VISIBLE, view(R.id.ask_results).visibility)
+        assertTrue(resultsShown())
         assertTrue(view(R.id.ask_results_play).isEnabled)
     }
 
@@ -305,7 +309,7 @@ class AskFragmentTest {
         start()
         openAsk()
         assertEquals("", input().text.toString())
-        assertEquals(View.GONE, view(R.id.ask_results).visibility)
+        assertFalse(resultsShown())
         assertEquals(View.GONE, view(R.id.ask_making).visibility)
         assertFalse(view(R.id.ask_make).isEnabled)
     }
@@ -324,18 +328,41 @@ class AskFragmentTest {
         assertFalse(view(R.id.ask_make).isEnabled)
     }
 
+    private fun layOut(width: Int, height: Int) {
+        val page = s.page.requireView()
+        page.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        page.layout(0, 0, width, height)
+    }
+
     // Final review: the list sat in the page's scroll view and built all of AudioMuse's 200 rows at once
     @Test
     fun theResultsListBuildsOnlyTheRowsInSight() {
         openAsk()
         make("drive")
         answer("Drive", *Array(200) { "x$it" })
-        val page = s.page.requireView()
-        page.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
-        page.layout(0, 0, 1080, 2400)
-        val list = view(R.id.ask_results_list) as RecyclerView
-        assertEquals(200, list.adapter!!.itemCount)
+        layOut(1080, 2400)
+        val list = view(R.id.ask_list) as RecyclerView
+        assertEquals(200, shownSongs())
         assertTrue("built ${list.childCount} rows", list.childCount in 1..40)
         assertTrue(list.canScrollVertically(1))
+    }
+
+    // Device check 2026-11-12: with the list scrolling on its own under a fixed top, a landscape
+    // screen cut off the counter, Make queue, the waiting row and the songs, with no way to reach them
+    @Test
+    fun aShortScreenScrollsTheWholePage() {
+        openAsk()
+        make("drive")
+        answer("Drive", *Array(50) { "x$it" })
+        layOut(2400, 900)
+        val list = view(R.id.ask_list) as RecyclerView
+        fun inList(v: View): Boolean = generateSequence(v.parent) { it.parent }.any { it === list }
+        assertTrue(inList(view(R.id.ask_input)))
+        assertTrue(inList(view(R.id.ask_make)))
+        assertTrue(inList(view(R.id.ask_results)))
+        assertTrue(list.canScrollVertically(1))
+        list.scrollToPosition(list.adapter!!.itemCount - 1)
+        layOut(2400, 900)
+        assertTrue(list.findViewHolderForAdapterPosition(list.adapter!!.itemCount - 1) != null)
     }
 }

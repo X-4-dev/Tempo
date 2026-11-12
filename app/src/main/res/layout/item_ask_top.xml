@@ -1,0 +1,140 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The top of the Ask page (boards 4-6, 9, 10): the sentence and its counter, Make queue, then a status row.
+     The first row of the page's list, so a short screen scrolls it away like the rest -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:paddingBottom="@dimen/spacing_md">
+
+    <!-- The sentence: wraps over lines, Done asks (board 5); its own counter under it -->
+    <LinearLayout
+        style="@style/Widget.Tempo.HeaderPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="@dimen/spacing_md">
+
+        <com.google.android.material.textfield.TextInputLayout
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            app:boxCornerRadiusBottomEnd="12dp"
+            app:boxCornerRadiusBottomStart="12dp"
+            app:boxCornerRadiusTopEnd="12dp"
+            app:boxCornerRadiusTopStart="12dp"
+            app:hintEnabled="false">
+
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/ask_input"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="top|start"
+                android:hint="@string/ask_hint"
+                android:imeOptions="actionDone"
+                android:maxLines="6"
+                android:minHeight="96dp" />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <TextView
+            android:id="@+id/ask_counter"
+            style="@style/TextCaption"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="end"
+            android:layout_marginTop="@dimen/spacing_xs"
+            android:layout_marginEnd="@dimen/spacing_xs"
+            tools:text="0 / 300" />
+    </LinearLayout>
+
+    <!-- Never hidden for the LLM: disabled while blank, waiting or offline (board 6) -->
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/ask_make"
+        style="@style/Widget.Material3.Button.Icon"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginHorizontal="@dimen/spacing_lg"
+        android:layout_marginTop="@dimen/spacing_sm"
+        android:minHeight="@dimen/touch_target"
+        android:text="@string/ask_make"
+        app:icon="@drawable/ic_make_queue"
+        app:iconGravity="textStart" />
+
+    <!-- Waiting for AudioMuse's LLM -->
+    <LinearLayout
+        android:id="@+id/ask_making"
+        style="@style/Widget.Tempo.HeaderPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:orientation="vertical"
+        android:visibility="gone">
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:indeterminate="true" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:gravity="center_vertical"
+            android:orientation="horizontal">
+
+            <TextView
+                android:id="@+id/ask_making_text"
+                style="@style/TextBody"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="@string/ask_making" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/ask_cancel"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@android:string/cancel" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <!-- AudioMuse can't be asked (offline: no Try again), or didn't answer -->
+    <LinearLayout
+        android:id="@+id/ask_unavailable"
+        style="@style/Widget.Tempo.HeaderPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:visibility="gone">
+
+        <TextView
+            android:id="@+id/ask_unavailable_text"
+            style="@style/TextBody"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="@string/ask_unavailable" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ask_retry"
+            style="@style/Widget.Material3.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="@string/search_sound_retry" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/ask_none"
+        style="@style/Widget.Tempo.HeaderPanel"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="@dimen/spacing_md"
+        android:text="@string/ask_none"
+        android:textAppearance="@style/TextBody"
+        android:visibility="gone" />
+</LinearLayout>
