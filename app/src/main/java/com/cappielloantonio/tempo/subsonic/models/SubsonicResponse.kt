@@ -36,5 +36,4 @@ class SubsonicResponse {
 
     /** The prompt playlist's name, `createPromptPlaylist`: the prompt, whitespace collapsed, at most 60 runes. */
     var name: String? = null
-
 }

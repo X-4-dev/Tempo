@@ -331,4 +331,23 @@ class SearchSoundScreenTest {
         val name = editor.dialog!!.findViewById<EditText>(R.id.playlist_name_text_view)
         assertEquals("upbeat guitar", name.text.toString())
     }
+
+    // Final review: Describe's box stops at 300 as Ask's does; Search's doesn't
+    @Test
+    fun theDescribeBoxStopsAt300Characters() {
+        Sonic.advertise("audioMuseClap", "audioMuseLlm")
+        synced()
+        openSearch()
+        val input = view(R.id.search_input) as EditText
+        input.setText("w".repeat(310))
+        assertEquals(310, input.text.length)
+        input.setText("")
+        bySound()
+        input.setText("d".repeat(310))
+        assertEquals(300, input.text.length)
+        view(R.id.search_mode_words).performClick()
+        settle()
+        input.setText("w".repeat(310))
+        assertEquals(310, input.text.length)
+    }
 }

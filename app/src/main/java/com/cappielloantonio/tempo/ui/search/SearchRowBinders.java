@@ -3,7 +3,6 @@ package com.cappielloantonio.tempo.ui.search;
 import android.content.res.ColorStateList;
 import android.os.Bundle;
 import android.os.Parcelable;
-import android.view.LayoutInflater;
 import android.view.Menu;
 import android.view.View;
 import android.widget.ImageButton;

@@ -323,4 +323,19 @@ class AskFragmentTest {
         assertEquals(View.GONE, view(R.id.ask_retry).visibility)
         assertFalse(view(R.id.ask_make).isEnabled)
     }
+
+    // Final review: the list sat in the page's scroll view and built all of AudioMuse's 200 rows at once
+    @Test
+    fun theResultsListBuildsOnlyTheRowsInSight() {
+        openAsk()
+        make("drive")
+        answer("Drive", *Array(200) { "x$it" })
+        val page = s.page.requireView()
+        page.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(2400, View.MeasureSpec.EXACTLY))
+        page.layout(0, 0, 1080, 2400)
+        val list = view(R.id.ask_results_list) as RecyclerView
+        assertEquals(200, list.adapter!!.itemCount)
+        assertTrue("built ${list.childCount} rows", list.childCount in 1..40)
+        assertTrue(list.canScrollVertically(1))
+    }
 }

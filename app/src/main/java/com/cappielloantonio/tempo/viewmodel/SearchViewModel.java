@@ -349,7 +349,20 @@ public class SearchViewModel extends AndroidViewModel {
         status.setValue(Status.START);
     }
 
-    private void searchSound(String words) {
+    /**
+     * Describe's words as sent: at most {@link SonicRepository#PROMPT_MAX} characters, as Ask's box
+     * takes (final review, 2026-11-12), never cut inside a character.
+     */
+    @NonNull
+    static String capped(@NonNull String words) {
+        if (words.length() <= SonicRepository.PROMPT_MAX) return words;
+        int end = SonicRepository.PROMPT_MAX;
+        if (Character.isHighSurrogate(words.charAt(end - 1))) end--;
+        return words.substring(0, end).trim();
+    }
+
+    private void searchSound(String text) {
+        String words = capped(text);
         cancelSound(false);
         if (words.isEmpty()) {
             soundMatches = null;

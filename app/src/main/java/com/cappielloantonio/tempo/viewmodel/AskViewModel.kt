@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.viewmodel
 
+import android.os.Handler
+import android.os.Looper
 import androidx.lifecycle.LiveData
 import androidx.lifecycle.MutableLiveData
 import androidx.lifecycle.ViewModel
@@ -51,8 +53,15 @@ class AskViewModel : ViewModel() {
     // the same sentence asked again (another list) never overwrites the first
     private var shownId: String? = null
 
+    private val main = Handler(Looper.getMainLooper())
+
+    // Another login: none of the old one's call or songs. A switch can come off the main thread, and
+    // LiveData takes values only on it (final review, 2026-11-12)
     private val onSwitch = Runnable {
-        // Another login: none of the old one's call or songs
+        if (Looper.myLooper() == Looper.getMainLooper()) dropForSwitch() else main.post(::dropForSwitch)
+    }
+
+    private fun dropForSwitch() {
         epoch = AccountScope.epoch()
         generation++
         stopCall()

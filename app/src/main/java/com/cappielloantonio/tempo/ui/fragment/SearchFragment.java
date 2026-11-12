@@ -243,6 +243,10 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         SearchScope scope = spec.getScope();
         bind.searchInput.setHint(viewModel.isSound() ? R.string.search_bar_hint_sound
                 : scope != null && scope.getKind() == SearchScope.Kind.DOWNLOADS ? R.string.search_bar_hint_downloads : R.string.search_bar_hint);
+        // Describe's sentence stops where Ask's does; a word search has no limit
+        bind.searchInput.setFilters(viewModel.isSound()
+                ? new android.text.InputFilter[]{new android.text.InputFilter.LengthFilter(com.cappielloantonio.tempo.sonic.SonicRepository.PROMPT_MAX)}
+                : new android.text.InputFilter[0]);
     }
 
     // ---- By sound (plan 3) ----

@@ -482,4 +482,16 @@ class SearchSoundModeTest {
         idle()
         assertEquals("", viewModel.shownName())
     }
+
+    // Final review: Describe sent any length while Ask stops at 300
+    @Test
+    fun describeSendsAtMost300Characters() {
+        sound()
+        viewModel.searchNow("a".repeat(299) + "\uD83C\uDFB8" + "b".repeat(20))
+        assertEquals(1, asked.size)
+        // Cut at 300, never inside a character (the emoji's two halves would be 300 and 301)
+        assertEquals("a".repeat(299), asked[0].words)
+        viewModel.searchNow("c".repeat(400))
+        assertEquals(300, asked[1].words.length)
+    }
 }

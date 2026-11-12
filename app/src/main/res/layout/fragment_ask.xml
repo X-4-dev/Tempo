@@ -15,148 +15,152 @@
         android:layout_height="?attr/actionBarSize"
         app:navigationIcon="@drawable/ic_arrow_back" />
 
-    <androidx.core.widget.NestedScrollView
-        android:id="@+id/ask_scroll"
+    <!-- The box, Make queue and a status row stay put; AudioMuse's songs scroll in their own list,
+         built a screenful at a time (up to 200: final review, 2026-11-12) -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="match_parent">
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:orientation="vertical"
+        android:paddingBottom="@dimen/global_padding_bottom"
+        android:tag="end_above_bottom_bars">
 
+        <!-- The sentence: wraps over lines, Done asks (board 5); its own counter under it -->
         <LinearLayout
+            style="@style/Widget.Tempo.HeaderPanel"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
-            android:paddingBottom="@dimen/global_padding_bottom"
-            android:tag="end_above_bottom_bars">
+            android:padding="@dimen/spacing_md">
 
-            <!-- The sentence: wraps over lines, Done asks (board 5); its own counter under it -->
-            <LinearLayout
-                style="@style/Widget.Tempo.HeaderPanel"
+            <com.google.android.material.textfield.TextInputLayout
+                style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical"
-                android:padding="@dimen/spacing_md">
+                app:boxCornerRadiusBottomEnd="12dp"
+                app:boxCornerRadiusBottomStart="12dp"
+                app:boxCornerRadiusTopEnd="12dp"
+                app:boxCornerRadiusTopStart="12dp"
+                app:hintEnabled="false">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/ask_input"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    app:boxCornerRadiusBottomEnd="12dp"
-                    app:boxCornerRadiusBottomStart="12dp"
-                    app:boxCornerRadiusTopEnd="12dp"
-                    app:boxCornerRadiusTopStart="12dp"
-                    app:hintEnabled="false">
+                    android:gravity="top|start"
+                    android:hint="@string/ask_hint"
+                    android:imeOptions="actionDone"
+                    android:maxLines="6"
+                    android:minHeight="96dp" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/ask_input"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:gravity="top|start"
-                        android:hint="@string/ask_hint"
-                        android:imeOptions="actionDone"
-                        android:maxLines="6"
-                        android:minHeight="96dp" />
-                </com.google.android.material.textfield.TextInputLayout>
+            <TextView
+                android:id="@+id/ask_counter"
+                style="@style/TextCaption"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="end"
+                android:layout_marginTop="@dimen/spacing_xs"
+                android:layout_marginEnd="@dimen/spacing_xs"
+                tools:text="0 / 300" />
+        </LinearLayout>
 
-                <TextView
-                    android:id="@+id/ask_counter"
-                    style="@style/TextCaption"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_gravity="end"
-                    android:layout_marginTop="@dimen/spacing_xs"
-                    android:layout_marginEnd="@dimen/spacing_xs"
-                    tools:text="0 / 300" />
-            </LinearLayout>
+        <!-- Never hidden for the LLM: disabled while blank, waiting or offline (board 6) -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/ask_make"
+            style="@style/Widget.Material3.Button.Icon"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/spacing_lg"
+            android:layout_marginTop="@dimen/spacing_sm"
+            android:minHeight="@dimen/touch_target"
+            android:text="@string/ask_make"
+            app:icon="@drawable/ic_make_queue"
+            app:iconGravity="textStart" />
 
-            <!-- Never hidden for the LLM: disabled while blank, waiting or offline (board 6) -->
-            <com.google.android.material.button.MaterialButton
-                android:id="@+id/ask_make"
-                style="@style/Widget.Material3.Button.Icon"
+        <!-- Waiting for AudioMuse's LLM -->
+        <LinearLayout
+            android:id="@+id/ask_making"
+            style="@style/Widget.Tempo.HeaderPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:orientation="vertical"
+            android:visibility="gone">
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginHorizontal="@dimen/spacing_lg"
+                android:indeterminate="true" />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
                 android:layout_marginTop="@dimen/spacing_sm"
-                android:minHeight="@dimen/touch_target"
-                android:text="@string/ask_make"
-                app:icon="@drawable/ic_make_queue"
-                app:iconGravity="textStart" />
-
-            <!-- Waiting for AudioMuse's LLM -->
-            <LinearLayout
-                android:id="@+id/ask_making"
-                style="@style/Widget.Tempo.HeaderPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:orientation="vertical"
-                android:visibility="gone">
-
-                <com.google.android.material.progressindicator.LinearProgressIndicator
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:indeterminate="true" />
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:gravity="center_vertical"
-                    android:orientation="horizontal">
-
-                    <TextView
-                        android:id="@+id/ask_making_text"
-                        style="@style/TextBody"
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:text="@string/ask_making" />
-
-                    <com.google.android.material.button.MaterialButton
-                        android:id="@+id/ask_cancel"
-                        style="@style/Widget.Material3.Button.TextButton"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@android:string/cancel" />
-                </LinearLayout>
-            </LinearLayout>
-
-            <!-- AudioMuse can't be asked (offline: no Try again), or didn't answer -->
-            <LinearLayout
-                android:id="@+id/ask_unavailable"
-                style="@style/Widget.Tempo.HeaderPanel"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
                 android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:visibility="gone">
+                android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/ask_unavailable_text"
+                    android:id="@+id/ask_making_text"
                     style="@style/TextBody"
                     android:layout_width="0dp"
                     android:layout_height="wrap_content"
                     android:layout_weight="1"
-                    android:text="@string/ask_unavailable" />
+                    android:text="@string/ask_making" />
 
                 <com.google.android.material.button.MaterialButton
-                    android:id="@+id/ask_retry"
+                    android:id="@+id/ask_cancel"
                     style="@style/Widget.Material3.Button.TextButton"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@string/search_sound_retry" />
+                    android:text="@android:string/cancel" />
             </LinearLayout>
+        </LinearLayout>
+
+        <!-- AudioMuse can't be asked (offline: no Try again), or didn't answer -->
+        <LinearLayout
+            android:id="@+id/ask_unavailable"
+            style="@style/Widget.Tempo.HeaderPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:visibility="gone">
 
             <TextView
-                android:id="@+id/ask_none"
-                style="@style/Widget.Tempo.HeaderPanel"
-                android:layout_width="match_parent"
+                android:id="@+id/ask_unavailable_text"
+                style="@style/TextBody"
+                android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="@dimen/spacing_md"
-                android:text="@string/ask_none"
-                android:textAppearance="@style/TextBody"
-                android:visibility="gone" />
+                android:layout_weight="1"
+                android:text="@string/ask_unavailable" />
 
-            <!-- AudioMuse's songs under their name: the count, Save as playlist, Shuffle, Play all (no order) -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/ask_retry"
+                style="@style/Widget.Material3.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/search_sound_retry" />
+        </LinearLayout>
+
+        <TextView
+            android:id="@+id/ask_none"
+            style="@style/Widget.Tempo.HeaderPanel"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="@dimen/spacing_md"
+            android:text="@string/ask_none"
+            android:textAppearance="@style/TextBody"
+            android:visibility="gone" />
+
+        <!-- AudioMuse's songs under their name: the count, Save as playlist, Shuffle, Play all (no order).
+             The frame takes the rest of the page; the panel hugs its songs until they reach the end -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1">
+
             <LinearLayout
                 android:id="@+id/ask_results"
                 style="@style/Widget.Tempo.SectionPanel"
@@ -226,9 +230,8 @@
                     android:id="@+id/ask_results_list"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:layout_marginTop="@dimen/spacing_sm"
-                    android:nestedScrollingEnabled="false" />
+                    android:layout_marginTop="@dimen/spacing_sm" />
             </LinearLayout>
-        </LinearLayout>
-    </androidx.core.widget.NestedScrollView>
+        </FrameLayout>
+    </LinearLayout>
 </LinearLayout>
