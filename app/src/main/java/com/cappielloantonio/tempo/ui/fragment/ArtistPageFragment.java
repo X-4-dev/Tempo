@@ -371,8 +371,6 @@ public class ArtistPageFragment extends Fragment implements Navigates {
         artistPageViewModel.getSoundsLikeArtists().observe(getViewLifecycleOwner(), artists -> {
             if (bind != null && UIUtil.showSection(bind.soundsLikeArtistSector, artists)) soundsLikeAdapter.setItems(artists);
         });
-
-        new CustomLinearSnapHelper().attachToRecyclerView(bind.soundsLikeArtistsRecyclerView);
     }
 
     private void initializeMediaBrowser() {

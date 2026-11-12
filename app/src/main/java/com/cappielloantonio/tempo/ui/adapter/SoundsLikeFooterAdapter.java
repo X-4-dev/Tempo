@@ -14,7 +14,6 @@ import com.cappielloantonio.tempo.helper.recyclerview.CustomLinearSnapHelper;
 import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 
-import java.util.Collections;
 import java.util.List;
 
 /**
@@ -25,7 +24,7 @@ import java.util.List;
 public class SoundsLikeFooterAdapter extends RecyclerView.Adapter<SoundsLikeFooterAdapter.Holder> {
     // One row adapter for the footer's whole life: a new list goes straight to it, no rebind
     private final AlbumAdapter albums;
-    private List<AlbumID3> shown = Collections.emptyList();
+    private boolean showing;
 
     public SoundsLikeFooterAdapter(@NonNull ClickCallback click) {
         albums = new AlbumAdapter(click);
@@ -33,24 +32,17 @@ public class SoundsLikeFooterAdapter extends RecyclerView.Adapter<SoundsLikeFoot
 
     /** Shows {@code list} (null or empty: no footer). */
     public void setAlbums(@Nullable List<AlbumID3> list) {
-        boolean had = !shown.isEmpty();
-        shown = list != null ? list : Collections.emptyList();
-        boolean has = !shown.isEmpty();
-        albums.setItems(shown);
+        boolean had = showing;
+        showing = list != null && !list.isEmpty();
+        albums.setItems(list);
         // The album page's list grows for it (AlbumPageFragmentTest.aRowThatArrivesAfterTheSongsAreDrawnGrowsTheList)
-        if (has && !had) notifyItemInserted(0);
-        else if (had && !has) notifyItemRemoved(0);
-    }
-
-    /** The albums the row shows. */
-    @NonNull
-    public List<AlbumID3> getAlbums() {
-        return albums.getItems();
+        if (showing && !had) notifyItemInserted(0);
+        else if (had && !showing) notifyItemRemoved(0);
     }
 
     @Override
     public int getItemCount() {
-        return shown.isEmpty() ? 0 : 1;
+        return showing ? 1 : 0;
     }
 
     @NonNull
@@ -59,9 +51,21 @@ public class SoundsLikeFooterAdapter extends RecyclerView.Adapter<SoundsLikeFoot
         View view = LayoutInflater.from(parent.getContext()).inflate(R.layout.item_album_sounds_like, parent, false);
         RecyclerView row = view.findViewById(R.id.sounds_like_albums_recycler_view);
         row.setLayoutManager(new LinearLayoutManager(parent.getContext(), LinearLayoutManager.HORIZONTAL, false));
+        // The row adapter in one row at a time: an older footer row (one still animating out) lets go
+        // of it, or the adapter would keep that row and its views
+        releaseRow();
         row.setAdapter(albums);
+        rowShowing = row;
         new CustomLinearSnapHelper().attachToRecyclerView(row);
         return new Holder(view, row);
+    }
+
+    @Nullable
+    private RecyclerView rowShowing;
+
+    private void releaseRow() {
+        if (rowShowing != null) rowShowing.setAdapter(null);
+        rowShowing = null;
     }
 
     @Override

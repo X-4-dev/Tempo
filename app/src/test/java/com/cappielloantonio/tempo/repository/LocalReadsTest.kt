@@ -791,12 +791,13 @@ class LocalReadsTest {
         assertEquals(emptyList<String>(), libraryRequests())
     }
 
-    // Before a first Full Scan has read the listing (or on a server without it), no section: none, not null
+    // Before a first Full Scan has read the listing (or on a server without it), no section: null, so
+    // the page's KeyedRequest asks again on its next read rather than keeping "none" (code review)
     @Test
     fun soundsLikeArtistsWaitForTheirStage() {
         library(ready = Stage.values().toSet() - Stage.ARTIST_SOUNDS_LIKE).soundsLikeLibrary()
 
-        assertEquals(listOf(emptyList<ArtistID3>()), answers(ArtistRepository().getSoundsLikeArtists("ar1")))
+        assertEquals(listOf(null), answers(ArtistRepository().getSoundsLikeArtists("ar1")))
         assertEquals(listOf("al-ar3", "al-ar2"), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")).last()!!.map { it.id })
     }
 
@@ -804,8 +805,17 @@ class LocalReadsTest {
     fun soundsLikeAlbumsWaitForTheirStage() {
         library(ready = Stage.values().toSet() - Stage.ALBUM_SOUNDS_LIKE).soundsLikeLibrary()
 
-        assertEquals(listOf(emptyList<AlbumID3>()), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")))
+        assertEquals(listOf(null), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")))
         assertEquals(listOf("ar3", "ar2"), answers(ArtistRepository().getSoundsLikeArtists("ar1")).last()!!.map { it.id })
+    }
+
+    // With a library chosen, an artist counts by its albums: before they're synced there's nothing to count by
+    @Test
+    fun soundsLikeArtistsAndMoreLikeThisWaitForTheAlbums() {
+        library(ready = Stage.values().toSet() - Stage.ALBUMS).soundsLikeLibrary()
+
+        assertEquals(listOf(null), answers(ArtistRepository().getSoundsLikeArtists("ar1")))
+        assertEquals(listOf(null), answers(ArtistRepository().getArtistFullInfo("ar1")))
     }
 
     @Test

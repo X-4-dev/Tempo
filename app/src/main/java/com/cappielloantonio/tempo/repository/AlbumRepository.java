@@ -195,11 +195,12 @@ public class AlbumRepository {
 
     /**
      * AudioMuse's "Sounds like" albums for the album page (spec 2026-11-09 T7), from the local copy;
-     * none until the listing is synced, null when the read fails.
+     * null until the listing is synced (the page asks again next time, as for a failed read), and
+     * when the read fails.
      */
     @NonNull
     public MutableLiveData<List<AlbumID3>> getSoundsLikeAlbums(String id) {
-        return LocalQuery.load((db, lib) -> LocalSoundsLike.albums(db, id, lib), new ArrayList<>(), Stage.ALBUMS, Stage.ALBUM_SOUNDS_LIKE);
+        return LocalQuery.load((db, lib) -> LocalSoundsLike.albums(db, id, lib), null, Stage.ALBUMS, Stage.ALBUM_SOUNDS_LIKE);
     }
 
     @NonNull

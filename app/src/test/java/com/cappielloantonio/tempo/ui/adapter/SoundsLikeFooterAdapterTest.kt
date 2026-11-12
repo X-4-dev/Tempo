@@ -47,6 +47,21 @@ class SoundsLikeFooterAdapterTest {
         assertEquals(listOf("inserted 0+1"), events)
     }
 
+    private val parent = android.widget.FrameLayout(
+        android.view.ContextThemeWrapper(androidx.test.core.app.ApplicationProvider.getApplicationContext(), com.cappielloantonio.tempo.R.style.AppTheme)
+    )
+
+    // Code review: one row adapter is shared by every footer row the list makes; an older row (one
+    // still animating out) must let go of it, or the adapter keeps that row and its views
+    @Test
+    fun aNewFooterRowTakesTheAlbumsFromTheOldOne() {
+        val old = adapter.onCreateViewHolder(parent, 0)
+        val new = adapter.onCreateViewHolder(parent, 0)
+
+        assertEquals(null, old.row.adapter)
+        assertEquals(true, new.row.adapter is AlbumAdapter)
+    }
+
     @Test
     fun anEmptiedListTakesTheRowAway() {
         adapter.setAlbums(albums("z"))

@@ -66,7 +66,6 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private PlayerHost host;
     private AlbumPageViewModel albumPageViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
-    private SoundsLikeFooterAdapter soundsLikeFooter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     // The artist lookup started by the latest tap on the artist name; only one runs at a time
     private LiveData<ArtistID3> pendingArtist;
@@ -108,6 +107,9 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     @Override
     public void onDestroyView() {
         removePendingArtistObserver();
+        // Not setAdapter(null) here to let go of the old views (code review, plan 6): it recycles the
+        // rows, whose covers Glide then clears, and on a rotation the activity is already destroyed
+        // ("You cannot start a load for a destroyed activity", BackStackTest)
         super.onDestroyView();
         bind = null;
     }
@@ -309,8 +311,8 @@ public class AlbumPageFragment extends Fragment implements Navigates {
         songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, albumPageViewModel.getAlbum().getValue());
         // AudioMuse's "Sounds like" albums after the last song, as a footer (spec 2026-11-09 T7,
         // owner 2026-11-12): the songs keep their own positions, so a tap still starts the album there
-        soundsLikeFooter = new SoundsLikeFooterAdapter(this);
-        bind.songRecyclerView.setAdapter(new ConcatAdapter(songHorizontalAdapter, soundsLikeFooter));
+        SoundsLikeFooterAdapter footer = new SoundsLikeFooterAdapter(this);
+        bind.songRecyclerView.setAdapter(new ConcatAdapter(songHorizontalAdapter, footer));
         // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28);
         // the footer on one more
         bind.songRecyclerView.addItemDecoration(new PanelDecoration(requireContext(),
@@ -319,7 +321,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
             @Override
             protected int[] panels(@NonNull RecyclerView parent) {
                 int songs = songHorizontalAdapter.getItemCount();
-                int[] panels = new int[songs + soundsLikeFooter.getItemCount()];
+                int[] panels = new int[songs + footer.getItemCount()];
                 int panel = -1;
                 for (int i = 0; i < songs; i++) {
                     if (songHorizontalAdapter.startsDiscAt(i)) panel++;
@@ -329,7 +331,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
                 return panels;
             }
         });
-        albumPageViewModel.getSoundsLikeAlbums().observe(getViewLifecycleOwner(), soundsLikeFooter::setAlbums);
+        albumPageViewModel.getSoundsLikeAlbums().observe(getViewLifecycleOwner(), footer::setAlbums);
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (album != null) songHorizontalAdapter.setAlbum(album);
