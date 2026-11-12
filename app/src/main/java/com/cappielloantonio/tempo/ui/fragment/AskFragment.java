@@ -56,6 +56,10 @@ public class AskFragment extends Fragment implements ClickCallback {
     // The box's text across a rotation and a process death: a list doesn't save its rows' state
     private static final String KEY_TEXT = "ask_text";
 
+    // And while the page is on the back stack (an album, then Back): the fragment stays, its view goes
+    @Nullable
+    private String keptText;
+
     private FragmentAskBinding bind;
     private ItemAskTopBinding top;
     private ItemAskResultsHeadBinding head;
@@ -109,12 +113,14 @@ public class AskFragment extends Fragment implements ClickCallback {
     @Override
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (top != null) outState.putString(KEY_TEXT, text());
+        String text = top != null ? text() : keptText;
+        if (text != null) outState.putString(KEY_TEXT, text);
     }
 
     @Override
     public void onDestroyView() {
         super.onDestroyView();
+        keptText = text();
         bind = null;
         top = null;
         head = null;
@@ -128,7 +134,8 @@ public class AskFragment extends Fragment implements ClickCallback {
         top.askInput.setRawInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_FLAG_CAP_SENTENCES);
         top.askInput.setHorizontallyScrolling(false);
         top.askInput.setMaxLines(6);
-        if (saved != null && saved.getString(KEY_TEXT) != null) top.askInput.setText(saved.getString(KEY_TEXT));
+        String text = keptText != null ? keptText : saved != null ? saved.getString(KEY_TEXT) : null;
+        if (text != null) top.askInput.setText(text);
         top.askInput.setOnEditorActionListener((v, actionId, event) -> {
             if (actionId != EditorInfo.IME_ACTION_DONE) return false;
             make();
