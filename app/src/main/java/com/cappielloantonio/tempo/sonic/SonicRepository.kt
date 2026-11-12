@@ -52,17 +52,20 @@ fun interface SonicCall {
  * caller asked.
  */
 class SonicRepository {
-    /** Songs like the song [seedId], without it: Instant Mix and Continuous Play (`sonicSimilarity`). */
+    /**
+     * Songs like the song [seedId], without it or a copy of its recording (T8): Instant Mix and
+     * Continuous Play (`sonicSimilarity`).
+     */
     fun similarTracks(seedId: String, count: Int, answer: SonicAnswer) {
         if (!usable(OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable(), answer)) return
-        ask(client().getSonicSimilarTracks(seedId, count), { matches -> matches.filter { it.entry?.id != seedId } }, answer)
+        ask(client().getSonicSimilarTracks(seedId, count), { matches -> matches.filter { it.entry?.id != seedId } }, answer, present = setOf(seedId))
     }
 
     /**
      * An album's mix. No album call exists, so it seeds from up to [SEEDS] of the album's synced
      * tracks (first, middle, last), asks `count / 3 + 5` for each, and interleaves the answers in
-     * seed order without the album's own tracks or repeats. What answered is the mix; when no seed
-     * answered, AudioMuse is unavailable.
+     * seed order without the album's own tracks, copies of their recordings or repeats, then cut to
+     * [count]. What answered is the mix; when no seed answered, AudioMuse is unavailable.
      */
     fun albumMix(albumId: String, count: Int, answer: SonicAnswer) {
         if (!usable(OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable(), answer)) return
@@ -78,10 +81,13 @@ class SonicRepository {
         ask(client().getSonicArtistRadio(artistId, count), { it }, answer)
     }
 
-    /** A journey from [from] to [to], both ends kept as the server puts them (`sonicSimilarity`). */
+    /**
+     * A journey from [from] to [to], both ends kept as the server puts them (`sonicSimilarity`).
+     * Same-audio repeats stay: the ends are the user's picks, and Navidrome drops repeats inside it.
+     */
     fun path(from: Child, to: Child, count: Int, answer: SonicAnswer) {
         if (!usable(OpenSubsonicExtensionsUtil.isSonicSimilarityAvailable(), answer)) return
-        ask(client().findSonicPath(from.id, to.id, count), { it }, answer)
+        ask(client().findSonicPath(from.id, to.id, count), { it }, answer, dropRepeats = false)
     }
 
     /**
@@ -161,7 +167,7 @@ class SonicRepository {
                     if (id !in own && seen.add(id)) mixed += list[i]
                 }
             }
-            resolve(mixed.take(count), answer)
+            resolve(mixed, answer, present = own, limit = count)
         }
 
         seeds.forEachIndexed { i, seed ->
@@ -183,20 +189,35 @@ class SonicRepository {
 
     private fun usable(advertised: Boolean): Boolean = advertised && !NetworkUtil.isOffline()
 
-    private fun ask(call: Call<ApiResponse>, keep: (List<SonicMatch>) -> List<SonicMatch>, answer: SonicAnswer) {
+    private fun ask(
+        call: Call<ApiResponse>,
+        keep: (List<SonicMatch>) -> List<SonicMatch>,
+        answer: SonicAnswer,
+        present: Collection<String> = emptySet(),
+        dropRepeats: Boolean = true,
+    ) {
         call.enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
             if (response == null || ResponseStatus.OK != response.status) answer.onUnavailable()
-            else resolve(keep(response.sonicMatch.orEmpty()), answer)
+            else resolve(keep(response.sonicMatch.orEmpty()), answer, present, dropRepeats)
         }, Runnable { answer.onUnavailable() }))
     }
 
-    private fun resolve(matches: List<SonicMatch>, answer: SonicAnswer) {
+    /** Resolves [matches] (repeats of [present] and of each other dropped, unless not [dropRepeats]) and answers the first [limit]. */
+    private fun resolve(
+        matches: List<SonicMatch>,
+        answer: SonicAnswer,
+        present: Collection<String> = emptySet(),
+        dropRepeats: Boolean = true,
+        limit: Int = Int.MAX_VALUE,
+    ) {
         val library = LocalLibrary.get()
         val account = AccountScope.epoch()
         // A failed local read still has Navidrome's own entries to play, unless the account changed
         // meanwhile (the read then fails on purpose, LIB-R4): they're the old server's songs
-        library.read({ SonicResolve.resolve(library.database(), matches, library.libraryFilter()).songs }, { answer.onSongs(it) }, {
-            if (AccountScope.isCurrent(account)) answer.onSongs(SonicResolve.resolve(null, matches, null).songs)
+        library.read({
+            SonicResolve.resolve(library.database(), matches, library.libraryFilter(), dropRepeats = dropRepeats, present = present).songs.take(limit)
+        }, { answer.onSongs(it) }, {
+            if (AccountScope.isCurrent(account)) answer.onSongs(SonicResolve.resolve(null, matches, null).songs.take(limit))
             else answer.onUnavailable()
         })
     }
