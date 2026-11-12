@@ -127,7 +127,12 @@ public class AskFragment extends Fragment implements ClickCallback {
     }
 
     private void make() {
-        if (bind == null || !canMake()) return;
+        if (bind == null) return;
+        if (!canMake()) {
+            // Gone offline with the page open: the tap says why instead of doing nothing
+            render();
+            return;
+        }
         viewModel.ask(text());
         hideKeyboard();
     }

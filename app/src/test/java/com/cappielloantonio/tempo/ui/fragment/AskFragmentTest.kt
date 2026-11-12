@@ -309,4 +309,18 @@ class AskFragmentTest {
         assertEquals(View.GONE, view(R.id.ask_making).visibility)
         assertFalse(view(R.id.ask_make).isEnabled)
     }
+
+    // Final review: the network dropped with the page open, Make queue still looked enabled, and a tap did nothing
+    @Test
+    fun makeTappedAfterGoingOfflineSaysWhy() {
+        openAsk()
+        type("drive")
+        offline = true
+        view(R.id.ask_make).performClick()
+        settle()
+        assertEquals(0, s.server.count("createPromptPlaylist"))
+        assertEquals(View.VISIBLE, view(R.id.ask_unavailable).visibility)
+        assertEquals(View.GONE, view(R.id.ask_retry).visibility)
+        assertFalse(view(R.id.ask_make).isEnabled)
+    }
 }
