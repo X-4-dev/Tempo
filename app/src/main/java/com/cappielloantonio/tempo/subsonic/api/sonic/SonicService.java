@@ -38,6 +38,13 @@ public interface SonicService {
     Call<ApiResponse> getSonicTextSuggestions();
 
     /**
+     * A song list from a sentence, by AudioMuse's LLM ({@code audioMuseLlm}): {@code sonicMatch} and the
+     * playlist's {@code name}. Count 1–200; Navidrome waits up to 130 s for it.
+     */
+    @GET("createPromptPlaylist")
+    Call<ApiResponse> createPromptPlaylist(@Query("prompt") String prompt, @Query("count") int count);
+
+    /**
      * Song Alchemy ({@code audioMuseAlchemy}): songs like the added songs and artists and unlike the
      * subtracted ones. Each list sends its ids as a repeated parameter (none when empty); at least one add.
      */

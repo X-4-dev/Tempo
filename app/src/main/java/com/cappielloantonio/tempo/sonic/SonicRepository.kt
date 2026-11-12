@@ -6,11 +6,13 @@ import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.ResponseStatus
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch
+import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
 import com.cappielloantonio.tempo.subsonic.utils.SubsonicCallbacks
 import com.cappielloantonio.tempo.util.AccountScope
 import com.cappielloantonio.tempo.util.NetworkUtil
 import com.cappielloantonio.tempo.util.OpenSubsonicExtensionsUtil
 import retrofit2.Call
+import java.util.concurrent.TimeUnit
 
 /** What an AudioMuse call tells its caller: exactly one of the two, on the main thread. */
 interface SonicAnswer {
@@ -27,6 +29,15 @@ interface SonicMatches {
     fun onMatches(matches: List<SonicMatch>)
 
     /** AudioMuse can't be asked or didn't answer (spec 2026-11-09 §4.7). */
+    fun onUnavailable()
+}
+
+/** What AudioMuse's LLM tells its caller: at most one of the two, on the main thread, and nothing once cancelled. */
+interface SonicPrompted {
+    /** The playlist's [name] (null when it has none) and AudioMuse's answer as it came, in its order (possibly empty). */
+    fun onAnswer(name: String?, matches: List<SonicMatch>)
+
+    /** AudioMuse can't be asked or didn't answer, its LLM off included (spec 2026-11-09 §4.7). */
     fun onUnavailable()
 }
 
@@ -83,7 +94,7 @@ class SonicRepository {
             answer.onUnavailable()
             return SonicCall { }
         }
-        return askCancellable(client().searchSonicText(query, count), answer)
+        return askCancellable(client().searchSonicText(query, count), { answer.onMatches(it.sonicMatch.orEmpty()) }, answer::onUnavailable)
     }
 
     /**
@@ -102,17 +113,33 @@ class SonicRepository {
             ids(blend.subtract, BlendItem.Kind.SONG), ids(blend.subtract, BlendItem.Kind.ARTIST),
             count, blend.temperature,
         )
-        return askCancellable(call, answer)
+        return askCancellable(call, { answer.onMatches(it.sonicMatch.orEmpty()) }, answer::onUnavailable)
     }
 
-    /** Sends [call]; its answer goes to [answer] as it came, unless the returned handle cancelled it. */
-    private fun askCancellable(call: Call<ApiResponse>, answer: SonicMatches): SonicCall {
+    /**
+     * A song list from [prompt], by AudioMuse's LLM (`createPromptPlaylist`, plan 5): Describe and
+     * Ask. Its name and the raw answer, in its order. It doesn't check `audioMuseLlm`: AudioMuse falls
+     * back to CLAP itself, and an LLM that's off answers code 0, shown as unavailable. Only a submit
+     * sends one, never a blank one. Navidrome waits up to 130 s, past the client's 2-minute call
+     * timeout, so this call gets its own [PROMPT_CALL_TIMEOUT_S]. A cancelled call never answers.
+     */
+    fun prompt(prompt: String, count: Int, answer: SonicPrompted): SonicCall {
+        if (prompt.isBlank() || NetworkUtil.isOffline()) {
+            answer.onUnavailable()
+            return SonicCall { }
+        }
+        val call = client().createPromptPlaylist(prompt, count)
+        call.timeout().timeout(PROMPT_CALL_TIMEOUT_S, TimeUnit.SECONDS)
+        return askCancellable(call, { answer.onAnswer(it.name, it.sonicMatch.orEmpty()) }, answer::onUnavailable)
+    }
+
+    /** Sends [call]; an ok answer goes to [ok] as it came, anything else to [unavailable], unless the returned handle cancelled it. */
+    private fun askCancellable(call: Call<ApiResponse>, ok: (SubsonicResponse) -> Unit, unavailable: () -> Unit): SonicCall {
         var cancelled = false
         call.enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
             if (cancelled) return@Reply
-            if (response == null || ResponseStatus.OK != response.status) answer.onUnavailable()
-            else answer.onMatches(response.sonicMatch.orEmpty())
-        }, Runnable { if (!cancelled) answer.onUnavailable() }))
+            if (response == null || ResponseStatus.OK != response.status) unavailable() else ok(response)
+        }, Runnable { if (!cancelled) unavailable() }))
         return SonicCall {
             cancelled = true
             call.cancel()
@@ -200,7 +227,16 @@ class SonicRepository {
 
     private fun client() = App.getSubsonicClientInstance(false).sonicClient
 
-    private companion object {
-        const val SEEDS = 3
+    companion object {
+        private const val SEEDS = 3
+
+        /** Songs asked of AudioMuse's LLM, for Describe and Ask (Navidrome clamps 1–200). */
+        const val PROMPT_COUNT = 200
+
+        /** The longest sentence Ask's box takes. */
+        const val PROMPT_MAX = 300
+
+        /** The prompt call's own deadline: Navidrome's 130 s, its read's 140 s, and room to spare. */
+        private const val PROMPT_CALL_TIMEOUT_S = 150L
     }
 }

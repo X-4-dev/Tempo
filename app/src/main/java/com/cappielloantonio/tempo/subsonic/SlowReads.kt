@@ -13,8 +13,9 @@ import java.util.concurrent.TimeUnit
  * Each is Navidrome's limit plus 10 s (Navidrome `ee0c27e6`, plugin 1.1.1; its
  * `docs/audiomuse-tempo-sync-handoff.md` §7.2, and handoff/AUDIOMUSE-SERVER-FIXES.md). A cold journey
  * took 21 s during AudioMuse's import. `getSonicTextSuggestions` (15 s) fits the read already;
- * `createPromptPlaylist` (130 s) also needs more than the client's 2-minute call timeout, so it gets
- * a client of its own with plan 5. An application interceptor: OkHttp lets only those change a timeout.
+ * `createPromptPlaylist` (130 s) also needs more than the client's 2-minute call timeout: plan 5 raises
+ * that on the call itself (`SonicRepository.prompt`), no second client. An application interceptor:
+ * OkHttp lets only those change a timeout.
  */
 class SlowReads(private val limitsMs: Map<String, Int> = LIMITS_MS) : Interceptor {
     override fun intercept(chain: Interceptor.Chain): Response {
@@ -31,6 +32,7 @@ class SlowReads(private val limitsMs: Map<String, Int> = LIMITS_MS) : Intercepto
             "warmupSonicText" to 75_000, // 65 s
             "createSonicAlchemy" to 45_000, // 35 s
             "getSonicArtistRadio" to 45_000, // 35 s
+            "createPromptPlaylist" to 140_000, // Navidrome 130 s
         )
     }
 }

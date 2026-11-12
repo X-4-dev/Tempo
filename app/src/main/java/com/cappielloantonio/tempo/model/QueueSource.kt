@@ -25,6 +25,9 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
 
         /** AudioMuse's Song Alchemy: id = one per Make (each Make its own queue), name = the blend's titles. */
         ALCHEMY,
+
+        /** AudioMuse's LLM, from Describe or Ask: id = one per answer, name = the sentence or its name. */
+        PROMPT,
     }
 
     companion object {

@@ -120,4 +120,26 @@ class SonicContractTest {
         val source = QueueSource(QueueSource.Type.SONIC_TEXT, "rainy night", "rainy night")
         assertEquals("SONIC_TEXT", source.type.name)
     }
+
+    @Test
+    fun aPromptAnswerHasItsNameAndMatches() {
+        val json = """{"subsonic-response":{"status":"ok","name":"upbeat 90s British guitar music","sonicMatch":[
+            {"entry":{"id":"s9","title":"Nine"},"similarity":-1},
+            {"entry":{"id":"x1","title":"Other"},"similarity":-1}]}}"""
+        val r = Gson().fromJson(json, ApiResponse::class.java).subsonicResponse
+        assertEquals("upbeat 90s British guitar music", r.name)
+        assertEquals(listOf("s9", "x1"), r.sonicMatch!!.map { it.entry?.id })
+        assertEquals(-1.0, r.sonicMatch!![0].similarity!!, 1e-9)
+        assertEquals("PROMPT", QueueSource.Type.PROMPT.name)
+    }
+
+    @Test
+    fun textIsAvailableWithClapOrLlm() {
+        Sonic.advertise("audioMuseClap")
+        assertTrue(OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable())
+        Sonic.advertise("audioMuseLlm")
+        assertTrue(OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable())
+        Sonic.advertise("sonicSimilarity", "audioMuseAlchemy", "audioMuseRadio")
+        assertFalse(OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable())
+    }
 }

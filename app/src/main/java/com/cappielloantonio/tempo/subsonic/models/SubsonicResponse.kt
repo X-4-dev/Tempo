@@ -34,6 +34,9 @@ class SubsonicResponse {
     var lyricsList: LyricsList? = null
     var sonicMatch: List<SonicMatch>? = null
 
+    /** The prompt playlist's name, `createPromptPlaylist`: the prompt, whitespace collapsed, at most 60 runes. */
+    var name: String? = null
+
     /** AudioMuse's text-search suggestions (`getSonicTextSuggestions`, `audioMuseClap`): `[]` when it has none. */
     var suggestion: List<String>? = null
 }
