@@ -73,6 +73,27 @@ public abstract class BrowseDao {
     @Query("SELECT similar_id FROM artist_similar WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> similarIds(String artistId);
 
+    /**
+     * The artist's similar artists ("More like this") that are synced, in the server's order; with a
+     * library, those with an album in it (owner, 2026-11-12: as "Sounds like").
+     */
+    @Query("SELECT artist.* FROM artist_similar s JOIN artist ON artist.id = s.similar_id "
+            + "WHERE s.artist_id = :artistId AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY s.position")
+    public abstract List<ArtistRow> similarArtists(String artistId, Integer lib);
+
+    // AudioMuse's "Sounds like" lists (spec 2026-11-09 T7), kept apart from "More like this" (O5).
+    // Ids that aren't synced, the item itself and, with a library, what's outside it are left out.
+
+    /** The artists that sound like {@code artistId}, in AudioMuse's rank; with a library, those with an album in it. */
+    @Query("SELECT artist.* FROM artist_sounds_like s JOIN artist ON artist.id = s.other_id "
+            + "WHERE s.artist_id = :artistId AND s.other_id != :artistId AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY s.rank")
+    public abstract List<ArtistRow> soundsLikeArtists(String artistId, Integer lib);
+
+    /** The albums that sound like {@code albumId}, in AudioMuse's rank; with a library, those in it. */
+    @Query("SELECT album.* FROM album_sounds_like s JOIN album ON album.id = s.other_id "
+            + "WHERE s.album_id = :albumId AND s.other_id != :albumId AND (:lib IS NULL OR album.library_id = :lib) ORDER BY s.rank")
+    public abstract List<AlbumRow> soundsLikeAlbums(String albumId, Integer lib);
+
     @Query("SELECT song_id FROM artist_top_song WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> topSongIds(String artistId);
 

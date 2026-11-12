@@ -101,10 +101,7 @@ class PagesScreenshotTest {
 
     // The view as drawn on the window's background, at the screen's size
     private fun shoot(view: View, name: String) {
-        val decor = screen!!.activity.window.decorView
-        view.measure(View.MeasureSpec.makeMeasureSpec(decor.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(decor.height, View.MeasureSpec.EXACTLY))
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        layOut(view)
         val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         image.eraseColor(com.google.android.material.color.MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurface))
         view.draw(Canvas(image))
@@ -112,6 +109,13 @@ class PagesScreenshotTest {
     }
 
     private fun shootPage(name: String) = shoot(screen!!.page.requireView(), name)
+
+    private fun layOut(view: View) {
+        val decor = screen!!.activity.window.decorView
+        view.measure(View.MeasureSpec.makeMeasureSpec(decor.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(decor.height, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+    }
 
     private fun album() = Bundle().apply {
         putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "kob"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "miles"; year = 1959 })
@@ -168,8 +172,75 @@ class PagesScreenshotTest {
     fun artistPage() {
         start()
         open(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "miles"; name = "Miles Davis"; albumCount = 2 }) })
+        // No photo loads here, and whether Glide's request for one has failed yet (its error icon) or
+        // not (nothing) depended on the shots run before it (plan 6): drawn without the request
+        val backdrop = screen!!.activity.findViewById<android.widget.ImageView>(R.id.artist_backdrop_image_view)
+        com.bumptech.glide.Glide.with(screen!!.activity).clear(backdrop)
+        settle()
         shootPage("artist")
     }
+
+    /**
+     * John Coltrane's page scrolled to its end: Albums, "More like this" (Deezer/Last.fm) and AudioMuse's
+     * "Sounds like" under it (spec 2026-11-09 T7, board 1). Miles Davis is in both lists (O5). Not
+     * Miles Davis's page: Glide's process-wide state from opening it would change [artistPage]'s header.
+     */
+    private fun artistPageSoundsLike(qualifiers: String?, shot: String) {
+        start(qualifiers)
+        library!!.seed {
+            listOf("rollins" to "Sonny Rollins", "evans" to "Bill Evans", "adderley" to "Cannonball Adderley").forEach { (id, n) ->
+                artist(ArtistRow(id = id, name = n, sortName = n.lowercase()))
+            }
+            artistData("coltrane", similar = listOf("miles", "rollins"))
+            artistSoundsLike("coltrane", listOf("evans", "miles", "adderley"))
+        }
+        open(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "coltrane"; name = "John Coltrane"; albumCount = 1 }) })
+        val page = screen!!.page.requireView()
+        page.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.appbar).setExpanded(false, false)
+        settle()
+        val scroll = page.findViewById<androidx.core.widget.NestedScrollView>(R.id.fragment_artist_page_nested_scroll_view)
+        // Laid out at the screen's size first, so the scroll has a height to go to
+        layOut(page)
+        scroll.scrollTo(0, scroll.getChildAt(0).height)
+        shoot(page, shot)
+    }
+
+    @Test
+    fun artistPageSoundsLike() = artistPageSoundsLike(null, "artist_sounds_like")
+
+    @Test
+    fun artistPageSoundsLikeDark() = artistPageSoundsLike("+night", "artist_sounds_like_dark")
+
+    @Test
+    fun artistPageSoundsLikeGreek() = artistPageSoundsLike("+el", "artist_sounds_like_greek")
+
+    /** Kind of Blue scrolled to its end: the last songs, then AudioMuse's "Sounds like" row (spec 2026-11-09 T7, board 4). */
+    private fun albumPageSoundsLike(qualifiers: String?, shot: String) {
+        start(qualifiers)
+        library!!.seed {
+            artist(ArtistRow(id = "adderley", name = "Cannonball Adderley", sortName = "cannonball adderley"))
+            album(AlbumRow(id = "se", name = "Somethin' Else", sortName = "somethin' else", albumArtist = "Cannonball Adderley", albumArtistId = "adderley", maxYear = 1958))
+            albumSoundsLike("kob", listOf("als", "se", "sk"))
+        }
+        open(R.id.albumPageFragment, album())
+        val page = screen!!.page.requireView()
+        page.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.app_bar_layout).setExpanded(false, false)
+        settle()
+        val list = page.findViewById<androidx.recyclerview.widget.RecyclerView>(R.id.song_recycler_view)
+        layOut(page)
+        list.scrollToPosition(list.adapter!!.itemCount - 1)
+        settle()
+        shoot(page, shot)
+    }
+
+    @Test
+    fun albumPageSoundsLike() = albumPageSoundsLike(null, "album_sounds_like")
+
+    @Test
+    fun albumPageSoundsLikeDark() = albumPageSoundsLike("+night", "album_sounds_like_dark")
+
+    @Test
+    fun albumPageSoundsLikeGreek() = albumPageSoundsLike("+el", "album_sounds_like_greek")
 
     @Test
     fun playlistPage() {

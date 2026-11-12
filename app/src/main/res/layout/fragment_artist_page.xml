@@ -296,6 +296,35 @@
                     android:paddingStart="@dimen/spacing_lg"
                     android:paddingEnd="@dimen/spacing_lg" />
             </LinearLayout>
+
+            <!-- AudioMuse's "Sounds like" artists, right under "More like this" and made the same way
+                 (spec 2026-11-09 T7, owner 2026-11-12); never merged with it (O5) -->
+            <LinearLayout
+                android:id="@+id/sounds_like_artist_sector"
+                style="@style/Widget.Tempo.SectionPanel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                tools:visibility="visible">
+
+                <TextView
+                    style="@style/TextTitle"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="@dimen/spacing_lg"
+                    android:paddingEnd="@dimen/spacing_lg"
+                    android:text="@string/sounds_like_title" />
+
+                <androidx.recyclerview.widget.RecyclerView
+                    android:id="@+id/sounds_like_artists_recycler_view"
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginTop="@dimen/spacing_md"
+                    android:clipToPadding="false"
+                    android:paddingStart="@dimen/spacing_lg"
+                    android:paddingEnd="@dimen/spacing_lg" />
+            </LinearLayout>
         </LinearLayout>
     </androidx.core.widget.NestedScrollView>
 </androidx.coordinatorlayout.widget.CoordinatorLayout>

@@ -38,6 +38,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
     private final KeyedRequest<ArtistInfo2> artistInfo = new KeyedRequest<>(answer -> true);
     private final KeyedRequest<List<AlbumID3>> artistAlbums = new KeyedRequest<>();
     private final KeyedRequest<List<Child>> topSongs = new KeyedRequest<>();
+    private final KeyedRequest<List<ArtistID3>> soundsLike = new KeyedRequest<>();
 
     public ArtistPageViewModel(@NonNull Application application) {
         this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
@@ -76,6 +77,16 @@ public class ArtistPageViewModel extends AndroidViewModel {
     public LiveData<List<Child>> getArtistTopSongList() {
         String id = artist.getId();
         return topSongs.get(id, () -> artistRepository.getTopSongs(id, 20));
+    }
+
+    /**
+     * AudioMuse's "Sounds like" artists for the current artist, from the local copy (spec 2026-11-09
+     * T7), read once per artist. Separate from the info's similar artists ("More like this", O5).
+     */
+    @NonNull
+    public LiveData<List<ArtistID3>> getSoundsLikeArtists() {
+        String id = artist.getId();
+        return soundsLike.get(id, () -> artistRepository.getSoundsLikeArtists(id));
     }
 
     /** Shuffles from the albums the page has loaded, without asking for the artist again. */

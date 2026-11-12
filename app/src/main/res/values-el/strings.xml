@@ -39,6 +39,7 @@
     <string name="artist_page_mix_button">Μείγμα</string>
     <string name="artist_page_shuffle_button">Τυχαία σειρά</string>
     <string name="artist_page_title_album_more_like_this_button">Παρόμοια</string>
+    <string name="sounds_like_title">Παρόμοιος ήχος</string>
     <string name="artist_page_title_album_section">Άλμπουμ</string>
     <string name="artist_page_title_biography_more_button">Περισσότερα</string>
     <string name="artist_page_title_biography_section">Βιογραφία</string>
