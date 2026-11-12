@@ -134,12 +134,8 @@ public class AlbumPageFragment extends Fragment implements Navigates {
         if (item.getItemId() == R.id.action_add_to_playlist) {
             List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
             if (songs == null || songs.isEmpty()) return true;
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
-
-            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            // As ids, as every other page hands them over: whole songs go into the saved state
+            PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
             return true;
         }
         if (item.getItemId() == R.id.action_play_next || item.getItemId() == R.id.action_add_to_queue) {

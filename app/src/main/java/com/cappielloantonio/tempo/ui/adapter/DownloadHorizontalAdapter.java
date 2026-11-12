@@ -480,8 +480,12 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
 
             Bundle bundle = new Bundle();
 
-            // Songs, not rows: a song parcels whole, so the sheet survives process death (DATA-3)
-            bundle.putParcelableArrayList(Constants.DOWNLOAD_GROUP, filteredSongs);
+            // Their ids, which the sheet reads the downloads by: the arguments are kept in the saved
+            // state, and a big group (a genre of 1,500 songs is 1.2 MB as whole songs) passed the
+            // binder's limit, so leaving the app with the sheet open crashed
+            ArrayList<String> ids = new ArrayList<>(filteredSongs.size());
+            for (Child song : filteredSongs) ids.add(song.getId());
+            bundle.putStringArrayList(Constants.DOWNLOAD_GROUP_IDS, ids);
             bundle.putString(Constants.DOWNLOAD_GROUP_TITLE, item.downloadedItemTitleTextView.getText().toString());
             bundle.putString(Constants.DOWNLOAD_GROUP_SUBTITLE, item.downloadedItemSubtitleTextView.getText().toString());
             click.onDownloadGroupLongClick(bundle);

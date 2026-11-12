@@ -6,6 +6,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -28,5 +29,13 @@ class DownloadedBottomSheetDialogTest {
         screens.idle()
 
         assertFalse(sheet.isAdded)
+    }
+
+    // The group comes as ids: its songs are the downloads with them, in the group's order
+    @Test
+    fun aGroupsSongsAreTheDownloadsWithItsIdsInItsOrder() {
+        val downloads = listOf(Child("a"), Child("b"), Child("c"))
+
+        assertEquals(listOf("c", "a"), DownloadedBottomSheetDialog.withIds(downloads, listOf("c", "gone", "a")).map { it.id })
     }
 }

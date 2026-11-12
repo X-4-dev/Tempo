@@ -555,6 +555,35 @@ class ItemSheetsTest {
         assertEquals(null, sheet())
     }
 
+    // The Downloads page hands the group over as ids (whole songs passed the saved state's limit):
+    // the sheet reads the downloads with them, in the group's order
+    @Test
+    fun aDownloadedGroupGivenAsIdsActsOnThoseDownloads() {
+        screen.database.db.downloadDao().insertAll(listOf("s1", "s2", "s3").map { id ->
+            com.cappielloantonio.tempo.model.Download(id).apply { title = "Song $id"; artist = "Miles Davis"; album = "Kind of Blue"; downloadState = 1 }
+        })
+        open(R.id.downloadBottomSheetDialog, Bundle().apply {
+            putStringArrayList(Constants.DOWNLOAD_GROUP_IDS, arrayListOf("s3", "s1", "gone"))
+            putString(Constants.DOWNLOAD_GROUP_TITLE, "Kind of Blue")
+            putString(Constants.DOWNLOAD_GROUP_SUBTITLE, "Miles Davis")
+        })
+
+        tap(R.string.downloaded_bottom_sheet_remove_all)
+
+        verify(screen.tracker).remove(listOf("s3", "s1"))
+        assertEquals(null, sheet())
+    }
+
+    @Test
+    fun aGroupWhoseDownloadsHaveAllGoneClosesTheSheet() {
+        open(R.id.downloadBottomSheetDialog, Bundle().apply {
+            putStringArrayList(Constants.DOWNLOAD_GROUP_IDS, arrayListOf("gone"))
+            putString(Constants.DOWNLOAD_GROUP_TITLE, "Kind of Blue")
+        })
+
+        assertEquals(null, sheet())
+    }
+
     // ---- Share ---------------------------------------------------------------------------------
 
     private fun openShare() = open(R.id.shareBottomSheetDialog, Bundle().apply {

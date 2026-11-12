@@ -457,8 +457,34 @@ class QueueAndDownloadAdaptersTest {
 
         val (kind, bundle) = events.single()
         assertEquals("group menu", kind)
-        assertEquals(listOf("a1", "a2"), bundle.getParcelableArrayList<Child>(Constants.DOWNLOAD_GROUP)!!.map { it.id })
+        assertEquals(listOf("a1", "a2"), bundle.getStringArrayList(Constants.DOWNLOAD_GROUP_IDS))
         assertEquals("Kind of Blue", bundle.getString(Constants.DOWNLOAD_GROUP_TITLE))
+    }
+
+    // The sheet's arguments are kept in the saved state: a big group (a genre, a year) handed over
+    // as whole songs passed the binder's limit, and leaving the app with the sheet open crashed
+    @Test
+    fun aBigGroupsMenuFitsInTheSavedState() {
+        val many = (1..1_500).map { n ->
+            song("0123456789abcdef012345$n", album = "An album of some length $n", artist = "An artist's name").apply {
+                path = "An artist's name/An album of some length $n/01 - A song's title.mp3"
+                coverArtId = "mf-0123456789abcdef012345_$n"
+                suffix = "mp3"
+                contentType = "audio/mpeg"
+            }
+        }
+        val adapter = DownloadHorizontalAdapter(click).apply { setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, many)) }
+
+        with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(0) }.item.downloadedItemMoreButton.performClick()
+
+        val bundle = events.single().second
+        val parcel = android.os.Parcel.obtain()
+        try {
+            parcel.writeBundle(bundle)
+            assertTrue("${parcel.dataSize()} bytes", parcel.dataSize() < 512 * 1024)
+        } finally {
+            parcel.recycle()
+        }
     }
 
     // ---- Downloads: selecting several rows -----------------------------------------------------

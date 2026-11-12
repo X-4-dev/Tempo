@@ -87,6 +87,8 @@ object Constants {
     const val DOWNLOAD_TYPE_YEAR = "download_type_year"
 
     const val DOWNLOAD_GROUP = "download_group"
+    /** The group's songs as ids (in order): whole songs are too big for the saved state. */
+    const val DOWNLOAD_GROUP_IDS = "download_group_ids"
     const val DOWNLOAD_GROUP_TITLE = "download_group_title"
     const val DOWNLOAD_GROUP_SUBTITLE = "download_group_subtitle"
 
