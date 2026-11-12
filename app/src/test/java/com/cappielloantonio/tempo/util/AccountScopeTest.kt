@@ -92,4 +92,14 @@ class AccountScopeTest {
 
         assertNotSame(first, App.getSubsonicPublicClientInstance())
     }
+
+    @Test
+    fun aRemovedListenerIsNotRun() {
+        var ran = 0
+        val listener = Runnable { ran++ }
+        AccountScope.onSwitch(listener)
+        AccountScope.removeOnSwitch(listener)
+        AccountScope.switched()
+        assertEquals(0, ran)
+    }
 }
