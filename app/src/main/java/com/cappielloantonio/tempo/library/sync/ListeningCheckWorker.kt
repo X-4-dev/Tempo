@@ -12,8 +12,9 @@ import com.cappielloantonio.tempo.library.read.LocalListeningLists
 import com.cappielloantonio.tempo.library.read.LocalStarred
 import com.cappielloantonio.tempo.navidrome.NativeApi
 import com.cappielloantonio.tempo.subsonic.SubsonicHttpClient
-import com.cappielloantonio.tempo.subsonic.models.AlbumID3
+import com.cappielloantonio.tempo.subsonic.base.ApiResponse
 import com.cappielloantonio.tempo.util.Preferences
+import retrofit2.Response
 
 /**
  * The listening check as a WorkManager job, queued after start-up settles once the library has had
@@ -55,8 +56,7 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
         override fun recentAlbums(offset: Int, size: Int): List<RecentAlbum> {
             val response = App.getSubsonicClientInstance(false).albumSongListClient
                 .getAlbumList2InFolder("recent", size, offset, null, null, null).execute()
-            val albums: List<AlbumID3> = response.body()?.subsonicResponse?.albumList2?.albums ?: emptyList()
-            return albums.mapNotNull { album -> album.id?.let { RecentAlbum(it, album.played?.time ?: 0) } }
+            return recentAlbumsOf(response)
         }
 
         override fun starred(): StarredIds {
@@ -73,6 +73,20 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
 
     companion object {
         private const val TAG = "ListeningCheckWorker"
+
+        /**
+         * The albums of a getAlbumList2 answer. One that is no album list (a proxy's 502, a Subsonic
+         * error) fails the check, as a getStarred2 without loves does: read as "nothing played", it
+         * let the check move its mark on, and the plays made elsewhere since the last check were
+         * never read (code review 2026-11-11, F19). Navidrome sends the list, empty, when nothing was played.
+         */
+        @VisibleForTesting
+        fun recentAlbumsOf(response: Response<ApiResponse>): List<RecentAlbum> {
+            val body = if (response.isSuccessful) response.body() else null
+            val list = body?.subsonicResponse?.albumList2
+                ?: throw IllegalStateException("getAlbumList2 answered HTTP ${response.code()} without an album list")
+            return list.albums.orEmpty().mapNotNull { album -> album.id?.let { RecentAlbum(it, album.played?.time ?: 0) } }
+        }
 
         /** Runs [check] for the login, when the login it was queued for is still signed in. */
         @VisibleForTesting
