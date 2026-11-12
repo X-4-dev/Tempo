@@ -425,4 +425,12 @@ class BlendViewModelTest {
     private fun alchemy(name: String, ids: MutableSet<String?>): QueueSource? = argThat<QueueSource> { source ->
         (source.type == QueueSource.Type.ALCHEMY && source.name == name).also { if (it) ids.add(source.id) }
     }
+
+    @Test
+    fun blendShowsOneCopyOfARecording() {
+        library.seed { sameAudio("s3", "s1") }
+        put(s2)
+        made("s3", "x7", "s1")
+        assertEquals(listOf("s3", "x7"), shownIds())
+    }
 }

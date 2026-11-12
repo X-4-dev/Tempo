@@ -315,4 +315,12 @@ class AskViewModelTest {
         // tearDown clears a fresh store
         store = ViewModelStore()
     }
+
+    @Test
+    fun askShowsOneCopyOfARecording() {
+        library.seed { sameAudio("s3", "s1") }
+        viewModel.ask("drive")
+        answered("Drive", "s3", "s2", "s1")
+        assertEquals(listOf("s3", "s2"), shownIds())
+    }
 }
