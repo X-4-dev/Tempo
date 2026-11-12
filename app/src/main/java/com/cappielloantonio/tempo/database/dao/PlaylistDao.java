@@ -26,6 +26,10 @@ public abstract class PlaylistDao {
     @Query("DELETE FROM playlist WHERE id = :id AND ((server_id = :serverId AND user = :user) OR server_id = '')")
     public abstract void delete(String id, String serverId, String user);
 
+    /** A deleted server's pins: no login could be shown them again (code review 2026-11-11, F20). */
+    @Query("DELETE FROM playlist WHERE server_id = :serverId")
+    public abstract void deleteForServer(String serverId);
+
     @Query("SELECT id FROM playlist WHERE server_id = ''")
     protected abstract List<String> unownedIds();
 

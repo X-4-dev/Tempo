@@ -48,9 +48,10 @@ public class ServerRepository {
     }
 
     /**
-     * Deletes a saved server with what this database keeps for it: its smart playlist generators and
-     * its queued star changes, which no login could reach again (v1 review DATA-10). Its queues went
-     * at logout; the Home pins carry no server and stay (Home shows only the server's own playlists).
+     * Deletes a saved server with what this database keeps for it: its smart playlist generators,
+     * its queued star changes and its Home pins, which no login could reach again (v1 review DATA-10;
+     * pins since they are kept per login). Its queues went at logout. A pin without a login (from
+     * before app database 21) stays, for the login whose server lists it.
      */
     public void delete(Server server) {
         SecretStore.setServerPassword(App.getInstance().getSecrets(), server.getServerId(), null);
@@ -59,6 +60,7 @@ public class ServerRepository {
             serverDao.delete(server);
             database.generatorDao().deleteForServer(serverId);
             database.favoriteDao().deleteForServer(serverId);
+            database.playlistDao().deleteForServer(serverId);
         }));
     }
 

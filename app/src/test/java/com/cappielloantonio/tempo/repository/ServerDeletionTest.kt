@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.database.DatabaseWorker
 import com.cappielloantonio.tempo.model.Favorite
 import com.cappielloantonio.tempo.model.GeneratorRow
+import com.cappielloantonio.tempo.model.PinnedPlaylist
 import com.cappielloantonio.tempo.model.Server
 import com.cappielloantonio.tempo.testing.AppRule
 import com.cappielloantonio.tempo.testing.InMemoryDatabase
@@ -52,5 +53,21 @@ class ServerDeletionTest {
         assertEquals(listOf("Kept"), db.generatorDao().all("s2", "ana").map { it.name })
         assertEquals(emptyList<Favorite>(), db.favoriteDao().getAll("s1", "ana"))
         assertEquals(listOf(kept), db.favoriteDao().getAll("s2", "ana"))
+    }
+
+    // Pins are kept per login since app database 21: a deleted server's would stay for good
+    @Test
+    fun deletingAServerDeletesItsPinsOnly() {
+        listOf(server("s1"), server("s2")).forEach(db.serverDao()::insert)
+        db.playlistDao().insert(PinnedPlaylist("p1", "Gone", serverId = "s1", user = "ana"))
+        db.playlistDao().insert(PinnedPlaylist("p1", "Kept", serverId = "s2", user = "ana"))
+        db.playlistDao().insert(PinnedPlaylist("p2", "No login yet"))
+
+        ServerRepository().delete(server("s1"))
+        DatabaseWorker.read({ null }, null)
+
+        assertEquals(emptyList<String>(), db.playlistDao().getAll("s1", "ana").answer()!!.map { it.name })
+        assertEquals(listOf("Kept"), db.playlistDao().getAll("s2", "ana").answer()!!.map { it.name })
+        assertEquals(listOf("No login yet"), db.playlistDao().getAll("", "").answer()!!.map { it.name })
     }
 }
