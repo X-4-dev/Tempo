@@ -38,6 +38,8 @@
     <string name="artist_page_mix_button">Mix</string>
     <string name="artist_page_shuffle_button">Shuffle</string>
     <string name="artist_page_title_album_more_like_this_button">More like this</string>
+    <!-- AudioMuse's similar-sounding artists (artist page) and albums (album page) -->
+    <string name="sounds_like_title">Sounds like</string>
     <string name="artist_page_title_album_section">Albums</string>
     <string name="artist_page_title_biography_more_button">More</string>
     <string name="artist_page_title_biography_section">Biography</string>

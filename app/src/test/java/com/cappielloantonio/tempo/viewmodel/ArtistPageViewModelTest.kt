@@ -45,6 +45,7 @@ class ArtistPageViewModelTest {
 
     private val albumRequests = mutableListOf<MutableLiveData<List<AlbumID3>>>()
     private val topSongRequests = mutableListOf<MutableLiveData<List<Child>>>()
+    private val soundsLikeRequests = mutableListOf<MutableLiveData<List<ArtistID3>>>()
 
     private lateinit var viewModel: ArtistPageViewModel
 
@@ -60,6 +61,9 @@ class ArtistPageViewModelTest {
             MutableLiveData<List<Child>>(ArrayList()).also(topSongRequests::add)
         }
         `when`(artists.getArtistFullInfo(anyString())).thenAnswer { MutableLiveData<Any>() }
+        `when`(artists.getSoundsLikeArtists(anyString())).thenAnswer {
+            MutableLiveData<List<ArtistID3>>().also(soundsLikeRequests::add)
+        }
         `when`(favorites.toggleArtist(any())).thenReturn(true)
 
         viewModel = ArtistPageViewModel(mock(Application::class.java), albums, artists, FavoriteToggle(favorites, syncs))
@@ -103,6 +107,30 @@ class ArtistPageViewModelTest {
         assertSame(viewModel.getArtistInfo("a"), viewModel.getArtistInfo("a"))
 
         verify(artistRepository(), times(1)).getArtistFullInfo("a")
+    }
+
+    // A redraw, or Back from an artist opened from the list, reads nothing again
+    @Test
+    fun soundsLikeIsAskedForOncePerArtist() {
+        viewModel.soundsLikeArtists
+        soundsLikeRequests[0].value = listOf(artist("c"))
+        viewModel.soundsLikeArtists
+
+        viewModel.setArtist(artist("b"))
+        viewModel.soundsLikeArtists
+
+        verify(artistRepository(), times(1)).getSoundsLikeArtists("a")
+        verify(artistRepository(), times(1)).getSoundsLikeArtists("b")
+    }
+
+    @Test
+    fun aSoundsLikeReadThatFailedIsAskedAgain() {
+        viewModel.soundsLikeArtists
+        soundsLikeRequests[0].value = null
+
+        viewModel.soundsLikeArtists
+
+        verify(artistRepository(), times(2)).getSoundsLikeArtists("a")
     }
 
     @Test

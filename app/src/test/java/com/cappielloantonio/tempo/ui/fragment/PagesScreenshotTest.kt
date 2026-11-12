@@ -101,10 +101,7 @@ class PagesScreenshotTest {
 
     // The view as drawn on the window's background, at the screen's size
     private fun shoot(view: View, name: String) {
-        val decor = screen!!.activity.window.decorView
-        view.measure(View.MeasureSpec.makeMeasureSpec(decor.width, View.MeasureSpec.EXACTLY),
-            View.MeasureSpec.makeMeasureSpec(decor.height, View.MeasureSpec.EXACTLY))
-        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+        layOut(view)
         val image = Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)
         image.eraseColor(com.google.android.material.color.MaterialColors.getColor(view, com.google.android.material.R.attr.colorSurface))
         view.draw(Canvas(image))
@@ -112,6 +109,13 @@ class PagesScreenshotTest {
     }
 
     private fun shootPage(name: String) = shoot(screen!!.page.requireView(), name)
+
+    private fun layOut(view: View) {
+        val decor = screen!!.activity.window.decorView
+        view.measure(View.MeasureSpec.makeMeasureSpec(decor.width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(decor.height, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, view.measuredWidth, view.measuredHeight)
+    }
 
     private fun album() = Bundle().apply {
         putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "kob"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "miles"; year = 1959 })
@@ -170,6 +174,39 @@ class PagesScreenshotTest {
         open(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "miles"; name = "Miles Davis"; albumCount = 2 }) })
         shootPage("artist")
     }
+
+    /**
+     * Miles Davis's page scrolled to its end: Albums, "More like this" (Deezer/Last.fm) and AudioMuse's
+     * "Sounds like" under it (spec 2026-11-09 T7, board 1). John Coltrane is in both lists (O5).
+     */
+    private fun artistPageSoundsLike(qualifiers: String?, shot: String) {
+        start(qualifiers)
+        library!!.seed {
+            listOf("rollins" to "Sonny Rollins", "evans" to "Bill Evans", "adderley" to "Cannonball Adderley").forEach { (id, n) ->
+                artist(ArtistRow(id = id, name = n, sortName = n.lowercase()))
+            }
+            artistData("miles", similar = listOf("coltrane", "rollins"))
+            artistSoundsLike("miles", listOf("evans", "coltrane", "adderley"))
+        }
+        open(R.id.artistPageFragment, Bundle().apply { putParcelable(Constants.ARTIST_OBJECT, ArtistID3().apply { id = "miles"; name = "Miles Davis"; albumCount = 2 }) })
+        val page = screen!!.page.requireView()
+        page.findViewById<com.google.android.material.appbar.AppBarLayout>(R.id.appbar).setExpanded(false, false)
+        settle()
+        val scroll = page.findViewById<androidx.core.widget.NestedScrollView>(R.id.fragment_artist_page_nested_scroll_view)
+        // Laid out at the screen's size first, so the scroll has a height to go to
+        layOut(page)
+        scroll.scrollTo(0, scroll.getChildAt(0).height)
+        shoot(page, shot)
+    }
+
+    @Test
+    fun artistPageSoundsLike() = artistPageSoundsLike(null, "artist_sounds_like")
+
+    @Test
+    fun artistPageSoundsLikeDark() = artistPageSoundsLike("+night", "artist_sounds_like_dark")
+
+    @Test
+    fun artistPageSoundsLikeGreek() = artistPageSoundsLike("+el", "artist_sounds_like_greek")
 
     @Test
     fun playlistPage() {
