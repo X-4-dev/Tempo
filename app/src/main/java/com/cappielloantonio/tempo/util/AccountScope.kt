@@ -33,6 +33,12 @@ object AccountScope {
         listeners.add(onSwitch)
     }
 
+    /** Stops running [onSwitch] (what registered it is going away: a page's view model). */
+    @JvmStatic
+    fun removeOnSwitch(onSwitch: Runnable) {
+        listeners.remove(onSwitch)
+    }
+
     /** The account changed: a new epoch, then every registered cache is cleared. */
     @JvmStatic
     fun switched() {

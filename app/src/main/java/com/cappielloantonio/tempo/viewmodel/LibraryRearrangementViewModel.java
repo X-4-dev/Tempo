@@ -66,10 +66,14 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
         for (HomeSector known : standard) {
             if (find(sectors, known.getId()) == null) {
                 HomeSector added = new HomeSector(known.getId(), known.getSectorTitle(), true, 0);
-                // The Blend goes right under Artists A–Z, where the owner put it (2026-11-11); others at the end
+                // The Blend goes right under Artists A–Z, where the owner put it (2026-11-11), and Ask right
+                // under the Blend (plan 5); others at the end
                 HomeSector entry = find(sectors, Constants.LIBRARY_SECTOR_ARTISTS_ENTRY);
+                HomeSector blend = find(sectors, Constants.LIBRARY_SECTOR_BLEND);
                 if (known.getId().equals(Constants.LIBRARY_SECTOR_BLEND) && entry != null) {
                     sectors.add(sectors.indexOf(entry) + 1, added);
+                } else if (known.getId().equals(Constants.LIBRARY_SECTOR_ASK) && blend != null) {
+                    sectors.add(sectors.indexOf(blend) + 1, added);
                 } else {
                     sectors.add(added);
                 }
@@ -114,14 +118,16 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, application.getString(R.string.library_artists_az), true, 1));
         // AudioMuse's Song Alchemy (spec 2026-11-09 T5): under Artists A–Z, its own section (owner, 2026-11-11)
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_BLEND, application.getString(R.string.blend_title), true, 2));
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, application.getString(R.string.library_title_album), true, 3));
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ARTISTS, application.getString(R.string.library_title_artist), true, 4));
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_GENRES, application.getString(R.string.library_title_genre), true, 5));
+        // AudioMuse's LLM (spec 2026-11-09 T6, plan 5): right under the Blend
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ASK, application.getString(R.string.ask_title), true, 3));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, application.getString(R.string.library_title_album), true, 4));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ARTISTS, application.getString(R.string.library_title_artist), true, 5));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_GENRES, application.getString(R.string.library_title_genre), true, 6));
         // Above Playlists on a fresh install (smart playlists spec §1); a saved arrangement gets it at the end
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, application.getString(R.string.smart_section_title), true, 6));
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, application.getString(R.string.library_title_playlist), true, 7));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, application.getString(R.string.smart_section_title), true, 7));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, application.getString(R.string.library_title_playlist), true, 8));
         // Moved from Home (owner, 2026-10-30); a saved arrangement gets it at the end, below Playlists unless moved
-        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SHARES, application.getString(R.string.home_title_shares), true, 8));
+        sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SHARES, application.getString(R.string.home_title_shares), true, 9));
 
         return sectors;
     }

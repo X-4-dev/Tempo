@@ -20,11 +20,14 @@ data class QueueSource(val type: Type, val id: String?, val name: String) {
         /** AudioMuse's journey between two songs: id = "start>end". */
         SONIC_PATH,
 
-        /** AudioMuse's search by sound: id = name = the words. */
+        /** Plan 3's CLAP Describe (id = name = the words); no longer created (queues store the type as a string). */
         SONIC_TEXT,
 
         /** AudioMuse's Song Alchemy: id = one per Make (each Make its own queue), name = the blend's titles. */
         ALCHEMY,
+
+        /** AudioMuse's LLM, from Describe or Ask: id = one per answer, name = the sentence or its name. */
+        PROMPT,
     }
 
     companion object {

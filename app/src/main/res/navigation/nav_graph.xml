@@ -106,6 +106,9 @@
         <action
             android:id="@+id/action_libraryFragment_to_blendFragment"
             app:destination="@id/blendFragment" />
+        <action
+            android:id="@+id/action_libraryFragment_to_askFragment"
+            app:destination="@id/askFragment" />
     </fragment>
     <!-- AudioMuse's Song Alchemy (spec 2026-11-09 T5), from the Library card -->
     <fragment
@@ -113,6 +116,12 @@
         android:name="com.cappielloantonio.tempo.ui.fragment.BlendFragment"
         android:label="BlendFragment"
         tools:layout="@layout/fragment_blend" />
+    <!-- AudioMuse's LLM, a sentence to a queue (spec 2026-11-09 T6, plan 5), from the Library card -->
+    <fragment
+        android:id="@+id/askFragment"
+        android:name="com.cappielloantonio.tempo.ui.fragment.AskFragment"
+        android:label="AskFragment"
+        tools:layout="@layout/fragment_ask" />
     <fragment
         android:id="@+id/downloadFragment"
         android:name="com.cappielloantonio.tempo.ui.fragment.DownloadFragment"

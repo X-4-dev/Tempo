@@ -256,12 +256,19 @@ object SearchSql {
         val q = Query((if (text && !walked) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + factsJoin)
         q.walked = walked
         q.words(spec, "song_fts")
-        if (lib != null) q.where("song.library_id = ?", lib)
-        rowSets(q, filters, rowid)
+        // A list of songs (Describe's answer) is looked up by its ids, each filter a lookup per song: left
+        // to SQLite, AudioMuse's 196 songs in Rock started from the genre's 154,587 rowids, reading a song
+        // for each, 22.5 s cold; with the ids driving but the genre's set still built first, seconds more;
+        // looked up per song, 0.36 s cold (plan 5 device check, 2026-11-12). A unary + keeps a term off
+        // the indexes
+        val perSong = spec.scope?.kind == SearchScope.Kind.SONGS
+        val test = if (perSong) "+" else ""
+        if (lib != null) q.where("${test}song.library_id = ?", lib)
+        if (perSong) rowTests(q, filters) else rowSets(q, filters, rowid)
         if (neverPlayedPerRow) q.where("COALESCE(f.play_count, 0) = 0")
         // Walked, the years are a set from their index too: tested per word match they read each
         // match's row (22 s cold for "love" in the 1990s)
-        if (walked) yearSet(q, filters, rowid) else q.years("song.year", filters)
+        if (walked) yearSet(q, filters, rowid) else q.years("${test}song.year", filters)
         if (filters.downloaded) q.whereIds(downloaded.orEmpty()) { set -> "song.id IN ($set)" }
         val scope = spec.scope
         if (scope != null) {
@@ -350,6 +357,27 @@ object SearchSql {
         }
         // The BPM range, from song_facts' bpm index; an unknown BPM (null) never matches
         bpmRange(filters) { range, args -> q.whereRowFree("$rowid IN (SELECT b.song_rowid FROM song_facts b WHERE $range)", *args) }
+    }
+
+    /**
+     * [rowSets]' filters as a lookup per song, for a short list of songs that drives the query: each from
+     * its table's key (song_genre's song id, song_facts' and song_value's song rowid), never a filter's
+     * whole set. Never played is read per song by the caller already (no words).
+     */
+    private fun rowTests(q: Query, filters: SearchFilters) {
+        if (filters.starred) q.whereRowFree("EXISTS (SELECT 1 FROM song_facts l WHERE l.song_rowid = song.rowid AND l.starred = 1)")
+        if (filters.ratedFourPlus) q.whereRowFree("EXISTS (SELECT 1 FROM song_facts r WHERE r.song_rowid = song.rowid AND r.rating >= 4)")
+        if (filters.genres.isNotEmpty()) {
+            q.where("EXISTS (SELECT 1 FROM song_genre sg WHERE sg.song_id = song.id AND sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
+        }
+        for ((kind, values) in valueSets(filters)) {
+            if (values.isEmpty()) continue
+            q.whereRowFree(
+                "EXISTS (SELECT 1 FROM song_value v WHERE v.song_rowid = song.rowid AND v.kind = $kind AND v.value IN (${placeholders(values.size)}))",
+                *values.toTypedArray(),
+            )
+        }
+        bpmRange(filters) { range, args -> q.whereRowFree("EXISTS (SELECT 1 FROM song_facts b WHERE b.song_rowid = song.rowid AND $range)", *args) }
     }
 
     /** The filters read from song_value: each kind with its chosen values (empty: not filtered). */

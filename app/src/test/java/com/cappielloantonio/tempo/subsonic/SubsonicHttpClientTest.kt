@@ -1,5 +1,9 @@
 package com.cappielloantonio.tempo.subsonic
 
+import com.cappielloantonio.tempo.subsonic.api.sonic.SonicService
+import com.cappielloantonio.tempo.util.NetworkUtil
+import mockwebserver3.MockResponse
+import mockwebserver3.MockWebServer
 import okhttp3.CookieJar
 import okhttp3.Protocol
 import org.junit.Assert.assertEquals
@@ -8,9 +12,14 @@ import org.junit.Assert.assertNotSame
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Assert.assertSame
+import org.junit.Assert.fail
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
+import org.mockito.Mockito.mockStatic
+import retrofit2.Retrofit
+import retrofit2.converter.gson.GsonConverterFactory
+import java.util.concurrent.TimeUnit
 
 class SubsonicHttpClientTest {
     @get:Rule
@@ -210,5 +219,75 @@ class SubsonicHttpClientTest {
         assertFalse(ui.followRedirects)
         assertFalse(ui.followSslRedirects)
         assertEquals(30_000, ui.readTimeoutMillis)
+    }
+
+    // ---- AudioMuse's prompt on the wire (plan 5): FakeSubsonic skips Retrofit and OkHttp ----
+
+    /** The real client's offline check reads the app's network state: online here. */
+    private fun online(block: () -> Unit) = mockStatic(NetworkUtil::class.java).use { network ->
+        network.`when`<Boolean> { NetworkUtil.isOffline() }.thenReturn(false)
+        block()
+    }
+
+    private fun promptService(server: MockWebServer, callTimeoutMs: Long): SonicService {
+        val client = SubsonicHttpClient.build().newBuilder().callTimeout(callTimeoutMs, TimeUnit.MILLISECONDS).build()
+        return Retrofit.Builder()
+            .baseUrl(server.url("/rest/"))
+            .addConverterFactory(GsonConverterFactory.create())
+            .callFactory(SubsonicHttpClient.withParams(mapOf("u" to "anna", "f" to "json"), client))
+            .build()
+            .create(SonicService::class.java)
+    }
+
+    private fun ok() = MockResponse.Builder().body("""{"subsonic-response":{"status":"ok","name":"Drive","sonicMatch":[]}}""")
+
+    @Test
+    fun thePromptOutlivesTheClientsCallTimeout() {
+        online { MockWebServer().use { server ->
+            server.start()
+            server.enqueue(ok().headersDelay(2, TimeUnit.SECONDS).build())
+            val call = promptService(server, 1_000).createPromptPlaylist("drive", 200)
+            // What SonicRepository.prompt does, scaled down: the call's own deadline past the client's
+            call.timeout().timeout(5, TimeUnit.SECONDS)
+            assertEquals("Drive", call.execute().body()!!.subsonicResponse.name)
+
+            // Without it, the client's own deadline ends the wait first
+            server.enqueue(ok().headersDelay(2, TimeUnit.SECONDS).build())
+            try {
+                promptService(server, 1_000).createPromptPlaylist("drive", 200).execute()
+                fail("answered past the client's call timeout")
+            } catch (e: java.io.InterruptedIOException) {
+                // Timed out at 1 s
+            }
+        } }
+    }
+
+    @Test
+    fun thePromptReachesTheServerUnchanged() {
+        online { MockWebServer().use { server ->
+            server.start()
+            val service = promptService(server, 10_000)
+            for (prompt in listOf("rock & roll #1 \uD83C\uDFB8", "ήρεμη μουσική")) {
+                server.enqueue(ok().build())
+                service.createPromptPlaylist(prompt, 200).execute()
+                val url = server.takeRequest().url
+                assertEquals(prompt, url.queryParameter("prompt"))
+                assertEquals("200", url.queryParameter("count"))
+                assertEquals("anna", url.queryParameter("u"))
+            }
+        } }
+    }
+
+    @Test
+    fun thePromptIsNeverRetried() {
+        // Each try is an LLM run: a busy answer isn't sent again
+        assertFalse(ApiRetry.isRead("createPromptPlaylist"))
+        online { MockWebServer().use { server ->
+            server.start()
+            server.enqueue(MockResponse.Builder().code(502).build())
+            server.enqueue(ok().build())
+            promptService(server, 10_000).createPromptPlaylist("drive", 200).execute()
+            assertEquals(1, server.requestCount)
+        } }
     }
 }
