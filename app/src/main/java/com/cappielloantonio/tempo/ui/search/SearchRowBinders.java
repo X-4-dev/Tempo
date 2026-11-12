@@ -71,9 +71,6 @@ public final class SearchRowBinders {
 
         /** By sound: the songs shown, to a playlist (plan 3). */
         void saveFound();
-
-        /** By sound: a suggestion tapped, its words searched (plan 3). */
-        void searchSound(String words);
     }
 
     private final Fragment page;
@@ -147,19 +144,9 @@ public final class SearchRowBinders {
         return new Row(R.layout.item_search_browse, this::bindBrowse);
     }
 
-    /** By sound's start page (board 2): what to do, then AudioMuse's suggestions, each a chip that searches. */
-    public Row soundStart(List<String> suggestions) {
-        return new Row(R.layout.item_search_sound_start, view -> {
-            ChipGroup chips = view.findViewById(R.id.search_sound_suggestions);
-            chips.removeAllViews();
-            for (String words : suggestions) {
-                Chip chip = (Chip) LayoutInflater.from(view.getContext()).inflate(R.layout.chip_search_suggestion, chips, false);
-                chip.setText(words);
-                chip.setOnClickListener(v -> actions.searchSound(words));
-                chips.addView(chip);
-            }
-            chips.setVisibility(suggestions.isEmpty() ? View.GONE : View.VISIBLE);
-        });
+    /** Describe's start page (plan 5, board 3): what to do and one example; nothing to bind. */
+    public Row soundStart() {
+        return new Row(R.layout.item_search_sound_start, view -> { });
     }
 
     // ---- Binding ----

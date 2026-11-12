@@ -64,7 +64,7 @@ class SlowReadsTest {
         // Navidrome's limits per call (its handoff §7.2, ee0c27e6): past one it answers code 0, and the
         // phone has to still be listening, with room for a slow network
         val navidromeSeconds = mapOf(
-            "getSonicSimilarTracks" to 30, "findSonicPath" to 50, "searchSonicText" to 35,
+            "getSonicSimilarTracks" to 30, "findSonicPath" to 50,
             "warmupSonicText" to 65, "createSonicAlchemy" to 35, "getSonicArtistRadio" to 35,
             "createPromptPlaylist" to 130,
         )

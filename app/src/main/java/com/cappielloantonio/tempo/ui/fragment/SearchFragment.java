@@ -137,7 +137,6 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         viewModel.getTopGenres().observe(getViewLifecycleOwner(), genres -> renderStartPage());
         viewModel.getMode().observe(getViewLifecycleOwner(), mode -> showMode());
         // The not-in-library count needs no observer of its own: it is always set just before the answer it goes with
-        viewModel.getSoundSuggestions().observe(getViewLifecycleOwner(), suggestions -> renderStartPage());
     }
 
     @Override
@@ -146,7 +145,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         offerSound();
         // The list read at sign-in can miss AudioMuse's engines (Navidrome's first poll, an engine back
         // since): read it again, at most once a minute, when the switch would be hidden for want of it
-        if (!OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable() && !NetworkUtil.isOffline()) {
+        if (!OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable() && !NetworkUtil.isOffline()) {
             AppContainer.get().system().refreshExtensions(this::offerSound);
         }
     }
@@ -249,12 +248,13 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     // ---- By sound (plan 3) ----
 
     /**
-     * Shows the Words / By sound switch while AudioMuse's text search can be used: advertised, the
-     * phone online and the search not inside a page. When it can't, By sound goes back to Words.
+     * Shows the Search / Describe switch while AudioMuse can be asked: either text engine advertised
+     * (CLAP or the LLM, plan 5: never hidden for the LLM alone), the phone online and the search not
+     * inside a page. When it can't, Describe goes back to Search.
      */
     private void offerSound() {
         if (bind == null) return;
-        boolean offered = OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable() && !NetworkUtil.isOffline() && viewModel.current().getScope() == null;
+        boolean offered = OpenSubsonicExtensionsUtil.isAudioMuseTextAvailable() && !NetworkUtil.isOffline() && viewModel.current().getScope() == null;
         bind.searchMode.setVisibility(offered ? View.VISIBLE : View.GONE);
         if (!offered && viewModel.isSound()) viewModel.setMode(SearchMode.WORDS);
     }
@@ -274,15 +274,8 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     public void saveFound() {
         List<Child> songs = viewModel.shownSongs();
         if (bind == null || songs.isEmpty()) return;
-        PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
-    }
-
-    @Override
-    public void searchSound(String words) {
-        if (bind == null) return;
-        // The box follows the search's words (showSpec)
-        viewModel.searchNow(words);
-        hideKeyboard();
+        // The words are the suggested name (plan 5, board 8)
+        PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs, null, viewModel.shownName());
     }
 
     private void showTypeChips(SearchSpec spec) {

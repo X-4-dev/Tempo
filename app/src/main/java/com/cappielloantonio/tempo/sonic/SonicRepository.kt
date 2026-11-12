@@ -23,7 +23,7 @@ interface SonicAnswer {
     fun onUnavailable()
 }
 
-/** What a text search tells its caller: at most one of the two, on the main thread, and nothing once cancelled. */
+/** What Song Alchemy tells its caller: at most one of the two, on the main thread, and nothing once cancelled. */
 interface SonicMatches {
     /** AudioMuse's answer as it came, in its order (possibly empty). */
     fun onMatches(matches: List<SonicMatch>)
@@ -85,19 +85,6 @@ class SonicRepository {
     }
 
     /**
-     * Songs that sound like [query], from AudioMuse's text search (`audioMuseClap`, T4): the raw
-     * answer, in its order, for the caller to resolve and filter on the phone. Each query is a model
-     * inference, so only a submit sends one. A cancelled search never answers.
-     */
-    fun searchText(query: String, count: Int, answer: SonicMatches): SonicCall {
-        if (query.isBlank() || !usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) {
-            answer.onUnavailable()
-            return SonicCall { }
-        }
-        return askCancellable(client().searchSonicText(query, count), { answer.onMatches(it.sonicMatch.orEmpty()) }, answer::onUnavailable)
-    }
-
-    /**
      * AudioMuse's Song Alchemy for [blend] (`audioMuseAlchemy`, T5): the raw answer, in its order.
      * Only the user's Make sends one; a blend with nothing to sound like sends nothing. A cancelled
      * call never answers.
@@ -150,17 +137,6 @@ class SonicRepository {
     fun warmupText() {
         if (!usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) return
         client().warmupSonicText().enqueue(SubsonicCallbacks.IGNORED)
-    }
-
-    /** AudioMuse's example searches, or none when it can't be asked or doesn't answer; once, on the main thread. */
-    fun textSuggestions(onSuggestions: (List<String>) -> Unit) {
-        if (!usable(OpenSubsonicExtensionsUtil.isAudioMuseClapAvailable())) {
-            onSuggestions(emptyList())
-            return
-        }
-        client().getSonicTextSuggestions().enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
-            onSuggestions(if (response != null && ResponseStatus.OK == response.status) response.suggestion.orEmpty() else emptyList())
-        }, Runnable { onSuggestions(emptyList()) }))
     }
 
     private fun seedAlbum(tracks: List<String>, count: Int, answer: SonicAnswer) {

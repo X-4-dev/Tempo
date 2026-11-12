@@ -39,7 +39,7 @@ import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 import org.robolectric.annotation.SQLiteMode
 
-/** Search by sound on the Search page (spec 2026-11-09 T4, plan 3; mockups in the spec's T4). */
+/** Describe on the Search page (spec 2026-11-09 T4, plans 3 and 5; mockups in the spec's T4). */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SearchSoundScreenTest {
@@ -123,7 +123,7 @@ class SearchSoundScreenTest {
     }
 
     private fun answer(vararg ids: String) {
-        Sonic.answer(screen.server.last("searchSonicText"), *ids)
+        Sonic.answer(screen.server.last("createPromptPlaylist"), *ids)
         settle()
     }
 
@@ -173,34 +173,11 @@ class SearchSoundScreenTest {
         assertEquals(View.VISIBLE, view(R.id.search_type_chips).visibility)
         bySound()
         assertEquals(View.GONE, view(R.id.search_type_chips).visibility)
-        assertEquals("Describe a song", (view(R.id.search_input) as EditText).hint.toString())
+        assertEquals("Describe what you want to hear", (view(R.id.search_input) as EditText).hint.toString())
         // Typing asks nothing
         (view(R.id.search_input) as EditText).setText("rainy")
         settle()
-        assertEquals(0, screen.server.count("searchSonicText"))
-    }
-
-    @Test
-    fun aSuggestionChipSubmitsItsWords() {
-        Sonic.advertise("audioMuseClap")
-        synced()
-        openSearch()
-        bySound()
-        screen.server.last("getSonicTextSuggestions").reply { it.suggestion = listOf("rainy night", "upbeat funk") }
-        settle()
-        assertTrue(shown().toString(), "rainy night" in shown())
-        val list = view(R.id.search_results)
-        fun find(v: View): Chip? = when {
-            v is Chip && v.text.toString() == "rainy night" -> v
-            v is ViewGroup -> (0 until v.childCount).firstNotNullOfOrNull { find(v.getChildAt(it)) }
-            else -> null
-        }
-        find(list)!!.performClick()
-        settle()
-        assertEquals("rainy night", (view(R.id.search_input) as EditText).text.toString())
-        val call = screen.server.only("searchSonicText")
-        assertEquals("rainy night", call.arg<String>(0))
-        assertEquals(200, call.arg<Int>(1))
+        assertEquals(0, screen.server.count("createPromptPlaylist"))
     }
 
     @Test
@@ -210,10 +187,10 @@ class SearchSoundScreenTest {
         openSearch()
         bySound()
         submit("rainy night")
-        assertTrue(shown().toString(), "Searching for songs that match your description… this can take some time so please be patient" in shown())
+        assertTrue(shown().toString(), "Searching for songs that match your description… this can take up to two minutes so please be patient" in shown())
         view(R.id.search_results).findViewById<View>(R.id.search_status_action).performClick()
         settle()
-        assertTrue(screen.server.only("searchSonicText").isCanceled)
+        assertTrue(screen.server.only("createPromptPlaylist").isCanceled)
     }
 
     @Test
@@ -223,12 +200,12 @@ class SearchSoundScreenTest {
         openSearch()
         bySound()
         submit("rainy night")
-        screen.server.last("searchSonicText").refuse(0, "AudioMuse isn't available: down")
+        screen.server.last("createPromptPlaylist").refuse(0, "AudioMuse isn't available: down")
         settle()
         assertTrue(shown().toString(), "Searching for songs by description isn't available right now" in shown())
         view(R.id.search_results).findViewById<View>(R.id.search_status_action).performClick()
         settle()
-        assertEquals(2, screen.server.count("searchSonicText"))
+        assertEquals(2, screen.server.count("createPromptPlaylist"))
     }
 
     @Test
@@ -300,5 +277,58 @@ class SearchSoundScreenTest {
         assertEquals(View.GONE, view(R.id.search_mode).visibility)
         assertEquals(SearchMode.WORDS, viewModel().mode.value)
         assertEquals(View.VISIBLE, view(R.id.search_type_chips).visibility)
+    }
+
+    // ---- Plan 5: Describe asks the LLM (boards 3 and 11) ----
+
+    @Test
+    fun theStartPageHasTheExampleAndNoChips() {
+        Sonic.advertise("audioMuseClap", "audioMuseLlm")
+        synced()
+        openSearch()
+        bySound()
+        assertEquals("Describe what you want to hear", (view(R.id.search_input) as EditText).hint.toString())
+        val texts = shown()
+        assertTrue(texts.toString(), "Describe what you want to hear, then search. For example:" in texts)
+        assertTrue(texts.toString(), "\u201cUpbeat 90s British guitar music\u201d" in texts)
+        fun chips(v: View): Int = when (v) {
+            is ChipGroup -> 1
+            is ViewGroup -> (0 until v.childCount).sumOf { chips(v.getChildAt(it)) }
+            else -> 0
+        }
+        assertEquals(0, chips(view(R.id.search_results)))
+        assertEquals(0, screen.server.count("getSonicTextSuggestions"))
+    }
+
+    @Test
+    fun describeIsOfferedWithTheLlmAlone() {
+        Sonic.advertise("audioMuseLlm")
+        synced()
+        openSearch()
+        assertEquals(View.VISIBLE, view(R.id.search_mode).visibility)
+        bySound()
+        submit("upbeat guitar")
+        val call = screen.server.only("createPromptPlaylist")
+        assertEquals("upbeat guitar", call.arg<String>(0))
+        assertEquals(200, call.arg<Int>(1))
+    }
+
+    @Test
+    fun saveAsPlaylistSuggestsTheWords() {
+        Sonic.advertise("audioMuseClap", "audioMuseLlm")
+        synced()
+        openSearch()
+        bySound()
+        submit("upbeat guitar")
+        answer("s2", "s1")
+        view(R.id.search_results).findViewById<View>(R.id.search_summary_save).performClick()
+        settle()
+        val chooser = screen.activity.supportFragmentManager.fragments.filterIsInstance<PlaylistChooserDialog>().single()
+        chooser.requireView().findViewById<View>(R.id.playlist_chooser_dialog_create_button).performClick()
+        settle()
+        val editor = screen.activity.supportFragmentManager.fragments
+            .filterIsInstance<com.cappielloantonio.tempo.ui.dialog.PlaylistEditorDialog>().single()
+        val name = editor.dialog!!.findViewById<EditText>(R.id.playlist_name_text_view)
+        assertEquals("upbeat guitar", name.text.toString())
     }
 }

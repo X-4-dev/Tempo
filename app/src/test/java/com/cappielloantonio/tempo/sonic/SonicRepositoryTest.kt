@@ -255,9 +255,9 @@ class SonicRepositoryTest {
         assertEquals(listOf("s1", "s5", "s9"), r.songs)
     }
 
-    // ---- Search by sound (plan 3, T4) ----
+    // ---- Warm-up (plan 3, T4) and Song Alchemy's raw answer ----
 
-    /** Records the one answer to a text search; a second fails the test. */
+    /** Records the one raw answer; a second fails the test. */
     private class Matches : SonicMatches {
         var ids: List<String?>? = null
         var unavailable = false
@@ -277,94 +277,6 @@ class SonicRepositoryTest {
     private fun clap() = Sonic.advertise("sonicSimilarity", "audioMuseClap")
 
     @Test
-    fun textSearchAsksForTheWordsAndCount() {
-        clap()
-        repository.searchText("rainy night jazz piano", 200, Matches())
-        val call = server.only("searchSonicText")
-        assertEquals("rainy night jazz piano", call.arg<String>(0))
-        assertEquals(200, call.arg<Int>(1))
-    }
-
-    @Test
-    fun textSearchReturnsTheRawMatchesInOrder() {
-        clap()
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        Sonic.answer(server.only("searchSonicText"), "s3", "x9", "s1")
-        library.idle()
-        assertEquals(listOf("s3", "x9", "s1"), m.ids)
-    }
-
-    @Test
-    fun textSearchWithoutTheExtensionSendsNothing() {
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun textSearchOfflineSendsNothing() {
-        clap()
-        offline = true
-        val m = Matches()
-        repository.searchText("rain", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun aBlankTextSearchSendsNothing() {
-        clap()
-        val m = Matches()
-        repository.searchText("   ", 200, m)
-        library.idle()
-        assertEquals(true, m.unavailable)
-        assertEquals(0, server.count("searchSonicText"))
-    }
-
-    @Test
-    fun aRefusedOrFailedTextSearchIsUnavailable() {
-        clap()
-        val a = Matches()
-        repository.searchText("rain", 200, a)
-        server.last("searchSonicText").refuse(0, "AudioMuse isn't available: timeout")
-        val b = Matches()
-        repository.searchText("rain", 200, b)
-        server.last("searchSonicText").httpError(502)
-        val c = Matches()
-        repository.searchText("rain", 200, c)
-        server.last("searchSonicText").fail()
-        library.idle()
-        assertEquals(listOf(true, true, true), listOf(a.unavailable, b.unavailable, c.unavailable))
-    }
-
-    @Test
-    fun aCancelledTextSearchNeverAnswers() {
-        clap()
-        val m = Matches()
-        val handle = repository.searchText("rain", 200, m)
-        handle.cancel()
-        val call = server.only("searchSonicText")
-        assertEquals(true, call.isCanceled)
-        Sonic.answer(call, "s1")
-        library.idle()
-        assertEquals(0, m.answers)
-    }
-
-    @Test
-    fun aCancelledTextSearchThatFailsNeverAnswersEither() {
-        clap()
-        val m = Matches()
-        repository.searchText("rain", 200, m).cancel()
-        server.only("searchSonicText").fail()
-        library.idle()
-        assertEquals(0, m.answers)
-    }
-
-    @Test
     fun warmupIsSentOnceAndItsReplyIgnored() {
         clap()
         repository.warmupText()
@@ -377,29 +289,6 @@ class SonicRepositoryTest {
     fun warmupWithoutTheExtensionSendsNothing() {
         repository.warmupText()
         assertEquals(0, server.count("warmupSonicText"))
-    }
-
-    @Test
-    fun suggestionsOrNothing() {
-        clap()
-        var got: List<String>? = null
-        repository.textSuggestions { got = it }
-        server.only("getSonicTextSuggestions").reply { it.suggestion = listOf("a", "b") }
-        library.idle()
-        assertEquals(listOf("a", "b"), got)
-
-        var refused: List<String>? = null
-        repository.textSuggestions { refused = it }
-        server.last("getSonicTextSuggestions").refuse(0, "down")
-        library.idle()
-        assertEquals(emptyList<String>(), refused)
-
-        Sonic.advertise()
-        var none: List<String>? = null
-        repository.textSuggestions { none = it }
-        library.idle()
-        assertEquals(emptyList<String>(), none)
-        assertEquals(2, server.count("getSonicTextSuggestions"))
     }
 
     // ---- Song Alchemy (plan 4, T5) ----

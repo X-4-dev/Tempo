@@ -140,9 +140,10 @@
     <string name="search_mode_words">Search</string>
     <string name="search_mode_sound">Describe</string>
     <string name="search_mode">Search mode</string>
-    <string name="search_bar_hint_sound">Describe a song</string>
-    <string name="search_sound_start">Describe what you want to hear, then search. Or try one of these:</string>
-    <string name="search_sound_searching">Searching for songs that match your description… this can take some time so please be patient</string>
+    <string name="search_bar_hint_sound">Describe what you want to hear</string>
+    <string name="search_sound_start">Describe what you want to hear, then search. For example:</string>
+    <string name="search_sound_example">“Upbeat 90s British guitar music”</string>
+    <string name="search_sound_searching">Searching for songs that match your description… this can take up to two minutes so please be patient</string>
     <string name="search_sound_unavailable">Searching for songs by description isn\'t available right now</string>
     <string name="search_sound_retry">Try again</string>
     <string name="search_sound_none">Nothing found by sound</string>

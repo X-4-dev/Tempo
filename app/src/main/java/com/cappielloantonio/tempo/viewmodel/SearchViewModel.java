@@ -40,13 +40,15 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch;
 import com.cappielloantonio.tempo.sonic.SonicCall;
-import com.cappielloantonio.tempo.sonic.SonicMatches;
+import com.cappielloantonio.tempo.sonic.SonicPrompted;
+import com.cappielloantonio.tempo.sonic.SonicRepository;
 import com.cappielloantonio.tempo.sonic.SonicTextResults;
 import com.cappielloantonio.tempo.util.Preferences;
 
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.UUID;
 import java.util.Objects;
 import java.util.function.Consumer;
 import java.util.function.Supplier;
@@ -82,9 +84,6 @@ public class SearchViewModel extends AndroidViewModel {
      */
     public enum Status {START, HINT, NOT_SYNCED, SEARCHING, RESULTS, NO_RESULTS, FAILED, SOUND_UNAVAILABLE}
 
-    /** Songs asked of AudioMuse's text search: the most it gives, so that the filters leave enough (T4). */
-    public static final int SOUND_COUNT = 200;
-
     /** One answer: an overview for "All", or a kind's rows so far with their total. */
     public static final class Results {
         public final SearchSpec spec;
@@ -111,7 +110,6 @@ public class SearchViewModel extends AndroidViewModel {
     private final MutableLiveData<List<RecentItem>> recents = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<List<String>> topGenres = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<SearchMode> mode = new MutableLiveData<>(SearchMode.WORDS);
-    private final MutableLiveData<List<String>> soundSuggestions = new MutableLiveData<>(Collections.emptyList());
     private final MutableLiveData<Integer> soundNotInLibrary = new MutableLiveData<>(0);
 
     private final Handler typing = new Handler(Looper.getMainLooper());
@@ -132,13 +130,14 @@ public class SearchViewModel extends AndroidViewModel {
     private LiveData<List<Playlist>> playlistsCall;
     private final Observer<List<Playlist>> playlistsObserver = this::onPlaylists;
 
-    // By sound: the call under way, the last answer and the words it was for (the queue's name), and
-    // which call or local reading is current (a late one is dropped)
+    // By sound: the call under way, the last answer, the words it was for (the queue's name) and its
+    // queue (one per answer, plan 5), and which call or local reading is current (a late one is dropped)
     @Nullable
     private SonicCall soundCall;
     @Nullable
     private List<SonicMatch> soundMatches;
     private String soundWords = "";
+    private String soundQueueId = "";
     private int soundGeneration = 0;
     private boolean soundWarmed = false;
 
@@ -216,12 +215,6 @@ public class SearchViewModel extends AndroidViewModel {
 
     public boolean isSound() {
         return mode.getValue() == SearchMode.SOUND;
-    }
-
-    /** AudioMuse's example searches for the By sound start page (none until they come, or if they don't). */
-    @NonNull
-    public LiveData<List<String>> getSoundSuggestions() {
-        return soundSuggestions;
     }
 
     /** How many of the By sound answer's songs the filters couldn't check, not being synced yet. */
@@ -304,8 +297,8 @@ public class SearchViewModel extends AndroidViewModel {
 
     /**
      * Switches between searching names and searching by sound. By sound needs the whole library, so
-     * it isn't taken inside a scope. Entering it the first time warms AudioMuse's text model and reads
-     * its suggestions; it shows the last sound answer, if any. Leaving it stops a sound search under
+     * it isn't taken inside a scope. Entering it the first time warms AudioMuse's text model (CLAP,
+     * which AudioMuse falls back to when its LLM fails); it shows the last sound answer, if any. Leaving it stops a sound search under
      * way and searches the words as names.
      */
     public void setMode(@NonNull SearchMode next) {
@@ -320,10 +313,6 @@ public class SearchViewModel extends AndroidViewModel {
             if (!soundWarmed) {
                 soundWarmed = true;
                 AppContainer.get().sonic().warmupText();
-                AppContainer.get().sonic().textSuggestions(list -> {
-                    soundSuggestions.setValue(list);
-                    return kotlin.Unit.INSTANCE;
-                });
             }
             if (soundMatches != null) showSound();
             else soundStart();
@@ -370,16 +359,19 @@ public class SearchViewModel extends AndroidViewModel {
         int generation = soundGeneration;
         results.setValue(null);
         status.setValue(Status.SEARCHING);
-        // An answer can come before searchText returns (AudioMuse not offered): then no call is under way
+        // An answer can come before prompt returns (offline): then no call is under way
         boolean[] answered = {false};
-        SonicCall call = AppContainer.get().sonic().searchText(words, SOUND_COUNT, new SonicMatches() {
+        // AudioMuse's LLM since plan 5 (it beat CLAP on anything factual); its name is the words, unused
+        SonicCall call = AppContainer.get().sonic().prompt(words, SonicRepository.PROMPT_COUNT, new SonicPrompted() {
             @Override
-            public void onMatches(@NonNull List<SonicMatch> matches) {
+            public void onAnswer(@Nullable String name, @NonNull List<SonicMatch> matches) {
                 if (generation != soundGeneration) return;
                 answered[0] = true;
                 soundCall = null;
                 soundMatches = matches;
                 soundWords = words;
+                // Each answer its own queue: the same words asked again give another list
+                soundQueueId = UUID.randomUUID().toString();
                 showSound();
             }
 
@@ -428,8 +420,14 @@ public class SearchViewModel extends AndroidViewModel {
         return songs;
     }
 
+    /** The words of the Describe answer shown (Save as playlist's name); "" in the other mode or before one. */
+    @NonNull
+    public String shownName() {
+        return isSound() && soundMatches != null ? soundWords : "";
+    }
+
     private QueueSource soundSource() {
-        return new QueueSource(QueueSource.Type.SONIC_TEXT, soundWords, soundWords);
+        return new QueueSource(QueueSource.Type.PROMPT, soundQueueId, soundWords);
     }
 
     // ---- Running it ----

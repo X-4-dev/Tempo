@@ -91,21 +91,6 @@ class SonicContractTest {
     }
 
     @Test
-    fun suggestionsParse() {
-        val json = """{"subsonic-response":{"status":"ok","suggestion":["rainy night","upbeat funk"]}}"""
-        val r = Gson().fromJson(json, ApiResponse::class.java).subsonicResponse
-        assertEquals(listOf("rainy night", "upbeat funk"), r.suggestion)
-    }
-
-    @Test
-    fun noSuggestionsIsEmpty() {
-        val empty = Gson().fromJson("""{"subsonic-response":{"status":"ok","suggestion":[]}}""", ApiResponse::class.java).subsonicResponse
-        assertEquals(emptyList<String>(), empty.suggestion)
-        val absent = Gson().fromJson("""{"subsonic-response":{"status":"ok"}}""", ApiResponse::class.java).subsonicResponse
-        assertNull(absent.suggestion)
-    }
-
-    @Test
     fun aTextSearchAnswerIsSonicMatch() {
         val json = """{"subsonic-response":{"status":"ok","sonicMatch":[
             {"entry":{"id":"s7","title":"Rain"},"similarity":0.31},

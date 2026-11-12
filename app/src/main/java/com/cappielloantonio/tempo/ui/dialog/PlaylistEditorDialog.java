@@ -91,6 +91,12 @@ public class PlaylistEditorDialog extends DialogFragment {
             playlistEditorViewModel.setSongsToAdd(songs);
             playlistEditorViewModel.setPlaylistToEdit(null);
             bind.playlistShareButton.setVisibility(View.GONE);
+            // Named from a description (plan 5, board 8): says so, with the song count
+            boolean described = requireArguments().getBoolean(Constants.PLAYLIST_FROM_DESCRIPTION);
+            bind.playlistFromDescriptionNote.setVisibility(described ? View.VISIBLE : View.GONE);
+            if (described) {
+                bind.playlistFromDescriptionNote.setText(getResources().getQuantityString(R.plurals.playlist_from_description_note, songs.size(), songs.size()));
+            }
             if (!restored) {
                 bind.playlistPublicSwitch.setChecked(false);
                 // A queue saved as a playlist suggests its name; what the user typed is kept
