@@ -51,8 +51,8 @@ class SonicResolveTest {
     // As Gson builds it from an entry without an id: Child.id is declared non-null, Gson sets it null anyway
     private fun withoutId(): SonicMatch = com.google.gson.Gson().fromJson("""{"entry":{"title":"No id"}}""", SonicMatch::class.java)
 
-    private fun resolve(vararg ids: String, lib: Int? = null, keepUnsynced: Boolean = true) =
-        SonicResolve.resolve(library.db, ids.map { match(it) }, lib, keepUnsynced)
+    private fun resolve(vararg ids: String, lib: Int? = null, keepUnsynced: Boolean = true, dropRepeats: Boolean = true, present: Set<String> = emptySet()) =
+        SonicResolve.resolve(library.db, ids.map { match(it) }, lib, keepUnsynced, dropRepeats, present)
 
     @Test
     fun keepsTheServersOrder() {
@@ -102,5 +102,41 @@ class SonicResolveTest {
         val r = SonicResolve.resolve(null, listOf(match("x9"), match("s1")), null)
         assertEquals(listOf("x9", "s1"), r.songs.map { it.id })
         assertEquals("Server title", r.songs[1].title)
+    }
+
+    @Test
+    fun sameAudioRepeatsAreDropped() {
+        library.seed { sameAudio("s1", "s3") }
+        assertEquals(listOf("s1", "s2"), resolve("s1", "s2", "s3").songs.map { it.id })
+    }
+
+    @Test
+    fun aRepeatOutsideTheMusicFolderDoesNotHideTheCopyInIt() {
+        library.seed { sameAudio("s4", "s1") }
+        assertEquals(listOf("s1"), resolve("s4", "s1", lib = 1).songs.map { it.id })
+    }
+
+    @Test
+    fun anUnsyncedEntryCountsToo() {
+        library.seed { sameAudio("s1", "u9") }
+        assertEquals(listOf("u9", "s2"), resolve("u9", "s2", "s1").songs.map { it.id })
+    }
+
+    @Test
+    fun presentIdsHideTheirCopies() {
+        library.seed { sameAudio("s1", "s2") }
+        assertEquals(listOf("s3"), resolve("s2", "s3", present = setOf("s1")).songs.map { it.id })
+    }
+
+    @Test
+    fun repeatsStayWhenAskedTo() {
+        library.seed { sameAudio("s1", "s3") }
+        assertEquals(listOf("s1", "s2", "s3"), resolve("s1", "s2", "s3", dropRepeats = false).songs.map { it.id })
+    }
+
+    @Test
+    fun withoutTheLocalCopyNothingIsDropped() {
+        library.seed { sameAudio("s1", "s3") }
+        assertEquals(listOf("s1", "s3"), SonicResolve.resolve(null, listOf(match("s1"), match("s3")), null).songs.map { it.id })
     }
 }
