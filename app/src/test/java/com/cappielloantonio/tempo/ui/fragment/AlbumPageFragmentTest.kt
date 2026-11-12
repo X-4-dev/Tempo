@@ -17,6 +17,8 @@ import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.testing.MainScreen
+import com.cappielloantonio.tempo.ui.adapter.AlbumAdapter
+import com.cappielloantonio.tempo.ui.adapter.SoundsLikeFooterAdapter
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -201,6 +203,117 @@ class AlbumPageFragmentTest {
         assertEquals(0, start)
     }
 
+    // AudioMuse's "Sounds like" albums after the songs (spec 2026-11-09 T7, owner 2026-11-12, board 4)
+
+    /** Albums y and z by another artist, and al-1's "Sounds like" list. */
+    private fun soundsLike(vararg others: String) = library.seed {
+        artist(ArtistRow(id = "ar-2", name = "John Coltrane", sortName = "john coltrane"))
+        listOf("y", "z").forEach { album(AlbumRow(id = it, name = "Album $it", albumArtist = "John Coltrane", albumArtistId = "ar-2")) }
+        albumSoundsLike("al-1", others.toList())
+    }
+
+    /** Lays the list out tall enough for every row, footer included. */
+    private fun laidOut(): RecyclerView = songList().apply {
+        measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(5000, View.MeasureSpec.EXACTLY))
+        layout(0, 0, 1080, 5000)
+    }
+
+    private fun footer(): SoundsLikeFooterAdapter.Holder = laidOut().findViewHolderForAdapterPosition(songList().adapter!!.itemCount - 1) as SoundsLikeFooterAdapter.Holder
+
+    @Test
+    fun soundsLikeAlbumsFollowTheSongsInRank() {
+        soundsLike("z", "y")
+        openAlbum()
+
+        assertEquals("three songs and the row", 4, songList().adapter!!.itemCount)
+        assertEquals(listOf("z", "y"), (footer().row.adapter as AlbumAdapter).items.map { it.id })
+    }
+
+    @Test
+    fun noSoundsLikeAddsNoFooter() {
+        soundsLike()
+        openAlbum()
+
+        assertEquals(3, songList().adapter!!.itemCount)
+    }
+
+    @Test
+    fun withTheRowATappedSongStillStartsTheAlbumThere() {
+        soundsLike("z")
+        openAlbum()
+
+        laidOut().findViewHolderForAdapterPosition(2)!!.itemView.performClick()
+        screen.idle()
+
+        assertEquals(listOf("s1", "s2", "s3") to 2, queued())
+    }
+
+    @Test
+    fun tappingASoundsLikeAlbumOpensItsPage() {
+        soundsLike("z")
+        openAlbum()
+        val row = footer().row
+        row.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(800, View.MeasureSpec.EXACTLY))
+        row.layout(0, 0, 1080, 800)
+
+        row.findViewHolderForAdapterPosition(0)!!.itemView.performClick()
+        screen.idle()
+
+        assertEquals(R.id.albumPageFragment, screen.destination)
+        assertEquals("z", screen.page.requireArguments().getParcelable<AlbumID3>(Constants.ALBUM_OBJECT)!!.id)
+    }
+
+    // The list has a fixed size: a row inserted after it was drawn must make it measure again, or the
+    // row stays below the list's height, unseen (as songsThatArriveAfterThePageIsDrawnFillIt)
+    // A screen tall enough for every row: on a short one the list is held to the space left on screen
+    @Test
+    @org.robolectric.annotation.Config(qualifiers = "w411dp-h4000dp")
+    fun aRowThatArrivesAfterTheSongsAreDrawnGrowsTheList() {
+        soundsLike("z")
+        library.seed {
+            artist(ArtistRow(id = "ar-1", name = "Miles Davis", sortName = "miles davis"))
+            album(AlbumRow(id = "al-1", name = "Kind of Blue", albumArtistId = "ar-1", songCount = 3))
+            (1..3).forEach { n -> song(SongRow(id = "s$n", albumId = "al-1", title = "Track $n", track = n, disc = 1, duration = 300)) }
+        }
+        library.holdReads()
+        screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "al-1"; name = "Kind of Blue" }) })
+        screen.idle()
+        // Every read but the newest, the row's (asked for last, once the song list is made)
+        while (library.heldReads > 1) library.runHeldRead()
+        val list = songList()
+        eventually("the songs drawn") { screen.idle(); list.adapter!!.itemCount == 3 && list.height > list.paddingTop + list.paddingBottom }
+        val withSongs = list.height
+
+        library.runHeldRead()
+        eventually("the row drawn") { screen.idle(); list.adapter!!.itemCount == 4 }
+        screen.idle()
+
+        assertTrue("the list grew for the row (${list.height}px, was ${withSongs}px)", list.height > withSongs)
+    }
+
+    /** Two discs and the row: each disc a panel, the row one more after them. */
+    @Test
+    fun theRowIsAPanelOfItsOwnAfterTheDiscs() {
+        library.seed {
+            album(AlbumRow(id = "al-2", name = "Two discs", songCount = 4))
+            (1..4).forEach { n -> song(SongRow(id = "d$n", albumId = "al-2", title = "Track $n", track = n, disc = if (n <= 2) 1 else 2, duration = 300)) }
+            album(AlbumRow(id = "z", name = "Album z"))
+            albumSoundsLike("al-2", listOf("z"))
+        }
+        screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "al-2"; name = "Two discs" }) })
+        library.idle()
+        screen.idle()
+        val list = laidOut()
+
+        val decoration = list.getItemDecorationAt(0)
+        val panels = decoration.javaClass.getDeclaredMethod("panels", RecyclerView::class.java).apply { isAccessible = true }.invoke(decoration, list) as IntArray
+
+        // The two disc labels' rows come with the songs (SongHorizontalAdapter's own rows)
+        val songRows = list.adapter!!.itemCount - 1
+        assertEquals(panels[songRows - 1] + 1, panels[songRows])
+        assertEquals(panels.toList().take(songRows).distinct().size, panels[songRows])
+    }
+
     @Test
     fun tappingASongStartsTheAlbumThere() {
         openAlbum()
@@ -277,5 +390,36 @@ class AlbumPageFragmentTest {
         screen.idle()
 
         assertEquals("Kind of Blue", toolbarTitle())
+    }
+}
+
+/** The album page before the "Sounds like" listing's first sync: its own class, for a library with that stage not ready. */
+@RunWith(AndroidJUnit4::class)
+@SQLiteMode(SQLiteMode.Mode.NATIVE)
+class AlbumPageBeforeSoundsLikeSyncTest {
+    @get:Rule
+    val instantTaskExecutorRule = InstantTaskExecutorRule()
+
+    @Test
+    fun beforeItsStageIsSyncedThereIsNoRow() {
+        val screen = MainScreen().signedIn().launch()
+        val library = InMemoryLibrary(com.cappielloantonio.tempo.library.Stage.values().toSet() - com.cappielloantonio.tempo.library.Stage.ALBUM_SOUNDS_LIKE)
+        try {
+            library.seed {
+                album(AlbumRow(id = "al-1", name = "Kind of Blue", songCount = 1))
+                song(SongRow(id = "s1", albumId = "al-1", title = "So What", track = 1, disc = 1, duration = 300))
+                album(AlbumRow(id = "z", name = "Album z"))
+                albumSoundsLike("al-1", listOf("z"))
+            }
+
+            screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, AlbumID3().apply { id = "al-1"; name = "Kind of Blue" }) })
+            library.idle()
+            screen.idle()
+
+            assertEquals("the song alone", 1, screen.activity.findViewById<RecyclerView>(R.id.song_recycler_view).adapter!!.itemCount)
+        } finally {
+            library.close()
+            screen.close()
+        }
     }
 }

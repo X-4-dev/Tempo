@@ -33,6 +33,8 @@ public class AlbumPageViewModel extends AndroidViewModel {
     // Notes are optional: null ("none", or couldn't load) is kept too, or every redraw of an album
     // without notes asked again. Another album asks afresh.
     private final KeyedRequest<AlbumInfo> albumInfo = new KeyedRequest<>(answer -> true);
+    // AudioMuse's "Sounds like" albums, kept per album; a read that failed (null) is asked again
+    private final KeyedRequest<List<AlbumID3>> soundsLike = new KeyedRequest<>();
     private String artistId;
     private final MutableLiveData<AlbumID3> album = new MutableLiveData<>(null);
     private LiveData<List<Child>> albumTracks;
@@ -122,5 +124,12 @@ public class AlbumPageViewModel extends AndroidViewModel {
     public LiveData<AlbumInfo> getAlbumInfo() {
         String id = albumId;
         return albumInfo.get(id, () -> albumRepository.getAlbumInfo(id));
+    }
+
+    /** AudioMuse's "Sounds like" albums for this album, from the local copy (spec 2026-11-09 T7), read once per album. */
+    @NonNull
+    public LiveData<List<AlbumID3>> getSoundsLikeAlbums() {
+        String id = albumId;
+        return soundsLike.get(id, () -> albumRepository.getSoundsLikeAlbums(id));
     }
 }

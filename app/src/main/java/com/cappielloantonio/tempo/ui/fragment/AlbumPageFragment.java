@@ -18,6 +18,7 @@ import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
+import androidx.recyclerview.widget.ConcatAdapter;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
@@ -33,6 +34,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
+import com.cappielloantonio.tempo.ui.adapter.SoundsLikeFooterAdapter;
 import com.cappielloantonio.tempo.ui.dialog.PlaylistChooserDialog;
 import com.cappielloantonio.tempo.util.AlbumYearGenresLine;
 import com.cappielloantonio.tempo.util.Constants;
@@ -64,6 +66,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private PlayerHost host;
     private AlbumPageViewModel albumPageViewModel;
     private SongHorizontalAdapter songHorizontalAdapter;
+    private SoundsLikeFooterAdapter soundsLikeFooter;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
     // The artist lookup started by the latest tap on the artist name; only one runs at a time
     private LiveData<ArtistID3> pendingArtist;
@@ -304,22 +307,29 @@ public class AlbumPageFragment extends Fragment implements Navigates {
         bind.songRecyclerView.setHasFixedSize(true);
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, albumPageViewModel.getAlbum().getValue());
-        bind.songRecyclerView.setAdapter(songHorizontalAdapter);
-        // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28)
+        // AudioMuse's "Sounds like" albums after the last song, as a footer (spec 2026-11-09 T7,
+        // owner 2026-11-12): the songs keep their own positions, so a tap still starts the album there
+        soundsLikeFooter = new SoundsLikeFooterAdapter(this);
+        bind.songRecyclerView.setAdapter(new ConcatAdapter(songHorizontalAdapter, soundsLikeFooter));
+        // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28);
+        // the footer on one more
         bind.songRecyclerView.addItemDecoration(new PanelDecoration(requireContext(),
                 getResources().getDimensionPixelSize(R.dimen.spacing_md), getResources().getDimensionPixelSize(R.dimen.spacing_md),
                 getResources().getDimensionPixelSize(R.dimen.spacing_lg)) {
             @Override
             protected int[] panels(@NonNull RecyclerView parent) {
-                int[] panels = new int[songHorizontalAdapter.getItemCount()];
+                int songs = songHorizontalAdapter.getItemCount();
+                int[] panels = new int[songs + soundsLikeFooter.getItemCount()];
                 int panel = -1;
-                for (int i = 0; i < panels.length; i++) {
+                for (int i = 0; i < songs; i++) {
                     if (songHorizontalAdapter.startsDiscAt(i)) panel++;
                     panels[i] = Math.max(panel, 0);
                 }
+                for (int i = songs; i < panels.length; i++) panels[i] = panel + 1;
                 return panels;
             }
         });
+        albumPageViewModel.getSoundsLikeAlbums().observe(getViewLifecycleOwner(), soundsLikeFooter::setAlbums);
 
         albumPageViewModel.getAlbum().observe(getViewLifecycleOwner(), album -> {
             if (album != null) songHorizontalAdapter.setAlbum(album);
