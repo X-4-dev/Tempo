@@ -1,6 +1,7 @@
 package com.cappielloantonio.tempo.sonic
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.LibraryRow
 import com.cappielloantonio.tempo.library.db.SongRow
@@ -557,14 +558,15 @@ class SonicRepositoryTest {
     fun albumMixKeepsItsCountWhenSongsOutsideTheFolderGo() {
         library.db.syncDao().replaceLibraries(listOf(LibraryRow(1, "Music"), LibraryRow(2, "Other")))
         library.seed {
+            // Library 1 needs an album of its own to be chosen
             album(AlbumRow(id = "mine", name = "Here", libraryId = 1))
             album(AlbumRow(id = "other", name = "Elsewhere", libraryId = 2))
             song(SongRow(id = "x1", albumId = "other", title = "X1", libraryId = 2))
         }
-        com.cappielloantonio.tempo.library.LocalLibrary.get().reloadLibraries()
+        LocalLibrary.get().reloadLibraries()
         Preferences.setServerId("s1")
         Preferences.setActiveMusicFolderId("1")
-        assertEquals("library 1 chosen", 1, com.cappielloantonio.tempo.library.LocalLibrary.get().libraryFilter())
+        assertEquals("library 1 chosen", 1, LocalLibrary.get().libraryFilter())
         val r = albumMix(count = 2)
         val calls = server.calls("getSonicSimilarTracks")
         Sonic.answer(calls[0], "x1", "x2")

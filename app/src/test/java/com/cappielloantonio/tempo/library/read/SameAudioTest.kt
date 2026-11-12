@@ -77,4 +77,11 @@ class SameAudioTest {
         assertEquals(1199, kept.size)
         assertFalse("x1199" in kept)
     }
+
+    // Code review: the answer must not depend on whether any unrelated group has synced
+    @Test
+    fun aPresentOrRepeatedIdGoesWithoutAnyGroups() {
+        assertEquals(listOf("s2"), drop("s1", "s2", present = setOf("s1")))
+        assertEquals(listOf("s1", "s2"), drop("s1", "s2", "s1"))
+    }
 }

@@ -9,6 +9,7 @@ import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.BrowseDao;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
@@ -74,8 +75,10 @@ public class SongRepository {
      */
     @NonNull
     public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear) {
-        return LocalQuery.load((db, lib) -> starred(SameAudio.dropRepeats(db.browseDao(), ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear))),
-                new ArrayList<>(), Stage.SONGS);
+        return LocalQuery.load((db, lib) -> {
+            BrowseDao dao = db.browseDao();
+            return starred(SameAudio.dropRepeats(dao, ofYears(new RandomSample(dao, new Random()).songs(number, lib), fromYear, toYear)));
+        }, new ArrayList<>(), Stage.SONGS);
     }
 
     /**
@@ -126,8 +129,9 @@ public class SongRepository {
 
         library.read(() -> {
             if (!ready || genre == null) return new ArrayList<Child>();
-            List<Child> songs = ofYears(new RandomSample(db.browseDao(), new Random()).songsOfGenre(genre, number, lib, leftOut), fromYear, toYear);
-            return starred(dropRepeats ? SameAudio.dropRepeats(db.browseDao(), songs) : songs);
+            BrowseDao dao = db.browseDao();
+            List<Child> songs = ofYears(new RandomSample(dao, new Random()).songsOfGenre(genre, number, lib, leftOut), fromYear, toYear);
+            return starred(dropRepeats ? SameAudio.dropRepeats(dao, songs) : songs);
         }, onSongs::accept, onFailure);
     }
 

@@ -27,7 +27,6 @@ object SameAudio {
             links.getOrPut(row.songId) { HashSet() } += row.otherId
             links.getOrPut(row.otherId) { HashSet() } += row.songId
         }
-        if (links.isEmpty()) return songs
         val taken = HashSet<String>(present)
         return songs.filter { song ->
             val linked = links[song.id].orEmpty()

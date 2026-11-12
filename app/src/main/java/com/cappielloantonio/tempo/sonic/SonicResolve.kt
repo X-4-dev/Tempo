@@ -2,8 +2,8 @@ package com.cappielloantonio.tempo.sonic
 
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.read.LocalMapping
-import com.cappielloantonio.tempo.library.read.SameAudio
 import com.cappielloantonio.tempo.library.read.LocalStarred
+import com.cappielloantonio.tempo.library.read.SameAudio
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch
 import com.cappielloantonio.tempo.util.FavoriteRegistry
@@ -49,7 +49,7 @@ object SonicResolve {
                 else -> { notInLibrary++; null }
             }
         }
-        val kept = if (dropRepeats && db != null) SameAudio.dropRepeats(db.browseDao(), songs, present) else songs
+        val kept = if (dropRepeats && dao != null) SameAudio.dropRepeats(dao, songs, present) else songs
         return Resolved(LocalStarred.apply(kept, FavoriteRegistry.Kind.SONG), notInLibrary)
     }
 }
