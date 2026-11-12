@@ -305,7 +305,7 @@ class LibraryQueryPlanTest {
     }
 
     // Describe's filters (plan 5 device check, 2026-11-12): AudioMuse's 196 songs in Rock started from the
-    // genre's 154,587 rowids, reading each song to test it against the 196: 22.5 s cold, 0.22 s from the ids
+    // genre's 154,587 rowids, reading each song to test it against the 196: 22.5 s cold
     @Test
     fun aListOfSongsWithFiltersStartsFromItsIds() {
         val ids = (1..196).map { "s$it" }
@@ -320,6 +320,11 @@ class LibraryQueryPlanTest {
                     assertTrue("rowids $rowids, lib $lib: $plan", plan.contains("SEARCH song USING INDEX sqlite_autoindex_song_1 (id=?)"))
                     assertFalse("rowids $rowids, lib $lib: $plan", plan.contains("SEARCH song USING INTEGER PRIMARY KEY"))
                     assertFalse("rowids $rowids, lib $lib: $plan", plan.contains("index_song_year"))
+                    // Each filter a lookup per song, not the filter's whole set built first: Rock's 154,587
+                    // rowids, read cold, took seconds even with the ids driving (Jazz: 1.35 s against 0.36 s)
+                    assertTrue("rowids $rowids, lib $lib: $plan", plan.contains("sqlite_autoindex_song_genre_1 (song_id=? AND genre_id=?)"))
+                    assertTrue("rowids $rowids, lib $lib: $plan", plan.lines().any { it.startsWith("SEARCH v USING") && it.contains("song_rowid=?") })
+                    assertFalse("rowids $rowids, lib $lib: $plan", plan.contains("song_genre_rowid"))
                     // The filter sheet's count, from the same list
                     val count = plan(com.cappielloantonio.tempo.search.SearchSql.songCount(spec, lib, null))
                     assertTrue("rowids $rowids, lib $lib: $count", count.contains("sqlite_autoindex_song_1 (id=?)"))
