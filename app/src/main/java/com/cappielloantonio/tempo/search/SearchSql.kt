@@ -256,12 +256,17 @@ object SearchSql {
         val q = Query((if (text && !walked) "song_fts CROSS JOIN song ON song.rowid = song_fts.rowid" else "song") + factsJoin)
         q.walked = walked
         q.words(spec, "song_fts")
-        if (lib != null) q.where("song.library_id = ?", lib)
-        rowSets(q, filters, rowid)
+        // A list of songs (Describe's answer) is looked up by its ids, the filters only testing each:
+        // left to SQLite, AudioMuse's 196 songs in Rock started from the genre's 154,587 rowids, reading
+        // a song for each, 22.5 s cold; from the ids 0.22 s (plan 5 device check, 2026-11-12). A unary
+        // + keeps a term off the indexes
+        val test = if (spec.scope?.kind == SearchScope.Kind.SONGS) "+" else ""
+        if (lib != null) q.where("${test}song.library_id = ?", lib)
+        rowSets(q, filters, test + rowid, test)
         if (neverPlayedPerRow) q.where("COALESCE(f.play_count, 0) = 0")
         // Walked, the years are a set from their index too: tested per word match they read each
         // match's row (22 s cold for "love" in the 1990s)
-        if (walked) yearSet(q, filters, rowid) else q.years("song.year", filters)
+        if (walked) yearSet(q, filters, rowid) else q.years("${test}song.year", filters)
         if (filters.downloaded) q.whereIds(downloaded.orEmpty()) { set -> "song.id IN ($set)" }
         val scope = spec.scope
         if (scope != null) {
@@ -322,7 +327,7 @@ object SearchSql {
      * The filters that are sets of song rowids, tested on [rowid]: starred, rated, never played (with
      * words), the genres and the album types. Their rows come from small indexes or index ranges.
      */
-    private fun rowSets(q: Query, filters: SearchFilters, rowid: String) {
+    private fun rowSets(q: Query, filters: SearchFilters, rowid: String, test: String = "") {
         // The loved songs' index (song_facts_loved): a few rows among one per song
         if (filters.starred) q.whereRowFree("$rowid IN (SELECT l.song_rowid FROM song_facts l WHERE l.starred = 1)")
         // From the rated songs' index (its "rating != 0" spelled out for the planner): a test per song
@@ -337,7 +342,7 @@ object SearchSql {
             } else {
                 // Until the genre rows hold their songs' rowids (GenreRowids): from the genre's rows, as
                 // the smart playlists do; a test per song took seconds on 1.6 M songs
-                q.where("song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
+                q.where("${test}song.id IN (SELECT sg.song_id FROM song_genre sg WHERE sg.genre_id IN (${genreIds(filters.genres)}))", *filters.genres.toTypedArray())
             }
         }
         // The album types and AudioMuse's moods and vocals: from the (kind, value) key
