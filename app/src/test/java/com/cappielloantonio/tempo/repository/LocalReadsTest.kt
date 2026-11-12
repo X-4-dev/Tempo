@@ -772,6 +772,57 @@ class LocalReadsTest {
         assertNoMetadataRequests()
     }
 
+    /** Artists ar1–ar3 with an album each in library 1 (ar3's in library 2), and "Sounds like" lists for ar1 and its album. */
+    private fun InMemoryLibrary.soundsLikeLibrary() = seed {
+        listOf("ar1" to 1, "ar2" to 1, "ar3" to 2).forEach { (id, lib) ->
+            artist(ArtistRow(id = id, name = "R$id", sortName = "r$id"))
+            album(AlbumRow(id = "al-$id", name = "Album $id", albumArtistId = id, libraryId = lib))
+        }
+        artistSoundsLike("ar1", listOf("ar3", "ar2"))
+        albumSoundsLike("al-ar1", listOf("al-ar3", "al-ar2"))
+    }
+
+    @Test
+    fun soundsLikeReadsTheLocalCopyAndAsksNothing() {
+        library().soundsLikeLibrary()
+
+        assertEquals(listOf("ar3", "ar2"), answers(ArtistRepository().getSoundsLikeArtists("ar1")).last()!!.map { it.id })
+        assertEquals(listOf("al-ar3", "al-ar2"), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")).last()!!.map { it.id })
+        assertEquals(emptyList<String>(), libraryRequests())
+    }
+
+    // Before a first Full Scan has read the listing (or on a server without it), no section: none, not null
+    @Test
+    fun soundsLikeArtistsWaitForTheirStage() {
+        library(ready = Stage.values().toSet() - Stage.ARTIST_SOUNDS_LIKE).soundsLikeLibrary()
+
+        assertEquals(listOf(emptyList<ArtistID3>()), answers(ArtistRepository().getSoundsLikeArtists("ar1")))
+        assertEquals(listOf("al-ar3", "al-ar2"), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")).last()!!.map { it.id })
+    }
+
+    @Test
+    fun soundsLikeAlbumsWaitForTheirStage() {
+        library(ready = Stage.values().toSet() - Stage.ALBUM_SOUNDS_LIKE).soundsLikeLibrary()
+
+        assertEquals(listOf(emptyList<AlbumID3>()), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")))
+        assertEquals(listOf("ar3", "ar2"), answers(ArtistRepository().getSoundsLikeArtists("ar1")).last()!!.map { it.id })
+    }
+
+    @Test
+    fun soundsLikeAndMoreLikeThisReadTheChosenLibrary() {
+        val library = library()
+        library.soundsLikeLibrary()
+        library.db.syncDao().replaceArtistData(listOf(com.cappielloantonio.tempo.navidrome.ArtistDataItem("ar1", null, listOf("ar3", "ar2"), emptyList(), 1, 1)), 1)
+        // One call: replaceLibraries replaces the whole list
+        library.db.syncDao().replaceLibraries(listOf(LibraryRow(1, "Music"), LibraryRow(2, "Audiobooks")))
+        com.cappielloantonio.tempo.library.LocalLibrary.get().reloadLibraries()
+        Preferences.setActiveMusicFolderId("1")
+
+        assertEquals(listOf("ar2"), answers(ArtistRepository().getSoundsLikeArtists("ar1")).last()!!.map { it.id })
+        assertEquals(listOf("al-ar2"), answers(AlbumRepository().getSoundsLikeAlbums("al-ar1")).last()!!.map { it.id })
+        assertEquals(listOf("ar2"), answers(ArtistRepository().getArtistFullInfo("ar1")).last()!!.similarArtists!!.map { it.id })
+    }
+
     @Test
     fun beforeTheArtistDataIsSyncedTheArtistPageHasNoInfoAndAsksNothing() {
         library(ready = setOf(Stage.GENRES, Stage.ARTISTS, Stage.ALBUMS, Stage.SONGS)).mixLibrary()

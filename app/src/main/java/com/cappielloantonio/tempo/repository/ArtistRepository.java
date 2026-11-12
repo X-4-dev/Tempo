@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.LocalSoundsLike;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
 import com.cappielloantonio.tempo.library.read.UserFields;
@@ -227,7 +228,16 @@ public class ArtistRepository {
      */
     @NonNull
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
-        return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
+        return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id, lib), null, Stage.ARTIST_DATA);
+    }
+
+    /**
+     * AudioMuse's "Sounds like" artists for the artist page (spec 2026-11-09 T7), from the local copy;
+     * none until the listing is synced, null when the read fails.
+     */
+    @NonNull
+    public MutableLiveData<List<ArtistID3>> getSoundsLikeArtists(String id) {
+        return LocalQuery.load((db, lib) -> LocalSoundsLike.artists(db, id, lib), new ArrayList<>(), Stage.ARTISTS, Stage.ARTIST_SOUNDS_LIKE);
     }
 
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */

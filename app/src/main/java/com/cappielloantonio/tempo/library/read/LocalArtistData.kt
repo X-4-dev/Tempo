@@ -12,16 +12,18 @@ import com.cappielloantonio.tempo.subsonic.models.Child
  * skipped. The mixes moved to AudioMuse (spec 2026-11-09 T3). Synchronous: call it off the main thread.
  */
 object LocalArtistData {
-    /** The bio and the synced similar artists, in similarity order; null when the artist has no data yet. */
+    /**
+     * The bio and the synced similar artists, in similarity order; null when the artist has no data
+     * yet. With a library ([lib]), only similar artists with an album in it (owner, 2026-11-12).
+     */
     @JvmStatic
-    fun artistInfo(db: LibraryDatabase, artistId: String): ArtistInfo2? {
+    @JvmOverloads
+    fun artistInfo(db: LibraryDatabase, artistId: String, lib: Int? = null): ArtistInfo2? {
         val dao = db.browseDao()
         val row = dao.artistData(artistId) ?: return null
-        val ids = dao.similarIds(artistId)
-        val byId = dao.artistsByIds(ids).associateBy { it.id }
         return ArtistInfo2().apply {
             biography = row.biography
-            similarArtists = ids.mapNotNull { byId[it] }.map(LocalMapping::similarArtist)
+            similarArtists = dao.similarArtists(artistId, lib).distinctBy { it.id }.map(LocalMapping::similarArtist)
         }
     }
 
