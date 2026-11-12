@@ -302,6 +302,33 @@ class LocalReadsTest {
         return seen
     }
 
+    // The album page's Play, Shuffle and taps go through the minimum rating (owner, 2026-11-12),
+    // which judges a song by the rating it carries: the local copy's, with no server needed
+    @Test
+    fun anAlbumsSongsCarryTheUsersRatings() {
+        val library = library()
+        library.albumWithSongs("a1", *songsOfA1())
+        library.seed { facts("s2") { rating = 2 } }
+
+        val songs = albumAnswers("a1")[0]!!.songs!!
+
+        assertEquals(mapOf("s1" to null, "s2" to 2, "s3" to null), songs.associate { it.id to it.userRating })
+    }
+
+    // An album list's and an artist's shuffle, and the album sheet, read their songs here
+    @Test
+    fun theTracksOfAlbumsCarryTheUsersRatings() {
+        val library = library()
+        library.albumWithSongs("a1", *songsOfA1())
+        library.seed { facts("s3") { rating = 5 } }
+        var read: List<List<Child>>? = null
+
+        AlbumRepository.getTracksByAlbum(listOf("a1")) { read = it }
+        library.idle()
+
+        assertEquals(mapOf("s1" to null, "s2" to null, "s3" to 5), read!!.single().associate { it.id to it.userRating })
+    }
+
     @Test
     fun anAlbumPageShowsTheLocalCopyAtOnce() {
         library().albumWithSongs("a1", *songsOfA1())

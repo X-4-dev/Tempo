@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment.bottomsheetdialog;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import android.content.Context;
 import android.os.Bundle;
 import android.view.LayoutInflater;
@@ -117,7 +118,7 @@ public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment {
     private boolean onAction(MenuItem item) {
         int id = item.getItemId();
         if (id == R.id.sheet_shuffle) {
-            MediaActions.shuffle(requireActivity(), songs, new QueueSource(QueueSource.Type.DOWNLOADS, groupTitle,
+            MediaActions.shuffle(requireActivity(), RatingRepository.withMinimum(songs), new QueueSource(QueueSource.Type.DOWNLOADS, groupTitle,
                     groupTitle != null ? groupTitle : getString(R.string.queue_name_downloads)));
         } else if (id == R.id.sheet_play_next) {
             MediaActions.playNext(requireActivity(), songs);

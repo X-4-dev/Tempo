@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import android.os.Bundle;
 import android.view.LayoutInflater;
 import android.view.View;
@@ -302,9 +303,10 @@ public class DownloadFragment extends Fragment implements Navigates {
     }
 
     private void shuffle() {
-        List<Child> songs = downloadHorizontalAdapter.getShuffling();
+        // A played list goes through the minimum rating (owner, 2026-11-12: downloads too), here and below
+        List<Child> songs = RatingRepository.withMinimum(downloadHorizontalAdapter.getShuffling());
 
-        if (songs != null && !songs.isEmpty()) {
+        if (!songs.isEmpty()) {
             Collections.shuffle(songs);
             MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, downloadsSource());
             host.showMiniPlayer();
@@ -410,7 +412,11 @@ public class DownloadFragment extends Fragment implements Navigates {
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), downloadsSource());
+        // The tapped song whatever its rating, the other downloads through the minimum
+        List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        if (tracks == null) return;
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(tracks, bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, tapped.songs, tapped.position, downloadsSource());
         host.showMiniPlayer();
     }
 

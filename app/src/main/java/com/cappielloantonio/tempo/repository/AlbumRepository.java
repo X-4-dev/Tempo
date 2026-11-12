@@ -178,6 +178,8 @@ public class AlbumRepository {
                     byAlbum.computeIfAbsent(row.getAlbumId(), key -> new ArrayList<>()).add(song);
                 }
                 LocalStarred.apply(all, FavoriteRegistry.Kind.SONG);
+                // With their ratings: these lists are played (an album list's or an artist's shuffle)
+                LocalMapping.rate(db.browseDao(), all);
             }
             return inOrder(ids, byAlbum);
         }, callback, () -> callback.accept(inOrder(ids, new HashMap<>())));
@@ -242,6 +244,8 @@ public class AlbumRepository {
         AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id), db.browseDao().genreNamesOfAlbum(id));
         LocalStarred.apply(Collections.singletonList(album), FavoriteRegistry.Kind.ALBUM);
         if (album.getSongs() != null) LocalStarred.apply(album.getSongs(), FavoriteRegistry.Kind.SONG);
+        // With their ratings, which the page's Play, Shuffle and taps filter by, online or not
+        if (album.getSongs() != null) LocalMapping.rate(db.browseDao(), album.getSongs());
         return album;
     }
 

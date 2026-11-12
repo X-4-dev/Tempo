@@ -634,7 +634,7 @@ public class SearchViewModel extends AndroidViewModel {
             LibraryDatabase db = library.database();
             if (db == null) return songs;
             for (SongRow row : db.browseDao().songsOfAlbums(Collections.singletonList(albumId))) songs.add(LocalMapping.song(row));
-            return songs;
+            return LocalMapping.rate(db.browseDao(), songs);
         }, onSongs::accept, () -> { });
     }
 

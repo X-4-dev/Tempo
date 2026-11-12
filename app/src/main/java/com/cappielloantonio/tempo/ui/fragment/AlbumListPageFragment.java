@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.AppContainer;
 
 import com.cappielloantonio.tempo.search.SearchType;
@@ -239,7 +240,8 @@ public class AlbumListPageFragment extends Fragment implements Navigates {
         String name = String.valueOf(pageTitle);
         AppContainer.get().albums().getTracksOfAlbums(albums, songs -> {
             if (bind == null || songs.isEmpty()) return;
-            List<Child> shuffled = new ArrayList<>(songs);
+            List<Child> shuffled = RatingRepository.withMinimum(songs);
+            if (shuffled.isEmpty()) return;
             Collections.shuffle(shuffled);
             MediaManager.startQueue(host.getMediaBrowserListenableFuture(), shuffled, 0, new QueueSource(QueueSource.Type.SONG_LIST, albumListPageViewModel.title, name));
             host.showMiniPlayer();

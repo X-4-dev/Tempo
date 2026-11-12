@@ -45,6 +45,20 @@ class PlayedListRatingTest {
         assertEquals(listOf("low1", "ok", "unrated") to 0, tapped(0))
     }
 
+    // A list read before a song was rated still holds the old rating: the filter judges the song by
+    // the rating given since (a song rated 1 from its sheet, then Play on the page still open)
+    @Test
+    fun aRatingGivenSinceTheListWasReadCounts() {
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        com.cappielloantonio.tempo.util.RatingRegistry.set("ok", 1)
+        com.cappielloantonio.tempo.util.RatingRegistry.set("low1", 5)
+        try {
+            assertEquals(listOf("low1", "unrated"), RatingRepository.withMinimum(songs).map { it.id })
+        } finally {
+            com.cappielloantonio.tempo.util.RatingRegistry.clear()
+        }
+    }
+
     @Test
     fun withTheSettingOffTheListIsPlayedWhole() {
         assertEquals(songs.map { it.id } to 4, tapped(4))

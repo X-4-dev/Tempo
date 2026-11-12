@@ -72,8 +72,14 @@ public class RatingRepository {
         toFilter.addAll(filtered);
     }
 
-    private static boolean meetsMinimum(Child child) {
-        return child.getUserRating() == null || child.getUserRating() >= Preferences.getMinStarRatingAccepted();
+    /**
+     * Whether the song may play under the "minimum star rating" setting: unrated, or rated at least
+     * that. By its rating as it stands now: one given in this session counts, though the list was
+     * read before it.
+     */
+    public static boolean meetsMinimum(Child child) {
+        Integer rating = RatingRegistry.resolve(child.getId(), child.getUserRating());
+        return rating == null || rating >= Preferences.getMinStarRatingAccepted();
     }
 
     /** A list to play from a tapped song: {@link #songs} from {@link #position}. */

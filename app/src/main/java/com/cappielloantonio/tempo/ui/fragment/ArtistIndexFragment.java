@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import android.content.Context;
 import android.os.Bundle;
 import android.text.Editable;
@@ -249,7 +250,8 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         viewModel.albumSongs(album.getId(), songs -> play(songs, album));
     }
 
-    private void play(List<Child> songs, AlbumRow album) {
+    private void play(List<Child> read, AlbumRow album) {
+        List<Child> songs = RatingRepository.withMinimum(read);
         if (!isAdded() || bind == null || songs.isEmpty()) return;
         MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, new QueueSource(QueueSource.Type.ALBUM, album.getId(), album.getName() != null ? album.getName() : ""));
         host.showMiniPlayer();
