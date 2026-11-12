@@ -144,4 +144,16 @@ class SonicTextResultsTest {
         assertEquals(listOf("t3"), ids(SearchFilters(releaseTypes = setOf("live"))))
         assertEquals(listOf("t3"), ids(SearchFilters(genres = setOf("Jazz"), yearFrom = 1990, yearTo = 1999)))
     }
+
+    @Test
+    fun aCopyTheFiltersDropDoesNotHideOneTheyKeep() {
+        library.seed { sameAudio("s2", "s1") }
+        assertEquals(listOf("s1"), shown("s2", "s1", filters = SearchFilters(moods = setOf("calm"))).songs.map { it.id })
+    }
+
+    @Test
+    fun withoutFiltersRepeatsAreDroppedToo() {
+        library.seed { sameAudio("s3", "s1") }
+        assertEquals(listOf("s3", "s2"), shown("s3", "s2", "s1").songs.map { it.id })
+    }
 }

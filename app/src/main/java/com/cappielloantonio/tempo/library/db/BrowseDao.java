@@ -153,6 +153,11 @@ public abstract class BrowseDao {
         return Chunks.collect(ids, Chunks.MAX, chunk -> songsByIdsChunk(chunk));
     }
 
+    /** The same-audio rows of these songs (T8): the ids need not be synced, the other ids may name songs not synced or in another library. */
+    public List<SongSameAudioRow> sameAudioOf(List<String> songIds) {
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> sameAudioOfChunk(chunk));
+    }
+
     /** Albums whose name matches [match] (the name column alone: the index holds the album artist too), by name. */
     @Query("SELECT album.* FROM album JOIN album_fts ON album_fts.rowid = album.rowid WHERE album_fts.search_name MATCH :match "
             + "AND (:lib IS NULL OR album.library_id = :lib) ORDER BY album.sort_name, album.id LIMIT :limit")
@@ -357,6 +362,9 @@ public abstract class BrowseDao {
 
     @Query("SELECT * FROM song WHERE id IN (:ids)")
     protected abstract List<SongRow> songsByIdsChunk(List<String> ids);
+
+    @Query("SELECT * FROM song_same_audio WHERE song_id IN (:ids)")
+    protected abstract List<SongSameAudioRow> sameAudioOfChunk(List<String> ids);
 
     // ---- The unified search (search.SearchSql builds these) ----
 

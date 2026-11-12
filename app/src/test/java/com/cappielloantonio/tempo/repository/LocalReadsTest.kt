@@ -631,6 +631,21 @@ class LocalReadsTest {
     }
 
     @Test
+    fun discoverKeepsOneCopyOfARecording() {
+        library().seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            listOf("r1", "r2", "r3").forEach { song(SongRow(id = it, albumId = "al", title = it)) }
+            sameAudio("r1", "r2")
+        }
+
+        val ids = answers(SongRepository().getRandomSample(10, null, null)).last()!!.map { it.id }
+
+        assertEquals(2, ids.size)
+        assertTrue("r3" in ids)
+        assertEquals(1, ids.count { it == "r1" || it == "r2" })
+    }
+
+    @Test
     fun recentlyAddedIsTheNewestLocalAlbums() {
         library().albums(*(1..30).map { AlbumRow(id = "a$it", name = "A$it", createdAt = it * 1000L) }.toTypedArray())
 

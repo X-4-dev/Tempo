@@ -209,4 +209,30 @@ class SongRepositoryRequestsTest {
 
         assertEquals(listOf(emptyList<Child>()), answers)
     }
+
+    // ---- Same-audio repeats (plan 7, T8) ----
+
+    @Test
+    fun theGenreMixKeepsOneCopyOfARecording() {
+        syncedGenre("Rock", "r1", "r2", "r3")
+        library.seed { sameAudio("r1", "r2") }
+        var answer: List<Child>? = null
+
+        repository.getGenreMix("Rock", 50) { answer = it }
+
+        val ids = ids(answer)!!
+        assertEquals(2, ids.size)
+        assertTrue("r3" in ids)
+        assertEquals(1, ids.count { it == "r1" || it == "r2" })
+    }
+
+    @Test
+    fun theGenrePageKeepsRepeats() {
+        syncedGenre("Rock", "r1", "r2", "r3")
+        library.seed { sameAudio("r1", "r2") }
+
+        val page = repository.getRandomSampleWithGenre(50, null, null, "Rock")
+
+        assertEquals(setOf("r1", "r2", "r3"), page.value!!.map { it.id }.toSet())
+    }
 }

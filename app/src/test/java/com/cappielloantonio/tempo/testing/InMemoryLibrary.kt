@@ -136,6 +136,10 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
 
         fun lovedAlbum(albumId: String, atMs: Long = 0) = dao.insertLovedAlbums(listOf(com.cappielloantonio.tempo.library.db.LovedAlbumRow(albumId, atMs)))
 
+        /** Same-audio group: [others] have the same recording as [songId] (spec 2026-11-09 T8); the songs need not be seeded. */
+        fun sameAudio(songId: String, vararg others: String) =
+            dao.replaceSameAudio(listOf(com.cappielloantonio.tempo.navidrome.SameAudioItem(songId, others.toList(), 0)))
+
         /** A finished first sync, and a listening check after it (Home's listening sections read the local copy). */
         fun listeningChecked() = dao.saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true, listeningChecked = true))
     }

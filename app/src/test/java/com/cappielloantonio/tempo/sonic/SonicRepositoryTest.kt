@@ -1,7 +1,9 @@
 package com.cappielloantonio.tempo.sonic
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.library.db.AlbumRow
+import com.cappielloantonio.tempo.library.db.LibraryRow
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.Child
 import com.cappielloantonio.tempo.subsonic.models.SonicMatch
@@ -513,5 +515,97 @@ class SonicRepositoryTest {
     fun thePromptLimitsAreShared() {
         assertEquals(200, SonicRepository.PROMPT_COUNT)
         assertEquals(300, SonicRepository.PROMPT_MAX)
+    }
+
+    // ---- Same-audio repeats (plan 7, T8) ----
+
+    @Test
+    fun similarTracksDropsCopiesOfTheSeedAndOfEachOther() {
+        library.seed { sameAudio("s1", "s2"); sameAudio("s3", "s4") }
+        val r = Recorder()
+        repository.similarTracks("s1", 20, r)
+        Sonic.answer(server.only("getSonicSimilarTracks"), "s2", "s3", "s4", "s5")
+        library.idle()
+        assertEquals(listOf("s3", "s5"), r.songs)
+    }
+
+    @Test
+    fun albumMixDropsCopiesOfTheAlbumsTracks() {
+        library.seed { sameAudio("t2", "x2") }
+        val r = albumMix()
+        val calls = server.calls("getSonicSimilarTracks")
+        Sonic.answer(calls[0], "x1", "x2")
+        Sonic.answer(calls[1], "x3")
+        Sonic.answer(calls[2], "x4")
+        library.idle()
+        assertEquals(listOf("x1", "x3", "x4"), r.songs)
+    }
+
+    @Test
+    fun albumMixKeepsItsCountWhenRepeatsAreDropped() {
+        library.seed { sameAudio("x1", "x3") }
+        val r = albumMix(count = 3)
+        val calls = server.calls("getSonicSimilarTracks")
+        Sonic.answer(calls[0], "x1", "x2")
+        Sonic.answer(calls[1], "x3", "x5")
+        Sonic.answer(calls[2], "x4")
+        library.idle()
+        // Interleaved x1 x3 x4 x2 x5; x3 goes, then the first three
+        assertEquals(listOf("x1", "x4", "x2"), r.songs)
+    }
+
+    @Test
+    fun albumMixKeepsItsCountWhenSongsOutsideTheFolderGo() {
+        library.db.syncDao().replaceLibraries(listOf(LibraryRow(1, "Music"), LibraryRow(2, "Other")))
+        library.seed {
+            // Library 1 needs an album of its own to be chosen
+            album(AlbumRow(id = "mine", name = "Here", libraryId = 1))
+            album(AlbumRow(id = "other", name = "Elsewhere", libraryId = 2))
+            song(SongRow(id = "x1", albumId = "other", title = "X1", libraryId = 2))
+        }
+        LocalLibrary.get().reloadLibraries()
+        Preferences.setServerId("s1")
+        Preferences.setActiveMusicFolderId("1")
+        assertEquals("library 1 chosen", 1, LocalLibrary.get().libraryFilter())
+        val r = albumMix(count = 2)
+        val calls = server.calls("getSonicSimilarTracks")
+        Sonic.answer(calls[0], "x1", "x2")
+        Sonic.answer(calls[1], "x3")
+        Sonic.answer(calls[2])
+        library.idle()
+        assertEquals(listOf("x3", "x2"), r.songs)
+    }
+
+    @Test
+    fun albumMixFallbackIsCutToTheCount() {
+        val r = albumMix(count = 2)
+        val calls = server.calls("getSonicSimilarTracks")
+        library.holdReads()
+        Sonic.answer(calls[0], "x1", "x2")
+        Sonic.answer(calls[1], "x3")
+        Sonic.answer(calls[2], "x4")
+        library.db.close()
+        library.runHeldRead()
+        assertEquals(listOf("x1", "x3"), r.songs)
+    }
+
+    @Test
+    fun artistRadioDropsRepeats() {
+        library.seed { sameAudio("r1", "r3") }
+        val r = Recorder()
+        repository.artistRadio("ar1", 50, r)
+        Sonic.answer(server.only("getSonicArtistRadio"), "r1", "r2", "r3")
+        library.idle()
+        assertEquals(listOf("r1", "r2"), r.songs)
+    }
+
+    @Test
+    fun aJourneyKeepsRepeats() {
+        library.seed { sameAudio("s5", "s6") }
+        val r = Recorder()
+        repository.path(seed(), Child(id = "s9"), 25, r)
+        Sonic.answer(server.only("findSonicPath"), "s1", "s5", "s6", "s9")
+        library.idle()
+        assertEquals(listOf("s1", "s5", "s6", "s9"), r.songs)
     }
 }
