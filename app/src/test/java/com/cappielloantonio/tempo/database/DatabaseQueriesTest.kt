@@ -42,6 +42,73 @@ class DatabaseQueriesTest {
         database.close()
     }
 
+    // ---- Pinned playlists (code review 2026-11-11, Q5) ---------------------------------------
+
+    private fun pin(id: String, server: String = "", user: String = "") =
+        com.cappielloantonio.tempo.model.PinnedPlaylist(id, "Playlist $id", 0, null, server, user)
+
+    private fun pinsOf(server: String, user: String) = db.playlistDao().getAll(server, user).answer()!!.map { it.id }.sorted()
+
+    // Home offline shows the pins as stored: another login's showed too while they had no owner
+    @Test
+    fun aLoginSeesOnlyItsOwnPins() {
+        db.playlistDao().insert(pin("a", "srv", "ann"))
+        db.playlistDao().insert(pin("b", "srv", "bob"))
+        db.playlistDao().insert(pin("c", "other", "ann"))
+        db.playlistDao().insert(pin("old"))
+
+        assertEquals(listOf("a"), pinsOf("srv", "ann"))
+        assertEquals(listOf("b"), pinsOf("srv", "bob"))
+    }
+
+    @Test
+    fun twoLoginsCanPinAPlaylistOfTheSameId() {
+        db.playlistDao().insert(pin("a", "srv", "ann"))
+        db.playlistDao().insert(pin("a", "srv", "bob"))
+
+        db.playlistDao().delete("a", "srv", "ann")
+
+        assertEquals(emptyList<String>(), pinsOf("srv", "ann"))
+        assertEquals(listOf("a"), pinsOf("srv", "bob"))
+    }
+
+    // The pins from before they had an owner: those the login's server lists are its own from then on
+    @Test
+    fun aPinWithoutALoginIsClaimedByTheLoginWhoseServerListsIt() {
+        db.playlistDao().insert(pin("mine"))
+        db.playlistDao().insert(pin("theirs"))
+
+        db.playlistDao().claim(setOf("mine", "another"), "srv", "ann")
+
+        assertEquals(listOf("mine"), pinsOf("srv", "ann"))
+        // Left for its own account, and not this login's meanwhile
+        db.playlistDao().claim(setOf("theirs"), "srv2", "bob")
+        assertEquals(listOf("theirs"), pinsOf("srv2", "bob"))
+        assertEquals(listOf("mine"), pinsOf("srv", "ann"))
+    }
+
+    @Test
+    fun aClaimedPinThatWasPinnedAgainMeanwhileIsOnePin() {
+        db.playlistDao().insert(pin("p"))
+        db.playlistDao().insert(pin("p", "srv", "ann"))
+
+        db.playlistDao().claim(setOf("p"), "srv", "ann")
+
+        assertEquals(listOf("p"), pinsOf("srv", "ann"))
+    }
+
+    // Unpinned before it was claimed, the old pin must not come back with the next claim
+    @Test
+    fun unpinningAlsoDropsThePinWithoutALogin() {
+        db.playlistDao().insert(pin("p"))
+        db.playlistDao().insert(pin("p", "srv", "ann"))
+
+        db.playlistDao().delete("p", "srv", "ann")
+        db.playlistDao().claim(setOf("p"), "srv", "ann")
+
+        assertEquals(emptyList<String>(), pinsOf("srv", "ann"))
+    }
+
     // ---- Queue ---------------------------------------------------------------------------------
 
     private fun queued(position: Int, id: String) = Queue(id).apply { queueId = "Q"; trackOrder = position; title = "Song $id" }

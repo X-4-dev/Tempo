@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.database.AppDatabase;
 import com.cappielloantonio.tempo.database.DatabaseWorker;
 import com.cappielloantonio.tempo.database.dao.PlaylistDao;
+import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
@@ -149,6 +150,7 @@ public class PlaylistRepository {
                         return;
                     }
                     List<Playlist> playlists = response.getPlaylists() != null ? response.getPlaylists().getPlaylists() : null;
+                    if (playlists != null) claimPins(playlists);
                     onAnswer.accept(playlists != null ? playlists : new ArrayList<>());
                 }));
     }
@@ -425,7 +427,9 @@ public class PlaylistRepository {
                 .enqueue(reportResult(R.string.playlist_editor_dialog_action_delete_failure, () -> {
                     PlaylistSongsCache.forget(playlistId);
                     // A deleted playlist no longer stays pinned to Home in the local database
-                    DatabaseWorker.write(() -> playlistDao.delete(new PinnedPlaylist(playlistId)));
+                    String serverId = orEmpty(Preferences.getServerId());
+                    String user = orEmpty(Preferences.getUser());
+                    DatabaseWorker.write(() -> playlistDao.delete(playlistId, serverId, user));
                     notifyPlaylistsChanged();
                 }));
     }
@@ -455,22 +459,53 @@ public class PlaylistRepository {
         Toast.makeText(App.getContext(), messageRes, Toast.LENGTH_SHORT).show();
     }
 
+    // The pins made before they were kept per login (app database 20) have none: those among this
+    // login's playlists on the server are its own from now on. The others wait for their account.
+    private static void claimPins(List<Playlist> serverPlaylists) {
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
+        if (serverId == null || user == null) return;
+        java.util.Set<String> ids = new java.util.HashSet<>();
+        for (Playlist playlist : serverPlaylists) if (playlist.getId() != null) ids.add(playlist.getId());
+        if (ids.isEmpty()) return;
+        PlaylistDao dao = AppDatabase.getInstance().playlistDao();
+        DatabaseWorker.write(() -> dao.claim(ids, serverId, user));
+    }
+
+    private static String orEmpty(String value) {
+        return value != null ? value : "";
+    }
+
+    /**
+     * The playlists this login pinned to Home (code review 2026-11-11, Q5: they were every login's,
+     * and Home offline showed another account's). None without a login.
+     */
     @NonNull
     public LiveData<List<Playlist>> getPinnedPlaylists() {
-        return Transformations.map(playlistDao.getAll(), pins -> {
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
+        if (serverId == null || user == null) return new MutableLiveData<>(new ArrayList<>());
+        return Transformations.map(playlistDao.getAll(serverId, user), pins -> {
             List<Playlist> playlists = new ArrayList<>(pins.size());
             for (PinnedPlaylist pin : pins) playlists.add(pin.toPlaylist());
             return playlists;
         });
     }
 
+    /** Pins the playlist to Home for this login. */
     public void insert(Playlist playlist) {
-        PinnedPlaylist pin = PinnedPlaylist.of(playlist);
+        String serverId = Preferences.getServerId();
+        String user = Preferences.getUser();
+        if (serverId == null || user == null) return;
+        PinnedPlaylist pin = PinnedPlaylist.of(playlist, serverId, user);
         DatabaseWorker.write(() -> playlistDao.insert(pin));
     }
 
+    /** Unpins it for this login. */
     public void delete(Playlist playlist) {
-        PinnedPlaylist pin = PinnedPlaylist.of(playlist);
-        DatabaseWorker.write(() -> playlistDao.delete(pin));
+        String id = playlist.getId();
+        String serverId = orEmpty(Preferences.getServerId());
+        String user = orEmpty(Preferences.getUser());
+        DatabaseWorker.write(() -> playlistDao.delete(id, serverId, user));
     }
 }
