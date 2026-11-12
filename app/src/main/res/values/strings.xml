@@ -595,6 +595,16 @@
     <string name="library_problem_disk_error">The phone couldn’t read or write the local library.</string>
     <string name="library_problem_unreadable">The local library couldn’t be read. Syncing it again rebuilds it.</string>
     <string name="library_problem_rebuilt">The local library was damaged and has been removed. Sync it again.</string>
+    <!-- Ask (spec 2026-11-09 T6, plan 5): placeholder words the owner may change -->
+    <string name="ask_title">Ask</string>
+    <string name="library_ask_caption">Describe what you want to hear and AudioMuse picks the songs</string>
+    <string name="ask_hint">Describe what you want to hear, e.g. upbeat 90s British guitar music</string>
+    <string name="ask_make">Make queue</string>
+    <string name="ask_making">Making your queue… this can take up to two minutes so please be patient</string>
+    <string name="ask_unavailable">Queues from a description need AudioMuse, which isn’t available right now</string>
+    <string name="ask_none">AudioMuse found nothing for this description</string>
+    <string name="ask_counter">%1$d / %2$d</string>
+
     <!-- A new playlist named from a description (Describe, Ask; plan 5, board 8) -->
     <plurals name="playlist_from_description_note">
         <item quantity="one">%d song. The name is your description; change it if you like.</item>

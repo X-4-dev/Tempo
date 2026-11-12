@@ -102,7 +102,7 @@ public class BlendFragment extends Fragment implements ClickCallback {
         super.onResume();
         offer();
         // The list read at sign-in can miss AudioMuse's engines: read it again (at most once a minute)
-        MediaActions.refreshBlendOffer(this::offer);
+        MediaActions.refreshSonicOffers(this::offer);
         // A sync or another music folder since the page last looked
         viewModel.recheckMissing();
     }

@@ -19,7 +19,7 @@
         style="@style/TextBodySecondary"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="6dp"
+        android:layout_marginTop="@dimen/spacing_xs"
         android:textColor="?attr/colorOnSurface"
         android:text="@string/search_sound_example" />
 </LinearLayout>
