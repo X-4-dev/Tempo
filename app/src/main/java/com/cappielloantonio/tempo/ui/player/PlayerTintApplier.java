@@ -8,6 +8,7 @@ import android.graphics.drawable.GradientDrawable;
 import android.view.View;
 import android.view.Window;
 import android.widget.ImageView;
+import android.widget.SeekBar;
 import android.widget.TextView;
 
 import androidx.annotation.OptIn;
@@ -101,6 +102,23 @@ public final class PlayerTintApplier {
 
     public static void queue(RecyclerView list, PlayerColors c) {
         if (list.getAdapter() instanceof PlayerSongQueueAdapter) ((PlayerSongQueueAdapter) list.getAdapter()).setColors(c);
+    }
+
+    /**
+     * The queue page's mini player sits at the wash's bottom end: it takes that end, the ink for
+     * the song and its buttons, and the track for the progress line's empty part.
+     */
+    public static void miniPlayer(View bar, PlayerColors c) {
+        bar.setBackgroundColor(c.getBottom());
+        text(bar, R.id.player_header_media_title_label, c.getInk());
+        text(bar, R.id.player_header_media_artist_label, c.getInkSecondary());
+        ColorStateList ink = ColorStateList.valueOf(c.getInk());
+        bar.findViewById(R.id.player_header_button).setBackgroundTintList(ink);
+        bar.findViewById(R.id.player_header_next_media_button).setBackgroundTintList(ink);
+        SeekBar seek = bar.findViewById(R.id.player_header_seek_bar);
+        seek.setBackgroundColor(c.getBottom());
+        seek.setProgressTintList(ink);
+        seek.setProgressBackgroundTintList(ColorStateList.valueOf(c.getTrack()));
     }
 
     /**

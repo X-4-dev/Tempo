@@ -23,6 +23,7 @@ import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.PlayerSongQueueAdapter;
+import com.cappielloantonio.tempo.ui.player.MiniPlayerBar;
 import com.cappielloantonio.tempo.ui.player.PlayerColors;
 import com.cappielloantonio.tempo.ui.player.PlayerTintApplier;
 import com.cappielloantonio.tempo.viewmodel.PlayerTintViewModel;
@@ -55,6 +56,8 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
     private PlayerSongQueueAdapter playerSongQueueAdapter;
     private PlayerColors shownColors;
+    // The bar at the page's bottom: what's playing, play/pause, next
+    private MiniPlayerBar miniPlayer;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -65,6 +68,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
 
         initQueueRecyclerView();
         initQueueChips();
+        initMiniPlayer();
         initTint();
 
         return view;
@@ -153,6 +157,21 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
         if (host != null) host.setBottomSheetInPeek(false);
     }
 
+    // A tap on the bar (not its buttons) goes back to Now Playing, on the cover
+    private void initMiniPlayer() {
+        miniPlayer = new MiniPlayerBar(bind.playerQueueMiniPlayer);
+        // Above the shuffle button (6dp, 8dp hovered), which slides down past the bar as it hides:
+        // under it, not over its buttons. No shadow: the bar stays flat, as on Home
+        View bar = bind.playerQueueMiniPlayer.getRoot();
+        bar.setElevation(8 * getResources().getDisplayMetrics().density);
+        bar.setOutlineProvider(null);
+        bind.playerQueueMiniPlayer.getRoot().setOnClickListener(view -> {
+            if (getParentFragment() instanceof PlayerBottomSheetFragment) {
+                ((PlayerBottomSheetFragment) getParentFragment()).goBackToFirstPage();
+            }
+        });
+    }
+
     /** The queue page takes the cover's wash, as the rest of the player (UI refresh §4). */
     private void initTint() {
         PlayerTintViewModel tint = new ViewModelProvider(requireActivity()).get(PlayerTintViewModel.class);
@@ -161,7 +180,9 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             PlayerColors from = shownColors != null ? shownColors : colors;
             shownColors = colors;
             PlayerTintApplier.animate(from, colors, step -> {
-                if (bind != null) PlayerTintApplier.background(bind.getRoot(), step);
+                if (bind == null) return;
+                PlayerTintApplier.background(bind.getRoot(), step);
+                PlayerTintApplier.miniPlayer(bind.playerQueueMiniPlayer.getRoot(), step);
             });
             PlayerTintApplier.queue(bind.playerQueueRecyclerView, colors);
         });
@@ -199,8 +220,16 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     }
 
     @Override
+    public void onStop() {
+        // No ticks while the page isn't shown
+        miniPlayer.stop();
+        super.onStop();
+    }
+
+    @Override
     public void onDestroyView() {
         super.onDestroyView();
+        miniPlayer.stop();
         bind = null;
     }
 
@@ -215,6 +244,7 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
             // The rows follow track changes while the page is started
             return playerSongQueueAdapter.playingListener();
         });
+        PlayerConnection.listen(this, mediaBrowserListenableFuture, miniPlayer::connect);
     }
 
     private void setMediaBrowserListenableFuture() {
