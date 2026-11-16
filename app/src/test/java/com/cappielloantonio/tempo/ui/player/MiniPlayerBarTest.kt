@@ -19,6 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.mockito.ArgumentMatchers.anyInt
+import org.mockito.Mockito.clearInvocations
 import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.verify
@@ -68,6 +69,17 @@ class MiniPlayerBarTest {
         assertTrue(bind.playerHeaderButton.isChecked)
     }
 
+    // Paused part way through, the line showed nothing until play (emulator, 2026-11-16)
+    @Test
+    fun aPausedSongShowsWhereItIs() {
+        val player = player(playing = false)
+        `when`(player.currentPosition).thenReturn(29_000L)
+
+        MiniPlayerBar(bind).connect(player)
+
+        assertEquals(29, bind.playerHeaderSeekBar.progress)
+    }
+
     @Test
     fun nextIsGreyedAtTheQueuesEnd() {
         MiniPlayerBar(bind).connect(player(hasNext = false))
@@ -111,6 +123,8 @@ class MiniPlayerBarTest {
         val player = player(playing = true)
         val bar = MiniPlayerBar(bind)
         bar.connect(player)
+        // connect reads it once, to show where the song is
+        clearInvocations(player)
 
         bar.stop()
         shadowOf(Looper.getMainLooper()).idleFor(Duration.ofSeconds(3))

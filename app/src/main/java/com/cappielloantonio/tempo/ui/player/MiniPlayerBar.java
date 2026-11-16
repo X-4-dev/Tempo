@@ -45,6 +45,8 @@ public final class MiniPlayerBar {
         setContentDuration(player.getContentDuration());
         setPlayingState(player.isPlaying());
         setNextButtonState(player.hasNextMediaItem());
+        // Where the song is now: paused, no tick comes to show it
+        tickProgress();
         bind.playerHeaderButton.setOnClickListener(view -> playPause(this.player));
         bind.playerHeaderNextMediaButton.setOnClickListener(view -> next(this.player));
 
