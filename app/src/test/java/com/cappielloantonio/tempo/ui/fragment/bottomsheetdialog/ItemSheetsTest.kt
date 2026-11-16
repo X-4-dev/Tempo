@@ -433,6 +433,31 @@ class ItemSheetsTest {
         assertEquals(null, sheet())
     }
 
+    /** Taps the artist sheet's Mix and returns its (empty, unavailable) answers. */
+    private fun artistMixAnswers(): Pair<Runnable, Runnable> {
+        openArtist()
+        tap(R.string.artist_bottom_sheet_instant_mix)
+        val empty = org.mockito.ArgumentCaptor.forClass(Runnable::class.java)
+        val unavailable = org.mockito.ArgumentCaptor.forClass(Runnable::class.java)
+        screen.media.verify { MediaManager.startArtistMix(anyFuture(), any(ArtistID3::class.java), any(), empty.capture(), unavailable.capture()) }
+        return empty.value to unavailable.value
+    }
+
+    // Plugin 1.1.3 (2026-11-16): an artist AudioMuse doesn't know is an empty answer, not an outage
+    @Test
+    fun anArtistMixWithNoSongsSaysThereIsNoMixNotThatAudioMuseIsDown() {
+        artistMixAnswers().first.run()
+
+        assertEquals(context.getString(R.string.artist_error_retrieving_mix), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+    }
+
+    @Test
+    fun anArtistMixAudioMuseCantMakeSaysItIsUnavailable() {
+        artistMixAnswers().second.run()
+
+        assertEquals(context.getString(R.string.audiomuse_mix_unavailable), org.robolectric.shadows.ShadowToast.getTextOfLatestToast())
+    }
+
     // ---- The blend (spec 2026-11-09 T5) -------------------------------------------------------
 
     private val blendRows get() = label(R.string.sheet_blend_add, R.string.sheet_blend_subtract)

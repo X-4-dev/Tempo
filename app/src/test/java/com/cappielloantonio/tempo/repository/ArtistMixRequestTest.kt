@@ -103,6 +103,15 @@ class ArtistMixRequestTest {
         assertEquals(listOf("empty"), events)
     }
 
+    // Navidrome's plugin 1.1.3 (2026-11-16): an artist AudioMuse doesn't know answers ok with no
+    // matches; code 0 now only means AudioMuse is down. No mix, but not an outage.
+    @Test
+    fun anArtistAudioMuseDoesntKnowIsEmptyNotUnavailable() {
+        start()
+        answer()
+        assertEquals(listOf("empty"), events)
+    }
+
     @Test
     fun asksTheRadioForFifty() {
         start()
