@@ -5,6 +5,7 @@ import androidx.media3.common.C
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import com.cappielloantonio.tempo.ui.player.MiniPlayerBar
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
@@ -33,7 +34,7 @@ class MiniPlayerHeaderTest {
     @Test
     fun playGoesStraightToThePlayerWithNoFullPlayerBuilt() {
         val player = pausedPlayer()
-        PlayerBottomSheetFragment.playPause(player)
+        MiniPlayerBar.playPause(player)
         verify(player).play()
     }
 
@@ -41,14 +42,14 @@ class MiniPlayerHeaderTest {
     fun pauseToo() {
         val player = pausedPlayer()
         `when`(player.playWhenReady).thenReturn(true)
-        PlayerBottomSheetFragment.playPause(player)
+        MiniPlayerBar.playPause(player)
         verify(player).pause()
     }
 
     @Test
     fun nextGoesStraightToThePlayer() {
         val player = pausedPlayer()
-        PlayerBottomSheetFragment.next(player)
+        MiniPlayerBar.next(player)
         verify(player).seekToNext()
     }
 
@@ -56,23 +57,23 @@ class MiniPlayerHeaderTest {
     fun nextIsntSentWhenThePlayerRefusesIt() {
         val player = pausedPlayer()
         `when`(player.isCommandAvailable(Player.COMMAND_SEEK_TO_NEXT)).thenReturn(false)
-        PlayerBottomSheetFragment.next(player)
+        MiniPlayerBar.next(player)
         verify(player, never()).seekToNext()
     }
 
     @Test
     fun withNoPlayerATapDoesNothing() {
-        PlayerBottomSheetFragment.playPause(null)
-        PlayerBottomSheetFragment.next(null)
+        MiniPlayerBar.playPause(null)
+        MiniPlayerBar.next(null)
     }
 
     // The player's length is C.TIME_UNSET until the stream is opened: cast to seconds as it was, the
     // bar's end became about 1.5 billion seconds and the bar stayed empty
     @Test
     fun anUnknownLengthIsNoLengthForTheBar() {
-        assertEquals(0, PlayerBottomSheetFragment.seekBarMax(C.TIME_UNSET))
-        assertEquals(0, PlayerBottomSheetFragment.seekBarMax(0))
-        assertEquals(215, PlayerBottomSheetFragment.seekBarMax(215_900))
+        assertEquals(0, MiniPlayerBar.seekBarMax(C.TIME_UNSET))
+        assertEquals(0, MiniPlayerBar.seekBarMax(0))
+        assertEquals(215, MiniPlayerBar.seekBarMax(215_900))
     }
 
     @Test
