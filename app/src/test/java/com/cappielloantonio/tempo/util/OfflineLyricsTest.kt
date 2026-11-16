@@ -44,6 +44,20 @@ class OfflineLyricsTest {
         assertEquals("Title", cache.title)
     }
 
+    // Code review Q3: a song whose first lyric set is empty still has lyrics in the next one
+    @Test
+    fun lyricsInALaterSetCount() {
+        val list = LyricsList().apply {
+            structuredLyrics = listOf(
+                StructuredLyrics(),
+                StructuredLyrics().apply { synced = true; line = listOf(line(1000, "Second set")) }
+            )
+        }
+
+        assertTrue(OfflineLyrics.hasStructuredLyrics(list))
+        assertNotNull(OfflineLyrics.toCache("s", null, null, null, list))
+    }
+
     @Test
     fun unsyncedStructuredLyricsStayUnsynced() {
         val back = OfflineLyrics.fromCache(OfflineLyrics.toCache("s", null, null, null, lyricsList(false, line(null, "Only text")))!!)!!

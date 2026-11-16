@@ -40,6 +40,7 @@ import com.cappielloantonio.tempo.subsonic.models.StructuredLyrics;
 import com.cappielloantonio.tempo.ui.view.TrackSwipeLayout;
 import com.cappielloantonio.tempo.util.MediaText;
 import com.cappielloantonio.tempo.util.Preferences;
+import com.cappielloantonio.tempo.util.SyncedLyrics;
 import com.cappielloantonio.tempo.viewmodel.PlayerBottomSheetViewModel;
 import com.google.common.util.concurrent.ListenableFuture;
 import com.google.common.util.concurrent.MoreExecutors;
@@ -263,9 +264,10 @@ public class PlayerLyricsFragment extends Fragment {
         // The text is replaced with plain lines below, so the next sync tick must redraw the highlight
         lastLineIdx = null;
 
-        if (lyricsList.getStructuredLyrics() != null && !lyricsList.getStructuredLyrics().isEmpty() && lyricsList.getStructuredLyrics().get(0).getLine() != null) {
+        StructuredLyrics shown = SyncedLyrics.pick(lyricsList);
+        if (shown != null) {
             StringBuilder lyricsBuilder = new StringBuilder();
-            List<Line> lines = lyricsList.getStructuredLyrics().get(0).getLine();
+            List<Line> lines = shown.getLine();
 
             if (lines != null) {
                 for (Line line : lines) {
@@ -310,11 +312,10 @@ public class PlayerLyricsFragment extends Fragment {
         handler.postDelayed(syncLyricsRunnable, 250);
     }
 
-    // Not synced, or no structured lyrics in the list at all: get(0) of an empty list threw
+    // Whether the set shown is synced (a synced set after a plain one counts: code review Q3)
     private static boolean isSynced(@Nullable LyricsList lyricsList) {
-        if (lyricsList == null) return false;
-        List<StructuredLyrics> structured = lyricsList.getStructuredLyrics();
-        return structured != null && !structured.isEmpty() && structured.get(0) != null && structured.get(0).getSynced();
+        StructuredLyrics shown = SyncedLyrics.pick(lyricsList);
+        return shown != null && shown.getSynced();
     }
 
     @VisibleForTesting
@@ -327,22 +328,13 @@ public class PlayerLyricsFragment extends Fragment {
         if (mediaBrowser == null) return;
 
         LyricsList lyricsList = playerBottomSheetViewModel.getLiveLyricsList().getValue();
-        int timestamp = (int) (mediaBrowser.getCurrentPosition());
+        StructuredLyrics shown = SyncedLyrics.pick(lyricsList);
 
-        if (lyricsList != null && lyricsList.getStructuredLyrics() != null && !lyricsList.getStructuredLyrics().isEmpty() && lyricsList.getStructuredLyrics().get(0).getLine() != null) {
-            List<Line> lines = lyricsList.getStructuredLyrics().get(0).getLine();
+        if (shown != null) {
+            List<Line> lines = shown.getLine();
 
-            if (lines == null || lines.isEmpty()) return;
-
-            // Index of the line currently playing: the last line that has started (-1 before the first one)
-            int curIdx = -1;
-            for (int i = 0; i < lines.size(); i++) {
-                Integer start = lines.get(i).getStart();
-                if (start != null && start > timestamp) {
-                    break;
-                }
-                curIdx = i;
-            }
+            // The line playing, with the song's offset applied (-1 before the first one)
+            int curIdx = SyncedLyrics.lineAt(shown, mediaBrowser.getCurrentPosition());
 
             // Only rebuild the text when the highlighted line changes, so the user can scroll in between
             if (lastLineIdx != null && curIdx == lastLineIdx) {
@@ -373,9 +365,9 @@ public class PlayerLyricsFragment extends Fragment {
                 spannableString.setSpan(new ClickableSpan() {
                     @Override
                     public void onClick(@NonNull View view) {
-                        // Seeking to 1ms after the actual start prevents scrolling / highlighting artifacts
+                        // To 1 ms after the line plays (offset applied), which prevents scrolling / highlighting artifacts
                         if (lineStart != null && mediaBrowser != null) {
-                            mediaBrowser.seekTo(lineStart + 1);
+                            mediaBrowser.seekTo(SyncedLyrics.seekTo(shown, lineStart));
                         }
                     }
 
