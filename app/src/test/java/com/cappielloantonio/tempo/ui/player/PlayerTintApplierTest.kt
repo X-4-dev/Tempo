@@ -90,6 +90,24 @@ class PlayerTintApplierTest {
         assertEquals(listOf(colors.top, colors.bottom), gradient(root))
     }
 
+    // The queue page's mini player sits at the wash's bottom end, so it takes that end and the ink
+    @Test
+    fun theQueuePagesMiniPlayerTakesTheColours() {
+        val bar = inflate(R.layout.player_header_bottom_sheet)
+
+        PlayerTintApplier.miniPlayer(bar, colors)
+
+        assertEquals(colors.bottom, (bar.background as ColorDrawable).color)
+        assertEquals(colors.ink, bar.findViewById<TextView>(R.id.player_header_media_title_label).currentTextColor)
+        assertEquals(colors.inkSecondary, bar.findViewById<TextView>(R.id.player_header_media_artist_label).currentTextColor)
+        assertEquals(colors.ink, bar.findViewById<View>(R.id.player_header_button).backgroundTintList!!.defaultColor)
+        assertEquals(colors.ink, bar.findViewById<View>(R.id.player_header_next_media_button).backgroundTintList!!.defaultColor)
+        val seek = bar.findViewById<android.widget.SeekBar>(R.id.player_header_seek_bar)
+        assertEquals(colors.ink, seek.progressTintList!!.defaultColor)
+        assertEquals(colors.track, seek.progressBackgroundTintList!!.defaultColor)
+        assertEquals(colors.bottom, (seek.background as ColorDrawable).color)
+    }
+
     // The lyrics sit in the controller's pager, over its wash: a wash of their own would show a seam
     @Test
     fun theLyricsTakeTheColours() {

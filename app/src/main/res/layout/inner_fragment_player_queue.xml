@@ -48,7 +48,7 @@
             android:layout_marginTop="104dp"
             android:clipToPadding="false"
             android:paddingTop="8dp"
-            android:paddingBottom="88dp"
+            android:paddingBottom="144dp"
             app:layout_behavior="@string/appbar_scrolling_view_behavior" />
 
     </com.cappielloantonio.tempo.helper.recyclerview.NestedScrollableHost>
@@ -58,9 +58,21 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|end"
-        android:layout_margin="16dp"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginBottom="72dp"
         android:contentDescription="@string/content_description_shuffle_button"
         app:layout_behavior="com.google.android.material.behavior.HideBottomViewOnScrollBehavior"
         app:srcCompat="@drawable/ic_shuffle" />
+
+    <!-- The mini player: what's playing, play/pause and next without leaving the list. Its own id:
+         the sheet fades whatever has player_header_layout as it opens (getPlayerHeader) -->
+    <include
+        android:id="@+id/player_queue_mini_player"
+        layout="@layout/player_header_bottom_sheet"
+        android:layout_width="match_parent"
+        android:layout_height="@dimen/bottom_sheet_peek_height"
+        android:layout_gravity="bottom" />
 </androidx.coordinatorlayout.widget.CoordinatorLayout>
 
