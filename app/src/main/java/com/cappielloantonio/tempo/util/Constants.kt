@@ -23,6 +23,9 @@ object Constants {
     const val PLAYLIST_OBJECT = "PLAYLIST_OBJECT"
     // A new playlist's prefilled name (saving a queue) and the chooser replacing a playlist's songs instead of adding
     const val PLAYLIST_NAME_SUGGESTION = "PLAYLIST_NAME_SUGGESTION"
+
+    /** The suggested name is a description (Describe's words, Ask's name): the editor says so (plan 5). */
+    const val PLAYLIST_FROM_DESCRIPTION = "PLAYLIST_FROM_DESCRIPTION"
     const val PLAYLIST_REPLACE_MODE = "PLAYLIST_REPLACE_MODE"
     /** The smart playlist the builder edits; none for a new one. */
     const val SMART_PLAYLIST_ID = "smart_playlist_id"
@@ -114,6 +117,7 @@ object Constants {
 
     const val LIBRARY_SECTOR_ARTISTS_ENTRY = "LIBRARY_SECTOR_ARTISTS_ENTRY"
     const val LIBRARY_SECTOR_BLEND = "LIBRARY_SECTOR_BLEND"
+    const val LIBRARY_SECTOR_ASK = "LIBRARY_SECTOR_ASK"
     const val LIBRARY_SECTOR_ALBUMS = "LIBRARY_SECTOR_ALBUMS"
     const val LIBRARY_SECTOR_ARTISTS = "LIBRARY_SECTOR_ARTISTS"
     const val LIBRARY_SECTOR_GENRES = "LIBRARY_SECTOR_GENRES"

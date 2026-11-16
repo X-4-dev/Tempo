@@ -145,9 +145,9 @@ class SearchScreenshotTest {
         shoot("songs_filtered")
     }
 
-    // ---- By sound (plan 3, boards 2 and 4) ----
+    // ---- Describe (plan 3 boards 2 and 4; plan 5 board 3) ----
 
-    /** Search by sound with AudioMuse offered: its start page with suggestions, then, with [answer], its songs. */
+    /** Describe with AudioMuse offered: its start page with the example, then, with [answer], its songs. */
     private fun bySound(name: String, qualifiers: String? = null, vararg answer: String) {
         val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)
         try {
@@ -158,14 +158,13 @@ class SearchScreenshotTest {
             }
             screen!!.page.requireView().findViewById<View>(R.id.search_mode_sound).performClick()
             settle()
-            screen!!.server.last("getSonicTextSuggestions").reply { it.suggestion = listOf("rainy night jazz piano", "upbeat funk with horns", "calm acoustic guitar") }
             settle()
             if (answer.isNotEmpty()) {
                 val input = screen!!.page.requireView().findViewById<EditText>(R.id.search_input)
                 input.setText("rainy night jazz piano")
                 input.onEditorAction(android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
                 settle()
-                com.cappielloantonio.tempo.testing.Sonic.answer(screen!!.server.last("searchSonicText"), *answer)
+                com.cappielloantonio.tempo.testing.Sonic.answer(screen!!.server.last("createPromptPlaylist"), *answer)
                 settle()
             }
             shoot(name)

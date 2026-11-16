@@ -138,6 +138,7 @@ public class ArtistPageFragment extends Fragment implements Navigates {
         initTopSongsView();
         initAlbumsView();
         initSimilarArtistsView();
+        initSoundsLikeArtistsView();
 
         return view;
     }
@@ -357,6 +358,21 @@ public class ArtistPageFragment extends Fragment implements Navigates {
 
         CustomLinearSnapHelper similarArtistSnapHelper = new CustomLinearSnapHelper();
         similarArtistSnapHelper.attachToRecyclerView(bind.similarArtistsRecyclerView);
+    }
+
+    // AudioMuse's "Sounds like" artists under "More like this", as a grid made the same way (spec
+    // 2026-11-09 T7). Its own read and adapter: the two lists are never merged (O5).
+    private void initSoundsLikeArtistsView() {
+        bind.soundsLikeArtistsRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
+        bind.soundsLikeArtistsRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
+        bind.soundsLikeArtistsRecyclerView.setHasFixedSize(true);
+
+        ArtistCatalogueAdapter soundsLikeAdapter = new ArtistCatalogueAdapter(this);
+        bind.soundsLikeArtistsRecyclerView.setAdapter(soundsLikeAdapter);
+
+        artistPageViewModel.getSoundsLikeArtists().observe(getViewLifecycleOwner(), artists -> {
+            if (bind != null && UIUtil.showSection(bind.soundsLikeArtistSector, artists)) soundsLikeAdapter.setItems(artists);
+        });
     }
 
     private void initializeMediaBrowser() {

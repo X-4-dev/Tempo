@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Ask page (spec 2026-11-09 T6, plan 5; boards 4-10 of https://claude.ai/artifact/DCsJ3xZFfqrKR9dKem41ZE):
+     one list, so the whole page scrolls on any screen and AudioMuse's songs (up to 200) are built a
+     screenful at a time: the top (item_ask_top), then the results heading and the songs on one panel -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        style="@style/Widget.Tempo.ToolbarPanel"
+        android:layout_width="match_parent"
+        android:layout_height="?attr/actionBarSize"
+        app:navigationIcon="@drawable/ic_arrow_back" />
+
+    <androidx.recyclerview.widget.RecyclerView
+        android:id="@+id/ask_list"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:clipToPadding="false"
+        android:paddingBottom="@dimen/global_padding_bottom"
+        android:tag="end_above_bottom_bars" />
+</LinearLayout>

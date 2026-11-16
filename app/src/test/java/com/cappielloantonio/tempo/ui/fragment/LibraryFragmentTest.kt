@@ -257,8 +257,8 @@ class LibraryFragmentTest {
     fun withNothingSavedTheSectionsKeepTheirOrderAndReorganizeComesLast() {
         open()
 
-        assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_blend_sector, R.id.library_album_sector, R.id.library_artist_sector,
-            R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_shares_sector,
+        assertEquals(listOf(R.id.library_music_folder_sector, R.id.library_blend_sector, R.id.library_ask_sector, R.id.library_album_sector,
+            R.id.library_artist_sector, R.id.library_genres_sector, R.id.library_smart_playlist_sector, R.id.library_playlist_sector, R.id.library_shares_sector,
             R.id.library_sector_rearrangement_button), shownSections())
     }
 
@@ -271,9 +271,9 @@ class LibraryFragmentTest {
         ))
         open()
 
-        // The five left out of the saved list (saved before they existed) follow, shown
+        // The six left out of the saved list (saved before they existed) follow, shown
         assertEquals(listOf(R.id.library_playlist_sector, R.id.library_album_sector, R.id.library_music_folder_sector,
-            R.id.library_blend_sector, R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_shares_sector,
+            R.id.library_blend_sector, R.id.library_ask_sector, R.id.library_artist_sector, R.id.library_smart_playlist_sector, R.id.library_shares_sector,
             R.id.library_sector_rearrangement_button), shownSections())
     }
 
@@ -364,8 +364,8 @@ class LibraryFragmentTest {
         rows.measure(0, 0)
         rows.layout(0, 0, 1000, 2000)
 
-        // Untick Albums, the third row (under Artists A–Z and Blend)
-        (rows.findViewHolderForAdapterPosition(2)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
+        // Untick Albums, the fourth row (under Artists A–Z, Blend and Ask)
+        (rows.findViewHolderForAdapterPosition(3)!!.itemView.findViewById<CheckBox>(R.id.home_sector_title_check_box)).performClick()
         alert.getButton(AlertDialog.BUTTON_POSITIVE).performClick()
         screen.idle()
 
@@ -452,8 +452,8 @@ class LibraryFragmentTest {
         (dialog.dialog as AlertDialog).getButton(AlertDialog.BUTTON_NEUTRAL).performClick()
         screen.idle()
 
-        assertEquals(9, shownSections().size)
-        assertEquals(R.id.library_album_sector, shownSections()[2])
+        assertEquals(10, shownSections().size)
+        assertEquals(R.id.library_album_sector, shownSections()[3])
     }
 
     // ---- The Blend card (spec 2026-11-09 T5, owner 2026-11-11) ---------------------------------
@@ -551,7 +551,7 @@ class LibraryFragmentTest {
         open()
 
         assertEquals(listOf(R.id.library_album_sector, R.id.library_music_folder_sector, R.id.library_blend_sector,
-            R.id.library_playlist_sector), shownSections().take(4))
+            R.id.library_ask_sector, R.id.library_playlist_sector), shownSections().take(5))
     }
 
     // The Blend panel sits as the Artists A–Z one does: same side and top spacing, no extra margin of its own
@@ -566,5 +566,109 @@ class LibraryFragmentTest {
         val artistsCard = view(R.id.library_artists_card).layoutParams as ViewGroup.MarginLayoutParams
         val blendCard = view(R.id.library_blend_card).layoutParams as ViewGroup.MarginLayoutParams
         assertEquals(artistsCard.topMargin, blendCard.topMargin)
+    }
+
+    // ---- The Ask card (spec 2026-11-09 T6, plan 5, board 1) ---------------------------------
+
+    @Test
+    fun theAskCardShowsWithTextSearch() = withNetwork(offline = false) {
+        // CLAP alone: AudioMuse falls back to it when its LLM fails, so Ask never hides for the LLM
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseClap")
+        synced()
+        open()
+
+        assertEquals(View.VISIBLE, view(R.id.library_ask_sector).visibility)
+        assertEquals(View.GONE, view(R.id.library_blend_sector).visibility)
+        view(R.id.library_ask_card).performClick()
+        screen.idle()
+        assertEquals(R.id.askFragment, screen.destination)
+    }
+
+    @Test
+    fun theAskCardHidesOfflineOrWithoutAudioMuse() {
+        withNetwork(offline = false) {
+            com.cappielloantonio.tempo.testing.Sonic.advertise("sonicSimilarity", "audioMuseAlchemy")
+            synced()
+            open()
+            assertEquals(View.GONE, view(R.id.library_ask_sector).visibility)
+        }
+        withNetwork(offline = true) {
+            com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseLlm")
+            screen.open(R.id.downloadFragment)
+            screen.idle()
+            screen.open(R.id.libraryFragment)
+            library.idle()
+            screen.idle()
+            assertEquals(View.GONE, view(R.id.library_ask_sector).visibility)
+        }
+    }
+
+    // An arrangement saved before Ask existed gets it right under the Blend
+    @Test
+    fun askSitsUnderTheBlendInAnOldArrangement() {
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ALBUMS, "Albums", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_BLEND, "Blend", true, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", true, 3),
+            HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, "Playlists", true, 4),
+        ))
+        open()
+
+        assertEquals(listOf(R.id.library_album_sector, R.id.library_blend_sector, R.id.library_ask_sector,
+            R.id.library_music_folder_sector, R.id.library_playlist_sector), shownSections().take(5))
+    }
+
+    @Test
+    fun askCanBeTurnedOffAlone() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise("audioMuseAlchemy", "audioMuseLlm")
+        Preferences.setLibrarySectorList(listOf(
+            HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, "Artists A–Z", true, 1),
+            HomeSector(Constants.LIBRARY_SECTOR_BLEND, "Blend", true, 2),
+            HomeSector(Constants.LIBRARY_SECTOR_ASK, "Ask", false, 3),
+        ))
+        synced()
+        open()
+
+        assertTrue(R.id.library_ask_sector !in shownSections())
+        assertEquals(View.VISIBLE, view(R.id.library_blend_sector).visibility)
+    }
+
+    @Test
+    fun oneExtensionRefreshPerResumeForBoth() = withNetwork(offline = false) {
+        com.cappielloantonio.tempo.testing.Sonic.advertise()
+        com.cappielloantonio.tempo.util.AccountScope.switched()
+        synced()
+        screen.launch()
+        library.idle()
+        screen.idle()
+        // The session's own read at start-up
+        val atLaunch = screen.server.count("getOpenSubsonicExtensions")
+        screen.open(R.id.libraryFragment)
+        library.idle()
+        screen.idle()
+
+        // Library's: one, though both sections want it
+        assertEquals(atLaunch + 1, screen.server.count("getOpenSubsonicExtensions"))
+        assertEquals(View.GONE, view(R.id.library_blend_sector).visibility)
+        assertEquals(View.GONE, view(R.id.library_ask_sector).visibility)
+        screen.server.last("getOpenSubsonicExtensions").reply { r ->
+            r.openSubsonicExtensions = listOf("audioMuseAlchemy", "audioMuseLlm").map { name ->
+                com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension().apply { this.name = name; versions = listOf(1) }
+            }
+        }
+        library.idle()
+        screen.idle()
+        assertEquals(View.VISIBLE, view(R.id.library_blend_sector).visibility)
+        assertEquals(View.VISIBLE, view(R.id.library_ask_sector).visibility)
+    }
+
+    @Test
+    fun theAskSectionIsSpacedAsTheBlends() {
+        open()
+        val blend = view(R.id.library_blend_sector)
+        val ask = view(R.id.library_ask_sector)
+        assertEquals(blend.paddingTop, ask.paddingTop)
+        assertEquals(blend.paddingStart, ask.paddingStart)
+        assertEquals(blend.paddingEnd, ask.paddingEnd)
     }
 }

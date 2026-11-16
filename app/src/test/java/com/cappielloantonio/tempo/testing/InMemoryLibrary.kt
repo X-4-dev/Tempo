@@ -96,9 +96,9 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         fun library(id: Int, name: String = "Library $id") = dao.replaceLibraries(listOf(LibraryRow(id, name)))
         fun genre(id: String, name: String) = dao.upsertGenres(listOf(GenreRow(id = id, name = name)))
         fun artist(row: ArtistRow) = dao.upsertArtists(listOf(row))
-        /** The artist's facts from Navidrome's own API: its top songs, in order. */
-        fun artistData(artistId: String, topSongs: List<String> = emptyList()) =
-            dao.replaceArtistData(listOf(com.cappielloantonio.tempo.navidrome.ArtistDataItem(artistId, null, emptyList(), topSongs, 0, null)), 0)
+        /** The artist's facts from Navidrome's own API: its top songs and similar artists ("More like this"), in order. */
+        fun artistData(artistId: String, topSongs: List<String> = emptyList(), similar: List<String> = emptyList()) =
+            dao.replaceArtistData(listOf(com.cappielloantonio.tempo.navidrome.ArtistDataItem(artistId, null, similar, topSongs, 0, null)), 0)
         fun album(row: AlbumRow, genres: List<String> = emptyList(), artists: List<String> = listOfNotNull(row.albumArtistId)) {
             dao.upsertAlbums(listOf(row))
             dao.insertIgnoreAlbumGenres(genres.map { AlbumGenreRow(row.id, it) })
@@ -124,9 +124,21 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         fun value(songId: String, kind: Int, value: String) =
             dao.insertIgnoreValues(listOf(com.cappielloantonio.tempo.library.db.SongValueRow(kind, value.lowercase(java.util.Locale.ROOT), rowid(songId))))
 
+        /** AudioMuse's "Sounds like" list for artist [artistId], in rank order, as the sync stores it (an empty list is a tombstone). */
+        fun artistSoundsLike(artistId: String, others: List<String>) =
+            dao.replaceArtistSoundsLike(listOf(com.cappielloantonio.tempo.navidrome.SoundsLikeItem(artistId, others, 1L)))
+
+        /** AudioMuse's "Sounds like" list for album [albumId], in rank order. */
+        fun albumSoundsLike(albumId: String, others: List<String>) =
+            dao.replaceAlbumSoundsLike(listOf(com.cappielloantonio.tempo.navidrome.SoundsLikeItem(albumId, others, 1L)))
+
         fun lovedArtist(artistId: String, atMs: Long = 0) = dao.insertLovedArtists(listOf(com.cappielloantonio.tempo.library.db.LovedArtistRow(artistId, atMs)))
 
         fun lovedAlbum(albumId: String, atMs: Long = 0) = dao.insertLovedAlbums(listOf(com.cappielloantonio.tempo.library.db.LovedAlbumRow(albumId, atMs)))
+
+        /** Same-audio group: [others] have the same recording as [songId] (spec 2026-11-09 T8); the songs need not be seeded. */
+        fun sameAudio(songId: String, vararg others: String) =
+            dao.replaceSameAudio(listOf(com.cappielloantonio.tempo.navidrome.SameAudioItem(songId, others.toList(), 0)))
 
         /** A finished first sync, and a listening check after it (Home's listening sections read the local copy). */
         fun listeningChecked() = dao.saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true, listeningChecked = true))

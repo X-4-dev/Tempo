@@ -9,12 +9,14 @@ import com.cappielloantonio.tempo.library.LocalListening;
 import com.cappielloantonio.tempo.App;
 import com.cappielloantonio.tempo.library.LocalLibrary;
 import com.cappielloantonio.tempo.library.Stage;
+import com.cappielloantonio.tempo.library.db.BrowseDao;
 import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.db.SongRow;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
+import com.cappielloantonio.tempo.library.read.SameAudio;
 import com.cappielloantonio.tempo.subsonic.base.ApiResponse;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.subsonic.models.Child;
@@ -68,18 +70,22 @@ public class SongRepository {
     /**
      * Up to {@code number} random songs from the local copy (Home's Discover and its Shuffle all);
      * none before the songs are synced. Years, when given, keep only the sampled songs of those
-     * years. Null when the read fails.
+     * years. One copy of each recording (T8), so it may come back a few short. Null when the read
+     * fails.
      */
     @NonNull
     public MutableLiveData<List<Child>> getRandomSample(int number, Integer fromYear, Integer toYear) {
-        return LocalQuery.load((db, lib) -> starred(ofYears(new RandomSample(db.browseDao(), new Random()).songs(number, lib), fromYear, toYear)),
-                new ArrayList<>(), Stage.SONGS);
+        return LocalQuery.load((db, lib) -> {
+            BrowseDao dao = db.browseDao();
+            return starred(SameAudio.dropRepeats(dao, ofYears(new RandomSample(dao, new Random()).songs(number, lib), fromYear, toYear)));
+        }, new ArrayList<>(), Stage.SONGS);
     }
 
     /**
      * Up to {@code number} random songs of the genre from the local copy (the genre page and the
      * genre mix); none before the songs are synced. Years, when given, keep only the sampled songs
-     * of those years. Answers nothing when the read fails.
+     * of those years. Same-audio repeats stay: the page pages on, and a page cut short would read as
+     * the genre's last. Answers nothing when the read fails.
      */
     @NonNull
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre) {
@@ -100,21 +106,22 @@ public class SongRepository {
     @NonNull
     public MutableLiveData<List<Child>> getRandomSampleWithGenre(int number, Integer fromYear, Integer toYear, String genre, Set<String> leftOut, Runnable onFailure) {
         MutableLiveData<List<Child>> randomSongsSample = new MutableLiveData<>();
-        readGenreSample(number, fromYear, toYear, genre, leftOut, randomSongsSample::setValue, onFailure);
+        readGenreSample(number, fromYear, toYear, genre, leftOut, false, randomSongsSample::setValue, onFailure);
         return randomSongsSample;
     }
 
     /**
      * Up to {@code count} random songs of {@code genre} from the local copy, for the genre instant
-     * mix. Always calls back exactly once, on the main thread: an empty list when the songs aren't
-     * synced, the genre is unknown or the read fails.
+     * mix, one copy of each recording (T8), so it may come back a few short. Always calls back
+     * exactly once, on the main thread: an empty list when the songs aren't synced, the genre is
+     * unknown or the read fails.
      */
     public void getGenreMix(String genre, int count, @NonNull SimilarSongsCallback callback) {
-        readGenreSample(count, null, null, genre, Collections.emptySet(), callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
+        readGenreSample(count, null, null, genre, Collections.emptySet(), true, callback::onSongsAvailable, () -> callback.onSongsAvailable(new ArrayList<>()));
     }
 
-    // The genre page's sample and the genre mix: one read of the local copy
-    private static void readGenreSample(int number, Integer fromYear, Integer toYear, String genre, Set<String> leftOut, Consumer<List<Child>> onSongs, Runnable onFailure) {
+    // The genre page's sample and the genre mix (without a recording's repeats): one read of the local copy
+    private static void readGenreSample(int number, Integer fromYear, Integer toYear, String genre, Set<String> leftOut, boolean dropRepeats, Consumer<List<Child>> onSongs, Runnable onFailure) {
         LocalLibrary library = LocalLibrary.get();
         LibraryDatabase db = library.database();
         boolean ready = db != null && library.isReady(Stage.SONGS);
@@ -122,7 +129,9 @@ public class SongRepository {
 
         library.read(() -> {
             if (!ready || genre == null) return new ArrayList<Child>();
-            return starred(ofYears(new RandomSample(db.browseDao(), new Random()).songsOfGenre(genre, number, lib, leftOut), fromYear, toYear));
+            BrowseDao dao = db.browseDao();
+            List<Child> songs = ofYears(new RandomSample(dao, new Random()).songsOfGenre(genre, number, lib, leftOut), fromYear, toYear);
+            return starred(dropRepeats ? SameAudio.dropRepeats(dao, songs) : songs);
         }, onSongs::accept, onFailure);
     }
 

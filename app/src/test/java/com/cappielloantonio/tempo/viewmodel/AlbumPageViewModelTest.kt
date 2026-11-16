@@ -44,6 +44,7 @@ class AlbumPageViewModelTest {
 
     // getAlbumWithSongs requests waiting for their answer, by album id
     private val loads = mutableListOf<Pair<String, Consumer<AlbumWithSongsID3?>>>()
+    private val soundsLikeRequests = mutableListOf<MutableLiveData<List<AlbumID3>>>()
 
     private lateinit var viewModel: AlbumPageViewModel
 
@@ -56,6 +57,7 @@ class AlbumPageViewModelTest {
             null
         }.`when`(albums).getAlbumWithSongs(anyString(), any())
         `when`(albums.getAlbumInfo(anyString())).thenAnswer { MutableLiveData<AlbumInfo>() }
+        `when`(albums.getSoundsLikeAlbums(anyString())).thenAnswer { MutableLiveData<List<AlbumID3>>().also(soundsLikeRequests::add) }
         val favorites = mock(FavoriteRepository::class.java)
         `when`(favorites.toggleAlbum(any())).thenReturn(true)
 
@@ -141,6 +143,32 @@ class AlbumPageViewModelTest {
 
         verify(albums, times(1)).getAlbumInfo("a")
         verify(albums, times(1)).getAlbumInfo("b")
+    }
+
+    // A redraw, or Back from an album opened from the row, reads nothing again
+    @Test
+    fun soundsLikeIsAskedForOncePerAlbum() {
+        viewModel.setAlbum(album("a"))
+        viewModel.soundsLikeAlbums
+        soundsLikeRequests[0].value = listOf(album("z"))
+        viewModel.soundsLikeAlbums
+
+        viewModel.setAlbum(album("b"))
+        viewModel.soundsLikeAlbums
+
+        verify(albums, times(1)).getSoundsLikeAlbums("a")
+        verify(albums, times(1)).getSoundsLikeAlbums("b")
+    }
+
+    @Test
+    fun aSoundsLikeReadThatFailedIsAskedAgain() {
+        viewModel.setAlbum(album("a"))
+        viewModel.soundsLikeAlbums
+        soundsLikeRequests[0].value = null
+
+        viewModel.soundsLikeAlbums
+
+        verify(albums, times(2)).getSoundsLikeAlbums("a")
     }
 
     @Test

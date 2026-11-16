@@ -73,6 +73,27 @@ public abstract class BrowseDao {
     @Query("SELECT similar_id FROM artist_similar WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> similarIds(String artistId);
 
+    /**
+     * The artist's similar artists ("More like this") that are synced, in the server's order; with a
+     * library, those with an album in it (owner, 2026-11-12: as "Sounds like").
+     */
+    @Query("SELECT artist.* FROM artist_similar s JOIN artist ON artist.id = s.similar_id "
+            + "WHERE s.artist_id = :artistId AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY s.position")
+    public abstract List<ArtistRow> similarArtists(String artistId, Integer lib);
+
+    // AudioMuse's "Sounds like" lists (spec 2026-11-09 T7), kept apart from "More like this" (O5).
+    // Ids that aren't synced, the item itself and, with a library, what's outside it are left out.
+
+    /** The artists that sound like {@code artistId}, in AudioMuse's rank; with a library, those with an album in it. */
+    @Query("SELECT artist.* FROM artist_sounds_like s JOIN artist ON artist.id = s.other_id "
+            + "WHERE s.artist_id = :artistId AND s.other_id != :artistId AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY s.rank")
+    public abstract List<ArtistRow> soundsLikeArtists(String artistId, Integer lib);
+
+    /** The albums that sound like {@code albumId}, in AudioMuse's rank; with a library, those in it. */
+    @Query("SELECT album.* FROM album_sounds_like s JOIN album ON album.id = s.other_id "
+            + "WHERE s.album_id = :albumId AND s.other_id != :albumId AND (:lib IS NULL OR album.library_id = :lib) ORDER BY s.rank")
+    public abstract List<AlbumRow> soundsLikeAlbums(String albumId, Integer lib);
+
     @Query("SELECT song_id FROM artist_top_song WHERE artist_id = :artistId ORDER BY position")
     public abstract List<String> topSongIds(String artistId);
 
@@ -130,6 +151,11 @@ public abstract class BrowseDao {
 
     public List<SongRow> songsByIds(List<String> ids) {
         return Chunks.collect(ids, Chunks.MAX, chunk -> songsByIdsChunk(chunk));
+    }
+
+    /** The same-audio rows of these songs (T8): the ids need not be synced, the other ids may name songs not synced or in another library. */
+    public List<SongSameAudioRow> sameAudioOf(List<String> songIds) {
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> sameAudioOfChunk(chunk));
     }
 
     /** Albums whose name matches [match] (the name column alone: the index holds the album artist too), by name. */
@@ -336,6 +362,9 @@ public abstract class BrowseDao {
 
     @Query("SELECT * FROM song WHERE id IN (:ids)")
     protected abstract List<SongRow> songsByIdsChunk(List<String> ids);
+
+    @Query("SELECT * FROM song_same_audio WHERE song_id IN (:ids)")
+    protected abstract List<SongSameAudioRow> sameAudioOfChunk(List<String> ids);
 
     // ---- The unified search (search.SearchSql builds these) ----
 

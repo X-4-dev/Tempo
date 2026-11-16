@@ -17,6 +17,7 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalArtistData;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.LocalSoundsLike;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.read.RandomSample;
 import com.cappielloantonio.tempo.library.read.UserFields;
@@ -227,7 +228,20 @@ public class ArtistRepository {
      */
     @NonNull
     public MutableLiveData<ArtistInfo2> getArtistFullInfo(String id) {
-        return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id), null, Stage.ARTIST_DATA);
+        // ALBUMS too: with a library chosen, a similar artist counts by its albums
+        return LocalQuery.load((db, lib) -> LocalArtistData.artistInfo(db, id, lib), null, Stage.ALBUMS, Stage.ARTIST_DATA);
+    }
+
+    /**
+     * AudioMuse's "Sounds like" artists for the artist page (spec 2026-11-09 T7), from the local copy;
+     * null until the listing is synced, and when the read fails.
+     */
+    @NonNull
+    public MutableLiveData<List<ArtistID3>> getSoundsLikeArtists(String id) {
+        // ALBUMS too: with a library chosen, an artist counts by its albums (as getRandomArtists).
+        // Not synced yet is null, not empty: the page's KeyedRequest asks a null again next time,
+        // where it would keep an empty list (Back to a page opened during the first Full Scan)
+        return LocalQuery.load((db, lib) -> LocalSoundsLike.artists(db, id, lib), null, Stage.ARTISTS, Stage.ALBUMS, Stage.ARTIST_SOUNDS_LIKE);
     }
 
     /** As {@link #getArtistInfo(String)}, but answers nothing when the lookup fails. */

@@ -122,4 +122,38 @@ class SonicTextResultsTest {
         val plain = SonicTextResults.shown(null, matches("s1", "x9"), SearchFilters(), null, null)
         assertEquals(listOf("s1", "x9"), plain.songs.map { it.id })
     }
+
+    // Plan 5 device check: each filter is now a lookup per song (SearchSql.rowTests); every kind still narrows
+    @Test
+    fun genreStarredRatedYearAndReleaseTypeFilters() {
+        library.seed {
+            genre("g1", "Rock"); genre("g2", "Jazz")
+            song(SongRow(id = "t1", albumId = "al1", title = "T1", year = 1995, libraryId = 1), genres = listOf("g1"))
+            song(SongRow(id = "t2", albumId = "al1", title = "T2", year = 2005, libraryId = 1), genres = listOf("g2"))
+            song(SongRow(id = "t3", albumId = "al1", title = "T3", year = 1999, libraryId = 1), genres = listOf("g1", "g2"))
+            facts("t1") { starred = true; rating = 5 }
+            facts("t2") { rating = 3 }
+            value("t3", SongValueRow.KIND_ALBUM_TYPE, "live")
+        }
+        fun ids(filters: SearchFilters) = shown("t3", "t2", "t1", filters = filters).songs.map { it.id }
+        assertEquals(listOf("t3", "t1"), ids(SearchFilters(genres = setOf("Rock"))))
+        assertEquals(listOf("t3", "t2"), ids(SearchFilters(genres = setOf("Jazz"))))
+        assertEquals(listOf("t1"), ids(SearchFilters(starred = true)))
+        assertEquals(listOf("t1"), ids(SearchFilters(ratedFourPlus = true)))
+        assertEquals(listOf("t3", "t1"), ids(SearchFilters(yearFrom = 1990, yearTo = 1999)))
+        assertEquals(listOf("t3"), ids(SearchFilters(releaseTypes = setOf("live"))))
+        assertEquals(listOf("t3"), ids(SearchFilters(genres = setOf("Jazz"), yearFrom = 1990, yearTo = 1999)))
+    }
+
+    @Test
+    fun aCopyTheFiltersDropDoesNotHideOneTheyKeep() {
+        library.seed { sameAudio("s2", "s1") }
+        assertEquals(listOf("s1"), shown("s2", "s1", filters = SearchFilters(moods = setOf("calm"))).songs.map { it.id })
+    }
+
+    @Test
+    fun withoutFiltersRepeatsAreDroppedToo() {
+        library.seed { sameAudio("s3", "s1") }
+        assertEquals(listOf("s3", "s2"), shown("s3", "s2", "s1").songs.map { it.id })
+    }
 }

@@ -240,8 +240,7 @@ public final class SearchRenderer {
                 parts.add(songAdapter);
                 break;
             default:
-                List<String> suggestions = viewModel.getSoundSuggestions().getValue();
-                parts.add(SearchRowsAdapter.of(rows.soundStart(suggestions != null ? suggestions : new ArrayList<>())));
+                parts.add(SearchRowsAdapter.of(rows.soundStart()));
                 break;
         }
         showParts(parts);
