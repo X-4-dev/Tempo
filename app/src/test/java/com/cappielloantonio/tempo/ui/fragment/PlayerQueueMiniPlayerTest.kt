@@ -15,6 +15,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -107,5 +108,14 @@ class PlayerQueueMiniPlayerTest {
         assertEquals(dp(144), list.paddingBottom)
         val fab = screen.activity.findViewById<View>(R.id.player_shuffle_queue_fab)
         assertEquals(dp(72), (fab.layoutParams as CoordinatorLayout.LayoutParams).bottomMargin)
+    }
+
+    // Hiding, the shuffle button slides down past the bar: under it, not over its buttons
+    @Test
+    fun theShuffleButtonHidesUnderTheBar() {
+        val bar = openQueuePage()
+
+        val fab = screen.activity.findViewById<View>(R.id.player_shuffle_queue_fab)
+        assertTrue("bar ${bar.z}, shuffle ${fab.z}", bar.z > fab.z)
     }
 }

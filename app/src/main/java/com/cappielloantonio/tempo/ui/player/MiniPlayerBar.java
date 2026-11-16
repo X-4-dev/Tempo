@@ -68,6 +68,8 @@ public final class MiniPlayerBar {
                 // The length is often unknown when the song changes (a stream not opened yet) and
                 // comes with a later event: read only at the change, the bar kept a wrong end
                 setContentDuration(player.getContentDuration());
+                // A song change or seek while paused moves the line, and no tick comes to show it
+                tickProgress();
             }
         };
     }

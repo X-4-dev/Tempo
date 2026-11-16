@@ -6,6 +6,7 @@ import android.view.View
 import androidx.annotation.OptIn
 import androidx.core.os.bundleOf
 import androidx.media3.common.C
+import androidx.media3.common.FlagSet
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
@@ -78,6 +79,19 @@ class MiniPlayerBarTest {
         MiniPlayerBar(bind).connect(player)
 
         assertEquals(29, bind.playerHeaderSeekBar.progress)
+    }
+
+    // Next while paused starts the next song at 0:00, still paused: no tick comes to show it
+    @Test
+    fun aPausedSongChangeMovesTheLine() {
+        val player = player(playing = false)
+        `when`(player.currentPosition).thenReturn(29_000L)
+        val listener = MiniPlayerBar(bind).connect(player)
+
+        `when`(player.currentPosition).thenReturn(0L)
+        listener.onEvents(player, Player.Events(FlagSet.Builder().add(Player.EVENT_MEDIA_ITEM_TRANSITION).build()))
+
+        assertEquals(0, bind.playerHeaderSeekBar.progress)
     }
 
     @Test

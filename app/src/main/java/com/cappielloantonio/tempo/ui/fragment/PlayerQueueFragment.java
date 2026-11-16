@@ -160,6 +160,11 @@ public class PlayerQueueFragment extends Fragment implements ClickCallback {
     // A tap on the bar (not its buttons) goes back to Now Playing, on the cover
     private void initMiniPlayer() {
         miniPlayer = new MiniPlayerBar(bind.playerQueueMiniPlayer);
+        // Above the shuffle button (6dp, 8dp hovered), which slides down past the bar as it hides:
+        // under it, not over its buttons. No shadow: the bar stays flat, as on Home
+        View bar = bind.playerQueueMiniPlayer.getRoot();
+        bar.setElevation(8 * getResources().getDisplayMetrics().density);
+        bar.setOutlineProvider(null);
         bind.playerQueueMiniPlayer.getRoot().setOnClickListener(view -> {
             if (getParentFragment() instanceof PlayerBottomSheetFragment) {
                 ((PlayerBottomSheetFragment) getParentFragment()).goBackToFirstPage();
