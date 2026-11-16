@@ -33,7 +33,6 @@ final class CoverFailures {
     static final long LONGEST_RETRY_AFTER_MS = 5_000;
 
     private static final Pattern SUBSONIC_ERROR_CODE = Pattern.compile("\"code\"\\s*:\\s*(\\d+)|\\bcode=\"(\\d+)\"");
-    private static final int SUBSONIC_GENERIC_ERROR = 0;
 
     private CoverFailures() {
     }
@@ -104,7 +103,8 @@ final class CoverFailures {
         if (matcher.find()) {
             String code = matcher.group(1) != null ? matcher.group(1) : matcher.group(2);
             String message = "The server answered with Subsonic error " + code;
-            if (Integer.parseInt(code) == SUBSONIC_GENERIC_ERROR) return new Temporary(message, RETRY_MS, null);
+            // Compared as text: a code of more digits than an int holds threw here, in the image loader
+            if (code.matches("0+")) return new Temporary(message, RETRY_MS, null);
             return new IOException(message);
         }
         return new IOException("The server answered with text, not an image");

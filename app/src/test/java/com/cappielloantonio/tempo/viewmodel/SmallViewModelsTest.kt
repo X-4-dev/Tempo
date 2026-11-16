@@ -154,6 +154,32 @@ class SmallViewModelsTest {
         assertEquals(2, genreAnswers.size)
     }
 
+    // The view model is the activity's: the genres read first stayed, without the ones a sync added
+    // since, until the app was restarted
+    @Test
+    fun theGenreCatalogueReadsAgainAfterASync() {
+        val viewModel = GenreCatalogueViewModel(application, genreRepository)
+        viewModel.loadGenreList()
+        val genres = viewModel.genreList
+
+        com.cappielloantonio.tempo.library.LocalLibrary.syncEnded()
+        viewModel.loadGenreList()
+
+        assertNotSame(genres, viewModel.genreList)
+        assertEquals(2, genreAnswers.size)
+    }
+
+    @Test
+    fun theGenreCatalogueReadsAgainAfterAFailedRead() {
+        val viewModel = GenreCatalogueViewModel(application, genreRepository)
+        viewModel.loadGenreList()
+        genreAnswers.last().value = null
+
+        viewModel.loadGenreList()
+
+        assertEquals(2, genreAnswers.size)
+    }
+
     // ---- Login: server rows --------------------------------------------------------------------
 
     private fun server(id: String) = Server(id, "Home", "user", "pass", "https://music.example", null, 0L)

@@ -62,8 +62,8 @@ class SonicRepository {
     }
 
     /**
-     * An album's mix. No album call exists, so it seeds from up to [SEEDS] of the album's synced
-     * tracks (first, middle, last), asks `count / 3 + 5` for each, and interleaves the answers in
+     * An album's mix. No album call exists, so it seeds from up to three of the album's synced
+     * tracks (first, middle, last), asks `count / seeds + 5` for each, and interleaves the answers in
      * seed order without the album's own tracks, copies of their recordings or repeats, then cut to
      * [count]. What answered is the mix; when no seed answered, AudioMuse is unavailable.
      */
@@ -171,7 +171,8 @@ class SonicRepository {
         }
 
         seeds.forEachIndexed { i, seed ->
-            client().getSonicSimilarTracks(seed, count / SEEDS + 5).enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
+            // By the seeds there are: a one-track album's only seed answers for the whole mix
+            client().getSonicSimilarTracks(seed, count / seeds.size + 5).enqueue(SubsonicCallbacks.onReply(SubsonicCallbacks.Reply { response ->
                 if (response != null && ResponseStatus.OK == response.status) {
                     answers[i] = response.sonicMatch.orEmpty()
                     answered = true
@@ -225,8 +226,6 @@ class SonicRepository {
     private fun client() = App.getSubsonicClientInstance(false).sonicClient
 
     companion object {
-        private const val SEEDS = 3
-
         /** Songs asked of AudioMuse's LLM, for Describe and Ask (Navidrome clamps 1–200). */
         const val PROMPT_COUNT = 200
 

@@ -1,5 +1,8 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
+import com.cappielloantonio.tempo.subsonic.models.Child;
+import java.util.List;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.AppContainer;
 
@@ -232,8 +235,10 @@ public final class SmartPlaylistActions {
     private static void playServer(Fragment host, SmartPlaylistRow row, boolean shuffle) {
         MediaActions.Later later = MediaActions.later(host.requireActivity());
         QueueSource source = new QueueSource(QueueSource.Type.PLAYLIST, row.getId(), row.getName());
-        LiveDataUtils.observeAnswer(AppContainer.get().playlists().getPlaylistSongs(row.getId()), songs -> {
-            if (songs == null || songs.isEmpty()) return;
+        LiveDataUtils.observeAnswer(AppContainer.get().playlists().getPlaylistSongs(row.getId()), read -> {
+            // As any playlist played: through the minimum rating
+            List<Child> songs = RatingRepository.withMinimum(read);
+            if (songs.isEmpty()) return;
             if (shuffle) later.shuffle(songs, source);
             else later.play(songs, source);
         });

@@ -92,8 +92,11 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
             if (download.state == Download.STATE_COMPLETED) {
                 notices.completed(DownloaderManager.getDownloadNotificationMessage(download.request.id));
                 DownloaderManager.updateRequestDownload(download);
-            } else if (download.state == Download.STATE_FAILED) {
-                notices.failed(DownloaderManager.getDownloadNotificationMessage(download.request.id));
+            } else {
+                DownloaderManager.noteState(download);
+                if (download.state == Download.STATE_FAILED) {
+                    notices.failed(DownloaderManager.getDownloadNotificationMessage(download.request.id));
+                }
             }
         }
 

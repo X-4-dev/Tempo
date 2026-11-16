@@ -212,7 +212,7 @@ public class ArtistIndexViewModel extends AndroidViewModel {
             List<Child> songs = new ArrayList<>();
             if (db == null) return songs;
             for (SongRow row : db.browseDao().songsOfAlbum(albumId)) songs.add(LocalMapping.song(row));
-            return songs;
+            return LocalMapping.rate(db.browseDao(), songs);
         }, onSongs, () -> onSongs.accept(Collections.emptyList()));
     }
 

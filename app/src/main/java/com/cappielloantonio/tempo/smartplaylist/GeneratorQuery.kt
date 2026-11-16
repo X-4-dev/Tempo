@@ -295,7 +295,13 @@ object GeneratorQuery {
         }
     }
 
-    private fun cutoff(value: CardValue, nowMs: Long): Long = nowMs - ((value as? CardValue.Number)?.value ?: 0) * DAY_MS
+    // At most MAX_DAYS back: the field takes any number, and enough days overflowed the product, so
+    // "in the last 999999999999 days" came out as a time in the future and matched nothing
+    private fun cutoff(value: CardValue, nowMs: Long): Long =
+        nowMs - ((value as? CardValue.Number)?.value ?: 0).coerceIn(0, MAX_DAYS) * DAY_MS
+
+    /** About 270 years: before any song, and far from overflowing. */
+    private const val MAX_DAYS = 100_000L
 
     private fun startOfDay(date: LocalDate): Long = date.atStartOfDay(ZoneOffset.UTC).toInstant().toEpochMilli()
 

@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.dialog;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.AppContainer;
 
@@ -72,8 +73,8 @@ public final class PlaylistActions {
                     // The songs come from the server after the tap, maybe after the screen turned: what
                     // the answer needs is taken now, not from a page that may be gone by then
                     MediaActions.Later later = MediaActions.later(host.requireActivity());
-                    if (id == R.id.playlist_play) withSongs(repository, playlist, songs -> later.play(songs, source(playlist)));
-                    else if (id == R.id.playlist_shuffle) withSongs(repository, playlist, songs -> later.shuffle(songs, source(playlist)));
+                    if (id == R.id.playlist_play) withSongs(repository, playlist, songs -> later.play(RatingRepository.withMinimum(songs), source(playlist)));
+                    else if (id == R.id.playlist_shuffle) withSongs(repository, playlist, songs -> later.shuffle(RatingRepository.withMinimum(songs), source(playlist)));
                     else if (id == R.id.playlist_add_to_queue) withSongs(repository, playlist, later::addToQueue);
                     else if (id == R.id.playlist_download) withSongs(repository, playlist, songs -> download(later.app(), playlist, songs));
                     else if (id == R.id.playlist_pin) repository.insert(playlist);

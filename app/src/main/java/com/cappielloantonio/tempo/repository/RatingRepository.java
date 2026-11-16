@@ -64,11 +64,48 @@ public class RatingRepository {
 
         List<Child> filtered = toFilter
                 .stream()
-                .filter(child -> (child.getUserRating() != null && child.getUserRating() >= Preferences.getMinStarRatingAccepted()) || (child.getUserRating() == null))
+                .filter(RatingRepository::meetsMinimum)
                 .collect(Collectors.toList());
 
         toFilter.clear();
 
         toFilter.addAll(filtered);
+    }
+
+    /**
+     * Whether the song may play under the "minimum star rating" setting: unrated, or rated at least
+     * that. By its rating as it stands now: one given in this session counts, though the list was
+     * read before it.
+     */
+    public static boolean meetsMinimum(Child child) {
+        Integer rating = RatingRegistry.resolve(child.getId(), child.getUserRating());
+        return rating == null || rating >= Preferences.getMinStarRatingAccepted();
+    }
+
+    /** A list to play from a tapped song: {@link #songs} from {@link #position}. */
+    public static final class Tapped {
+        public final List<Child> songs;
+        public final int position;
+
+        Tapped(List<Child> songs, int position) {
+            this.songs = songs;
+            this.position = position;
+        }
+    }
+
+    /**
+     * A list played from the song tapped at {@code position} (owner, 2026-11-11: a played list goes
+     * through the minimum rating): the songs {@link #filterByMinimum} keeps, and the tapped one
+     * whatever its rating, as the user asked for it by name.
+     */
+    public static Tapped aroundTapped(List<Child> songs, int position) {
+        List<Child> kept = new ArrayList<>();
+        int at = 0;
+        for (int i = 0; i < songs.size(); i++) {
+            Child song = songs.get(i);
+            if (i == position) at = kept.size();
+            if (i == position || meetsMinimum(song)) kept.add(song);
+        }
+        return new Tapped(kept, at);
     }
 }

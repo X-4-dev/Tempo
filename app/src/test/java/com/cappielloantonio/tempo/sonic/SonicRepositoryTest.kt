@@ -62,6 +62,8 @@ class SonicRepositoryTest {
             album(AlbumRow(id = "a1", name = "Album"))
             for (i in 0..6) song(SongRow(id = "t$i", albumId = "a1", title = "T$i", track = i + 1))
             album(AlbumRow(id = "empty", name = "Nothing synced"))
+            album(AlbumRow(id = "single", name = "Single"))
+            song(SongRow(id = "only", albumId = "single", title = "Only", track = 1))
         }
         Sonic.advertise("sonicSimilarity", "audioMuseRadio")
     }
@@ -179,6 +181,16 @@ class SonicRepositoryTest {
         Sonic.answer(calls[2], "x5")
         library.idle()
         assertEquals(listOf("x1", "x3", "x5"), r.songs)
+    }
+
+    // One seed has to answer for the whole mix: a third of it left a single with 11 songs of 20
+    @Test
+    fun aOneTrackAlbumAsksItsOnlySeedForTheWholeMix() {
+        repository.albumMix("single", 20, Recorder())
+        library.idle()
+        val calls = server.calls("getSonicSimilarTracks")
+        assertEquals(listOf("only"), calls.map { it.arg<String>(0) })
+        assertEquals(listOf(25), calls.map { it.arg<Int>(1) })
     }
 
     @Test

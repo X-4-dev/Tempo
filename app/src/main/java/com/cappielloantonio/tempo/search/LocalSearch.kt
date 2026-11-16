@@ -102,7 +102,9 @@ object LocalSearch {
     fun songs(db: LibraryDatabase, spec: SearchSpec, lib: Int?, downloaded: Collection<String>?, limit: Int, offset: Int): List<Child> {
         val walks = walks(db, spec, lib)
         val rows = page(db, SearchSql.songParts(spec, lib, downloaded, walks.bigGenre, walks.words), limit, offset) { db.browseDao().searchSongsRaw(it) }
-        return LocalStarred.apply(rows.map(LocalMapping::song), FavoriteRegistry.Kind.SONG)
+        // With the user's ratings: a list played from Search goes through the minimum rating
+        val ratings = if (rows.isEmpty()) emptyMap() else db.browseDao().ratingsOfSongs(rows.map { it.id }).associate { it.id to it.number }
+        return LocalStarred.apply(rows.map { row -> LocalMapping.song(row).apply { ratings[row.id]?.let { userRating = it } } }, FavoriteRegistry.Kind.SONG)
     }
 
     /** Whether a list of songs walks an order index, for a genre's size or for its words. */

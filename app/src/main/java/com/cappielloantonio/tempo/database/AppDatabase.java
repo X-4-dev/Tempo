@@ -32,7 +32,7 @@ import com.cappielloantonio.tempo.model.Server;
 
 
 @Database(
-        version = 20,
+        version = 21,
         entities = {Queue.class, Server.class, Download.class, Chronology.class, Favorite.class, PinnedPlaylist.class, LyricsCache.class, QueueInfo.class, GeneratorRow.class, QueueResume.class}
 )
 @TypeConverters({DateConverters.class})
@@ -53,11 +53,28 @@ public abstract class AppDatabase extends RoomDatabase {
     };
 
     /**
+     * 20 to 21: a playlist pinned to Home keeps the login that pinned it (code review 2026-11-11,
+     * Q5), which is part of its key now: two logins can pin a playlist of the same id. SQLite can't
+     * change a key in place, so the table is made again. The pins already there get an empty login,
+     * and become the login's whose server lists them (PlaylistDao.claim).
+     */
+    static final Migration MIGRATION_20_21 = new Migration(20, 21) {
+        @Override
+        public void migrate(SupportSQLiteDatabase db) {
+            db.execSQL("CREATE TABLE `playlist_new` (`id` TEXT NOT NULL, `name` TEXT, `duration` INTEGER NOT NULL, `coverArt` TEXT, "
+                    + "`server_id` TEXT NOT NULL DEFAULT '', `user` TEXT NOT NULL DEFAULT '', PRIMARY KEY(`id`, `server_id`, `user`))");
+            db.execSQL("INSERT INTO `playlist_new` (`id`, `name`, `duration`, `coverArt`) SELECT `id`, `name`, `duration`, `coverArt` FROM `playlist`");
+            db.execSQL("DROP TABLE `playlist`");
+            db.execSQL("ALTER TABLE `playlist_new` RENAME TO `playlist`");
+        }
+    };
+
+    /**
      * The hand-written migrations, for every builder of this database (the app's and the tests').
      * Version 19 is where 1.0.0 starts (a new app id, so no install has an older one); versions 1 to 18
      * and their migrations went with that (2026-11-07). Each later version adds its step here.
      */
-    public static final Migration[] MIGRATIONS = {MIGRATION_19_20};
+    public static final Migration[] MIGRATIONS = {MIGRATION_19_20, MIGRATION_20_21};
 
     private final static String DB_NAME = "tempo_db";
     private static AppDatabase instance;

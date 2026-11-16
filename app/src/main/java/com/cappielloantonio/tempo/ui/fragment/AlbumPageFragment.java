@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.os.Bundle;
@@ -139,12 +140,8 @@ public class AlbumPageFragment extends Fragment implements Navigates {
         if (item.getItemId() == R.id.action_add_to_playlist) {
             List<Child> songs = albumPageViewModel.getAlbumSongLiveList().getValue();
             if (songs == null || songs.isEmpty()) return true;
-            Bundle bundle = new Bundle();
-            bundle.putParcelableArrayList(Constants.TRACKS_OBJECT, new ArrayList<>(songs));
-
-            PlaylistChooserDialog dialog = new PlaylistChooserDialog();
-            dialog.setArguments(bundle);
-            dialog.show(requireActivity().getSupportFragmentManager(), null);
+            // As ids, as every other page hands them over: whole songs go into the saved state
+            PlaylistChooserDialog.open(requireActivity().getSupportFragmentManager(), songs);
             return true;
         }
         if (item.getItemId() == R.id.action_play_next || item.getItemId() == R.id.action_add_to_queue) {
@@ -272,15 +269,19 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private void initMusicButton() {
         albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             if (bind != null && songs != null && !songs.isEmpty()) {
+                // A played list goes through the minimum rating (owner, 2026-11-12: albums too), here and below
                 bind.albumPagePlayButton.setOnClickListener(v -> {
-                    MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, albumSource());
+                    List<Child> kept = RatingRepository.withMinimum(songs);
+                    if (kept.isEmpty()) return;
+                    MediaManager.startQueue(mediaBrowserListenableFuture, kept, 0, albumSource());
                     host.showMiniPlayer();
                 });
 
                 // A shuffled copy: shuffling the list itself left the album out of order for
                 // Play, Play next and Add to queue afterwards
                 bind.albumPageShuffleButton.setOnClickListener(v -> {
-                    List<Child> shuffled = new ArrayList<>(songs);
+                    List<Child> shuffled = RatingRepository.withMinimum(songs);
+                    if (shuffled.isEmpty()) return;
                     Collections.shuffle(shuffled);
                     MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, albumSource());
                     host.showMiniPlayer();
@@ -353,7 +354,11 @@ public class AlbumPageFragment extends Fragment implements Navigates {
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), albumSource());
+        // The tapped song whatever its rating, the rest of the album through the minimum
+        List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        if (tracks == null) return;
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(tracks, bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, tapped.songs, tapped.position, albumSource());
         host.showMiniPlayer();
     }
 

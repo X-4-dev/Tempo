@@ -1634,6 +1634,23 @@ class MediaManagerTest {
         assertEquals(listOf(0, 2, 1, 3, 4), played)
     }
 
+    // "Mixes and shuffle skip songs under N★": Continuous Play's mix too
+    @Test
+    fun continuousPlayLeavesOutSongsBelowTheMinimumRating() {
+        prefs.edit().putInt("min_star_rating", 3).apply()
+        `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })
+        val player = exoPlayerAtTheEnd(shuffle = false, before = TestTimeline(2), after = TestTimeline(4))
+
+        MediaManager.continuousPlayIfQueueEnds(player)
+        runThreads()
+        sonicAsks.single().third.onSongs(listOf(rated("low", 1), rated("ok", 4), Child(id = "unrated")))
+        runThreads()
+
+        val added = org.mockito.ArgumentCaptor.forClass(List::class.java) as org.mockito.ArgumentCaptor<List<androidx.media3.common.MediaItem>>
+        verify(player).addMediaItems(eq(2), added.capture())
+        assertEquals(listOf("ok", "unrated"), added.value.map { it.mediaId })
+    }
+
     @Test
     fun aMixWithoutShuffleLeavesTheShuffleOrderAlone() {
         `when`(queues.current()).thenReturn(queueInfo("A").apply { sourceType = QueueSource.Type.ALBUM.name })

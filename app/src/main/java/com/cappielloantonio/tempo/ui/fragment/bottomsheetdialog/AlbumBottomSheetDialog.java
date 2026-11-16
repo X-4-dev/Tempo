@@ -149,8 +149,9 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         if (id == R.id.sheet_instant_mix) {
             instantMix();
         } else if (id == R.id.sheet_shuffle) {
+            // A played list goes through the minimum rating (owner, 2026-11-12: albums too)
             withSongs(songs -> {
-                later.shuffle(songs, source);
+                later.shuffle(RatingRepository.withMinimum(songs), source);
                 close();
             });
         } else if (id == R.id.sheet_play_next) {

@@ -168,6 +168,9 @@ public class PlayerBottomSheetFragment extends Fragment {
             @Override
             public void onEvents(Player player, Player.Events events) {
                 setHeaderNextButtonState(mediaBrowser.hasNextMediaItem());
+                // The length is often unknown when the song changes (a stream not opened yet) and
+                // comes with a later event: read only at the change, the bar kept a wrong end
+                setContentDuration(mediaBrowser.getContentDuration());
             }
         };
     }
@@ -199,7 +202,16 @@ public class PlayerBottomSheetFragment extends Fragment {
     }
 
     private void setContentDuration(long duration) {
-        bind.playerHeaderLayout.playerHeaderSeekBar.setMax((int) (duration / 1000));
+        if (bind == null) return;
+        int max = seekBarMax(duration);
+        if (bind.playerHeaderLayout.playerHeaderSeekBar.getMax() != max) bind.playerHeaderLayout.playerHeaderSeekBar.setMax(max);
+    }
+
+    /** The header bar's end in seconds; 0 while the length is unknown (C.TIME_UNSET, a huge negative number). */
+    @VisibleForTesting
+    static int seekBarMax(long durationMs) {
+        if (durationMs <= 0) return 0;
+        return (int) Math.min(durationMs / 1000, Integer.MAX_VALUE);
     }
 
     private void setProgress(MediaBrowser mediaBrowser) {

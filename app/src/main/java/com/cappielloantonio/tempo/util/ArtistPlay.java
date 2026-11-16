@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.util;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import androidx.annotation.OptIn;
 import androidx.media3.common.util.UnstableApi;
 import androidx.media3.session.MediaBrowser;
@@ -50,9 +51,8 @@ public final class ArtistPlay {
         // Held weakly across the reads: it is built on the tapped activity, which it would keep alive
         WeakReference<ListenableFuture<MediaBrowser>> held = new WeakReference<>(browser);
 
-        library.read(() -> ArtistIndex.firstSong(db, artistId, lib, random), firstRow -> {
-            if (firstRow == null) return;
-            Child first = LocalMapping.song(firstRow);
+        library.read(() -> firstToPlay(db, artistId, lib, random), first -> {
+            if (first == null) return;
             QueueSource source = shuffle
                     ? new QueueSource(QueueSource.Type.ARTIST_SHUFFLE, artistId, App.getContext().getString(R.string.queue_name_artist_shuffle, artistName))
                     : new QueueSource(QueueSource.Type.ARTIST, artistId, artistName != null ? artistName : "");
@@ -62,8 +62,8 @@ public final class ArtistPlay {
 
             library.read(() -> {
                 List<Child> rest = new ArrayList<>();
-                for (SongRow row : ArtistIndex.artistSongs(db, artistId, lib)) {
-                    if (!row.getId().equals(first.getId())) rest.add(LocalMapping.song(row));
+                for (Child song : playable(db, artistId, lib)) {
+                    if (!song.getId().equals(first.getId())) rest.add(song);
                 }
                 if (shuffle) Collections.shuffle(rest, random);
                 return rest.size() < MAX_SONGS ? rest : new ArrayList<>(rest.subList(0, MAX_SONGS - 1));
@@ -73,5 +73,24 @@ public final class ArtistPlay {
             });
         }, () -> {
         });
+    }
+
+    /** The artist's songs that may play: those the minimum rating lets through (owner, 2026-11-12), in album order. */
+    private static List<Child> playable(LibraryDatabase db, String artistId, Integer lib) {
+        List<Child> songs = new ArrayList<>();
+        for (SongRow row : ArtistIndex.artistSongs(db, artistId, lib)) songs.add(LocalMapping.song(row));
+        return RatingRepository.withMinimum(LocalMapping.rate(db.browseDao(), songs));
+    }
+
+    // The song to start with: the first (or a random one), read alone so it starts at once; if it is
+    // rated under the minimum, the first (or a random one) of those that aren't. Null with none to play
+    private static Child firstToPlay(LibraryDatabase db, String artistId, Integer lib, Random random) {
+        SongRow row = ArtistIndex.firstSong(db, artistId, lib, random);
+        if (row == null) return null;
+        Child first = LocalMapping.rate(db.browseDao(), new ArrayList<>(Collections.singletonList(LocalMapping.song(row)))).get(0);
+        if (RatingRepository.meetsMinimum(first)) return first;
+        List<Child> others = playable(db, artistId, lib);
+        if (others.isEmpty()) return null;
+        return others.get(random != null ? random.nextInt(others.size()) : 0);
     }
 }

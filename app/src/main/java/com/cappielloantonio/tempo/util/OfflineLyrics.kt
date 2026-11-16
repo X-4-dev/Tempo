@@ -15,12 +15,9 @@ object OfflineLyrics {
     /** Lyrics read back from the cache: one of the two is set. */
     class Cached(@JvmField val lyrics: String?, @JvmField val lyricsList: LyricsList?)
 
-    /** Whether [lyricsList] has at least one line to show. */
+    /** Whether any set in [lyricsList] has a line to show (not only the first: code review Q3). */
     @JvmStatic
-    fun hasStructuredLyrics(lyricsList: LyricsList?): Boolean {
-        val first = lyricsList?.structuredLyrics?.firstOrNull() ?: return false
-        return !first.line.isNullOrEmpty()
-    }
+    fun hasStructuredLyrics(lyricsList: LyricsList?): Boolean = SyncedLyrics.pick(lyricsList) != null
 
     @JvmStatic
     fun hasText(lyrics: String?): Boolean = lyrics != null && lyrics.isNotBlank()

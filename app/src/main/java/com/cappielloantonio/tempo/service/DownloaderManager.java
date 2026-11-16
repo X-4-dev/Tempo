@@ -7,6 +7,7 @@ import static androidx.media3.common.util.Assertions.checkNotNull;
 import android.content.Context;
 
 import androidx.annotation.Nullable;
+import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
 import androidx.media3.common.util.Log;
 import androidx.media3.common.util.UnstableApi;
@@ -111,8 +112,24 @@ public class DownloaderManager {
 
         download.setDownloadUri(mediaItem.requestMetadata.mediaUri.toString());
 
-        DownloadService.sendAddDownload(context, DownloaderService.class, buildDownloadRequest(mediaItem), false);
+        DownloadRequest request = buildDownloadRequest(mediaItem);
+        DownloadService.sendAddDownload(context, DownloaderService.class, request, false);
+        // On its way from now, not only after a restart: the map was filled from Media3's index once
+        // and then heard of finished downloads alone, so a song queued in this session was asked for
+        // again by the next starred sync, which queues a running download afresh
+        long now = System.currentTimeMillis();
+        downloads.put(request.id, new Download(request, Download.STATE_QUEUED, now, now, C.LENGTH_UNSET,
+                Download.STOP_REASON_NONE, Download.FAILURE_REASON_NONE));
         insertDatabase(download);
+    }
+
+    /**
+     * A download changed state without finishing (running, stopped by a requirement, failed): kept,
+     * so {@link #isDownloadedOrPending} is right about it, a failed one no longer counting as on its way.
+     */
+    public static void noteState(Download download) {
+        if (download.state == Download.STATE_REMOVING) return;
+        downloads.put(download.request.id, download);
     }
 
     public void download(List<MediaItem> mediaItems, List<com.cappielloantonio.tempo.model.Download> downloads) {

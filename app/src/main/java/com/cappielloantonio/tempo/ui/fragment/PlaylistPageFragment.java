@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
 import android.graphics.drawable.GradientDrawable;
@@ -211,14 +212,18 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
             bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
 
+            // A played list goes through the minimum rating (owner, 2026-11-12: playlists too), here and below
             bind.playlistPagePlayButton.setOnClickListener(v -> {
-                MediaManager.startQueue(mediaBrowserListenableFuture, songs, 0, playlistSource());
+                List<Child> kept = RatingRepository.withMinimum(songs);
+                if (kept.isEmpty()) return;
+                MediaManager.startQueue(mediaBrowserListenableFuture, kept, 0, playlistSource());
                 host.showMiniPlayer();
             });
 
             bind.playlistPageShuffleButton.setOnClickListener(v -> {
                 // Shuffle a copy so the displayed list keeps its order
-                List<Child> shuffled = new ArrayList<>(songs);
+                List<Child> shuffled = RatingRepository.withMinimum(songs);
+                if (shuffled.isEmpty()) return;
                 Collections.shuffle(shuffled);
                 MediaManager.startQueue(mediaBrowserListenableFuture, shuffled, 0, playlistSource());
                 host.showMiniPlayer();
@@ -322,7 +327,11 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     @Override
     public void onMediaClick(Bundle bundle) {
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), playlistSource());
+        // The tapped song whatever its rating, the rest of the playlist through the minimum
+        List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        if (tracks == null) return;
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(tracks, bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, tapped.songs, tapped.position, playlistSource());
         host.showMiniPlayer();
     }
 

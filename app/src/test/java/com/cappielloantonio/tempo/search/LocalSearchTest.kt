@@ -91,6 +91,13 @@ class LocalSearchTest {
         assertEquals(listOf("love", "lovers", "hash"), songIds(SearchSpec("love")))
     }
 
+    // A list played from Search goes through the minimum rating, which reads the songs' own ratings
+    @Test
+    fun songsCarryTheUsersRatings() {
+        val songs = LocalSearch.songs(library.db, SearchSpec("diablo"), null, null, 10, 0).associate { it.id to it.userRating }
+        assertEquals(mapOf("romance" to 4, "diablo" to null), songs)
+    }
+
     @Test
     fun withoutWordsTheBestMatchIsTheNameOrder() {
         assertEquals(listOf("hash", "love", "lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Pop")))))
@@ -120,6 +127,24 @@ class LocalSearchTest {
         assertEquals(3, LocalSearch.songCount(library.db, SearchSpec("αγαπη"), null, null))
         assertEquals(listOf("gr"), albumIds(SearchSpec("τραγουδια")))
         assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμας")))
+    }
+
+    // Greek writes s as "ς" at a word's end and "σ" elsewhere: a word typed part way ends in the
+    // other one than the name has there, and capitals have only "Σ"
+    @Test
+    fun greekWordsMatchWhicheverSigmaTheyEndIn() {
+        library.seed {
+            artist(ArtistRow(id = "gr-ar", name = "Μάλαμας", albumCount = 1))
+            album(AlbumRow(id = "gr", name = "Τραγούδια", albumArtistId = "gr-ar", maxYear = 2000, minYear = 2000))
+            song(SongRow(id = "kosmos", albumId = "gr", title = "Κόσμος", artistId = "gr-ar", year = 2000))
+        }
+
+        // "κος" on the way to "κόσμος", as a keyboard that ends words in ς types it, and in capitals
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("κος")))
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("ΚΟΣ")))
+        // The whole word with the sigma not made final
+        assertEquals(listOf("kosmos"), songIds(SearchSpec("κοσμοσ")))
+        assertEquals(listOf("gr-ar"), artistIds(SearchSpec("μαλαμασ")))
     }
 
     @Test

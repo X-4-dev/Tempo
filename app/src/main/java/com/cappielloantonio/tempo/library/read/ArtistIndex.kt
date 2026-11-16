@@ -85,7 +85,9 @@ object ArtistIndex {
      */
     internal fun words(text: String?): List<String> {
         if (text == null) return emptyList()
-        if (!text.all { it.code < 0x80 }) return WORD.findAll(FtsQuery.fold(text).orEmpty()).map { it.value }.toList()
+        // Greek's final "ς" as "σ", as the word index's tokenizer reads it: "ΚΟΣ" (lower-cased to "κος")
+        // and "κοσ" both start "Κοσμάς", and the filter finds what the index search does
+        if (!text.all { it.code < 0x80 }) return WORD.findAll(FtsQuery.fold(text).orEmpty().replace('ς', 'σ')).map { it.value }.toList()
 
         val words = ArrayList<String>(4)
         var start = -1

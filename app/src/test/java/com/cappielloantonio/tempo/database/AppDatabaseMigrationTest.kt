@@ -80,7 +80,7 @@ class AppDatabaseMigrationTest {
         assertEquals(listOf("q|Q|1|3"), read("SELECT id, name, pinned, contents_version FROM queue_list"))
         assertEquals(listOf("s1|q|0"), read("SELECT id, queue_id, track_order FROM queue"))
         assertEquals(listOf("q|s1|4200"), read("SELECT queue_id, song_id, position_ms FROM queue_resume"))
-        assertEquals(listOf("20"), read("PRAGMA user_version"))
+        assertEquals(listOf("21"), read("PRAGMA user_version"))
     }
 
     // 19 to 20: the star queue keeps its rows, with an empty login for the next replay to claim
@@ -102,8 +102,25 @@ class AppDatabaseMigrationTest {
         assertEquals(listOf("d1|So What"), read("SELECT id, title FROM download"))
         assertEquals(listOf("c1|srv"), read("SELECT id, server FROM chronology"))
         assertEquals(listOf("p1|Pinned|60|cv"), read("SELECT id, name, duration, coverArt FROM playlist"))
-        // Room checked the result against version 20's entities when it opened: a column missing,
+        // Room checked the result against the current entities when it opened: a column missing,
         // extra or of another type would have thrown
-        assertEquals(listOf("20"), read("PRAGMA user_version"))
+        assertEquals(listOf("21"), read("PRAGMA user_version"))
+    }
+
+    // 20 to 21: a pin keeps the login that made it (code review 2026-11-11, Q5). The pins already
+    // there keep their columns and get an empty login, for the account whose server lists them to claim
+    @Test
+    fun version20ToVersion21KeepsThePinsWithAnEmptyLogin() {
+        olderVersion(20) {
+            execSQL("INSERT INTO playlist (id, name, duration, coverArt) VALUES ('p1', 'Pinned', 60, 'cv')")
+            execSQL("INSERT INTO playlist (id, name, duration, coverArt) VALUES ('p2', NULL, 0, NULL)")
+            execSQL("INSERT INTO favorite (timestamp, songId, albumId, artistId, toStar, server_id, user) VALUES (7, 's1', NULL, NULL, 1, 'srv', 'ann')")
+        }
+
+        open()
+
+        assertEquals(listOf("p1|Pinned|60|cv||", "p2|null|0|null||"), read("SELECT id, name, duration, coverArt, server_id, user FROM playlist ORDER BY id"))
+        assertEquals(listOf("7|s1|srv|ann"), read("SELECT timestamp, songId, server_id, user FROM favorite"))
+        assertEquals(listOf("21"), read("PRAGMA user_version"))
     }
 }

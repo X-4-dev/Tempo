@@ -48,6 +48,8 @@ class PlaylistRepositoryRequestsTest {
     fun setUp() {
         server = FakeSubsonic()
         database = FakeDatabase()
+        // The pins are kept per login, which the repository reads
+        com.cappielloantonio.tempo.testing.FakePreferences.installOn(server.app)
 
         val resources = mock(Resources::class.java)
         `when`(resources.getQuantityString(anyInt(), anyInt(), anyInt())).thenAnswer {
@@ -91,6 +93,19 @@ class PlaylistRepositoryRequestsTest {
         server.only("getPlaylists").reply { it.playlists = Playlists(listOf(playlist("a"), playlist("b"))) }
 
         assertEquals(listOf("a", "b"), playlists.value?.map { it.id })
+    }
+
+    // Code review 2026-11-11, Q5: the pins made before pins kept their login become this login's
+    // once its server lists them
+    @Test
+    fun theServersPlaylistsClaimThePinsThatHaveNoLogin() {
+        com.cappielloantonio.tempo.util.Preferences.setServerId("srv")
+        com.cappielloantonio.tempo.util.Preferences.setUser("ann")
+
+        repository.getPlaylists(false, -1)
+        server.only("getPlaylists").reply { it.playlists = Playlists(listOf(playlist("a"), playlist("b"))) }
+
+        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java)).claim(setOf("a", "b"), "srv", "ann")
     }
 
     @Test
@@ -424,9 +439,9 @@ class PlaylistRepositoryRequestsTest {
 
         server.only("deletePlaylist").reply { }
 
-        val unpinned = org.mockito.ArgumentCaptor.forClass(com.cappielloantonio.tempo.model.PinnedPlaylist::class.java)
-        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java)).delete(unpinned.capture())
-        assertEquals("p", unpinned.value.id)
+        // For the login that deleted it (and a pin of it from before pins had one)
+        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java))
+            .delete(org.mockito.ArgumentMatchers.eq("p"), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())
     }
 
     @Test
@@ -438,7 +453,8 @@ class PlaylistRepositoryRequestsTest {
         assertEquals(0, changes)
         assertEquals(listOf(R.string.playlist_editor_dialog_action_delete_failure), failures)
         // Still on the server, so still pinned
-        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java), org.mockito.Mockito.never()).delete(org.mockito.ArgumentMatchers.any())
+        org.mockito.Mockito.verify(database.dao(com.cappielloantonio.tempo.database.dao.PlaylistDao::class.java), org.mockito.Mockito.never())
+            .delete(org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString())
     }
 
     @Test

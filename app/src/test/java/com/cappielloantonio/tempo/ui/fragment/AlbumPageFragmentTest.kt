@@ -65,7 +65,7 @@ class AlbumPageFragmentTest {
     private val trackIds = listOf("s1", "s2", "s3")
 
     /** Opens the synced album: the page draws the local copy (plan deviation 23). */
-    private fun openAlbum(year: Int = 1959, genre: String? = null, genres: List<String> = emptyList()) {
+    private fun openAlbum(year: Int = 1959, genre: String? = null, genres: List<String> = emptyList(), ratings: Map<String, Int> = emptyMap()) {
         library.seed {
             artist(ArtistRow(id = "ar-1", name = "Miles Davis", sortName = "miles davis"))
             genres.forEach { genre("g-$it", it) }
@@ -74,6 +74,7 @@ class AlbumPageFragmentTest {
             (1..3).forEach { n ->
                 song(SongRow(id = "s$n", albumId = "al-1", title = "Track $n", artist = "Miles Davis", album = "Kind of Blue", track = n, disc = 1, duration = 300))
             }
+            ratings.forEach { (id, stars) -> facts(id) { rating = stars } }
         }
         val album = AlbumID3().apply { id = "al-1"; name = "Kind of Blue"; artist = "Miles Davis"; artistId = "ar-1"; this.year = year }
         screen.open(R.id.albumPageFragment, Bundle().apply { putParcelable(Constants.ALBUM_OBJECT, album) })
@@ -324,6 +325,57 @@ class AlbumPageFragmentTest {
         list.findViewHolderForAdapterPosition(1)!!.itemView.performClick()
         screen.idle()
 
+        assertEquals(listOf("s1", "s2", "s3") to 1, queued())
+    }
+
+    // Owner, 2026-11-12: an album played goes through "Skip low-rated songs" too, by the ratings the
+    // local copy holds; a tapped song plays whatever its rating
+    private fun openAlbumWithTheSecondTrackRatedOne() {
+        screen.store.edit().putInt("min_star_rating", 3).apply()
+        openAlbum(ratings = mapOf("s2" to 1))
+    }
+
+    @Test
+    fun playLeavesOutTheSongsUnderTheMinimumRating() {
+        openAlbumWithTheSecondTrackRatedOne()
+
+        screen.activity.findViewById<View>(R.id.album_page_play_button).performClick()
+        screen.idle()
+
+        assertEquals(listOf("s1", "s3") to 0, queued())
+    }
+
+    @Test
+    fun shuffleLeavesOutTheSongsUnderTheMinimumRating() {
+        openAlbumWithTheSecondTrackRatedOne()
+
+        screen.activity.findViewById<View>(R.id.album_page_shuffle_button).performClick()
+        screen.idle()
+
+        assertEquals(setOf("s1", "s3"), queued().first.toSet())
+    }
+
+    @Test
+    fun aTappedSongPlaysWhateverItsRatingAndTheOthersGoThroughTheMinimum() {
+        openAlbumWithTheSecondTrackRatedOne()
+        val list = songList()
+        list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(5000, View.MeasureSpec.EXACTLY))
+        list.layout(0, 0, 1080, 5000)
+
+        list.findViewHolderForAdapterPosition(2)!!.itemView.performClick()
+        screen.idle()
+        assertEquals(listOf("s1", "s3") to 1, queued())
+    }
+
+    @Test
+    fun aTappedSongUnderTheMinimumStillPlays() {
+        openAlbumWithTheSecondTrackRatedOne()
+        val list = songList()
+        list.measure(View.MeasureSpec.makeMeasureSpec(1080, View.MeasureSpec.EXACTLY), View.MeasureSpec.makeMeasureSpec(5000, View.MeasureSpec.EXACTLY))
+        list.layout(0, 0, 1080, 5000)
+
+        list.findViewHolderForAdapterPosition(1)!!.itemView.performClick()
+        screen.idle()
         assertEquals(listOf("s1", "s2", "s3") to 1, queued())
     }
 

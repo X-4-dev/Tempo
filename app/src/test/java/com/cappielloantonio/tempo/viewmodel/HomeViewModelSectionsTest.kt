@@ -121,9 +121,10 @@ class HomeViewModelSectionsTest {
 
     private fun assertWindow(request: TopSongsRequest, weeks: Int, before: Long, after: Long) {
         assertEquals("srv-1", request.server)
-        assertTrue("starts now", request.start in before..after)
+        // Open at the top: a play made after the list was asked for counts when Room answers again
+        assertEquals("no upper end", Long.MAX_VALUE, request.start)
         // A daylight-saving change inside the window moves the wall-clock week by an hour
-        assertEquals(weeks * week.toDouble(), (request.start - request.end).toDouble(), hour.toDouble())
+        assertTrue("goes back $weeks weeks from now", request.end in (before - weeks * week - hour)..(after - weeks * week + hour))
     }
 
     @Test

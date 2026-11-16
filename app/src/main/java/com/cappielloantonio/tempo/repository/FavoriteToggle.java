@@ -22,7 +22,7 @@ public class FavoriteToggle {
         this.starredSync = starredSync;
     }
 
-    /** Toggles the song's star; true when it is now starred. */
+    /** Toggles the song's star; true when it is now starred and the star was sent (online), false for one queued offline. */
     public boolean song(@NonNull Context context, Child song) {
         boolean starred = favorites.toggleSong(song);
         if (starred && Preferences.isStarredSyncEnabled()) starredSync.syncSong(context, song);

@@ -126,6 +126,18 @@ class ArtistIndexTest {
         assertEquals(emptyList<String>(), ArtistIndex.words(null))
     }
 
+    // The loaded list's filter and the word index's search answer alike: Greek's "ς" and "σ" are one letter
+    @Test
+    fun greekNamesAreFoundWhicheverSigmaWasTyped() {
+        artist("km", "Κοσμάς Μάλαμας")
+        album("km1", "Τραγούδια", "km")
+        val all = ArtistIndex.load(library.db, null)
+        for (typed in listOf("κος", "ΚΟΣ", "κοσ", "μαλαμασ", "Μάλαμας")) {
+            assertEquals("filter $typed", listOf("Κοσμάς Μάλαμας"), ArtistIndex.filter(all, typed).map { it.name })
+            assertEquals("search $typed", listOf("Κοσμάς Μάλαμας"), ArtistIndex.searchArtists(library.db, typed, null).map { it.name })
+        }
+    }
+
     @Test
     fun filterIsCaseAndAccentBlind() {
         jazz()

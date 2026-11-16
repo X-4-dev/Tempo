@@ -94,8 +94,9 @@ public class ShareUpdateDialog extends DialogFragment {
     public void onStart() {
         super.onStart();
 
-        // Only show() opens it, always with a link; a Bundle that lost it has nothing to edit
-        if (share == null) {
+        // Only show() opens it, always with a link; a Bundle that lost it has nothing to edit. After
+        // process death the link comes back with every field empty (UIUtil.hasLostArguments)
+        if (share == null || share.getId() == null) {
             dismissAllowingStateLoss();
             return;
         }

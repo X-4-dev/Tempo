@@ -334,27 +334,24 @@ public class HomeViewModel extends AndroidViewModel {
     /** The plays counted for a period (0 last week, 1 last month, 2 last year): now, and back then. */
     @NonNull
     public static long[] chronologyRange(int period) {
-        Calendar cal = Calendar.getInstance();
-        int currentWeek = cal.get(Calendar.WEEK_OF_YEAR);
+        return chronologyRange(period, Calendar.getInstance());
+    }
 
-        long start = 0;
-        long end = 0;
-
-        if (period == 0) {
-            start = cal.getTimeInMillis();
-            cal.set(Calendar.WEEK_OF_YEAR, currentWeek - 1);
-            end = cal.getTimeInMillis();
-        } else if (period == 1) {
-            start = cal.getTimeInMillis();
-            cal.set(Calendar.WEEK_OF_YEAR, currentWeek - 4);
-            end = cal.getTimeInMillis();
-        } else if (period == 2) {
-            start = cal.getTimeInMillis();
-            cal.set(Calendar.WEEK_OF_YEAR, currentWeek - 52);
-            end = cal.getTimeInMillis();
-        }
-
-        return new long[]{start, end};
+    /**
+     * As {@link #chronologyRange(int)}, back from {@code now}. Weeks are taken off the date: the week
+     * number was set to "this week's minus n" instead, and in the last days of December that belong
+     * to week 1 of the next year (the year field still the old one) that landed a year too far back,
+     * so "last week" counted the whole year's plays.
+     */
+    @NonNull
+    static long[] chronologyRange(int period, Calendar now) {
+        Calendar cal = (Calendar) now.clone();
+        int weeks = period == 0 ? 1 : period == 1 ? 4 : period == 2 ? 52 : -1;
+        if (weeks < 0) return new long[]{0, 0};
+        cal.add(Calendar.WEEK_OF_YEAR, -weeks);
+        // No upper end: the list is answered again on every play, and with "until the moment it was
+        // asked for" the play that set it off was never counted until the page was opened again
+        return new long[]{Long.MAX_VALUE, cal.getTimeInMillis()};
     }
 
     /**

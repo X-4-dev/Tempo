@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.library.read
 
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
+import com.cappielloantonio.tempo.library.db.BrowseDao
 import com.cappielloantonio.tempo.library.db.GenreRow
 import com.cappielloantonio.tempo.library.db.SongRow
 import com.cappielloantonio.tempo.subsonic.models.AlbumID3
@@ -83,6 +84,19 @@ object LocalMapping {
         artistId = r.artistId,
         type = "music",
     )
+
+    /**
+     * Gives [songs] the user's ratings from the local copy, in place (a song not rated keeps none).
+     * A list that is played goes through the minimum rating (owner, 2026-11-11), which has nothing
+     * to judge a song by without it. Synchronous: call it off the main thread.
+     */
+    @JvmStatic
+    fun <T : List<Child>> rate(dao: BrowseDao, songs: T): T {
+        if (songs.isEmpty()) return songs
+        val ratings = dao.ratingsOfSongs(songs.map { it.id }).associate { it.id to it.number }
+        for (song in songs) ratings[song.id]?.let { song.userRating = it }
+        return songs
+    }
 
     @JvmStatic
     fun genre(r: GenreRow): Genre = Genre().apply {

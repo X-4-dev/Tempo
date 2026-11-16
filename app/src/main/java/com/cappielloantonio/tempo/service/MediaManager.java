@@ -871,7 +871,7 @@ public class MediaManager {
                     Log.d(TAG, "addMixIfQueueStartsWith: adding " + fresh.size() + " of " + media.size() + " items");
                     if (!fresh.isEmpty()) {
                         int index = browser.getCurrentMediaItemIndex() + 1;
-                        enqueueDatabase(fresh, false, index);
+                        enqueueDatabase(browser, fresh, index);
                         browser.addMediaItems(index, forQueueOn(browser, items));
                     }
                 });
@@ -893,10 +893,10 @@ public class MediaManager {
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
                     if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
-                        enqueueDatabase(snapshot, false, current + 1);
+                        enqueueDatabase(browser, snapshot, current + 1);
                         insertPlayNext(browser, items);
                     } else {
-                        enqueueDatabase(snapshot, false, browser.getMediaItemCount());
+                        enqueueDatabase(browser, snapshot, browser.getMediaItemCount());
                         browser.addMediaItems(forQueueOn(browser, items));
                     }
                 });
@@ -916,10 +916,10 @@ public class MediaManager {
                     // An empty queue reports index 0, not C.INDEX_UNSET, so its size decides
                     int current = browser.getCurrentMediaItemIndex();
                     if (playImmediatelyAfter && browser.getMediaItemCount() > 0) {
-                        enqueueDatabase(media, false, current + 1);
+                        enqueueDatabase(browser, Collections.singletonList(media), current + 1);
                         insertPlayNext(browser, Collections.singletonList(item));
                     } else {
-                        enqueueDatabase(media, false, browser.getMediaItemCount());
+                        enqueueDatabase(browser, Collections.singletonList(media), browser.getMediaItemCount());
                         browser.addMediaItems(forQueueOn(browser, Collections.singletonList(item)));
                     }
                 });
@@ -1260,7 +1260,8 @@ public class MediaManager {
 
             @Override
             public void onSongs(@NonNull List<Child> media) {
-                appendMix(mediaItem, player, media);
+                // A mix like the others: without the songs below the minimum rating
+                appendMix(mediaItem, player, RatingRepository.withMinimum(media));
             }
         });
     }
@@ -1290,7 +1291,7 @@ public class MediaManager {
                     return;
                 }
                 int insertAt = player.getMediaItemCount();
-                enqueueDatabase(snapshot, false, insertAt);
+                enqueueDatabase(player, snapshot, insertAt);
                 player.addMediaItems(insertAt, forQueueOn(player, items));
                 playNextUnderShuffle(player, insertAt, items.size());
             });
@@ -1344,13 +1345,27 @@ public class MediaManager {
     // that order. Lists are copied first because callers keep changing theirs (the queue page passes
     // its adapter's list).
 
-    private static void enqueueDatabase(List<Child> media, boolean reset, int afterIndex) {
+    /**
+     * Stores songs put on {@code player} at {@code index}. The table can hold rows the player doesn't
+     * (offline, the songs not downloaded), so a player position isn't a row position, as for the
+     * queue page's edits (v1 review PB-2, which left the inserts out): the songs go after the row of
+     * the player's item before them, found by id ({@link #playerPlaces}' rule). Main thread.
+     */
+    private static void enqueueDatabase(Player player, List<Child> media, int index) {
         List<Child> snapshot = new ArrayList<>(media);
-        backgroundExecutor.execute(() -> getQueueRepository().insertAll(snapshot, reset, afterIndex));
-    }
-
-    private static void enqueueDatabase(Child media, boolean reset, int afterIndex) {
-        backgroundExecutor.execute(() -> getQueueRepository().insert(media, reset, afterIndex));
+        String before = null;
+        int occurrence = 0;
+        MediaItem last = index > 0 && index <= player.getMediaItemCount() ? player.getMediaItemAt(index - 1) : null;
+        if (last != null) {
+            before = last.mediaId;
+            for (int i = 0; i < index - 1; i++) {
+                MediaItem item = player.getMediaItemAt(i);
+                if (item != null && before.equals(item.mediaId)) occurrence++;
+            }
+        }
+        String beforeId = before;
+        int k = occurrence;
+        backgroundExecutor.execute(() -> getQueueRepository().insertAllAfter(snapshot, index, beforeId, k));
     }
 
     // The same songs in a new order or fewer of them: each keeps its resume point

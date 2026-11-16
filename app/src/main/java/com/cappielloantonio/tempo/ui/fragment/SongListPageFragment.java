@@ -27,6 +27,7 @@ import com.cappielloantonio.tempo.databinding.FragmentSongListPageBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.PaginationScrollListener;
 import com.cappielloantonio.tempo.service.MediaManager;
 import com.cappielloantonio.tempo.subsonic.models.Child;
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.ui.activity.PlayerHost;
 import com.cappielloantonio.tempo.ui.adapter.SongHorizontalAdapter;
 import com.cappielloantonio.tempo.util.Constants;
@@ -181,7 +182,9 @@ public class SongListPageFragment extends Fragment implements Navigates {
                     } else {
                         // A copy: the page shows this very list, so shuffling it reordered the rows
                         // under the user, and taps played other songs than the ones shown (VM-1)
-                        List<Child> shuffled = new ArrayList<>(songs);
+                        // A played list goes through the minimum rating (owner, 2026-11-11)
+                        List<Child> shuffled = RatingRepository.withMinimum(songs);
+                        if (shuffled.isEmpty()) return;
                         Collections.shuffle(shuffled);
                         MediaManager.startQueue(mediaBrowserListenableFuture, shuffled.subList(0, Math.min(MAX_SHUFFLED, shuffled.size())), 0, queueSource());
                     }
@@ -380,7 +383,10 @@ public class SongListPageFragment extends Fragment implements Navigates {
     @Override
     public void onMediaClick(Bundle bundle) {
         UIUtil.hideKeyboard(requireView());
-        MediaManager.startQueue(mediaBrowserListenableFuture, bundle.getParcelableArrayList(Constants.TRACKS_OBJECT), bundle.getInt(Constants.ITEM_POSITION), queueSource());
+        List<Child> tracks = bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
+        if (tracks == null) return;
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(tracks, bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, tapped.songs, tapped.position, queueSource());
         host.showMiniPlayer();
     }
 

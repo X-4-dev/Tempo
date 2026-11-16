@@ -9,6 +9,7 @@ import androidx.media3.session.MediaBrowser
 import com.cappielloantonio.tempo.AppContainer
 import com.cappielloantonio.tempo.library.LocalLibrary
 import com.cappielloantonio.tempo.model.QueueSource
+import com.cappielloantonio.tempo.repository.RatingRepository
 import com.cappielloantonio.tempo.search.LocalSearch
 import com.cappielloantonio.tempo.search.SearchSpec
 import com.cappielloantonio.tempo.search.SearchType
@@ -206,7 +207,8 @@ class BlendViewModel : ViewModel() {
     /** Plays the songs shown, in order or shuffled, as the blend's queue. */
     @UnstableApi
     fun playAll(browser: Supplier<ListenableFuture<MediaBrowser>?>, shuffle: Boolean, onStarted: Runnable) {
-        val shown = shownSongs()
+        // A played list goes through the minimum rating (owner, 2026-11-11)
+        val shown = RatingRepository.withMinimum(shownSongs())
         if (shown.isEmpty()) return
         val queue = if (shuffle) shown.shuffled() else shown
         start(browser, queue, 0, onStarted)
@@ -216,7 +218,8 @@ class BlendViewModel : ViewModel() {
     @UnstableApi
     fun playTapped(browser: Supplier<ListenableFuture<MediaBrowser>?>, songs: List<Child>, index: Int, onStarted: Runnable) {
         if (index !in songs.indices) return
-        start(browser, songs, index, onStarted)
+        val tapped = RatingRepository.aroundTapped(songs, index)
+        start(browser, tapped.songs, tapped.position, onStarted)
     }
 
     @UnstableApi

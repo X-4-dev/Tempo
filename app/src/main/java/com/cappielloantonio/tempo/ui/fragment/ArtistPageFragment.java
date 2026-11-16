@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.ui.fragment;
 
+import com.cappielloantonio.tempo.repository.RatingRepository;
 import com.cappielloantonio.tempo.ui.MediaActions;
 import com.cappielloantonio.tempo.ui.activity.base.PlayerConnection;
 import com.cappielloantonio.tempo.search.SearchScope;
@@ -262,8 +263,9 @@ public class ArtistPageFragment extends Fragment implements Navigates {
             // meanwhile, through the browser of the screen shown then (MediaActions.Later)
             MediaActions.Later later = MediaActions.later(requireActivity());
             QueueSource source = artistSource(QueueSource.Type.ARTIST_SHUFFLE, R.string.queue_name_artist_shuffle);
-            LiveDataUtils.observeAnswer(artistPageViewModel.getArtistShuffleList(), songs -> {
-                if (songs != null && !songs.isEmpty()) {
+            LiveDataUtils.observeAnswer(artistPageViewModel.getArtistShuffleList(), read -> {
+                List<Child> songs = RatingRepository.withMinimum(read);
+                if (!songs.isEmpty()) {
                     later.play(songs, source);
                 } else {
                     Toast.makeText(later.app(), R.string.artist_error_retrieving_tracks, Toast.LENGTH_SHORT).show();
@@ -388,7 +390,10 @@ public class ArtistPageFragment extends Fragment implements Navigates {
     public void onMediaClick(Bundle bundle) {
         // The page shows the first few top songs; the queue takes them all, from the one tapped
         List<Child> songs = topSongs != null ? topSongs : bundle.getParcelableArrayList(Constants.TRACKS_OBJECT);
-        MediaManager.startQueue(mediaBrowserListenableFuture, songs, bundle.getInt(Constants.ITEM_POSITION),
+        if (songs == null) return;
+        // The tapped song whatever its rating, the others through the minimum
+        RatingRepository.Tapped tapped = RatingRepository.aroundTapped(songs, bundle.getInt(Constants.ITEM_POSITION));
+        MediaManager.startQueue(mediaBrowserListenableFuture, tapped.songs, tapped.position,
                 artistSource(QueueSource.Type.ARTIST_TOP, R.string.queue_name_artist_top));
         host.showMiniPlayer();
     }

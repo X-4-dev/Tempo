@@ -30,7 +30,7 @@ object LocalArtistData {
     /** The artist's synced top songs, in the server's order. */
     @JvmStatic
     fun topSongs(db: LibraryDatabase, artistId: String, count: Int): List<Child> =
-        topRows(db.browseDao(), artistId).take(count).map(LocalMapping::song)
+        LocalMapping.rate(db.browseDao(), topRows(db.browseDao(), artistId).take(count).map(LocalMapping::song))
 
     /** The synced top songs, in the server's order. */
     private fun topRows(dao: BrowseDao, artistId: String): List<SongRow> {
