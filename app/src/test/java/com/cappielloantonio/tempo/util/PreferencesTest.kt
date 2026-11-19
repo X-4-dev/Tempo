@@ -183,12 +183,18 @@ class PreferencesTest {
     }
 
     @Test
-    fun theUnreachableServerDialogShowsAtMostOnceADay() {
+    fun theUnreachableServerDialogShowsAtMostOnceAnHour() {
         assertTrue(Preferences.showServerUnreachableDialog())
 
         Preferences.setServerUnreachableDatetime()
-
         assertFalse(Preferences.showServerUnreachableDialog())
+
+        // Its text says "you won't be asked again for an hour" (it waited a day before)
+        store.edit().putLong("server_unreachable", System.currentTimeMillis() - 59 * 60_000L).apply()
+        assertFalse(Preferences.showServerUnreachableDialog())
+
+        store.edit().putLong("server_unreachable", System.currentTimeMillis() - 61 * 60_000L).apply()
+        assertTrue(Preferences.showServerUnreachableDialog())
     }
 
     @Test

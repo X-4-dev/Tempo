@@ -45,7 +45,7 @@ class MainActivityPartsTest {
     @Before
     fun setUp() {
         screen = MainScreen()
-        // Asked at most once a day: the clock here starts near 0, so "never asked" is a day before it
+        // Asked at most once an hour: the clock here starts near 0, so "never asked" is long before it
         screen.store.edit().putLong(SERVER_UNREACHABLE, -2 * 86_400_000L).putLong("sign_in_again_asked", -2 * 86_400_000L).apply()
     }
 
