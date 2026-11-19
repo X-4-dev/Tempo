@@ -223,6 +223,9 @@
     <string name="server_unreachable_dialog_positive_button">Continue anyway</string>
     <string name="server_unreachable_dialog_summary">Can\'t reach your server. If you continue, you won\'t be asked again for an hour.</string>
     <string name="server_unreachable_dialog_title">Server unreachable</string>
+    <string name="tailscale_off_title">Tailscale is off</string>
+    <string name="tailscale_off_summary">Tempo can\'t reach your server while Tailscale is off.</string>
+    <string name="tailscale_off_open">Open Tailscale</string>
     <string name="sign_in_again_dialog_negative_button">Not now</string>
     <string name="sign_in_again_dialog_positive_button">Go to login</string>
     <string name="sign_in_again_dialog_summary">The server didn\'t accept the saved login. Its password may have changed.</string>

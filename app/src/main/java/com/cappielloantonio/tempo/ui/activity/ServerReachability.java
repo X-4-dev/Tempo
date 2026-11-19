@@ -17,8 +17,10 @@ import com.cappielloantonio.tempo.subsonic.ServerAddress;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog;
+import com.cappielloantonio.tempo.ui.dialog.TailscaleOffDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.util.TailscaleStatus;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 
 import java.util.function.Supplier;
@@ -128,7 +130,11 @@ final class ServerReachability implements DefaultLifecycleObserver {
             inFlight = false;
 
             if (subsonicResponse == null) {
-                if (Preferences.showServerUnreachableDialog()) askAboutTheServer();
+                if (Preferences.showServerUnreachableDialog()) {
+                    // Online with Tailscale off: say that, not just "unreachable" (Tailscale-off alert spec)
+                    if (TailscaleStatus.blocksServer(activity)) askAboutTailscale(TailscaleOffDialog.ORIGIN_OPENING);
+                    else askAboutTheServer();
+                }
             } else {
                 if (askToSignInAgainIfRejected(subsonicResponse)) return;
                 if (refuseIfNotNavidrome(subsonicResponse)) return;
@@ -143,8 +149,21 @@ final class ServerReachability implements DefaultLifecycleObserver {
      */
     private void askAboutTheServer() {
         FragmentManager fragments = activity.getSupportFragmentManager();
-        if (fragments.isStateSaved() || fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        if (fragments.isStateSaved() || aServerQuestionIsUp(fragments)) return;
         new ServerUnreachableDialog().showNow(fragments, ServerUnreachableDialog.TAG);
+    }
+
+    /** "Tailscale is off", once, under the same guards as the question about the server. */
+    void askAboutTailscale(int origin) {
+        FragmentManager fragments = activity.getSupportFragmentManager();
+        if (fragments.isStateSaved() || aServerQuestionIsUp(fragments)) return;
+        TailscaleOffDialog.newInstance(origin).showNow(fragments, TailscaleOffDialog.TAG);
+    }
+
+    // Either question up: a second one, of either kind, isn't put over it
+    private static boolean aServerQuestionIsUp(FragmentManager fragments) {
+        return fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null
+                || fragments.findFragmentByTag(TailscaleOffDialog.TAG) != null;
     }
 
     /**

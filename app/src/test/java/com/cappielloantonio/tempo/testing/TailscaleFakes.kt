@@ -39,13 +39,19 @@ object TailscaleFakes {
     fun installed() {
         val packages = shadowOf(context.packageManager)
         packages.installPackage(PackageInfo().apply { packageName = TailscaleStatus.PACKAGE })
-        val launcher = ComponentName(TailscaleStatus.PACKAGE, "${TailscaleStatus.PACKAGE}.MainActivity")
         packages.addActivityIfNotPresent(launcher)
         packages.addIntentFilterForActivity(launcher, IntentFilter(Intent.ACTION_MAIN).apply { addCategory(Intent.CATEGORY_LAUNCHER) })
     }
 
+    /** Its activity first: Robolectric keeps a removed package's activities, and then trips on them. */
     @JvmStatic
-    fun uninstalled() = shadowOf(context.packageManager).removePackage(TailscaleStatus.PACKAGE)
+    fun uninstalled() {
+        val packages = shadowOf(context.packageManager)
+        packages.removeActivity(launcher)
+        packages.removePackage(TailscaleStatus.PACKAGE)
+    }
+
+    private val launcher = ComponentName(TailscaleStatus.PACKAGE, "${TailscaleStatus.PACKAGE}.MainActivity")
 
     /** The phone holds no tailnet address. */
     @JvmStatic

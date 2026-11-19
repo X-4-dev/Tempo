@@ -11,6 +11,9 @@ import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
 import com.cappielloantonio.tempo.testing.MainScreen
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
 import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog
+import com.cappielloantonio.tempo.ui.dialog.TailscaleOffDialog
+import com.cappielloantonio.tempo.testing.TailscaleFakes
+import com.cappielloantonio.tempo.util.TailscaleStatus
 import com.cappielloantonio.tempo.util.Preferences
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -232,6 +235,144 @@ class MainActivityPartsTest {
         screen.idle()
 
         assertEquals(1, unreachableDialogs().size)
+    }
+
+    // ---- The Tailscale check (docs/superpowers/specs/2026-11-19-tailscale-off-alert-design.md) ----
+
+    private fun tailscaleDialogs() =
+        screen.activity.supportFragmentManager.fragments.filterIsInstance<TailscaleOffDialog>()
+
+    private fun pressTailscale(button: Int) {
+        (tailscaleDialogs().single().dialog as androidx.appcompat.app.AlertDialog).getButton(button).performClick()
+        screen.idle()
+    }
+
+    // The activities started for Tailscale (the notification permission is asked at launch too)
+    private fun tailscaleStarts(): Int =
+        generateSequence { shadowOf(screen.activity).nextStartedActivity }
+            .count { (it.component?.packageName ?: it.`package`) == TailscaleStatus.PACKAGE }
+
+    /** Signed in, online, Tailscale installed and off, and the server not answering. */
+    private fun serverDownWithTailscaleOff() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.off()
+        screen.signedIn().launch()
+        screen.server.last("ping").fail()
+        screen.idle()
+    }
+
+    @Test
+    fun aServerThatDoesntAnswerWithTailscaleOffSaysTailscaleIsOff() {
+        serverDownWithTailscaleOff()
+
+        assertEquals(1, tailscaleDialogs().size)
+        assertTrue(unreachableDialogs().isEmpty())
+    }
+
+    @Test
+    fun withTailscaleOnTheGenericQuestionStays() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.on()
+        screen.signedIn().launch()
+
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, unreachableDialogs().size)
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun withoutTailscaleInstalledTheGenericQuestionStays() {
+        TailscaleFakes.online()
+        TailscaleFakes.off()
+        screen.signedIn().launch()
+
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, unreachableDialogs().size)
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun offlineTheGenericQuestionStays() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.off()
+        screen.signedIn().launch()
+        TailscaleFakes.offline()
+
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, unreachableDialogs().size)
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun continueAnywayQuietsBothQuestionsForAnHour() {
+        serverDownWithTailscaleOff()
+
+        pressTailscale(android.content.DialogInterface.BUTTON_NEGATIVE)
+        assertTrue(tailscaleDialogs().isEmpty())
+        assertTrue(!Preferences.showServerUnreachableDialog())
+
+        screen.controller().pause().stop()
+        screen.controller().start().resume()
+        screen.idle()
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertTrue(tailscaleDialogs().isEmpty())
+        assertTrue(unreachableDialogs().isEmpty())
+    }
+
+    @Test
+    fun openTailscaleStartsTailscaleAndDoesntQuiet() {
+        serverDownWithTailscaleOff()
+
+        pressTailscale(android.content.DialogInterface.BUTTON_POSITIVE)
+
+        assertEquals(1, tailscaleStarts())
+        assertTrue(tailscaleDialogs().isEmpty())
+        assertTrue(Preferences.showServerUnreachableDialog())
+    }
+
+    @Test
+    fun openTailscaleAfterItWasUninstalledJustCloses() {
+        serverDownWithTailscaleOff()
+        TailscaleFakes.uninstalled()
+
+        pressTailscale(android.content.DialogInterface.BUTTON_POSITIVE)
+
+        assertEquals(0, tailscaleStarts())
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun goToLoginFromTheTailscaleQuestionLogsOut() {
+        serverDownWithTailscaleOff()
+
+        pressTailscale(android.content.DialogInterface.BUTTON_NEUTRAL)
+
+        assertEquals(R.id.loginFragment, screen.destination)
+    }
+
+    @Test
+    fun aSecondFailedCheckDoesntStackASecondTailscaleQuestion() {
+        serverDownWithTailscaleOff()
+
+        screen.controller().pause().stop()
+        screen.controller().start().resume()
+        screen.idle()
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        assertEquals(1, tailscaleDialogs().size)
+        assertTrue(unreachableDialogs().isEmpty())
     }
 
     // NET-6: a password changed on the server made every page load nothing, and nothing said why
