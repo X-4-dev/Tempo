@@ -12,6 +12,7 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.cappielloantonio.tempo.subsonic.ServerAddress
 import com.cappielloantonio.tempo.util.NetworkMonitor
+import com.cappielloantonio.tempo.util.TailscaleStatus
 import java.io.EOFException
 
 /**
@@ -41,6 +42,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     private var attempt = 0
     private var skips = 0
     private var songEndedTooSoon = C.INDEX_UNSET
+    // This outage's Tailscale notice is up; kept through the give-up, ended by playing again or release
+    private var tailscaleNoticed = false
 
     private val retry = Runnable { tryRecover() }
 
@@ -78,6 +81,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         if (attempt >= RETRY_DELAYS_MS.size) {
             Log.w(TAG, "Giving up automatic recovery after $attempt attempts")
             stop()
+            // Turning Tailscale on no longer resumes by itself: the notice says to press Play
+            if (tailscaleNoticed) TailscaleOffNotice.show(context, gaveUp = true)
             return
         }
 
@@ -92,6 +97,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
             if (recovering) Log.d(TAG, "Recovered after $attempt attempt(s)")
             stop()
             skips = 0
+            clearTailscaleNotice()
         }
     }
 
@@ -104,6 +110,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     fun release() {
         released = true
         stop()
+        clearTailscaleNotice()
         player.removeListener(this)
         NetworkMonitor.unlisten(context, networkListener)
     }
@@ -113,10 +120,34 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         // The address may be what failed (NET-2): playback started at home on the local address
         // retried it for ever once the phone had left. Decided again first, then the stream opened
         // again (it is built from the address in use as it opens, SongUri)
-        ServerAddress.decide {
+        ServerAddress.decide { localAnswer ->
+            // The service went, or something else (the user's Play) cleared the error meanwhile
+            if (released || player.playerError == null) return@decide
+            noticeTailscale(localAnswer == null)
             // Re-preparing resumes from the current position; a failure lands in onPlayerError again
-            if (!released && player.playerError != null) player.prepare()
+            player.prepare()
         }
+    }
+
+    /**
+     * Says Tailscale is off, once the address has been decided again: right after a network change
+     * the public address is in use while the local one may answer (ServerAddress), so the first
+     * error alone says nothing (Tailscale-off alert spec). Clears a notice Tailscale no longer earns
+     * (on now, or the local address answers).
+     */
+    private fun noticeTailscale(publicAddressInUse: Boolean) {
+        if (publicAddressInUse && TailscaleStatus.blocksServer(context)) {
+            tailscaleNoticed = true
+            TailscaleOffNotice.show(context, gaveUp = false)
+        } else {
+            clearTailscaleNotice()
+        }
+    }
+
+    private fun clearTailscaleNotice() {
+        if (!tailscaleNoticed) return
+        tailscaleNoticed = false
+        TailscaleOffNotice.clear(context)
     }
 
     private fun skip(error: PlaybackException) {
