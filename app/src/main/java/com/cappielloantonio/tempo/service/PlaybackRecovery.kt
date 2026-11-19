@@ -8,6 +8,7 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.cappielloantonio.tempo.subsonic.ServerAddress
@@ -101,6 +102,12 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         }
     }
 
+    // The queue cleared (Go to login, a queue emptied): nothing is left to press Play on, so no
+    // "Turn Tailscale on, then press Play" stays behind
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        if (timeline.isEmpty) clearTailscaleNotice()
+    }
+
     // What ended too soon was at that place in the queue: another song there, or this one much later
     // (repeat all), hasn't had its retry
     override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -133,14 +140,21 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
      * Says Tailscale is off, once the address has been decided again: right after a network change
      * the public address is in use while the local one may answer (ServerAddress), so the first
      * error alone says nothing (Tailscale-off alert spec). Clears a notice Tailscale no longer earns
-     * (on now, or the local address answers).
+     * (on now, uninstalled, or the local address answers). Offline, or the addresses unread, says
+     * nothing of Tailscale: the notice stays, so a dead zone doesn't end the outage and ask again.
      */
     private fun noticeTailscale(publicAddressInUse: Boolean) {
-        if (publicAddressInUse && TailscaleStatus.blocksServer(context)) {
-            tailscaleNoticed = true
-            TailscaleOffNotice.show(context, gaveUp = false)
-        } else {
+        if (!publicAddressInUse) {
             clearTailscaleNotice()
+            return
+        }
+        when (TailscaleStatus.state(context)) {
+            TailscaleStatus.State.OFF -> if (NetworkMonitor.state(context).online) {
+                tailscaleNoticed = true
+                TailscaleOffNotice.show(context, gaveUp = false)
+            }
+            TailscaleStatus.State.CONNECTED, TailscaleStatus.State.NOT_INSTALLED -> clearTailscaleNotice()
+            TailscaleStatus.State.UNKNOWN -> {}
         }
     }
 

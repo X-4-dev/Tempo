@@ -6,6 +6,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
@@ -57,6 +58,10 @@ final class ServerReachability implements DefaultLifecycleObserver {
         // Not asked over another server question: answered as seen, so a rotation doesn't bring it back
         TailscaleOffNotice.getPlaybackStopped().observe(activity, stopped -> {
             if (!Boolean.TRUE.equals(stopped)) return;
+            // This very question, restored by a rotation and not answered yet: it stays up (marking it
+            // answered would close it through its own observer)
+            Fragment up = activity.getSupportFragmentManager().findFragmentByTag(TailscaleOffDialog.TAG);
+            if (up instanceof TailscaleOffDialog && ((TailscaleOffDialog) up).getAsksAboutPlayback()) return;
             if (aServerQuestionIsUp(activity.getSupportFragmentManager())) TailscaleOffNotice.acknowledge();
             else askAboutTailscale(TailscaleOffDialog.ORIGIN_PLAYBACK);
         });

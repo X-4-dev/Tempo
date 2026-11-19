@@ -30,6 +30,9 @@ object TailscaleOffNotice {
 
     private val stopped = MutableLiveData(false)
     private var outage = false
+    // The text this outage's notification was last posted with: retries don't post it again, so
+    // one swiped away or tapped stays gone until the text changes (the give-up)
+    private var postedGaveUp: Boolean? = null
 
     /** True while playback is stopped by Tailscale being off and the app hasn't been told yet. */
     @JvmStatic
@@ -38,7 +41,7 @@ object TailscaleOffNotice {
     /** Posts or updates the notification; raises [playbackStopped] on an outage's first show only. */
     @JvmStatic
     fun show(context: Context, gaveUp: Boolean) {
-        post(context.applicationContext, gaveUp)
+        if (postedGaveUp != gaveUp && post(context.applicationContext, gaveUp)) postedGaveUp = gaveUp
         if (!outage) {
             outage = true
             stopped.value = true
@@ -49,6 +52,7 @@ object TailscaleOffNotice {
     @JvmStatic
     fun clear(context: Context) {
         outage = false
+        postedGaveUp = null
         if (stopped.value != false) stopped.value = false
         NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
@@ -63,13 +67,15 @@ object TailscaleOffNotice {
     @JvmStatic
     fun reset() {
         outage = false
+        postedGaveUp = null
         stopped.value = false
     }
 
-    private fun post(context: Context, gaveUp: Boolean) {
+    // True once posted
+    private fun post(context: Context, gaveUp: Boolean): Boolean {
         val notifications = NotificationManagerCompat.from(context)
         // Not allowed (Android 13+ permission, or turned off): the in-app question still comes
-        if (!notifications.areNotificationsEnabled()) return
+        if (!notifications.areNotificationsEnabled()) return false
         createChannel(context)
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID)
@@ -86,8 +92,10 @@ object TailscaleOffNotice {
         }
         try {
             notifications.notify(NOTIFICATION_ID, builder.build())
+            return true
         } catch (e: SecurityException) {
             Log.w(TAG, "Notification not posted: $e")
+            return false
         }
     }
 

@@ -500,6 +500,18 @@ class MainActivityPartsTest {
     }
 
     @Test
+    fun anUnansweredPlaybackQuestionStaysUpAcrossRotation() {
+        playingWithTheServerAnswering()
+        playbackStops()
+
+        screen.recreate()
+        screen.idle()
+
+        assertEquals(1, tailscaleDialogs().size)
+        assertEquals(true, TailscaleOffNotice.playbackStopped.value)
+    }
+
+    @Test
     fun aRestoredPlaybackQuestionClosesIfMusicCameBack() {
         playingWithTheServerAnswering()
         playbackStops()

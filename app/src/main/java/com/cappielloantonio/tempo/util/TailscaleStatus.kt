@@ -26,12 +26,18 @@ object TailscaleStatus {
 
     private val TAILNET_V6_PREFIX = byteArrayOf(0xfd.toByte(), 0x7a, 0x11, 0x5c, 0xa1.toByte(), 0xe0.toByte())
 
+    // VPN interfaces only (Android names them tunN): a carrier's CGNAT hands mobile interfaces
+    // 100.64.0.0/10 addresses too, which read as Tailscale on while it was off
     private val realAddresses: () -> List<InetAddress> = {
         val interfaces = NetworkInterface.getNetworkInterfaces()?.toList().orEmpty()
-        interfaces.filter { it.isUp }.flatMap { it.inetAddresses.toList() }
+        interfaces.filter { it.isUp && isVpnInterface(it.name) }.flatMap { it.inetAddresses.toList() }
     }
 
-    /** The phone's addresses on up interfaces; tests replace it. May throw [java.net.SocketException]. */
+    /** A VPN's interface: Android's VpnService names them tunN. */
+    @JvmStatic
+    fun isVpnInterface(name: String): Boolean = name.startsWith("tun")
+
+    /** The phone's addresses on up VPN interfaces; tests replace it. May throw [java.net.SocketException]. */
     @VisibleForTesting
     @JvmStatic
     var addresses: () -> List<InetAddress> = realAddresses

@@ -48,6 +48,17 @@ class TailscaleStatusTest {
         }
     }
 
+    // A carrier's CGNAT gives the mobile interface a 100.64.0.0/10 address too: only VPN
+    // interfaces (Android names them tunN) can hold Tailscale's
+    @Test
+    fun onlyVpnInterfacesAreRead() {
+        assertTrue(TailscaleStatus.isVpnInterface("tun0"))
+        assertTrue(TailscaleStatus.isVpnInterface("tun12"))
+        for (name in listOf("rmnet_data0", "rmnet0", "ccmni1", "wlan0", "eth0", "lo", "dummy0")) {
+            assertFalse(name, TailscaleStatus.isVpnInterface(name))
+        }
+    }
+
     @Test
     fun withoutTailscaleInstalledItsNotInstalled() {
         TailscaleStatus.addresses = { listOf(address("100.64.0.5")) }

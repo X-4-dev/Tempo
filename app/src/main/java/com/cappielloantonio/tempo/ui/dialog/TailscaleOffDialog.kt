@@ -24,6 +24,9 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 class TailscaleOffDialog : DialogFragment() {
     private val origin: Int get() = requireArguments().getInt(ARG_ORIGIN, ORIGIN_OPENING)
 
+    /** Raised by playback stopping (not by the opening check). */
+    val asksAboutPlayback: Boolean get() = origin == ORIGIN_PLAYBACK
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Raised by playback: closes once music plays again, also if that happened while away

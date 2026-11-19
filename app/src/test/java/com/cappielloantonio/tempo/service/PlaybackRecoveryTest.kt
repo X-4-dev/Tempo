@@ -577,4 +577,44 @@ class PlaybackRecoveryTest {
             clearTailscale()
         }
     }
+
+    @Test
+    fun aDeadZoneDuringTheOutageKeepsTheNoticeAndDoesntAskAgain() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            TailscaleOffNotice.acknowledge()
+
+            TailscaleFakes.offline()
+            recovery.onPlayerError(networkError)
+            after(5_000)
+            assertNotNull("offline says nothing of Tailscale", tailscaleNotice())
+
+            TailscaleFakes.online()
+            recovery.onPlayerError(networkError)
+            after(10_000)
+            assertNotNull(tailscaleNotice())
+            assertEquals("the answered question isn't asked again", false, TailscaleOffNotice.playbackStopped.value)
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun anEmptiedQueueClearsTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            recovery.onTimelineChanged(androidx.media3.common.Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
 }

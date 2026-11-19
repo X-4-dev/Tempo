@@ -144,4 +144,16 @@ class TailscaleOffNoticeTest {
         assertTrue(posted().isEmpty())
         assertEquals(true, TailscaleOffNotice.playbackStopped.value)
     }
+
+    @Test
+    fun aRetryDoesntBringBackANotificationSwipedAway() {
+        TailscaleOffNotice.show(context, gaveUp = false)
+        manager.cancel(TailscaleOffNotice.NOTIFICATION_ID)
+
+        TailscaleOffNotice.show(context, gaveUp = false)
+        assertTrue(shadowOf(manager).activeNotifications.isEmpty())
+
+        TailscaleOffNotice.show(context, gaveUp = true)
+        assertEquals(1, shadowOf(manager).activeNotifications.size)
+    }
 }
