@@ -482,7 +482,7 @@ class PlaybackRecoveryTest {
     }
 
     @Test
-    fun playingAgainClearsTheNotice() {
+    fun playingSteadilyForThirtySecondsClearsTheNotice() {
         tailscaleOff()
         failing()
         try {
@@ -490,9 +490,61 @@ class PlaybackRecoveryTest {
             after(2_000)
 
             recovery.onPlaybackStateChanged(Player.STATE_READY)
+            after(29_999)
+            assertNotNull("a few seconds of cached audio aren't the music back", tailscaleNotice())
 
+            after(1)
             assertNull(tailscaleNotice())
             assertEquals(false, TailscaleOffNotice.playbackStopped.value)
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    // Device check 2026-11-19: a partly cached song played a few seconds, failed, played again...
+    // and each "ready" ended the outage, so the alert came back with sound every 15-30 s
+    @Test
+    fun aStutterOnCachedAudioStaysOneOutage() {
+        tailscaleOff()
+        failing()
+        val raised = mutableListOf<Boolean>()
+        val observer = androidx.lifecycle.Observer<Boolean> { if (it) raised += it }
+        TailscaleOffNotice.playbackStopped.observeForever(observer)
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            assertEquals(1, raised.size)
+
+            repeat(3) {
+                recovery.onPlaybackStateChanged(Player.STATE_READY)
+                after(8_000)
+                recovery.onPlayerError(networkError)
+                after(2_000)
+            }
+
+            assertNotNull(tailscaleNotice())
+            assertEquals("asked once for the whole stutter", 1, raised.size)
+            // and the error after each short play stops the wait: no clear 30 s after the first ready
+            after(30_000)
+            assertNotNull(tailscaleNotice())
+        } finally {
+            TailscaleOffNotice.playbackStopped.removeObserver(observer)
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun releaseDuringTheSteadyWaitClearsAtOnce() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            recovery.onPlaybackStateChanged(Player.STATE_READY)
+
+            recovery.release()
+
+            assertNull(tailscaleNotice())
         } finally {
             clearTailscale()
         }

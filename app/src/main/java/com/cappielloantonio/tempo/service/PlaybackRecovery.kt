@@ -48,6 +48,9 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
 
     private val retry = Runnable { tryRecover() }
 
+    // Playing steadily again ends the Tailscale outage; a short play is cached audio (owner, option B)
+    private val playingSteadily = Runnable { clearTailscaleNotice() }
+
     // A network again, or another one (NetworkMonitor, code health NET-4): retry at once
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (recovering && now.online && (!before.online || before.network != now.network)) {
@@ -63,6 +66,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        // Not steady after all: the outage goes on
+        handler.removeCallbacks(playingSteadily)
         if (isSongUnreadable(error)) {
             stop()
             skip(error)
@@ -98,7 +103,12 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
             if (recovering) Log.d(TAG, "Recovered after $attempt attempt(s)")
             stop()
             skips = 0
-            clearTailscaleNotice()
+            // A partly cached song plays a few seconds between errors (device check 2026-11-19):
+            // the notice ends only once playback has kept going, so one outage alerts once
+            if (tailscaleNoticed) {
+                handler.removeCallbacks(playingSteadily)
+                handler.postDelayed(playingSteadily, STEADY_PLAY_MS)
+            }
         }
     }
 
@@ -159,6 +169,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     }
 
     private fun clearTailscaleNotice() {
+        handler.removeCallbacks(playingSteadily)
         if (!tailscaleNoticed) return
         tailscaleNoticed = false
         TailscaleOffNotice.clear(context)
@@ -232,5 +243,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
 
         // Unreadable songs skipped in a row before the player is left in its error state
         const val MAX_SKIPS = 3
+
+        // Playing this long without an error ends a Tailscale outage (owner's option B, 2026-11-19)
+        const val STEADY_PLAY_MS = 30_000L
     }
 }
