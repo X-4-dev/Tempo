@@ -13,6 +13,12 @@
          without this; WorkManager happens to merge it in too, but the download job needs it itself -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
+    <!-- Whether Tailscale is installed, and its launch intent (TailscaleStatus): Android 11+
+         hides other apps' packages without this -->
+    <queries>
+        <package android:name="com.tailscale.ipn" />
+    </queries>
+
     <application
         android:name="App"
         android:allowBackup="false"
