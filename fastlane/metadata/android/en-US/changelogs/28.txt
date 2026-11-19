@@ -1,0 +1,8 @@
+Tempo 1.1.0
+
+- AudioMuse mixes: instant mixes and journeys from your library's sound, Blend, Describe and Ask
+- Sounds like: similar artists and albums on their pages
+- One copy of each recording in mixes and shuffles
+- Mini player bar on the play queue page
+- Says when Tailscale is off, with an Open Tailscale button, instead of just "server unreachable"
+- "Continue anyway" on an unreachable server now waits an hour, as it says
