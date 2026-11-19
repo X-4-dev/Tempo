@@ -13,6 +13,7 @@ import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog
 import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog
 import com.cappielloantonio.tempo.ui.dialog.TailscaleOffDialog
 import com.cappielloantonio.tempo.testing.TailscaleFakes
+import com.cappielloantonio.tempo.service.TailscaleOffNotice
 import com.cappielloantonio.tempo.util.TailscaleStatus
 import com.cappielloantonio.tempo.util.Preferences
 import com.google.android.material.bottomnavigation.BottomNavigationView
@@ -373,6 +374,141 @@ class MainActivityPartsTest {
 
         assertEquals(1, tailscaleDialogs().size)
         assertTrue(unreachableDialogs().isEmpty())
+    }
+
+    // ---- Playback stopped by Tailscale being off: the question in the app ----
+
+    private val appContext: android.content.Context get() = screen.activity.applicationContext
+
+    /** Signed in, online, Tailscale off, and the server answering the start's check. */
+    private fun playingWithTheServerAnswering() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.off()
+        screen.signedIn().launch()
+        screen.server.last("ping").reply { it.type = "navidrome"; it.serverVersion = "0.53.3" }
+        screen.idle()
+    }
+
+    private fun playbackStops() {
+        TailscaleOffNotice.show(appContext, gaveUp = false)
+        screen.idle()
+    }
+
+    private fun tailscaleNotificationUp() =
+        shadowOf(appContext.getSystemService(android.app.NotificationManager::class.java)).activeNotifications
+            .any { it.id == TailscaleOffNotice.NOTIFICATION_ID }
+
+    @Test
+    fun playbackStoppingByTailscaleAsksInTheApp() {
+        playingWithTheServerAnswering()
+
+        playbackStops()
+
+        assertEquals(1, tailscaleDialogs().size)
+    }
+
+    @Test
+    fun thePlaybackQuestionIgnoresTheQuietHour() {
+        playingWithTheServerAnswering()
+        Preferences.setServerUnreachableDatetime()
+
+        playbackStops()
+
+        assertEquals(1, tailscaleDialogs().size)
+    }
+
+    @Test
+    fun musicPlayingAgainClosesThePlaybackQuestion() {
+        playingWithTheServerAnswering()
+        playbackStops()
+
+        TailscaleOffNotice.clear(appContext)
+        screen.idle()
+
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun musicPlayingAgainLeavesTheOpeningQuestionUp() {
+        serverDownWithTailscaleOff()
+
+        playbackStops()
+        assertEquals(1, tailscaleDialogs().size)
+        TailscaleOffNotice.clear(appContext)
+        screen.idle()
+
+        assertEquals(1, tailscaleDialogs().size)
+    }
+
+    @Test
+    fun continueAnywayOnThePlaybackQuestionDoesntComeBackOnRotation() {
+        playingWithTheServerAnswering()
+        playbackStops()
+
+        pressTailscale(android.content.DialogInterface.BUTTON_NEGATIVE)
+        screen.recreate()
+
+        assertTrue(tailscaleDialogs().isEmpty())
+        assertTrue(tailscaleNotificationUp())
+        assertTrue("the playback question sets no quiet", Preferences.showServerUnreachableDialog())
+    }
+
+    @Test
+    fun retriesAfterContinueAnywayDontAskAgain() {
+        playingWithTheServerAnswering()
+        playbackStops()
+        pressTailscale(android.content.DialogInterface.BUTTON_NEGATIVE)
+
+        playbackStops()
+        TailscaleOffNotice.show(appContext, gaveUp = true)
+        screen.idle()
+
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun aPlaybackAlertOverTheGenericQuestionDoesntStack() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.on()
+        screen.signedIn().launch()
+        screen.server.last("ping").fail()
+        screen.idle()
+
+        playbackStops()
+
+        assertEquals(1, unreachableDialogs().size)
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun aSkippedPlaybackAlertDoesntComeBackAfterRotation() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.on()
+        screen.signedIn().launch()
+        screen.server.last("ping").fail()
+        screen.idle()
+        playbackStops()
+
+        (unreachableDialogs().single().dialog as androidx.appcompat.app.AlertDialog).getButton(android.content.DialogInterface.BUTTON_POSITIVE).performClick()
+        screen.idle()
+        screen.recreate()
+
+        assertTrue(tailscaleDialogs().isEmpty())
+    }
+
+    @Test
+    fun aRestoredPlaybackQuestionClosesIfMusicCameBack() {
+        playingWithTheServerAnswering()
+        playbackStops()
+
+        screen.controller().pause().stop()
+        TailscaleOffNotice.clear(appContext)
+        screen.recreate()
+
+        assertTrue(tailscaleDialogs().isEmpty())
     }
 
     // NET-6: a password changed on the server made every page load nothing, and nothing said why

@@ -13,6 +13,7 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.service.TailscaleOffNotice;
 import com.cappielloantonio.tempo.subsonic.ServerAddress;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
@@ -48,6 +49,17 @@ final class ServerReachability implements DefaultLifecycleObserver {
         this.mainViewModel = mainViewModel;
         this.logOut = logOut;
         this.onStartSettled = onStartSettled;
+    }
+
+    @Override
+    public void onCreate(@NonNull LifecycleOwner owner) {
+        // Playback stopped by Tailscale being off (PlaybackRecovery): asked here too, quiet hour or not.
+        // Not asked over another server question: answered as seen, so a rotation doesn't bring it back
+        TailscaleOffNotice.getPlaybackStopped().observe(activity, stopped -> {
+            if (!Boolean.TRUE.equals(stopped)) return;
+            if (aServerQuestionIsUp(activity.getSupportFragmentManager())) TailscaleOffNotice.acknowledge();
+            else askAboutTailscale(TailscaleOffDialog.ORIGIN_PLAYBACK);
+        });
     }
 
     @Override

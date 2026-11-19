@@ -9,6 +9,7 @@ import androidx.core.os.bundleOf
 import androidx.fragment.app.DialogFragment
 import androidx.media3.common.util.UnstableApi
 import com.cappielloantonio.tempo.R
+import com.cappielloantonio.tempo.service.TailscaleOffNotice
 import com.cappielloantonio.tempo.ui.activity.PlayerHost
 import com.cappielloantonio.tempo.util.Preferences
 import com.cappielloantonio.tempo.util.TailscaleStatus
@@ -22,6 +23,16 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 @OptIn(markerClass = [UnstableApi::class])
 class TailscaleOffDialog : DialogFragment() {
     private val origin: Int get() = requireArguments().getInt(ARG_ORIGIN, ORIGIN_OPENING)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        // Raised by playback: closes once music plays again, also if that happened while away
+        if (origin == ORIGIN_PLAYBACK) {
+            TailscaleOffNotice.playbackStopped.observe(this) { stopped ->
+                if (stopped == false) dismissAllowingStateLoss()
+            }
+        }
+    }
 
     override fun onCreateDialog(savedInstanceState: Bundle?): Dialog {
         val popup = MaterialAlertDialogBuilder(requireActivity())
@@ -44,16 +55,24 @@ class TailscaleOffDialog : DialogFragment() {
             // Gone since the check (uninstalled): nothing to open, the question just closes
             TailscaleStatus.openIntent(requireContext())?.let { startActivity(it) }
             // No quiet: back in Tempo, the check runs again and asks again if Tailscale is still off
-            dismiss()
+            answered()
         }
         popup.getButton(DialogInterface.BUTTON_NEGATIVE).setOnClickListener {
+            // The playback question reports what just happened: no quiet hour from it
             if (origin == ORIGIN_OPENING) Preferences.setServerUnreachableDatetime()
-            dismiss()
+            answered()
         }
         popup.getButton(DialogInterface.BUTTON_NEUTRAL).setOnClickListener {
             PlayerHost.from(activity)?.quit()
-            dismiss()
+            answered()
         }
+    }
+
+    // Dismissed first, then the playback question marked answered (the notification stays): its
+    // own observer then has nothing left to close
+    private fun answered() {
+        dismiss()
+        if (origin == ORIGIN_PLAYBACK) TailscaleOffNotice.acknowledge()
     }
 
     companion object {
