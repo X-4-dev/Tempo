@@ -10,9 +10,13 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.subsonic.ServerAddress
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse
 import com.cappielloantonio.tempo.testing.AppRule
+import com.cappielloantonio.tempo.testing.TailscaleFakes
+import com.cappielloantonio.tempo.util.TailscaleStatus
 import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
@@ -349,5 +353,320 @@ class PlaybackRecoveryTest {
     @Test
     fun itListensToThePlayerItWasGiven() {
         verify(player).addListener(recovery)
+    }
+
+    // ---- Tailscale off (docs/superpowers/specs/2026-11-19-tailscale-off-alert-design.md) ----
+
+    private val notifications get() = shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
+
+    private fun tailscaleNotice(): android.app.Notification? =
+        notifications.activeNotifications.firstOrNull { it.id == TailscaleOffNotice.NOTIFICATION_ID }?.notification
+
+    private fun noticeText() = tailscaleNotice()?.extras?.getCharSequence(android.app.Notification.EXTRA_TEXT)?.toString()
+
+    /** Online, Tailscale installed and off. */
+    private fun tailscaleOff() {
+        TailscaleFakes.online()
+        TailscaleFakes.installed()
+        TailscaleFakes.off()
+    }
+
+    /** A local address whose probes wait for the test to answer them. */
+    private fun withLocalAddress(): MutableList<(SubsonicResponse?) -> Unit> {
+        Preferences.setServer("https://music.example")
+        Preferences.setLocalAddress("http://192.168.1.2:4533")
+        val probed = mutableListOf<(SubsonicResponse?) -> Unit>()
+        ServerAddress.probe = ServerAddress.Probe { _, answer -> probed += answer }
+        return probed
+    }
+
+    private fun clearTailscale() {
+        TailscaleOffNotice.clear(context)
+        TailscaleOffNotice.reset()
+        TailscaleStatus.reset()
+    }
+
+    @Test
+    fun theFirstErrorAloneRaisesNoTailscaleNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(1_999)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun aRetryWithTailscaleOffRaisesTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            assertNotNull(tailscaleNotice())
+            assertEquals(true, TailscaleOffNotice.playbackStopped.value)
+            verify(player).prepare()
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun atHomeWithTheLocalAddressAnsweringNoNotice() {
+        tailscaleOff()
+        val probed = withLocalAddress()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            probed.single()(SubsonicResponse().apply { status = "ok"; type = "navidrome" })
+
+            assertNull(tailscaleNotice())
+            verify(player).prepare()
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun theLocalAddressNotAnsweringRaisesIt() {
+        tailscaleOff()
+        val probed = withLocalAddress()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            assertNull("not before the local address has answered", tailscaleNotice())
+
+            probed.single()(null)
+
+            assertNotNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun withTailscaleOnNoNotice() {
+        tailscaleOff()
+        TailscaleFakes.on()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun offlineNoNotice() {
+        tailscaleOff()
+        TailscaleFakes.offline()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun playingSteadilyForThirtySecondsClearsTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            recovery.onPlaybackStateChanged(Player.STATE_READY)
+            after(29_999)
+            assertNotNull("a few seconds of cached audio aren't the music back", tailscaleNotice())
+
+            after(1)
+            assertNull(tailscaleNotice())
+            assertEquals(false, TailscaleOffNotice.playbackStopped.value)
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    // Device check 2026-11-19: a partly cached song played a few seconds, failed, played again...
+    // and each "ready" ended the outage, so the alert came back with sound every 15-30 s
+    @Test
+    fun aStutterOnCachedAudioStaysOneOutage() {
+        tailscaleOff()
+        failing()
+        val raised = mutableListOf<Boolean>()
+        val observer = androidx.lifecycle.Observer<Boolean> { if (it) raised += it }
+        TailscaleOffNotice.playbackStopped.observeForever(observer)
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            assertEquals(1, raised.size)
+
+            repeat(3) {
+                recovery.onPlaybackStateChanged(Player.STATE_READY)
+                after(8_000)
+                recovery.onPlayerError(networkError)
+                after(2_000)
+            }
+
+            assertNotNull(tailscaleNotice())
+            assertEquals("asked once for the whole stutter", 1, raised.size)
+            // and the error after each short play stops the wait: no clear 30 s after the first ready
+            after(30_000)
+            assertNotNull(tailscaleNotice())
+        } finally {
+            TailscaleOffNotice.playbackStopped.removeObserver(observer)
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun releaseDuringTheSteadyWaitClearsAtOnce() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            recovery.onPlaybackStateChanged(Player.STATE_READY)
+
+            recovery.release()
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun givingUpChangesTheText() {
+        tailscaleOff()
+        failing()
+        try {
+            val delays = longArrayOf(2_000, 5_000, 10_000, 20_000, 30_000, 60_000, 60_000, 60_000, 60_000)
+            for (delay in delays) {
+                recovery.onPlayerError(networkError)
+                after(delay)
+            }
+            assertEquals(context.getString(com.cappielloantonio.tempo.R.string.tailscale_off_notification_text), noticeText())
+
+            recovery.onPlayerError(networkError)
+
+            assertEquals(context.getString(com.cappielloantonio.tempo.R.string.tailscale_off_notification_text_gave_up), noticeText())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun releaseClearsTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            recovery.release()
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun aProbeAnsweringAfterReleasePostsNothing() {
+        tailscaleOff()
+        val probed = withLocalAddress()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            recovery.release()
+            probed.single()(null)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun tailscaleOnAtALaterRetryClearsTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            assertNotNull(tailscaleNotice())
+
+            // Tailscale on, the server still down for another reason
+            TailscaleFakes.on()
+            recovery.onPlayerError(networkError)
+            after(5_000)
+            assertNull(tailscaleNotice())
+
+            for (delay in longArrayOf(10_000, 20_000, 30_000, 60_000, 60_000, 60_000, 60_000)) {
+                recovery.onPlayerError(networkError)
+                after(delay)
+            }
+            recovery.onPlayerError(networkError)
+            assertNull("no stale \"Turn Tailscale on\" at the give-up", tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun aDeadZoneDuringTheOutageKeepsTheNoticeAndDoesntAskAgain() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+            TailscaleOffNotice.acknowledge()
+
+            TailscaleFakes.offline()
+            recovery.onPlayerError(networkError)
+            after(5_000)
+            assertNotNull("offline says nothing of Tailscale", tailscaleNotice())
+
+            TailscaleFakes.online()
+            recovery.onPlayerError(networkError)
+            after(10_000)
+            assertNotNull(tailscaleNotice())
+            assertEquals("the answered question isn't asked again", false, TailscaleOffNotice.playbackStopped.value)
+        } finally {
+            clearTailscale()
+        }
+    }
+
+    @Test
+    fun anEmptiedQueueClearsTheNotice() {
+        tailscaleOff()
+        failing()
+        try {
+            recovery.onPlayerError(networkError)
+            after(2_000)
+
+            recovery.onTimelineChanged(androidx.media3.common.Timeline.EMPTY, Player.TIMELINE_CHANGE_REASON_PLAYLIST_CHANGED)
+
+            assertNull(tailscaleNotice())
+        } finally {
+            clearTailscale()
+        }
     }
 }

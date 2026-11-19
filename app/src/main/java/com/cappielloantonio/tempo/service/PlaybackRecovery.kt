@@ -8,10 +8,12 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.Timeline
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.HttpDataSource
 import com.cappielloantonio.tempo.subsonic.ServerAddress
 import com.cappielloantonio.tempo.util.NetworkMonitor
+import com.cappielloantonio.tempo.util.TailscaleStatus
 import java.io.EOFException
 
 /**
@@ -41,8 +43,13 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     private var attempt = 0
     private var skips = 0
     private var songEndedTooSoon = C.INDEX_UNSET
+    // This outage's Tailscale notice is up; kept through the give-up, ended by playing again or release
+    private var tailscaleNoticed = false
 
     private val retry = Runnable { tryRecover() }
+
+    // Playing steadily again ends the Tailscale outage; a short play is cached audio (owner, option B)
+    private val playingSteadily = Runnable { clearTailscaleNotice() }
 
     // A network again, or another one (NetworkMonitor, code health NET-4): retry at once
     private val networkListener = NetworkMonitor.Listener { before, now ->
@@ -59,6 +66,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     }
 
     override fun onPlayerError(error: PlaybackException) {
+        // Not steady after all: the outage goes on
+        handler.removeCallbacks(playingSteadily)
         if (isSongUnreadable(error)) {
             stop()
             skip(error)
@@ -78,6 +87,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         if (attempt >= RETRY_DELAYS_MS.size) {
             Log.w(TAG, "Giving up automatic recovery after $attempt attempts")
             stop()
+            // Turning Tailscale on no longer resumes by itself: the notice says to press Play
+            if (tailscaleNoticed) TailscaleOffNotice.show(context, gaveUp = true)
             return
         }
 
@@ -92,7 +103,19 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
             if (recovering) Log.d(TAG, "Recovered after $attempt attempt(s)")
             stop()
             skips = 0
+            // A partly cached song plays a few seconds between errors (device check 2026-11-19):
+            // the notice ends only once playback has kept going, so one outage alerts once
+            if (tailscaleNoticed) {
+                handler.removeCallbacks(playingSteadily)
+                handler.postDelayed(playingSteadily, STEADY_PLAY_MS)
+            }
         }
+    }
+
+    // The queue cleared (Go to login, a queue emptied): nothing is left to press Play on, so no
+    // "Turn Tailscale on, then press Play" stays behind
+    override fun onTimelineChanged(timeline: Timeline, reason: Int) {
+        if (timeline.isEmpty) clearTailscaleNotice()
     }
 
     // What ended too soon was at that place in the queue: another song there, or this one much later
@@ -104,6 +127,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     fun release() {
         released = true
         stop()
+        clearTailscaleNotice()
         player.removeListener(this)
         NetworkMonitor.unlisten(context, networkListener)
     }
@@ -113,10 +137,42 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         // The address may be what failed (NET-2): playback started at home on the local address
         // retried it for ever once the phone had left. Decided again first, then the stream opened
         // again (it is built from the address in use as it opens, SongUri)
-        ServerAddress.decide {
+        ServerAddress.decide { localAnswer ->
+            // The service went, or something else (the user's Play) cleared the error meanwhile
+            if (released || player.playerError == null) return@decide
+            noticeTailscale(localAnswer == null)
             // Re-preparing resumes from the current position; a failure lands in onPlayerError again
-            if (!released && player.playerError != null) player.prepare()
+            player.prepare()
         }
+    }
+
+    /**
+     * Says Tailscale is off, once the address has been decided again: right after a network change
+     * the public address is in use while the local one may answer (ServerAddress), so the first
+     * error alone says nothing (Tailscale-off alert spec). Clears a notice Tailscale no longer earns
+     * (on now, uninstalled, or the local address answers). Offline, or the addresses unread, says
+     * nothing of Tailscale: the notice stays, so a dead zone doesn't end the outage and ask again.
+     */
+    private fun noticeTailscale(publicAddressInUse: Boolean) {
+        if (!publicAddressInUse) {
+            clearTailscaleNotice()
+            return
+        }
+        when (TailscaleStatus.state(context)) {
+            TailscaleStatus.State.OFF -> if (NetworkMonitor.state(context).online) {
+                tailscaleNoticed = true
+                TailscaleOffNotice.show(context, gaveUp = false)
+            }
+            TailscaleStatus.State.CONNECTED, TailscaleStatus.State.NOT_INSTALLED -> clearTailscaleNotice()
+            TailscaleStatus.State.UNKNOWN -> {}
+        }
+    }
+
+    private fun clearTailscaleNotice() {
+        handler.removeCallbacks(playingSteadily)
+        if (!tailscaleNoticed) return
+        tailscaleNoticed = false
+        TailscaleOffNotice.clear(context)
     }
 
     private fun skip(error: PlaybackException) {
@@ -187,5 +243,8 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
 
         // Unreadable songs skipped in a row before the player is left in its error state
         const val MAX_SKIPS = 3
+
+        // Playing this long without an error ends a Tailscale outage (owner's option B, 2026-11-19)
+        const val STEADY_PLAY_MS = 30_000L
     }
 }

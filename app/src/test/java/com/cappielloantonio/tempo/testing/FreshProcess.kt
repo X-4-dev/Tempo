@@ -14,6 +14,8 @@ object FreshProcess {
         com.cappielloantonio.tempo.repository.DownloadIndex.resetForTesting()
         com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRepository.install(null)
         com.cappielloantonio.tempo.repository.LastScan.install(null)
+        com.cappielloantonio.tempo.util.TailscaleStatus.reset()
+        com.cappielloantonio.tempo.service.TailscaleOffNotice.reset()
         com.cappielloantonio.tempo.repository.QueueRepository::class.java.getDeclaredField("currentQueueId").apply { isAccessible = true }.set(null, null)
     }
 

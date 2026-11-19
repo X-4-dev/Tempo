@@ -6,6 +6,7 @@ import android.widget.Toast;
 
 import androidx.annotation.NonNull;
 import androidx.appcompat.app.AppCompatActivity;
+import androidx.fragment.app.Fragment;
 import androidx.fragment.app.FragmentManager;
 import androidx.lifecycle.DefaultLifecycleObserver;
 import androidx.lifecycle.Lifecycle;
@@ -13,12 +14,15 @@ import androidx.lifecycle.LifecycleOwner;
 import androidx.media3.common.util.UnstableApi;
 
 import com.cappielloantonio.tempo.repository.SystemRepository;
+import com.cappielloantonio.tempo.service.TailscaleOffNotice;
 import com.cappielloantonio.tempo.subsonic.ServerAddress;
 import com.cappielloantonio.tempo.subsonic.models.SubsonicResponse;
 import com.cappielloantonio.tempo.ui.dialog.ServerUnreachableDialog;
 import com.cappielloantonio.tempo.ui.dialog.SignInAgainDialog;
+import com.cappielloantonio.tempo.ui.dialog.TailscaleOffDialog;
 import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.ServerAddressCheck;
+import com.cappielloantonio.tempo.util.TailscaleStatus;
 import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 
 import java.util.function.Supplier;
@@ -46,6 +50,21 @@ final class ServerReachability implements DefaultLifecycleObserver {
         this.mainViewModel = mainViewModel;
         this.logOut = logOut;
         this.onStartSettled = onStartSettled;
+    }
+
+    @Override
+    public void onCreate(@NonNull LifecycleOwner owner) {
+        // Playback stopped by Tailscale being off (PlaybackRecovery): asked here too, quiet hour or not.
+        // Not asked over another server question: answered as seen, so a rotation doesn't bring it back
+        TailscaleOffNotice.getPlaybackStopped().observe(activity, stopped -> {
+            if (!Boolean.TRUE.equals(stopped)) return;
+            // This very question, restored by a rotation and not answered yet: it stays up (marking it
+            // answered would close it through its own observer)
+            Fragment up = activity.getSupportFragmentManager().findFragmentByTag(TailscaleOffDialog.TAG);
+            if (up instanceof TailscaleOffDialog && ((TailscaleOffDialog) up).getAsksAboutPlayback()) return;
+            if (aServerQuestionIsUp(activity.getSupportFragmentManager())) TailscaleOffNotice.acknowledge();
+            else askAboutTailscale(TailscaleOffDialog.ORIGIN_PLAYBACK);
+        });
     }
 
     @Override
@@ -128,7 +147,11 @@ final class ServerReachability implements DefaultLifecycleObserver {
             inFlight = false;
 
             if (subsonicResponse == null) {
-                if (Preferences.showServerUnreachableDialog()) askAboutTheServer();
+                if (Preferences.showServerUnreachableDialog()) {
+                    // Online with Tailscale off: say that, not just "unreachable" (Tailscale-off alert spec)
+                    if (TailscaleStatus.blocksServer(activity)) askAboutTailscale(TailscaleOffDialog.ORIGIN_OPENING);
+                    else askAboutTheServer();
+                }
             } else {
                 if (askToSignInAgainIfRejected(subsonicResponse)) return;
                 if (refuseIfNotNavidrome(subsonicResponse)) return;
@@ -143,8 +166,21 @@ final class ServerReachability implements DefaultLifecycleObserver {
      */
     private void askAboutTheServer() {
         FragmentManager fragments = activity.getSupportFragmentManager();
-        if (fragments.isStateSaved() || fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null) return;
+        if (fragments.isStateSaved() || aServerQuestionIsUp(fragments)) return;
         new ServerUnreachableDialog().showNow(fragments, ServerUnreachableDialog.TAG);
+    }
+
+    /** "Tailscale is off", once, under the same guards as the question about the server. */
+    void askAboutTailscale(int origin) {
+        FragmentManager fragments = activity.getSupportFragmentManager();
+        if (fragments.isStateSaved() || aServerQuestionIsUp(fragments)) return;
+        TailscaleOffDialog.newInstance(origin).showNow(fragments, TailscaleOffDialog.TAG);
+    }
+
+    // Either question up: a second one, of either kind, isn't put over it
+    private static boolean aServerQuestionIsUp(FragmentManager fragments) {
+        return fragments.findFragmentByTag(ServerUnreachableDialog.TAG) != null
+                || fragments.findFragmentByTag(TailscaleOffDialog.TAG) != null;
     }
 
     /**

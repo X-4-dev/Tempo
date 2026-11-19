@@ -44,7 +44,7 @@ object ServerPrefs {
 
     private var storedInUseAddress by nullableStringPref(IN_USE_SERVER_ADDRESS)
     private val nextSwitch = Stamp(NEXT_SERVER_SWITCH, 15_000)
-    private val unreachableAsked = Stamp(SERVER_UNREACHABLE, 86_400_000)
+    private val unreachableAsked = Stamp(SERVER_UNREACHABLE, 3_600_000)
     private val signInAgainAsked = Stamp(SIGN_IN_AGAIN_ASKED, 86_400_000)
 
     val password: String? get() = storedPassword
