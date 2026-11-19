@@ -221,6 +221,9 @@
     <string name="tailscale_off_title">Το Tailscale είναι απενεργοποιημένο</string>
     <string name="tailscale_off_summary">Το Tempo δεν μπορεί να συνδεθεί με τον διακομιστή σας όσο το Tailscale είναι απενεργοποιημένο.</string>
     <string name="tailscale_off_open">Άνοιγμα Tailscale</string>
+    <string name="tailscale_off_channel">Προβλήματα σύνδεσης</string>
+    <string name="tailscale_off_notification_text">Η μουσική σταμάτησε. Ενεργοποιήστε το Tailscale για να συνεχίσετε την ακρόαση.</string>
+    <string name="tailscale_off_notification_text_gave_up">Η μουσική σταμάτησε. Ενεργοποιήστε το Tailscale και πατήστε Αναπαραγωγή.</string>
     <string name="sign_in_again_dialog_negative_button">Όχι τώρα</string>
     <string name="sign_in_again_dialog_positive_button">Μετάβαση στη σύνδεση</string>
     <string name="sign_in_again_dialog_summary">Ο διακομιστής δεν δέχτηκε την αποθηκευμένη σύνδεση. Ίσως άλλαξε ο κωδικός πρόσβασης.</string>

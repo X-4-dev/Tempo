@@ -226,6 +226,9 @@
     <string name="tailscale_off_title">Tailscale is off</string>
     <string name="tailscale_off_summary">Tempo can\'t reach your server while Tailscale is off.</string>
     <string name="tailscale_off_open">Open Tailscale</string>
+    <string name="tailscale_off_channel">Connection problems</string>
+    <string name="tailscale_off_notification_text">Music stopped. Turn Tailscale on to carry on listening.</string>
+    <string name="tailscale_off_notification_text_gave_up">Music stopped. Turn Tailscale on, then press Play.</string>
     <string name="sign_in_again_dialog_negative_button">Not now</string>
     <string name="sign_in_again_dialog_positive_button">Go to login</string>
     <string name="sign_in_again_dialog_summary">The server didn\'t accept the saved login. Its password may have changed.</string>
