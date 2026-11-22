@@ -32,7 +32,7 @@ object RulesWriter {
     fun clean(values: List<String>): List<String> = values.map { it.trim() }.filter { it.isNotEmpty() }.distinct()
 
     private fun conditions(card: Card): List<JsonObject> {
-        val key = card.field.key
+        val key = SmartFields.serverKey(card.field.key)
         return when (val value = card.value) {
             null -> emptyList()
             is CardValue.Texts -> {

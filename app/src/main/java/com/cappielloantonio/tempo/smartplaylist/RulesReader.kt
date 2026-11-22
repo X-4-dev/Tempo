@@ -93,7 +93,7 @@ object RulesReader {
             if (children.isEmpty() || children.any { it.first != "is" }) return null
             val pairs = children.map { single(it.second) ?: return null }
             val field = SmartFields.byKey(pairs[0].first) ?: return null
-            if (Match.IS_ANY_OF !in field.matches || pairs.any { it.first != field.key }) return null
+            if (Match.IS_ANY_OF !in field.matches || pairs.any { SmartFields.byKey(it.first) !== field }) return null
             return Card(field, Match.IS_ANY_OF, CardValue.Texts(pairs.map { string(it.second) ?: return null }))
         }
 

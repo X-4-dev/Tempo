@@ -55,6 +55,7 @@ object SearchRules {
         // Navidrome matches moods and vocals without case (spec 2026-11-09 §4.5): the stored values go as they are
         if (filters.moods.isNotEmpty()) card("mood", Match.IS_ANY_OF, CardValue.Texts(filters.moods.sorted()))
         if (filters.vocals.isNotEmpty()) card("vocals", Match.IS_ANY_OF, CardValue.Texts(filters.vocals.sorted()))
+        if (filters.instruments.isNotEmpty()) card("instrument", Match.IS_ANY_OF, CardValue.Texts(filters.instruments.sorted()))
         val bpmFrom = filters.bpmFrom
         val bpmTo = filters.bpmTo
         when {

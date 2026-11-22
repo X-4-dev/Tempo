@@ -166,6 +166,7 @@ class RulesWriterTest {
             "duration" to "LONGER_THAN SHORTER_THAN BETWEEN",
             "bpm" to "IS BETWEEN MORE_THAN FEWER_THAN",
             "vocals" to "IS_ANY_OF",
+            "instrument" to "IS_ANY_OF IS_NONE_OF",
         )
 
         assertEquals(expected.keys.toList(), SmartFields.ALL.map { it.key })

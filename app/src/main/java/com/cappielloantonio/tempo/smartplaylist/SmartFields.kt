@@ -1,5 +1,7 @@
 package com.cappielloantonio.tempo.smartplaylist
 
+import com.cappielloantonio.tempo.library.LocalLibrary
+
 /** The builder's field headings (spec §4). */
 enum class FieldGroup { WHAT, WHEN, LISTENING, SOUND }
 
@@ -28,7 +30,11 @@ class SmartField(
     override fun toString() = key
 }
 
-/** The 20 fields of spec §4 and AudioMuse's vocals (spec 2026-11-09 T2): 21, in the builder's order. */
+/**
+ * The 20 fields of spec §4, AudioMuse's vocals (spec 2026-11-09 T2) and instruments (spec 2026-11-22
+ * G2): 22, in the builder's order. "genre" is AudioMuse's sound genre once the library has switched
+ * ([serverKey]: Navidrome's `audiogenre`).
+ */
 object SmartFields {
     /** Album type's ready-made chips. */
     @JvmField
@@ -71,10 +77,22 @@ object SmartFields {
         field("bpm", FieldGroup.SOUND, Match.IS to ValueKind.NUMBER, Match.BETWEEN to ValueKind.RANGE, Match.MORE_THAN to ValueKind.NUMBER, Match.FEWER_THAN to ValueKind.NUMBER),
         // "is any of" only: Navidrome's "is" reads back as it (RulesReader)
         field("vocals", FieldGroup.SOUND, Match.IS_ANY_OF to ValueKind.CHIPS),
+        field("instrument", FieldGroup.SOUND, Match.IS_ANY_OF to ValueKind.CHIPS, Match.IS_NONE_OF to ValueKind.CHIPS),
     )
+
+    /** Navidrome's field for AudioMuse's sound genres (spec 2026-11-22 §3). */
+    const val SOUND_GENRE = "audiogenre"
 
     private val byKey = ALL.associateBy { it.key }
 
+    /** The field of [key] in rules: a sound genre rule is read as Genre, the builder's one field for genres. */
     @JvmStatic
-    fun byKey(key: String): SmartField? = byKey[key]
+    fun byKey(key: String): SmartField? = byKey[if (key == SOUND_GENRE) "genre" else key]
+
+    /**
+     * The field name Navidrome's rules use for [key]: once the open library has switched to sound
+     * genres, Genre is `audiogenre` (spec 2026-11-22 §5.4); before, the file genre.
+     */
+    @JvmStatic
+    fun serverKey(key: String): String = if (key == "genre" && LocalLibrary.soundGenresNow()) SOUND_GENRE else key
 }

@@ -74,6 +74,7 @@ object GeneratorQuery {
             "mood" -> valueRowids(SongValueRow.KIND_MOOD, values, like, args)
             "releasetype" -> valueRowids(SongValueRow.KIND_ALBUM_TYPE, values, like, args)
             "vocals" -> valueRowids(SongValueRow.KIND_VOCALS, values, like, args)
+            "instrument" -> valueRowids(SongValueRow.KIND_INSTRUMENT, values, like, args)
             else -> return null
         }
         val byRowid = rule.field.key != "genre" || libraryId != null
@@ -120,6 +121,7 @@ object GeneratorQuery {
             "mood" -> songValue(SongValueRow.KIND_MOOD, match, value, args)
             "releasetype" -> songValue(SongValueRow.KIND_ALBUM_TYPE, match, value, args)
             "vocals" -> songValue(SongValueRow.KIND_VOCALS, match, value, args)
+            "instrument" -> songValue(SongValueRow.KIND_INSTRUMENT, match, value, args)
             "artist" -> words("search_artist", match, value, args) ?: credited(SongArtistRow.ROLE_ARTIST, "s.artist", match, value, args)
             "albumartist" -> credited(SongArtistRow.ROLE_ALBUM_ARTIST, "a.album_artist", match, value, args)
             "compilation" -> bool("COALESCE(f.compilation, a.compilation, 0)", value, args)

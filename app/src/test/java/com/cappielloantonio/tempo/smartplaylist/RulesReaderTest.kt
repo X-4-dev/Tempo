@@ -162,7 +162,8 @@ class RulesReaderTest {
     @Test
     fun vocalsSitsInTheSoundGroupAfterBpm() {
         val sound = SmartFields.ALL.filter { it.group == FieldGroup.SOUND }.map { it.key }
-        assertEquals(listOf("duration", "bpm", "vocals"), sound)
+        // Instruments after vocals (spec 2026-11-22 G2)
+        assertEquals(listOf("duration", "bpm", "vocals", "instrument"), sound)
         assertEquals(listOf(Match.IS_ANY_OF), f("vocals").matches)
     }
 }

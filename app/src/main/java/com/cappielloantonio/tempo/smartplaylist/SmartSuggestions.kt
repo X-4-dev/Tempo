@@ -53,6 +53,21 @@ object SmartSuggestions {
         )
     }
 
+    /** AudioMuse's instruments in the local copy as the server spells them, most songs first (spec 2026-11-22 G2). */
+    @JvmStatic
+    fun instruments(onNames: Consumer<List<String>>) {
+        val db = LocalLibrary.get().database() ?: return onNames.accept(emptyList())
+        LocalLibrary.get().read(
+            Callable {
+                val browse = db.browseDao()
+                val labels = browse.labels(SongValueRow.KIND_INSTRUMENT).associate { it.value to it.label }
+                browse.valuesByCount(SongValueRow.KIND_INSTRUMENT).map { labels[it] ?: it }
+            },
+            onNames,
+            Runnable { onNames.accept(emptyList()) },
+        )
+    }
+
     private fun capitalised(value: String) = value.replaceFirstChar { it.titlecase(Locale.ROOT) }
 
     /** Album artists (the local copy keeps no track-only artists: those are typed). */

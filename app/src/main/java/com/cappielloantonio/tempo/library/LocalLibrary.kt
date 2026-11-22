@@ -526,6 +526,10 @@ class LocalLibrary(
         @JvmStatic
         fun get(): LocalLibrary = instance ?: synchronized(this) { instance ?: LocalLibrary(Production).also { instance = it } }
 
+        /** Whether the open library uses sound genres; false with none open. Never makes the library. */
+        @JvmStatic
+        fun soundGenresNow(): Boolean = instance?.soundGenres() ?: false
+
         /**
          * Makes [library] the app's, closing the one before; null goes back to a new production one
          * at the next [get]. For tests, as `SmartPlaylistRepository.install` and `LastScan.install`.

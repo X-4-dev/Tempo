@@ -34,6 +34,8 @@ data class SearchFilters(
     val vocals: Set<String> = emptySet(),
     val bpmFrom: Int? = null,
     val bpmTo: Int? = null,
+    /** AudioMuse's instruments, lower-cased as stored (spec 2026-11-22 G2). */
+    val instruments: Set<String> = emptySet(),
 ) : Serializable {
     /** Whether a year range is set (either end). */
     fun hasYears(): Boolean = yearFrom != null || yearTo != null
@@ -43,7 +45,7 @@ data class SearchFilters(
 
     /** How many choices are on, for the Filters button's "· 2"; each range counts as one. */
     fun count(): Int = listOf(starred, downloaded, ratedFourPlus, neverPlayed, hasYears(), hasBpm()).count { it } +
-        genres.size + releaseTypes.size + moods.size + vocals.size
+        genres.size + releaseTypes.size + moods.size + vocals.size + instruments.size
 
     fun isEmpty(): Boolean = count() == 0
 
@@ -77,6 +79,8 @@ data class SearchFilters(
 
     fun withVocals(values: Set<String>): SearchFilters = copy(vocals = values.toSet())
 
+    fun withInstruments(values: Set<String>): SearchFilters = copy(instruments = values.toSet())
+
     /** These filters as a range, with the ends turned round where typed the wrong way: what a search applies. */
     fun applied(): SearchFilters = withYears(yearFrom, yearTo).withBpm(bpmFrom, bpmTo)
 
@@ -88,7 +92,7 @@ data class SearchFilters(
         SearchType.ALL -> true
         SearchType.SONGS, SearchType.ALBUMS -> true
         SearchType.ARTISTS -> !ratedFourPlus && !neverPlayed && !hasYears() && releaseTypes.isEmpty() &&
-            moods.isEmpty() && vocals.isEmpty() && !hasBpm()
+            moods.isEmpty() && vocals.isEmpty() && instruments.isEmpty() && !hasBpm()
         SearchType.PLAYLISTS, SearchType.GENRES -> isEmpty()
     }
 

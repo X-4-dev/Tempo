@@ -108,6 +108,7 @@
     <string name="smart_field_duration">Length</string>
     <string name="smart_field_bpm">BPM</string>
     <string name="smart_field_vocals">Vocals</string>
+    <string name="smart_field_instrument">Instruments</string>
 
     <string name="smart_match_is_any_of">is any of</string>
     <string name="smart_match_is_none_of">is none of</string>
