@@ -220,6 +220,34 @@ class GenreTreeStepTest {
     }
 
     @Test
+    fun anUpdateInstalledAfterTheImportStillSwitchesOnItsFirstSync() {
+        // The old app synced after the server's deploy and import (it ignored the tree): nothing has
+        // changed on the server since, so a Quick Scan would be "up to date"
+        fake.lastImport = i2
+        assertTrue(quick() is SyncOutcome.Done)
+        assertEquals(SyncStateRow.GENRE_SOURCE_FILE, source())
+        // The update: the same import, now with its tree read
+        importWithTree(i2)
+
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(SyncStateRow.GENRE_SOURCE_SOUND, source())
+        assertEquals(listOf("am:electronic", "am:techno", "am:minimal techno"), strings("SELECT genre_id FROM song_genre WHERE song_id = 's1' ORDER BY rank"))
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM genre WHERE id NOT LIKE 'am:%'"))
+    }
+
+    @Test
+    fun anUpToDateLibraryOnSoundGenresAsksForNothingMore() {
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        val before = fake.requests("/api/audiogenretree").size
+
+        assertEquals(SyncOutcome.UpToDate, quick())
+
+        assertEquals(before, fake.requests("/api/audiogenretree").size)
+    }
+
+    @Test
     fun aMalformedTreeSkipsTheStepNotTheSync() {
         importWithTree(i2)
         // A node without a name: the tree can't be read, the songs and albums still sync

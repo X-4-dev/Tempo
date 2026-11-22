@@ -62,7 +62,7 @@ class QuickScan(
         // A library synced before artist data existed reads it even when Navidrome hasn't scanned since;
         // a scan or an import since the last successful sync is a change
         if (scan.lastScan == state.lastSuccessLastScan && scan.lastImport == state.lastSuccessLastImport && state.readyArtistData &&
-            !dao.listingPassUnderWay()
+            !dao.listingPassUnderWay() && !switchesToSoundGenres(state)
         ) {
             return@run upToDate(state)
         }
@@ -104,6 +104,20 @@ class QuickScan(
         state.waitingForScan = false
         engine.save(state)
         return SyncOutcome.UpToDate
+    }
+
+    /**
+     * A library still on file genres, on a server that has imported, asks for the genre tree even when
+     * Navidrome hasn't changed (one small call): an app update installed after the server's import must switch on its first sync,
+     * not at the next scan (device check 2026-11-22). True when it just switched: the pass then reads
+     * every tag again.
+     */
+    private fun switchesToSoundGenres(state: SyncStateRow): Boolean {
+        if (state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND) return false
+        // A tree comes with an AudioMuse import: a server that never imported has none to ask for
+        if (state.lastSuccessLastImport == null) return false
+        GenreTreeStep(engine).run(state)
+        return state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
     }
 
     private fun pass(state: SyncStateRow): SyncOutcome {
