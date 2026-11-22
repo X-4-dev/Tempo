@@ -88,8 +88,27 @@ class GenreTreeStepTest {
 
     private class Kill : RuntimeException("killed")
 
+    private val progress = java.util.Collections.synchronizedList(mutableListOf<SyncProgress>())
+
+    private fun foreignKeys(): Int = db.openHelper.writableDatabase.query("PRAGMA foreign_keys").use { it.moveToFirst(); it.getInt(0) }
+
+    @Test
+    fun theSwitchShowsItsStageAndLeavesForeignKeysAsTheyWere() {
+        // The switch's deletes run with foreign keys off (7 M rows: 12 s instead of 6 min on a PC, device check 2026-11-22)
+        db.openHelper.writableDatabase.execSQL("PRAGMA foreign_keys = ON")
+        importWithTree(i2)
+        progress.clear()
+
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(SyncStateRow.GENRE_SOURCE_SOUND, source())
+        assertEquals(1, foreignKeys())
+        // Settings shows a stage while the old genres go, not only "Library sync"
+        assertTrue(progress.toString(), progress.any { it.stage == Stage.GENRES && it.done == it.total && it.total > 0 })
+    }
+
     private fun engine(afterPage: (Stage, Int) -> Unit = { _, _ -> }) = SyncEngine(
-        db = db, api = api, clock = { now }, progress = {}, isStopped = { false }, onReady = {}, afterPage = afterPage,
+        db = db, api = api, clock = { now }, progress = { progress += it }, isStopped = { false }, onReady = {}, afterPage = afterPage,
         pageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), inFlight = 1,
     ).also { engines += it }
 

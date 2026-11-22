@@ -191,6 +191,10 @@ public abstract class SyncDao {
     @Query("DELETE FROM song_genre")
     abstract void deleteAllSongGenres();
 
+    /** How many genres there are: the switch's progress (spec 2026-11-22 §5.3). */
+    @Query("SELECT COUNT(*) FROM genre")
+    public abstract int genreCount();
+
     @Query("DELETE FROM album_genre")
     abstract void deleteAllAlbumGenres();
 
@@ -603,7 +607,14 @@ public abstract class SyncDao {
         return text.toLowerCase(Locale.ROOT);
     }
 
-    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids) AND kind IN (:kinds)")
+    /**
+     * Songs' values of some kinds, by the song index: plain {@code kind IN} had SQLite walk the
+     * kind-first key, every mood and vocals row (4 M on production) for each chunk, so a full tags
+     * re-read took hours (device check 2026-11-22). {@code +kind} keeps it off that key.
+     */
+    static final String DELETE_VALUES_OF_KINDS = "DELETE FROM song_value WHERE song_rowid IN (:rowids) AND +kind IN (:kinds)";
+
+    @Query(DELETE_VALUES_OF_KINDS)
     protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, List<Integer> kinds);
 
     @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid")

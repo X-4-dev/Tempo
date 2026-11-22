@@ -37,6 +37,36 @@ class GenreTreeStep(private val engine: SyncEngine) {
         }
         val switching = !sound && tree.changedAt != null && tree.nodes.isNotEmpty()
         if (!sound && !switching) return
+        if (switching) {
+            // Settings shows the genres stage while the file genres go, not only "Library sync"
+            val genres = maxOf(1, dao.genreCount())
+            engine.progress(SyncProgress(Stage.GENRES, 0, genres))
+            withoutForeignKeys { switchTransaction(tree, state, lastImport, stored, switching) }
+            engine.progress(SyncProgress(Stage.GENRES, genres, genres))
+        } else {
+            switchTransaction(tree, state, lastImport, stored, switching)
+        }
+        if (switching) engine.onSoundGenres()
+    }
+
+    /**
+     * [block] with foreign keys off on the writing connection: with them on, SQLite deletes a table's
+     * rows one by one instead of emptying it (7 M song genres: 6 min on a PC, 20 on the emulator; 12 s
+     * off, device check 2026-11-22). The switch deletes every genre and every join together, so no
+     * row is left pointing at a deleted one. Set outside any transaction, where the pragma takes.
+     */
+    private fun withoutForeignKeys(block: () -> Unit) {
+        val db = engine.db.openHelper.writableDatabase
+        val on = db.query("PRAGMA foreign_keys").use { it.moveToFirst() && it.getInt(0) == 1 }
+        if (on) db.execSQL("PRAGMA foreign_keys = OFF")
+        try {
+            block()
+        } finally {
+            if (on) db.execSQL("PRAGMA foreign_keys = ON")
+        }
+    }
+
+    private fun switchTransaction(tree: com.cappielloantonio.tempo.navidrome.GenreTreeItem, state: SyncStateRow, lastImport: Long, stored: Long?, switching: Boolean) {
         engine.db.runInTransaction {
             dao.replaceGenreTree(tree.nodes)
             // An import that cleared the tree has no stamp of its own: the import's stands for it
@@ -48,6 +78,5 @@ class GenreTreeStep(private val engine: SyncEngine) {
             }
             engine.save(state)
         }
-        if (switching) engine.onSoundGenres()
     }
 }
