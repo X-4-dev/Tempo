@@ -20,11 +20,14 @@ import java.util.concurrent.Executor;
  *
  * Version 12 (AudioMuse, spec 2026-11-09 §5.3: vocals, "Sounds like", same-audio groups, the
  * listing passes) has no migration: every older library is wiped and synced again.
+ *
+ * Version 13 (AudioMuse sound genres, spec 2026-11-22 §5.1: the genre tree, value labels, a genre's
+ * rank in its song, where genres come from) migrates from 12, keeping every synced row.
  */
 @TypeConverters(ScanConverters.class)
 @Database(
-        version = 12,
-        entities = {GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class, ArtistSoundsLikeRow.class, AlbumSoundsLikeRow.class, SongSameAudioRow.class, ListingPassRow.class}
+        version = 13,
+        entities = {GenreNodeRow.class, ValueLabelRow.class, GenreRow.class, ArtistRow.class, AlbumRow.class, SongRow.class, AlbumGenreRow.class, SongGenreRow.class, AlbumArtistRow.class, LibraryRow.class, SyncStateRow.class, SongFts.class, AlbumFts.class, ArtistFts.class, SongFactsRow.class, SongValueRow.class, SongArtistRow.class, LovedArtistRow.class, LovedAlbumRow.class, ArtistDataRow.class, ArtistSimilarRow.class, ArtistTopSongRow.class, ArtistSoundsLikeRow.class, AlbumSoundsLikeRow.class, SongSameAudioRow.class, ListingPassRow.class}
 )
 public abstract class LibraryDatabase extends RoomDatabase {
     public static LibraryDatabase open(Context context, String fileName) {
@@ -45,6 +48,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
                 // Versions 11 (LIB-1: its word index needs every name folded again) and 12 (AudioMuse)
                 // have no migration, so every older library starts empty and is synced again. A later
                 // migration goes through restoringSongIndexes
+                .addMigrations(restoringSongIndexes(MIGRATION_12_13))
                 .fallbackToDestructiveMigration(false)
                 // Room's default already, on a phone with enough memory; said here so a sync's long
                 // writes never block the pages' reads on a phone where it would pick TRUNCATE
@@ -64,7 +68,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
      * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
      * checks a migrated table's indexes against the entities', so a migration must drop them first
-     * ({@link #dropOpenIndexes}; none does today: version 12 has no migration); this recreates them after it.
+     * ({@link #dropOpenIndexes}, as 12 to 13 does); this recreates them after it.
      *
      * The AudioMuse "Sounds like" rows go with their album or artist the same way ({@code album_gone},
      * {@code artist_gone}), whichever path deletes it: Quick Scan's checks, Full Scan's missing ids,
@@ -135,6 +139,20 @@ public abstract class LibraryDatabase extends RoomDatabase {
         db.execSQL("CREATE TRIGGER " + trigger + "AFTER_UPDATE AFTER UPDATE OF " + of + " ON `" + content + "` BEGIN "
                 + "INSERT INTO `" + fts + "`(`docid`" + names + ") VALUES (NEW.`rowid`" + values + "); END");
     }
+
+    /** Version 13's tables and columns (spec 2026-11-22 §5.1), as Room declares them; every row is kept. */
+    static final Migration MIGRATION_12_13 = new Migration(12, 13) {
+        @Override
+        public void migrate(@NonNull SupportSQLiteDatabase db) {
+            dropOpenIndexes(db);
+            db.execSQL("CREATE TABLE IF NOT EXISTS `genre_node` (`name` TEXT NOT NULL, `name_key` TEXT NOT NULL, `parent` TEXT, `level` INTEGER NOT NULL, `promoted` INTEGER NOT NULL, PRIMARY KEY(`name`))");
+            db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_genre_node_name_key` ON `genre_node` (`name_key`)");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `value_label` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `label` TEXT NOT NULL, PRIMARY KEY(`kind`, `value`))");
+            db.execSQL("ALTER TABLE `song_genre` ADD COLUMN `rank` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `genre_source` INTEGER NOT NULL DEFAULT 0");
+            db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `genre_tree_changed_at` INTEGER");
+        }
+    };
 
     static void dropOpenIndexes(SupportSQLiteDatabase db) {
         db.execSQL("DROP INDEX IF EXISTS song_facts_loved");

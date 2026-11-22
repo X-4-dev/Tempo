@@ -59,7 +59,7 @@ class LibraryMigrationTest {
         Executors.newSingleThreadExecutor().submit {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertTrue(indexes("song_value").isNotEmpty())
-            assertEquals(12, db!!.openHelper.readableDatabase.version)
+            assertEquals(13, db!!.openHelper.readableDatabase.version)
             val album = indexes("album")
             assertTrue(album.toString(), album.containsAll(listOf("index_album_created_at_id", "index_album_max_year_created_at_id", "index_album_library_id")))
         }.get()
@@ -94,7 +94,7 @@ class LibraryMigrationTest {
             assertEquals(null, dao.album("a1"))
             assertTrue(dao.lovedSongs().isEmpty())
             assertEquals(null, db!!.syncDao().state())
-            assertEquals(12, db!!.openHelper.readableDatabase.version)
+            assertEquals(13, db!!.openHelper.readableDatabase.version)
         }.get()
     }
 
@@ -137,7 +137,7 @@ class LibraryMigrationTest {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertEquals(null, db!!.syncDao().state())
             assertEquals(0, count("SELECT COUNT(*) FROM song"))
-            assertEquals(12, db!!.openHelper.readableDatabase.version)
+            assertEquals(13, db!!.openHelper.readableDatabase.version)
             assertEquals(0, count("SELECT COUNT(*) FROM song_same_audio"))
             // The new deletion triggers are there on the rebuilt file
             assertEquals(2, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name IN ('album_gone', 'artist_gone')"))
@@ -155,9 +155,56 @@ class LibraryMigrationTest {
             assertEquals(null, db!!.browseDao().album("a1"))
             assertEquals(null, db!!.syncDao().state())
             assertEquals(0, count("SELECT COUNT(*) FROM song"))
-            assertEquals(12, db!!.openHelper.readableDatabase.version)
+            assertEquals(13, db!!.openHelper.readableDatabase.version)
             // The word indexes' update triggers are there for the new tables
             assertEquals(6, count("SELECT COUNT(*) FROM sqlite_master WHERE type = 'trigger' AND name LIKE 'room_fts_content_sync_%_UPDATE'"))
+        }.get()
+    }
+
+    /**
+     * A version 12 file (its schema from Room's 12.json) as a phone has it: an album, a song with a file
+     * genre and its join, a finished sync, and the indexes and triggers made on open.
+     */
+    private fun versionTwelve() {
+        val file = context.getDatabasePath(name).apply { parentFile?.mkdirs() }
+        SQLiteDatabase.openOrCreateDatabase(file, null).use { old ->
+            javaClass.getResourceAsStream("/library_v12_schema.sql")!!.bufferedReader().readLines()
+                .filter { it.isNotBlank() }
+                .forEach(old::execSQL)
+            old.execSQL("CREATE INDEX song_facts_loved ON song_facts (starred_at) WHERE starred = 1")
+            old.execSQL("CREATE INDEX album_rated ON album (id) WHERE rating != 0")
+            old.execSQL("CREATE INDEX song_genre_rowid ON song_genre (genre_id, song_rowid)")
+            old.execSQL("INSERT INTO album (id, name, song_count, duration, min_year, max_year, compilation, imported_at, created_at, seen_scan, rating) VALUES ('a1', 'Kept', 1, 0, 0, 1999, 0, 0, 5, 1, 0)")
+            old.execSQL("INSERT INTO song (id, album_id, title, track, disc, year, duration, bit_rate, sample_rate, bit_depth, channels, size, created_at, seen_scan) VALUES ('s1', 'a1', 'Kept too', 1, 1, 1999, 60, 0, 0, 0, 2, 0, 5, 1)")
+            old.execSQL("INSERT INTO genre (id, name, song_count, album_count, seen_scan) VALUES ('g1', 'Jazz', 1, 1, 1)")
+            old.execSQL("INSERT INTO song_genre (song_id, genre_id, song_rowid) VALUES ('s1', 'g1', 1)")
+            old.execSQL("INSERT INTO sync_state (id, scan_id, next_offset, stage_first_total, stage_last_total, stage_received, sweep_ok, scan_moved, started_at, finished_at, pending_watermark, watermark, ready_genres, ready_artists, ready_albums, ready_songs, full_scan_done, last_success_at, listening_mark) VALUES (1, 1, 0, -1, -1, 0, '', 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 0, 0)")
+            old.version = 12
+        }
+    }
+
+    @Test
+    fun aVersionTwelveLibraryKeepsItsRowsAtThirteen() {
+        // Sound genres (spec 2026-11-22 §5.1): a real migration, no resync
+        versionTwelve()
+
+        db = LibraryDatabase.open(context, name)
+
+        Executors.newSingleThreadExecutor().submit {
+            assertEquals(13, db!!.openHelper.readableDatabase.version)
+            assertEquals("Kept", db!!.browseDao().album("a1")?.name)
+            assertEquals(1, count("SELECT COUNT(*) FROM song WHERE id = 's1'"))
+            assertEquals(0, count("SELECT rank FROM song_genre WHERE song_id = 's1' AND genre_id = 'g1'"))
+            assertEquals(1, count("SELECT COUNT(*) FROM song_genre"))
+            val state = db!!.syncDao().state()!!
+            assertEquals(SyncStateRow.GENRE_SOURCE_FILE, state.genreSource)
+            assertEquals(null, state.genreTreeChangedAt)
+            assertTrue(state.fullScanDone)
+            assertEquals(0, count("SELECT COUNT(*) FROM genre_node"))
+            assertEquals(0, count("SELECT COUNT(*) FROM value_label"))
+            // The open indexes are made again after the migration
+            assertTrue(indexes("song_facts").contains("song_facts_loved"))
+            assertTrue(indexes("song").contains("index_song_album_id_disc_track"))
         }.get()
     }
 

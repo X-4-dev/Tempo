@@ -28,4 +28,6 @@ data class SongGenreRow(
      * id-index entries for 218 songs: 7.9 s cold). Songs keep their rowids (LIB-P3; never VACUUMed).
      */
     @ColumnInfo(name = "song_rowid", defaultValue = "0") var songRowid: Long = 0,
+    /** The genre's place in the song's AudioMuse genres, best first (spec 2026-11-22 §5.1); 0 for a file genre. */
+    @ColumnInfo(name = "rank", defaultValue = "0") var rank: Int = 0,
 )

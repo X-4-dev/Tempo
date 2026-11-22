@@ -67,7 +67,20 @@ data class SyncStateRow(
     @ColumnInfo(name = "ready_artist_sounds_like", defaultValue = "0") var readyArtistSoundsLike: Boolean = false,
     @ColumnInfo(name = "ready_album_sounds_like", defaultValue = "0") var readyAlbumSoundsLike: Boolean = false,
     @ColumnInfo(name = "ready_same_audio", defaultValue = "0") var readySameAudio: Boolean = false,
+    /**
+     * Where the genre tables' rows come from (spec 2026-11-22 §5.3): [GENRE_SOURCE_FILE] (Navidrome's
+     * file genres) until the server's sound genre tree has been imported, then [GENRE_SOURCE_SOUND]
+     * (AudioMuse's `audiogenre`), for good.
+     */
+    @ColumnInfo(name = "genre_source", defaultValue = "0") var genreSource: Int = GENRE_SOURCE_FILE,
+    /** The stored genre tree's `changedAt` (ms); null until a tree with one has been read. */
+    @ColumnInfo(name = "genre_tree_changed_at") var genreTreeChangedAt: Long? = null,
 ) {
+    companion object {
+        const val GENRE_SOURCE_FILE = 0
+        const val GENRE_SOURCE_SOUND = 1
+    }
+
     /** Whether [stage] has been fully read once, so its lists can be read locally. */
     fun isReady(stage: Stage): Boolean = when (stage) {
         Stage.GENRES -> readyGenres
