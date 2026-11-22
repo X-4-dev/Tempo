@@ -53,6 +53,14 @@ object SmartSuggestions {
         )
     }
 
+    /** The instruments' spellings last read, by stored value, for chips that show a stored value. */
+    @Volatile
+    private var instrumentLabels: Map<String, String> = emptyMap()
+
+    /** The server's spelling of stored instrument [value], once [instruments] has read them; else null. */
+    @JvmStatic
+    fun instrumentLabel(value: String): String? = instrumentLabels[value]
+
     /** AudioMuse's instruments in the local copy as the server spells them, most songs first (spec 2026-11-22 G2). */
     @JvmStatic
     fun instruments(onNames: Consumer<List<String>>) {
@@ -61,6 +69,7 @@ object SmartSuggestions {
             Callable {
                 val browse = db.browseDao()
                 val labels = browse.labels(SongValueRow.KIND_INSTRUMENT).associate { it.value to it.label }
+                if (labels.isNotEmpty()) instrumentLabels = labels
                 browse.valuesByCount(SongValueRow.KIND_INSTRUMENT).map { labels[it] ?: it }
             },
             onNames,

@@ -271,4 +271,14 @@ class SearchPartsTest {
         for (part in parts) assertEquals(f.count() - 1, part.without(f).count())
         assertEquals(f.withBpmAsTyped(null, null), parts.last().without(f))
     }
+    @Test
+    fun instrumentsHaveTheirOwnChips() {
+        val f = SearchFilters().withInstruments(setOf("piano", "electric guitar")).withMoods(setOf("calm"))
+        val parts = com.cappielloantonio.tempo.ui.search.FilterPart.of(f)
+        assertEquals(3, parts.size)
+
+        val withoutGuitar = parts[1].without(f) // after the mood, the instruments sorted: electric guitar, piano
+        assertEquals(f.withInstruments(setOf("piano")), withoutGuitar)
+        for (part in parts) assertEquals(f.count() - 1, part.without(f).count())
+    }
 }

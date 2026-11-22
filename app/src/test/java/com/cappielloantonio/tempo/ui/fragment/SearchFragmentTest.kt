@@ -375,6 +375,98 @@ class SearchFragmentTest {
         assertEquals("90–120 BPM", chip(R.id.search_active_filters, "90–120 BPM").text.toString())
     }
 
+    private fun openSheet(): SearchFilterSheet {
+        openSearch()
+        type("blue")
+        view(R.id.search_filters_chip).performClick()
+        settle()
+        return screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
+    }
+
+    private fun chipTexts(group: ViewGroup): List<String> =
+        (0 until group.childCount).mapNotNull { (group.getChildAt(it) as? Chip)?.text?.toString() }
+
+    /** Every chip text in the open family's panel, in order. */
+    private fun panelChips(sheet: SearchFilterSheet): List<String> {
+        val panel = sheet.requireView().findViewById<ViewGroup>(R.id.filters_genre_panel)
+        return (0 until panel.childCount).map { panel.getChildAt(it) }.filterIsInstance<ChipGroup>().flatMap(::chipTexts)
+    }
+
+    @Test
+    fun soundGenresShowTheFamiliesThenTheOpenOnesSubgenres() {
+        // Layout A (owner 2026-11-22): families; tapping one opens it; a chosen subgenre shows its specifics
+        synced()
+        library!!.seed {
+            genreTree(Triple("Jazz", null, false), Triple("Bebop", "Jazz", false), Triple("Hard Bop", "Bebop", false), Triple("Blues", null, false), Triple("Polka", null, false))
+            soundGenres("s1", "Jazz", "Bebop", "Hard Bop")
+            soundGenres("s2", "Blues")
+            soundSource()
+        }
+        library!!.db.syncDao().recountGenres()
+        val sheet = openSheet()
+        val genres = sheet.requireView().findViewById<ChipGroup>(R.id.filters_genres)
+        // Families in name order, none without songs (Polka)
+        assertEquals(listOf("Blues", "Jazz"), chipTexts(genres))
+        assertEquals(View.GONE, sheet.requireView().findViewById<View>(R.id.filters_genre_panel).visibility)
+
+        sheetChip(sheet, R.id.filters_genres, "Jazz").performClick()
+        settle()
+        assertEquals(listOf("All Jazz", "Bebop"), panelChips(sheet))
+
+        val panel = sheet.requireView().findViewById<ViewGroup>(R.id.filters_genre_panel)
+        ((0 until panel.childCount).map { panel.getChildAt(it) }.filterIsInstance<ChipGroup>().first().let { g ->
+            (0 until g.childCount).map { g.getChildAt(it) as Chip }.first { it.text.toString() == "Bebop" }
+        }).performClick()
+        settle()
+        assertEquals(listOf("All Jazz", "Bebop", "Hard Bop"), panelChips(sheet))
+        assertEquals("Bebop", sheet.requireView().findViewById<TextView>(R.id.filters_genre_chosen).text.toString())
+        assertEquals(listOf("Blues", "Jazz •"), chipTexts(genres))
+
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+        val filters = androidx.lifecycle.ViewModelProvider(screen.page).get(SearchViewModel::class.java).current().filters
+        assertEquals(setOf("Bebop"), filters.genres)
+    }
+
+    @Test
+    fun beforeTheSwitchTheGenresAreFlat() {
+        synced()
+        library!!.seed {
+            genre("g-jazz", "Jazz")
+            genreTree(Triple("Jazz", null, false), Triple("Bebop", "Jazz", false))
+        }
+        val sheet = openSheet()
+        assertEquals(View.GONE, sheet.requireView().findViewById<View>(R.id.filters_genre_panel).visibility)
+        val chips = sheet.requireView().findViewById<ChipGroup>(R.id.filters_genres)
+        assertTrue(chipTexts(chips).none { it.endsWith("•") })
+        assertTrue((0 until chips.childCount).all { !(chips.getChildAt(it) as Chip).isCloseIconVisible })
+    }
+
+    @Test
+    fun instrumentsAreTheTwelveMostCommonThenMore() {
+        synced()
+        library!!.seed {
+            for (i in 1..13) {
+                label(com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT, "Instrument $i", songCount = 100 - i)
+                value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT, "instrument $i")
+            }
+        }
+        val sheet = openSheet()
+        val group = sheet.requireView().findViewById<ChipGroup>(R.id.filters_instruments)
+        assertEquals(View.VISIBLE, sheet.requireView().findViewById<View>(R.id.filters_instruments_title).visibility)
+        assertEquals((1..12).map { "Instrument $it" } + "More instruments", chipTexts(group))
+
+        sheetChip(sheet, R.id.filters_instruments, "More instruments").performClick()
+        assertEquals((1..13).map { "Instrument $it" }, chipTexts(group))
+        sheetChip(sheet, R.id.filters_instruments, "Instrument 13").performClick()
+        sheet.requireView().findViewById<View>(R.id.filters_show).performClick()
+        settle()
+
+        val filters = androidx.lifecycle.ViewModelProvider(screen.page).get(SearchViewModel::class.java).current().filters
+        assertEquals(setOf("instrument 13"), filters.instruments)
+        assertEquals("Instrument 13", chip(R.id.search_active_filters, "Instrument 13").text.toString())
+    }
+
     @Test
     fun aBpmRangeTypedInTheSheetIsTurnedRoundWhenShown() {
         synced()

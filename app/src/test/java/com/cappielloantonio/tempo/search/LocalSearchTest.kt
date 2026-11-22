@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.testing.InMemoryLibrary
 import com.cappielloantonio.tempo.util.Preferences
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
@@ -552,5 +553,34 @@ class LocalSearchTest {
         for (f in listOf(genre.withMoods(setOf("happy")), genre.withVocals(setOf("male")), genre.withBpm(90, 120), genre.withBpm(null, 89))) {
             assertEquals(f.toString(), false, SearchSql.mayWalkGenre(SearchSpec(filters = f)))
         }
+    }
+    // ---- Sound genres and instruments (spec 2026-11-22 §5.6) --------------------------------------
+
+    @Test
+    fun instrumentFilterMatches() {
+        library.seed {
+            value("diablo", SongValueRow.KIND_INSTRUMENT, "piano")
+            value("love", SongValueRow.KIND_INSTRUMENT, "electric guitar")
+            value("angel", SongValueRow.KIND_MOOD, "piano") // a mood row with the same text: not an instrument
+        }
+
+        assertEquals(listOf("diablo"), songIds(SearchSpec(filters = SearchFilters(instruments = setOf("piano")))))
+        assertEquals(listOf("concierto"), albumIds(SearchSpec(filters = SearchFilters(instruments = setOf("piano")))))
+        assertEquals(listOf("diablo", "love"), songIds(SearchSpec(filters = SearchFilters(instruments = setOf("piano", "electric guitar")))).sorted())
+        assertFalse(SearchSql.mayWalkGenre(SearchSpec(filters = SearchFilters(genres = setOf("Tango"), instruments = setOf("piano")))))
+    }
+
+    @Test
+    fun genreFilterOnAParentFindsSubgenreSongs() {
+        library.seed {
+            genreTree(Triple("Electronic", null, false), Triple("Techno", "Electronic", true), Triple("Minimal Techno", "Techno", false))
+            soundGenres("lovers", "Minimal Techno", "Electronic", "Techno")
+            soundGenres("love", "Techno", "Electronic")
+            soundSource()
+        }
+
+        assertEquals(listOf("love", "lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Electronic")))).sorted())
+        assertEquals(listOf("love", "lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Techno")))).sorted())
+        assertEquals(listOf("lovers"), songIds(SearchSpec(filters = SearchFilters(genres = setOf("Minimal Techno")))))
     }
 }

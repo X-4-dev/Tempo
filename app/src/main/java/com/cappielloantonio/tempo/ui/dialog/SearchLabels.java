@@ -49,6 +49,22 @@ public final class SearchLabels {
      * A BPM range's chip, from its stored ends: "90–120 BPM", "Up to 89 BPM" or "121 BPM and up" (one
      * value: "100 BPM"), so the presets (none, 89) and (121, none) read as they were picked.
      */
+    /**
+     * An instrument as the sync stores it ("electric guitar") as the chips show it: the server's spelling
+     * once the sheet has read it ("Electric Guitar"), else each word capitalised.
+     */
+    public static String instrument(String value) {
+        String label = com.cappielloantonio.tempo.smartplaylist.SmartSuggestions.instrumentLabel(value);
+        if (label != null) return label;
+        StringBuilder out = new StringBuilder(value.length());
+        boolean start = true;
+        for (char c : value.toCharArray()) {
+            out.append(start ? Character.toUpperCase(c) : c);
+            start = c == ' ' || c == '-';
+        }
+        return out.toString();
+    }
+
     public static String bpm(Context context, Integer from, Integer to) {
         if (from != null && to != null) {
             return from.equals(to) ? context.getString(R.string.search_filter_bpm_one, from) : context.getString(R.string.search_filter_bpm, from, to);

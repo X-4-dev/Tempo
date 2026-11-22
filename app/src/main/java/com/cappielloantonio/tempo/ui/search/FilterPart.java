@@ -18,7 +18,7 @@ public final class FilterPart {
     private final String value;
 
     private static final int STARRED = 0, DOWNLOADED = 1, RATED = 2, NEVER_PLAYED = 3, GENRE = 4, YEARS = 5, RELEASE = 6,
-            MOOD = 7, VOCALS = 8, BPM = 9;
+            MOOD = 7, VOCALS = 8, BPM = 9, INSTRUMENT = 10;
     // The year or BPM range's ends, for its chip
     private Integer from, to;
 
@@ -48,6 +48,9 @@ public final class FilterPart {
         List<String> moods = new ArrayList<>(filters.getMoods());
         Collections.sort(moods);
         for (String mood : moods) parts.add(new FilterPart(MOOD, mood));
+        List<String> instruments = new ArrayList<>(filters.getInstruments());
+        Collections.sort(instruments);
+        for (String value : instruments) parts.add(new FilterPart(INSTRUMENT, value));
         List<String> vocals = new ArrayList<>(filters.getVocals());
         Collections.sort(vocals);
         for (String value : vocals) parts.add(new FilterPart(VOCALS, value));
@@ -76,6 +79,8 @@ public final class FilterPart {
                 return SearchLabels.years(context, from, to);
             case MOOD:
                 return SearchLabels.mood(value);
+            case INSTRUMENT:
+                return SearchLabels.instrument(value);
             case VOCALS:
                 return SearchLabels.vocals(context, value);
             case BPM:
@@ -102,6 +107,8 @@ public final class FilterPart {
                 return filters.withYearsAsTyped(null, null);
             case MOOD:
                 return filters.withMoods(minus(filters.getMoods()));
+            case INSTRUMENT:
+                return filters.withInstruments(minus(filters.getInstruments()));
             case VOCALS:
                 return filters.withVocals(minus(filters.getVocals()));
             case BPM:

@@ -111,6 +111,11 @@
     <string name="search_sheet_release_type">Τύπος κυκλοφορίας</string>
     <string name="search_filter_mood">Διάθεση</string>
     <string name="search_filter_more_moods">Περισσότερες διαθέσεις</string>
+    <string name="search_filter_instruments">Όργανα</string>
+    <string name="search_filter_more_instruments">Περισσότερα όργανα</string>
+    <string name="search_filter_genre_all">%1$s (όλα)</string>
+    <string name="search_filter_genre_within">Μέσα σε: %1$s</string>
+    <string name="search_filter_genre_family_open">Εμφάνιση υποειδών: %1$s</string>
     <string name="search_filter_vocals">Φωνητικά</string>
     <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Αργό (κάτω από 90)</string>

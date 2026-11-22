@@ -9,15 +9,20 @@ import android.text.TextWatcher;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
+import android.widget.LinearLayout;
+import android.widget.TextView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
+import androidx.core.widget.TextViewCompat;
 import androidx.lifecycle.ViewModelProvider;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.SheetSearchFiltersBinding;
 import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.GenreNodeRow;
 import com.cappielloantonio.tempo.library.db.GenreRow;
+import com.cappielloantonio.tempo.search.GenreChoices;
 import com.cappielloantonio.tempo.search.ScopeStore;
 import com.cappielloantonio.tempo.search.SearchFilters;
 import com.cappielloantonio.tempo.search.SearchSort;
@@ -35,15 +40,18 @@ import com.google.android.material.chip.ChipGroup;
 
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 import java.util.function.Consumer;
 
 /**
  * The search's filter sheet (board 5): show-only switches, genres (with a box to find one of
- * hundreds), a year range, release types, the Sound group (AudioMuse's moods, vocals and a BPM
+ * hundreds; once the library has sound genres, the families of AudioMuse's genre tree, spec 2026-11-22
+ * §5.6), a year range, release types, the Sound group (AudioMuse's moods, vocals, instruments and a BPM
  * range, spec 2026-11-09 T2) and the order. Changes stay in the sheet until Show, which counts what
  * it would show as they're made; Smart playlist keeps them as one.
  */
@@ -51,6 +59,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     public static final String TAG = "SearchFilterSheet";
     private static final String DRAFT = "draft";
     private static final String MOODS_EXPANDED = "moods_expanded";
+    private static final String INSTRUMENTS_EXPANDED = "instruments_expanded";
+    private static final String OPEN_FAMILY = "open_family";
     /** Genres offered before any are looked for, and at most when looking. */
     private static final int GENRES_SHOWN = 12, GENRES_FOUND = 30;
     private static final long COUNT_DELAY_MS = 150;
@@ -61,6 +71,18 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     // Every genre's name, most songs first; null until read
     @Nullable
     private List<String> allGenres;
+    // The library's genres with songs, by name, with their song counts; the sound genre tree (empty
+    // until the library has switched to sound genres)
+    private Map<String, Integer> genreCounts = new HashMap<>();
+    private List<GenreNodeRow> genreTree = new ArrayList<>();
+    // The genre family showing its subgenres; at most one
+    @Nullable
+    private String openFamily;
+    // AudioMuse's instruments as the server spells them, most songs first; null until read
+    @Nullable
+    private List<String> allInstruments;
+    // More instruments pressed: every instrument shown (owner 2026-11-22)
+    private boolean instrumentsExpanded = false;
     private final Handler counting = new Handler(Looper.getMainLooper());
     private int countRequest = 0;
     // The year fields being filled from the draft, not typed in
@@ -95,6 +117,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         viewModel = new ViewModelProvider(requireParentFragment()).get(SearchViewModel.class);
         SearchSpec saved = savedInstanceState != null ? (SearchSpec) savedInstanceState.getSerializable(DRAFT) : null;
         moodsExpanded = savedInstanceState != null && savedInstanceState.getBoolean(MOODS_EXPANDED);
+        instrumentsExpanded = savedInstanceState != null && savedInstanceState.getBoolean(INSTRUMENTS_EXPANDED);
+        openFamily = savedInstanceState != null ? savedInstanceState.getString(OPEN_FAMILY) : null;
         // Saved with a long scope list by its file's name: read it back (gone: the page's own scope)
         draft = saved != null ? saved.withScope(saved.getScope() != null && saved.getScope().getStored() != null
                 ? ScopeStore.resolve(requireContext(), saved.getScope()) : saved.getScope()) : viewModel.current();
@@ -172,6 +196,10 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             allMoods = names;
             if (bind != null) showMoods();
         });
+        SmartSuggestions.instruments(names -> {
+            allInstruments = names;
+            if (bind != null) showInstruments();
+        });
         showAll();
         return bind.getRoot();
     }
@@ -224,6 +252,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         super.onSaveInstanceState(outState);
         outState.putSerializable(DRAFT, draft.forState());
         outState.putBoolean(MOODS_EXPANDED, moodsExpanded);
+        outState.putBoolean(INSTRUMENTS_EXPANDED, instrumentsExpanded);
+        outState.putString(OPEN_FAMILY, openFamily);
     }
 
     @Override
@@ -237,16 +267,38 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         LocalLibrary library = LocalLibrary.get();
         if (library.database() == null) return;
         Integer lib = library.libraryFilter();
+        boolean sound = library.soundGenres();
         library.read(() -> {
             List<GenreRow> rows = new ArrayList<>(library.database().browseDao().genres(lib));
             rows.sort((a, b) -> Integer.compare(b.getSongCount(), a.getSongCount()));
             List<String> names = new ArrayList<>();
-            for (GenreRow row : rows) if (row.getName() != null && !row.getName().isEmpty()) names.add(row.getName());
-            return names;
-        }, names -> {
-            allGenres = names;
+            Map<String, Integer> counts = new HashMap<>();
+            for (GenreRow row : rows) {
+                if (row.getName() == null || row.getName().isEmpty()) continue;
+                names.add(row.getName());
+                if (row.getSongCount() > 0) counts.put(row.getName(), row.getSongCount());
+            }
+            List<GenreNodeRow> tree = sound ? library.database().browseDao().genreTree() : new ArrayList<>();
+            return new GenresRead(names, counts, tree);
+        }, read -> {
+            allGenres = read.names;
+            genreCounts = read.counts;
+            genreTree = GenreChoices.usesTree(read.tree, sound) ? read.tree : new ArrayList<>();
             if (bind != null) showGenres();
         }, () -> { });
+    }
+
+    /** What the sheet reads of the genres, off the main thread. */
+    private static final class GenresRead {
+        final List<String> names;
+        final Map<String, Integer> counts;
+        final List<GenreNodeRow> tree;
+
+        GenresRead(List<String> names, Map<String, Integer> counts, List<GenreNodeRow> tree) {
+            this.names = names;
+            this.counts = counts;
+            this.tree = tree;
+        }
     }
 
     private void showAll() {
@@ -275,6 +327,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         }
 
         showMoods();
+        showInstruments();
         ChipGroup vocals = bind.filtersVocals;
         vocals.removeAllViews();
         for (String sent : SmartFields.VOCALS) {
@@ -330,6 +383,51 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             more.setOnClickListener(v -> {
                 moodsExpanded = true;
                 showMoods();
+            });
+        }
+    }
+
+    /**
+     * AudioMuse's instruments, most songs first: the 12 most common, any chosen, then a More instruments
+     * chip that shows the rest (owner 2026-11-22, as moods); chosen ones it no longer has after them.
+     * Hidden with their title when there are none. Chosen as stored (lower-cased), shown as spelled.
+     */
+    private void showInstruments() {
+        if (bind == null) return;
+        ChipGroup group = bind.filtersInstruments;
+        group.removeAllViews();
+        Set<String> chosen = draft.getFilters().getInstruments();
+        List<String> byCount = new ArrayList<>();
+        Map<String, String> labels = new HashMap<>();
+        if (allInstruments != null) {
+            for (String label : allInstruments) {
+                String value = label.toLowerCase(Locale.ROOT);
+                if (labels.containsKey(value)) continue;
+                labels.put(value, label);
+                byCount.add(value);
+            }
+        }
+        TopValues.Shown top = TopValues.split(byCount, chosen, instrumentsExpanded);
+        List<String> shown = new ArrayList<>(top.getChips());
+        List<String> others = new ArrayList<>(chosen);
+        Collections.sort(others);
+        for (String value : others) if (!byCount.contains(value)) shown.add(value);
+        group.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
+        bind.filtersInstrumentsTitle.setVisibility(group.getVisibility());
+        for (String value : shown) {
+            String label = labels.containsKey(value) ? labels.get(value) : SearchLabels.instrument(value);
+            addToggle(group, label, chosen.contains(value), on -> {
+                Set<String> set = new HashSet<>(draft.getFilters().getInstruments());
+                if (on) set.add(value); else set.remove(value);
+                setFilters(copy(f2 -> f2.withInstruments(set)));
+            });
+        }
+        if (top.getMore()) {
+            Chip more = chip(group, getString(R.string.search_filter_more_instruments));
+            more.setCheckable(false);
+            more.setOnClickListener(v -> {
+                instrumentsExpanded = true;
+                showInstruments();
             });
         }
     }
@@ -409,15 +507,26 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         });
     }
 
-    /** The chosen genres first, then the largest (or, when looking, those whose names match). */
+    /**
+     * The genres: with sound genres and nothing being looked for, the families (layout A, owner
+     * 2026-11-22); else the chosen genres first, then the largest (or, when looking, those whose names
+     * match). The chosen ones are named on the Genre title's line either way.
+     */
     private void showGenres() {
         if (bind == null) return;
         ChipGroup group = bind.filtersGenres;
         group.removeAllViews();
+        bind.filtersGenrePanel.removeAllViews();
+        bind.filtersGenrePanel.setVisibility(View.GONE);
         Set<String> chosen = draft.getFilters().getGenres();
+        bind.filtersGenreChosen.setText(GenreChoices.summary(chosen));
+        String find = bind.filtersGenreFind.getText() != null ? bind.filtersGenreFind.getText().toString().trim() : "";
+        if (find.isEmpty() && !genreTree.isEmpty()) {
+            showFamilies(chosen);
+            return;
+        }
         List<String> shown = new ArrayList<>(chosen);
         Collections.sort(shown, String.CASE_INSENSITIVE_ORDER);
-        String find = bind.filtersGenreFind.getText() != null ? bind.filtersGenreFind.getText().toString().trim() : "";
         if (allGenres != null) {
             int room = find.isEmpty() ? GENRES_SHOWN : GENRES_FOUND;
             for (String name : allGenres) {
@@ -428,13 +537,63 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
                 room--;
             }
         }
-        for (String name : shown) {
-            addToggle(group, name, chosen.contains(name), on -> {
-                Set<String> set = new HashSet<>(draft.getFilters().getGenres());
-                if (on) set.add(name); else set.remove(name);
-                setFilters(copy(f2 -> f2.withGenres(set)));
-            });
+        for (String name : shown) addGenre(group, name, name, chosen.contains(name));
+    }
+
+    /** The families, a dot on any holding a choice; the open one's subgenres in the panel beneath. */
+    private void showFamilies(Set<String> chosen) {
+        GenreChoices.Layout layout = GenreChoices.layout(genreTree, genreCounts, chosen, openFamily);
+        if (layout.getOpen() == null) openFamily = null;
+        ChipGroup group = bind.filtersGenres;
+        for (GenreChoices.Chip family : layout.getFamilies()) {
+            boolean open = layout.getOpen() != null && layout.getOpen().getName().equals(family.getName());
+            Chip chip = chip(group, family.getMarked() ? family.getName() + " •" : family.getName());
+            // Checked shows it open or holding a choice; tapping opens or closes it, never chooses
+            chip.setCheckedIconVisible(false);
+            chip.setChecked(open || family.getMarked());
+            chip.setCloseIconVisible(true);
+            chip.setCloseIconResource(open ? R.drawable.ic_expand_less_small : R.drawable.ic_expand_more_small);
+            chip.setCloseIconContentDescription(getString(R.string.search_filter_genre_family_open, family.getName()));
+            View.OnClickListener toggle = v -> {
+                openFamily = open ? null : family.getName();
+                if (bind != null) bind.getRoot().post(this::showGenres);
+            };
+            chip.setOnClickListener(toggle);
+            chip.setOnCloseIconClickListener(toggle);
         }
+        // Chosen genres the tree doesn't hold, so they can be unchosen
+        for (GenreChoices.Chip other : layout.getOthers()) addGenre(group, other.getName(), other.getName(), true);
+
+        GenreChoices.Open open = layout.getOpen();
+        if (open == null) return;
+        LinearLayout panel = bind.filtersGenrePanel;
+        panel.setVisibility(View.VISIBLE);
+        ChipGroup subgenres = new ChipGroup(requireContext());
+        panel.addView(subgenres);
+        addGenre(subgenres, getString(R.string.search_filter_genre_all, open.getName()), open.getName(), open.getOn());
+        for (GenreChoices.Chip sub : open.getSubgenres()) addGenre(subgenres, sub.getName(), sub.getName(), sub.getOn());
+        int indent = getResources().getDimensionPixelSize(R.dimen.spacing_md);
+        for (GenreChoices.Within within : layout.getWithin()) {
+            TextView title = new TextView(requireContext());
+            TextViewCompat.setTextAppearance(title, R.style.TextBodySecondary);
+            title.setText(getString(R.string.search_filter_genre_within, within.getParent()));
+            title.setPaddingRelative(indent, indent / 2, 0, 0);
+            panel.addView(title);
+            ChipGroup specifics = new ChipGroup(requireContext());
+            specifics.setPaddingRelative(indent, 0, 0, 0);
+            panel.addView(specifics);
+            for (GenreChoices.Chip chip : within.getChips()) addGenre(specifics, chip.getName(), chip.getName(), chip.getOn());
+        }
+    }
+
+    /** A genre chip showing [text] that chooses genre [name]; the genres are redrawn after a change. */
+    private void addGenre(ChipGroup group, String text, String name, boolean on) {
+        addToggle(group, text, on, checked -> {
+            Set<String> set = new HashSet<>(draft.getFilters().getGenres());
+            if (checked) set.add(name); else set.remove(name);
+            setFilters(copy(f2 -> f2.withGenres(set)));
+            if (bind != null) bind.getRoot().post(this::showGenres);
+        });
     }
 
     private interface FilterChange {

@@ -112,6 +112,15 @@
     <string name="search_filter_mood">Mood</string>
     <!-- After the 12 most common moods: shows the rest -->
     <string name="search_filter_more_moods">More moods</string>
+    <string name="search_filter_instruments">Instruments</string>
+    <!-- After the 12 most common instruments: shows the rest -->
+    <string name="search_filter_more_instruments">More instruments</string>
+    <!-- The open genre family's chip that chooses the whole family, e.g. "All Jazz" -->
+    <string name="search_filter_genre_all">All %1$s</string>
+    <!-- Above the specific genres under a chosen subgenre, e.g. "Within Bebop" -->
+    <string name="search_filter_genre_within">Within %1$s</string>
+    <!-- A genre family's chip: opens (or closes) its subgenres -->
+    <string name="search_filter_genre_family_open">Show the subgenres of %1$s</string>
     <string name="search_filter_vocals">Vocals</string>
     <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Slow (under 90)</string>
