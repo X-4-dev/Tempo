@@ -105,4 +105,25 @@ class SoundGenreWriterTest {
         assertEquals(listOf("drum machine"), strings("SELECT value FROM song_value WHERE kind = ${SongValueRow.KIND_INSTRUMENT}"))
         assertEquals(listOf("drum machine|Drum Machine", "synthesizer|Synthesizer"), strings("SELECT value, label FROM value_label WHERE kind = ${SongValueRow.KIND_INSTRUMENT} ORDER BY value"))
     }
+
+    @Test
+    fun aFullReReadLeavesAlbumsAndCountsToItsEnd() {
+        // A full re-read refreshed every page's albums (an album over many pages each time): a third
+        // of the 1.85M-row re-read on production (device check 2026-11-22). Its end derives them once.
+        library.seed { soundSource() }
+        val writer = SoundGenreWriter(dao, recount = false, deferAlbums = true)
+
+        db.runInTransaction { writer.songTags(listOf(tags("s1", minimal))) }
+        db.runInTransaction { writer.songTags(listOf(tags("s2", minimal))) }
+
+        assertEquals(listOf("am:electronic|0", "am:techno|1", "am:minimal techno|2"), strings("SELECT genre_id, rank FROM song_genre WHERE song_id = 's2' ORDER BY rank"))
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM album_genre"))
+
+        val done = mutableListOf<Int>()
+        SoundGenreWriter.finishFullReRead(db, dao) { n, _ -> done += n }
+
+        assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
+        assertEquals(listOf("Techno|2|1"), strings("SELECT name, song_count, album_count FROM genre WHERE id = 'am:techno'"))
+        assertEquals(1, done.last())
+    }
 }

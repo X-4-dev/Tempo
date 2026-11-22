@@ -135,7 +135,7 @@ class QuickScan(
         // server without imports nothing more runs, not even a check
         // The genre tree, and the switch to sound genres: before the tags pass, which then reads every row
         GenreTreeStep(engine).run(state)
-        val due = listings().filter { it.isDue(state) }
+        val due = listings(state).filter { it.isDue(state) }
         for (listing in due) {
             phase(state, listing.stage)
             listing.run(state)
@@ -148,12 +148,25 @@ class QuickScan(
     }
 
     /** The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. */
-    private fun listings(): List<ListingPass<*>> = listOf(
-        ListingPass(engine, Stage.TAGS, api::songTags, SoundGenreWriter(dao)::songTags),
-        ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),
-        ListingPass(engine, Stage.ALBUM_SOUNDS_LIKE, api::albumSoundsLike, dao::replaceAlbumSoundsLike),
-        ListingPass(engine, Stage.SAME_AUDIO, api::songSameAudio, dao::replaceSameAudio),
-    )
+    /**
+     * The listing passes. A tags pass that reads the whole listing on sound genres (the switch's, or a
+     * first read) writes only songs per page and derives every album once at its end; a pass from a
+     * mark changes few songs and keeps them up to date page by page.
+     */
+    private fun listings(state: SyncStateRow): List<ListingPass<*>> {
+        val full = state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND && dao.listingPass(Stage.TAGS.name)?.mark == null
+        val tags = SoundGenreWriter(dao, recount = !full, deferAlbums = full)
+        return listOf(
+            ListingPass(engine, Stage.TAGS, api::songTags, tags::songTags, finish = {
+                if (full) SoundGenreWriter.finishFullReRead(engine.db, dao, { engine.checkStop(Stage.TAGS, state) }) { done, total ->
+                    engine.progress(SyncProgress(Stage.ALBUMS, done, total))
+                }
+            }),
+            ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),
+            ListingPass(engine, Stage.ALBUM_SOUNDS_LIKE, api::albumSoundsLike, dao::replaceAlbumSoundsLike),
+            ListingPass(engine, Stage.SAME_AUDIO, api::songSameAudio, dao::replaceSameAudio),
+        )
+    }
 
     /** What the albums phase found: albums still listed, every changed id, and album artists to check. */
     private class Changes {

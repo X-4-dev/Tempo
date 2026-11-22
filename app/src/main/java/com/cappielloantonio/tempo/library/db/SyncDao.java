@@ -201,6 +201,10 @@ public abstract class SyncDao {
     @Query("DELETE FROM genre")
     abstract void deleteAllGenreRows();
 
+    /** Every album's id: the end of a full tags re-read derives each one's genres once. */
+    @Query("SELECT id FROM album")
+    public abstract List<String> allAlbumIds();
+
     /** The sound genres' ids. */
     @Query("SELECT id FROM genre WHERE id LIKE 'am:%'")
     public abstract List<String> soundGenreIds();

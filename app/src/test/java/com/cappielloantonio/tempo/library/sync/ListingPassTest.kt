@@ -309,4 +309,49 @@ class ListingPassTest {
 
         assertEquals(listOf("calm|Calm|1", "sad|Sad|1"), strings("SELECT value, label, song_count FROM value_label ORDER BY value"))
     }
+
+    @Test
+    fun theNextPageIsFetchedWhileOneIsWritten() {
+        // A full tags re-read waited on the server for a third of its time (device check 2026-11-22)
+        fullScan()
+        db.syncDao().saveListingPass(com.cappielloantonio.tempo.library.db.ListingPassRow(Stage.TAGS.name))
+        val secondAsked = java.util.concurrent.CountDownLatch(1)
+        val written = mutableListOf<Int>()
+        var prefetched = false
+        val pass = ListingPass<Int>(engine(), Stage.TAGS, { start, _, _ ->
+            if (start == 2) secondAsked.countDown()
+            com.cappielloantonio.tempo.navidrome.NativePage((start until minOf(start + 2, 6)).toList(), emptyList(), 6)
+        }, { items ->
+            if (items.firstOrNull() == 0) prefetched = secondAsked.await(5, java.util.concurrent.TimeUnit.SECONDS)
+            written += items
+        })
+
+        pass.run(db.syncDao().state()!!)
+
+        assertTrue("page 2 asked for while page 1 was written", prefetched)
+        assertEquals(listOf(0, 1, 2, 3, 4, 5), written)
+        assertNull(db.syncDao().listingPass(Stage.TAGS.name)!!.pass)
+    }
+
+    @Test
+    fun aPrefetchedPageFailingFailsThePassAtThatPage() {
+        fullScan()
+        db.syncDao().saveListingPass(com.cappielloantonio.tempo.library.db.ListingPassRow(Stage.TAGS.name))
+        val written = mutableListOf<Int>()
+        val pass = ListingPass<Int>(engine(), Stage.TAGS, { start, _, _ ->
+            if (start == 2) throw IllegalStateException("server down")
+            com.cappielloantonio.tempo.navidrome.NativePage((start until start + 2).toList(), emptyList(), 6)
+        }, { items -> written += items })
+
+        try {
+            pass.run(db.syncDao().state()!!)
+            fail("the second page's failure should end the pass")
+        } catch (e: IllegalStateException) {
+            assertEquals("server down", e.message)
+        }
+
+        // The first page was written and the pass resumes after it
+        assertEquals(listOf(0, 1), written)
+        assertEquals(2, db.syncDao().listingPass(Stage.TAGS.name)!!.offset)
+    }
 }

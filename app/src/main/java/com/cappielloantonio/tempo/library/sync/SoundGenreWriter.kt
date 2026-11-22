@@ -2,6 +2,7 @@ package com.cappielloantonio.tempo.library.sync
 
 import com.cappielloantonio.tempo.library.db.AlbumGenreRow
 import com.cappielloantonio.tempo.library.db.GenreRow
+import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import com.cappielloantonio.tempo.library.db.SongGenreRow
 import com.cappielloantonio.tempo.library.db.SongRowid
 import com.cappielloantonio.tempo.library.db.SyncDao
@@ -16,9 +17,12 @@ import java.util.Locale
  * from its tracks ([AlbumGenres]), genres no song has any more removed, and the counts of every genre
  * touched. Callers run it inside their page's transaction. [recount] false leaves the removal and the
  * counts to the caller's end (Full Scan's finish recounts every genre): recounting the families on
- * every page read their whole (genre, song) index each time (v1 review LIB-4).
+ * every page read their whole (genre, song) index each time (v1 review LIB-4). [deferAlbums] (a
+ * full re-read of the tags listing) writes only the songs' genres: an album's tracks lie on many
+ * pages, so refreshing albums per page re-derived each album many times; [finishFullReRead] derives
+ * every album once at the pass's end (device check 2026-11-22: a third of a 1.85M-row re-read).
  */
-class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = true) {
+class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = true, private val deferAlbums: Boolean = false) {
     /** Whether the genre tables hold sound genres (else file genres, which this leaves alone). */
     fun isSound(): Boolean = dao.state()?.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
 
@@ -47,6 +51,7 @@ class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = 
         val have = stored.toSet()
         stored.filter { it !in want }.takeIf { it.isNotEmpty() }?.let(dao::deleteSongGenreRows)
         wanted.filter { it !in have }.takeIf { it.isNotEmpty() }?.let(dao::insertIgnoreSongGenres)
+        if (deferAlbums) return
         val touched = HashSet<String>()
         stored.mapTo(touched) { it.genreId }
         wanted.mapTo(touched) { it.genreId }
@@ -80,6 +85,31 @@ class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = 
     }
 
     companion object {
+        private const val ALBUM_CHUNK = 500
+
+        /**
+         * The end of a full tags re-read ([deferAlbums]): every album's genres derived from its tracks,
+         * a chunk per transaction ([beforeChunk] may stop the sync between them; a stopped end runs
+         * again when the pass resumes), then the empty sound genres removed and every genre recounted.
+         */
+        @JvmStatic
+        @JvmOverloads
+        fun finishFullReRead(db: LibraryDatabase, dao: SyncDao, beforeChunk: () -> Unit = {}, progress: (done: Int, total: Int) -> Unit) {
+            val writer = SoundGenreWriter(dao, recount = false)
+            val ids = dao.allAlbumIds()
+            var done = 0
+            for (chunk in ids.chunked(ALBUM_CHUNK)) {
+                beforeChunk()
+                db.runInTransaction { writer.refreshAlbums(chunk) }
+                done += chunk.size
+                progress(done, ids.size)
+            }
+            db.runInTransaction {
+                dao.deleteEmptySoundGenres(dao.soundGenreIds())
+                dao.recountGenres()
+            }
+        }
+
         /** The prefix of a sound genre's id: never one of Navidrome's genre ids, so the switch can tell them apart. */
         const val ID_PREFIX = "am:"
 
