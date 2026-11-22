@@ -160,6 +160,47 @@ public abstract class SyncDao {
         Chunks.each(ids, Chunks.MAX, chunk -> deleteArtistsChunk(chunk));
     }
 
+    /**
+     * The sound genre tree replaced whole (spec 2026-11-22 §5.2), and the stored sound genres
+     * renamed where the tree now spells them otherwise ("Hip Hop" to "Hip-Hop").
+     */
+    @Transaction
+    public void replaceGenreTree(List<GenreNodeRow> nodes) {
+        deleteGenreNodes();
+        insertGenreNodes(nodes);
+        for (GenreNodeRow node : nodes) renameSoundGenre("am:" + node.getNameKey(), node.getName());
+    }
+
+    @Query("DELETE FROM genre_node")
+    abstract void deleteGenreNodes();
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract void insertGenreNodes(List<GenreNodeRow> nodes);
+
+    @Query("UPDATE genre SET name = :name WHERE id = :id AND name IS NOT :name")
+    abstract void renameSoundGenre(String id, String name);
+
+    /** Every genre and its joins: the switch to sound genres (spec 2026-11-22 §5.3), before any is written. */
+    @Transaction
+    public void deleteAllGenres() {
+        deleteAllSongGenres();
+        deleteAllAlbumGenres();
+        deleteAllGenreRows();
+    }
+
+    @Query("DELETE FROM song_genre")
+    abstract void deleteAllSongGenres();
+
+    @Query("DELETE FROM album_genre")
+    abstract void deleteAllAlbumGenres();
+
+    @Query("DELETE FROM genre")
+    abstract void deleteAllGenreRows();
+
+    /** The sound genres' ids. */
+    @Query("SELECT id FROM genre WHERE id LIKE 'am:%'")
+    public abstract List<String> soundGenreIds();
+
     /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
     @Query("SELECT * FROM genre_node")
     public abstract List<GenreNodeRow> genreNodes();

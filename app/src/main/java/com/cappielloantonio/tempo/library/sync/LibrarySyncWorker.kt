@@ -45,6 +45,7 @@ class LibrarySyncWorker(context: Context, params: WorkerParameters) : Worker(con
             // library and cancels the job, and this covers the moment before the cancel lands
             isStopped = { isStopped || !NativeApi.isInUse(serverId, user) || LocalLibrary.get().database() !== db },
             onReady = { LocalLibrary.get().markReady(it) },
+            onSoundGenres = { LocalLibrary.get().markSoundGenres(db) },
             stopIsByUser = { stoppedByUser() },
         ).use { engine -> scanFor(kind, engine, resumeFor(inputData.getBoolean(SyncScheduler.KEY_RESUME, false), runAttemptCount)) }
 

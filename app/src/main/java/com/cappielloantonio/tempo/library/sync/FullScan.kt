@@ -33,7 +33,8 @@ class FullScan(private val engine: SyncEngine) {
         // Never while Navidrome scans or imports: its artist data fill and AudioMuse's import write until they end
         val scan = api.scanStatus()
         if (scan.busy) return@run engine.waitForServer()
-        if (resume && isResumable(state)) {
+        val resumed = resume && isResumable(state)
+        if (resumed) {
             state.result = ScanResult.RUNNING
             state.waitingForScan = false
             engine.save(state)
@@ -45,6 +46,11 @@ class FullScan(private val engine: SyncEngine) {
         // A first scan stopped while it wrote its songs without the indexes (LIB-P2) and started anew,
         // or past them: they are made again. Resumed in SONGS, it carries on without them
         if (state.stage != Stage.SONGS.name) LibraryDatabase.restoreSongIndexes(engine.db.openHelper.writableDatabase)
+
+        // The genre tree, and the switch to sound genres, before any song is written (spec 2026-11-22 §5.3).
+        // Not on a resume: the songs written before it carry file genres, which the switch would delete
+        // and nothing would write again; the next Quick Scan switches and reads every song's tags
+        if (!resumed) GenreTreeStep(engine).run(state)
 
         val first = STEPS.indexOf(state.stage).coerceAtLeast(0)
         for (step in STEPS.drop(first)) {
@@ -86,7 +92,8 @@ class FullScan(private val engine: SyncEngine) {
     }
 
     private fun sweepChunk(stage: Stage, scanId: Long): Int = when (stage) {
-        Stage.GENRES -> dao.sweepGenres(scanId)
+        // Sound genres aren't Navidrome's to list: SoundGenreWriter and the finish remove them
+        Stage.GENRES -> if (engine.state().genreSource == SyncStateRow.GENRE_SOURCE_SOUND) 0 else dao.sweepGenres(scanId)
         Stage.ARTISTS -> dao.sweepArtists(scanId)
         Stage.ALBUMS -> dao.sweepAlbums(scanId)
         Stage.SONGS -> dao.sweepSongs(scanId)
@@ -101,6 +108,7 @@ class FullScan(private val engine: SyncEngine) {
 
     private fun finish(state: SyncStateRow): SyncOutcome {
         val skipped = Stage.SWEPT.filter { it.name !in sweptStages(state) }.toSet()
+        if (state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND) dao.deleteEmptySoundGenres(dao.soundGenreIds())
         dao.recountGenres()
         dao.recountValueLabels()
         engine.finishScan(state, KIND, if (skipped.isEmpty()) ScanResult.DONE else ScanResult.DONE_PARTIAL, dao.maxArtistDataChangedAt())
@@ -151,14 +159,17 @@ class FullScan(private val engine: SyncEngine) {
             Stage.GENRES -> {
                 val libraries = api.musicFolders()
                 engine.onePage(stage, state, { api.genres() }) { page, st ->
-                    // The listing has no counts: the stored ones stay until the recount at the end (LIB-4)
-                    val stored = dao.storedGenres().associateBy { it.id }
-                    dao.upsertGenres(page.items.map { item ->
-                        item.row.apply {
-                            seenScan = st.scanId
-                            stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
-                        }
-                    })
+                    // The listing has no counts: the stored ones stay until the recount at the end (LIB-4).
+                    // Once switched, the genres are AudioMuse's: the listing is only read for the libraries
+                    if (st.genreSource != SyncStateRow.GENRE_SOURCE_SOUND) {
+                        val stored = dao.storedGenres().associateBy { it.id }
+                        dao.upsertGenres(page.items.map { item ->
+                            item.row.apply {
+                                seenScan = st.scanId
+                                stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
+                            }
+                        })
+                    }
                     dao.replaceLibraries(libraries)
                 }
             }

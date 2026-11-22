@@ -132,9 +132,12 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
         }
 
         /** The library switched to sound genres (spec 2026-11-22 §5.3). */
-        fun soundSource() = dao.saveState((dao.state() ?: com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true)).apply {
-            genreSource = com.cappielloantonio.tempo.library.db.SyncStateRow.GENRE_SOURCE_SOUND
-        })
+        fun soundSource() {
+            dao.saveState((dao.state() ?: com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true)).apply {
+                genreSource = com.cappielloantonio.tempo.library.db.SyncStateRow.GENRE_SOURCE_SOUND
+            })
+            com.cappielloantonio.tempo.library.LocalLibrary.get().markSoundGenres(db)
+        }
 
         /** The display spelling of a song value, as the sync keeps it. */
         fun label(kind: Int, label: String, songCount: Int = 0) =

@@ -36,6 +36,8 @@ class SyncEngine(
     val pageSizes: PageSizes = PageSizes(),
     /** Requests in flight at most; 1 fetches nothing ahead. */
     val inFlight: Int = 2,
+    /** The library switched to AudioMuse's sound genres (spec 2026-11-22 §5.3). */
+    val onSoundGenres: () -> Unit = {},
 ) : AutoCloseable {
     private val executor: ExecutorService? = if (inFlight > 1) AppExecutors.pool("library-sync", inFlight - 1, Thread.NORM_PRIORITY) else null
 
@@ -50,6 +52,11 @@ class SyncEngine(
         val stored = db.syncDao().state()
         if (!state.listeningChecked) state.listeningChecked = stored?.listeningChecked == true
         if (stored != null && stored.listeningMark > state.listeningMark) state.listeningMark = stored.listeningMark
+        // Nor undo a switch to sound genres, or the tree's stamp, that a scan made (spec 2026-11-22 §5.3)
+        if (stored != null && stored.genreSource > state.genreSource) state.genreSource = stored.genreSource
+        if (stored?.genreTreeChangedAt != null && (state.genreTreeChangedAt ?: Long.MIN_VALUE) < stored.genreTreeChangedAt!!) {
+            state.genreTreeChangedAt = stored.genreTreeChangedAt
+        }
         db.syncDao().saveState(state)
     }
 

@@ -118,6 +118,8 @@ class QuickScan(
         artistData(state)
         // The AudioMuse listings, only those an import changed or a killed pass left part way: on a
         // server without imports nothing more runs, not even a check
+        // The genre tree, and the switch to sound genres: before the tags pass, which then reads every row
+        GenreTreeStep(engine).run(state)
         val due = listings().filter { it.isDue(state) }
         for (listing in due) {
             phase(state, listing.stage)
@@ -162,18 +164,22 @@ class QuickScan(
         engine.checkStop(Stage.GENRES, state)
         val libraries = api.musicFolders()
         val page = api.genres()
+        // Once switched, the genres are AudioMuse's (spec 2026-11-22 §5.3): Navidrome's listing is only read for the libraries
+        val sound = state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
         engine.db.runInTransaction {
             // The listing has no counts: the stored ones stay until this run recounts them (LIB-4)
-            val stored = dao.storedGenres().associateBy { it.id }
-            dao.upsertGenres(page.items.map { item ->
-                item.row.apply {
-                    seenScan = state.scanId
-                    stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
-                }
-            })
+            if (!sound) {
+                val stored = dao.storedGenres().associateBy { it.id }
+                dao.upsertGenres(page.items.map { item ->
+                    item.row.apply {
+                        seenScan = state.scanId
+                        stored[id]?.let { songCount = it.songCount; albumCount = it.albumCount }
+                    }
+                })
+            }
             dao.replaceLibraries(libraries)
         }
-        if (page.received != page.total || state.scanMoved) return
+        if (sound || page.received != page.total || state.scanMoved) return
         while (engine.db.runInTransaction<Int> { dao.sweepGenres(state.scanId) } > 0) Unit
     }
 
@@ -319,6 +325,8 @@ class QuickScan(
         Ended(engine.fail(SyncOutcome.Reason.TOO_MANY_CHANGES, count.toString(), count.toString()))
 
     private fun finish(state: SyncStateRow): SyncOutcome {
+        // Sound genres whose songs all went (deleted albums, a retune) go too
+        if (state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND) dao.deleteEmptySoundGenres(dao.soundGenreIds())
         if (recountAll) dao.recountGenres() else dao.recountGenres(touchedGenres.toList())
         engine.finishScan(state, KIND, ScanResult.DONE, dao.maxArtistDataChangedAt() ?: state.artistDataMark)
         // A library synced before artist data existed has it from its first Quick Scan
