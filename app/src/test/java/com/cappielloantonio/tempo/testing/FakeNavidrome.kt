@@ -47,6 +47,8 @@ class FakeNavidrome : AutoCloseable {
     val artistSoundsLike: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val albumSoundsLike: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     val songSameAudio: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
+    /** `/api/audiogenretree`'s answer (spec 2026-11-22 §3); null: a server without it (404). */
+    @Volatile var genreTree: JsonObject? = null
     /** Paths that answer 404, as a server without that listing does. */
     val unlisted: MutableSet<String> = Collections.synchronizedSet(mutableSetOf())
     /** Playlists as `/api/playlist` lists them, ordinary (`rules` null) and smart. */
@@ -154,9 +156,13 @@ class FakeNavidrome : AutoCloseable {
         disc: Int = 1,
         moods: List<String> = emptyList(),
         vocals: String? = null,
+        instruments: List<String> = emptyList(),
+        audioGenres: List<String> = emptyList(),
     ): JsonObject =
         songTemplate.deepCopy().apply {
             val tags = getAsJsonObject("tags") ?: JsonObject().also { add("tags", it) }
+            if (instruments.isNotEmpty()) tags.add("instrument", JsonArray().apply { instruments.forEach(::add) })
+            if (audioGenres.isNotEmpty()) tags.add("audiogenre", JsonArray().apply { audioGenres.forEach(::add) })
             if (moods.isNotEmpty()) tags.add("mood", JsonArray().apply { moods.forEach(::add) })
             if (vocals != null) tags.add("vocals", JsonArray().apply { add(vocals) })
             addProperty("id", id)
@@ -207,12 +213,35 @@ class FakeNavidrome : AutoCloseable {
     }
 
     /** An `/api/songtags` row (§4.3). */
-    fun songTags(id: String, moods: List<String>, vocals: String?, bpm: Int?, changedAt: String): JsonObject = JsonObject().apply {
+    fun songTags(
+        id: String, moods: List<String>, vocals: String?, bpm: Int?, changedAt: String,
+        instruments: List<String> = emptyList(), audioGenres: List<String> = emptyList(),
+    ): JsonObject = JsonObject().apply {
         addProperty("id", id)
+        add("instruments", JsonArray().apply { instruments.forEach(::add) })
+        add("audioGenres", JsonArray().apply { audioGenres.forEach(::add) })
         add("moods", JsonArray().apply { moods.forEach(::add) })
         if (vocals == null) add("vocals", com.google.gson.JsonNull.INSTANCE) else addProperty("vocals", vocals)
         if (bpm == null) add("bpm", com.google.gson.JsonNull.INSTANCE) else addProperty("bpm", bpm)
         addProperty("changedAt", changedAt)
+    }
+
+    /** An `/api/audiogenretree` answer: nodes as (name, parent, promoted), levels from the parents. */
+    fun genreTree(changedAt: String?, vararg nodes: Triple<String, String?, Boolean>): JsonObject = JsonObject().apply {
+        if (changedAt == null) add("changedAt", com.google.gson.JsonNull.INSTANCE) else addProperty("changedAt", changedAt)
+        val levels = HashMap<String, Int>()
+        add("nodes", JsonArray().apply {
+            for ((name, parent, promoted) in nodes) {
+                val level = if (parent == null) 1 else levels.getValue(parent) + 1
+                levels[name] = level
+                add(JsonObject().apply {
+                    addProperty("name", name)
+                    if (parent == null) add("parent", com.google.gson.JsonNull.INSTANCE) else addProperty("parent", parent)
+                    addProperty("level", level)
+                    addProperty("promoted", promoted)
+                })
+            }
+        })
     }
 
     /** An `/api/artistsoundslike` or `/api/albumsoundslike` row; `[]` for a tombstone. */
@@ -366,6 +395,10 @@ class FakeNavidrome : AutoCloseable {
         if (path == "/api/playlist" || path.startsWith("/api/playlist/")) return playlistApi(request, path)
         if (path in unlisted) return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).build()
 
+        if (path == "/api/audiogenretree") {
+            val tree = genreTree ?: return MockResponse.Builder().code(404).addHeader("X-Nd-Authorization", token).build()
+            return MockResponse.Builder().code(200).addHeader("X-Nd-Authorization", token).addHeader("Content-Type", "application/json").body(tree.toString()).build()
+        }
         val url = request.url
         var rows: List<JsonObject> = when (path) {
             "/api/song" -> synchronized(songs) { songs.toList() }

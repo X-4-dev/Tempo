@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.navidrome
 
+import com.cappielloantonio.tempo.library.db.GenreNodeRow
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.GenreRow
@@ -31,6 +32,56 @@ object NativeParser {
     fun soundsLike(reader: Reader, total: Int): NativePage<SoundsLikeItem> = page(reader, total, ::soundsLikeRow)
 
     fun sameAudio(reader: Reader, total: Int): NativePage<SameAudioItem> = page(reader, total, ::sameAudioRow)
+
+    /**
+     * `/api/audiogenretree` (spec 2026-11-22 §3): `changedAt` (null before an import) and the nodes,
+     * each with its lower-cased name for lookups.
+     */
+    fun genreTree(reader: Reader): GenreTreeItem {
+        var changedAt: Long? = null
+        val nodes = ArrayList<GenreNodeRow>()
+        try {
+            val json = JsonReader(reader)
+            json.beginObject()
+            while (json.hasNext()) {
+                when (json.nextName()) {
+                    "changedAt" -> changedAt = text(json)?.takeIf { it.isNotBlank() }?.let(NativeRules::epochMillis)
+                    "nodes" -> {
+                        json.beginArray()
+                        while (json.hasNext()) nodes += genreNode(json)
+                        json.endArray()
+                    }
+                    else -> json.skipValue()
+                }
+            }
+            json.endObject()
+        } catch (e: IOException) {
+            throw changed(e.toString())
+        } catch (e: IllegalStateException) {
+            throw changed(e.toString())
+        } catch (e: NumberFormatException) {
+            throw changed(e.toString())
+        }
+        return GenreTreeItem(changedAt, nodes)
+    }
+
+    private fun genreNode(json: JsonReader): GenreNodeRow {
+        val node = GenreNodeRow()
+        json.beginObject()
+        while (json.hasNext()) {
+            when (json.nextName()) {
+                "name" -> node.name = text(json) ?: ""
+                "parent" -> node.parent = text(json)?.takeIf { it.isNotBlank() }
+                "level" -> node.level = intOrNull(json) ?: 0
+                "promoted" -> node.promoted = bool(json)
+                else -> json.skipValue()
+            }
+        }
+        json.endObject()
+        if (node.name.isBlank()) throw changed("a genre node without name")
+        node.nameKey = node.name.lowercase(java.util.Locale.ROOT)
+        return node
+    }
 
     /** A row read: its id, whether the server lists it as missing, and the item (null if missing). */
     private class Parsed<T>(val id: String?, val missing: Boolean, val build: () -> T)
@@ -238,11 +289,15 @@ object NativeParser {
         var vocals: String? = null
         var bpm: Int? = null
         var changedAt = 0L
+        var instruments: List<String> = emptyList()
+        var audioGenres: List<String> = emptyList()
         json.beginObject()
         while (json.hasNext()) {
             when (json.nextName()) {
                 "id" -> id = text(json)
                 "moods" -> moods = strings(json)
+                "instruments" -> instruments = strings(json)
+                "audioGenres" -> audioGenres = strings(json)
                 "vocals" -> vocals = text(json)?.takeIf { it.isNotBlank() }
                 "bpm" -> bpm = intOrNull(json)
                 "changedAt" -> changedAt = NativeRules.epochMillis(text(json))
@@ -250,7 +305,7 @@ object NativeParser {
             }
         }
         json.endObject()
-        return Parsed(id?.ifEmpty { null }, false) { SongTagsItem(id!!, moods, vocals, bpm, changedAt) }
+        return Parsed(id?.ifEmpty { null }, false) { SongTagsItem(id!!, moods, vocals, bpm, changedAt, instruments, audioGenres) }
     }
 
     /** An `/api/artistsoundslike` or `/api/albumsoundslike` row. */
@@ -299,15 +354,17 @@ object NativeParser {
         var artists: List<ArtistRef> = emptyList()
         var albumArtists: List<ArtistRef> = emptyList()
         var vocals: List<String> = emptyList()
+        var instruments: List<String> = emptyList()
+        var audioGenres: List<String> = emptyList()
 
         fun build() = SongFacts(
             bpm, originalYear, compilation, playCount, playDate, rating, starred, starredAt, moods,
             releaseTypes.ifEmpty { listOfNotNull(mbzAlbumType?.takeIf { it.isNotBlank() }) },
-            artists, albumArtists, vocals,
+            artists, albumArtists, vocals, instruments, audioGenres,
         )
     }
 
-    /** `tags`: only `mood`, `vocals` and `releasetype`, each a list of strings. */
+    /** `tags`: only `mood`, `vocals`, `releasetype`, `instrument` and `audiogenre`, each a list of strings. */
     private fun songTags(json: JsonReader, facts: FactsBuilder) {
         if (json.peek() == JsonToken.NULL) return json.nextNull()
         json.beginObject()
@@ -316,6 +373,8 @@ object NativeParser {
                 "mood" -> facts.moods = strings(json)
                 "releasetype" -> facts.releaseTypes = strings(json)
                 "vocals" -> facts.vocals = strings(json)
+                "instrument" -> facts.instruments = strings(json)
+                "audiogenre" -> facts.audioGenres = strings(json)
                 else -> json.skipValue()
             }
         }

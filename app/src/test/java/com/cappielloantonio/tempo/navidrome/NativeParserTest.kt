@@ -315,4 +315,58 @@ class NativeParserTest {
     fun anArtistDataRowWithoutIdIsAChangedResponse() {
         changed { NativeParser.artistData(StringReader("""[{"biography":"","similarIds":[],"topSongIds":[]}]"""), 1) }
     }
+
+    // ---- AudioMuse instruments and sound genres (spec 2026-11-22 §3) ----
+
+    @Test
+    fun songTagsRowsKeepInstrumentsAndAudioGenresInOrder() {
+        val page = NativeParser.songTagsListing(StringReader("""[{"id":"s1","moods":[],"vocals":null,"bpm":null,
+            "instruments":["Drum Machine","Synthesizer"],"audioGenres":["Electronic","Techno","Minimal Techno"],
+            "changedAt":"2026-11-22T13:04:53.481Z"}]"""), 1)
+
+        val item = page.items.single()
+        assertEquals(listOf("Drum Machine", "Synthesizer"), item.instruments)
+        assertEquals(listOf("Electronic", "Techno", "Minimal Techno"), item.audioGenres)
+    }
+
+    @Test
+    fun songTagsRowsOfAnOlderServerHaveNone() {
+        val item = NativeParser.songTagsListing(StringReader("""[{"id":"s1","moods":["Calm"],"vocals":"Male","bpm":90,"changedAt":"2026-11-09T10:00:00Z"}]"""), 1).items.single()
+
+        assertEquals(emptyList<String>(), item.instruments)
+        assertEquals(emptyList<String>(), item.audioGenres)
+    }
+
+    @Test
+    fun aSongReadsItsInstrumentAndAudioGenreTags() {
+        val facts = one("""{"id":"s1","title":"T","albumId":"a","tags":{"instrument":["Piano"],"audiogenre":["Jazz","Bebop"]}}""").facts
+
+        assertEquals(listOf("Piano"), facts.instruments)
+        assertEquals(listOf("Jazz", "Bebop"), facts.audioGenres)
+    }
+
+    @Test
+    fun theGenreTreeParses() {
+        val tree = NativeParser.genreTree(StringReader("""{"changedAt": "2026-12-01T10:00:00.000Z",
+            "nodes": [{"name": "Electronic", "parent": null, "level": 1, "promoted": false},
+                      {"name": "Techno", "parent": "Electronic", "level": 2, "promoted": true},
+                      {"name": "Minimal Techno", "parent": "Techno", "level": 3, "promoted": false}]}"""))
+
+        assertEquals(NativeRules.epochMillis("2026-12-01T10:00:00.000Z"), tree.changedAt)
+        assertEquals(listOf("Electronic", "Techno", "Minimal Techno"), tree.nodes.map { it.name })
+        val techno = tree.nodes[1]
+        assertEquals("techno", techno.nameKey)
+        assertEquals("Electronic", techno.parent)
+        assertEquals(2, techno.level)
+        assertEquals(true, techno.promoted)
+        assertEquals(null, tree.nodes[0].parent)
+    }
+
+    @Test
+    fun aTreeBeforeAnyImportHasNoChangedAt() {
+        val tree = NativeParser.genreTree(StringReader("""{"changedAt": null, "nodes": []}"""))
+
+        assertEquals(null, tree.changedAt)
+        assertEquals(emptyList<Any>(), tree.nodes)
+    }
 }
