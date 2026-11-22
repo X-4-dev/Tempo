@@ -553,7 +553,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             chip.setChecked(open || family.getMarked());
             chip.setCloseIconVisible(true);
             chip.setCloseIconResource(open ? R.drawable.ic_expand_less_small : R.drawable.ic_expand_more_small);
-            chip.setCloseIconContentDescription(getString(R.string.search_filter_genre_family_open, family.getName()));
+            chip.setCloseIconContentDescription(getString(open ? R.string.search_filter_genre_family_close
+                    : R.string.search_filter_genre_family_open, family.getName()));
             View.OnClickListener toggle = v -> {
                 openFamily = open ? null : family.getName();
                 if (bind != null) bind.getRoot().post(this::showGenres);

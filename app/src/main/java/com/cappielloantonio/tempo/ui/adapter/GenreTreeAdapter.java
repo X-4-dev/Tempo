@@ -67,7 +67,8 @@ public class GenreTreeAdapter extends BindingListAdapter<GenreTreeRows.Row, Item
         holder.item.genreTreeRow.setPaddingRelative(res.getDimensionPixelSize(R.dimen.spacing_md) + step * row.getDepth(), 0, 0, 0);
         holder.item.genreTreeArrow.setVisibility(row.getHasChildren() ? View.VISIBLE : View.INVISIBLE);
         holder.item.genreTreeArrow.setImageResource(row.getOpen() ? R.drawable.ic_expand_less_small : R.drawable.ic_expand_more_small);
-        holder.item.genreTreeArrow.setContentDescription(context.getString(R.string.search_filter_genre_family_open, name));
+        holder.item.genreTreeArrow.setContentDescription(context.getString(row.getOpen()
+                ? R.string.search_filter_genre_family_close : R.string.search_filter_genre_family_open, name));
     }
 
     @Override

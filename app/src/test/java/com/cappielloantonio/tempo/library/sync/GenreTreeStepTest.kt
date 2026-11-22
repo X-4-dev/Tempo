@@ -220,6 +220,51 @@ class GenreTreeStepTest {
     }
 
     @Test
+    fun aMalformedTreeSkipsTheStepNotTheSync() {
+        importWithTree(i2)
+        // A node without a name: the tree can't be read, the songs and albums still sync
+        fake.genreTree = fake.genreTree(i2, *tree).apply { getAsJsonArray("nodes").add(com.google.gson.JsonObject().apply { addProperty("level", 1) }) }
+
+        val outcome = quick()
+
+        assertTrue(outcome.toString(), outcome is SyncOutcome.Done)
+        assertEquals(SyncStateRow.GENRE_SOURCE_FILE, source())
+        assertEquals(listOf("g1|Jazz"), strings("SELECT id, name FROM genre"))
+    }
+
+    @Test
+    fun aSongDroppedByAQuickScanTakesItsGenresOffItsAlbum() {
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        assertTrue(strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1'").contains("am:jazz"))
+
+        // s2 (Jazz, Bebop) goes missing; the album changes with it
+        fake.songs.first { it["id"].asString == "s2" }.addProperty("missing", true)
+        fake.albums.first { it["id"].asString == "a1" }.addProperty("importedAt", "2026-11-25T00:00:00Z")
+        fake.lastScan = "2026-11-25T08:00:00Z"
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM song WHERE id = 's2'"))
+        assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1' ORDER BY genre_id"))
+    }
+
+    @Test
+    fun aSongSweptByAFullScanTakesItsGenresOffItsAlbum() {
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        assertTrue(FullScan(engine()).run(resume = false) is SyncOutcome.Done)
+        assertTrue(strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1'").contains("am:jazz"))
+
+        fake.songs.removeAll { it["id"].asString == "s2" }
+        fake.songTags.removeAll { it["id"].asString == "s2" }
+        now += 1_000
+        assertTrue(FullScan(engine()).run(resume = false) is SyncOutcome.Done)
+
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM song WHERE id = 's2'"))
+        assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1' ORDER BY genre_id"))
+    }
+
+    @Test
     fun fullScanAfterSwitchSkipsFileGenres() {
         importWithTree(i2)
         fake.songs.clear()

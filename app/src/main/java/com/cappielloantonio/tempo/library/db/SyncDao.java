@@ -213,6 +213,10 @@ public abstract class SyncDao {
     @Query("SELECT DISTINCT album_id FROM song WHERE id IN (:songIds) AND album_id IS NOT NULL")
     protected abstract List<String> albumIdsOfSongsChunk(List<String> songIds);
 
+    /** The albums of the songs a Full Scan didn't see: those its sweep will delete. */
+    @Query("SELECT DISTINCT album_id FROM song WHERE seen_scan < :scanId AND album_id IS NOT NULL")
+    public abstract List<String> albumIdsOfSongsNotSeen(long scanId);
+
     /** The genres of an album's stored songs, by disc and track, each song's by rank. */
     @Query("SELECT sg.song_id AS song_id, g.name AS name FROM song s JOIN song_genre sg ON sg.song_id = s.id "
             + "JOIN genre g ON g.id = sg.genre_id WHERE s.album_id = :albumId AND g.name IS NOT NULL ORDER BY s.disc, s.track, s.id, sg.rank")

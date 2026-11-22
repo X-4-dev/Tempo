@@ -469,10 +469,15 @@ public abstract class BrowseDao {
     @Query("SELECT value FROM value_label WHERE kind = :kind ORDER BY song_count DESC, value")
     public abstract List<String> labelledValuesByCount(int kind);
 
-    /** The values of [kind], most songs first; a library not recounted yet has them in name order. */
+    /**
+     * The values of [kind], most songs first; those without a label yet (a library from version 12,
+     * whose songs' moods no sync has read again) after them in name order, so none is left out.
+     */
     public List<String> valuesByCount(int kind) {
-        List<String> counted = labelledValuesByCount(kind);
-        return counted.isEmpty() ? distinctValues(kind) : counted;
+        List<String> values = new ArrayList<>(labelledValuesByCount(kind));
+        java.util.Set<String> seen = new java.util.HashSet<>(values);
+        for (String value : distinctValues(kind)) if (seen.add(value)) values.add(value);
+        return values;
     }
 
     /** The largest genres (with a library, those with albums in it), to fill the start page's genres when few have been played. */

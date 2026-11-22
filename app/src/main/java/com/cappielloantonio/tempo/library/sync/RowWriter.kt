@@ -19,10 +19,10 @@ import java.util.Locale
 /**
  * Writes listed albums and songs with their joins, plus stubs for the genres and album artists they
  * name, every row marked seen in [scanId]'s scan. Shared by Full Scan and Quick Scan; callers run it
- * inside their page's transaction.
+ * inside their page's transaction. [recountSoundGenres]: as [SoundGenreWriter]'s `recount`.
  */
-class RowWriter(private val dao: SyncDao) {
-    private val soundGenres = SoundGenreWriter(dao)
+class RowWriter(private val dao: SyncDao, recountSoundGenres: Boolean = true) {
+    private val soundGenres = SoundGenreWriter(dao, recountSoundGenres)
 
     fun albums(items: List<AlbumItem>, scanId: Long) {
         dao.upsertAlbums(items.map { it.row.apply { seenScan = scanId } })

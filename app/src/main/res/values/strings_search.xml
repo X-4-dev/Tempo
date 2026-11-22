@@ -121,6 +121,8 @@
     <string name="search_filter_genre_within">Within %1$s</string>
     <!-- A genre family's chip: opens (or closes) its subgenres -->
     <string name="search_filter_genre_family_open">Show the subgenres of %1$s</string>
+    <!-- An open genre family's chip (or a genre's arrow on the tree): closes its subgenres -->
+    <string name="search_filter_genre_family_close">Hide the subgenres of %1$s</string>
     <string name="search_filter_vocals">Vocals</string>
     <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Slow (under 90)</string>

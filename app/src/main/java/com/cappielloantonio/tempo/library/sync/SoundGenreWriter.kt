@@ -14,9 +14,11 @@ import java.util.Locale
  * AudioMuse's sound genres in the genre tables (spec 2026-11-22 §5.1–5.2), once the library has
  * switched to them: each song's genres at every level with their rank, its album's genres derived
  * from its tracks ([AlbumGenres]), genres no song has any more removed, and the counts of every genre
- * touched. Callers run it inside their page's transaction.
+ * touched. Callers run it inside their page's transaction. [recount] false leaves the removal and the
+ * counts to the caller's end (Full Scan's finish recounts every genre): recounting the families on
+ * every page read their whole (genre, song) index each time (v1 review LIB-4).
  */
-class SoundGenreWriter(private val dao: SyncDao) {
+class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = true) {
     /** Whether the genre tables hold sound genres (else file genres, which this leaves alone). */
     fun isSound(): Boolean = dao.state()?.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
 
@@ -71,7 +73,7 @@ class SoundGenreWriter(private val dao: SyncDao) {
             }
             dao.insertIgnoreAlbumGenres(rows)
         }
-        if (touched.isEmpty()) return
+        if (touched.isEmpty() || !recount) return
         val list = touched.toList()
         dao.deleteEmptySoundGenres(list)
         dao.recountGenres(list)

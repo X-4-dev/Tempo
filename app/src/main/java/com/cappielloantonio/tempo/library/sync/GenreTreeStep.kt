@@ -11,7 +11,7 @@ import com.cappielloantonio.tempo.navidrome.NativeRules
  * genres to sound genres (spec 2026-11-22 §5.3), before a scan writes songs:
  * - the tree is read while the library is on file genres (each sync: one small call, until the
  *   server has one), and after that whenever Navidrome imported since the stored tree;
- * - a server without it (404) changes nothing; nor does one that has it but hasn't imported a tree
+ * - a server without it (404), or with one this app can't read, changes nothing; nor does one that has it but hasn't imported a tree
  *   yet (`changedAt` null or no node: every song's `audioGenres` is still empty, and switching
  *   then would empty every genre);
  * - the switch, in one transaction: the file genres and their joins deleted, the source set to
@@ -29,6 +29,10 @@ class GenreTreeStep(private val engine: SyncEngine) {
         val tree = try {
             engine.api.audioGenreTree()
         } catch (e: NativeApiException.NotSupported) {
+            return
+        } catch (e: NativeApiException.ResponseChanged) {
+            // A tree this app can't read leaves the genres as they are for this sync, rather than
+            // stopping the songs and albums syncing (code review 2026-11-22); the next sync asks again
             return
         }
         val switching = !sound && tree.changedAt != null && tree.nodes.isNotEmpty()

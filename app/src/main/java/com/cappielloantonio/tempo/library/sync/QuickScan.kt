@@ -33,6 +33,7 @@ class QuickScan(
     private val dao = engine.db.syncDao()
     private val api = engine.api
     private val writer = RowWriter(dao)
+    private val soundGenres = SoundGenreWriter(dao)
 
     /**
      * The genres whose counts this run may have changed (v1 review LIB-4): those of every album and
@@ -251,6 +252,8 @@ class QuickScan(
                 writer.songs(items, state.scanId)
                 dao.deleteSongsOfAlbumsNotSeen(batch, state.scanId)
                 dao.deleteSongs(missing)
+                // Sound genres: the albums derived again without the songs that just went (the writer saw them still stored)
+                if (soundGenres.isSound()) soundGenres.refreshAlbums(batch)
                 touchedGenres += dao.genreIdsOfAlbums(batch)
             }
             done += batch.size
@@ -265,6 +268,8 @@ class QuickScan(
             touchedGenres += dao.genreIdsOfAlbums(empty)
             dao.deleteAlbumsWithSongs(empty)
             dao.recountAlbums(left - empty.toSet())
+            // Sound genres: the albums songs left derive theirs again from the songs they kept
+            if (soundGenres.isSound()) soundGenres.refreshAlbums(left - empty.toSet())
         }
     }
 

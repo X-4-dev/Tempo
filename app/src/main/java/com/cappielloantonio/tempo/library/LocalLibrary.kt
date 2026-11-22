@@ -68,9 +68,9 @@ class LocalLibrary(
     private var db: LibraryDatabase? = null
     private var generation = 0L
     private var ready: Set<Stage> = emptySet()
-    /** Null until the state has been read. */
     // Guarded by lock; set on open and by the sync's switch (markSoundGenres)
     private var soundGenresValue = false
+    /** Null until the state has been read. */
     private var setUpValue: Boolean? = null
     /** Null until read: the libraries with synced albums. */
     private var libraries: Set<Int>? = null

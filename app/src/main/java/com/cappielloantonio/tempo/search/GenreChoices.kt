@@ -20,7 +20,10 @@ object GenreChoices {
     /** The specifics under [parent], most songs first. */
     data class Within(val parent: String, val chips: List<Chip>)
 
-    /** [others]: chosen genres the tree doesn't hold (an older search), offered so they can be unchosen. */
+    /**
+     * [others]: chosen genres the sheet doesn't offer otherwise (an older search, a genre without songs
+     * in this library), offered so they can be unchosen.
+     */
     data class Layout(val families: List<Chip>, val open: Open?, val within: List<Within>, val others: List<Chip>)
 
     /** Whether the sheet shows the families: the library has switched to sound genres and holds the tree. */
@@ -40,7 +43,8 @@ object GenreChoices {
         val picked = chosen.map(::key).toSet()
         val nodes = tree.filter { it.nameKey in counts }
         val children = nodes.filter { it.parent != null }.groupBy { key(it.parent!!) }
-        val inTree = tree.map { it.nameKey }.toSet()
+        // Only the genres offered: one in the tree but without songs here (another library's) is never a chip
+        val inTree = nodes.map { it.nameKey }.toSet()
 
         fun bySongs(list: List<GenreNodeRow>) = list.sortedWith(compareByDescending<GenreNodeRow> { counts[it.nameKey] ?: 0 }.thenBy { it.nameKey })
 

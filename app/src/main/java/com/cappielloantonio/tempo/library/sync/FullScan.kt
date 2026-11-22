@@ -26,7 +26,8 @@ import com.cappielloantonio.tempo.navidrome.SongItem
 class FullScan(private val engine: SyncEngine) {
     private val dao = engine.db.syncDao()
     private val api = engine.api
-    private val writer = RowWriter(dao)
+    // Sound genres' counts and removals wait for the finish, which recounts every genre
+    private val writer = RowWriter(dao, recountSoundGenres = false)
 
     fun run(resume: Boolean): SyncOutcome = engine.run {
         val state = engine.state()
@@ -82,6 +83,9 @@ class FullScan(private val engine: SyncEngine) {
     private fun sweep(state: SyncStateRow) {
         val calm = !engine.lastScanMoved(state) && !state.scanMoved
         if (!calm) return
+        // Sound genres: the albums of the songs about to go, whose genres were derived with them still stored
+        val sound = state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
+        val songsLeft = if (sound && Stage.SONGS.name in sweptStages(state)) dao.albumIdsOfSongsNotSeen(state.scanId) else emptyList()
         for (stage in Stage.SWEPT) {
             if (stage.name !in sweptStages(state)) continue
             while (true) {
@@ -89,6 +93,8 @@ class FullScan(private val engine: SyncEngine) {
                 if (deleted == 0) break
             }
         }
+        // ...derived again from the songs they kept (an album swept too has none); the finish recounts
+        if (songsLeft.isNotEmpty()) engine.db.runInTransaction { SoundGenreWriter(dao, recount = false).refreshAlbums(songsLeft) }
     }
 
     private fun sweepChunk(stage: Stage, scanId: Long): Int = when (stage) {

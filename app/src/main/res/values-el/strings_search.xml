@@ -116,6 +116,7 @@
     <string name="search_filter_genre_all">%1$s (όλα)</string>
     <string name="search_filter_genre_within">Μέσα σε: %1$s</string>
     <string name="search_filter_genre_family_open">Εμφάνιση υποειδών: %1$s</string>
+    <string name="search_filter_genre_family_close">Απόκρυψη υποειδών: %1$s</string>
     <string name="search_filter_vocals">Φωνητικά</string>
     <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Αργό (κάτω από 90)</string>

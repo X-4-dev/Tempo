@@ -134,6 +134,22 @@ class SmartSuggestionsTest {
     }
 
     @Test
+    fun aMoodNoSyncHasLabelledYetIsStillOffered() {
+        // A library from version 12: a Quick Scan labelled one changed song's mood, the others still have none
+        val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            for (id in listOf("s1", "s2")) song(com.cappielloantonio.tempo.library.db.SongRow(id = id, albumId = "al", title = id))
+            value("s1", kind, "calm")
+            value("s2", kind, "angry")
+            value("s2", kind, "happy")
+        }
+        library.db.syncDao().writeValueLabels(listOf(com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, "calm", "Calm")))
+
+        assertEquals(listOf("calm", "angry", "happy"), library.db.browseDao().valuesByCount(kind))
+    }
+
+    @Test
     fun aLabelWithNoSongLeftGoesAtTheRecount() {
         val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
         library.seed {
