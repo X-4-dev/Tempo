@@ -403,6 +403,24 @@ public abstract class BrowseDao {
             + ") SELECT v FROM m WHERE v IS NOT NULL")
     public abstract List<String> distinctValues(int kind);
 
+    /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
+    @Query("SELECT * FROM genre_node")
+    public abstract List<GenreNodeRow> genreTree();
+
+    /** Song [songId]'s genres, by their rank in the song (best first for sound genres). */
+    @Query("SELECT g.name FROM song_genre sg JOIN genre g ON g.id = sg.genre_id WHERE sg.song_id = :songId AND g.name IS NOT NULL ORDER BY sg.rank, g.name")
+    public abstract List<String> rankedGenreNames(String songId);
+
+    /** The song's values of [kind], as stored, in name order. */
+    @Query("SELECT value FROM song_value WHERE song_rowid = :songRowid AND kind = :kind ORDER BY value")
+    public abstract List<String> valuesOfSong(long songRowid, int kind);
+
+    @Query("SELECT * FROM value_label WHERE kind = :kind")
+    public abstract List<ValueLabelRow> labels(int kind);
+
+    @Query("SELECT bpm FROM song_facts WHERE song_rowid = :songRowid")
+    public abstract Integer bpmOf(long songRowid);
+
     /** The labelled values of [kind], most songs first (spec 2026-11-22 G4); empty before a recount. */
     @Query("SELECT value FROM value_label WHERE kind = :kind ORDER BY song_count DESC, value")
     public abstract List<String> labelledValuesByCount(int kind);

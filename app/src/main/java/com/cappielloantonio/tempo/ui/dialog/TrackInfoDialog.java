@@ -13,6 +13,9 @@ import androidx.media3.common.util.UnstableApi;
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.databinding.DialogTrackInfoBinding;
 import com.cappielloantonio.tempo.glide.CustomGlideRequest;
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.TrackAudio;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.StreamPolicy;
 import com.cappielloantonio.tempo.util.MediaText;
@@ -95,6 +98,7 @@ public class TrackInfoDialog extends DialogFragment {
             bind.trackNumberValueSector.setText(mediaMetadata.extras.getInt("track", 0) != 0 ? String.valueOf(mediaMetadata.extras.getInt("track", 0)) : getString(R.string.label_placeholder));
             bind.yearValueSector.setText(mediaMetadata.extras.getInt("year", 0) != 0 ? String.valueOf(mediaMetadata.extras.getInt("year", 0)) : getString(R.string.label_placeholder));
             bind.genreValueSector.setText(mediaMetadata.extras.getString("genre", getString(R.string.label_placeholder)));
+            setAudioRows(mediaMetadata.extras.getString("id"));
             bind.sizeValueSector.setText(mediaMetadata.extras.getLong("size", 0) != 0 ? MediaText.getReadableByteCount(mediaMetadata.extras.getLong("size", 0)) : getString(R.string.label_placeholder));
             bind.contentTypeValueSector.setText(mediaMetadata.extras.getString("contentType", getString(R.string.label_placeholder)));
             bind.suffixValueSector.setText(mediaMetadata.extras.getString("suffix", getString(R.string.label_placeholder)));
@@ -162,5 +166,32 @@ public class TrackInfoDialog extends DialogFragment {
 
             bind.trakTranscodingInfoTextView.setText(info);
         }
+    }
+
+    /**
+     * AudioMuse's rows (spec 2026-11-22 §5.5), read from the local copy so they agree with the filters
+     * and work offline: the placeholder until the read answers, and for any value the song doesn't
+     * have (or a song not in the local copy).
+     */
+    private void setAudioRows(@Nullable String songId) {
+        String none = getString(R.string.label_placeholder);
+        for (android.widget.TextView row : new android.widget.TextView[]{bind.genreSongValueSector, bind.moodsValueSector,
+                bind.instrumentsValueSector, bind.vocalsValueSector, bind.tempoValueSector}) {
+            row.setText(none);
+        }
+        LibraryDatabase db = LocalLibrary.get().database();
+        if (songId == null || db == null) return;
+        LocalLibrary.get().read(() -> TrackAudio.read(db, songId), audio -> {
+            if (bind == null || audio == null || getContext() == null) return;
+            bind.genreSongValueSector.setText(orNone(audio.getGenreSong()));
+            bind.moodsValueSector.setText(orNone(String.join(", ", audio.getMoods())));
+            bind.instrumentsValueSector.setText(orNone(String.join(", ", audio.getInstruments())));
+            bind.vocalsValueSector.setText(audio.getVocals() == null ? none : SearchLabels.vocals(requireContext(), audio.getVocals()));
+            bind.tempoValueSector.setText(audio.getBpm() == null ? none : getString(R.string.search_filter_bpm_one, audio.getBpm()));
+        }, () -> {});
+    }
+
+    private String orNone(@Nullable String text) {
+        return text == null || text.isEmpty() ? getString(R.string.label_placeholder) : text;
     }
 }
