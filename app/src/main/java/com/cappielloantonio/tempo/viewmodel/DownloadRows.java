@@ -78,11 +78,25 @@ public final class DownloadRows {
      */
     @NonNull
     public static DownloadRows of(String view, @Nullable String filterKey, @Nullable String filterValue, @Nullable List<Child> songs) {
+        return of(view, filterKey, filterValue, songs, Collections.emptyMap());
+    }
+
+    /**
+     * As {@link #of(String, String, String, List)}, each song's genre taken from {@code soundGenres}
+     * (its main sound genre by song id, spec 2026-11-22 §5.4) where it has one, else its file genre.
+     */
+    @NonNull
+    public static DownloadRows of(String view, @Nullable String filterKey, @Nullable String filterValue, @Nullable List<Child> songs,
+                                  @NonNull Map<String, String> soundGenres) {
         String shown = filterValue != null ? view : filterKey;
         if (songs == null) songs = Collections.emptyList();
+        Function<Child, String> genre = song -> {
+            String sound = soundGenres.get(song.getId());
+            return sound != null ? sound : song.getGenre();
+        };
 
-        List<Child> heads = filter(filterKey, filterValue, distinctHeads(shown, songs));
-        Function<Child, Object> group = groupKey(shown);
+        List<Child> heads = filter(filterKey, filterValue, distinctHeads(shown, songs, genre), genre);
+        Function<Child, Object> group = groupKey(shown, genre);
         Map<Object, List<Child>> songsByGroup = group != null ? byGroup(group, songs) : Collections.emptyMap();
 
         List<Row> rows = new ArrayList<>(heads.size());
@@ -91,11 +105,11 @@ public final class DownloadRows {
             List<Child> rowSongs = group != null ? songsByGroup.getOrDefault(group.apply(item), Collections.emptyList())
                     : Collections.singletonList(item);
             boolean starts = startsGroup(shown, i > 0 ? heads.get(i - 1) : null, item, i);
-            rows.add(new Row(item, keyOf(shown, item), Collections.unmodifiableList(rowSongs), starts, false));
+            rows.add(new Row(item, keyOf(shown, item, genre), Collections.unmodifiableList(rowSongs), starts, false));
         }
         if (Constants.DOWNLOAD_TYPE_TRACK.equals(shown)) markDiscs(rows);
 
-        List<Child> shuffling = filterValue == null ? new ArrayList<>(songs) : filter(filterKey, filterValue, songs);
+        List<Child> shuffling = filterValue == null ? new ArrayList<>(songs) : filter(filterKey, filterValue, songs, genre);
         return new DownloadRows(shown, filterKey, filterValue, Collections.unmodifiableList(rows), shuffling);
     }
 
@@ -114,13 +128,13 @@ public final class DownloadRows {
     }
 
     // One song per id, album, artist, genre or year, those with none left out, in the downloads' order
-    private static List<Child> distinctHeads(String view, List<Child> songs) {
-        Function<Child, Object> key = Constants.DOWNLOAD_TYPE_TRACK.equals(view) ? Child::getId : groupKey(view);
+    private static List<Child> distinctHeads(String view, List<Child> songs, Function<Child, String> genre) {
+        Function<Child, Object> key = Constants.DOWNLOAD_TYPE_TRACK.equals(view) ? Child::getId : groupKey(view, genre);
         if (key == null) return Collections.emptyList();
         return songs.stream().filter(song -> Objects.nonNull(key.apply(song))).filter(Util.distinctByKey(key)).collect(Collectors.toList());
     }
 
-    private static List<Child> filter(@Nullable String filterKey, @Nullable String filterValue, List<Child> songs) {
+    private static List<Child> filter(@Nullable String filterKey, @Nullable String filterValue, List<Child> songs, Function<Child, String> genre) {
         if (filterValue == null || filterKey == null) return songs;
         switch (filterKey) {
             case Constants.DOWNLOAD_TYPE_TRACK:
@@ -128,7 +142,7 @@ public final class DownloadRows {
             case Constants.DOWNLOAD_TYPE_ALBUM:
                 return songs.stream().filter(child -> Objects.equals(child.getAlbumId(), filterValue)).collect(Collectors.toList());
             case Constants.DOWNLOAD_TYPE_GENRE:
-                return songs.stream().filter(child -> Objects.equals(child.getGenre(), filterValue)).collect(Collectors.toList());
+                return songs.stream().filter(child -> Objects.equals(genre.apply(child), filterValue)).collect(Collectors.toList());
             case Constants.DOWNLOAD_TYPE_YEAR:
                 return songs.stream().filter(child -> Objects.equals(child.getYear(), Integer.valueOf(filterValue))).collect(Collectors.toList());
             case Constants.DOWNLOAD_TYPE_ARTIST:
@@ -150,14 +164,14 @@ public final class DownloadRows {
     }
 
     @Nullable
-    private static Function<Child, Object> groupKey(String view) {
+    private static Function<Child, Object> groupKey(String view, Function<Child, String> genre) {
         switch (view) {
             case Constants.DOWNLOAD_TYPE_ALBUM:
                 return Child::getAlbumId;
             case Constants.DOWNLOAD_TYPE_ARTIST:
                 return Child::getArtistId;
             case Constants.DOWNLOAD_TYPE_GENRE:
-                return Child::getGenre;
+                return genre::apply;
             case Constants.DOWNLOAD_TYPE_YEAR:
                 return Child::getYear;
             default:
@@ -165,14 +179,14 @@ public final class DownloadRows {
         }
     }
 
-    private static String keyOf(String view, Child row) {
+    private static String keyOf(String view, Child row, Function<Child, String> genre) {
         switch (view) {
             case Constants.DOWNLOAD_TYPE_ALBUM:
                 return String.valueOf(row.getAlbumId());
             case Constants.DOWNLOAD_TYPE_ARTIST:
                 return String.valueOf(row.getArtistId());
             case Constants.DOWNLOAD_TYPE_GENRE:
-                return String.valueOf(row.getGenre());
+                return String.valueOf(genre.apply(row));
             case Constants.DOWNLOAD_TYPE_YEAR:
                 return String.valueOf(row.getYear());
             default:

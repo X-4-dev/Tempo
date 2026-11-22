@@ -36,6 +36,13 @@ object GenreTreeText {
         return leaves(ranked, tree).firstOrNull()?.let { display(it, tree) }
     }
 
+    /** The genres of [ranked] that are no ancestor of another of them, in its order, spelled as the tree does. */
+    @JvmStatic
+    fun mostSpecific(ranked: List<String>, tree: Map<String, GenreNodeRow>?): List<String> {
+        if (tree.isNullOrEmpty()) return ranked.distinctBy(::key)
+        return leaves(ranked, tree).map { display(it, tree) }
+    }
+
     /** [ranked] without duplicates and without any genre that is an ancestor of another in it. */
     private fun leaves(ranked: List<String>, tree: Map<String, GenreNodeRow>): List<String> {
         val distinct = ranked.distinctBy(::key)

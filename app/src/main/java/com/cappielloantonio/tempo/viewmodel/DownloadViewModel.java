@@ -9,6 +9,9 @@ import androidx.lifecycle.AndroidViewModel;
 import androidx.lifecycle.LiveData;
 import androidx.lifecycle.MutableLiveData;
 
+import com.cappielloantonio.tempo.library.LocalLibrary;
+import com.cappielloantonio.tempo.library.db.LibraryDatabase;
+import com.cappielloantonio.tempo.library.read.SoundGenres;
 import com.cappielloantonio.tempo.model.DownloadStack;
 import com.cappielloantonio.tempo.model.SongColumns;
 import com.cappielloantonio.tempo.repository.DownloadRepository;
@@ -18,7 +21,9 @@ import com.cappielloantonio.tempo.util.Preferences;
 import com.cappielloantonio.tempo.util.Section;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.stream.Collectors;
 
@@ -44,9 +49,30 @@ public class DownloadViewModel extends AndroidViewModel {
     @NonNull
     public LiveData<List<Child>> getDownloadedTracks() {
         // Each download row's song (a row is not a Child since DATA-2); one small object per row
-        downloadedTrackSample.show(downloadRepository.getLiveDownload(), downloads ->
-                downloadedTrackSample.setValue(downloads != null ? SongColumns.toChildren(downloads) : null));
+        downloadedTrackSample.show(downloadRepository.getLiveDownload(), downloads -> {
+            List<Child> songs = downloads != null ? SongColumns.toChildren(downloads) : null;
+            downloadedTrackSample.setValue(songs);
+            if (songs != null) loadSoundGenres(songs);
+        });
         return downloadedTrackSample;
+    }
+
+    // Each download's main sound genre by song id, for the genre groups (spec 2026-11-22 §5.4); empty
+    // before the library switched, and for songs not in it (their file genre groups them)
+    private Map<String, String> soundGenres = Collections.emptyMap();
+
+    /** The songs' main sound genres read from the library; the rows are worked out again once they're in. */
+    private void loadSoundGenres(List<Child> songs) {
+        LibraryDatabase db = LocalLibrary.get().database();
+        if (db == null || !LocalLibrary.get().soundGenres()) return;
+        List<String> ids = songs.stream().map(Child::getId).collect(Collectors.toList());
+        LocalLibrary.get().read(() -> SoundGenres.mainGenres(db, ids), genres -> {
+            // Only for the downloads still shown, and only when they change the groups
+            if (downloadedTrackSample.getValue() != songs || genres.equals(soundGenres)) return;
+            soundGenres = genres;
+            rows = null;
+            downloadedTrackSample.setValue(new ArrayList<>(songs));
+        }, () -> {});
     }
 
     // The last rows worked out, and for which downloads and level
@@ -64,7 +90,7 @@ public class DownloadViewModel extends AndroidViewModel {
         String shown = Constants.DOWNLOAD_TYPE_ARTIST.equals(level.getId()) ? Constants.DOWNLOAD_TYPE_ALBUM : Constants.DOWNLOAD_TYPE_TRACK;
         DownloadRows next = rows;
         if (next == null || songs != rowsSongs || !Objects.equals(next.filterKey, level.getId()) || !Objects.equals(next.filterValue, level.getView())) {
-            next = DownloadRows.of(shown, level.getId(), level.getView(), songs);
+            next = DownloadRows.of(shown, level.getId(), level.getView(), songs, soundGenres);
             rows = next;
             rowsSongs = songs;
         }

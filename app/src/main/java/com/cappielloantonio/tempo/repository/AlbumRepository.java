@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
 import com.cappielloantonio.tempo.library.read.LocalFilter;
 import com.cappielloantonio.tempo.library.read.LocalListeningLists;
 import com.cappielloantonio.tempo.library.read.LocalMapping;
+import com.cappielloantonio.tempo.library.read.SoundGenres;
 import com.cappielloantonio.tempo.library.read.LocalSoundsLike;
 import com.cappielloantonio.tempo.library.read.LocalStarred;
 import com.cappielloantonio.tempo.library.db.SongRow;
@@ -252,7 +253,7 @@ public class AlbumRepository {
     private static AlbumWithSongsID3 localAlbumWithSongs(LibraryDatabase db, String id) {
         AlbumRow row = id != null ? db.browseDao().album(id) : null;
         if (row == null) return null;
-        AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id), db.browseDao().genreNamesOfAlbum(id));
+        AlbumWithSongsID3 album = LocalMapping.albumWithSongs(row, db.browseDao().songsOfAlbum(id), SoundGenres.albumGenres(db, row));
         LocalStarred.apply(Collections.singletonList(album), FavoriteRegistry.Kind.ALBUM);
         if (album.getSongs() != null) LocalStarred.apply(album.getSongs(), FavoriteRegistry.Kind.SONG);
         // With their ratings, which the page's Play, Shuffle and taps filter by, online or not
@@ -275,7 +276,7 @@ public class AlbumRepository {
         return LocalQuery.load((db, lib) -> {
             AlbumRow row = id != null ? db.browseDao().album(id) : null;
             if (row == null) return null;
-            return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row, db.browseDao().genreNamesOfAlbum(id))), FavoriteRegistry.Kind.ALBUM).get(0);
+            return LocalStarred.apply(Collections.singletonList(LocalMapping.album(row, SoundGenres.albumGenres(db, row))), FavoriteRegistry.Kind.ALBUM).get(0);
         }, null, Stage.ALBUMS);
     }
 

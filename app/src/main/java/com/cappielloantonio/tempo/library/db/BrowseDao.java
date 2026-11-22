@@ -403,6 +403,41 @@ public abstract class BrowseDao {
             + ") SELECT v FROM m WHERE v IS NOT NULL")
     public abstract List<String> distinctValues(int kind);
 
+    @Query("SELECT genre_source FROM sync_state WHERE id = 1")
+    abstract Integer genreSource();
+
+    /** Whether the genre tables hold AudioMuse's sound genres (spec 2026-11-22 §5.3). */
+    public boolean soundGenres() {
+        Integer source = genreSource();
+        return source != null && source == SyncStateRow.GENRE_SOURCE_SOUND;
+    }
+
+    /** The album's genres in the order they were derived: its main genre first (spec 2026-11-22 §5.2). */
+    @Query("SELECT g.name FROM album_genre ag JOIN genre g ON g.id = ag.genre_id WHERE ag.album_id = :albumId AND g.name IS NOT NULL ORDER BY ag.rowid")
+    public abstract List<String> rankedGenreNamesOfAlbum(String albumId);
+
+    /** These songs' genres by song, each song's by rank. */
+    public List<SongGenreName> rankedGenresOfSongs(List<String> songIds) {
+        return Chunks.collect(songIds, Chunks.MAX, chunk -> rankedGenresOfSongsChunk(chunk));
+    }
+
+    @Query("SELECT sg.song_id AS song_id, g.name AS name FROM song_genre sg JOIN genre g ON g.id = sg.genre_id "
+            + "WHERE sg.song_id IN (:songIds) AND g.name IS NOT NULL ORDER BY sg.song_id, sg.rank")
+    abstract List<SongGenreName> rankedGenresOfSongsChunk(List<String> songIds);
+
+    /** The played songs' genres with their plays, as {@link #PLAYED_GENRE_NAMES} reads them, each song's by rank. */
+    @Query("SELECT sg.song_id AS song_id, g.name AS name, f.play_count AS plays FROM song_facts f CROSS JOIN song s ON s.rowid = f.song_rowid "
+            + "CROSS JOIN song_genre sg ON sg.song_id = s.id CROSS JOIN genre g ON g.id = sg.genre_id "
+            + "WHERE f.play_count > 0 AND (:lib IS NULL OR s.library_id = :lib) AND g.name IS NOT NULL AND g.name != '' ORDER BY sg.song_id, sg.rank")
+    abstract List<PlayedSongGenre> playedSongGenres(Integer lib);
+
+    /** The largest sound genres with no subgenre in the tree, as {@link #largestGenreNames} (spec 2026-11-22 §5.4). */
+    @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' "
+            + "AND NOT EXISTS (SELECT 1 FROM genre_node n WHERE lower(n.parent) = substr(genre.id, 4)) "
+            + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag "
+            + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")
+    abstract List<String> largestMostSpecificGenreNames(int limit, Integer lib);
+
     /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
     @Query("SELECT * FROM genre_node")
     public abstract List<GenreNodeRow> genreTree();
@@ -436,10 +471,37 @@ public abstract class BrowseDao {
             + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")
     public abstract List<String> largestGenreNames(int limit, Integer lib);
 
-    /** {@link #playedGenreNames}, then the largest genres not among them, up to {@code limit}; in library {@code lib} when given. */
+    /** The played songs' main sound genres, most plays first. */
+    List<String> playedMainGenreNames(int limit, Integer lib) {
+        java.util.Map<String, GenreNodeRow> tree = com.cappielloantonio.tempo.library.read.GenreTreeText.byKey(genreTree());
+        java.util.Map<String, Long> plays = new java.util.HashMap<>();
+        List<PlayedSongGenre> rows = playedSongGenres(lib);
+        int i = 0;
+        while (i < rows.size()) {
+            String song = rows.get(i).getSongId();
+            long count = rows.get(i).getPlays();
+            List<String> ranked = new ArrayList<>();
+            for (; i < rows.size() && rows.get(i).getSongId().equals(song); i++) ranked.add(rows.get(i).getName());
+            String main = com.cappielloantonio.tempo.library.read.GenreTreeText.mainGenre(ranked, tree);
+            if (main != null) plays.merge(main, count, Long::sum);
+        }
+        List<String> names = new ArrayList<>(plays.keySet());
+        names.sort((a, b) -> {
+            int byPlays = Long.compare(plays.get(b), plays.get(a));
+            return byPlays != 0 ? byPlays : a.compareTo(b);
+        });
+        return names.size() > limit ? new ArrayList<>(names.subList(0, limit)) : names;
+    }
+
+    /**
+     * {@link #playedGenreNames}, then the largest genres not among them, up to {@code limit}; in library {@code lib} when given.
+     * With sound genres, each song counts for its main genre only (spec 2026-11-22 §5.4): every Minimal Techno
+     * song is Electronic too, which would otherwise always come first.
+     */
     public List<String> topGenreNames(int limit, Integer lib) {
-        List<String> names = new ArrayList<>(playedGenreNames(limit, lib));
-        for (String name : largestGenreNames(limit, lib)) {
+        boolean sound = soundGenres();
+        List<String> names = new ArrayList<>(sound ? playedMainGenreNames(limit, lib) : playedGenreNames(limit, lib));
+        for (String name : sound ? largestMostSpecificGenreNames(limit, lib) : largestGenreNames(limit, lib)) {
             if (names.size() >= limit) break;
             if (!names.contains(name)) names.add(name);
         }
