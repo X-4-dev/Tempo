@@ -160,6 +160,42 @@ public abstract class SyncDao {
         Chunks.each(ids, Chunks.MAX, chunk -> deleteArtistsChunk(chunk));
     }
 
+    /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
+    @Query("SELECT * FROM genre_node")
+    public abstract List<GenreNodeRow> genreNodes();
+
+    /** The albums of these stored songs. */
+    public List<String> albumIdsOfSongs(List<String> songIds) {
+        return new ArrayList<>(new java.util.LinkedHashSet<>(Chunks.collect(songIds, Chunks.MAX, chunk -> albumIdsOfSongsChunk(chunk))));
+    }
+
+    @Query("SELECT DISTINCT album_id FROM song WHERE id IN (:songIds) AND album_id IS NOT NULL")
+    protected abstract List<String> albumIdsOfSongsChunk(List<String> songIds);
+
+    /** The genres of an album's stored songs, by disc and track, each song's by rank. */
+    @Query("SELECT sg.song_id AS song_id, g.name AS name FROM song s JOIN song_genre sg ON sg.song_id = s.id "
+            + "JOIN genre g ON g.id = sg.genre_id WHERE s.album_id = :albumId AND g.name IS NOT NULL ORDER BY s.disc, s.track, s.id, sg.rank")
+    public abstract List<SongGenreName> songGenresOfAlbum(String albumId);
+
+    /** These albums' genre ids. */
+    public List<String> albumGenreIds(List<String> albumIds) {
+        return Chunks.collect(albumIds, Chunks.MAX, chunk -> albumGenreIdsChunk(chunk));
+    }
+
+    @Query("SELECT DISTINCT genre_id FROM album_genre WHERE album_id IN (:albumIds)")
+    protected abstract List<String> albumGenreIdsChunk(List<String> albumIds);
+
+    /** The sound genres among these that no song or album holds any more (spec 2026-11-22 §5.2). */
+    @Transaction
+    public void deleteEmptySoundGenres(List<String> genreIds) {
+        Chunks.each(genreIds, Chunks.MAX, chunk -> deleteEmptySoundGenresChunk(chunk));
+    }
+
+    @Query("DELETE FROM genre WHERE id IN (:genreIds) AND id LIKE 'am:%' "
+            + "AND NOT EXISTS (SELECT 1 FROM song_genre WHERE song_genre.genre_id = genre.id) "
+            + "AND NOT EXISTS (SELECT 1 FROM album_genre WHERE album_genre.genre_id = genre.id)")
+    protected abstract void deleteEmptySoundGenresChunk(List<String> genreIds);
+
     @Transaction
     public void deleteAlbumGenres(List<String> albumIds) {
         Chunks.each(albumIds, Chunks.MAX, chunk -> deleteAlbumGenresChunk(chunk));
@@ -402,6 +438,10 @@ public abstract class SyncDao {
         for (SongRowid r : rowids) {
             SongTagsItem item = byId.get(r.getId());
             for (String mood : item.getMoods()) labels.add(new ValueLabelRow(SongValueRow.KIND_MOOD, lower(mood), mood, 0));
+            for (String instrument : item.getInstruments()) {
+                values.add(new SongValueRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), r.getSongRowid()));
+                labels.add(new ValueLabelRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), instrument, 0));
+            }
             keys.add(r.getSongRowid());
             SongFactsRow row = new SongFactsRow();
             row.setSongRowid(r.getSongRowid());
@@ -409,7 +449,8 @@ public abstract class SyncDao {
             for (String mood : item.getMoods()) values.add(new SongValueRow(SongValueRow.KIND_MOOD, lower(mood), r.getSongRowid()));
             if (item.getVocals() != null) values.add(new SongValueRow(SongValueRow.KIND_VOCALS, lower(item.getVocals()), r.getSongRowid()));
         }
-        Chunks.each(keys, Chunks.MAX - 2, chunk -> deleteValuesOfKindsChunk(chunk, SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS));
+        List<Integer> kinds = java.util.Arrays.asList(SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS, SongValueRow.KIND_INSTRUMENT);
+        Chunks.each(keys, Chunks.MAX - kinds.size(), chunk -> deleteValuesOfKindsChunk(chunk, kinds));
         // Two moods can fold to one key ("Happy", "happy")
         insertIgnoreValues(values);
         writeValueLabels(labels);
@@ -517,8 +558,8 @@ public abstract class SyncDao {
         return text.toLowerCase(Locale.ROOT);
     }
 
-    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids) AND kind IN (:kindA, :kindB)")
-    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, int kindA, int kindB);
+    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids) AND kind IN (:kinds)")
+    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, List<Integer> kinds);
 
     @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid")
     protected abstract void setBpm(long rowid, @Nullable Integer bpm);

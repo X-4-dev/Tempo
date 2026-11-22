@@ -22,27 +22,39 @@ import java.util.Locale
  * inside their page's transaction.
  */
 class RowWriter(private val dao: SyncDao) {
+    private val soundGenres = SoundGenreWriter(dao)
+
     fun albums(items: List<AlbumItem>, scanId: Long) {
         dao.upsertAlbums(items.map { it.row.apply { seenScan = scanId } })
 
+        // Once switched to sound genres, an album's come from its tracks (SoundGenreWriter), not the listing's file genres
+        val sound = soundGenres.isSound()
         val genres = items.flatMap { it.genres }.distinctBy { it.id }
         val artists = items.flatMap { it.albumArtists }.distinctBy { it.id }
-        stubGenres(genres, scanId)
+        if (!sound) stubGenres(genres, scanId)
         dao.insertIgnoreArtists(artists.map { ArtistRow(id = it.id, name = it.name, sortName = it.name.lowercase(Locale.ROOT), seenScan = scanId) })
         dao.touchArtists(artists.map { it.id }, scanId)
 
         val ids = items.map { it.row.id }
-        dao.deleteAlbumGenres(ids)
-        dao.insertIgnoreAlbumGenres(items.flatMap { item -> item.genres.map { AlbumGenreRow(item.row.id, it.id) } })
+        if (!sound) {
+            dao.deleteAlbumGenres(ids)
+            dao.insertIgnoreAlbumGenres(items.flatMap { item -> item.genres.map { AlbumGenreRow(item.row.id, it.id) } })
+        }
         dao.deleteAlbumArtists(ids)
         dao.insertIgnoreAlbumArtists(items.flatMap { item -> item.albumArtists.map { AlbumArtistRow(item.row.id, it.id) } })
     }
 
     fun songs(items: List<SongItem>, scanId: Long) {
         dao.upsertSongs(items.map { it.row.apply { seenScan = scanId } })
-        stubGenres(items.flatMap { it.genres }.distinctBy { it.id }, scanId)
         val ids = items.map { it.row.id }
         val rowids = dao.rowidsOf(ids)
+        if (soundGenres.isSound()) {
+            // The songs' sound genres (`tags.audiogenre`), and their albums' derived again (spec 2026-11-22 §5.2)
+            soundGenres.writeSongs(rowids, items.associate { it.row.id to it.facts.audioGenres })
+            facts(items, rowids)
+            return
+        }
+        stubGenres(items.flatMap { it.genres }.distinctBy { it.id }, scanId)
         val rowidOf = rowids.associate { it.id to it.songRowid }
         // With each song's rowid, which the search reads a genre's songs by (PERF-1)
         changed(dao.storedSongGenres(ids), items.flatMap { item ->
@@ -70,7 +82,7 @@ class RowWriter(private val dao: SyncDao) {
     }
 
     /**
-     * The smart playlist rule fields of songs already stored: facts, moods, album types and vocals, credited
+     * The smart playlist rule fields of songs already stored: facts, moods, album types, vocals and instruments, credited
      * artists, each song's rows replaced. Songs not stored are skipped. [known]: their rowids, when
      * the caller has just read them.
      */
@@ -87,9 +99,14 @@ class RowWriter(private val dao: SyncDao) {
             val f = byId.getValue(r.id).facts
             f.moods.map { SongValueRow(SongValueRow.KIND_MOOD, lower(it), r.songRowid) } +
                 f.releaseTypes.map { SongValueRow(SongValueRow.KIND_ALBUM_TYPE, lower(it), r.songRowid) } +
-                f.vocals.map { SongValueRow(SongValueRow.KIND_VOCALS, lower(it), r.songRowid) }
+                f.vocals.map { SongValueRow(SongValueRow.KIND_VOCALS, lower(it), r.songRowid) } +
+                f.instruments.map { SongValueRow(SongValueRow.KIND_INSTRUMENT, lower(it), r.songRowid) }
         }, dao::deleteValueRows, dao::insertIgnoreValues)
-        dao.writeValueLabels(rowids.flatMap { r -> byId.getValue(r.id).facts.moods.map { ValueLabelRow(SongValueRow.KIND_MOOD, lower(it), it) } })
+        dao.writeValueLabels(rowids.flatMap { r ->
+            val f = byId.getValue(r.id).facts
+            f.moods.map { ValueLabelRow(SongValueRow.KIND_MOOD, lower(it), it) } +
+                f.instruments.map { ValueLabelRow(SongValueRow.KIND_INSTRUMENT, lower(it), it) }
+        })
         changed(dao.storedSongArtistsOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts
             f.artists.map { SongArtistRow(SongArtistRow.ROLE_ARTIST, it.id, lower(it.name), r.songRowid) } +

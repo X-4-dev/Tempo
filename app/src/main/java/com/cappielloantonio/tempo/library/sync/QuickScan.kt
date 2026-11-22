@@ -132,7 +132,7 @@ class QuickScan(
 
     /** The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. */
     private fun listings(): List<ListingPass<*>> = listOf(
-        ListingPass(engine, Stage.TAGS, api::songTags, dao::replaceSongTags),
+        ListingPass(engine, Stage.TAGS, api::songTags, SoundGenreWriter(dao)::songTags),
         ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),
         ListingPass(engine, Stage.ALBUM_SOUNDS_LIKE, api::albumSoundsLike, dao::replaceAlbumSoundsLike),
         ListingPass(engine, Stage.SAME_AUDIO, api::songSameAudio, dao::replaceSameAudio),
