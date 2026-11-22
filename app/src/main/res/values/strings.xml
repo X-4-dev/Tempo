@@ -125,6 +125,8 @@
     <string name="home_option_reorganize">Reorganize</string>
     <string name="library_rearrangement_dialog_title">Reorganize Library</string>
     <string name="label_dot_separator" translatable="false">·</string>
+    <!-- A "See all" genre row's counts: "12 songs · 3 albums" -->
+    <string name="genre_tree_counts" translatable="false">%1$s · %2$s</string>
     <string name="label_placeholder" translatable="false">--</string>
     <string name="library_title_album">Albums</string>
     <string name="library_title_album_see_all_button">See all</string>

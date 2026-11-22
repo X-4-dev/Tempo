@@ -60,8 +60,9 @@ public class GenreTreeAdapter extends BindingListAdapter<GenreTreeRows.Row, Item
         Resources res = context.getResources();
         String name = row.getGenre().getGenre();
         holder.item.genreTreeLabel.setText(name);
-        holder.item.genreTreeCount.setText(res.getQuantityString(R.plurals.list_count_songs, row.getGenre().getSongCount(), row.getGenre().getSongCount())
-                + " · " + res.getQuantityString(R.plurals.album_count, row.getGenre().getAlbumCount(), row.getGenre().getAlbumCount()));
+        holder.item.genreTreeCount.setText(context.getString(R.string.genre_tree_counts,
+                res.getQuantityString(R.plurals.list_count_songs, row.getGenre().getSongCount(), row.getGenre().getSongCount()),
+                res.getQuantityString(R.plurals.album_count, row.getGenre().getAlbumCount(), row.getGenre().getAlbumCount())));
         int step = res.getDimensionPixelSize(R.dimen.spacing_xl);
         holder.item.genreTreeRow.setPaddingRelative(res.getDimensionPixelSize(R.dimen.spacing_md) + step * row.getDepth(), 0, 0, 0);
         holder.item.genreTreeArrow.setVisibility(row.getHasChildren() ? View.VISIBLE : View.INVISIBLE);
