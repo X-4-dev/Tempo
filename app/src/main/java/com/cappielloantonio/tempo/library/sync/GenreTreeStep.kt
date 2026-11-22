@@ -54,10 +54,14 @@ class GenreTreeStep(private val engine: SyncEngine) {
      * rows one by one instead of emptying it (7 M song genres: 6 min on a PC, 20 on the emulator; 12 s
      * off, device check 2026-11-22). The switch deletes every genre and every join together, so no
      * row is left pointing at a deleted one. Set outside any transaction, where the pragma takes.
+     * Read inside one: Android answers a plain read from a reader connection, where Room never turned
+     * foreign keys on, so it said "off" while the writing connection had them on (device check).
      */
     private fun withoutForeignKeys(block: () -> Unit) {
         val db = engine.db.openHelper.writableDatabase
-        val on = db.query("PRAGMA foreign_keys").use { it.moveToFirst() && it.getInt(0) == 1 }
+        val on = engine.db.runInTransaction(java.util.concurrent.Callable {
+            db.query("PRAGMA foreign_keys").use { it.moveToFirst() && it.getInt(0) == 1 }
+        })
         if (on) db.execSQL("PRAGMA foreign_keys = OFF")
         try {
             block()
