@@ -110,6 +110,8 @@
     <string name="search_sheet_year_to">To</string>
     <string name="search_sheet_release_type">Release type</string>
     <string name="search_filter_mood">Mood</string>
+    <!-- After the 12 most common moods: shows the rest -->
+    <string name="search_filter_more_moods">More moods</string>
     <string name="search_filter_vocals">Vocals</string>
     <string name="search_filter_bpm_title">BPM</string>
     <string name="search_filter_bpm_slow">Slow (under 90)</string>

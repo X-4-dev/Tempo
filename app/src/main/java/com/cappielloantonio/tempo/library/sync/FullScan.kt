@@ -102,6 +102,7 @@ class FullScan(private val engine: SyncEngine) {
     private fun finish(state: SyncStateRow): SyncOutcome {
         val skipped = Stage.SWEPT.filter { it.name !in sweptStages(state) }.toSet()
         dao.recountGenres()
+        dao.recountValueLabels()
         engine.finishScan(state, KIND, if (skipped.isEmpty()) ScanResult.DONE else ScanResult.DONE_PARTIAL, dao.maxArtistDataChangedAt())
         state.apply {
             fullScanDone = true

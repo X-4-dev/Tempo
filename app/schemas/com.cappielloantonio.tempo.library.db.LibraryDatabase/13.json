@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 13,
-    "identityHash": "cb9c2417b32f95bc8354b2341ac4dc34",
+    "identityHash": "563d3138136d9666b9516d2890ed952f",
     "entities": [
       {
         "tableName": "genre_node",
@@ -58,7 +58,7 @@
       },
       {
         "tableName": "value_label",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `label` TEXT NOT NULL, PRIMARY KEY(`kind`, `value`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `label` TEXT NOT NULL, `song_count` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`kind`, `value`))",
         "fields": [
           {
             "fieldPath": "kind",
@@ -77,6 +77,13 @@
             "columnName": "label",
             "affinity": "TEXT",
             "notNull": true
+          },
+          {
+            "fieldPath": "songCount",
+            "columnName": "song_count",
+            "affinity": "INTEGER",
+            "notNull": true,
+            "defaultValue": "0"
           }
         ],
         "primaryKey": {
@@ -1774,7 +1781,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'cb9c2417b32f95bc8354b2341ac4dc34')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '563d3138136d9666b9516d2890ed952f')"
     ]
   }
 }

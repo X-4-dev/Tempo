@@ -147,7 +147,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
             dropOpenIndexes(db);
             db.execSQL("CREATE TABLE IF NOT EXISTS `genre_node` (`name` TEXT NOT NULL, `name_key` TEXT NOT NULL, `parent` TEXT, `level` INTEGER NOT NULL, `promoted` INTEGER NOT NULL, PRIMARY KEY(`name`))");
             db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_genre_node_name_key` ON `genre_node` (`name_key`)");
-            db.execSQL("CREATE TABLE IF NOT EXISTS `value_label` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `label` TEXT NOT NULL, PRIMARY KEY(`kind`, `value`))");
+            db.execSQL("CREATE TABLE IF NOT EXISTS `value_label` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `label` TEXT NOT NULL, `song_count` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`kind`, `value`))");
             db.execSQL("ALTER TABLE `song_genre` ADD COLUMN `rank` INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `genre_source` INTEGER NOT NULL DEFAULT 0");
             db.execSQL("ALTER TABLE `sync_state` ADD COLUMN `genre_tree_changed_at` INTEGER");

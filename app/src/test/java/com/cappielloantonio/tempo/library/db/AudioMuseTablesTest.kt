@@ -269,4 +269,13 @@ class AudioMuseTablesTest {
         assertEquals(ListingPassRow("TAGS", 1_700_000_000_124, 0, null), dao.listingPass("TAGS"))
         assertEquals(ListingPassRow("SAME_AUDIO", null, 0, null), dao.listingPass("SAME_AUDIO"))
     }
+
+    @Test
+    fun songTagsWriteTheMoodsSpelling() {
+        storedSong("s1", SongFacts())
+
+        db.runInTransaction { dao.replaceSongTags(listOf(SongTagsItem("s1", listOf("Happy", "Dark Ambient"), null, null, 0))) }
+
+        assertEquals(listOf("dark ambient|Dark Ambient", "happy|Happy"), strings("SELECT value || '|' || label FROM value_label WHERE kind = ? ORDER BY value", SongValueRow.KIND_MOOD))
+    }
 }

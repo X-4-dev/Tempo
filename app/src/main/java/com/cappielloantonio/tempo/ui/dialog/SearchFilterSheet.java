@@ -25,6 +25,7 @@ import com.cappielloantonio.tempo.search.SearchSpec;
 import com.cappielloantonio.tempo.search.TextMatch;
 import com.cappielloantonio.tempo.smartplaylist.SmartFields;
 import com.cappielloantonio.tempo.smartplaylist.SmartSuggestions;
+import com.cappielloantonio.tempo.smartplaylist.TopValues;
 import com.cappielloantonio.tempo.viewmodel.SearchViewModel;
 import com.google.android.material.bottomsheet.BottomSheetBehavior;
 import com.google.android.material.bottomsheet.BottomSheetDialog;
@@ -49,6 +50,7 @@ import java.util.function.Consumer;
 public class SearchFilterSheet extends BottomSheetDialogFragment {
     public static final String TAG = "SearchFilterSheet";
     private static final String DRAFT = "draft";
+    private static final String MOODS_EXPANDED = "moods_expanded";
     /** Genres offered before any are looked for, and at most when looking. */
     private static final int GENRES_SHOWN = 12, GENRES_FOUND = 30;
     private static final long COUNT_DELAY_MS = 150;
@@ -63,9 +65,11 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     private int countRequest = 0;
     // The year fields being filled from the draft, not typed in
     private boolean settingYears = false;
-    // The moods in the local copy, capitalised as SmartSuggestions offers them; null until read
+    // The moods in the local copy, as stored, most songs first; null until read
     @Nullable
     private List<String> allMoods;
+    // More moods pressed: every mood shown, not only the 12 most common (spec 2026-11-22 G4)
+    private boolean moodsExpanded = false;
     // The BPM fields being filled from the draft or a preset, not typed in
     private boolean settingBpm = false;
     // The preset chips being checked to follow a typed range
@@ -90,6 +94,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         bind = SheetSearchFiltersBinding.inflate(inflater, container, false);
         viewModel = new ViewModelProvider(requireParentFragment()).get(SearchViewModel.class);
         SearchSpec saved = savedInstanceState != null ? (SearchSpec) savedInstanceState.getSerializable(DRAFT) : null;
+        moodsExpanded = savedInstanceState != null && savedInstanceState.getBoolean(MOODS_EXPANDED);
         // Saved with a long scope list by its file's name: read it back (gone: the page's own scope)
         draft = saved != null ? saved.withScope(saved.getScope() != null && saved.getScope().getStored() != null
                 ? ScopeStore.resolve(requireContext(), saved.getScope()) : saved.getScope()) : viewModel.current();
@@ -163,7 +168,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         bind.filtersBpmTo.addTextChangedListener(bpm);
 
         readGenres();
-        SmartSuggestions.moods(names -> {
+        SmartSuggestions.moodsByCount(names -> {
             allMoods = names;
             if (bind != null) showMoods();
         });
@@ -218,6 +223,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     public void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
         outState.putSerializable(DRAFT, draft.forState());
+        outState.putBoolean(MOODS_EXPANDED, moodsExpanded);
     }
 
     @Override
@@ -287,22 +293,28 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
         count();
     }
 
-    /** The moods in the local copy, and any chosen that it no longer has; hidden with their title when there are none. */
+    /**
+     * The moods in the local copy, most songs first: the 12 most common, any chosen, then a More moods
+     * chip that shows the rest (spec 2026-11-22 G4); chosen ones it no longer has after them. Hidden
+     * with their title when there are none.
+     */
     private void showMoods() {
         if (bind == null) return;
         ChipGroup group = bind.filtersMoods;
         group.removeAllViews();
         Set<String> chosen = draft.getFilters().getMoods();
-        List<String> shown = new ArrayList<>();
+        List<String> byCount = new ArrayList<>();
         if (allMoods != null) {
             for (String name : allMoods) {
                 String value = name.toLowerCase(Locale.ROOT);
-                if (!shown.contains(value)) shown.add(value);
+                if (!byCount.contains(value)) byCount.add(value);
             }
         }
+        TopValues.Shown top = TopValues.split(byCount, chosen, moodsExpanded);
+        List<String> shown = new ArrayList<>(top.getChips());
         List<String> others = new ArrayList<>(chosen);
         Collections.sort(others);
-        for (String value : others) if (!shown.contains(value)) shown.add(value);
+        for (String value : others) if (!byCount.contains(value)) shown.add(value);
         group.setVisibility(shown.isEmpty() ? View.GONE : View.VISIBLE);
         bind.filtersMoodsTitle.setVisibility(group.getVisibility());
         for (String value : shown) {
@@ -310,6 +322,14 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
                 Set<String> set = new HashSet<>(draft.getFilters().getMoods());
                 if (on) set.add(value); else set.remove(value);
                 setFilters(copy(f2 -> f2.withMoods(set)));
+            });
+        }
+        if (top.getMore()) {
+            Chip more = chip(group, getString(R.string.search_filter_more_moods));
+            more.setCheckable(false);
+            more.setOnClickListener(v -> {
+                moodsExpanded = true;
+                showMoods();
             });
         }
     }

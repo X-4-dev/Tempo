@@ -39,6 +39,20 @@ object SmartSuggestions {
         )
     }
 
+    /**
+     * The moods in the local copy as stored (lower-cased), most songs first, for the filter sheet's
+     * top 12 and More moods (spec 2026-11-22 G4); in name order until a sync has counted them.
+     */
+    @JvmStatic
+    fun moodsByCount(onValues: Consumer<List<String>>) {
+        val db = LocalLibrary.get().database() ?: return onValues.accept(emptyList())
+        LocalLibrary.get().read(
+            Callable { db.browseDao().valuesByCount(SongValueRow.KIND_MOOD) },
+            onValues,
+            Runnable { onValues.accept(emptyList()) },
+        )
+    }
+
     private fun capitalised(value: String) = value.replaceFirstChar { it.titlecase(Locale.ROOT) }
 
     /** Album artists (the local copy keeps no track-only artists: those are typed). */

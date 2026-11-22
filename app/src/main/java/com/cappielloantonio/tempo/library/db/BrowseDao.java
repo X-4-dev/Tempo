@@ -403,6 +403,16 @@ public abstract class BrowseDao {
             + ") SELECT v FROM m WHERE v IS NOT NULL")
     public abstract List<String> distinctValues(int kind);
 
+    /** The labelled values of [kind], most songs first (spec 2026-11-22 G4); empty before a recount. */
+    @Query("SELECT value FROM value_label WHERE kind = :kind ORDER BY song_count DESC, value")
+    public abstract List<String> labelledValuesByCount(int kind);
+
+    /** The values of [kind], most songs first; a library not recounted yet has them in name order. */
+    public List<String> valuesByCount(int kind) {
+        List<String> counted = labelledValuesByCount(kind);
+        return counted.isEmpty() ? distinctValues(kind) : counted;
+    }
+
     /** The largest genres (with a library, those with albums in it), to fill the start page's genres when few have been played. */
     @Query("SELECT name FROM genre WHERE name IS NOT NULL AND name != '' AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag "
             + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")

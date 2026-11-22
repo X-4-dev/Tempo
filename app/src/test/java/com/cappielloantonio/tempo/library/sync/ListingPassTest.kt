@@ -296,4 +296,17 @@ class ListingPassTest {
         assertEquals(listOf("happy"), moods("s1"))
         assertEquals(listOf("female"), strings("SELECT value FROM song_value WHERE kind = ${SongValueRow.KIND_VOCALS}"))
     }
+
+    @Test
+    fun fullScanAndATagPassCountTheMoods() {
+        // Spec 2026-11-22 G4: the filter sheet orders moods by these counts
+        fullScan()
+        assertEquals(listOf("sad|Sad|1"), strings("SELECT value, label, song_count FROM value_label ORDER BY value"))
+
+        fake.lastImport = i2
+        fake.songTags += fake.songTags("s3", listOf("Calm"), null, null, i2)
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(listOf("calm|Calm|1", "sad|Sad|1"), strings("SELECT value, label, song_count FROM value_label ORDER BY value"))
+    }
 }

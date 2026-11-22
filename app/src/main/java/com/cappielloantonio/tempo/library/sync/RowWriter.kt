@@ -9,6 +9,7 @@ import com.cappielloantonio.tempo.library.db.SongFactsRow
 import com.cappielloantonio.tempo.library.db.SongGenreRow
 import com.cappielloantonio.tempo.library.db.SongRowid
 import com.cappielloantonio.tempo.library.db.SongValueRow
+import com.cappielloantonio.tempo.library.db.ValueLabelRow
 import com.cappielloantonio.tempo.library.db.SyncDao
 import com.cappielloantonio.tempo.navidrome.AlbumItem
 import com.cappielloantonio.tempo.navidrome.GenreRef
@@ -88,6 +89,7 @@ class RowWriter(private val dao: SyncDao) {
                 f.releaseTypes.map { SongValueRow(SongValueRow.KIND_ALBUM_TYPE, lower(it), r.songRowid) } +
                 f.vocals.map { SongValueRow(SongValueRow.KIND_VOCALS, lower(it), r.songRowid) }
         }, dao::deleteValueRows, dao::insertIgnoreValues)
+        dao.writeValueLabels(rowids.flatMap { r -> byId.getValue(r.id).facts.moods.map { ValueLabelRow(SongValueRow.KIND_MOOD, lower(it), it) } })
         changed(dao.storedSongArtistsOf(keys), rowids.flatMap { r ->
             val f = byId.getValue(r.id).facts
             f.artists.map { SongArtistRow(SongArtistRow.ROLE_ARTIST, it.id, lower(it.name), r.songRowid) } +

@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.navidrome.SoundsLikeItem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -397,8 +398,10 @@ public abstract class SyncDao {
         List<Long> keys = new ArrayList<>();
         List<SongValueRow> values = new ArrayList<>();
         List<SongFactsRow> bare = new ArrayList<>();
+        List<ValueLabelRow> labels = new ArrayList<>();
         for (SongRowid r : rowids) {
             SongTagsItem item = byId.get(r.getId());
+            for (String mood : item.getMoods()) labels.add(new ValueLabelRow(SongValueRow.KIND_MOOD, lower(mood), mood, 0));
             keys.add(r.getSongRowid());
             SongFactsRow row = new SongFactsRow();
             row.setSongRowid(r.getSongRowid());
@@ -409,10 +412,47 @@ public abstract class SyncDao {
         Chunks.each(keys, Chunks.MAX - 2, chunk -> deleteValuesOfKindsChunk(chunk, SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS));
         // Two moods can fold to one key ("Happy", "happy")
         insertIgnoreValues(values);
+        writeValueLabels(labels);
         // A song without facts gets a bare row first; then BPM alone, never upsertFacts (it would zero the rest)
         insertIgnoreFacts(bare);
         for (SongRowid r : rowids) setBpm(r.getSongRowid(), byId.get(r.getId()).getBpm());
     }
+
+    /**
+     * The display spelling of song values (spec 2026-11-22 §5.1): new ones added, a changed spelling
+     * updated; their song counts stay until {@link #recountValueLabels}.
+     */
+    @Transaction
+    public void writeValueLabels(List<ValueLabelRow> rows) {
+        if (rows.isEmpty()) return;
+        Map<String, ValueLabelRow> distinct = new LinkedHashMap<>();
+        for (ValueLabelRow row : rows) distinct.put(row.getKind() + ":" + row.getValue(), row);
+        List<ValueLabelRow> all = new ArrayList<>(distinct.values());
+        insertIgnoreValueLabels(all);
+        for (ValueLabelRow row : all) setValueLabel(row.getKind(), row.getValue(), row.getLabel());
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract void insertIgnoreValueLabels(List<ValueLabelRow> rows);
+
+    @Query("UPDATE value_label SET label = :label WHERE kind = :kind AND value = :value AND label != :label")
+    abstract void setValueLabel(int kind, String value, String label);
+
+    /**
+     * Each labelled value's song count, and labels no song has any more removed: after a sync read
+     * AudioMuse's values (a TAGS pass, a Full Scan), not on every Quick Scan, as it reads every row.
+     */
+    @Transaction
+    public void recountValueLabels() {
+        countValueLabels();
+        deleteUnusedValueLabels();
+    }
+
+    @Query("UPDATE value_label SET song_count = (SELECT COUNT(*) FROM song_value v WHERE v.kind = value_label.kind AND v.value = value_label.value)")
+    abstract void countValueLabels();
+
+    @Query("DELETE FROM value_label WHERE song_count = 0")
+    abstract void deleteUnusedValueLabels();
 
     /** Replaces each listed artist's "Sounds like" artists, in the server's rank; {@code []} leaves none (a tombstone). */
     @Transaction

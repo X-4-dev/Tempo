@@ -118,10 +118,13 @@ class QuickScan(
         artistData(state)
         // The AudioMuse listings, only those an import changed or a killed pass left part way: on a
         // server without imports nothing more runs, not even a check
-        for (listing in listings().filter { it.isDue(state) }) {
+        val due = listings().filter { it.isDue(state) }
+        for (listing in due) {
             phase(state, listing.stage)
             listing.run(state)
         }
+        // AudioMuse's values changed: the mood (and instrument) counts the filter sheet orders by
+        if (due.any { it.stage == Stage.TAGS }) dao.recountValueLabels()
         // No phase check comes after this one: a scan that started during it is noted for finish
         engine.lastScanMoved(state)
         return finish(state)
