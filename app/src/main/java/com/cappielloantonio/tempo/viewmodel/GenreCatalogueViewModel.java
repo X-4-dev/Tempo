@@ -12,12 +12,20 @@ import com.cappielloantonio.tempo.repository.GenreRepository;
 import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.util.MusicFolderScope;
 
+import com.cappielloantonio.tempo.library.db.GenreNodeRow;
+
+import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 
 public class GenreCatalogueViewModel extends AndroidViewModel {
     private final GenreRepository genreRepository;
     private final MusicFolderScope musicFolder = new MusicFolderScope();
     private LiveData<List<Genre>> genres;
+    // AudioMuse's genre tree once the library has sound genres, else empty (owner 2026-11-22, board 4)
+    private LiveData<List<GenreNodeRow>> tree;
+    // The genres opened on the tree, lower-cased; kept across rotation
+    private final Set<String> openGenres = new HashSet<>();
 
     public GenreCatalogueViewModel(@NonNull Application application) {
         this(application, AppContainer.get().genres());
@@ -44,11 +52,28 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
         if (genres == null || otherLibrary || failed || version != readAt) {
             readAt = version;
             genres = genreRepository.getGenres(false, -1);
+            tree = genreRepository.getGenreTree();
         }
     }
 
     @NonNull
     public LiveData<List<Genre>> getGenreList() {
         return genres;
+    }
+
+    @NonNull
+    public LiveData<List<GenreNodeRow>> getGenreTree() {
+        return tree;
+    }
+
+    /** The genres opened on the tree, lower-cased. */
+    @NonNull
+    public Set<String> openGenres() {
+        return openGenres;
+    }
+
+    /** Opens genre {@code key} (lower-cased) on the tree, or closes it. */
+    public void toggleGenre(String key) {
+        if (!openGenres.remove(key)) openGenres.add(key);
     }
 }

@@ -235,6 +235,8 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             return true;
         });
         bind.genreCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
+            // Sound genres' tiles are the families, most songs first: nothing to shuffle (owner 2026-11-22)
+            if (com.cappielloantonio.tempo.library.LocalLibrary.soundGenresNow()) return false;
             libraryViewModel.refreshGenreSample();
             return true;
         });

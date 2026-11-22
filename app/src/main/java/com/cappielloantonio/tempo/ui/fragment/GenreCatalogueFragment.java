@@ -11,21 +11,30 @@ import android.view.View;
 import android.view.ViewGroup;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 import androidx.annotation.OptIn;
 import com.cappielloantonio.tempo.util.UIUtil;
 import androidx.fragment.app.Fragment;
 import androidx.lifecycle.ViewModelProvider;
 import androidx.media3.common.util.UnstableApi;
 import androidx.recyclerview.widget.GridLayoutManager;
+import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.cappielloantonio.tempo.R;
 import com.cappielloantonio.tempo.helper.recyclerview.ListPanelDecoration;
 import com.cappielloantonio.tempo.databinding.FragmentGenreCatalogueBinding;
 import com.cappielloantonio.tempo.helper.recyclerview.GridItemDecoration;
+import com.cappielloantonio.tempo.library.db.GenreNodeRow;
+import com.cappielloantonio.tempo.library.read.GenreTreeRows;
+import com.cappielloantonio.tempo.subsonic.models.Genre;
 import com.cappielloantonio.tempo.ui.adapter.GenreCatalogueAdapter;
+import com.cappielloantonio.tempo.ui.adapter.GenreTreeAdapter;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.viewmodel.GenreCatalogueViewModel;
+
+import java.util.ArrayList;
+import java.util.List;
 
 @OptIn(markerClass = UnstableApi.class)
 public class GenreCatalogueFragment extends Fragment implements Navigates {
@@ -39,6 +48,14 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
     private GenreCatalogueViewModel genreCatalogueViewModel;
 
     private GenreCatalogueAdapter genreCatalogueAdapter;
+    // Once the library has sound genres, the page is the tree instead of the tiles (owner 2026-11-22, board 4)
+    private GenreTreeAdapter genreTreeAdapter;
+    private RecyclerView.ItemDecoration gridSpacing;
+    private boolean treeShown = false;
+    @Nullable
+    private List<Genre> latestGenres;
+    @Nullable
+    private List<GenreNodeRow> latestTree;
 
     @Override
     public View onCreateView(@NonNull LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
@@ -59,6 +76,7 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
     public void onDestroyView() {
         super.onDestroyView();
         bind = null;
+        treeShown = false;
     }
 
     private void init() {
@@ -82,17 +100,28 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
     private void initGenreCatalogueView() {
         bind.genreCatalogueRecyclerView.setLayoutManager(new GridLayoutManager(requireContext(), 2));
         ListPanelDecoration.apply(bind.genreCatalogueRecyclerView, getResources().getDimensionPixelSize(R.dimen.spacing_lg));
-        bind.genreCatalogueRecyclerView.addItemDecoration(GridItemDecoration.even(requireContext(), 2));
+        gridSpacing = GridItemDecoration.even(requireContext(), 2);
+        bind.genreCatalogueRecyclerView.addItemDecoration(gridSpacing);
         bind.genreCatalogueRecyclerView.setHasFixedSize(true);
 
         genreCatalogueAdapter = new GenreCatalogueAdapter(this);
         genreCatalogueAdapter.setStateRestorationPolicy(RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY);
         bind.genreCatalogueRecyclerView.setAdapter(genreCatalogueAdapter);
 
-        genreCatalogueViewModel.getGenreList().observe(getViewLifecycleOwner(), genres -> {
-            genreCatalogueAdapter.setItems(genres);
-            UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_genres, genres != null ? genres.size() : 0);
+        genreTreeAdapter = new GenreTreeAdapter(this, key -> {
+            genreCatalogueViewModel.toggleGenre(key);
+            showGenres();
         });
+        genreCatalogueViewModel.getGenreList().observe(getViewLifecycleOwner(), genres -> {
+            latestGenres = genres;
+            showGenres();
+        });
+        if (genreCatalogueViewModel.getGenreTree() != null) {
+            genreCatalogueViewModel.getGenreTree().observe(getViewLifecycleOwner(), tree -> {
+                latestTree = tree;
+                showGenres();
+            });
+        }
 
         bind.genreCatalogueRecyclerView.setOnTouchListener((v, event) -> {
             UIUtil.hideKeyboard(v);
@@ -104,6 +133,33 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
                 .order(R.id.menu_genre_sort_random, Constants.GENRE_ORDER_BY_RANDOM)
                 .onSort(order -> genreCatalogueAdapter.sort(order))
                 .attach();
+    }
+
+    /** The tiles, or once the library has sound genres and its tree, the tree. */
+    private void showGenres() {
+        if (bind == null) return;
+        if (latestTree != null && !latestTree.isEmpty()) {
+            if (!treeShown) showTree();
+            List<GenreTreeRows.Row> rows = GenreTreeRows.rows(latestTree, latestGenres != null ? latestGenres : new ArrayList<>(),
+                    genreCatalogueViewModel.openGenres());
+            genreTreeAdapter.setItems(rows);
+            int families = 0;
+            for (GenreTreeRows.Row row : rows) if (row.getDepth() == 0) families++;
+            UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_genres, families);
+            return;
+        }
+        genreCatalogueAdapter.setItems(latestGenres);
+        UIUtil.showCount(bind.headerCountLabel, R.plurals.list_count_genres, latestGenres != null ? latestGenres.size() : 0);
+    }
+
+    /** The page as the tree: one column of rows, families in name order (no sort). */
+    private void showTree() {
+        treeShown = true;
+        bind.genreCatalogueRecyclerView.setLayoutManager(new LinearLayoutManager(requireContext()));
+        bind.genreCatalogueRecyclerView.removeItemDecoration(gridSpacing);
+        bind.genreCatalogueRecyclerView.setHasFixedSize(false);
+        bind.genreCatalogueRecyclerView.setAdapter(genreTreeAdapter);
+        bind.genreListSortImageView.setVisibility(View.GONE);
     }
 
     /** The unified search, on this page's kind or inside its list (board 6). */

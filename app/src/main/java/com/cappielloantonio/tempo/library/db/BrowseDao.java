@@ -438,6 +438,15 @@ public abstract class BrowseDao {
             + "JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) ORDER BY song_count DESC, name LIMIT :limit")
     abstract List<String> largestMostSpecificGenreNames(int limit, Integer lib);
 
+    /**
+     * The sound genre families (the tree's level-1 genres, Electronic included) with songs, most songs
+     * first; with a library, those with albums in it: the Library page's Genres tiles (owner 2026-11-22).
+     */
+    @Query("SELECT genre.* FROM genre JOIN genre_node n ON genre.id = 'am:' || n.name_key WHERE n.level = 1 AND genre.song_count > 0 "
+            + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) "
+            + "ORDER BY genre.song_count DESC, genre.name COLLATE NOCASE")
+    public abstract List<GenreRow> familyGenres(Integer lib);
+
     /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
     @Query("SELECT * FROM genre_node")
     public abstract List<GenreNodeRow> genreTree();
