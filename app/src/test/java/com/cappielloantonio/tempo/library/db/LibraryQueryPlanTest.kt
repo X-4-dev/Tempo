@@ -133,6 +133,13 @@ class LibraryQueryPlanTest {
         assertTrue(plan, plan.contains("index_song_value_song_rowid"))
     }
 
+    @Test
+    fun trackInfoReadsASongsValuesByTheSongIndex() {
+        // kind = ? walked the kind-first key: 20 s a kind on production, Track info a minute (device check 2026-11-23)
+        val plan = plan(BrowseDao.VALUES_OF_SONG, mapOf("songRowid" to 1L, "kind" to 1))
+        assertTrue(plan, plan.contains("index_song_value_song_rowid"))
+    }
+
     // ---- Home's listening sections from the local copy (FOLLOWUPS 1.13, 2) ------------------------
 
     @Test

@@ -60,15 +60,21 @@ public class GenreTreeAdapter extends BindingListAdapter<GenreTreeRows.Row, Item
         Resources res = context.getResources();
         String name = row.getGenre().getGenre();
         holder.item.genreTreeLabel.setText(name);
-        holder.item.genreTreeCount.setText(context.getString(R.string.genre_tree_counts,
-                res.getQuantityString(R.plurals.list_count_songs, row.getGenre().getSongCount(), row.getGenre().getSongCount()),
-                res.getQuantityString(R.plurals.album_count, row.getGenre().getAlbumCount(), row.getGenre().getAlbumCount())));
+        holder.item.genreTreeCount.setText(counts(context, row.getGenre().getSongCount(), row.getGenre().getAlbumCount()));
         int step = res.getDimensionPixelSize(R.dimen.spacing_xl);
         holder.item.genreTreeRow.setPaddingRelative(res.getDimensionPixelSize(R.dimen.spacing_md) + step * row.getDepth(), 0, 0, 0);
         holder.item.genreTreeArrow.setVisibility(row.getHasChildren() ? View.VISIBLE : View.INVISIBLE);
         holder.item.genreTreeArrow.setImageResource(row.getOpen() ? R.drawable.ic_expand_less_small : R.drawable.ic_expand_more_small);
         holder.item.genreTreeArrow.setContentDescription(context.getString(row.getOpen()
                 ? R.string.search_filter_genre_family_close : R.string.search_filter_genre_family_open, name));
+    }
+
+    /** "12,345 songs · 1,234 albums": thousands grouped in both. */
+    public static String counts(Context context, int songs, int albums) {
+        Resources res = context.getResources();
+        return context.getString(R.string.genre_tree_counts,
+                res.getQuantityString(R.plurals.genre_tree_songs, songs, songs),
+                res.getQuantityString(R.plurals.album_count, albums, albums));
     }
 
     @Override

@@ -11,8 +11,11 @@ import java.util.Locale
  * Names compare without case; chips carry the tree's spelling.
  */
 object GenreChoices {
-    /** One chip: [on] chosen; [marked] (families) the family or a genre under it chosen. */
-    data class Chip(val name: String, val on: Boolean, val marked: Boolean = false)
+    /**
+     * One chip: [on] chosen; [marked] (families) the family or a genre under it chosen; [hasChildren]
+     * (families) whether it has subgenres here to open.
+     */
+    data class Chip(val name: String, val on: Boolean, val marked: Boolean = false, val hasChildren: Boolean = false)
 
     /** The open family: [name], [on] chosen as a whole, [subgenres] most songs first. */
     data class Open(val name: String, val on: Boolean, val subgenres: List<Chip>)
@@ -56,7 +59,7 @@ object GenreChoices {
         }
 
         val families = nodes.filter { it.level == 1 }.sortedBy { key(it.name) }
-        val familyChips = families.map { Chip(it.name, it.nameKey in picked, holdsChoice(it)) }
+        val familyChips = families.map { Chip(it.name, it.nameKey in picked, holdsChoice(it), children[it.nameKey].orEmpty().isNotEmpty()) }
 
         val openNode = open?.let { name -> families.firstOrNull { it.nameKey == key(name) } }
         var openChips: Open? = null

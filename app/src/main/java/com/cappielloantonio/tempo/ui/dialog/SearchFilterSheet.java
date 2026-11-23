@@ -551,7 +551,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
             // Checked shows it open or holding a choice; tapping opens or closes it, never chooses
             chip.setCheckedIconVisible(false);
             chip.setChecked(open || family.getMarked());
-            chip.setCloseIconVisible(true);
+            // A family with nothing under it here (Children's, Comedy) opens nothing: no arrow
+            chip.setCloseIconVisible(family.getHasChildren());
             chip.setCloseIconResource(open ? R.drawable.ic_expand_less_small : R.drawable.ic_expand_more_small);
             chip.setCloseIconContentDescription(getString(open ? R.string.search_filter_genre_family_close
                     : R.string.search_filter_genre_family_open, family.getName()));

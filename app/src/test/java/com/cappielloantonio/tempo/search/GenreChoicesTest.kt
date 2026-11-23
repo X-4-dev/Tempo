@@ -102,4 +102,13 @@ class GenreChoicesTest {
         assertFalse(GenreChoices.usesTree(tree, sound = false))
         assertTrue(GenreChoices.usesTree(tree, sound = true))
     }
+
+    @Test
+    fun aFamilyWithoutSubgenresHereHasNothingToOpen() {
+        // Children's and Comedy had an arrow that opened only their All chip (device check 2026-11-23)
+        val layout = GenreChoices.layout(tree, present, emptySet(), null)
+
+        assertTrue(layout.families.single { it.name == "Jazz" }.hasChildren)
+        assertFalse(layout.families.single { it.name == "Blues" }.hasChildren)
+    }
 }

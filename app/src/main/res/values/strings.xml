@@ -127,6 +127,11 @@
     <string name="label_dot_separator" translatable="false">·</string>
     <!-- A "See all" genre row's counts: "12 songs · 3 albums" -->
     <string name="genre_tree_counts" translatable="false">%1$s · %2$s</string>
+    <!-- A "See all" genre row's songs, thousands grouped as album_count's -->
+    <plurals name="genre_tree_songs">
+        <item quantity="one">%,d song</item>
+        <item quantity="other">%,d songs</item>
+    </plurals>
     <string name="label_placeholder" translatable="false">--</string>
     <string name="library_title_album">Albums</string>
     <string name="library_title_album_see_all_button">See all</string>

@@ -456,7 +456,13 @@ public abstract class BrowseDao {
     public abstract List<String> rankedGenreNames(String songId);
 
     /** The song's values of [kind], as stored, in name order. */
-    @Query("SELECT value FROM song_value WHERE song_rowid = :songRowid AND kind = :kind ORDER BY value")
+    /**
+     * By the song index: plain {@code kind = ?} had SQLite walk the kind-first key, every row of the
+     * kind (20 s a kind on production), so Track info took a minute (device check 2026-11-23).
+     */
+    static final String VALUES_OF_SONG = "SELECT value FROM song_value WHERE song_rowid = :songRowid AND +kind = :kind ORDER BY value";
+
+    @Query(VALUES_OF_SONG)
     public abstract List<String> valuesOfSong(long songRowid, int kind);
 
     @Query("SELECT * FROM value_label WHERE kind = :kind")

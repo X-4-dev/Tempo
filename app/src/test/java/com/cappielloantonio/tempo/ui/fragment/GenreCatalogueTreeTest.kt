@@ -92,6 +92,8 @@ class GenreCatalogueTreeTest {
         assertEquals(listOf("Blues", "Jazz", "Bebop"), names())
         // Album counts come from album_genre, which the sync writes and this seed does not
         assertEquals("1 song · 0 albums", row("Bebop").findViewById<TextView>(R.id.genre_tree_count).text.toString())
+        // Thousands are grouped as the albums' are ("80706 songs · 6,682 albums" before, device check 2026-11-23)
+        assertEquals("12,345 songs · 1,234 albums", com.cappielloantonio.tempo.ui.adapter.GenreTreeAdapter.counts(screen.activity, 12345, 1234))
 
         row("Jazz").findViewById<View>(R.id.genre_tree_arrow).performClick()
         settle()

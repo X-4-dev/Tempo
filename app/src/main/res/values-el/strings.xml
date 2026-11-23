@@ -432,6 +432,10 @@
         <item quantity="one">%d λίστα</item>
         <item quantity="other">%d λίστες</item>
     </plurals>
+    <plurals name="genre_tree_songs">
+        <item quantity="one">%,d τραγούδι</item>
+        <item quantity="other">%,d τραγούδια</item>
+    </plurals>
     <plurals name="list_count_songs">
         <item quantity="one">%d τραγούδι</item>
         <item quantity="other">%d τραγούδια</item>
