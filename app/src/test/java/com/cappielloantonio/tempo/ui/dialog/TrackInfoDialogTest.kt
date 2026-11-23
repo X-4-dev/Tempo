@@ -145,4 +145,47 @@ class TrackInfoDialogTest {
         val again = controller.get().supportFragmentManager.findFragmentByTag("info") as TrackInfoDialog
         assertEquals("So What", again.requireDialog().findViewById<TextView>(R.id.trak_title_info_text_view).text.toString())
     }
+
+    @Test
+    @org.robolectric.annotation.SQLiteMode(org.robolectric.annotation.SQLiteMode.Mode.NATIVE)
+    fun theAudioMuseRowsComeFromTheLocalCopy() {
+        // Spec 2026-11-22 §5.5: Genre song (collapsed), Genre album (the file's), moods, instruments, vocals, tempo
+        val library = com.cappielloantonio.tempo.testing.InMemoryLibrary()
+        try {
+            library.seed {
+                album(com.cappielloantonio.tempo.library.db.AlbumRow(id = "al", name = "Kind of Blue"))
+                song(com.cappielloantonio.tempo.library.db.SongRow(id = "s1", albumId = "al", title = "So What"))
+                soundGenres("s1", "Jazz", "Bebop")
+                genreTree(Triple("Jazz", null, false), Triple("Bebop", "Jazz", false))
+                soundSource()
+                value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD, "calm")
+                value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT, "trumpet")
+                label(com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT, "Trumpet")
+                value("s1", com.cappielloantonio.tempo.library.db.SongValueRow.KIND_VOCALS, "instrumental")
+                facts("s1") { bpm = 136 }
+            }
+
+            val field = open(MappingUtil.mapMediaItem(flac()).mediaMetadata)
+            library.idle()
+
+            assertEquals("Jazz › Bebop", field(R.id.genre_song_value_sector))
+            assertEquals("Jazz", field(R.id.genre_value_sector))
+            assertEquals("Calm", field(R.id.moods_value_sector))
+            assertEquals("Trumpet", field(R.id.instruments_value_sector))
+            assertEquals("Instrumental", field(R.id.vocals_value_sector))
+            assertEquals("136 BPM", field(R.id.tempo_value_sector))
+        } finally {
+            library.close()
+        }
+    }
+
+    @Test
+    fun aSongNotInTheLocalCopyShowsDashes() {
+        val field = open(MappingUtil.mapMediaItem(flac()).mediaMetadata)
+
+        for (id in listOf(R.id.genre_song_value_sector, R.id.moods_value_sector, R.id.instruments_value_sector, R.id.vocals_value_sector, R.id.tempo_value_sector)) {
+            assertEquals("--", field(id))
+        }
+        assertEquals("Jazz", field(R.id.genre_value_sector))
+    }
 }

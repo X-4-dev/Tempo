@@ -1,5 +1,6 @@
 package com.cappielloantonio.tempo.navidrome
 
+import com.cappielloantonio.tempo.library.db.GenreNodeRow
 import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.GenreRow
@@ -31,6 +32,9 @@ class SongFacts(
     val albumArtists: List<ArtistRef> = emptyList(),
     /** `tags.vocals` as read (AudioMuse's `Female`, `Male` or `Instrumental`); lower-casing is the writer's job. */
     val vocals: List<String> = emptyList(),
+    /** `tags.instrument` and `tags.audiogenre` (AudioMuse, spec 2026-11-22 §3): sorted, and best first. */
+    val instruments: List<String> = emptyList(),
+    val audioGenres: List<String> = emptyList(),
 )
 
 class SongItem(val row: SongRow, val genres: List<GenreRef>, val facts: SongFacts = SongFacts())
@@ -63,8 +67,22 @@ class ScanState(val lastScan: String?, val scanning: Boolean, val importing: Boo
     val busy: Boolean get() = scanning || importing
 }
 
-/** One track of `/api/songtags`: its effective moods, vocals and BPM (§4.3); [changedAt] in epoch ms. */
-class SongTagsItem(val id: String, val moods: List<String>, val vocals: String?, val bpm: Int?, val changedAt: Long)
+/**
+ * One track of `/api/songtags`: its effective moods, vocals and BPM (§4.3), and since 2026-11-22 its
+ * instruments (sorted) and sound genres (every level, best first); [changedAt] in epoch ms.
+ */
+class SongTagsItem(
+    val id: String,
+    val moods: List<String>,
+    val vocals: String?,
+    val bpm: Int?,
+    val changedAt: Long,
+    val instruments: List<String> = emptyList(),
+    val audioGenres: List<String> = emptyList(),
+)
+
+/** `/api/audiogenretree` (spec 2026-11-22 §3): the import's stamp (ms; null before any import) and the nodes. */
+class GenreTreeItem(val changedAt: Long?, val nodes: List<GenreNodeRow>)
 
 /** One artist or album of `/api/artistsoundslike` / `/api/albumsoundslike`: ids in the server's rank; `[]` is a tombstone. */
 class SoundsLikeItem(val id: String, val soundsLike: List<String>, val changedAt: Long)

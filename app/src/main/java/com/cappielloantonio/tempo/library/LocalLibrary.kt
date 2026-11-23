@@ -68,6 +68,8 @@ class LocalLibrary(
     private var db: LibraryDatabase? = null
     private var generation = 0L
     private var ready: Set<Stage> = emptySet()
+    // Guarded by lock; set on open and by the sync's switch (markSoundGenres)
+    private var soundGenresValue = false
     /** Null until the state has been read. */
     private var setUpValue: Boolean? = null
     /** Null until read: the libraries with synced albums. */
@@ -146,6 +148,7 @@ class LocalLibrary(
         val setUp = synchronized(lock) {
             if (current != generation) return
             ready = readyStages(state)
+            soundGenresValue = state?.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
             setUpValue = state?.fullScanDone == true
             libraries = synced
             setUpValue
@@ -173,6 +176,7 @@ class LocalLibrary(
             closingPair = active
             db = null
             active = null
+            soundGenresValue = false
             ready = emptySet()
             setUpValue = null
             libraries = null
@@ -202,6 +206,14 @@ class LocalLibrary(
             generation
         }
         publishSetUp(current, true)
+    }
+
+    /** Whether the open library's genres are AudioMuse's sound genres (spec 2026-11-22 §5.3), not the files'. */
+    fun soundGenres(): Boolean = synchronized(lock) { soundGenresValue }
+
+    /** The sync switched [switched] (the open library, unless the login changed) to sound genres. */
+    fun markSoundGenres(switched: LibraryDatabase) {
+        synchronized(lock) { if (db === switched) soundGenresValue = true }
     }
 
     fun markReady(stage: Stage) {
@@ -465,6 +477,11 @@ class LocalLibrary(
             active = "test" to "test"
             this.db = db
             this.ready = ready
+            soundGenresValue = try {
+                db.syncDao().state()?.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
+            } catch (e: Exception) {
+                false
+            }
             setUpValue = Stage.values().all { it in ready }
             ++generation
         }
@@ -508,6 +525,10 @@ class LocalLibrary(
         /** The app's library: one for the process. */
         @JvmStatic
         fun get(): LocalLibrary = instance ?: synchronized(this) { instance ?: LocalLibrary(Production).also { instance = it } }
+
+        /** Whether the open library uses sound genres; false with none open. Never makes the library. */
+        @JvmStatic
+        fun soundGenresNow(): Boolean = instance?.soundGenres() ?: false
 
         /**
          * Makes [library] the app's, closing the one before; null goes back to a new production one

@@ -380,6 +380,20 @@ class QueueAndDownloadAdaptersTest {
     }
 
     @Test
+    fun aGenreRowIsTitledAndOpensByItsSoundGenre() {
+        // Spec 2026-11-22 §5.4: grouped by each song's main sound genre, not the file's Jazz
+        val adapter = DownloadHorizontalAdapter(click).apply {
+            setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library, mapOf("a1" to "Modal Jazz", "a2" to "Modal Jazz", "b1" to "Hard Bop")))
+        }
+
+        assertEquals(listOf("Modal Jazz", "Hard Bop", "Funk"), adapter.titles())
+        with(screens) { list(adapter).row<DownloadHorizontalAdapter.ViewHolder>(1) }.itemView.performClick()
+        val (kind, bundle) = events.single()
+        assertEquals("genre", kind)
+        assertEquals("Hard Bop", bundle.getString(Constants.DOWNLOAD_TYPE_GENRE))
+    }
+
+    @Test
     fun songsWithoutAGenreOrYearArentGrouped() {
         val adapter = DownloadHorizontalAdapter(click).apply {
             setRows(DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, listOf(song("x", genre = null), song("y"))))

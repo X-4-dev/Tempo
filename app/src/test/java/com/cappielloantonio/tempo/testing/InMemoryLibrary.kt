@@ -112,6 +112,37 @@ class InMemoryLibrary(ready: Set<Stage> = Stage.values().toSet()) : AutoCloseabl
 
         private fun rowid(songId: String): Long = dao.rowidsOf(listOf(songId)).single().songRowid
 
+        /** AudioMuse's sound genres of song [songId], best first, as the sync stores them (spec 2026-11-22 §5.1). */
+        fun soundGenres(songId: String, vararg names: String) {
+            dao.insertIgnoreGenres(names.map { GenreRow(id = "am:" + it.lowercase(java.util.Locale.ROOT), name = it) })
+            dao.insertIgnoreSongGenres(names.mapIndexed { i, name -> SongGenreRow(songId, "am:" + name.lowercase(java.util.Locale.ROOT), rowid(songId), i) })
+        }
+
+        /** Nodes of the sound genre tree: (name, parent, promoted). */
+        fun genreTree(vararg nodes: Triple<String, String?, Boolean>) {
+            val levels = HashMap<String, Int>()
+            for ((name, parent, promoted) in nodes) {
+                val level = if (parent == null) 1 else levels.getValue(parent) + 1
+                levels[name] = level
+                db.openHelper.writableDatabase.execSQL(
+                    "INSERT INTO genre_node (name, name_key, parent, level, promoted) VALUES (?, ?, ?, ?, ?)",
+                    arrayOf(name, name.lowercase(java.util.Locale.ROOT), parent, level, if (promoted) 1 else 0),
+                )
+            }
+        }
+
+        /** The library switched to sound genres (spec 2026-11-22 §5.3). */
+        fun soundSource() {
+            dao.saveState((dao.state() ?: com.cappielloantonio.tempo.library.db.SyncStateRow(fullScanDone = true)).apply {
+                genreSource = com.cappielloantonio.tempo.library.db.SyncStateRow.GENRE_SOURCE_SOUND
+            })
+            com.cappielloantonio.tempo.library.LocalLibrary.get().markSoundGenres(db)
+        }
+
+        /** The display spelling of a song value, as the sync keeps it. */
+        fun label(kind: Int, label: String, songCount: Int = 0) =
+            dao.writeValueLabels(listOf(com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, label.lowercase(java.util.Locale.ROOT), label, songCount)))
+
         /** Song [songId]'s rule fields (the song must be seeded first). */
         fun facts(songId: String, fill: com.cappielloantonio.tempo.library.db.SongFactsRow.() -> Unit) =
             dao.upsertFacts(listOf(com.cappielloantonio.tempo.library.db.SongFactsRow(songRowid = rowid(songId)).apply(fill)))

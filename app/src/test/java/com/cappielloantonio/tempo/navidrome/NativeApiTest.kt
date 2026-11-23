@@ -452,4 +452,19 @@ class NativeApiTest {
         assertEquals(listOf("album"), items[0].facts.releaseTypes) // the template's other tags still read
         assertEquals(emptyList<String>(), items[1].facts.vocals)
     }
+
+    @Test
+    fun theGenreTreeIsRead() {
+        fake.genreTree = fake.genreTree("2026-11-22T13:04:53.481Z", Triple("Jazz", null, false), Triple("Bebop", "Jazz", false))
+
+        val tree = api.audioGenreTree()
+
+        assertEquals(listOf("Jazz", "Bebop"), tree.nodes.map { it.name })
+        assertEquals(NativeRules.epochMillis("2026-11-22T13:04:53.481Z"), tree.changedAt)
+    }
+
+    @Test
+    fun audioGenreTreeNotFoundIsUnsupported() {
+        failure<NativeApiException.NotSupported> { api.audioGenreTree() }
+    }
 }

@@ -95,4 +95,72 @@ class SmartSuggestionsTest {
         assertEquals(listOf("live"), library.db.browseDao().distinctValues(1))
         assertEquals(emptyList<String>(), library.db.browseDao().distinctValues(2))
     }
+
+    @Test
+    fun moodsComeMostCommonFirst() {
+        val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            for (id in listOf("s1", "s2", "s3")) song(com.cappielloantonio.tempo.library.db.SongRow(id = id, albumId = "al", title = id))
+            for (id in listOf("s1", "s2", "s3")) value(id, kind, "calm")
+            value("s1", kind, "angry")
+            for (id in listOf("s1", "s2")) value(id, kind, "happy")
+        }
+        val sync = library.db.syncDao()
+        sync.writeValueLabels(listOf("Calm", "Angry", "Happy").map { com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, it.lowercase(), it) })
+        sync.recountValueLabels()
+
+        SmartSuggestions.moodsByCount(offered::add)
+        library.idle()
+
+        assertEquals(listOf(listOf("calm", "happy", "angry")), offered)
+    }
+
+    @Test
+    fun moodsWithoutCountsComeInNameOrder() {
+        // A library synced before the counts existed: its moods are there, unlabelled
+        val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            song(com.cappielloantonio.tempo.library.db.SongRow(id = "s1", albumId = "al", title = "s1"))
+            value("s1", kind, "happy")
+            value("s1", kind, "calm")
+        }
+
+        SmartSuggestions.moodsByCount(offered::add)
+        library.idle()
+
+        assertEquals(listOf(listOf("calm", "happy")), offered)
+    }
+
+    @Test
+    fun aMoodNoSyncHasLabelledYetIsStillOffered() {
+        // A library from version 12: a Quick Scan labelled one changed song's mood, the others still have none
+        val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            for (id in listOf("s1", "s2")) song(com.cappielloantonio.tempo.library.db.SongRow(id = id, albumId = "al", title = id))
+            value("s1", kind, "calm")
+            value("s2", kind, "angry")
+            value("s2", kind, "happy")
+        }
+        library.db.syncDao().writeValueLabels(listOf(com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, "calm", "Calm")))
+
+        assertEquals(listOf("calm", "angry", "happy"), library.db.browseDao().valuesByCount(kind))
+    }
+
+    @Test
+    fun aLabelWithNoSongLeftGoesAtTheRecount() {
+        val kind = com.cappielloantonio.tempo.library.db.SongValueRow.KIND_MOOD
+        library.seed {
+            album(AlbumRow(id = "al", name = "Al"))
+            song(com.cappielloantonio.tempo.library.db.SongRow(id = "s1", albumId = "al", title = "s1"))
+            value("s1", kind, "calm")
+        }
+        val sync = library.db.syncDao()
+        sync.writeValueLabels(listOf(com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, "calm", "Calm"), com.cappielloantonio.tempo.library.db.ValueLabelRow(kind, "gone", "Gone")))
+        sync.recountValueLabels()
+
+        assertEquals(listOf("calm"), library.db.browseDao().valuesByCount(kind))
+    }
 }

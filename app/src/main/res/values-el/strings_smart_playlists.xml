@@ -107,6 +107,7 @@
     <string name="smart_field_duration">Διάρκεια</string>
     <string name="smart_field_bpm">BPM</string>
     <string name="smart_field_vocals">Φωνητικά</string>
+    <string name="smart_field_instrument">Όργανα</string>
 
     <string name="smart_match_is_any_of">είναι ένα από</string>
     <string name="smart_match_is_none_of">δεν είναι κανένα από</string>

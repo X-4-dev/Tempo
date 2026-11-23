@@ -339,7 +339,12 @@
     <string name="track_info_dialog_positive_button">OK</string>
     <string name="track_info_disc_number">Αριθμός δίσκου</string>
     <string name="track_info_duration">Διάρκεια</string>
-    <string name="track_info_genre">Είδος</string>
+    <string name="track_info_genre_song">Είδος τραγουδιού</string>
+    <string name="track_info_genre_album">Είδος άλμπουμ</string>
+    <string name="track_info_moods">Διαθέσεις</string>
+    <string name="track_info_instruments">Όργανα</string>
+    <string name="track_info_vocals">Φωνητικά</string>
+    <string name="track_info_tempo">Ρυθμός</string>
     <string name="track_info_path">Αρχείο</string>
     <string name="track_info_sampling_rate">Ρυθμός δειγματοληψίας</string>
     <string name="track_info_size">Μέγεθος</string>
@@ -426,6 +431,10 @@
     <plurals name="list_count_playlists">
         <item quantity="one">%d λίστα</item>
         <item quantity="other">%d λίστες</item>
+    </plurals>
+    <plurals name="genre_tree_songs">
+        <item quantity="one">%,d τραγούδι</item>
+        <item quantity="other">%,d τραγούδια</item>
     </plurals>
     <plurals name="list_count_songs">
         <item quantity="one">%d τραγούδι</item>

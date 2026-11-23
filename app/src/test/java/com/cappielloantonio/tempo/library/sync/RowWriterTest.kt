@@ -273,4 +273,42 @@ class RowWriterTest {
         }
         context.deleteDatabase(name)
     }
+
+    // ---- Sound genres (spec 2026-11-22 §5.2) ----
+
+    private fun soundItem(id: String, fileGenres: List<com.cappielloantonio.tempo.navidrome.GenreRef>, audioGenres: List<String>, instruments: List<String> = emptyList()) =
+        SongItem(SongRow(id = id, albumId = "al", title = "T$id"), fileGenres, SongFacts(audioGenres = audioGenres, instruments = instruments))
+
+    @Test
+    fun soundSourceIgnoresFileGenres() {
+        library.seed { soundSource() }
+
+        write(soundItem("s1", listOf(com.cappielloantonio.tempo.navidrome.GenreRef("g1", "Jazz")), listOf("Jazz", "Bebop")))
+
+        assertEquals(listOf("am:jazz|0", "am:bebop|1"), strings("SELECT genre_id, rank FROM song_genre ORDER BY rank"))
+        assertEquals(listOf("am:bebop", "am:jazz"), strings("SELECT id FROM genre ORDER BY id"))
+        assertEquals(listOf("am:bebop", "am:jazz"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
+    }
+
+    @Test
+    fun fileSourceKeepsFileGenresAndWritesInstruments() {
+        write(soundItem("s1", listOf(com.cappielloantonio.tempo.navidrome.GenreRef("g1", "Jazz")), listOf("Jazz", "Bebop"), listOf("Trumpet")))
+
+        assertEquals(listOf("g1"), strings("SELECT genre_id FROM song_genre"))
+        assertEquals(listOf("trumpet"), strings("SELECT value FROM song_value WHERE kind = ${com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT}"))
+        assertEquals(listOf("Trumpet"), strings("SELECT label FROM value_label WHERE kind = ${com.cappielloantonio.tempo.library.db.SongValueRow.KIND_INSTRUMENT}"))
+    }
+
+    @Test
+    fun soundSourceKeepsAnAlbumsDerivedGenresWhenTheAlbumIsListedAgain() {
+        library.seed { soundSource() }
+        write(soundItem("s1", emptyList(), listOf("Jazz", "Bebop")))
+
+        db.runInTransaction {
+            writer.albums(listOf(com.cappielloantonio.tempo.navidrome.AlbumItem(AlbumRow(id = "al", name = "al"), listOf(com.cappielloantonio.tempo.navidrome.GenreRef("g1", "Jazz")), emptyList())), 2)
+        }
+
+        assertEquals(listOf("am:bebop", "am:jazz"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM genre WHERE id = 'g1'"))
+    }
 }

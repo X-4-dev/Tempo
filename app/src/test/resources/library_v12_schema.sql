@@ -1,0 +1,67 @@
+CREATE TABLE IF NOT EXISTS `genre` (`id` TEXT NOT NULL, `name` TEXT, `song_count` INTEGER NOT NULL, `album_count` INTEGER NOT NULL, `seen_scan` INTEGER NOT NULL, PRIMARY KEY(`id`))
+CREATE INDEX IF NOT EXISTS `index_genre_seen_scan` ON `genre` (`seen_scan`)
+CREATE TABLE IF NOT EXISTS `artist` (`id` TEXT NOT NULL, `name` TEXT, `sort_name` TEXT, `album_count` INTEGER NOT NULL, `song_count` INTEGER NOT NULL, `cover_art` TEXT, `library_id` INTEGER, `seen_scan` INTEGER NOT NULL, `search_name` TEXT, `cover_checked_at` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))
+CREATE INDEX IF NOT EXISTS `index_artist_sort_name_id` ON `artist` (`sort_name`, `id`)
+CREATE INDEX IF NOT EXISTS `index_artist_seen_scan` ON `artist` (`seen_scan`)
+CREATE TABLE IF NOT EXISTS `album` (`id` TEXT NOT NULL, `name` TEXT, `sort_name` TEXT, `album_artist_id` TEXT, `album_artist` TEXT, `album_artist_sort` TEXT, `min_year` INTEGER NOT NULL, `max_year` INTEGER NOT NULL, `date` TEXT, `song_count` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `release_type` TEXT, `compilation` INTEGER NOT NULL, `cover_art` TEXT, `imported_at` INTEGER NOT NULL, `created_at` INTEGER NOT NULL, `library_id` INTEGER, `genre` TEXT, `seen_scan` INTEGER NOT NULL, `rating` INTEGER NOT NULL, `search_name` TEXT, `search_album_artist` TEXT, PRIMARY KEY(`id`))
+CREATE INDEX IF NOT EXISTS `index_album_sort_name_id` ON `album` (`sort_name`, `id`)
+CREATE INDEX IF NOT EXISTS `index_album_album_artist_sort_sort_name_id` ON `album` (`album_artist_sort`, `sort_name`, `id`)
+CREATE INDEX IF NOT EXISTS `index_album_max_year_sort_name_id` ON `album` (`max_year`, `sort_name`, `id`)
+CREATE INDEX IF NOT EXISTS `index_album_album_artist_id` ON `album` (`album_artist_id`)
+CREATE INDEX IF NOT EXISTS `index_album_imported_at` ON `album` (`imported_at`)
+CREATE INDEX IF NOT EXISTS `index_album_created_at_id` ON `album` (`created_at`, `id`)
+CREATE INDEX IF NOT EXISTS `index_album_max_year_created_at_id` ON `album` (`max_year`, `created_at`, `id`)
+CREATE INDEX IF NOT EXISTS `index_album_library_id` ON `album` (`library_id`)
+CREATE INDEX IF NOT EXISTS `index_album_seen_scan` ON `album` (`seen_scan`)
+CREATE TABLE IF NOT EXISTS `song` (`id` TEXT NOT NULL, `album_id` TEXT, `title` TEXT, `sort_title` TEXT, `artist` TEXT, `artist_id` TEXT, `album` TEXT, `album_artist_id` TEXT, `track` INTEGER NOT NULL, `disc` INTEGER NOT NULL, `year` INTEGER NOT NULL, `duration` INTEGER NOT NULL, `bit_rate` INTEGER NOT NULL, `sample_rate` INTEGER NOT NULL, `bit_depth` INTEGER NOT NULL, `channels` INTEGER NOT NULL, `suffix` TEXT, `content_type` TEXT, `size` INTEGER NOT NULL, `path` TEXT, `cover_art` TEXT, `genre` TEXT, `created_at` INTEGER NOT NULL, `library_id` INTEGER, `seen_scan` INTEGER NOT NULL, `search_title` TEXT, `search_artist` TEXT, `search_album` TEXT, PRIMARY KEY(`id`))
+CREATE INDEX IF NOT EXISTS `index_song_album_id_disc_track` ON `song` (`album_id`, `disc`, `track`)
+CREATE INDEX IF NOT EXISTS `index_song_artist_id` ON `song` (`artist_id`)
+CREATE INDEX IF NOT EXISTS `index_song_year` ON `song` (`year`)
+CREATE INDEX IF NOT EXISTS `index_song_seen_scan` ON `song` (`seen_scan`)
+CREATE INDEX IF NOT EXISTS `index_song_library_id` ON `song` (`library_id`)
+CREATE INDEX IF NOT EXISTS `index_song_album_artist_id` ON `song` (`album_artist_id`)
+CREATE INDEX IF NOT EXISTS `index_song_sort_title_id` ON `song` (`sort_title`, `id`)
+CREATE INDEX IF NOT EXISTS `index_song_created_at_id` ON `song` (`created_at`, `id`)
+CREATE TABLE IF NOT EXISTS `album_genre` (`album_id` TEXT NOT NULL, `genre_id` TEXT NOT NULL, PRIMARY KEY(`album_id`, `genre_id`), FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`genre_id`) REFERENCES `genre`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
+CREATE INDEX IF NOT EXISTS `index_album_genre_genre_id_album_id` ON `album_genre` (`genre_id`, `album_id`)
+CREATE TABLE IF NOT EXISTS `song_genre` (`song_id` TEXT NOT NULL, `genre_id` TEXT NOT NULL, `song_rowid` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`song_id`, `genre_id`), FOREIGN KEY(`song_id`) REFERENCES `song`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`genre_id`) REFERENCES `genre`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
+CREATE INDEX IF NOT EXISTS `index_song_genre_genre_id_song_id` ON `song_genre` (`genre_id`, `song_id`)
+CREATE TABLE IF NOT EXISTS `album_artist` (`album_id` TEXT NOT NULL, `artist_id` TEXT NOT NULL, PRIMARY KEY(`album_id`, `artist_id`), FOREIGN KEY(`album_id`) REFERENCES `album`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE , FOREIGN KEY(`artist_id`) REFERENCES `artist`(`id`) ON UPDATE NO ACTION ON DELETE CASCADE )
+CREATE INDEX IF NOT EXISTS `index_album_artist_artist_id_album_id` ON `album_artist` (`artist_id`, `album_id`)
+CREATE TABLE IF NOT EXISTS `library` (`id` INTEGER NOT NULL, `name` TEXT, PRIMARY KEY(`id`))
+CREATE TABLE IF NOT EXISTS `sync_state` (`id` INTEGER NOT NULL, `kind` TEXT, `scan_id` INTEGER NOT NULL, `stage` TEXT, `next_offset` INTEGER NOT NULL, `stage_first_total` INTEGER NOT NULL, `stage_last_total` INTEGER NOT NULL, `stage_received` INTEGER NOT NULL, `sweep_ok` TEXT NOT NULL, `scan_moved` INTEGER NOT NULL, `started_at` INTEGER NOT NULL, `finished_at` INTEGER NOT NULL, `last_scan_at_start` TEXT, `last_scan_seen` TEXT, `pending_watermark` INTEGER NOT NULL, `watermark` INTEGER NOT NULL, `ready_genres` INTEGER NOT NULL, `ready_artists` INTEGER NOT NULL, `ready_albums` INTEGER NOT NULL, `ready_songs` INTEGER NOT NULL, `result` TEXT, `failure_reason` TEXT, `error` TEXT, `full_scan_done` INTEGER NOT NULL, `last_success_kind` TEXT, `last_success_at` INTEGER NOT NULL, `last_success_last_scan` TEXT, `listening_mark` INTEGER NOT NULL, `listening_checked` INTEGER NOT NULL DEFAULT 0, `artist_data_mark` INTEGER, `ready_artist_data` INTEGER NOT NULL DEFAULT 0, `waiting_for_scan` INTEGER NOT NULL DEFAULT 0, `artist_data_pass` TEXT, `artist_data_offset` INTEGER NOT NULL DEFAULT 0, `last_import_at_start` TEXT, `last_import_seen` TEXT, `last_success_last_import` TEXT, `listings_answered` TEXT NOT NULL DEFAULT '', `ready_tags` INTEGER NOT NULL DEFAULT 0, `ready_artist_sounds_like` INTEGER NOT NULL DEFAULT 0, `ready_album_sounds_like` INTEGER NOT NULL DEFAULT 0, `ready_same_audio` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`id`))
+CREATE VIRTUAL TABLE IF NOT EXISTS `song_fts` USING FTS4(`search_title` TEXT, `search_artist` TEXT, `search_album` TEXT, tokenize=unicode61 `remove_diacritics=2`, content=`song`)
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_song_fts_BEFORE_UPDATE BEFORE UPDATE ON `song` BEGIN DELETE FROM `song_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_song_fts_BEFORE_DELETE BEFORE DELETE ON `song` BEGIN DELETE FROM `song_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_song_fts_AFTER_UPDATE AFTER UPDATE ON `song` BEGIN INSERT INTO `song_fts`(`docid`, `search_title`, `search_artist`, `search_album`) VALUES (NEW.`rowid`, NEW.`search_title`, NEW.`search_artist`, NEW.`search_album`); END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_song_fts_AFTER_INSERT AFTER INSERT ON `song` BEGIN INSERT INTO `song_fts`(`docid`, `search_title`, `search_artist`, `search_album`) VALUES (NEW.`rowid`, NEW.`search_title`, NEW.`search_artist`, NEW.`search_album`); END
+CREATE VIRTUAL TABLE IF NOT EXISTS `album_fts` USING FTS4(`search_name` TEXT, `search_album_artist` TEXT, tokenize=unicode61 `remove_diacritics=2`, content=`album`)
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_album_fts_BEFORE_UPDATE BEFORE UPDATE ON `album` BEGIN DELETE FROM `album_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_album_fts_BEFORE_DELETE BEFORE DELETE ON `album` BEGIN DELETE FROM `album_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_album_fts_AFTER_UPDATE AFTER UPDATE ON `album` BEGIN INSERT INTO `album_fts`(`docid`, `search_name`, `search_album_artist`) VALUES (NEW.`rowid`, NEW.`search_name`, NEW.`search_album_artist`); END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_album_fts_AFTER_INSERT AFTER INSERT ON `album` BEGIN INSERT INTO `album_fts`(`docid`, `search_name`, `search_album_artist`) VALUES (NEW.`rowid`, NEW.`search_name`, NEW.`search_album_artist`); END
+CREATE VIRTUAL TABLE IF NOT EXISTS `artist_fts` USING FTS4(`search_name` TEXT, tokenize=unicode61 `remove_diacritics=2`, content=`artist`)
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_artist_fts_BEFORE_UPDATE BEFORE UPDATE ON `artist` BEGIN DELETE FROM `artist_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_artist_fts_BEFORE_DELETE BEFORE DELETE ON `artist` BEGIN DELETE FROM `artist_fts` WHERE `docid`=OLD.`rowid`; END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_artist_fts_AFTER_UPDATE AFTER UPDATE ON `artist` BEGIN INSERT INTO `artist_fts`(`docid`, `search_name`) VALUES (NEW.`rowid`, NEW.`search_name`); END
+CREATE TRIGGER IF NOT EXISTS room_fts_content_sync_artist_fts_AFTER_INSERT AFTER INSERT ON `artist` BEGIN INSERT INTO `artist_fts`(`docid`, `search_name`) VALUES (NEW.`rowid`, NEW.`search_name`); END
+CREATE TABLE IF NOT EXISTS `song_facts` (`song_rowid` INTEGER NOT NULL, `bpm` INTEGER, `original_year` INTEGER NOT NULL, `compilation` INTEGER NOT NULL, `play_count` INTEGER NOT NULL, `play_date` INTEGER NOT NULL, `rating` INTEGER NOT NULL, `starred` INTEGER NOT NULL, `starred_at` INTEGER NOT NULL, PRIMARY KEY(`song_rowid`))
+CREATE INDEX IF NOT EXISTS `index_song_facts_bpm` ON `song_facts` (`bpm`)
+CREATE TABLE IF NOT EXISTS `song_value` (`kind` INTEGER NOT NULL, `value` TEXT NOT NULL, `song_rowid` INTEGER NOT NULL, PRIMARY KEY(`kind`, `value`, `song_rowid`))
+CREATE INDEX IF NOT EXISTS `index_song_value_song_rowid` ON `song_value` (`song_rowid`)
+CREATE TABLE IF NOT EXISTS `song_artist` (`role` INTEGER NOT NULL, `artist_id` TEXT NOT NULL, `name` TEXT NOT NULL, `song_rowid` INTEGER NOT NULL, PRIMARY KEY(`role`, `artist_id`, `song_rowid`))
+CREATE INDEX IF NOT EXISTS `index_song_artist_song_rowid` ON `song_artist` (`song_rowid`)
+CREATE INDEX IF NOT EXISTS `index_song_artist_role_name` ON `song_artist` (`role`, `name`)
+CREATE INDEX IF NOT EXISTS `index_song_artist_artist_id` ON `song_artist` (`artist_id`)
+CREATE TABLE IF NOT EXISTS `loved_artist` (`artist_id` TEXT NOT NULL, `starred_at` INTEGER NOT NULL DEFAULT 0, PRIMARY KEY(`artist_id`))
+CREATE TABLE IF NOT EXISTS `loved_album` (`album_id` TEXT NOT NULL, `starred_at` INTEGER NOT NULL, PRIMARY KEY(`album_id`))
+CREATE TABLE IF NOT EXISTS `artist_data` (`artist_id` TEXT NOT NULL, `biography` TEXT, `changed_at` INTEGER NOT NULL, `fetched_at` INTEGER, `seen_scan` INTEGER NOT NULL, PRIMARY KEY(`artist_id`))
+CREATE INDEX IF NOT EXISTS `index_artist_data_seen_scan` ON `artist_data` (`seen_scan`)
+CREATE TABLE IF NOT EXISTS `artist_similar` (`artist_id` TEXT NOT NULL, `position` INTEGER NOT NULL, `similar_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `position`))
+CREATE TABLE IF NOT EXISTS `artist_top_song` (`artist_id` TEXT NOT NULL, `position` INTEGER NOT NULL, `song_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `position`))
+CREATE TABLE IF NOT EXISTS `artist_sounds_like` (`artist_id` TEXT NOT NULL, `rank` INTEGER NOT NULL, `other_id` TEXT NOT NULL, PRIMARY KEY(`artist_id`, `rank`))
+CREATE TABLE IF NOT EXISTS `album_sounds_like` (`album_id` TEXT NOT NULL, `rank` INTEGER NOT NULL, `other_id` TEXT NOT NULL, PRIMARY KEY(`album_id`, `rank`))
+CREATE TABLE IF NOT EXISTS `song_same_audio` (`song_id` TEXT NOT NULL, `other_id` TEXT NOT NULL, PRIMARY KEY(`song_id`, `other_id`))
+CREATE TABLE IF NOT EXISTS `listing_pass` (`listing` TEXT NOT NULL, `mark` INTEGER, `next_offset` INTEGER NOT NULL, `pass` TEXT, PRIMARY KEY(`listing`))
+CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)
+INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c2cd08478b8ef123d3295ef603a163b8')

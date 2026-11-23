@@ -108,6 +108,50 @@ class LocalReadsTest {
         assertTrue(sample.all { it.genre!!.startsWith("Genre ") })
     }
 
+    /** Sound genres switched on: Jazz › Bebop, Electronic › Techno, Blues; Polka in the tree with no song. */
+    private fun soundLibrary() = library().also { lib ->
+        lib.seed {
+            album(AlbumRow(id = "a1", name = "A1"))
+            song(SongRow(id = "s1", albumId = "a1", title = "One"))
+            song(SongRow(id = "s2", albumId = "a1", title = "Two"))
+            song(SongRow(id = "s3", albumId = "a1", title = "Three"))
+            genre("g-rock", "Rock") // a file genre left from before the switch
+            genreTree(Triple("Jazz", null, false), Triple("Bebop", "Jazz", false), Triple("Electronic", null, false), Triple("Techno", "Electronic", true),
+                Triple("Blues", null, false), Triple("Polka", null, false))
+            soundGenres("s1", "Bebop", "Jazz")
+            soundGenres("s2", "Techno", "Electronic")
+            soundGenres("s3", "Techno", "Electronic")
+            soundSource()
+        }
+        lib.db.syncDao().recountGenres()
+    }
+
+    @Test
+    fun withSoundGenresTheLibrarySampleIsTheFamiliesMostSongsFirst() {
+        soundLibrary()
+
+        val sample = answers(GenreRepository().getGenres(true, 15)).last()!!
+
+        // Families only (no Bebop, no Techno), none without songs (Polka, Blues), no shuffle
+        assertEquals(listOf("Electronic", "Jazz"), sample.map { it.genre })
+    }
+
+    @Test
+    fun withSoundGenresTheTreeIsRead() {
+        soundLibrary()
+
+        val tree = answers(GenreRepository().getGenreTree()).last()!!
+
+        assertEquals(setOf("Jazz", "Bebop", "Electronic", "Techno", "Blues", "Polka"), tree.map { it.name }.toSet())
+    }
+
+    @Test
+    fun beforeTheSwitchThereIsNoTree() {
+        library().seed { genre("g1", "Rock"); genreTree(Triple("Jazz", null, false)) }
+
+        assertEquals(emptyList<Any>(), answers(GenreRepository().getGenreTree()).last())
+    }
+
     @Test
     fun theArtistPagesAlbumsComeFromTheLocalCopy() {
         library().albums(

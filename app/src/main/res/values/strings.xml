@@ -125,6 +125,13 @@
     <string name="home_option_reorganize">Reorganize</string>
     <string name="library_rearrangement_dialog_title">Reorganize Library</string>
     <string name="label_dot_separator" translatable="false">·</string>
+    <!-- A "See all" genre row's counts: "12 songs · 3 albums" -->
+    <string name="genre_tree_counts" translatable="false">%1$s · %2$s</string>
+    <!-- A "See all" genre row's songs, thousands grouped as album_count's -->
+    <plurals name="genre_tree_songs">
+        <item quantity="one">%,d song</item>
+        <item quantity="other">%,d songs</item>
+    </plurals>
     <string name="label_placeholder" translatable="false">--</string>
     <string name="library_title_album">Albums</string>
     <string name="library_title_album_see_all_button">See all</string>
@@ -346,7 +353,13 @@
     <string name="track_info_dialog_positive_button">OK</string>
     <string name="track_info_disc_number">Disc number</string>
     <string name="track_info_duration">Duration</string>
-    <string name="track_info_genre">Genre</string>
+    <!-- Track info (spec 2026-11-22 §5.5): AudioMuse's genres of the song, and the file's own genre -->
+    <string name="track_info_genre_song">Genre song</string>
+    <string name="track_info_genre_album">Genre album</string>
+    <string name="track_info_moods">Moods</string>
+    <string name="track_info_instruments">Instruments</string>
+    <string name="track_info_vocals">Vocals</string>
+    <string name="track_info_tempo">Tempo</string>
     <string name="track_info_path">File</string>
     <string name="track_info_sampling_rate">Sample rate</string>
     <string name="track_info_size">Size</string>

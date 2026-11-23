@@ -18,6 +18,7 @@ import com.cappielloantonio.tempo.navidrome.SoundsLikeItem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -158,6 +159,95 @@ public abstract class SyncDao {
     public void deleteArtists(List<String> ids) {
         Chunks.each(ids, Chunks.MAX, chunk -> deleteArtistsChunk(chunk));
     }
+
+    /**
+     * The sound genre tree replaced whole (spec 2026-11-22 §5.2), and the stored sound genres
+     * renamed where the tree now spells them otherwise ("Hip Hop" to "Hip-Hop").
+     */
+    @Transaction
+    public void replaceGenreTree(List<GenreNodeRow> nodes) {
+        deleteGenreNodes();
+        insertGenreNodes(nodes);
+        for (GenreNodeRow node : nodes) renameSoundGenre("am:" + node.getNameKey(), node.getName());
+    }
+
+    @Query("DELETE FROM genre_node")
+    abstract void deleteGenreNodes();
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    abstract void insertGenreNodes(List<GenreNodeRow> nodes);
+
+    @Query("UPDATE genre SET name = :name WHERE id = :id AND name IS NOT :name")
+    abstract void renameSoundGenre(String id, String name);
+
+    /** Every genre and its joins: the switch to sound genres (spec 2026-11-22 §5.3), before any is written. */
+    @Transaction
+    public void deleteAllGenres() {
+        deleteAllSongGenres();
+        deleteAllAlbumGenres();
+        deleteAllGenreRows();
+    }
+
+    @Query("DELETE FROM song_genre")
+    abstract void deleteAllSongGenres();
+
+    /** How many genres there are: the switch's progress (spec 2026-11-22 §5.3). */
+    @Query("SELECT COUNT(*) FROM genre")
+    public abstract int genreCount();
+
+    @Query("DELETE FROM album_genre")
+    abstract void deleteAllAlbumGenres();
+
+    @Query("DELETE FROM genre")
+    abstract void deleteAllGenreRows();
+
+    /** Every album's id: the end of a full tags re-read derives each one's genres once. */
+    @Query("SELECT id FROM album")
+    public abstract List<String> allAlbumIds();
+
+    /** The sound genres' ids. */
+    @Query("SELECT id FROM genre WHERE id LIKE 'am:%'")
+    public abstract List<String> soundGenreIds();
+
+    /** AudioMuse's sound genre tree (spec 2026-11-22 §5.1). */
+    @Query("SELECT * FROM genre_node")
+    public abstract List<GenreNodeRow> genreNodes();
+
+    /** The albums of these stored songs. */
+    public List<String> albumIdsOfSongs(List<String> songIds) {
+        return new ArrayList<>(new java.util.LinkedHashSet<>(Chunks.collect(songIds, Chunks.MAX, chunk -> albumIdsOfSongsChunk(chunk))));
+    }
+
+    @Query("SELECT DISTINCT album_id FROM song WHERE id IN (:songIds) AND album_id IS NOT NULL")
+    protected abstract List<String> albumIdsOfSongsChunk(List<String> songIds);
+
+    /** The albums of the songs a Full Scan didn't see: those its sweep will delete. */
+    @Query("SELECT DISTINCT album_id FROM song WHERE seen_scan < :scanId AND album_id IS NOT NULL")
+    public abstract List<String> albumIdsOfSongsNotSeen(long scanId);
+
+    /** The genres of an album's stored songs, by disc and track, each song's by rank. */
+    @Query("SELECT sg.song_id AS song_id, g.name AS name FROM song s JOIN song_genre sg ON sg.song_id = s.id "
+            + "JOIN genre g ON g.id = sg.genre_id WHERE s.album_id = :albumId AND g.name IS NOT NULL ORDER BY s.disc, s.track, s.id, sg.rank")
+    public abstract List<SongGenreName> songGenresOfAlbum(String albumId);
+
+    /** These albums' genre ids. */
+    public List<String> albumGenreIds(List<String> albumIds) {
+        return Chunks.collect(albumIds, Chunks.MAX, chunk -> albumGenreIdsChunk(chunk));
+    }
+
+    @Query("SELECT DISTINCT genre_id FROM album_genre WHERE album_id IN (:albumIds)")
+    protected abstract List<String> albumGenreIdsChunk(List<String> albumIds);
+
+    /** The sound genres among these that no song or album holds any more (spec 2026-11-22 §5.2). */
+    @Transaction
+    public void deleteEmptySoundGenres(List<String> genreIds) {
+        Chunks.each(genreIds, Chunks.MAX, chunk -> deleteEmptySoundGenresChunk(chunk));
+    }
+
+    @Query("DELETE FROM genre WHERE id IN (:genreIds) AND id LIKE 'am:%' "
+            + "AND NOT EXISTS (SELECT 1 FROM song_genre WHERE song_genre.genre_id = genre.id) "
+            + "AND NOT EXISTS (SELECT 1 FROM album_genre WHERE album_genre.genre_id = genre.id)")
+    protected abstract void deleteEmptySoundGenresChunk(List<String> genreIds);
 
     @Transaction
     public void deleteAlbumGenres(List<String> albumIds) {
@@ -397,8 +487,14 @@ public abstract class SyncDao {
         List<Long> keys = new ArrayList<>();
         List<SongValueRow> values = new ArrayList<>();
         List<SongFactsRow> bare = new ArrayList<>();
+        List<ValueLabelRow> labels = new ArrayList<>();
         for (SongRowid r : rowids) {
             SongTagsItem item = byId.get(r.getId());
+            for (String mood : item.getMoods()) labels.add(new ValueLabelRow(SongValueRow.KIND_MOOD, lower(mood), mood, 0));
+            for (String instrument : item.getInstruments()) {
+                values.add(new SongValueRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), r.getSongRowid()));
+                labels.add(new ValueLabelRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), instrument, 0));
+            }
             keys.add(r.getSongRowid());
             SongFactsRow row = new SongFactsRow();
             row.setSongRowid(r.getSongRowid());
@@ -406,13 +502,51 @@ public abstract class SyncDao {
             for (String mood : item.getMoods()) values.add(new SongValueRow(SongValueRow.KIND_MOOD, lower(mood), r.getSongRowid()));
             if (item.getVocals() != null) values.add(new SongValueRow(SongValueRow.KIND_VOCALS, lower(item.getVocals()), r.getSongRowid()));
         }
-        Chunks.each(keys, Chunks.MAX - 2, chunk -> deleteValuesOfKindsChunk(chunk, SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS));
+        List<Integer> kinds = java.util.Arrays.asList(SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS, SongValueRow.KIND_INSTRUMENT);
+        Chunks.each(keys, Chunks.MAX - kinds.size(), chunk -> deleteValuesOfKindsChunk(chunk, kinds));
         // Two moods can fold to one key ("Happy", "happy")
         insertIgnoreValues(values);
+        writeValueLabels(labels);
         // A song without facts gets a bare row first; then BPM alone, never upsertFacts (it would zero the rest)
         insertIgnoreFacts(bare);
         for (SongRowid r : rowids) setBpm(r.getSongRowid(), byId.get(r.getId()).getBpm());
     }
+
+    /**
+     * The display spelling of song values (spec 2026-11-22 §5.1): new ones added, a changed spelling
+     * updated; their song counts stay until {@link #recountValueLabels}.
+     */
+    @Transaction
+    public void writeValueLabels(List<ValueLabelRow> rows) {
+        if (rows.isEmpty()) return;
+        Map<String, ValueLabelRow> distinct = new LinkedHashMap<>();
+        for (ValueLabelRow row : rows) distinct.put(row.getKind() + ":" + row.getValue(), row);
+        List<ValueLabelRow> all = new ArrayList<>(distinct.values());
+        insertIgnoreValueLabels(all);
+        for (ValueLabelRow row : all) setValueLabel(row.getKind(), row.getValue(), row.getLabel());
+    }
+
+    @Insert(onConflict = OnConflictStrategy.IGNORE)
+    abstract void insertIgnoreValueLabels(List<ValueLabelRow> rows);
+
+    @Query("UPDATE value_label SET label = :label WHERE kind = :kind AND value = :value AND label != :label")
+    abstract void setValueLabel(int kind, String value, String label);
+
+    /**
+     * Each labelled value's song count, and labels no song has any more removed: after a sync read
+     * AudioMuse's values (a TAGS pass, a Full Scan), not on every Quick Scan, as it reads every row.
+     */
+    @Transaction
+    public void recountValueLabels() {
+        countValueLabels();
+        deleteUnusedValueLabels();
+    }
+
+    @Query("UPDATE value_label SET song_count = (SELECT COUNT(*) FROM song_value v WHERE v.kind = value_label.kind AND v.value = value_label.value)")
+    abstract void countValueLabels();
+
+    @Query("DELETE FROM value_label WHERE song_count = 0")
+    abstract void deleteUnusedValueLabels();
 
     /** Replaces each listed artist's "Sounds like" artists, in the server's rank; {@code []} leaves none (a tombstone). */
     @Transaction
@@ -477,8 +611,15 @@ public abstract class SyncDao {
         return text.toLowerCase(Locale.ROOT);
     }
 
-    @Query("DELETE FROM song_value WHERE song_rowid IN (:rowids) AND kind IN (:kindA, :kindB)")
-    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, int kindA, int kindB);
+    /**
+     * Songs' values of some kinds, by the song index: plain {@code kind IN} had SQLite walk the
+     * kind-first key, every mood and vocals row (4 M on production) for each chunk, so a full tags
+     * re-read took hours (device check 2026-11-22). {@code +kind} keeps it off that key.
+     */
+    static final String DELETE_VALUES_OF_KINDS = "DELETE FROM song_value WHERE song_rowid IN (:rowids) AND +kind IN (:kinds)";
+
+    @Query(DELETE_VALUES_OF_KINDS)
+    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, List<Integer> kinds);
 
     @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid")
     protected abstract void setBpm(long rowid, @Nullable Integer bpm);

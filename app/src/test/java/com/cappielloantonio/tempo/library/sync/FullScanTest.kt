@@ -279,7 +279,8 @@ class FullScanTest {
         assertEquals(2L, state().scanId)
         val paths = fake.requests.drop(before).map { it.url.encodedPath }.distinct()
         assertEquals("/rest/getScanStatus", paths.first())
-        assertEquals("/api/genre", paths.first { it.startsWith("/api/") })
+        // The sound genre tree is asked for first (spec 2026-11-22 §5.3), then the stages from genres
+        assertEquals("/api/genre", paths.first { it.startsWith("/api/") && it != "/api/audiogenretree" })
         assertEquals(listOf(0, 2, 4), songStarts(before))
     }
 
@@ -481,7 +482,8 @@ class FullScanTest {
 
         assertEquals(SyncOutcome.Done(emptySet()), outcome)
         // Only the stages after songs (artist data, the AudioMuse listings) are fetched
-        val after = setOf("/api/song", "/api/artistdata", "/api/artistsoundslike", "/api/albumsoundslike", "/api/songsameaudio")
+        // and the sound genre tree, asked for on every run until the library switches (spec 2026-11-22 §5.3)
+        val after = setOf("/api/song", "/api/artistdata", "/api/artistsoundslike", "/api/albumsoundslike", "/api/songsameaudio", "/api/audiogenretree")
         assertEquals(0, fake.requests.drop(before).count { it.url.encodedPath.startsWith("/api/") && it.url.encodedPath !in after })
         assertEquals(ScanResult.DONE, state().result)
     }

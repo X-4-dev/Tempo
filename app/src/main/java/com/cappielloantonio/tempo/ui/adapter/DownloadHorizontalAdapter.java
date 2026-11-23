@@ -364,7 +364,8 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         DownloadRows.Row row = rows.get(position);
         Child song = row.item;
 
-        holder.item.downloadedItemTitleTextView.setText(song.getGenre());
+        // The group's genre: the songs' main sound genre once the library has switched (spec 2026-11-22 §5.4)
+        holder.item.downloadedItemTitleTextView.setText(row.key);
         holder.item.downloadedItemPreTextView.setText(null);
         holder.item.downloadedItemSubtitleTextView.setText(groupCount(holder.itemView.getContext(), row));
 
@@ -450,7 +451,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
                     click.onArtistClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_GENRE:
-                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, item.getGenre());
+                    bundle.putString(Constants.DOWNLOAD_TYPE_GENRE, rows.get(position).key);
                     click.onGenreClick(bundle);
                     break;
                 case Constants.DOWNLOAD_TYPE_YEAR:

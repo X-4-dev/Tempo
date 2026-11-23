@@ -125,6 +125,21 @@ class LibraryQueryPlanTest {
         assertTrue(songs, songs.contains("COVERING INDEX"))
     }
 
+    @Test
+    fun aTagsPageDeletesItsSongsValuesByTheSongIndex() {
+        // The kind-first key walked every mood and vocals row (4 M on production) per chunk: 5 h for a full re-read (device check 2026-11-22)
+        val plan = plan(SyncDao.DELETE_VALUES_OF_KINDS.replace("(:rowids)", "(:a, :b)").replace("(:kinds)", "(:k1, :k2, :k3)"),
+            mapOf("a" to 1L, "b" to 2L, "k1" to 1, "k2" to 2, "k3" to 3))
+        assertTrue(plan, plan.contains("index_song_value_song_rowid"))
+    }
+
+    @Test
+    fun trackInfoReadsASongsValuesByTheSongIndex() {
+        // kind = ? walked the kind-first key: 20 s a kind on production, Track info a minute (device check 2026-11-23)
+        val plan = plan(BrowseDao.VALUES_OF_SONG, mapOf("songRowid" to 1L, "kind" to 1))
+        assertTrue(plan, plan.contains("index_song_value_song_rowid"))
+    }
+
     // ---- Home's listening sections from the local copy (FOLLOWUPS 1.13, 2) ------------------------
 
     @Test

@@ -129,6 +129,9 @@ public class SmartBuilderPrompt extends DialogFragment {
             case "vocals":
                 offer(SmartFields.VOCALS);
                 break;
+            case "instrument":
+                SmartSuggestions.instruments(this::offer);
+                break;
             case "artist":
             case "albumartist":
             case "album":

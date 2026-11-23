@@ -27,6 +27,9 @@ object SmartLabels {
         "duration" to R.string.smart_field_duration,
         "bpm" to R.string.smart_field_bpm,
         "vocals" to R.string.smart_field_vocals,
+        "instrument" to R.string.smart_field_instrument,
+        // A rule shown as an outline names Navidrome's field: the sound genre is the builder's Genre
+        "audiogenre" to R.string.smart_field_genre,
     )
 
     /** Navidrome's operators, for rules shown as an outline. */

@@ -70,4 +70,30 @@ class DownloadRowsTest {
     fun noDownloadsYetIsNoRows() {
         assertEquals(0, DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_ALBUM, null, null).size())
     }
+
+    // ---- Sound genres (spec 2026-11-22 §5.4) ----
+
+    @Test
+    fun groupsByMainGenre() {
+        val main = mapOf("k1" to "Bebop", "k2" to "Bebop", "a1" to "Free Jazz")
+
+        val rows = DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library, main)
+
+        assertEquals(listOf("Bebop", "Free Jazz"), rows.rows.map { it.key })
+        assertEquals(listOf(listOf("k1", "k2"), listOf("a1")), rows.rows.map { row -> row.songs.map { it.id } })
+        // A group opened lists its songs
+        val bebop = DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, "Bebop", library, main)
+        assertEquals(listOf("k1", "k2"), bebop.rows.map { it.key })
+    }
+
+    @Test
+    fun aDownloadNotInTheLibraryKeepsItsFileGenre() {
+        val main = mapOf("k1" to "Bebop")
+
+        val rows = DownloadRows.of(Constants.DOWNLOAD_TYPE_TRACK, Constants.DOWNLOAD_TYPE_GENRE, null, library, main)
+
+        // k2 and a1 aren't in the library's copy: their file genre, Jazz; a2 has none
+        assertEquals(listOf("Bebop", "Jazz"), rows.rows.map { it.key })
+        assertEquals(listOf(listOf("k1"), listOf("a1", "k2")), rows.rows.map { row -> row.songs.map { it.id } })
+    }
 }

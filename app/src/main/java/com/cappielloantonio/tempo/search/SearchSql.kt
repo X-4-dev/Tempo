@@ -385,6 +385,7 @@ object SearchSql {
         SongValueRow.KIND_ALBUM_TYPE to filters.releaseTypes,
         SongValueRow.KIND_MOOD to filters.moods,
         SongValueRow.KIND_VOCALS to filters.vocals,
+        SongValueRow.KIND_INSTRUMENT to filters.instruments,
     )
 
     /**
@@ -527,7 +528,7 @@ object SearchSql {
         val filters = spec.filters
         return spec.text.isBlank() && spec.scope == null && filters.genres.isNotEmpty() && !filters.starred && !filters.ratedFourPlus &&
             !filters.hasYears() && filters.releaseTypes.isEmpty() && !filters.downloaded &&
-            filters.moods.isEmpty() && filters.vocals.isEmpty() && !filters.hasBpm()
+            filters.moods.isEmpty() && filters.vocals.isEmpty() && filters.instruments.isEmpty() && !filters.hasBpm()
     }
 
     /** Songs in the chosen genres at least, for [bigGenre]: past about √(60 × 1.7 M) the walk reads fewer rows than the sort. */

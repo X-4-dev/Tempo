@@ -93,6 +93,23 @@ class NativeApi(
     fun songTags(start: Int, end: Int, changedSince: String? = null): NativePage<SongTagsItem> =
         changes("api/songtags", start, end, changedSince, NativeParser::songTagsListing)
 
+    /**
+     * AudioMuse's sound genre tree (spec 2026-11-22 §3); a server without it answers
+     * [NativeApiException.NotSupported]. Not paged: 274 nodes.
+     */
+    fun audioGenreTree(): GenreTreeItem {
+        val url = url("api/audiogenretree").build()
+        api(Request.Builder().url(url), notFoundIsUnsupported = true).use { response ->
+            try {
+                return NativeParser.genreTree(StreamReader(response.body.charStream()))
+            } catch (e: TransportFailure) {
+                throw transport(e.cause)
+            } catch (e: NativeApiException.ResponseChanged) {
+                throw changed("${url.encodedPath}: ${e.message}")
+            }
+        }
+    }
+
     /** Album artists' "Sounds like" artists, ranked (§4.3). */
     fun artistSoundsLike(start: Int, end: Int, changedSince: String? = null): NativePage<SoundsLikeItem> =
         changes("api/artistsoundslike", start, end, changedSince, NativeParser::soundsLike)
