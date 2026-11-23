@@ -1,0 +1,8 @@
+Tempo 1.2.0
+
+- Genres come from AudioMuse's sound analysis, everywhere genres appear
+- Genres form a tree: the Library shows the main families, "See all" opens subgenres, and a family finds all its subgenres' songs
+- Instruments filter in search and smart playlists
+- Track info adds song genre, album genre, moods, instruments, vocals and tempo
+- Moods and instruments: 12 most common first, More for the rest
+- The first sync after updating switches genres and re-reads every song once
