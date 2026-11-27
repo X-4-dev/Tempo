@@ -211,6 +211,46 @@ class AudioMuseTablesTest {
         assertEquals(0L, f.playCount)
     }
 
+    /** Logs every value row deleted or added and every BPM update, by kind: what a tags page writes. */
+    private fun logWrites() {
+        sql.execSQL("CREATE TABLE writes (what TEXT)")
+        sql.execSQL("CREATE TRIGGER value_gone AFTER DELETE ON song_value BEGIN INSERT INTO writes VALUES ('-' || old.kind || ':' || old.value); END")
+        sql.execSQL("CREATE TRIGGER value_added AFTER INSERT ON song_value BEGIN INSERT INTO writes VALUES ('+' || new.kind || ':' || new.value); END")
+        sql.execSQL("CREATE TRIGGER bpm_set AFTER UPDATE OF bpm ON song_facts BEGIN INSERT INTO writes VALUES ('bpm:' || ifnull(new.bpm, 'null')); END")
+    }
+
+    private fun writes() = strings("SELECT what FROM writes ORDER BY what")
+
+    private fun tags(moods: List<String>, vocals: String?, bpm: Int?, instruments: List<String>) =
+        SongTagsItem("s1", moods, vocals, bpm, 0, instruments, emptyList())
+
+    @Test
+    fun aTagsRowThatChangedNothingWritesNothing() {
+        // A retune lists most of the library again (1.53M of 1.85M rows, 2026-11-27): rewriting every
+        // song's moods, vocals, instruments and BPM cost ~2.7 s a page on production's library
+        storedSong("s1", SongFacts())
+        db.runInTransaction { dao.replaceSongTags(listOf(tags(listOf("Happy", "Calm"), "Male", 90, listOf("Piano")))) }
+        logWrites()
+
+        db.runInTransaction { dao.replaceSongTags(listOf(tags(listOf("Happy", "Calm"), "Male", 90, listOf("Piano")))) }
+
+        assertEquals(emptyList<String>(), writes())
+    }
+
+    @Test
+    fun aMoodRetuneWritesOnlyTheMoodsThatChanged() {
+        storedSong("s1", SongFacts())
+        db.runInTransaction { dao.replaceSongTags(listOf(tags(listOf("Happy", "Calm"), "Male", 90, listOf("Piano")))) }
+        logWrites()
+
+        db.runInTransaction { dao.replaceSongTags(listOf(tags(listOf("Happy", "Sad"), "Male", 92, listOf("Piano")))) }
+
+        assertEquals(listOf("+0:sad", "-0:calm", "bpm:92"), writes())
+        assertEquals(setOf("happy", "sad"), values("s1", SongValueRow.KIND_MOOD))
+        assertEquals(setOf("piano"), values("s1", SongValueRow.KIND_INSTRUMENT))
+        assertEquals(92, facts("s1").bpm)
+    }
+
     @Test
     fun songTagsWithNullBpmClearIt() {
         storedSong("s1", SongFacts(bpm = 100))
