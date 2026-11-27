@@ -18,10 +18,13 @@ import com.cappielloantonio.tempo.navidrome.SoundsLikeItem;
 
 import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 
 /**
  * The sync's writes. Rows are upserted, never REPLACEd: REPLACE deletes the old row first, which
@@ -469,10 +472,13 @@ public abstract class SyncDao {
     // ---- AudioMuse listings (spec 2026-11-09 §5.2, T1, T7, T8) ----------------------------------
 
     /**
-     * The tag listing's tracks (Quick Scan's TAGS pass): for each one stored, its moods and vocals
-     * replaced and its BPM set, nothing else. Not {@code RowWriter.facts}, which rewrites play counts,
-     * ratings and stars and diffs every value kind, album types included (spec T1). Tracks not
-     * stored are skipped.
+     * The tag listing's tracks (Quick Scan's TAGS pass): for each one stored, its moods, vocals and
+     * instruments replaced and its BPM set, nothing else. Not {@code RowWriter.facts}, which rewrites
+     * play counts, ratings and stars and diffs every value kind, album types included (spec T1).
+     * Tracks not stored are skipped. Only what changed is written: a retune lists most of the library
+     * again with one kind changed (1.53M of 1.85M rows, 2026-11-27), and deleting and inserting every
+     * song's rows touched the value keys at random, ~2.7 s a page on production's library against
+     * 0.01 s to read them.
      */
     @Transaction
     public void replaceSongTags(List<SongTagsItem> items) {
@@ -485,27 +491,35 @@ public abstract class SyncDao {
         List<SongRowid> rowids = rowidsOf(ids);
         if (rowids.isEmpty()) return;
         List<Long> keys = new ArrayList<>();
-        List<SongValueRow> values = new ArrayList<>();
+        // Two moods can fold to one key ("Happy", "happy")
+        Set<SongValueRow> wanted = new LinkedHashSet<>();
         List<SongFactsRow> bare = new ArrayList<>();
         List<ValueLabelRow> labels = new ArrayList<>();
         for (SongRowid r : rowids) {
             SongTagsItem item = byId.get(r.getId());
-            for (String mood : item.getMoods()) labels.add(new ValueLabelRow(SongValueRow.KIND_MOOD, lower(mood), mood, 0));
+            for (String mood : item.getMoods()) {
+                wanted.add(new SongValueRow(SongValueRow.KIND_MOOD, lower(mood), r.getSongRowid()));
+                labels.add(new ValueLabelRow(SongValueRow.KIND_MOOD, lower(mood), mood, 0));
+            }
+            if (item.getVocals() != null) wanted.add(new SongValueRow(SongValueRow.KIND_VOCALS, lower(item.getVocals()), r.getSongRowid()));
             for (String instrument : item.getInstruments()) {
-                values.add(new SongValueRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), r.getSongRowid()));
+                wanted.add(new SongValueRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), r.getSongRowid()));
                 labels.add(new ValueLabelRow(SongValueRow.KIND_INSTRUMENT, lower(instrument), instrument, 0));
             }
             keys.add(r.getSongRowid());
             SongFactsRow row = new SongFactsRow();
             row.setSongRowid(r.getSongRowid());
             bare.add(row);
-            for (String mood : item.getMoods()) values.add(new SongValueRow(SongValueRow.KIND_MOOD, lower(mood), r.getSongRowid()));
-            if (item.getVocals() != null) values.add(new SongValueRow(SongValueRow.KIND_VOCALS, lower(item.getVocals()), r.getSongRowid()));
         }
         List<Integer> kinds = java.util.Arrays.asList(SongValueRow.KIND_MOOD, SongValueRow.KIND_VOCALS, SongValueRow.KIND_INSTRUMENT);
-        Chunks.each(keys, Chunks.MAX - kinds.size(), chunk -> deleteValuesOfKindsChunk(chunk, kinds));
-        // Two moods can fold to one key ("Happy", "happy")
-        insertIgnoreValues(values);
+        List<SongValueRow> stored = Chunks.collect(keys, Chunks.MAX - kinds.size(), chunk -> valuesOfKindsChunk(chunk, kinds));
+        Set<SongValueRow> have = new HashSet<>(stored);
+        List<SongValueRow> gone = new ArrayList<>();
+        for (SongValueRow row : stored) if (!wanted.contains(row)) gone.add(row);
+        List<SongValueRow> added = new ArrayList<>();
+        for (SongValueRow row : wanted) if (!have.contains(row)) added.add(row);
+        if (!gone.isEmpty()) deleteValueRows(gone);
+        if (!added.isEmpty()) insertIgnoreValues(added);
         writeValueLabels(labels);
         // A song without facts gets a bare row first; then BPM alone, never upsertFacts (it would zero the rest)
         insertIgnoreFacts(bare);
@@ -616,12 +630,13 @@ public abstract class SyncDao {
      * kind-first key, every mood and vocals row (4 M on production) for each chunk, so a full tags
      * re-read took hours (device check 2026-11-22). {@code +kind} keeps it off that key.
      */
-    static final String DELETE_VALUES_OF_KINDS = "DELETE FROM song_value WHERE song_rowid IN (:rowids) AND +kind IN (:kinds)";
+    static final String VALUES_OF_KINDS = "SELECT * FROM song_value WHERE song_rowid IN (:rowids) AND +kind IN (:kinds)";
 
-    @Query(DELETE_VALUES_OF_KINDS)
-    protected abstract void deleteValuesOfKindsChunk(List<Long> rowids, List<Integer> kinds);
+    @Query(VALUES_OF_KINDS)
+    protected abstract List<SongValueRow> valuesOfKindsChunk(List<Long> rowids, List<Integer> kinds);
 
-    @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid")
+    /** A song's BPM, written only when it differs: an unchanged row isn't rewritten (1.4 s a tags page on production's library). */
+    @Query("UPDATE song_facts SET bpm = :bpm WHERE song_rowid = :rowid AND bpm IS NOT :bpm")
     protected abstract void setBpm(long rowid, @Nullable Integer bpm);
 
     @Query("DELETE FROM artist_sounds_like WHERE artist_id IN (:ids)")

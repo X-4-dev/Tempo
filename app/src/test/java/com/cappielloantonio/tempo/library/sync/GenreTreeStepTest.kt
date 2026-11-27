@@ -5,6 +5,7 @@ import androidx.test.core.app.ApplicationProvider
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.cappielloantonio.tempo.library.Stage
 import com.cappielloantonio.tempo.library.db.LibraryDatabase
+import com.cappielloantonio.tempo.library.db.SongValueRow
 import com.cappielloantonio.tempo.library.db.SyncStateRow
 import com.cappielloantonio.tempo.navidrome.Credentials
 import com.cappielloantonio.tempo.navidrome.NativeApi
@@ -107,14 +108,14 @@ class GenreTreeStepTest {
         assertTrue(progress.toString(), progress.any { it.stage == Stage.GENRES && it.done == it.total && it.total > 0 })
     }
 
-    private fun engine(afterPage: (Stage, Int) -> Unit = { _, _ -> }) = SyncEngine(
+    private fun engine(artistDataPage: Int = 2, afterPage: (Stage, Int) -> Unit = { _, _ -> }) = SyncEngine(
         db = db, api = api, clock = { now }, progress = { progress += it }, isStopped = { false }, onReady = {}, afterPage = afterPage,
-        pageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = 2), inFlight = 1,
+        pageSizes = PageSizes(songs = 2, albums = 2, artists = 2, artistData = artistDataPage), inFlight = 1,
     ).also { engines += it }
 
-    private fun quick(): SyncOutcome {
+    private fun quick(artistDataPage: Int = 2, afterPage: (Stage, Int) -> Unit = { _, _ -> }): SyncOutcome {
         now += 1_000
-        return QuickScan(engine()).run()
+        return QuickScan(engine(artistDataPage, afterPage)).run()
     }
 
     private fun strings(sql: String): List<String> = db.openHelper.readableDatabase.query(sql).use { c ->
@@ -371,5 +372,101 @@ class GenreTreeStepTest {
         assertEquals(SyncStateRow.GENRE_SOURCE_SOUND, source())
         assertEquals(listOf("am:jazz", "am:bebop"), strings("SELECT genre_id FROM song_genre WHERE song_id = 's2' ORDER BY rank"))
         assertEquals(listOf("am:electronic", "am:techno", "am:minimal techno"), strings("SELECT genre_id FROM song_genre WHERE song_id = 's1' ORDER BY rank"))
+    }
+
+    /** An import [at] that leaves the tree as it was and lists both songs again with these values. */
+    private fun retune(at: String, s1: List<String>, s2: List<String> = listOf("Jazz", "Bebop"), s1Instruments: List<String> = listOf("Synthesizer")) {
+        fake.lastImport = at
+        // `/api/song` shows the same values as the listing (navidrome spec 4.4)
+        val ours = setOf("s1", "s2")
+        fake.songs.removeAll { it["id"].asString in ours }
+        fake.songs += listOf(
+            fake.song("s1", "a1", genres = listOf("g1" to "Jazz"), moods = listOf("Calm"), instruments = s1Instruments, audioGenres = s1),
+            fake.song("s2", "a1", genres = listOf("g1" to "Jazz"), audioGenres = s2),
+        )
+        fake.songTags.removeAll { it["id"].asString in ours }
+        fake.songTags += listOf(
+            fake.songTags("s1", listOf("Calm"), null, null, at, instruments = s1Instruments, audioGenres = s1),
+            fake.songTags("s2", emptyList(), null, null, at, audioGenres = s2),
+        )
+    }
+
+    private val minimal = listOf("Electronic", "Techno", "Minimal Techno")
+
+    /**
+     * A probe on a1: its genres removed, so a pass that derives it again brings them back. A newer
+     * album is scanned first, as Quick Scan's albums phase reads again those imported at its
+     * watermark (and derives their genres): with a1 the only album, that would be a1 on every sync.
+     */
+    private fun clearA1Genres() {
+        fake.albums += fake.album("a2", artistId = "ar1", importedAt = "2026-11-25T00:00:00Z")
+        fake.songs += fake.song("s3", "a2", audioGenres = listOf("Jazz"))
+        fake.lastScan = "2026-11-25T08:00:00Z"
+        assertTrue(quick() is SyncOutcome.Done)
+        db.openHelper.writableDatabase.execSQL("DELETE FROM album_genre WHERE album_id = 'a1'")
+    }
+
+    private fun a1Genres() = strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1' ORDER BY rowid")
+
+    @Test
+    fun anInstrumentsRetuneLeavesTheAlbumsAlone() {
+        // 1.55M of 1.85M songs listed again with the same genres: each page re-derived its ~2,000
+        // albums and recounted the families, ~4,000 rows a minute on the emulator (~6.5 h, 2026-11-27)
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        clearA1Genres()
+
+        retune(i3, minimal, s1Instruments = listOf("Piano"))
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(emptyList<String>(), a1Genres())
+        assertEquals(listOf("piano"), strings("SELECT value FROM song_value WHERE kind = ${SongValueRow.KIND_INSTRUMENT}"))
+        assertEquals(NativeRules.epochMillis(i3), db.syncDao().listingPass(Stage.TAGS.name)!!.mark)
+    }
+
+    @Test
+    fun aGenreRetuneDerivesTheAlbumAndDropsEmptiedGenres() {
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+
+        retune(i3, listOf("Jazz", "Bebop"))
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(listOf("am:bebop", "am:jazz"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1' ORDER BY genre_id"))
+        assertEquals(listOf("am:bebop|2|1", "am:jazz|2|1"), strings("SELECT id, song_count, album_count FROM genre ORDER BY id"))
+    }
+
+    @Test
+    fun aTreeChangeDerivesEveryAlbumAgain() {
+        // An album's main genre and spelling come from the tree: a new tree derives albums no song moved in
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        clearA1Genres()
+
+        retune(i3, minimal)
+        fake.genreTree = fake.genreTree(i3, Triple("Electronic", null, false), Triple("Techno", "Electronic", true),
+            Triple("Minimal techno", "Techno", false), Triple("Jazz", null, false), Triple("Bebop", "Jazz", false))
+        assertTrue(quick() is SyncOutcome.Done)
+
+        assertEquals(listOf("am:minimal techno", "am:electronic", "am:techno", "am:jazz", "am:bebop"), a1Genres())
+    }
+
+    @Test
+    fun aRetuneKilledPartWayDerivesEveryAlbumWhenItResumes() {
+        // The albums the killed run collected are gone with it: the resumed pass can't tell which changed
+        importWithTree(i2)
+        assertTrue(quick() is SyncOutcome.Done)
+        retune(i3, listOf("Jazz", "Bebop"))
+        try {
+            quick(artistDataPage = 1, afterPage = { stage, next -> if (stage == Stage.TAGS && next == 1) throw Kill() })
+            fail("expected the kill")
+        } catch (e: Kill) {
+        }
+        assertEquals(listOf("am:jazz", "am:bebop"), strings("SELECT genre_id FROM song_genre WHERE song_id = 's1' ORDER BY rank"))
+
+        assertTrue(quick(artistDataPage = 1) is SyncOutcome.Done)
+
+        assertEquals(listOf("am:bebop", "am:jazz"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'a1' ORDER BY genre_id"))
+        assertEquals(listOf("am:bebop|2|1", "am:jazz|2|1"), strings("SELECT id, song_count, album_count FROM genre ORDER BY id"))
     }
 }

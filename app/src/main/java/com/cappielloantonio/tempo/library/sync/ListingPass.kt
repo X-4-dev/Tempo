@@ -27,8 +27,11 @@ class ListingPass<T>(
     val stage: Stage,
     private val fetch: (start: Int, end: Int, since: String?) -> NativePage<T>,
     private val write: (List<T>) -> Unit,
-    /** After the last page, before the mark moves: a stopped end runs again when the pass resumes. */
-    private val finish: () -> Unit = {},
+    /**
+     * After the last page, before the mark moves: a stopped end runs again when the pass resumes.
+     * [resumed]: this run started part way, so what an earlier run's pages left in memory is gone.
+     */
+    private val finish: (resumed: Boolean) -> Unit = {},
 ) {
     private val dao = engine.db.syncDao()
 
@@ -43,6 +46,7 @@ class ListingPass<T>(
         val since = mark?.let { NativeRules.rfc3339(it + 1) }
         val key = "${mark ?: ""}|${state.lastImportAtStart ?: ""}|${state.lastScanAtStart ?: ""}"
         var start = if (row.pass == key) row.offset else 0
+        val resumed = start > 0
         // The next page is asked for while this one is written: a full tags re-read spent a third of
         // its time waiting on the server (device check 2026-11-22)
         val ahead = Executors.newSingleThreadExecutor { Thread(it, "listing-prefetch") }
@@ -77,7 +81,7 @@ class ListingPass<T>(
             pending?.cancel(true)
             ahead.shutdownNow()
         }
-        finish()
+        finish(resumed)
         dao.saveListingPass(ListingPassRow(stage.name, mark = lastImport.takeIf { it > 0 } ?: mark, offset = 0, pass = null))
     }
 

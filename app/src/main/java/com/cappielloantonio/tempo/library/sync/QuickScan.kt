@@ -147,19 +147,25 @@ class QuickScan(
         return finish(state)
     }
 
-    /** The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. */
     /**
-     * The listing passes. A tags pass that reads the whole listing on sound genres (the switch's, or a
-     * first read) writes only songs per page and derives every album once at its end; a pass from a
-     * mark changes few songs and keeps them up to date page by page.
+     * The AudioMuse listing passes (spec 2026-11-09 §5.2), in stage order. On sound genres the tags
+     * pass writes only songs per page and derives the albums once at its end: those whose tracks'
+     * genres changed, or every album when it read the whole listing (the switch's, a first read), the
+     * tree changed since its mark (an album's main genre and spelling come from it), or it resumed
+     * part way (the changed albums of the earlier run are gone).
      */
     private fun listings(state: SyncStateRow): List<ListingPass<*>> {
-        val full = state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND && dao.listingPass(Stage.TAGS.name)?.mark == null
-        val tags = SoundGenreWriter(dao, recount = !full, deferAlbums = full)
+        val sound = state.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
+        val mark = dao.listingPass(Stage.TAGS.name)?.mark
+        val treeMoved = mark != null && (state.genreTreeChangedAt ?: 0) > mark
+        val tags = SoundGenreWriter(dao, recount = false, deferAlbums = true)
         return listOf(
-            ListingPass(engine, Stage.TAGS, api::songTags, tags::songTags, finish = {
-                if (full) SoundGenreWriter.finishFullReRead(engine.db, dao, { engine.checkStop(Stage.TAGS, state) }) { done, total ->
-                    engine.progress(SyncProgress(Stage.ALBUMS, done, total))
+            ListingPass(engine, Stage.TAGS, api::songTags, tags::songTags, finish = { resumed ->
+                if (sound) {
+                    val albums = if (mark == null || treeMoved || resumed) dao.allAlbumIds() else tags.changedAlbums.toList()
+                    SoundGenreWriter.finishDeferred(engine.db, dao, albums, { engine.checkStop(Stage.TAGS, state) }) { done, total ->
+                        engine.progress(SyncProgress(Stage.ALBUMS, done, total))
+                    }
                 }
             }),
             ListingPass(engine, Stage.ARTIST_SOUNDS_LIKE, api::artistSoundsLike, dao::replaceArtistSoundsLike),

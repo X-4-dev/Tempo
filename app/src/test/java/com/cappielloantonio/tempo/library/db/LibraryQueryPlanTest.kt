@@ -126,9 +126,10 @@ class LibraryQueryPlanTest {
     }
 
     @Test
-    fun aTagsPageDeletesItsSongsValuesByTheSongIndex() {
-        // The kind-first key walked every mood and vocals row (4 M on production) per chunk: 5 h for a full re-read (device check 2026-11-22)
-        val plan = plan(SyncDao.DELETE_VALUES_OF_KINDS.replace("(:rowids)", "(:a, :b)").replace("(:kinds)", "(:k1, :k2, :k3)"),
+    fun aTagsPageReadsItsSongsValuesByTheSongIndex() {
+        // The kind-first key walked every mood and vocals row (4 M on production) per chunk: 5 h for a
+        // full re-read (device check 2026-11-22). A tags page reads what it has stored, to write only what changed
+        val plan = plan(SyncDao.VALUES_OF_KINDS.replace("(:rowids)", "(:a, :b)").replace("(:kinds)", "(:k1, :k2, :k3)"),
             mapOf("a" to 1L, "b" to 2L, "k1" to 1, "k2" to 2, "k3" to 3))
         assertTrue(plan, plan.contains("index_song_value_song_rowid"))
     }
