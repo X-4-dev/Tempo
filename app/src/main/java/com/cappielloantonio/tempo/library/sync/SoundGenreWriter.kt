@@ -17,25 +17,39 @@ import java.util.Locale
  * from its tracks ([AlbumGenres]), genres no song has any more removed, and the counts of every genre
  * touched. Callers run it inside their page's transaction. [recount] false leaves the removal and the
  * counts to the caller's end (Full Scan's finish recounts every genre): recounting the families on
- * every page read their whole (genre, song) index each time (v1 review LIB-4). [deferAlbums] (a
- * full re-read of the tags listing) writes only the songs' genres: an album's tracks lie on many
- * pages, so refreshing albums per page re-derived each album many times; [finishFullReRead] derives
- * every album once at the pass's end (device check 2026-11-22: a third of a 1.85M-row re-read).
+ * every page read their whole (genre, song) index each time (v1 review LIB-4). [deferAlbums] (Quick
+ * Scan's tags pass) writes only the songs' genres and collects the albums of the songs whose genres
+ * changed in [changedAlbums]: an album's tracks lie on many pages, so refreshing albums per page
+ * re-derived each album many times; [finishDeferred] derives them once at the pass's end (device
+ * checks: a third of a 1.85M-row re-read 2026-11-22; a 1.55M-row instruments retune that changed no
+ * genre ran at ~4,000 rows a minute on the emulator, ~6.5 h, 2026-11-27).
  */
 class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = true, private val deferAlbums: Boolean = false) {
     /** Whether the genre tables hold sound genres (else file genres, which this leaves alone). */
     fun isSound(): Boolean = dao.state()?.genreSource == SyncStateRow.GENRE_SOURCE_SOUND
 
-    /** A tags pass's page: moods, vocals, BPM and instruments, and the sound genres once switched. */
+    /** With [deferAlbums]: the albums whose tracks' genres changed so far, for [finishDeferred]. */
+    val changedAlbums = LinkedHashSet<String>()
+
+    /**
+     * A tags pass's page: moods, vocals, BPM and instruments, and the sound genres once switched. A
+     * listing row never moves a song to another album, so only the albums of songs whose genres
+     * changed are derived again (or collected, with [deferAlbums]).
+     */
     fun songTags(items: List<SongTagsItem>) {
         dao.replaceSongTags(items)
         if (items.isEmpty() || !isSound()) return
         val byId = items.associateBy { it.id }
-        writeSongs(dao.rowidsOf(byId.keys.toList()), byId.mapValues { it.value.audioGenres })
+        writeSongs(dao.rowidsOf(byId.keys.toList()), byId.mapValues { it.value.audioGenres }, changedOnly = true)
     }
 
-    /** These stored songs' sound genres ([genresOf] by song id, best first) replace theirs; their albums follow. */
-    fun writeSongs(rowids: List<SongRowid>, genresOf: Map<String, List<String>>) {
+    /**
+     * These stored songs' sound genres ([genresOf] by song id, best first) replace theirs; their albums
+     * follow: all of them (a scan's songs may have moved album), or with [changedOnly] those of songs
+     * whose genres changed.
+     */
+    @JvmOverloads
+    fun writeSongs(rowids: List<SongRowid>, genresOf: Map<String, List<String>>, changedOnly: Boolean = false) {
         if (rowids.isEmpty()) return
         val ids = rowids.map { it.id }
         val stored = dao.storedSongGenres(ids)
@@ -49,13 +63,19 @@ class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = 
         dao.insertIgnoreGenres(names.map { (id, name) -> GenreRow(id = id, name = name) })
         val want = wanted.toSet()
         val have = stored.toSet()
-        stored.filter { it !in want }.takeIf { it.isNotEmpty() }?.let(dao::deleteSongGenreRows)
-        wanted.filter { it !in have }.takeIf { it.isNotEmpty() }?.let(dao::insertIgnoreSongGenres)
-        if (deferAlbums) return
-        val touched = HashSet<String>()
-        stored.mapTo(touched) { it.genreId }
-        wanted.mapTo(touched) { it.genreId }
-        refreshAlbums(dao.albumIdsOfSongs(ids), touched)
+        val gone = stored.filter { it !in want }
+        val added = wanted.filter { it !in have }
+        if (gone.isNotEmpty()) dao.deleteSongGenreRows(gone)
+        if (added.isNotEmpty()) dao.insertIgnoreSongGenres(added)
+        val changed = if (changedOnly) (gone + added) else (stored + wanted)
+        val songs = if (changedOnly) changed.mapTo(LinkedHashSet()) { it.songId }.toList() else ids
+        if (songs.isEmpty()) return
+        val albums = dao.albumIdsOfSongs(songs)
+        if (deferAlbums) {
+            changedAlbums += albums
+            return
+        }
+        refreshAlbums(albums, changed.mapTo(HashSet()) { it.genreId })
     }
 
     /**
@@ -88,21 +108,21 @@ class SoundGenreWriter(private val dao: SyncDao, private val recount: Boolean = 
         private const val ALBUM_CHUNK = 500
 
         /**
-         * The end of a full tags re-read ([deferAlbums]): every album's genres derived from its tracks,
-         * a chunk per transaction ([beforeChunk] may stop the sync between them; a stopped end runs
-         * again when the pass resumes), then the empty sound genres removed and every genre recounted.
+         * The end of a tags pass with [deferAlbums]: [albumIds]' genres derived from their tracks, a
+         * chunk per transaction ([beforeChunk] may stop the sync between them; a stopped end runs again
+         * when the pass resumes), then the empty sound genres removed and every genre recounted (one
+         * walk of the genre indexes, about a second on the emulator with production's library, not one per page).
          */
         @JvmStatic
         @JvmOverloads
-        fun finishFullReRead(db: LibraryDatabase, dao: SyncDao, beforeChunk: () -> Unit = {}, progress: (done: Int, total: Int) -> Unit) {
+        fun finishDeferred(db: LibraryDatabase, dao: SyncDao, albumIds: List<String>, beforeChunk: () -> Unit = {}, progress: (done: Int, total: Int) -> Unit) {
             val writer = SoundGenreWriter(dao, recount = false)
-            val ids = dao.allAlbumIds()
             var done = 0
-            for (chunk in ids.chunked(ALBUM_CHUNK)) {
+            for (chunk in albumIds.chunked(ALBUM_CHUNK)) {
                 beforeChunk()
                 db.runInTransaction { writer.refreshAlbums(chunk) }
                 done += chunk.size
-                progress(done, ids.size)
+                progress(done, albumIds.size)
             }
             db.runInTransaction {
                 dao.deleteEmptySoundGenres(dao.soundGenreIds())

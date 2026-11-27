@@ -120,10 +120,49 @@ class SoundGenreWriterTest {
         assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM album_genre"))
 
         val done = mutableListOf<Int>()
-        SoundGenreWriter.finishFullReRead(db, dao) { n, _ -> done += n }
+        SoundGenreWriter.finishDeferred(db, dao, dao.allAlbumIds()) { n, _ -> done += n }
 
         assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
         assertEquals(listOf("Techno|2|1"), strings("SELECT name, song_count, album_count FROM genre WHERE id = 'am:techno'"))
         assertEquals(1, done.last())
+    }
+
+    @Test
+    fun aTagsPageWhoseGenresDidNotChangeLeavesTheAlbumAlone() {
+        // An instruments retune lists 1.55M of 1.85M songs with the same genres: re-deriving their
+        // albums and recounting the families on every page ran at ~4,000 rows a minute (~6.5 h, 2026-11-27)
+        library.seed { soundSource() }
+        write(tags("s1", minimal), tags("s2", minimal))
+        // A probe: were the album derived again, its genres would come back
+        db.openHelper.writableDatabase.execSQL("DELETE FROM album_genre")
+
+        write(tags("s1", minimal, instruments = listOf("Piano")), tags("s2", minimal))
+
+        assertEquals(listOf("0"), strings("SELECT COUNT(*) FROM album_genre"))
+        assertEquals(listOf("piano"), strings("SELECT value FROM song_value WHERE kind = ${SongValueRow.KIND_INSTRUMENT}"))
+    }
+
+    @Test
+    fun aDeferredPassCollectsOnlyTheAlbumsOfSongsWhoseGenresChanged() {
+        library.seed {
+            soundSource()
+            album(AlbumRow(id = "al2", name = "Al 2"))
+            song(SongRow(id = "s3", albumId = "al2", title = "Three", track = 1))
+        }
+        write(tags("s1", minimal), tags("s2", minimal), tags("s3", minimal))
+        val writer = SoundGenreWriter(dao, recount = false, deferAlbums = true)
+
+        db.runInTransaction { writer.songTags(listOf(tags("s1", listOf("Electronic", "House")), tags("s3", minimal))) }
+        db.runInTransaction { writer.songTags(listOf(tags("s2", listOf("Electronic", "House")))) }
+
+        assertEquals(setOf("al"), writer.changedAlbums)
+        // Nothing derived yet: the pass's end does it, once
+        assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
+
+        SoundGenreWriter.finishDeferred(db, dao, writer.changedAlbums.toList()) { _, _ -> }
+
+        assertEquals(listOf("am:electronic", "am:house"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al' ORDER BY genre_id"))
+        assertEquals(listOf("am:electronic", "am:minimal techno", "am:techno"), strings("SELECT genre_id FROM album_genre WHERE album_id = 'al2' ORDER BY genre_id"))
+        assertEquals(listOf("am:electronic|3|2", "am:house|2|1", "am:minimal techno|1|1", "am:techno|1|1"), strings("SELECT id, song_count, album_count FROM genre ORDER BY id"))
     }
 }
