@@ -55,6 +55,8 @@ class FakeNavidrome : AutoCloseable {
     val playlists: MutableList<JsonObject> = Collections.synchronizedList(mutableListOf())
     /** The `ownerName` a created playlist gets. */
     @Volatile var signedInAs: String = "test"
+    /** Subsonic `getUser`'s `adminRole` for the signed-in user. */
+    @Volatile var admin: Boolean = false
 
     /** The token logins hand out and every answer renews to. */
     @Volatile var token: String = "test-token"
@@ -273,6 +275,7 @@ class FakeNavidrome : AutoCloseable {
         public: Boolean = false,
         songCount: Int = 0,
         comment: String = "",
+        sync: Boolean = false,
     ): JsonObject = JsonObject().apply {
         addProperty("id", id)
         addProperty("name", name)
@@ -282,7 +285,7 @@ class FakeNavidrome : AutoCloseable {
         addProperty("ownerId", "u-$owner")
         addProperty("public", public)
         addProperty("path", path)
-        addProperty("sync", false)
+        addProperty("sync", sync)
         add("rules", rules?.deepCopy() ?: com.google.gson.JsonNull.INSTANCE)
         add("evaluatedAt", com.google.gson.JsonNull.INSTANCE)
     }
@@ -369,6 +372,10 @@ class FakeNavidrome : AutoCloseable {
             path == "/rest/getMusicFolders" -> json(
                 """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
                     """"musicFolders":{"musicFolder":${Gson().toJson(musicFolders.map { mapOf("id" to it.first, "name" to it.second) })}}}}"""
+            )
+            path == "/rest/getUser" -> json(
+                """{"subsonic-response":{"status":"ok","version":"1.16.1","type":"navidrome","serverVersion":"0.58.0","openSubsonic":true,""" +
+                    """"user":{"username":${Gson().toJson(request.url.queryParameter("username"))},"adminRole":$admin,"streamRole":true,"playlistRole":true}}}"""
             )
             else -> MockResponse.Builder().code(404).build()
         }

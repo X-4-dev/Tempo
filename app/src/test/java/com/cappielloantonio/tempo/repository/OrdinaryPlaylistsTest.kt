@@ -14,22 +14,22 @@ class OrdinaryPlaylistsTest {
 
     @Test
     fun smartPlaylistsAreLeftOut() {
-        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, false, false, -1)
+        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, null, false, -1)
 
         assertEquals((1..9).map { "o$it" } + "theirs", shown.map { it.id })
     }
 
     @Test
-    fun forAddingSongsReadonlyPlaylistsAreLeftOutToo() {
-        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, true, false, -1)
+    fun forAddingSongsThoseWhoseSongsCantChangeAreLeftOutToo() {
+        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, { it.readonly != true && it.id != "o9" }, false, -1)
 
-        assertEquals((1..9).map { "o$it" }, shown.map { it.id })
+        assertEquals((1..8).map { "o$it" }, shown.map { it.id })
     }
 
     @Test
     fun aSampleIsCutAfterTheSmartOnesAreLeftOut() {
         // 13 playlists, 3 smart: a sample of 10 holds all 10 ordinary ones, not 10 minus the smart ones drawn
-        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, false, true, 10)
+        val shown = PlaylistRepository.ordinary(all(), { it.id in smartIds }, null, true, 10)
 
         assertEquals(10, shown.size)
         assertTrue(shown.none { it.id in smartIds })

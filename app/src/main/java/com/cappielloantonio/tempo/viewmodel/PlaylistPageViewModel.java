@@ -112,12 +112,12 @@ public class PlaylistPageViewModel extends AndroidViewModel {
     }
 
     /**
-     * Whether the song sheet may offer to remove songs: not from a smart playlist, whose rules pick its
-     * songs, nor from one the server marks read-only (another user's, a synced file), which refuses it.
-     * A pinned playlist from the database has no read-only flag kept, so only the smart check applies.
+     * Whether the song sheet may offer to remove songs: as {@link SmartPlaylistRepository#songsEditable},
+     * not from a smart playlist, nor from one the server refuses it for (another user's unless this
+     * user is an admin, a synced file).
      */
     public boolean songsEditable() {
-        return playlist != null && !Boolean.TRUE.equals(playlist.getReadonly()) && !SmartPlaylistRepository.get().isSmart(playlist);
+        return playlist != null && SmartPlaylistRepository.get().songsEditable(playlist);
     }
 
     /**

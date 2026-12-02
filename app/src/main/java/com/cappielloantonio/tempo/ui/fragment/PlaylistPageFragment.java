@@ -146,7 +146,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
 
     private void init(Playlist playlist) {
         playlistPageViewModel.setPlaylist(playlist);
-        // So songsEditable() knows a pinned smart playlist (no read-only flag kept) by the time a song is held
+        // So songsEditable() knows a pinned smart playlist (no read-only flag kept), and whether an admin
+        // may change another user's, by the time a song is held
         SmartPlaylistRepository.get().whenIdsKnown(() -> { });
     }
 

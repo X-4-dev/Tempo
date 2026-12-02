@@ -55,6 +55,29 @@ class NativePlaylistsTest {
     }
 
     @Test
+    fun theListingAlsoNamesTheOrdinaryPlaylistsWhoseSongsCanChange() {
+        fake.playlists += fake.playlist("p1", "Ordinary", rules = null, owner = "other")
+        fake.playlists += fake.playlist("p2", "Tango", rules = tango)
+        fake.playlists += fake.playlist("p3", "From a file", rules = null, path = "/music/mix.m3u", sync = true)
+
+        val listing = api.playlistListing()
+
+        assertEquals(listOf("p2"), listing.smart.map { it.id })
+        assertEquals(setOf("p1"), listing.songsChangeable)
+        assertEquals(1, fake.requests("/api/playlist").size)
+    }
+
+    @Test
+    fun theAdminRoleComesFromGetUserForTheSignedInUser() {
+        fake.admin = true
+        assertEquals(true, api.isAdmin())
+        fake.admin = false
+        assertEquals(false, api.isAdmin())
+
+        assertEquals("test", fake.requests("/rest/getUser").first().url.queryParameter("username"))
+    }
+
+    @Test
     fun oneRowIsReadById() {
         fake.playlists += fake.playlist("p2", "Tango", rules = tango, owner = "plain")
 

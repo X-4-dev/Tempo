@@ -175,4 +175,96 @@ class SmartPlaylistRepositoryTest {
         assertEquals("random", fetched!!.rules!!["sort"].asString)
     }
 
+    // ---- Whose songs may change: Navidrome marks another user's playlist read-only, even for an admin,
+    // who may still add to and remove from it (core/playlists checkWritable) ----
+
+    private fun othersPlaylists() {
+        fake.playlists += fake.playlist("theirs", "Theirs", rules = null, owner = "other", public = true)
+        fake.playlists += fake.playlist("private", "Private", rules = null, owner = "other")
+        fake.playlists += fake.playlist("synced", "From a file", rules = null, owner = "other", path = "/music/mix.m3u", sync = true)
+        fake.playlists += fake.playlist("smart", "Tango", rules = tango, owner = "other")
+    }
+
+    private fun readonly(id: String) = Playlist(id).apply { readonly = true }
+
+    @Test
+    fun anAdminMayChangeAnotherUsersOrdinaryPlaylist() {
+        fake.admin = true
+        othersPlaylists()
+        repository.whenIdsKnown { }
+
+        assertTrue(repository.songsEditable(readonly("theirs")))
+        assertTrue(repository.songsEditable(readonly("private")))
+        assertFalse("synced from a file: the next scan undoes it", repository.songsEditable(readonly("synced")))
+        assertFalse(repository.songsEditable(readonly("smart")))
+        assertFalse("not in the listing: unknown", repository.songsEditable(readonly("new")))
+    }
+
+    @Test
+    fun anotherUserMayNotChangeIt() {
+        othersPlaylists()
+        repository.whenIdsKnown { }
+
+        assertFalse(repository.songsEditable(readonly("theirs")))
+        assertTrue("their own, as the server says", repository.songsEditable(Playlist("mine").apply { readonly = false }))
+        assertTrue("a pin from the database keeps no read-only flag", repository.songsEditable(Playlist("pinned")))
+        assertFalse(repository.songsEditable(Playlist("smart").apply { readonly = false }))
+    }
+
+    @Test
+    fun beforeAnyListingOnlyTheServersFlagCounts() {
+        fake.admin = true
+        othersPlaylists()
+
+        assertFalse(repository.songsEditable(readonly("theirs")))
+        assertEquals(0, fake.requests.size)
+    }
+
+    @Test
+    fun theAdminRoleIsAskedOncePerLogin() {
+        var login = "admin@srv"
+        val repository = SmartPlaylistRepository({ api }, direct, direct, { now }, { login })
+        fake.admin = true
+        othersPlaylists()
+        repository.whenIdsKnown { }
+        now += 31_000
+        repository.refresh()
+        assertEquals(1, fake.requests("/rest/getUser").size)
+        assertTrue(repository.songsEditable(readonly("theirs")))
+
+        fake.admin = false
+        login = "plain@srv"
+        repository.whenIdsKnown { }
+
+        assertEquals(2, fake.requests("/rest/getUser").size)
+        assertFalse(repository.songsEditable(readonly("theirs")))
+    }
+
+    @Test
+    fun aFailedRoleAnswerMeansNotAnAdminAndIsAskedAgain() {
+        fake.admin = true
+        othersPlaylists()
+        fake.refuseNext("/rest/getUser", 500, "")
+        repository.whenIdsKnown { }
+        assertFalse(repository.songsEditable(readonly("theirs")))
+
+        now += 31_000
+        repository.refresh()
+
+        assertTrue(repository.songsEditable(readonly("theirs")))
+    }
+
+    @Test
+    fun aLaterLoginDoesntKeepTheAdminsAnswer() {
+        var login = "admin@srv"
+        val repository = SmartPlaylistRepository({ api }, direct, direct, { now }, { login })
+        fake.admin = true
+        othersPlaylists()
+        repository.whenIdsKnown { }
+
+        login = "plain@srv"
+
+        assertFalse("not yet listed for this login", repository.songsEditable(readonly("theirs")))
+    }
+
 }
