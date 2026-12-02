@@ -95,6 +95,16 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         playlistRepository.renameAndReplaceSongs(playlist.getId(), null, PlaylistRepository.keepVisibility(playlist.isUniversal()), songIds, null);
     }
 
+    /**
+     * The playlists a queue may replace: those the server doesn't mark read-only, the user's own. An
+     * admin may also change other users' (as the chooser offers for adding), but a replace wipes the
+     * songs, and the chooser shows only names: one tap could wipe another user's playlist of the same name.
+     */
+    @NonNull
+    public static List<Playlist> forReplacing(@NonNull List<Playlist> playlists) {
+        return playlists.stream().filter(playlist -> !Boolean.TRUE.equals(playlist.getReadonly())).collect(Collectors.toList());
+    }
+
     public void setSongsToAdd(@Nullable ArrayList<Child> songs) {
         toAdd = songs != null ? songs : new ArrayList<>();
     }

@@ -20,6 +20,8 @@ import com.cappielloantonio.tempo.testing.Screens
 import com.cappielloantonio.tempo.util.Constants
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -336,6 +338,22 @@ class ListRowsTest {
         row.performLongClick()
 
         assertEquals(listOf("genre menu"), calls)
+    }
+
+    @Test
+    fun aChooserRowNamesTheOwnerOfAnotherUsersPlaylistOnly() {
+        // An admin may add to another user's: two users' playlists may share a name
+        com.cappielloantonio.tempo.util.Preferences.setUser("Me")
+        try {
+            fun count(owner: String?) = firstRow(PlaylistDialogHorizontalAdapter(click).apply { setItems(listOf(playlist("P").apply { this.owner = owner })) })
+                .findViewById<android.widget.TextView>(R.id.playlist_dialog_count_text_view).text.toString()
+
+            assertTrue(count("anna").endsWith(" · by anna"))
+            assertFalse(count("me").contains("by"))
+            assertFalse(count(null).contains("by"))
+        } finally {
+            com.cappielloantonio.tempo.util.Preferences.setUser(null)
+        }
     }
 
     @Test

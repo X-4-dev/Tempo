@@ -5,6 +5,7 @@ import com.cappielloantonio.tempo.library.db.AlbumRow
 import com.cappielloantonio.tempo.library.db.ArtistRow
 import com.cappielloantonio.tempo.library.db.GenreRow
 import com.cappielloantonio.tempo.library.db.SongRow
+import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
 
 /** One page of a native listing: the rows to store, the ids the server lists as missing, and its `X-Total-Count`. */
 class NativePage<T>(val items: List<T>, val missingIds: List<String>, val total: Int) {
@@ -89,3 +90,9 @@ class SoundsLikeItem(val id: String, val soundsLike: List<String>, val changedAt
 
 /** One track of `/api/songsameaudio`: the other tracks with the same audio; `[]` is a tombstone. */
 class SameAudioItem(val id: String, val sameAudio: List<String>, val changedAt: Long)
+
+/**
+ * `/api/playlist` read once: the smart playlists, and the ids of the ordinary ones not synced from a
+ * file, whose songs can change: the user's own, and other users' (an admin may change those).
+ */
+class PlaylistListing(val smart: List<SmartPlaylistRow>, val own: Set<String>, val others: Set<String>)

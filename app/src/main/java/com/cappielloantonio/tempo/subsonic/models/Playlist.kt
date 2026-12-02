@@ -24,7 +24,10 @@ open class Playlist(
     @SerializedName("coverArt")
     var coverArtId: String? = null
     var allowedUsers: List<String>? = null
-    /** OpenSubsonic: the user can't change its songs (a smart playlist, another user's, a synced file). */
+    /**
+     * OpenSubsonic, as Navidrome sets it: a smart playlist, a synced file, or another user's, even for
+     * an admin, who may change those. Not the last word: see SmartPlaylistRepository.songsEditable.
+     */
     var readonly: Boolean? = null
     /** OpenSubsonic: when a smart playlist is next rebuilt; only smart playlists have one. */
     var validUntil: Date? = null

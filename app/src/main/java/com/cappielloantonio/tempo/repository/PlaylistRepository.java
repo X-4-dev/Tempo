@@ -109,7 +109,8 @@ public class PlaylistRepository {
 
     /**
      * As {@link #getPlaylists}, without smart playlists, which have their own section (smart playlists
-     * spec §1); with {@code editableOnly}, also without the ones the server won't let this user change.
+     * spec §1); with {@code editableOnly}, also without the ones whose songs this user may not change
+     * ({@link SmartPlaylistRepository#songsEditable}: an admin may change another user's).
      * Waits until the smart playlists are known, so none slips into a list shown before. Null when the
      * request fails, as there: an empty list hid Library's playlists offline and had the chooser say
      * "No playlists created".
@@ -120,18 +121,18 @@ public class PlaylistRepository {
         SmartPlaylistRepository smart = SmartPlaylistRepository.get();
 
         smart.whenIdsKnown(() -> allPlaylists.get(all ->
-                listLivePlaylists.setValue(all != null ? ordinary(all, smart::isSmart, editableOnly, random, size) : null)));
+                listLivePlaylists.setValue(all != null ? ordinary(all, smart::isSmart, editableOnly ? smart::songsEditable : null, random, size) : null)));
 
         return listLivePlaylists;
     }
 
-    /** The playlists that aren't smart (and, if asked, aren't read-only), then sampled: left out first, so a sample stays full. */
+    /** The playlists that aren't smart (and, given {@code songsEditable}, those it keeps), then sampled: left out first, so a sample stays full. */
     @NonNull
-    public static List<Playlist> ordinary(List<Playlist> all, @NonNull Predicate<Playlist> isSmart, boolean editableOnly, boolean random, int size) {
+    public static List<Playlist> ordinary(List<Playlist> all, @NonNull Predicate<Playlist> isSmart, @Nullable Predicate<Playlist> songsEditable, boolean random, int size) {
         List<Playlist> playlists = new ArrayList<>();
         for (Playlist playlist : all) {
             if (isSmart.test(playlist)) continue;
-            if (editableOnly && Boolean.TRUE.equals(playlist.getReadonly())) continue;
+            if (songsEditable != null && !songsEditable.test(playlist)) continue;
             playlists.add(playlist);
         }
         if (!random) return playlists;
