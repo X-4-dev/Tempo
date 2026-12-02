@@ -132,32 +132,33 @@ class NativeApi(
     // ---- Smart playlists (spec 2026-10-21 §3) ----------------------------------------------------
 
     /**
-     * The smart playlists the user can see, by name: every playlist, keeping those whose rules hold a
-     * condition group. Never sends `smart`: Navidrome's filter of that name selects the ordinary ones,
-     * whatever its value (archive/handoff/SMART_PLAYLISTS.md).
-     */
-    fun smartPlaylists(): List<SmartPlaylistRow> = playlistListing().smart
-
-    /**
-     * Every playlist the user can see, in one request: the smart ones as [smartPlaylists], and the ids
-     * of the rest whose songs can change at all, those not synced from a file. An admin sees and may
-     * change every user's (Navidrome's checkWritable), though Subsonic marks them read-only.
+     * Every playlist the user can see, in one request. The smart ones by name: those whose rules hold
+     * a condition group. Never sends `smart`: Navidrome's filter of that name selects the ordinary
+     * ones, whatever its value (archive/handoff/SMART_PLAYLISTS.md). And the ids of the ordinary ones
+     * whose songs can change at all (not synced from a file), the user's own and other users': an
+     * admin sees and may change every user's (Navidrome's checkWritable), though Subsonic marks them
+     * read-only.
      */
     fun playlistListing(): PlaylistListing {
+        val user = credentials()?.user
         val url = url("api/playlist").addQueryParameter("_sort", "name").addQueryParameter("_order", "ASC").build()
         val rows = json(api(Request.Builder().url(url)), url.encodedPath) as? JsonArray ?: throw changed("api/playlist didn't answer a list")
         val smart = mutableListOf<SmartPlaylistRow>()
-        val changeable = mutableSetOf<String>()
+        val own = mutableSetOf<String>()
+        val others = mutableSetOf<String>()
         for (element in rows) {
             val row = element as? JsonObject ?: continue
             val rules = row["rules"] as? JsonObject
             if (rules != null && (rules.has("all") || rules.has("any"))) {
                 smart += playlistRow(row)
             } else if (rules == null && row["sync"]?.takeUnless { it.isJsonNull }?.asBoolean != true) {
-                row["id"]?.takeUnless { it.isJsonNull }?.asString?.let(changeable::add)
+                val id = row["id"]?.takeUnless { it.isJsonNull }?.asString ?: continue
+                // Navidrome matches user names without regard to case at login, so the owner is too
+                val owner = row["ownerName"]?.takeUnless { it.isJsonNull }?.asString
+                if (user != null && user.equals(owner, ignoreCase = true)) own += id else others += id
             }
         }
-        return PlaylistListing(smart, changeable)
+        return PlaylistListing(smart, own, others)
     }
 
     /** Whether the signed-in user is an admin, by Subsonic's `getUser` `adminRole`. */

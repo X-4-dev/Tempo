@@ -30,9 +30,13 @@ class SmartPlaylistRepository @JvmOverloads constructor(
     private val rows = MutableLiveData<List<SmartPlaylistRow>?>()
     private val waiting = mutableListOf<Runnable>()
     @Volatile private var ids: Set<String> = emptySet()
-    /** The listed ordinary playlists not synced from a file, for an admin's write to another user's. */
-    @Volatile private var songsChangeable: Set<String> = emptySet()
-    /** Whether [adminFor] is an admin, once [roleKnown]; asked once per login, and again after a failed answer. */
+    /** The listed ordinary playlists not synced from a file: the user's own, and other users'. */
+    @Volatile private var own: Set<String> = emptySet()
+    @Volatile private var others: Set<String> = emptySet()
+    /**
+     * Whether [adminFor] is an admin, once [roleKnown]: asked once per login, only when [others] has
+     * any, and again after a failed answer.
+     */
     @Volatile private var admin = false
     @Volatile private var adminFor: String? = null
     @Volatile private var roleKnown = false
@@ -90,20 +94,27 @@ class SmartPlaylistRepository @JvmOverloads constructor(
 
     /**
      * Whether the user may add songs to [playlist] and remove them: not a smart one, whose rules pick
-     * its songs, and either not read-only or an admin's write to another user's ordinary playlist.
-     * Navidrome lets an admin change any user's playlist, but its Subsonic answer marks every other
-     * user's read-only, admins' included; a synced one stays read-only, as the next scan undoes a
-     * change. Before the playlists are listed for this login only the server's flag counts. A pin
-     * from the database keeps no read-only flag, so only the smart check applies to it.
+     * its songs, nor one synced from a file, which the next scan restores. Navidrome lets an admin
+     * change any user's playlist, but its Subsonic answer marks every other user's read-only, admins'
+     * included: read-only counts as editable for an admin's write to another user's listed ordinary
+     * one. A pin from the database keeps no read-only flag: the listing decides it, the user's own or
+     * an admin's; before any listing for this login, only the smart check applies, as before.
      */
     fun songsEditable(playlist: Playlist): Boolean {
         if (isSmart(playlist)) return false
-        if (playlist.readonly != true) return true
         val who = identity()
-        return loadedFor == who && roleKnown && adminFor == who && admin && playlist.id in songsChangeable
+        val listed = loadedFor == who && loadedAt != null
+        val adminsWrite = listed && roleKnown && adminFor == who && admin && playlist.id in others
+        return when (playlist.readonly) {
+            false -> true
+            true -> adminsWrite
+            null -> !listed || playlist.id in own || adminsWrite
+        }
     }
 
-    private fun isFresh(): Boolean = loadedFor == identity() && (loadedAt?.let { clock() - it < KEPT_MS } ?: false)
+    // Not while other users' playlists wait on an unknown role: the next caller asks again
+    private fun isFresh(): Boolean = loadedFor == identity() && (loadedAt?.let { clock() - it < KEPT_MS } ?: false) &&
+        (others.isEmpty() || (roleKnown && adminFor == identity()))
 
     private fun load() {
         if (loading) return
@@ -112,14 +123,17 @@ class SmartPlaylistRepository @JvmOverloads constructor(
         // Another login's list and ids are dropped at once, not shown until the new ones come
         if (loadedFor != who) {
             ids = emptySet()
-            songsChangeable = emptySet()
+            own = emptySet()
+            others = emptySet()
             loadedAt = null
             if (rows.value != null) rows.value = emptyList()
         }
-        val askRole = !roleKnown || adminFor != who
+        val roleAsked = roleKnown && adminFor == who
         background.execute {
             val answer = failSafe { api()?.playlistListing() }
-            val role = if (askRole && answer != null) failSafe { api()?.isAdmin() } else null
+            // Only another user's playlist needs the role: one request per login, and none for most
+            val askRole = !roleAsked && answer != null && answer.others.isNotEmpty()
+            val role = if (askRole) failSafe { api()?.isAdmin() } else null
             main.execute {
                 loading = false
                 // Read for a login since left: dropped, and asked again; the waiting callbacks wait for that answer
@@ -127,7 +141,8 @@ class SmartPlaylistRepository @JvmOverloads constructor(
                 loadedFor = who
                 if (answer != null) {
                     ids = answer.smart.map { it.id }.toSet()
-                    songsChangeable = answer.songsChangeable
+                    own = answer.own
+                    others = answer.others
                     loadedAt = clock()
                 }
                 if (role != null) {

@@ -422,6 +422,8 @@
     <string name="playlist_chooser_dialog_toast_remove_success">Removed song from playlist</string>
     <string name="playlist_chooser_dialog_toast_remove_failure">Failed to remove song from playlist</string>
     <string name="playlist_chooser_dialog_toast_all_skipped">Already in the playlist</string>
+    <!-- Another user's playlist in the chooser (an admin may add to it): whose it is -->
+    <string name="playlist_chooser_row_by">by %1$s</string>
     <plurals name="playlist_chooser_dialog_toast_added">
         <item quantity="one">%d song added to the playlist</item>
         <item quantity="other">%d songs added to the playlist</item>

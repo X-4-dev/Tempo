@@ -407,6 +407,7 @@
     <string name="playlist_chooser_dialog_toast_remove_success">Το τραγούδι αφαιρέθηκε από τη λίστα αναπαραγωγής</string>
     <string name="playlist_chooser_dialog_toast_remove_failure">Η αφαίρεση του τραγουδιού από τη λίστα αναπαραγωγής απέτυχε</string>
     <string name="playlist_chooser_dialog_toast_all_skipped">Υπάρχουν ήδη στη λίστα</string>
+    <string name="playlist_chooser_row_by">από %1$s</string>
     <plurals name="playlist_chooser_dialog_toast_added">
         <item quantity="one">Προστέθηκε %d τραγούδι στη λίστα αναπαραγωγής</item>
         <item quantity="other">Προστέθηκαν %d τραγούδια στη λίστα αναπαραγωγής</item>

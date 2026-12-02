@@ -41,7 +41,7 @@ class NativePlaylistsTest {
     fun theSmartListParsesEveryFieldTheBuilderNeeds() {
         fake.playlists += fake.playlist("p1", "Tango", rules = tango, owner = "admin", path = "/music/tango.nsp", public = true, songCount = 12, comment = "c")
 
-        assertEquals(listOf(SmartPlaylistRow("p1", "Tango", "c", true, "admin", "/music/tango.nsp", 12, tango)), api.smartPlaylists())
+        assertEquals(listOf(SmartPlaylistRow("p1", "Tango", "c", true, "admin", "/music/tango.nsp", 12, tango)), api.playlistListing().smart)
     }
 
     @Test
@@ -49,21 +49,24 @@ class NativePlaylistsTest {
         fake.playlists += fake.playlist("p1", "Ordinary", rules = null)
         fake.playlists += fake.playlist("p2", "Tango", rules = tango)
 
-        assertEquals(listOf("p2"), api.smartPlaylists().map { it.id })
+        assertEquals(listOf("p2"), api.playlistListing().smart.map { it.id })
         // Navidrome's `smart` filter returns the ordinary ones, whatever its value (Task 0)
         assertNull(fake.requests("/api/playlist").single().url.queryParameter("smart"))
     }
 
     @Test
-    fun theListingAlsoNamesTheOrdinaryPlaylistsWhoseSongsCanChange() {
-        fake.playlists += fake.playlist("p1", "Ordinary", rules = null, owner = "other")
+    fun theListingAlsoNamesTheOrdinaryPlaylistsWhoseSongsCanChangeByOwner() {
+        fake.playlists += fake.playlist("p1", "Theirs", rules = null, owner = "other")
         fake.playlists += fake.playlist("p2", "Tango", rules = tango)
         fake.playlists += fake.playlist("p3", "From a file", rules = null, path = "/music/mix.m3u", sync = true)
+        fake.playlists += fake.playlist("p4", "Mine", rules = null, owner = "TEST")
+        fake.playlists += fake.playlist("p5", "Their file", rules = null, owner = "other", sync = true)
 
         val listing = api.playlistListing()
 
         assertEquals(listOf("p2"), listing.smart.map { it.id })
-        assertEquals(setOf("p1"), listing.songsChangeable)
+        assertEquals("the owner matched without regard to case", setOf("p4"), listing.own)
+        assertEquals(setOf("p1"), listing.others)
         assertEquals(1, fake.requests("/api/playlist").size)
     }
 

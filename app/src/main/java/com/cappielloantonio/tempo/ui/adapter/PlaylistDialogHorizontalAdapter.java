@@ -14,6 +14,7 @@ import com.cappielloantonio.tempo.interfaces.ClickCallback;
 import com.cappielloantonio.tempo.subsonic.models.Playlist;
 import com.cappielloantonio.tempo.util.Constants;
 import com.cappielloantonio.tempo.util.MediaText;
+import com.cappielloantonio.tempo.util.Preferences;
 
 /** The playlists to add songs to (the playlist chooser). */
 public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist, ItemHorizontalPlaylistDialogBinding> {
@@ -42,8 +43,13 @@ public class PlaylistDialogHorizontalAdapter extends BindingListAdapter<Playlist
     @Override
     protected void bind(@NonNull Holder<ItemHorizontalPlaylistDialogBinding> holder, @NonNull Playlist playlist) {
         holder.item.playlistDialogTitleTextView.setText(playlist.getName());
-        holder.item.playlistDialogCountTextView.setText(holder.itemView.getContext().getResources().getQuantityString(R.plurals.playlist_counted_tracks,
-                playlist.getSongCount(), playlist.getSongCount(), MediaText.getReadableDurationString(playlist.getDuration(), false)));
+        android.content.Context context = holder.itemView.getContext();
+        String count = context.getResources().getQuantityString(R.plurals.playlist_counted_tracks,
+                playlist.getSongCount(), playlist.getSongCount(), MediaText.getReadableDurationString(playlist.getDuration(), false));
+        // Another user's (an admin may add to it): whose, as two users' playlists may share a name
+        String owner = playlist.getOwner();
+        boolean theirs = owner != null && !owner.isEmpty() && !owner.equalsIgnoreCase(Preferences.getUser());
+        holder.item.playlistDialogCountTextView.setText(theirs ? count + " · " + context.getString(R.string.playlist_chooser_row_by, owner) : count);
         cover(holder, playlist.getCoverArtId(), CustomGlideRequest.ResourceType.Playlist, holder.item.playlistDialogCoverImageView);
     }
 

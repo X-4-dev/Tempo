@@ -152,6 +152,14 @@ class PlaylistChooserViewModelTest {
     }
 
     @Test
+    fun aQueueReplacesOnlyTheUsersOwnPlaylists() {
+        // An admin's chooser lists other users' (read-only to Subsonic) for adding; a replace would wipe them
+        val all = listOf(Playlist("mine").apply { readonly = false }, Playlist("theirs").apply { readonly = true }, Playlist("unflagged"))
+
+        assertEquals(listOf("mine", "unflagged"), PlaylistChooserViewModel.forReplacing(all).map { it.id })
+    }
+
+    @Test
     fun offlineAReplaceSendsNothing() {
         offline = true
 

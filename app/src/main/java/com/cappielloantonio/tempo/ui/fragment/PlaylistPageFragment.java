@@ -339,7 +339,8 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
     @Override
     public void onMediaLongClick(Bundle bundle) {
         // Lets the song sheet offer "Remove from playlist" (B8); not for offline (downloaded) playlists,
-        // nor for smart or read-only ones, whose songs the user can't change
+        // nor for ones whose songs the user can't change (songsEditable: smart, synced, another user's
+        // unless the user is an admin)
         if (!requireArguments().getBoolean("is_offline", false) && playlistPageViewModel.getPlaylist() != null && playlistPageViewModel.songsEditable()) {
             int index = playlistPageViewModel.indexInPlaylist(bundle.getParcelable(Constants.TRACK_OBJECT));
             if (index >= 0) {

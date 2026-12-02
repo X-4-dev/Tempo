@@ -91,5 +91,8 @@ class SoundsLikeItem(val id: String, val soundsLike: List<String>, val changedAt
 /** One track of `/api/songsameaudio`: the other tracks with the same audio; `[]` is a tombstone. */
 class SameAudioItem(val id: String, val sameAudio: List<String>, val changedAt: Long)
 
-/** `/api/playlist` read once: the smart playlists, and the ids of the ordinary ones not synced from a file. */
-class PlaylistListing(val smart: List<SmartPlaylistRow>, val songsChangeable: Set<String>)
+/**
+ * `/api/playlist` read once: the smart playlists, and the ids of the ordinary ones not synced from a
+ * file, whose songs can change: the user's own, and other users' (an admin may change those).
+ */
+class PlaylistListing(val smart: List<SmartPlaylistRow>, val own: Set<String>, val others: Set<String>)

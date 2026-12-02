@@ -203,12 +203,36 @@ class SmartPlaylistRepositoryTest {
     @Test
     fun anotherUserMayNotChangeIt() {
         othersPlaylists()
+        fake.playlists += fake.playlist("mine", "Mine", rules = null)
         repository.whenIdsKnown { }
 
         assertFalse(repository.songsEditable(readonly("theirs")))
         assertTrue("their own, as the server says", repository.songsEditable(Playlist("mine").apply { readonly = false }))
-        assertTrue("a pin from the database keeps no read-only flag", repository.songsEditable(Playlist("pinned")))
         assertFalse(repository.songsEditable(Playlist("smart").apply { readonly = false }))
+    }
+
+    @Test
+    fun aPinWithoutTheReadonlyFlagIsDecidedByTheListing() {
+        // A pin from the database keeps no read-only flag: it used to offer Remove on any, and the server refused
+        othersPlaylists()
+        fake.playlists += fake.playlist("mine", "Mine", rules = null)
+        fake.playlists += fake.playlist("my-file", "My file", rules = null, path = "/music/mine.m3u", sync = true)
+        repository.whenIdsKnown { }
+
+        assertTrue(repository.songsEditable(Playlist("mine")))
+        assertFalse(repository.songsEditable(Playlist("theirs")))
+        assertFalse(repository.songsEditable(Playlist("my-file")))
+        assertFalse(repository.songsEditable(Playlist("synced")))
+    }
+
+    @Test
+    fun anAdminsPinOfAnotherUsersPlaylistIsEditable() {
+        fake.admin = true
+        othersPlaylists()
+        repository.whenIdsKnown { }
+
+        assertTrue(repository.songsEditable(Playlist("theirs")))
+        assertFalse(repository.songsEditable(Playlist("synced")))
     }
 
     @Test
@@ -217,7 +241,18 @@ class SmartPlaylistRepositoryTest {
         othersPlaylists()
 
         assertFalse(repository.songsEditable(readonly("theirs")))
+        assertTrue("a pin, as before", repository.songsEditable(Playlist("pinned")))
         assertEquals(0, fake.requests.size)
+    }
+
+    @Test
+    fun withOnlyTheUsersOwnPlaylistsTheRoleIsntAsked() {
+        fake.playlists += fake.playlist("mine", "Mine", rules = null)
+        fake.playlists += fake.playlist("smart", "Tango", rules = tango, owner = "other")
+        repository.whenIdsKnown { }
+
+        assertEquals(0, fake.requests("/rest/getUser").size)
+        assertTrue(repository.songsEditable(Playlist("mine")))
     }
 
     @Test
@@ -241,16 +276,17 @@ class SmartPlaylistRepositoryTest {
     }
 
     @Test
-    fun aFailedRoleAnswerMeansNotAnAdminAndIsAskedAgain() {
+    fun aFailedRoleAnswerMeansNotAnAdminAndTheNextCallerAsksAgain() {
         fake.admin = true
         othersPlaylists()
         fake.refuseNext("/rest/getUser", 500, "")
         repository.whenIdsKnown { }
         assertFalse(repository.songsEditable(readonly("theirs")))
 
-        now += 31_000
-        repository.refresh()
+        // Within the 30 s, but the role isn't known: not fresh
+        repository.whenIdsKnown { }
 
+        assertEquals(2, listings())
         assertTrue(repository.songsEditable(readonly("theirs")))
     }
 
