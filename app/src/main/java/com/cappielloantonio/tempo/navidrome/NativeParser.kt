@@ -176,6 +176,7 @@ object NativeParser {
         var albumArtists: List<ArtistRef> = emptyList()
         var imageHash: String? = null
         var missing = false
+        var birthTime = 0L
         json.beginObject()
         while (json.hasNext()) {
             when (json.nextName()) {
@@ -195,6 +196,7 @@ object NativeParser {
                 "imageHash" -> imageHash = text(json)
                 "importedAt" -> row.importedAt = NativeRules.epochMillis(text(json))
                 "createdAt" -> row.createdAt = NativeRules.epochMillis(text(json))
+                "birthTime" -> birthTime = NativeRules.epochMillis(text(json))
                 "libraryId" -> row.libraryId = intOrNull(json)
                 "genre" -> row.genre = text(json)
                 "genres" -> genres = genreRefs(json)
@@ -205,6 +207,10 @@ object NativeParser {
             }
         }
         json.endObject()
+        // Navidrome 0.65 made createdAt the album's first scan time and moved the files' birth time,
+        // which createdAt held before, to birthTime: "added" keeps the birth time, so albums synced
+        // before and after the server update sort on the same clock
+        if (birthTime > 0) row.createdAt = birthTime
         return Parsed(row.id.ifEmpty { null }, missing) {
             row.name = name ?: throw changed("album ${row.id} without name")
             row.coverArt = NativeRules.albumCover(row.id, imageHash)
