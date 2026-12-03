@@ -284,6 +284,26 @@ class NativeParserTest {
         assertEquals(0, NativeParser.albums(StringReader("""[{"id":"al","name":"N"}]"""), 1).items.single().row.rating)
     }
 
+    /**
+     * Navidrome 0.65 made an album's createdAt its first scan time and moved the files' birth time,
+     * which createdAt held before, to birthTime. The local "added" order keeps the birth time.
+     */
+    @Test
+    fun anAlbumIsAddedAtItsBirthTimeWhenTheServerSendsOne() {
+        fun created(json: String) = NativeParser.albums(StringReader("[$json]"), 1).items.single().row.createdAt
+        val birth = NativeRules.epochMillis("2026-10-20T08:00:00Z")
+        val scan = NativeRules.epochMillis("2026-10-22T09:30:00Z")
+
+        // Either order of the two keys
+        assertEquals(birth, created("""{"id":"al","name":"N","createdAt":"2026-10-22T09:30:00Z","birthTime":"2026-10-20T08:00:00Z"}"""))
+        assertEquals(birth, created("""{"id":"al","name":"N","birthTime":"2026-10-20T08:00:00Z","createdAt":"2026-10-22T09:30:00Z"}"""))
+        // A server before 0.65 sends no birthTime: its createdAt is the birth time
+        assertEquals(scan, created("""{"id":"al","name":"N","createdAt":"2026-10-22T09:30:00Z"}"""))
+        // A zero or unreadable birthTime (an album with no birth time stored) falls back to createdAt
+        assertEquals(scan, created("""{"id":"al","name":"N","birthTime":"0001-01-01T00:00:00Z","createdAt":"2026-10-22T09:30:00Z"}"""))
+        assertEquals(scan, created("""{"id":"al","name":"N","birthTime":null,"createdAt":"2026-10-22T09:30:00Z"}"""))
+    }
+
     @Test
     fun parsesAnArtistDataPage() {
         val json = """[
