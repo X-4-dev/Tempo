@@ -28,6 +28,10 @@ This is a fork of [Tempo by Antonio Cappiello](https://github.com/CappielloAnton
 - **A smart playlist builder** that runs its rules on the phone.
 - **A test suite.** Upstream has no tests; this fork has over 300 test classes, including tests that start whole screens. See [testing](docs/testing.md).
 
+## How this fork was built
+
+The code this fork adds was written by [Claude Code](https://claude.com/claude-code), Anthropic's coding agent. X-4-dev directed the work and decided what to build. Commits by the original Tempo and Tempus authors keep their names.
+
 ## Requirements
 
 - **Android 11** or later.
