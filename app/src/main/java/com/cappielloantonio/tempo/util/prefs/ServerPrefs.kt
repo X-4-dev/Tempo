@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.util.prefs
 
 import com.cappielloantonio.tempo.subsonic.models.OpenSubsonicExtension
 
-/** The server and account: addresses, credentials, what the server told us (code health ARCH-2). */
+/** The server and account: addresses, credentials, what the server told us. */
 object ServerPrefs {
     private const val SERVER = "server"
     private const val USER = "user"

@@ -27,7 +27,7 @@ import org.robolectric.annotation.GraphicsMode
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * Each page's bar (code health UI-B5: pinned before the pages' toolbar blocks and options menus moved
+ * Each page's bar (pinned before the pages' toolbar blocks and options menus moved
  * to PageChrome): how it looks (Roborazzi, src/test/screenshots/bars), the items its menu offers,
  * that the up arrow goes back, and that Search opens the search on the page's kind or inside it.
  */

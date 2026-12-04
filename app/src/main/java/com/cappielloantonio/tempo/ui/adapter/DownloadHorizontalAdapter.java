@@ -34,7 +34,7 @@ import java.util.stream.Collectors;
 public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontalAdapter.ViewHolder> {
     private final ClickCallback click;
 
-    // The rows, worked out by DownloadViewModel (code health UI-D): grouping and counting were here
+    // The rows, worked out by DownloadViewModel: grouping and counting were here
     private DownloadRows rows = DownloadRows.NONE;
 
     // Selecting several rows for one action (Play next, Add to playlist, Remove): the rows' keys
@@ -305,7 +305,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         holder.item.downloadedItemPreTextView.setText(song.getAlbum());
 
         // The album's cover once, at the head of its group, and each song's track number in the
-        // cover's place, as on the album page (owner, 2026-10-31)
+        // cover's place, as on the album page
         hide(holder.item.itemCoverImageView, View.INVISIBLE);
         holder.item.trackNumberTextView.setVisibility(View.VISIBLE);
         holder.item.trackNumberTextView.setText(trackLabel(holder.itemView.getContext(), position));
@@ -387,7 +387,7 @@ public class DownloadHorizontalAdapter extends RowDiffAdapter<DownloadHorizontal
         holder.item.divider.setVisibility(View.GONE);
     }
 
-    /** A cover the row doesn't show holds no bitmap either (v1 review COMP-11). */
+    /** A cover the row doesn't show holds no bitmap either. */
     private static void hide(ImageView cover, int visibility) {
         clear(cover);
         cover.setVisibility(visibility);

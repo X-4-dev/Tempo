@@ -17,7 +17,7 @@ enum class Match(val op: String?) {
 }
 
 /**
- * A field the builder offers: its rule key (Navidrome's, checked on the owner's server image, archive/handoff/SMART_PLAYLISTS.md),
+ * A field the builder offers: its rule key (Navidrome's, checked on the owner's server image),
  * the matches it offers in order, and the value each one takes. [personal] fields are evaluated for the playlist's owner.
  */
 class SmartField(

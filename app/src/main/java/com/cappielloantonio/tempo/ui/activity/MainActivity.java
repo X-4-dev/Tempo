@@ -35,7 +35,7 @@ import java.util.concurrent.CancellationException;
 import java.util.concurrent.ExecutionException;
 
 /**
- * The one activity. Its parts are their own classes (code health UI-D): the player's sheet
+ * The one activity. Its parts are their own classes: the player's sheet
  * ({@link PlayerSheetController}), the server check ({@link ServerReachability}), share links
  * ({@link ShareLinkHandler}) and the login ({@link SessionController}). The pages reach them through
  * {@link PlayerHost}, which this is.
@@ -78,7 +78,7 @@ public class MainActivity extends BaseActivity implements PlayerHost {
         getLifecycle().addObserver(reachability);
         session = new SessionController(this, this::mainViewModel, sheet, reachability);
 
-        // The offline line follows the network (NetworkMonitor, code health NET-4)
+        // The offline line follows the network (NetworkMonitor)
         NetworkMonitor.getLive().observe(this, network ->
                 bind.offlineModeTextView.setVisibility(network.getOnline() ? View.GONE : View.VISIBLE));
 

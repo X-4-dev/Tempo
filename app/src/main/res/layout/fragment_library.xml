@@ -108,7 +108,7 @@
             </LinearLayout>
 
             <!-- The Blend (AudioMuse Song Alchemy, spec 2026-11-09 T5): its own section, under Artists A–Z
-                 by default and spaced as it is (owner, 2026-11-11); shown while AudioMuse offers it online -->
+                 by default and spaced as it is; shown while AudioMuse offers it online -->
             <LinearLayout
                 android:id="@+id/library_blend_sector"
                 android:layout_width="match_parent"

@@ -53,7 +53,7 @@ public class LibraryRearrangementDialog extends DialogFragment {
 
         setButtonAction();
         // Once per view: onStart runs again on every return to the app, which attached another
-        // drag handler to the same list (v1 review COMP-4)
+        // drag handler to the same list
         if (!viewSetUp) {
             viewSetUp = true;
             initSectorView();

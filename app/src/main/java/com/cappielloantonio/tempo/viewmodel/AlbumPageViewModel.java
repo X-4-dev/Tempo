@@ -45,7 +45,7 @@ public class AlbumPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     AlbumPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 
@@ -71,8 +71,8 @@ public class AlbumPageViewModel extends AndroidViewModel {
 
     /**
      * Shows {@code album} and loads its details and tracks with one getAlbum. The page used to send
-     * two, one for each, and both again on every redraw; the page's view model belongs to the page
-     * (code health VM-4), so a redraw, Back or a rotation, draws the album from memory.
+     * two, one for each, and both again on every redraw; the page's view model belongs to the page,
+     * so a redraw, Back or a rotation, draws the album from memory.
      */
     public void setAlbum(@NonNull AlbumID3 album) {
         this.albumId = album.getId();

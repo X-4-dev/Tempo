@@ -81,7 +81,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     // AudioMuse's instruments as the server spells them, most songs first; null until read
     @Nullable
     private List<String> allInstruments;
-    // More instruments pressed: every instrument shown (owner 2026-11-22)
+    // More instruments pressed: every instrument shown
     private boolean instrumentsExpanded = false;
     private final Handler counting = new Handler(Looper.getMainLooper());
     private int countRequest = 0;
@@ -389,7 +389,7 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
 
     /**
      * AudioMuse's instruments, most songs first: the 12 most common, any chosen, then a More instruments
-     * chip that shows the rest (owner 2026-11-22, as moods); chosen ones it no longer has after them.
+     * chip that shows the rest (as moods); chosen ones it no longer has after them.
      * Hidden with their title when there are none. Chosen as stored (lower-cased), shown as spelled.
      */
     private void showInstruments() {
@@ -508,8 +508,8 @@ public class SearchFilterSheet extends BottomSheetDialogFragment {
     }
 
     /**
-     * The genres: with sound genres and nothing being looked for, the families (layout A, owner
-     * 2026-11-22); else the chosen genres first, then the largest (or, when looking, those whose names
+     * The genres: with sound genres and nothing being looked for, the families; else the chosen
+     * genres first, then the largest (or, when looking, those whose names
      * match). The chosen ones are named on the Genre title's line either way.
      */
     private void showGenres() {

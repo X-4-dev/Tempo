@@ -18,7 +18,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
-/** The "See all" genres page: tiles before the switch, the tree after it (owner 2026-11-22, board 4). */
+/** The "See all" genres page: tiles before the switch, the tree after it. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class GenreCatalogueTreeTest {

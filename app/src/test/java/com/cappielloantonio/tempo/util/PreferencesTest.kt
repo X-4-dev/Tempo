@@ -231,7 +231,7 @@ class PreferencesTest {
 
     @Test
     fun aPasswordThatLooksEncodedIsLeftAlone() {
-        // The removed "Low security" form: a real password can start the same way (v1 review UTIL-6)
+        // The removed "Low security" form: a real password can start the same way
         Preferences.setPassword("enc:736573616d65")
 
         assertEquals("enc:736573616d65", Preferences.getPassword())

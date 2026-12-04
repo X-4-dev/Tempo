@@ -182,7 +182,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
                     } else {
                         // A copy: the page shows this very list, so shuffling it reordered the rows
                         // under the user, and taps played other songs than the ones shown (VM-1)
-                        // A played list goes through the minimum rating (owner, 2026-11-11)
+                        // A played list goes through the minimum rating
                         List<Child> shuffled = RatingRepository.withMinimum(songs);
                         if (shuffled.isEmpty()) return;
                         Collections.shuffle(shuffled);
@@ -308,7 +308,7 @@ public class SongListPageFragment extends Fragment implements Navigates {
         listCouldNotLoad = children == null;
         if (children == null) {
             // Couldn't load (a starred list): the page's error line says so, as for a genre. Similar-sounding
-            // songs fail when AudioMuse does, not the connection (owner, 2026-11-10)
+            // songs fail when AudioMuse does, not the connection
             bind.pageSubtitleLabel.setText(null);
             bind.songListErrorTextView.setText(Constants.MEDIA_SOUNDS_LIKE_SONG.equals(songListPageViewModel.title)
                     ? R.string.song_list_page_sounds_like_unavailable : R.string.song_list_page_load_error);

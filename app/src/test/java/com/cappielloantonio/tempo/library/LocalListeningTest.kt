@@ -109,7 +109,7 @@ class LocalListeningTest {
         LocalListening.albumLoved("al", true, 1)
     }
 
-    // Home's Starred albums read them from the local copy (FOLLOWUPS 1.13, 2)
+    // Home's Starred albums read them from the local copy
     @Test
     fun aLovedAlbumIsAddedWithItsDateAndRemoved() {
         seeded()

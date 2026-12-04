@@ -7,7 +7,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * Generates the app's Baseline Profile (code health BLD-1): the classes and methods of a cold start
+ * Generates the app's Baseline Profile: the classes and methods of a cold start
  * and the first minutes ([firstMinutes]), compiled ahead of time when the app is installed, so the
  * first runs after an install or update aren't interpreted. Run with
  * `./gradlew :app:generateDegoogledReleaseBaselineProfile`; the profile lands in the app's sources.

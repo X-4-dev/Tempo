@@ -7,14 +7,13 @@ import com.cappielloantonio.tempo.model.Download;
 import java.util.Locale;
 
 /**
- * Which format and bitrate a stream or download asks for, and how a transcode is labelled
- * (code health ARCH-3).
+ * Which format and bitrate a stream or download asks for, and how a transcode is labelled.
  */
 public final class StreamPolicy {
     private StreamPolicy() {
     }
 
-    // The network's transport now (NetworkMonitor, code health NET-4); a stream asks once when it opens
+    // The network's transport now (NetworkMonitor); a stream asks once when it opens
     private static int getActiveTransport() {
         return NetworkMonitor.state().getTransport();
     }

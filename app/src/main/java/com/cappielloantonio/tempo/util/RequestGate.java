@@ -8,7 +8,7 @@ import java.util.function.LongSupplier;
 
 /**
  * Keeps a view model from sending a request again while an earlier one is on its way: in flight
- * until it is answered or forgotten. Every read answers, null when it fails (code health DATA-1), so
+ * until it is answered or forgotten. Every read answers, null when it fails, so
  * a request is never in flight for good; there is no timeout to wait out.
  */
 public final class RequestGate {

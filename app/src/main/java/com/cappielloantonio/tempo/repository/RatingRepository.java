@@ -15,7 +15,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * Ratings: rating a song, and the minimum-rating filter on what plays (code health ARCH-3, VM-7).
+ * Ratings: rating a song, and the minimum-rating filter on what plays.
  * Only songs are rated in the app (album and artist rating, never offered, went 2026-11-07).
  */
 public class RatingRepository {
@@ -94,7 +94,7 @@ public class RatingRepository {
     }
 
     /**
-     * A list played from the song tapped at {@code position} (owner, 2026-11-11: a played list goes
+     * A list played from the song tapped at {@code position} (a played list goes
      * through the minimum rating): the songs {@link #filterByMinimum} keeps, and the tapped one
      * whatever its rating, as the user asked for it by name.
      */

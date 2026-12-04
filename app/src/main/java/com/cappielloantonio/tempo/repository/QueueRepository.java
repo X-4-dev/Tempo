@@ -39,7 +39,7 @@ import java.util.function.Consumer;
 public class QueueRepository implements QueueManager.Store {
     private static final String TAG = "QueueRepository";
 
-    // The queue tables have a database lane of their own (code health PB-1)
+    // The queue tables have a database lane of their own
     private static final DatabaseWorker.Lane DB = DatabaseWorker.queue();
 
     private static MutableLiveData<String> currentQueueId;
@@ -107,7 +107,7 @@ public class QueueRepository implements QueueManager.Store {
 
     /**
      * Saves the queue on the server; {@code onSaved} hears whether the server stored it. The answer
-     * was ignored and the page said "saved" at once, offline or refused alike (v1 review NET-4).
+     * was ignored and the page said "saved" at once, offline or refused alike.
      */
     public void savePlayQueue(List<String> ids, String current, long position, @NonNull Consumer<Boolean> onSaved) {
         App.getSubsonicClientInstance(false)
@@ -259,7 +259,7 @@ public class QueueRepository implements QueueManager.Store {
         DB.write(queueDao::deleteEverything);
     }
 
-    /** Whether the current queue has songs, answered on the main thread (code health DATA-2). */
+    /** Whether the current queue has songs, answered on the main thread. */
     public void hasSongs(@NonNull java.util.function.Consumer<Boolean> onAnswer) {
         String id = currentQueueId();
         if (id == null) {

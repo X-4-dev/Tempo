@@ -17,7 +17,7 @@ import java.util.TreeMap;
 
 /**
  * Every media address the app builds from the server in use: streams, downloads, transcoded
- * downloads and cover art (code health NET-5). Each starts with the server, the endpoint and the
+ * downloads and cover art. Each starts with the server, the endpoint and the
  * credentials; that prefix is built once per shared client, not for every song and cover.
  * {@code MusicUtil} and {@code CustomGlideRequest} each built it themselves before.
  */
@@ -119,7 +119,7 @@ public final class MediaUrls {
 
     /**
      * {@code address}, built earlier on this login's local or public address, moved onto the address
-     * and credentials in use now (v1 review NET-3); any other address as it is. Media3 keeps a
+     * and credentials in use now; any other address as it is. Media3 keeps a
      * download's address, built when it was queued, and opens it again on every retry and resume, so
      * a batch queued at home went on asking the local address away from home until it failed. Applied
      * below the caches (DownloadUtil.getHttpDataSourceFactory), whose keys stay the address as stored.
@@ -181,7 +181,7 @@ public final class MediaUrls {
     private static final Set<String> CREDENTIALS = Set.of("u", "p", "s", "t", "v", "c", "f");
 
     /**
-     * What identifies the content at a server address, for a cache (code health GL-3): the server's
+     * What identifies the content at a server address, for a cache: the server's
      * id, the endpoint and its own parameters, without the host, the credentials or their salt. A
      * local <-> public switch, or a new salt, then still finds what was cached. Null for an address
      * that isn't the server's (no credentials in it): the address itself identifies that.

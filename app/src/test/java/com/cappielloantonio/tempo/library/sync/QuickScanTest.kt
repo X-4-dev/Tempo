@@ -703,7 +703,7 @@ class QuickScanTest {
         assertEquals(2, count("SELECT song_count FROM genre WHERE id = 'g1'")) // recounted: s1, s3
     }
 
-    // ---- Genre counts (v1 review LIB-4) ------------------------------------------------------------
+    // ---- Genre counts ------------------------------------------------------------
 
     private fun genreCounts(id: String) = "${count("SELECT song_count FROM genre WHERE id = '$id'")}/${count("SELECT album_count FROM genre WHERE id = '$id'")}"
 

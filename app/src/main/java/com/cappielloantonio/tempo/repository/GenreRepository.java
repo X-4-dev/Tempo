@@ -21,7 +21,7 @@ public class GenreRepository {
      * All genres sorted by name, or {@code size} random ones, from the local copy (never the
      * server: plan deviation 20). Before the genres are synced, none; null when the read fails.
      * Once the library has sound genres, the random sample is the Library page's tiles instead: every
-     * family with songs, most songs first, no shuffle and no cut (owner 2026-11-22, spec §5.4).
+     * family with songs, most songs first, no shuffle and no cut.
      */
     @NonNull
     public MutableLiveData<List<Genre>> getGenres(boolean random, int size) {
@@ -42,7 +42,7 @@ public class GenreRepository {
     }
 
     /**
-     * AudioMuse's genre tree for the "See all" page (owner 2026-11-22, board 4); empty until the
+     * AudioMuse's genre tree for the "See all" page; empty until the
      * library has switched to sound genres, which keeps the page's tiles.
      */
     @NonNull

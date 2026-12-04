@@ -5,7 +5,7 @@ import com.cappielloantonio.tempo.search.SearchSql
 
 /**
  * Fills `song_genre.song_rowid` for rows written before the column existed (version 10), a chunk
- * at a time, then indexes it (code health PERF-1). The search reads a genre's songs as rowids from
+ * at a time, then indexes it. The search reads a genre's songs as rowids from
  * that index once it exists ([SearchSql.genreRowids]), and the old way until then.
  *
  * Not in the migration: the test library's 7.1 M genre rows took about 10 minutes to fill and

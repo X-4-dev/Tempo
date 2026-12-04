@@ -21,7 +21,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * Where an album, artist, song, genre or playlist tapped on each page goes (code health UI-B5: pinned
+ * Where an album, artist, song, genre or playlist tapped on each page goes (pinned
  * before the copied routing became Navigates' defaults). Each page's list hands its taps to the page.
  */
 @RunWith(AndroidJUnit4::class)

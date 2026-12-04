@@ -117,7 +117,7 @@ class ArtistIndexFragmentTest {
 
     @Test
     fun theListAndItsScrollbarEndJustAboveTheBottomBars() {
-        // They kept a fixed 164dp, a gap under the last artist (owner, 2026-10-22)
+        // They kept a fixed 164dp, a gap under the last artist
         jazz()
         open()
         screen.idleFor(200)

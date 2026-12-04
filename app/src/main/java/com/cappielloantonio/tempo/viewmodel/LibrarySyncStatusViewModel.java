@@ -15,7 +15,7 @@ import java.util.function.Consumer;
 
 /**
  * The local library's sync state and size, read off the main thread, for the pages that show them
- * (code health UI-C6: fragments don't query the library's DAOs). Each read answers on the main thread.
+ * (fragments don't query the library's DAOs). Each read answers on the main thread.
  */
 public class LibrarySyncStatusViewModel extends AndroidViewModel {
     /** The sync state, with the library's counts. */

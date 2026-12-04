@@ -129,7 +129,7 @@ public final class MiniPlayerBar {
 
     // Straight to the player, as the full player's buttons (PlayerControlView) do. They pressed those
     // buttons, which exist only once the full player is built after the first frame: a tap just
-    // after a cold start found none and crashed (v1 review FRAG-8)
+    // after a cold start found none and crashed
     @VisibleForTesting
     public static void playPause(@Nullable Player player) {
         if (player != null) Util.handlePlayPauseButtonAction(player);

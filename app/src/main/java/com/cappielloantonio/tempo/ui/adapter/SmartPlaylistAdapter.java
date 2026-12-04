@@ -97,7 +97,7 @@ public class SmartPlaylistAdapter extends BindingListAdapter<SmartListItem, Item
     }
 
     /**
-     * The row's cover, as the playlists beside it (owner, 2026-10-31): Navidrome's own mosaic for its
+     * The row's cover, as the playlists beside it: Navidrome's own mosaic for its
      * smart playlists ("pl-" and the id, then its cover's version so a changed mosaic isn't taken from
      * the image cache), the current song's cover for a generator, none before a generator first
      * generated.

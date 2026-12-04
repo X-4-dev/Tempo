@@ -46,7 +46,7 @@ import java.util.List;
 import java.util.stream.Collectors;
 
 /**
- * What a sheet does with the songs it is about (code health UI-B3): queue them, play or shuffle them,
+ * What a sheet does with the songs it is about: queue them, play or shuffle them,
  * download or remove them, add them to a playlist, rate one, copy a link, start a mix. The five item
  * sheets each wrote these out themselves. Everything queued goes through the activity's one browser
  * ({@link PlayerConnection}), which outlives the sheet the tap came from, and the mini player then

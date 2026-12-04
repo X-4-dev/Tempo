@@ -49,7 +49,7 @@ public class KeyedRequestTest {
         assertEquals(2, sent.size());
     }
 
-    // Every read answers (code health DATA-1): one still unanswered is waited for, however long
+    // Every read answers: one still unanswered is waited for, however long
     @Test
     public void anUnansweredRequestIsNotSentAgain() {
         KeyedRequest<List<String>> request = new KeyedRequest<>();

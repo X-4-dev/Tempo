@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A Home or Library section's panel: the Artists A-Z card's colour and corners (owner, 2026-10-22) -->
+<!-- A Home or Library section's panel: the Artists A-Z card's colour and corners -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">
     <corners android:radius="12dp" />

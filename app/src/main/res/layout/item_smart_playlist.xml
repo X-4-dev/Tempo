@@ -12,7 +12,7 @@
     android:paddingTop="@dimen/spacing_xs"
     android:paddingBottom="@dimen/spacing_xs">
 
-    <!-- Its cover, as the playlists beside it (owner, 2026-10-31): Navidrome's mosaic for its smart
+    <!-- Its cover, as the playlists beside it: Navidrome's mosaic for its smart
          playlists, the current song's cover for a generator; the rules icon until there is one -->
     <FrameLayout
         android:id="@+id/smart_playlist_tile"

@@ -80,8 +80,8 @@ public class PlaylistRepository {
 
     /**
      * The server's playlists, or null when the request fails: an empty list read as "no playlists",
-     * which emptied Home's pinned playlists offline and left search's Playlists empty for the visit
-     * (v1 review VM-3). No initial value, as in AlbumRepository.getAlbums: an empty list handed out
+     * which emptied Home's pinned playlists offline and left search's Playlists empty for the visit.
+     * No initial value, as in AlbumRepository.getAlbums: an empty list handed out
      * before the answer hid Library's playlist section on every visit and flashed "No playlists
      * created" in the playlist chooser.
      */
@@ -389,7 +389,7 @@ public class PlaylistRepository {
         }
 
         // Emptied by removing every index the server has, in a form: in the address they went over a
-        // proxy's 8 KB limit past about 350 songs (v1 review NET-5). createPlaylist with the id and
+        // proxy's 8 KB limit past about 350 songs. createPlaylist with the id and
         // no songs is answered ok but leaves the songs (seen on Navidrome, 2026-11-08)
         App.getSubsonicClientInstance(false)
                 .getPlaylistClient()

@@ -98,7 +98,7 @@ class ListPageViewModelsTest {
 
     @Test
     fun newReleasesKeepTheReadsOrder() {
-        // Sorted newest first with the read, off the main thread (LocalReadsTest; code health VM-3)
+        // Sorted newest first with the read, off the main thread (LocalReadsTest)
         val list = albumPage(Constants.ALBUM_NEW_RELEASES).getAlbumList().also { it.observeForever { } }
 
         albumRequests.single().answer.value = listOf(
@@ -120,7 +120,7 @@ class ListPageViewModelsTest {
         assertNull(list.value)
     }
 
-    // ---- Asked once per view model (v1 review VM-5) -----------------------------------------------
+    // ---- Asked once per view model -----------------------------------------------
 
     @Test
     fun aRotationOrABackToTheListAsksTheServerNothingAgain() {

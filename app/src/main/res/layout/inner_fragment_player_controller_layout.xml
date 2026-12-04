@@ -5,7 +5,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent">
 
-    <!-- Playback speed top left, track info top right, back above the cover (owner, 2026-10-22) -->
+    <!-- Playback speed top left, track info top right, back above the cover -->
     <Button
         android:id="@+id/player_playback_speed_button"
         style="@style/Widget.Material3.Button.TextButton"

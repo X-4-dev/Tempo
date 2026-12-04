@@ -34,8 +34,8 @@ import com.cappielloantonio.tempo.viewmodel.ArtistBottomSheetViewModel;
 import com.google.android.material.bottomsheet.BottomSheetDialogFragment;
 
 /**
- * An artist's sheet: its header (photo, name, the star), then the rows of {@code R.menu.sheet_artist}
- * (code health UI-B3). Play next, Add to queue and Add to playlist take all the artist's songs, album
+ * An artist's sheet: its header (photo, name, the star), then the rows of {@code R.menu.sheet_artist}.
+ * Play next, Add to queue and Add to playlist take all the artist's songs, album
  * by album (B9, Tempus c8c28d44).
  */
 @UnstableApi

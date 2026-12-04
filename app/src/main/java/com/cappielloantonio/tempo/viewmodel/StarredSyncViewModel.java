@@ -19,7 +19,7 @@ public class StarredSyncViewModel extends AndroidViewModel {
         this(application, AppContainer.get().starredSync());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     StarredSyncViewModel(@NonNull Application application, StarredSyncRepository starredSyncRepository) {
         super(application);
 

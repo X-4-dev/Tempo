@@ -428,7 +428,7 @@
             app:useSimpleSummaryProvider="true" />
     </PreferenceScreen>
 
-    <!-- Library statistics on the topic list, above About (owner, 2026-10-31; it was on the Library
+    <!-- Library statistics on the topic list, above About (it was on the Library
          page): its size under it, and a tap shows the library's artists, albums, songs and size -->
     <Preference
         android:key="local_library_size"

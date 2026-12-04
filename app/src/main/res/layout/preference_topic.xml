@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A Settings topic on the first page: its plain icon, the topic and what it holds, an arrow to its
-     page. The topics share one panel with lines between them (owner, 2026-10-31; each was a panel of
+     page. The topics share one panel with lines between them (each was a panel of
      its own with its icon on a coloured circle) -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"

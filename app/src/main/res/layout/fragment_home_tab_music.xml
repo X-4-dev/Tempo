@@ -199,7 +199,7 @@
             android:visibility="gone"
             tools:visibility="visible">
 
-            <!-- The period as a small tonal button (owner, 2026-10-31): sentence case, 48dp to tap
+            <!-- The period as a small tonal button: sentence case, 48dp to tap
                  around a 32dp chip -->
             <FrameLayout
                 android:layout_width="wrap_content"

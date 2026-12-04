@@ -22,7 +22,7 @@ import org.robolectric.Shadows.shadowOf
 import java.io.File
 import java.util.concurrent.Executor
 
-/** The download service starts at launch only for downloads still to do (code health ST-2). */
+/** The download service starts at launch only for downloads still to do. */
 @RunWith(AndroidJUnit4::class)
 class DownloadServiceStartTest {
     private val context: Context = ApplicationProvider.getApplicationContext()
@@ -84,7 +84,7 @@ class DownloadServiceStartTest {
         assertEquals(1, startsAfterReading(manager()))
     }
 
-    // ---- Android 15's daily foreground limit (v1 review PB-7, BUILD-1) ------------------------------
+    // ---- Android 15's daily foreground limit ------------------------------
 
     @Test
     fun whenTheDailyForegroundTimeRunsOutTheServiceHoldsTheDownloadsAndStops() {
@@ -154,7 +154,7 @@ class DownloadServiceStartTest {
         }
     }
 
-    // ---- A download-location switch (v1 review UTIL-2) -------------------------------------------
+    // ---- A download-location switch -------------------------------------------
 
     @Test
     fun afterASwitchDownloadsWaitForTheRestartThatMovesTheCache() {

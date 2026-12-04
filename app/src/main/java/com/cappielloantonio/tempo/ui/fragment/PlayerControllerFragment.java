@@ -483,7 +483,7 @@ public class PlayerControllerFragment extends Fragment {
     }
 
     private void initPlaybackSpeedButton() {
-        // Speed and the track details are buttons at the top again (owner, 2026-10-22), not a
+        // Speed and the track details are buttons at the top again, not a
         // menu behind the meta line. Each speed change comes back through applySavedPlaybackSpeed
         playbackSpeedButton.setOnClickListener(view ->
                 new PlaybackSpeedDialog().show(requireActivity().getSupportFragmentManager(), null));

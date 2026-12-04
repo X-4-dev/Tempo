@@ -14,7 +14,7 @@ import com.cappielloantonio.tempo.util.DownloadUtil
  * each on a fixed id and updated with a count and the last titles. Every song had a notice of its
  * own on an id that went up by one, so a large batch filled the shade (Android keeps about 50) and
  * the ids grew into the library sync's (92), the resume notice's (126) and the player's (1001),
- * replacing them; the group titles were English only (v1 review PB-6, BUILD-6).
+ * replacing them; the group titles were English only.
  *
  * A batch ends when the download manager goes idle with nothing left to download: the next one
  * counts from zero again, and its notice replaces the last. Downloads paused (waiting for Wi-Fi)

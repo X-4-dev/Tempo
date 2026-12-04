@@ -5,7 +5,7 @@ import com.cappielloantonio.tempo.smartplaylist.SmartPlaylistRow
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** A Navidrome smart playlist's cover (owner, 2026-10-31): its mosaic, fetched again when it changes. */
+/** A Navidrome smart playlist's cover: its mosaic, fetched again when it changes. */
 class SmartPlaylistCoverTest {
     private fun row(coverVersion: String?) =
         SmartPlaylistRow("5PPT", "Tango", null, false, "test", null, 25, null, coverVersion)

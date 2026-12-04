@@ -75,7 +75,7 @@
             android:tag="end_above_bottom_bars">
 
             <!-- Shuffle, Mix and the star, then the biography, on one panel, as the album page's
-                 header (owner, 2026-10-31; each had a panel of its own) -->
+                 header (each had a panel of its own) -->
             <LinearLayout
                 android:id="@+id/artist_page_header_panel"
                 style="@style/Widget.Tempo.SectionPanel"
@@ -297,8 +297,8 @@
                     android:paddingEnd="@dimen/spacing_lg" />
             </LinearLayout>
 
-            <!-- AudioMuse's "Sounds like" artists, right under "More like this" and made the same way
-                 (spec 2026-11-09 T7, owner 2026-11-12); never merged with it (O5) -->
+            <!-- AudioMuse's "Sounds like" artists, right under "More like this" and made the same way;
+                 never merged with it (O5) -->
             <LinearLayout
                 android:id="@+id/sounds_like_artist_sector"
                 style="@style/Widget.Tempo.SectionPanel"

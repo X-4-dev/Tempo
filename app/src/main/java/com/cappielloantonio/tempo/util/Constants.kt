@@ -138,6 +138,6 @@ object Constants {
     const val SHUFFLE_ORDER = "shuffle_order"
     const val SHUFFLE_ORDER_IDS = "shuffle_order_ids"
 
-    /** A MediaItem extra: the queue it was put on the player for (MediaManager.forQueue, v1 review PB-12). */
+    /** A MediaItem extra: the queue it was put on the player for (MediaManager.forQueue). */
     const val QUEUE_ID_EXTRA = "tempo.queue_id"
 }

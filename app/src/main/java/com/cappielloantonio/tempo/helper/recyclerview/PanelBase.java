@@ -11,7 +11,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.cappielloantonio.tempo.R;
 
 /**
- * What {@link PanelDecoration} and {@link ListPanelDecoration} share (code health UI-B8): the panel's
+ * What {@link PanelDecoration} and {@link ListPanelDecoration} share: the panel's
  * margin, corners and paint, the grid row of a position, and following the list's adapter.
  */
 abstract class PanelBase extends RecyclerView.ItemDecoration {

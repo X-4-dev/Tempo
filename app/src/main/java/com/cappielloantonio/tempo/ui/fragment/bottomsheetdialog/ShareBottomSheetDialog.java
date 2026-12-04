@@ -28,7 +28,7 @@ import java.util.List;
 
 /**
  * A share link's sheet: its header (cover, description, expiry), then the rows of
- * {@code R.menu.sheet_share} (code health UI-B3). Delete link asks first ({@link DeleteShareDialog}).
+ * {@code R.menu.sheet_share}. Delete link asks first ({@link DeleteShareDialog}).
  */
 public class ShareBottomSheetDialog extends BottomSheetDialogFragment {
     private Share share;

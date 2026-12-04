@@ -6,7 +6,7 @@ import java.util.Map;
 /**
  * The user's own stars and unstars, on top of what the server last said (see {@link #resolve}).
  * Lists showing an item {@link #listen} for its star changing, so a shown row follows a star set
- * elsewhere, such as from the row's sheet (code health LIB-D1, J8).
+ * elsewhere, such as from the row's sheet.
  */
 public final class FavoriteRegistry {
     public enum Kind {SONG, ALBUM, ARTIST}

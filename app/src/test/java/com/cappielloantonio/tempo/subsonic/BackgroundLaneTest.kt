@@ -228,7 +228,7 @@ class BackgroundLaneTest {
         assertEquals(listOf("/rest/fg", "/rest/bg", "/rest/fg"), received.toList())
     }
 
-    // Start-up work waits until nothing is loading (FOLLOWUPS 1.13: the listening check after start-up settles)
+    // Start-up work waits until nothing is loading (the listening check after start-up settles)
     @Test
     fun busyWhileAForegroundOrBackgroundCallIsInFlight() {
         val lane = BackgroundLane(quietMillis = 50, maxWaitMillis = 10_000)

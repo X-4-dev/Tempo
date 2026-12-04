@@ -132,7 +132,7 @@ class AlbumRepositoryRequestsTest {
     private fun firstAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(3) == 1900 }
     private fun lastAlbumCall() = server.calls("getAlbumList2").single { it.arg<Int>(4) == 1900 }
 
-    // ---- Home's listening sections from the local copy once a listening check has run (FOLLOWUPS 1.13, 2)
+    // ---- Home's listening sections from the local copy once a listening check has run
 
     @Test
     fun starredAlbumsComeFromTheLocalCopyOnceAListeningCheckHasRun() {

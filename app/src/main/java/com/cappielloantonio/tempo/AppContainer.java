@@ -27,7 +27,7 @@ import com.cappielloantonio.tempo.sonic.SonicRepository;
 import java.util.function.Supplier;
 
 /**
- * The app's repositories, one of each, built when first asked for (code health VM-1). View models
+ * The app's repositories, one of each, built when first asked for. View models
  * take theirs through their constructor; their public constructor (the one the default
  * ViewModelProvider factory calls) asks this container. Repositories hold no state of their own,
  * so one instance serves every screen; tests pass mocks to a view model's constructor instead, or

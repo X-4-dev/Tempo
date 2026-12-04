@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The player's times without Media3's leading zero (owner, 2026-10-31). */
+/** The player's times without Media3's leading zero. */
 class TimeLabelTest {
     @Test
     fun dropsTheLeadingZeroOfTheMinutes() {

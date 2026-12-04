@@ -11,7 +11,7 @@ import java.util.function.LongSupplier;
 
 /**
  * One request's answer, shared by every caller that asks while it is on its way or for a while
- * after it answered (code health DATA-9: the one cache policy). Several screens asking for the same
+ * after it answered (the one cache policy). Several screens asking for the same
  * list at about the same time send one request.
  *
  * <ul>

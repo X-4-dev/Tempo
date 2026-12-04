@@ -17,7 +17,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * What the main thread reads from DownloadUtil while the io lane holds its lock, opening the
- * download and streaming caches at start-up (v1 review PB-8): the streaming cache setting and a
+ * download and streaming caches at start-up: the streaming cache setting and a
  * tracker already built answer at once, without waiting for the lock.
  */
 @OptIn(markerClass = [UnstableApi::class])

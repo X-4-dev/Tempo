@@ -6,7 +6,7 @@ import android.os.Handler;
  * Runs {@code tick} every {@code intervalMs} while told playback is on, with at most one tick
  * pending at any time, and none after {@link #stop()}. For a progress bar that follows the player.
  * The mini player used to make a new handler and a new self-reposting runnable on every start and
- * cancel only the newest, so earlier chains kept ticking in the background (code health UI-C1).
+ * cancel only the newest, so earlier chains kept ticking in the background.
  */
 public final class ProgressTicker {
     private final Handler handler;

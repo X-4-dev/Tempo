@@ -26,7 +26,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * `DatabaseWorker.read` blocks its caller until every write asked for before it has landed, and
- * the app calls it from the main thread (archive/handoff/CODE_HEALTH_ROADMAP.md DATA-2: the queue-loaded
+ * the app calls it from the main thread (the queue-loaded
  * check at start-up and after login, saving the play queue, Home's offline stars). These pin both
  * halves before Phase 3 makes those reads asynchronous: the ordering must stay, the blocking must go.
  *

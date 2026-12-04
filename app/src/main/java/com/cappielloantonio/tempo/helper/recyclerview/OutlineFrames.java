@@ -83,7 +83,7 @@ public final class OutlineFrames extends RecyclerView.ItemDecoration {
      * As UIUtil.showSection, for a section given outlines by {@link #frame}: shows it when
      * {@code items} has any and hides it otherwise, takes the outlines away, and remembers
      * {@code rows} (none when empty) for the next start. Null is an answer too: the section's read
-     * couldn't load (code health DATA-1, VM-2), so it is hidden at once, as an empty one, rather
+     * couldn't load, so it is hidden at once, as an empty one, rather
      * than waiting out the give-up time; the rows remembered stay, for the next start.
      *
      * @return whether there is a list to give the section's adapter, empty or not

@@ -7,7 +7,7 @@ import com.cappielloantonio.tempo.subsonic.models.Playlist
 
 /**
  * A playlist pinned to Home: the `playlist` table. Owned by the database, not by the server's
- * response model [Playlist], so a field the API gains can't change the table (v1 review DATA-2).
+ * response model [Playlist], so a field the API gains can't change the table.
  * The columns are those Playlist had when it was the entity.
  *
  * A pin belongs to the login that made it ([serverId], [user]; code review 2026-11-11, Q5): Home

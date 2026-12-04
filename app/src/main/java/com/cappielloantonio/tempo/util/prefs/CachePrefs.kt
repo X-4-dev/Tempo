@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.util.prefs
 
 import com.cappielloantonio.tempo.util.Constants
 
-/** Caches, storage and downloads (code health ARCH-2). */
+/** Caches, storage and downloads. */
 object CachePrefs {
     val imageCacheSize by intText("image_cache_size", 500)
     val imageSize by intText("image_size", -1)

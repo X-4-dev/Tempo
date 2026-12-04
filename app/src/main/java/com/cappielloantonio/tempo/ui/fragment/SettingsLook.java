@@ -73,7 +73,7 @@ final class SettingsLook {
 
     /**
      * A panel behind each run of rows, ending at a category title. The topic list (no titles) is one
-     * panel with a line between topics (owner, 2026-10-31; each topic was a panel of its own).
+     * panel with a line between topics (each topic was a panel of its own).
      */
     static final class Panels extends PanelDecoration {
         private final PreferenceGroup screen;

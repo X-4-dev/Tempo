@@ -19,7 +19,7 @@ import java.util.List;
 /**
  * What the player is playing and how much of a list it is given. Text for the screen is
  * {@link MediaText}, the transcode choice {@link StreamPolicy}, addresses {@link MediaUrls}, and
- * the minimum-rating filter {@code RatingRepository.filterByMinimum} (code health ARCH-3).
+ * the minimum-rating filter {@code RatingRepository.filterByMinimum}.
  */
 public class MusicUtil {
     /** Whether a queue item is a song from the server. */

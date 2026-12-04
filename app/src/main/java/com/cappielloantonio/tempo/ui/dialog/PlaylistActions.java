@@ -46,7 +46,7 @@ public final class PlaylistActions {
     /**
      * The playlist row's menu. A list showing playlists refreshes on its own after an edit or a delete
      * (PlaylistRepository.getPlaylistsChanged, once the server has the change): it used to refetch
-     * 100 ms after the dialog closed, which raced the write (code health UI-B8).
+     * 100 ms after the dialog closed, which raced the write.
      */
     public static void showMenu(Fragment host, Playlist playlist) {
         PlaylistRepository repository = AppContainer.get().playlists();

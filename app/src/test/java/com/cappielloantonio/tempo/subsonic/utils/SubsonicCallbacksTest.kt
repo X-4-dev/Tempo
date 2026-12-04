@@ -107,7 +107,7 @@ class SubsonicCallbacksTest {
         assertEquals(listOf("failed", "failed", "failed"), events)
     }
 
-    // ---- Answers for an account no longer in use (code health NET-3) ----------------------------
+    // ---- Answers for an account no longer in use ----------------------------
 
     @Test
     fun aReadAnsweredAfterASwitchOfAccountAnswersCouldntLoad() {

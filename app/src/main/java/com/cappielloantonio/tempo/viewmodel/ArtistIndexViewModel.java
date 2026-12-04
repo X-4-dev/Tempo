@@ -96,8 +96,8 @@ public class ArtistIndexViewModel extends AndroidViewModel {
 
     /**
      * Every album artist of the active library, A–Z. Read once, and again when the page asks after a
-     * failed read, after a sync has ended since, or when another library was chosen (v1 review VM-6:
-     * a page kept on the back stack showed its first list, or its first failure, for as long as it lived).
+     * failed read, after a sync has ended since, or when another library was chosen (a page kept on
+     * the back stack showed its first list, or its first failure, for as long as it lived).
      */
     @NonNull
     public LiveData<List<IndexArtist>> getArtists() {

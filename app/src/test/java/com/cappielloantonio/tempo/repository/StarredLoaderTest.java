@@ -152,7 +152,7 @@ public class StarredLoaderTest {
         assertEquals(2, requests.size());
     }
 
-    // ---- From the local copy once a listening check has run (FOLLOWUPS 1.13, 2) --------------------
+    // ---- From the local copy once a listening check has run --------------------
 
     private final List<java.util.function.Consumer<Starred2>> localReads = new ArrayList<>();
     private final StarredLoader localFirst = new StarredLoader(localReads::add, requests::add, mainThread, clock);

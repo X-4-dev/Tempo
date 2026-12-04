@@ -6,8 +6,7 @@ import java.util.concurrent.atomic.AtomicLong
 
 /**
  * Which account the app is signed in to, as an epoch that moves on whenever the server or user
- * changes (a login, a logout, another account), not when only the address in use changes (code
- * health NET-2, NET-3).
+ * changes (a login, a logout, another account), not when only the address in use changes.
  *
  * - What holds data of one account registers with [onSwitch] and is cleared on a switch: starred
  *   lists, the local loves, the stream choices kept for seeks.

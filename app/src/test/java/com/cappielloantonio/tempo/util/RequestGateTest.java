@@ -9,7 +9,7 @@ public class RequestGateTest {
     private long now = 1_000;
     private final RequestGate gate = new RequestGate(() -> now);
 
-    // Every read answers (code health DATA-1): in flight until answered, however long
+    // Every read answers: in flight until answered, however long
     @Test
     public void aRequestInFlightIsNotSentAgainHoweverLongItTakes() {
         assertNotNull(gate.trySend("a"));

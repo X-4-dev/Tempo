@@ -12,7 +12,7 @@ import org.mockito.Mockito.times
 import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
-/** The download table in memory (code health DATA-8): read once, kept current by the writes. */
+/** The download table in memory: read once, kept current by the writes. */
 class DownloadIndexTest {
     private lateinit var database: FakeDatabase
     private lateinit var dao: DownloadDao

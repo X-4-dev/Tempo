@@ -15,7 +15,7 @@ import java.lang.reflect.Method
  * the test JVM. In a heap dump 7 minutes in (2026-11-08, Eclipse MAT), Mockito's MockMethodDispatcher
  * held 142 MainActivity and 616 Application instances from earlier tests, and the themes they kept
  * took 1 GB of the 1.7 GB live; the live heap grew with every screen test until near the 4 GB cap.
- * See handoff/TESTING.md, "Memory".
+ * See docs/testing.md, "Memory".
  */
 class TestApplication : Application(), TestLifecycleApplication {
     // App.getContext() outside a mocked App (a library closing in a test's tearDown): App itself never starts here

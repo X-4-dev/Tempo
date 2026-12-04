@@ -12,7 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import java.io.IOException
 
-/** One more try for an API read that met a busy server; none for anything else (code health NET-6). */
+/** One more try for an API read that met a busy server; none for anything else. */
 class ApiRetryTest {
     private val server = MockWebServer()
     private var offline = false

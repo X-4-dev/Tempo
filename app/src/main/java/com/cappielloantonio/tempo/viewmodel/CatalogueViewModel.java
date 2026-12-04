@@ -20,7 +20,7 @@ import java.util.Random;
 import kotlinx.coroutines.CoroutineScope;
 
 /**
- * A catalogue page: pages of items in the chosen order (code health VM-7: the album and artist
+ * A catalogue page: pages of items in the chosen order (the album and artist
  * catalogues were twins). Each sort gives new pages; choosing Random again reshuffles. The order,
  * its seed and its name are kept in the {@link SavedStateHandle}, so they outlive the process (VM-4).
  */

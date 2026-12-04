@@ -286,7 +286,7 @@ public class HomeViewModelTest {
         }
     }
 
-    // A refresh straight after a playlist change can be answered before the request ahead of it (v1 review VM-9)
+    // A refresh straight after a playlist change can be answered before the request ahead of it
     @Test
     public void anOlderServerAnswerLandingLastIsDropped() {
         HomeViewModel viewModel = viewModel();

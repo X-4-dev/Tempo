@@ -157,7 +157,7 @@ class LibraryFragmentTest {
 
     @Test
     fun withNoPlayerThePageEndsJustAboveTheBottomBar() {
-        // It kept room for the mini-player too, a gap under Reorganize (owner, 2026-10-22)
+        // It kept room for the mini-player too, a gap under Reorganize
         open()
         screen.idleFor(200)
 
@@ -456,7 +456,7 @@ class LibraryFragmentTest {
         assertEquals(R.id.library_album_sector, shownSections()[3])
     }
 
-    // ---- The Blend card (spec 2026-11-09 T5, owner 2026-11-11) ---------------------------------
+    // ---- The Blend card ---------------------------------
 
     private fun withNetwork(offline: Boolean, block: () -> Unit) {
         val network = org.mockito.Mockito.mockStatic(com.cappielloantonio.tempo.util.NetworkUtil::class.java)

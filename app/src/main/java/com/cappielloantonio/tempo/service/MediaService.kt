@@ -66,10 +66,10 @@ private const val TAG = "MediaService"
 private const val RESUME_CHANNEL_ID = "playback_resume"
 private const val RESUME_NOTIFICATION_ID = 0x7e
 
-// How long the pre-cache waits for the player's events to settle (code health PB-12)
+// How long the pre-cache waits for the player's events to settle
 private const val PRELOAD_DEBOUNCE_MS = 500L
 
-// How often the position is saved while playing (code health PB-8)
+// How often the position is saved while playing
 internal const val POSITION_SAVE_MS = 30_000L
 
 // How far the player's back and on buttons move, as in video players
@@ -84,8 +84,7 @@ internal fun ExoPlayer.Builder.withSeekIncrements(): ExoPlayer.Builder =
  * The playback service: the ExoPlayer, its listener (scrobbling, continuous play, resume point,
  * shuffle/repeat), error recovery, and the media session with shuffle and repeat buttons in its
  * notification. (Until 2026-10-19 this was BasePlaybackService plus one MediaService per flavor;
- * the tempo flavor's added Cast and Android Auto. Tempo's own, not Tempus's BaseMediaService:
- * archive/handoff/PHASE_B_PLAN.md, F2.)
+ * the tempo flavor's added Cast and Android Auto. Tempo's own, not Tempus's BaseMediaService: F2)
  */
 @UnstableApi
 class MediaService : MediaLibraryService() {
@@ -101,7 +100,7 @@ class MediaService : MediaLibraryService() {
          * Whether swiping the app away leaves the service running: only while music plays, is
          * loading, or PlaybackRecovery is retrying a network error. ExoPlayer keeps playWhenReady
          * on at the end of the queue and after an error recovery gave up, so the service and its
-         * stale notification stayed until the system killed the process (v1 review PB-4).
+         * stale notification stayed until the system killed the process.
          */
         @JvmStatic
         fun keepsRunningWhenSwipedAway(playWhenReady: Boolean, items: Int, state: Int, recovering: Boolean): Boolean =
@@ -119,7 +118,7 @@ class MediaService : MediaLibraryService() {
 
     private val locale = AppLocale.Holder()
 
-    // Its notifications and messages in the in-app language on Android 11 and 12 too (v1 review UTIL-3)
+    // Its notifications and messages in the in-app language on Android 11 and 12 too
     override fun getResources(): Resources = locale.resources(baseContext, super.getResources())
 
     override fun onCreate() {
@@ -148,7 +147,7 @@ class MediaService : MediaLibraryService() {
     }
 
     // Android 12+ refuses a foreground start from the background (a resumption from a headset can
-    // be one): a notification to tap instead of a silent failure (code health PB-13)
+    // be one): a notification to tap instead of a silent failure
     private val foregroundBlockedListener = object : Listener {
         override fun onForegroundServiceStartNotAllowedException() {
             Log.w(TAG, "Playback could not start in the foreground from the background")
@@ -276,7 +275,7 @@ class MediaService : MediaLibraryService() {
         destroyed = true
         running = false
         preloadHandler.removeCallbacks(preloadNow)
-        // Where the queue was left, also when the service goes while playing (code health PB-8)
+        // Where the queue was left, also when the service goes while playing
         positionSaver.removeCallbacks(savePosition)
         if (player.mediaItemCount > 0) MediaManager.saveQueueState(player)
         QueuePreloader.cancel()
@@ -374,7 +373,7 @@ class MediaService : MediaLibraryService() {
     }
 
     // While playing, where the queue is gets saved every POSITION_SAVE_MS: a process killed mid-song
-    // came back at the last pause or track change, minutes earlier (code health PB-8). A position
+    // came back at the last pause or track change, minutes earlier. A position
     // alone goes to queue_resume, which no screen observes (QueueManager.saveState)
     private val positionSaver = Handler(Looper.getMainLooper())
     private val savePosition = object : Runnable {
@@ -501,7 +500,7 @@ class MediaService : MediaLibraryService() {
                     MediaManager.saveChronology(oldPosition.mediaItem)
                 }
                 // The new song is marked last played by onMediaItemTransition (REASON_AUTO): it was
-                // written twice on every automatic track change (v1 review PB-10)
+                // written twice on every automatic track change
             } else if (reason == Player.DISCONTINUITY_REASON_SEEK && oldPosition.mediaItemIndex != newPosition.mediaItemIndex) {
                 // A skip to another track: scrobble the one being left if enough of it was played
                 if (MusicUtil.isMusic(oldPosition.mediaItem?.mediaMetadata)) {
@@ -569,7 +568,7 @@ class MediaService : MediaLibraryService() {
         }
 
         // Play pressed with an empty player and no app (a headset, the system's media controls,
-        // MediaButtonReceiver): the current queue, where it was left (code health PB-6)
+        // MediaButtonReceiver): the current queue, where it was left
         override fun onPlaybackResumption(
             mediaSession: MediaSession,
             controller: ControllerInfo
@@ -628,7 +627,7 @@ class MediaService : MediaLibraryService() {
             }
             // An item with no address (a play-from-search or a media id from an assistant) built a
             // MediaItem the player can't load: checkNotNull(localConfiguration) failed when it was
-            // set. Nothing searches or looks ids up here, so they are dropped (v1 review PB-5)
+            // set. Nothing searches or looks ids up here, so they are dropped
             val playable = mediaItems.filter { it.requestMetadata.mediaUri != null }
             if (playable.isEmpty()) {
                 return Futures.immediateFailedFuture(UnsupportedOperationException("No item with an address to play"))
@@ -637,7 +636,7 @@ class MediaService : MediaLibraryService() {
                 val mediaMetadata = mediaItem.mediaMetadata
 
                 // No artist stays blank: the old fallback to the "uri" extra (from radio items)
-                // showed a song's tempo://song/ address instead (v1 review PB-9)
+                // showed a song's tempo://song/ address instead
                 val artist = mediaMetadata.artist ?: ""
                 val newMetadata = mediaMetadata.buildUpon()
                     .setArtist(artist)
@@ -691,12 +690,12 @@ class MediaService : MediaLibraryService() {
     }
 
     // Moving on or off Wi-Fi re-checks the pre-cache: preload() stops it on a metered network
-    // (when Wi-Fi only) and restarts it on an unmetered one (NetworkMonitor, code health NET-4)
+    // (when Wi-Fi only) and restarts it on an unmetered one (NetworkMonitor)
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (now.unmetered != before.unmetered || !now.online) preloadQueue()
     }
 
-    // The pre-cache waits for the downloads to be read at start-up (v1 review PB-8): once the tracker
+    // The pre-cache waits for the downloads to be read at start-up: once the tracker
     // is built it runs again, and stops listening (each download's change would rerun it otherwise)
     private val downloadsChanged: Runnable = object : Runnable {
         override fun run() {

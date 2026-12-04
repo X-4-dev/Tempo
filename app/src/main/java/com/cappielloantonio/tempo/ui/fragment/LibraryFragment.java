@@ -235,7 +235,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
             return true;
         });
         bind.genreCatalogueSampleTextViewRefreshable.setOnLongClickListener(view -> {
-            // Sound genres' tiles are the families, most songs first: nothing to shuffle (owner 2026-11-22)
+            // Sound genres' tiles are the families, most songs first: nothing to shuffle
             if (com.cappielloantonio.tempo.library.LocalLibrary.soundGenresNow()) return false;
             libraryViewModel.refreshGenreSample();
             return true;
@@ -257,7 +257,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
     }
 
     /**
-     * The Blend's section (spec 2026-11-09 T5; its own in Reorganize, owner 2026-11-11): a card into the
+     * The Blend's section (its own in Reorganize): a card into the
      * Blend page, shown while AudioMuse's Song Alchemy can be used (offered, online).
      */
     private void initBlendEntry() {
@@ -458,7 +458,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
         });
     }
 
-    /** The user's shares, moved from Home (owner, 2026-10-30): a paged grid of up to ten rows, as there. */
+    /** The user's shares, moved from Home: a paged grid of up to ten rows, as there. */
     private void initSharesView() {
         bind.sharesRecyclerView.setHasFixedSize(true);
 
@@ -580,7 +580,7 @@ public class LibraryFragment extends Fragment implements Navigates, SmartPlaylis
 
     /**
      * Asks for the playlist sample, the page's one server request, so the first visit draws it from
-     * memory. The other samples read the local copy when the page opens (owner, 2026-10-17).
+     * memory. The other samples read the local copy when the page opens.
      */
     public static void prefetch(FragmentActivity activity) {
         new ViewModelProvider(activity).get(LibraryViewModel.class).prefetch();

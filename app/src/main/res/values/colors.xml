@@ -16,7 +16,7 @@
     <color name="md_theme_light_errorContainer">#FFDAD6</color>
     <color name="md_theme_light_onError">#FFFFFF</color>
     <color name="md_theme_light_onErrorContainer">#410002</color>
-    <!-- Slate (owner, 2026-10-31; was Indigo): a cool steel blue with the violet taken out.
+    <!-- Slate (was Indigo): a cool steel blue with the violet taken out.
          Surfaces carry a faint cast of the same hue, so the chrome (page, search fields, mini
          player, bottom nav) belongs to the same family as the buttons and links -->
     <color name="md_theme_light_background">#F7F9FB</color>

@@ -19,7 +19,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * Pages whose list couldn't be loaded say so (code health DATA-1: every read answers, null when it
+ * Pages whose list couldn't be loaded say so (every read answers, null when it
  * fails). Before, the request answered nothing and each page stayed loading for good.
  */
 @RunWith(AndroidJUnit4::class)

@@ -149,7 +149,7 @@ class ListeningCheckTest {
         assertEquals(listOf("y" to 3_000L), albums)
     }
 
-    // ---- Home reads its listening sections from the local copy once a check has run (FOLLOWUPS 1.13, 2)
+    // ---- Home reads its listening sections from the local copy once a check has run
 
     @Test
     fun aCheckMarksTheListeningDataChecked() {

@@ -8,9 +8,9 @@ import java.util.*
 
 /**
  * A song (or folder) as the server sends it. The app database keeps songs as
- * [com.cappielloantonio.tempo.model.SongColumns] (v1 review DATA-2). Final: Parcelize writes only the
+ * [com.cappielloantonio.tempo.model.SongColumns]. Final: Parcelize writes only the
  * primary-constructor properties of the class it is on, so a subclass parcelled its id alone and a
- * song sheet restored after process death showed no title or artist (v1 review DATA-3).
+ * song sheet restored after process death showed no title or artist.
  */
 @Keep
 @Parcelize

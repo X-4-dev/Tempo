@@ -27,7 +27,7 @@ public class DotsIndicatorDecoration extends RecyclerView.ItemDecoration {
     private final Paint inactivePaint = new Paint();
     private final Paint activePaint = new Paint();
 
-    /** Dots for a paged row, as every one in the app has them (code health UI-B8). */
+    /** Dots for a paged row, as every one in the app has them. */
     @NonNull
     public static DotsIndicatorDecoration forPages(@NonNull Context context) {
         Resources resources = context.getResources();

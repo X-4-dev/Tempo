@@ -22,7 +22,7 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * The download table in memory, by song id: read once, off the main thread, and kept current by
- * DownloadRepository's writes (code health DATA-8). Mapping a queue looked each downloaded song's
+ * DownloadRepository's writes. Mapping a queue looked each downloaded song's
  * file up in the table, twice, through a one-second memo, and from the main thread too (track info,
  * the Downloads page's Remove).
  *

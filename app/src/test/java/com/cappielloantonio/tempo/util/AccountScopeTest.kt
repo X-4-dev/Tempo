@@ -15,7 +15,7 @@ import org.mockito.Mockito.CALLS_REAL_METHODS
 import org.mockito.Mockito.mockStatic
 
 /**
- * Switching account (code health NET-2, NET-3): the real App.getSubsonicClientInstance and
+ * Switching account: the real App.getSubsonicClientInstance and
  * refreshSubsonicClient over in-memory preferences.
  */
 class AccountScopeTest {

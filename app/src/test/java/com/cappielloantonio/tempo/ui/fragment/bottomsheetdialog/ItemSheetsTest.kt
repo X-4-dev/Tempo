@@ -49,7 +49,7 @@ import org.robolectric.annotation.SQLiteMode
 
 /**
  * What the song, album, artist, downloaded and share sheets offer and what each row does, pinned
- * before they move to menu resources and MediaActions (code health UI-B3). Rows are found by their
+ * before they move to menu resources and MediaActions. Rows are found by their
  * label, so the tests hold whichever way the rows are built.
  */
 @RunWith(AndroidJUnit4::class)

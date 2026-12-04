@@ -1,5 +1,5 @@
 <resources>
-    <!-- Spacing on the 4dp grid (archive/handoff/ui-review, tier 2; DesignSystemTest) -->
+    <!-- Spacing on the 4dp grid (DesignSystemTest) -->
     <dimen name="spacing_xs">4dp</dimen>
     <dimen name="spacing_sm">8dp</dimen>
     <dimen name="spacing_md">12dp</dimen>

@@ -10,7 +10,7 @@ import java.util.Map;
 /**
  * A long-press on one of Home's ranked sections (Most played, Last played, Recently added, New
  * releases, Your top songs) shows its next 20, in the same order, and the first 20 again after
- * the last (owner, 2026-10-28). Refetching gave the same 20, so the press looked like it did
+ * the last. Refetching gave the same 20, so the press looked like it did
  * nothing; shuffling would have broken the ranking. Each section asks for one page more than it
  * shows, up to {@link #PAGES} pages.
  */

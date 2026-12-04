@@ -141,7 +141,7 @@ class LibraryQueryPlanTest {
         assertTrue(plan, plan.contains("index_song_value_song_rowid"))
     }
 
-    // ---- Home's listening sections from the local copy (FOLLOWUPS 1.13, 2) ------------------------
+    // ---- Home's listening sections from the local copy ------------------------
 
     @Test
     fun lovedSongsReadOnlyTheLovedRowsNewestFirst() {

@@ -16,7 +16,7 @@ import org.robolectric.annotation.Config
 
 /**
  * The application's and the services' strings in the in-app language on Android 11 and 12, where
- * AppCompat applies it only to its activities (v1 review UTIL-3): queue names were saved in the
+ * AppCompat applies it only to its activities: queue names were saved in the
  * phone's language. Robolectric runs Android 15 here, so the version is passed in, and the
  * language comes from Settings: on 15 AppCompat keeps it in the system's LocaleManager, which
  * Robolectric doesn't store (AppCompat's own answer, used once an activity has read it, was checked

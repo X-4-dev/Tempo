@@ -106,7 +106,7 @@ public class MediaManager {
      *
      * Until the app's first frame is drawn ({@link #firstFrameDrawn}) the connection waits, unless the
      * service already runs: connecting creates MediaService on the main thread (158 ms), and the
-     * start-up screen's seven browsers made it before the first frame (code health PERF-3, ST-3).
+     * start-up screen's seven browsers made it before the first frame.
      * The future is handed out at once, as before, and completes once connected; one released
      * before that never connects. The wait ends after {@link #CONNECT_WAIT_MS} in any case.
      */
@@ -601,7 +601,7 @@ public class MediaManager {
 
     /**
      * The service's own load of the current queue, for playback resumed without the app (a headset's
-     * play button, the system's media controls: code health PB-6). {@code onLoaded} gets it on the
+     * play button, the system's media controls). {@code onLoaded} gets it on the
      * main thread, null when there is nothing to play. The queue becomes the one on the player, so
      * the service saves its state without the app ever opening (PB-7).
      */
@@ -638,7 +638,7 @@ public class MediaManager {
             QueueState state = QueueState.of(browser, shownVersion);
             saveShown(shownId, state);
 
-            // Map, play, then store (code health PB-1): storing the songs and applying the cap
+            // Map, play, then store: storing the songs and applying the cap
             // no longer stand between the tap and the audio. The store runs in the same task, so
             // the next queue command sees it.
             backgroundExecutor.execute(() -> {
@@ -979,7 +979,7 @@ public class MediaManager {
      * Shuffles the queue page's rows from {@code startIndex} to {@code endIndex} (already shuffled in
      * {@code media}) into the table, and the songs after the playing one on the player to match. The
      * player can hold fewer songs than the page lists (offline only the downloaded ones), so its tail
-     * is rebuilt from the shuffled rows that are on it, not replaced by row positions (v1 review PB-2).
+     * is rebuilt from the shuffled rows that are on it, not replaced by row positions.
      */
     public static void shuffle(ListenableFuture<MediaBrowser> mediaBrowserListenableFuture, List<Child> media, int startIndex, int endIndex) {
         withBrowser(mediaBrowserListenableFuture, browser -> {
@@ -1063,7 +1063,7 @@ public class MediaManager {
 
     /**
      * Whether the queue page's {@code row} can be swiped away: every row but the song playing, which
-     * {@link #remove} keeps (the row sprang back with no word why, v1 review PB-11).
+     * {@link #remove} keeps (the row sprang back with no word why).
      */
     public static boolean removable(Player player, List<Child> rows, int row) {
         if (row < 0 || row >= rows.size()) return true;
@@ -1153,7 +1153,7 @@ public class MediaManager {
 
     /**
      * {@code items} marked with the queue they were put on the player for, so a save made before
-     * the player has them isn't stored under that queue (v1 review PB-12). Songs added later
+     * the player has them isn't stored under that queue. Songs added later
      * (Add to queue, Play next, mixes, continuous play, a shuffled tail) get their queue's mark
      * through {@link #forQueueOn}; an item with no mark counts as the shown queue's.
      */
@@ -1348,7 +1348,7 @@ public class MediaManager {
     /**
      * Stores songs put on {@code player} at {@code index}. The table can hold rows the player doesn't
      * (offline, the songs not downloaded), so a player position isn't a row position, as for the
-     * queue page's edits (v1 review PB-2, which left the inserts out): the songs go after the row of
+     * queue page's edits (which left the inserts out): the songs go after the row of
      * the player's item before them, found by id ({@link #playerPlaces}' rule). Main thread.
      */
     private static void enqueueDatabase(Player player, List<Child> media, int index) {
@@ -1374,7 +1374,7 @@ public class MediaManager {
         backgroundExecutor.execute(() -> getQueueRepository().reorder(snapshot));
     }
 
-    // A drag: only the rows between from and to are written (code health PB-2)
+    // A drag: only the rows between from and to are written
     private static void moveDatabase(List<Child> media, int from, int to) {
         List<Child> snapshot = new ArrayList<>(media);
         backgroundExecutor.execute(() -> getQueueRepository().move(snapshot, from, to));

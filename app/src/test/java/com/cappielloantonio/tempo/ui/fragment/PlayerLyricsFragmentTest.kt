@@ -28,7 +28,7 @@ import org.mockito.Mockito.mockStatic
 import org.robolectric.android.controller.ActivityController
 
 /**
- * The synced-lyrics ticker (v1 review FRAG-2) runs only while the lyrics page is the one on screen.
+ * The synced-lyrics ticker runs only while the lyrics page is the one on screen.
  * Every resume added another lyrics observer, and one of them started the 250 ms loop when a song's
  * synced lyrics arrived while the page was only started (the player collapsed, the cover page
  * showing). Only onPause stopped the loop, so it then woke the main thread for as long as music

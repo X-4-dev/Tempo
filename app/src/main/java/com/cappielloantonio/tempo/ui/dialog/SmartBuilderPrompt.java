@@ -25,7 +25,7 @@ import java.util.List;
 /**
  * The smart playlist builder's prompts: a value for a card's chips, a limit of its own, and "Discard
  * changes?". Plain dialogs were gone after a rotation, the text typed with them, and their callbacks
- * held the old page (v1 review FRAG-6). A DialogFragment comes back with its text, and answers the
+ * held the old page. A DialogFragment comes back with its text, and answers the
  * builder with a fragment result on {@link #REQUEST}, which reaches the page made after a rotation.
  */
 public class SmartBuilderPrompt extends DialogFragment {

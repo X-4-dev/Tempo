@@ -239,7 +239,7 @@ class FullScan(private val engine: SyncEngine) {
 
     /**
      * A first scan writes its songs into an empty table without the song indexes and word-index
-     * triggers, and makes them once the songs are in (code health LIB-P2: 100,000 songs took 20.9 s
+     * triggers, and makes them once the songs are in (100,000 songs took 20.9 s
      * to write with them, 8.2 s without, the build after included). A library that has songs keeps them.
      */
     private fun dropIndexesForAFirstScan(state: SyncStateRow) {

@@ -26,7 +26,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 import org.robolectric.annotation.SQLiteMode
 
-/** Your top songs' full list: the library's readers may finish in any order (v1 review VM-7). */
+/** Your top songs' full list: the library's readers may finish in any order. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SongListPageTopSongsTest {

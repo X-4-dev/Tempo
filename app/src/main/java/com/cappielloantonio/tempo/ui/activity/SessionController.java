@@ -30,7 +30,7 @@ import java.util.Objects;
 import androidx.core.view.OneShotPreDrawListener;
 
 /**
- * The login (code health UI-D, out of MainActivity): where the app opens (the login page, the library
+ * The login (out of MainActivity): where the app opens (the login page, the library
  * setup page until the first Full Scan has finished, or Home), what logging in starts, and what
  * logging out forgets.
  */
@@ -162,7 +162,7 @@ final class SessionController {
         sheet.setVisibility(false);
 
         // From any page ("Server unreachable → Go to login" can come over any of them), and as the
-        // only page: nothing of the old login is left to go Back to (v1 review FRAG-1)
+        // only page: nothing of the old login is left to go Back to
         int current = Objects.requireNonNull(nav().getCurrentDestination()).getId();
         if (current == R.id.loginFragment) return;
         nav().navigate(R.id.loginFragment, null, rootOptions());

@@ -39,7 +39,7 @@ public abstract class SyncDao {
         this.database = database;
     }
 
-    // Unchanged rows aren't rewritten, only stamped seen (code health LIB-P1, ChangedUpsert). In a
+    // Unchanged rows aren't rewritten, only stamped seen (ChangedUpsert). In a
     // Room transaction (nested in the page's): its end tells Room's observers, as its own writes do
     private <T> void write(ChangedUpsert<T> upsert, List<T> rows) {
         if (rows.isEmpty()) return;
@@ -101,8 +101,7 @@ public abstract class SyncDao {
     /**
      * The songs of these albums that scan {@code scanId} didn't write: gone from them (a Quick Scan
      * writes an album's songs, then drops the rest). Deleting them all first, and writing them again,
-     * gave every song a new rowid, so new facts and words, and gaps in the rowids random picks use
-     * (code health LIB-P3).
+     * gave every song a new rowid, so new facts and words, and gaps in the rowids random picks use.
      */
     @Transaction
     public void deleteSongsOfAlbumsNotSeen(List<String> albumIds, long scanId) {
@@ -375,7 +374,7 @@ public abstract class SyncDao {
 
     /**
      * These genres' counts only: a Quick Scan's, as recounting every genre read the whole
-     * (genre, song) index, 7.1 M rows on a large library, for one changed album (v1 review LIB-4).
+     * (genre, song) index, 7.1 M rows on a large library, for one changed album.
      */
     @Transaction
     public void recountGenres(List<String> ids) {

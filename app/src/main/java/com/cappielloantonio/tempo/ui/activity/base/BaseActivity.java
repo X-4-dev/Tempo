@@ -31,7 +31,7 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onCreate(@Nullable Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // After the first frame (code health PERF-3): the download service (DownloadManager, its cache
+        // After the first frame: the download service (DownloadManager, its cache
         // and a cursor over the downloads, ST-2) and the playback service (ST-3) were made before it
         afterFirstFrame(() -> {
             // Built off the main thread, and the service started only for downloads still to do (ST-2)
@@ -40,7 +40,7 @@ public class BaseActivity extends AppCompatActivity {
             MediaManager.firstFrameDrawn();
         });
         // Once per start of the app, not again on every rotation: a dialog left open is restored
-        // by the fragment manager, and "Not now" or a denied permission was asked again (v1 review FRAG-3)
+        // by the fragment manager, and "Not now" or a denied permission was asked again
         if (savedInstanceState == null) {
             checkBatteryOptimization();
             checkPermission();
@@ -54,7 +54,7 @@ public class BaseActivity extends AppCompatActivity {
         setNavigationBarColor();
         // The one browser for this activity and its screens: connected while it is started (UI-4)
         PlayerConnection.of(this).browser();
-        // Downloads held when Android 15's daily foreground time ran out run again (v1 review PB-7)
+        // Downloads held when Android 15's daily foreground time ran out run again
         android.content.Context app = getApplicationContext();
         DownloadUtil.resumeAfterTimeout(() -> initializeDownloader(app));
     }

@@ -33,7 +33,7 @@ public class AlbumListPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().albums());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     AlbumListPageViewModel(@NonNull Application application, AlbumRepository albumRepository) {
         super(application);
 
@@ -42,7 +42,7 @@ public class AlbumListPageViewModel extends AndroidViewModel {
 
     /**
      * The page's albums. Asked for once per view model: a rotation or a Back to the page asked the
-     * server again, 500 albums for Most played, and showed an empty page meanwhile (v1 review VM-5).
+     * server again, 500 albums for Most played, and showed an empty page meanwhile.
      * Asked again when it couldn't be loaded, and for the starred albums, which are shared for 10 s
      * (StarredLoader) and must show a star changed on an album page since.
      */

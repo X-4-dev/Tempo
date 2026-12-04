@@ -27,8 +27,8 @@ import org.robolectric.annotation.SQLiteMode
 /**
  * Pages of the same kind stacked on each other, and pages re-created by a rotation: each must show
  * its own item when it is back on screen. The page view models are activity-scoped today, one
- * instance shared by every page of a kind, held apart by hand-written guards
- * (archive/handoff/CODE_HEALTH_ROADMAP.md VM-4); these pin what the user sees before Phase 8 re-scopes them.
+ * instance shared by every page of a kind, held apart by hand-written guards;
+ * these pin what the user sees before Phase 8 re-scopes them.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

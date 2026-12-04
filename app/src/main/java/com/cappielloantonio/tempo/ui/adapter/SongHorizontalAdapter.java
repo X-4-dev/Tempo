@@ -62,7 +62,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
     private final boolean showAlbum;
     // Read by the filter's thread too (disc titles, in the diff it works out)
     private volatile AlbumID3 album;
-    // Each row's place in the list before its cover (Your top songs, owner 2026-10-31)
+    // Each row's place in the list before its cover (Your top songs)
     private boolean showRanks;
     // The first row's rank: a later page of the ranking (SamplePages) goes on from the one before
     private volatile int firstRank = 1;
@@ -81,7 +81,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
     /**
      * Works out a new list's diff from the rows shown, off the main thread. It used to be done on
-     * the thread of a Filter nothing used any more (code health UI-A7). Tests replace both.
+     * the thread of a Filter nothing used any more. Tests replace both.
      */
     @VisibleForTesting
     static Executor differ = AppExecutors.serial("song-rows-diff");
@@ -196,7 +196,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
     /**
      * Whether the row shows its disc's label ("Disc 2"): only where a disc starts, and only when the
-     * album has more than one; a single disc's tracks need no heading (owner, 2026-10-28).
+     * album has more than one; a single disc's tracks need no heading.
      */
     private boolean showsDiscLabel(List<Child> list, int position) {
         return startsDisc(list, position) && (severalDiscs(list) || hasDiscTitles());
@@ -397,7 +397,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
     /*
      * A star changed elsewhere (a row's sheet, the player) redraws the rows showing that song while
-     * this list is on screen (code health LIB-D1, J8): before, a shown list kept the old star until
+     * this list is on screen: before, a shown list kept the old star until
      * the row was bound again.
      */
     private static final Object STAR = new Object();
@@ -529,7 +529,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
             if (position == RecyclerView.NO_POSITION) return false;
 
             Bundle bundle = new Bundle();
-            // A song parcels whole (a final Child), so the sheet survives process death (v1 review DATA-3)
+            // A song parcels whole (a final Child), so the sheet survives process death
             bundle.putParcelable(Constants.TRACK_OBJECT, songs.get(position));
 
             click.onMediaLongClick(bundle);
@@ -548,7 +548,7 @@ public class SongHorizontalAdapter extends RecyclerView.Adapter<SongHorizontalAd
 
     // A song without a title goes last: it threw before (UI-A7)
     // Always a copy, so the adapter never shares a caller's list (a caller shuffling it reordered
-    // the rows; v1 review VM-1)
+    // the rows)
     private static List<Child> sorted(List<Child> songs, String order) {
         List<Child> sorted = new ArrayList<>(songs);
         if (order == null) return sorted;

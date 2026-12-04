@@ -8,7 +8,7 @@ import androidx.media3.datasource.ResolvingDataSource
 
 /**
  * A queue item's cover is `tempo://cover/{coverArtId}?size=N&square=true`, resolved to the server's
- * `getCoverArt` address only as the session's bitmap loader opens it (v1 review NET-1).
+ * `getCoverArt` address only as the session's bitmap loader opens it.
  *
  * The session publishes every item's artwork address to any app that connects a controller, and to
  * the platform session's metadata. A `getCoverArt` URL carries the user name, token and salt, and

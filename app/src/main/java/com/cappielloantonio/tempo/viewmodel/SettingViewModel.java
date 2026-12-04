@@ -26,7 +26,7 @@ public class SettingViewModel extends AndroidViewModel {
         this(application, AppContainer.get().directories());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     SettingViewModel(@NonNull Application application, DirectoryRepository directoryRepository) {
         super(application);
 

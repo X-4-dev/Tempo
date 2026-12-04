@@ -5,7 +5,7 @@ import androidx.preference.PreferenceFragmentCompat
 import com.cappielloantonio.tempo.util.AppExecutors
 
 /**
- * The release build's side of the debug build's DebugTools (code health LIB-X1): no debug rows,
+ * The release build's side of the debug build's DebugTools: no debug rows,
  * and the measuring run's database removed if a debug build installed over left one (debug and
  * release share the application id).
  */

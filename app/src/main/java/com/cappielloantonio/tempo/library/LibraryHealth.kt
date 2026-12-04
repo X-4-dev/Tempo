@@ -7,8 +7,8 @@ import androidx.annotation.StringRes
 import com.cappielloantonio.tempo.R
 
 /**
- * What went wrong with the local library's file, wherever it was noticed (code health LIB-R2,
- * LIB-R5): a full disk, a disk error, a state that couldn't be read, or a damaged file that SQLite
+ * What went wrong with the local library's file, wherever it was noticed: a full disk, a disk
+ * error, a state that couldn't be read, or a damaged file that SQLite
  * removed. Only the sync mapped a full disk before; a read or a write that hit one failed without a
  * word. The library's status line (Settings, the setup page) says the last one, until the next
  * library is opened or a sync finishes.

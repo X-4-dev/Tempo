@@ -51,7 +51,7 @@ import java.util.Set;
  */
 @UnstableApi
 public class BlendFragment extends Fragment implements ClickCallback {
-    /** Variety's steps: shown n is AudioMuse's temperature n / 2 (owner, 2026-11-11). */
+    /** Variety's steps: shown n is AudioMuse's temperature n / 2. */
     private static final double STEPS_PER_UNIT = 2.0;
 
     private FragmentBlendBinding bind;

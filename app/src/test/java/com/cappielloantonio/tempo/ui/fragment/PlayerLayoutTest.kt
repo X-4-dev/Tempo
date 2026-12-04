@@ -63,7 +63,7 @@ class PlayerLayoutTest {
     private fun checkAll(widthDp: Int) {
         val player = player(widthDp)
 
-        // Playback speed and track info are back at the top (owner, 2026-10-22): full tap targets,
+        // Playback speed and track info are back at the top: full tap targets,
         // named, above the title and the cover
         val density = screens.context.resources.displayMetrics.density
         val title = player.findViewById<View>(R.id.player_media_title_label)

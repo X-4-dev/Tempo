@@ -69,7 +69,7 @@ public final class ActionSheet {
      * Adds a row to {@code rows} for every visible item of {@code menu}, in the sheet style: its icon at
      * 24dp, a divider between groups, the {@code sheet_group_danger} group in the error colour, a
      * disabled item dimmed. A tap runs {@code dismiss} (if any) and then {@code onItem}. The item sheets
-     * (song, album, artist, downloads, share: code health UI-B3) fill their rows with it under their
+     * (song, album, artist, downloads, share) fill their rows with it under their
      * own headers, and close themselves when an action is done, since some wait for an answer first;
      * for them (no {@code dismiss}) the first tap stops the rows taking more, so an action waiting for
      * its answer isn't started twice (two share links, a queue added twice).

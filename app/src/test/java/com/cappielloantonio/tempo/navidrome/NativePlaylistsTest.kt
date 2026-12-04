@@ -10,7 +10,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.fail
 import org.junit.Test
 
-/** Smart playlists through the native API: listed, created, edited, deleted (spec §3, checked in archive/handoff/SMART_PLAYLISTS.md). */
+/** Smart playlists through the native API: listed, created, edited, deleted (checked in). */
 class NativePlaylistsTest {
     private val fake = FakeNavidrome()
     private val api by lazy {

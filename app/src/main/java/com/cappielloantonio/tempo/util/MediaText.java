@@ -14,7 +14,7 @@ import java.text.DecimalFormatSymbols;
 import java.text.StringCharacterIterator;
 import java.util.Locale;
 
-/** Media text for the screen: lengths, the quality badge, track numbers, server text (code health ARCH-3). */
+/** Media text for the screen: lengths, the quality badge, track numbers, server text. */
 public final class MediaText {
     private MediaText() {
     }
@@ -98,7 +98,7 @@ public final class MediaText {
 
     /**
      * The entities lyrics and notes come with, decoded. {@code &amp;} is an ampersand (it was turned
-     * into an apostrophe: "Rock ' Roll", v1 review UTIL-4), and it goes last, so within this one
+     * into an apostrophe: "Rock ' Roll"), and it goes last, so within this one
      * pass {@code &amp;#39;} reads as the text {@code &#39;}. {@link #forceReadableString} runs it
      * after {@code Html.fromHtml} on purpose: notes and bios (Last.fm) often come encoded twice.
      */

@@ -51,7 +51,7 @@ public class DatabaseWorkerTest {
 
     @Test
     public void theQueueLaneDoesNotWaitBehindTheAppLane() throws InterruptedException {
-        // Code health PB-1: a tap's queue work isn't held up by library and sync writes
+        // A tap's queue work isn't held up by library and sync writes
         CountDownLatch release = new CountDownLatch(1);
         DatabaseWorker.write(() -> {
             try {
@@ -159,7 +159,7 @@ public class DatabaseWorkerTest {
         }
     }
 
-    // ---- The read for the main thread: answers there, never blocks (code health DATA-2) ----------
+    // ---- The read for the main thread: answers there, never blocks ----------
 
     @Test
     public void anAsyncReadSeesEveryWriteBeforeItAndAnswersThroughTheMainThread() throws InterruptedException {

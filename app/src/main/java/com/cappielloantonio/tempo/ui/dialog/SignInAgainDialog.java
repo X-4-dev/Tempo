@@ -15,7 +15,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder;
 
 /**
  * The server refuses the saved login (Subsonic error 40 or 41: its password changed, say), which
- * nothing said before: every page loaded nothing and songs didn't play (v1 review NET-6). Go to
+ * nothing said before: every page loaded nothing and songs didn't play. Go to
  * login logs out; Not now isn't asked again for a day.
  */
 @OptIn(markerClass = UnstableApi.class)

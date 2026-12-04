@@ -1106,7 +1106,7 @@ class MediaManagerTest {
         order.verify(queues).makeCurrent("T")
     }
 
-    // ---- A generator's start: the open activity's browser when there is one (FOLLOWUPS 1.13, 7) ----
+    // ---- A generator's start: the open activity's browser when there is one ----
 
     /** Counts the browsers of its own MediaManager connects; [to] is the one they get (a fresh one once [future] is closed). */
     private fun connectingCounted(to: FakeMediaBrowser = fake): MutableList<Context> {

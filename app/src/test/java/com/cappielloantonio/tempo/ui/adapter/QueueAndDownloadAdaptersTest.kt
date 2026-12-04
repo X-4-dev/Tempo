@@ -152,8 +152,8 @@ class QueueAndDownloadAdaptersTest {
         }
     }
 
-    // Code health DB-1 stopped a track change from re-reading the queue, which was what re-drew
-    // the rows: the page then kept the old song bright (emulator check H4, 2026-11-02). The rows
+    // A track change no longer re-reads the queue, which was what re-drew the rows: the page
+    // then kept the old song bright. The rows
     // follow the player's own track changes now.
     @Test
     fun aTrackChangeWithThePageOpenDimsTheSongJustPlayed() {
@@ -276,7 +276,7 @@ class QueueAndDownloadAdaptersTest {
     private fun DownloadHorizontalAdapter.subtitle(position: Int): String =
         with(screens) { list(this@subtitle).row<DownloadHorizontalAdapter.ViewHolder>(position) }.item.downloadedItemSubtitleTextView.text.toString()
 
-    // Code health UI-1: each row had a view type of its own (its position), so nothing was ever
+    // Each row had a view type of its own (its position), so nothing was ever
     // reused and a long Downloads list inflated a row per download, as SongHorizontalAdapter once did
     @Test
     fun everyRowSharesOneViewTypeSoRowsAreReused() {

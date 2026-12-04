@@ -107,7 +107,7 @@ class HomeTabMusicFragmentTest {
         assertEquals(listOf("frequent", "recent"), screen.server.calls("getAlbumList2").map { it.arg<String>(0) }.take(2))
     }
 
-    // Shares moved to Library (owner, 2026-10-30), even for an arrangement saved with it shown
+    // Shares moved to Library, even for an arrangement saved with it shown
     @Test
     fun homeAsksForNoShares() {
         screen.store.edit().putBoolean("share", true).apply()
@@ -376,7 +376,7 @@ class HomeTabMusicFragmentTest {
 
     @Test
     fun withNoPlayerHomeEndsJustAboveTheBottomBar() {
-        // It kept room for the mini-player too, a gap under Reorganize (owner, 2026-10-22)
+        // It kept room for the mini-player too, a gap under Reorganize
         screen.launch()
         screen.idleFor(200)
 

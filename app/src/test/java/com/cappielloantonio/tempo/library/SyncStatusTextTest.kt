@@ -49,7 +49,7 @@ class SyncStatusTextTest {
 
     @Test
     fun aFinishedSyncIsOneLineOfWhenAndWhat() {
-        // The counts moved behind Size (owner, 2026-10-30)
+        // The counts moved behind Size
         assertEquals("Last sync: ${date(at)}, Full sync", describe(done()))
         assertEquals("Last sync: ${date(at)}, Quick sync", describe(done(kind = ScanKind.QUICK)))
     }
@@ -82,7 +82,7 @@ class SyncStatusTextTest {
 
     @Test
     fun explainsServerScanningWithoutCallingTheLastSyncFailed() {
-        // Navidrome scans for hours after big imports (archive/handoff/OFFLINE_ARTIST_DATA.md 5.6): not an error
+        // Navidrome scans for hours after big imports: not an error
         val waited = done().apply { waitingForScan = true }
 
         assertEquals("Last sync: ${date(at)}, Full sync\nYour server is still updating. Sync again later.", describe(waited))

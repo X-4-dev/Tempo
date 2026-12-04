@@ -104,7 +104,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <!-- The open family (sound genres, owner 2026-11-22 layout A): All, its subgenres, the specifics
+            <!-- The open family (sound genres): All, its subgenres, the specifics
                  under a chosen subgenre. Filled by SearchFilterSheet. -->
             <LinearLayout
                 android:id="@+id/filters_genre_panel"
@@ -205,7 +205,7 @@
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content" />
 
-            <!-- AudioMuse's instruments: the 12 with most songs, then More instruments (owner 2026-11-22) -->
+            <!-- AudioMuse's instruments: the 12 with most songs, then More instruments -->
             <TextView
                 android:id="@+id/filters_instruments_title"
                 style="@style/TextBodySecondary"

@@ -27,7 +27,7 @@ import retrofit2.converter.gson.GsonConverterFactory;
 /**
  * One server address with one login: the Subsonic API's services for it.
  *
- * <p>Code health NET-1: every service of every Subsonic shares one Gson and one call factory (so one
+ * <p>Every service of every Subsonic shares one Gson and one call factory (so one
  * dispatcher and its request limit, and the background lane), and a Subsonic builds one Retrofit for
  * its address. Each of ten client wrappers used to build a Retrofit, a Gson and a dispatcher of its
  * own, on every address switch. The credentials and client parameters ({@link #getParams()}) are

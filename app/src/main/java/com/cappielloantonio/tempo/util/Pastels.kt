@@ -21,7 +21,7 @@ object Pastels {
 
     /**
      * A genre or decade tile: every tile is the theme's high container colour, one step up from the section
-     * panel it sits on. Only the bar on its left ([accent]) tells them apart (owner, 2026-10-22: the hint of
+     * panel it sits on. Only the bar on its left ([accent]) tells them apart (the hint of
      * pastel over the whole tile was too soft to read as a highlight).
      */
     @JvmStatic

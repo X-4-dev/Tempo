@@ -207,7 +207,7 @@ class BlendViewModel : ViewModel() {
     /** Plays the songs shown, in order or shuffled, as the blend's queue. */
     @UnstableApi
     fun playAll(browser: Supplier<ListenableFuture<MediaBrowser>?>, shuffle: Boolean, onStarted: Runnable) {
-        // A played list goes through the minimum rating (owner, 2026-11-11)
+        // A played list goes through the minimum rating
         val shown = RatingRepository.withMinimum(shownSongs())
         if (shown.isEmpty()) return
         val queue = if (shuffle) shown.shuffled() else shown

@@ -17,7 +17,7 @@ import java.lang.ref.WeakReference
  * reads every row in the sort's order: most of the album catalogue's 3–4.7 s first page on a cold
  * start (emulator pass 2026-10-17). `SELECT COUNT(*) FROM album` reads the smallest index instead.
  * Like Room's source, a write to [tables] (a sync) invalidates it; while a sync runs, at most once
- * every [SYNC_REFRESH_MS] (code health LIB-P11): every committed page re-ran each visible list's
+ * every [SYNC_REFRESH_MS]: every committed page re-ran each visible list's
  * count and page.
  */
 class CountedPagingSource<T : Any>(
@@ -70,7 +70,7 @@ class CountedPagingSource<T : Any>(
         private val open: MutableSet<CountedPagingSource<*>> = java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.WeakHashMap()))
 
         /**
-         * Invalidates every source on [db], a library being closed (v1 review LIB-3): the pager makes
+         * Invalidates every source on [db], a library being closed: the pager makes
          * its next one on the library open then, or none, instead of paging on through the old one.
          */
         @JvmStatic

@@ -27,7 +27,7 @@ import java.io.EOFException
  *
  * A song the player can't read (a malformed file, a format the decoder refuses) is skipped for the
  * next one, at most [MAX_SKIPS] in a row, so a bad song no longer leaves the player stuck in its
- * error state (code health PB-11).
+ * error state.
  *
  * Attach one per ExoPlayer in the media service and call [release] when the service is destroyed.
  */
@@ -51,7 +51,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
     // Playing steadily again ends the Tailscale outage; a short play is cached audio (owner, option B)
     private val playingSteadily = Runnable { clearTailscaleNotice() }
 
-    // A network again, or another one (NetworkMonitor, code health NET-4): retry at once
+    // A network again, or another one (NetworkMonitor): retry at once
     private val networkListener = NetworkMonitor.Listener { before, now ->
         if (recovering && now.online && (!before.online || before.network != now.network)) {
             Log.d(TAG, "Network available, retrying now")
@@ -244,7 +244,7 @@ class PlaybackRecovery(context: Context, private val player: Player) : Player.Li
         // Unreadable songs skipped in a row before the player is left in its error state
         const val MAX_SKIPS = 3
 
-        // Playing this long without an error ends a Tailscale outage (owner's option B, 2026-11-19)
+        // Playing this long without an error ends a Tailscale outage
         const val STEADY_PLAY_MS = 30_000L
     }
 }

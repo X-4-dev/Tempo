@@ -42,7 +42,7 @@ public class DownloaderManager {
 
     // The downloads Media3 knows of, by song id. Read from the main thread, the queue thread
     // (mapping songs) and the download service's callbacks, so a concurrent map, made once: it was a
-    // HashMap replaced by every new manager (code health PB-10)
+    // HashMap replaced by every new manager
     private static final Map<String, Download> downloads = new ConcurrentHashMap<>();
 
     public DownloaderManager(Context context, DataSource.Factory dataSourceFactory, DownloadManager downloadManager) {
@@ -69,7 +69,7 @@ public class DownloaderManager {
     /**
      * Whether the song's download has finished. Only a completed one: after a restart Media3's index
      * also lists the queued, running and stopped ones, which counted too, so offline a half-downloaded
-     * song stayed on the player and its stream was retried (v1 review PB-3).
+     * song stayed on the player and its stream was retried.
      */
     public boolean isDownloaded(String mediaId) {
         if (mediaId == null) return false;
@@ -101,7 +101,7 @@ public class DownloaderManager {
         return isDownloaded(mediaItem.mediaId);
     }
 
-    /** Whether any of the songs is downloaded; by id, so nothing is mapped (code health DATA-8, UI-3). */
+    /** Whether any of the songs is downloaded; by id, so nothing is mapped. */
     public boolean isAnyDownloaded(Collection<String> ids) {
         for (String id : ids) if (isDownloaded(id)) return true;
         return false;
@@ -141,7 +141,7 @@ public class DownloaderManager {
     /**
      * Removes the songs' downloads: the file, its row and the tracker's entry. By id: a download
      * request's id is its song's id (buildDownloadRequest), so the songs needn't be mapped to media
-     * items first, as every Remove did (code health DATA-8, UI-3).
+     * items first, as every Remove did.
      */
     public void remove(Collection<String> ids) {
         for (String id : ids) {
@@ -158,7 +158,6 @@ public class DownloaderManager {
         deleteAllDatabase();
         // Media3 removes each download's content from the download cache. The folder sweep that
         // followed walked the whole volume and also wiped the streaming cache, on the main thread
-        // (v1 review UTIL-1)
 
         // Forgotten at once: removed songs stayed "downloaded" until each onDownloadRemoved arrived (PB-3)
         downloads.clear();

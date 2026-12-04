@@ -23,7 +23,7 @@ public class ArtistBottomSheetViewModel extends AndroidViewModel {
         this(application, AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     ArtistBottomSheetViewModel(@NonNull Application application, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 

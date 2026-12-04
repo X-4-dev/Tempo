@@ -31,8 +31,7 @@ import retrofit2.Callback;
  * Once a listening check has stored the loves, they come from the local copy instead.
  *
  * Callers get the same lists, so they copy them before shuffling or keeping a part of them. Answers
- * always arrive on the main thread, as Retrofit's did. The sharing is an {@link AnswerCache}
- * (code health DATA-9).
+ * always arrive on the main thread, as Retrofit's did. The sharing is an {@link AnswerCache}.
  */
 public final class StarredLoader {
     /** How long an answer is shared: long enough to cover the sections of one Home load, short enough not to show old stars. */
@@ -73,7 +72,7 @@ public final class StarredLoader {
     }
 
     StarredLoader(LocalRead local, Request request, Executor mainThread, LongSupplier clock) {
-        // The local copy's loves once a listening check has stored them (FOLLOWUPS 1.13, 2): no request
+        // The local copy's loves once a listening check has stored them: no request
         // at start-up, and they show offline. Local lists take their stars from the last answer (plan
         // deviation 11). Another account's starred lists aren't this one's (NET-2, NET-3).
         starred = new AnswerCache<Starred2>(SHARE_FOR_MS, clock, mainThread,

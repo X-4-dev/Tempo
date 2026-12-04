@@ -15,7 +15,7 @@ public final class LiveDataUtils {
      * requests start out holding a placeholder, such as an empty list or null, which is skipped;
      * their answer is always a new object. Observed without a lifecycle, so a request sent once is
      * not lost when the view that asked is destroyed before it answers. Every read answers, null
-     * when it couldn't load (code health DATA-1), so the observer always ends: {@code onAnswer} must
+     * when it couldn't load, so the observer always ends: {@code onAnswer} must
      * take null.
      */
     public static <T> void observeAnswer(@NonNull LiveData<T> source, @NonNull Consumer<T> onAnswer) {

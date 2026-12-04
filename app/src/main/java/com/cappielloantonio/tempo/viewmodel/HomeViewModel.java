@@ -93,7 +93,7 @@ public class HomeViewModel extends AndroidViewModel {
         this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().chronology(), AppContainer.get().playlists(), AppContainer.get().starredSync());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     HomeViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, ChronologyRepository chronologyRepository, PlaylistRepository playlistRepository, StarredSyncRepository starredSyncRepository) {
         super(application);
 
@@ -251,9 +251,9 @@ public class HomeViewModel extends AndroidViewModel {
 
         int asked = ++pinsAsked;
         LiveDataUtils.observeAnswer(playlistRepository.getPlaylists(false, -1), remote -> {
-            if (asked != pinsAsked) return; // An older request answered last (v1 review VM-9)
+            if (asked != pinsAsked) return; // An older request answered last
             // A failure keeps the last answer: read as "no playlists", it emptied the section offline
-            // or on a refresh during a network drop, though Room still had the pins (v1 review VM-3)
+            // or on a refresh during a network drop, though Room still had the pins
             if (remote != null) serverPlaylists = remote;
             else serverUnknown = true;
             showPinnedPlaylists();
@@ -427,7 +427,7 @@ public class HomeViewModel extends AndroidViewModel {
         return true;
     }
 
-    /** The sections built from loves, read again after a listening check changed them (FOLLOWUPS 1.13, 2). */
+    /** The sections built from loves, read again after a listening check changed them. */
     public void reloadLoves() {
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_MADE_FOR_YOU)) refreshSimilarSongSample();
         if (!checkHomeSectorVisibility(Constants.HOME_SECTOR_BEST_OF)) refreshBestOfArtist();

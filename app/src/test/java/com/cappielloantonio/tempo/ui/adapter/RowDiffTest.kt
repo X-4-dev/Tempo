@@ -8,7 +8,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** What a new list tells the adapters that can't be a BindingListAdapter (code health UI-B1). */
+/** What a new list tells the adapters that can't be a BindingListAdapter. */
 @RunWith(AndroidJUnit4::class)
 class RowDiffTest {
     private class Rows(val count: () -> Int) : RecyclerView.Adapter<RecyclerView.ViewHolder>() {

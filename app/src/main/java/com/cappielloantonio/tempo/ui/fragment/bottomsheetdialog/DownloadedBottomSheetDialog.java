@@ -35,7 +35,7 @@ import java.util.Random;
 
 /**
  * A group of downloaded songs on the Downloads page (an album, an artist, a playlist): its header,
- * then the rows of {@code R.menu.sheet_downloaded} (code health UI-B3).
+ * then the rows of {@code R.menu.sheet_downloaded}.
  */
 @UnstableApi
 public class DownloadedBottomSheetDialog extends BottomSheetDialogFragment {

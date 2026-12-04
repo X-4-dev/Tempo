@@ -3,7 +3,7 @@ package com.cappielloantonio.tempo.smartplaylist
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** Start-up's regenerations wait for a gap, then for the local library to be idle (FOLLOWUPS 1.13, 5). */
+/** Start-up's regenerations wait for a gap, then for the local library to be idle. */
 class IdleWaitTest {
     private val posted = ArrayDeque<Pair<Long, Runnable>>()
     private var busyChecks = 0

@@ -25,7 +25,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * A page's bar (code health UI-B5): its toolbar as the activity's action bar, with an up arrow that
+ * A page's bar: its toolbar as the activity's action bar, with an up arrow that
  * goes back, its title, and its menu as a {@link MenuProvider} that lives while the page's view is
  * resumed (in place of the deprecated setHasOptionsMenu and the toolbar block sixteen pages repeated).
  */

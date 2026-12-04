@@ -61,7 +61,7 @@ public class SystemRepository {
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull retrofit2.Response<ApiResponse> response) {
                         if (response.body() != null) {
                             // A status-less reply (a JSON 200 from something that isn't a Subsonic server) threw here,
-                            // and so did one with "subsonic-response": null (code health DATA-5)
+                            // and so did one with "subsonic-response": null
                             SubsonicResponse reply = response.body().getSubsonicResponse();
                             String status = reply != null ? reply.getStatus() : null;
                             if (ResponseStatus.FAILED.equals(status)) {

@@ -38,10 +38,10 @@ import com.cappielloantonio.tempo.model.Server;
 @TypeConverters({DateConverters.class})
 public abstract class AppDatabase extends RoomDatabase {
     /**
-     * 19 to 20: the offline star queue keeps the login that made each change (v1 review DATA-1); rows
+     * 19 to 20: the offline star queue keeps the login that made each change; rows
      * already there get an empty login, claimed by the next replay (see Favorite). The recent_search
      * table goes: nothing has read or written it since the unified search, and under 1.0.0's new app
-     * id it can only be empty (v1 review DATA-8, UTIL-7).
+     * id it can only be empty.
      */
     static final Migration MIGRATION_19_20 = new Migration(19, 20) {
         @Override

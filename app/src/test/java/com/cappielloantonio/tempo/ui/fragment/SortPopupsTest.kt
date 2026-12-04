@@ -17,7 +17,7 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowPopupMenu
 
 /**
- * The catalogue and list pages' Sort button (code health UI-B5: pinned before the six popups became
+ * The catalogue and list pages' Sort button (pinned before the six popups became
  * one SortPopup): the orders it offers, in order, and that it then names the order chosen.
  */
 @RunWith(AndroidJUnit4::class)

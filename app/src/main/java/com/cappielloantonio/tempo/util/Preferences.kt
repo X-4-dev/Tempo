@@ -11,7 +11,7 @@ import com.cappielloantonio.tempo.util.prefs.UiPrefs
 
 /**
  * The settings, as the Java callers (and the tests' static mocks) know them. Each setting lives in
- * a topic object in `util/prefs` (code health ARCH-2): [ServerPrefs], [PlaybackPrefs],
+ * a topic object in `util/prefs`: [ServerPrefs], [PlaybackPrefs],
  * [StreamingPrefs], [CachePrefs], [UiPrefs], [SyncPrefs]; this facade only forwards, so callers
  * didn't change. New Kotlin code can use the topics directly.
  */

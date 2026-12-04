@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.function.Supplier;
 
 /**
- * Where each of Home's taps goes (code health UI-D, out of HomeTabMusicFragment): a song plays its
+ * Where each of Home's taps goes (out of HomeTabMusicFragment): a song plays its
  * list from it, a song or artist mix starts, Best of plays, an album, artist, decade or playlist
  * opens its page, a long press opens its sheet (Navigates). Every section's adapter is given this one.
  */

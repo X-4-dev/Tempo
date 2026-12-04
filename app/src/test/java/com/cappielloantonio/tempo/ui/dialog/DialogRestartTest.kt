@@ -24,7 +24,7 @@ import org.junit.runner.RunWith
 import org.robolectric.android.controller.ActivityController
 
 /**
- * Dialogs left open while the app goes to the background and comes back (code health UI-C2): their
+ * Dialogs left open while the app goes to the background and comes back: their
  * one-time set-up ran in onStart, so every return ran it again. The playlist editor put the saved
  * name back over what was typed and attached another swipe handler (one swipe then removed two
  * songs); the chooser built a new list; the rating dialog asked the server for the song again and

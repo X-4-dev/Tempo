@@ -1,6 +1,6 @@
 package com.cappielloantonio.tempo.util.prefs
 
-/** What a stream asks the server for, and on which networks (code health ARCH-2). */
+/** What a stream asks the server for, and on which networks. */
 object StreamingPrefs {
     val maxBitrateWifi by stringPref("max_bitrate_wifi", "0")
     val maxBitrateMobile by stringPref("max_bitrate_mobile", "0")

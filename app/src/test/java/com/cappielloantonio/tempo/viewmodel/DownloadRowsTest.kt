@@ -7,7 +7,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The Downloads page's rows, worked out once per list and level (code health UI-D). */
+/** The Downloads page's rows, worked out once per list and level. */
 class DownloadRowsTest {
     private fun song(id: String, album: String, artist: String, disc: Int? = 1, year: Int? = 1959, genre: String? = "Jazz") = Child(id).apply {
         title = "Song $id"

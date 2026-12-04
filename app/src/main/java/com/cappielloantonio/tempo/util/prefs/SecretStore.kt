@@ -12,7 +12,7 @@ import java.security.KeyStore
 import java.security.ProviderException
 
 /**
- * Passwords, encrypted with a key held by the Android Keystore (v1 review NET-9): the login in use
+ * Passwords, encrypted with a key held by the Android Keystore: the login in use
  * and each saved server's. The key can't leave the phone, so a store that can no longer be read
  * (its key is gone) is started afresh and the user signs in again; passwords never fall back to
  * plain text.

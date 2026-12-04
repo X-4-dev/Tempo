@@ -19,7 +19,7 @@ public class StreamingCacheStorageDialog extends DialogFragment {
     /**
      * The fragment result sent on the parent fragment manager when the storage changes, with
      * {@link #EXTERNAL}: a result, not a callback, so a dialog re-created after a rotation still
-     * reaches Settings (code health ARCH-4; the callback was lost then).
+     * reaches Settings (the callback was lost then).
      */
     public static final String RESULT = "streaming_cache_storage_changed";
     public static final String EXTERNAL = "external";

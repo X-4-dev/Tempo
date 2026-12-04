@@ -10,7 +10,7 @@ import org.robolectric.Shadows.shadowOf
 import java.time.Duration
 
 /**
- * The mini player's progress ticker (code health UI-C1): one tick a second while playing, never two
+ * The mini player's progress ticker: one tick a second while playing, never two
  * chains at once, and none after it is stopped. The old one kept ticking after the player sheet
  * stopped (the app in the background, the browser already released) and started a second chain
  * on every return.

@@ -134,7 +134,7 @@ class NativeApi(
     /**
      * Every playlist the user can see, in one request. The smart ones by name: those whose rules hold
      * a condition group. Never sends `smart`: Navidrome's filter of that name selects the ordinary
-     * ones, whatever its value (archive/handoff/SMART_PLAYLISTS.md). And the ids of the ordinary ones
+     * ones, whatever its value. And the ids of the ordinary ones
      * whose songs can change at all (not synced from a file), the user's own and other users': an
      * admin sees and may change every user's (Navidrome's checkWritable), though Subsonic marks them
      * read-only.
@@ -390,7 +390,7 @@ class NativeApi(
     companion object {
         /**
          * A redirect may move from http to https, never back: the login's password and the token
-         * header would follow it in clear text (v1 review NET-10).
+         * header would follow it in clear text.
          */
         internal fun keepsTheScheme(from: okhttp3.HttpUrl, to: okhttp3.HttpUrl): Boolean = !from.isHttps || to.isHttps
 
@@ -411,8 +411,8 @@ class NativeApi(
         }
 
         /**
-         * A client for [serverId]'s [user], whatever happens to the login meanwhile (code health
-         * LIB-R1). The address and credentials are read as each request goes, so a switch between
+         * A client for [serverId]'s [user], whatever happens to the login meanwhile. The address
+         * and credentials are read as each request goes, so a switch between
          * the server's local and public addresses is followed, but only while that login is the one
          * in use: after a switch to another, the address is gone ([NativeApiException.SignInAgain])
          * and nothing is sent. The sync's address and password used to be the current login's

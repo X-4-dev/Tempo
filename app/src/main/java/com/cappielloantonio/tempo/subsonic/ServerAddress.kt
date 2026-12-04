@@ -12,7 +12,7 @@ import com.cappielloantonio.tempo.util.ServerAddressCheck
 
 /**
  * Which of the server's two addresses the app uses, its local (LAN) one or its public one, decided
- * for the whole app (v1 review NET-2). The decision lived in MainActivity, made only as it resumed:
+ * for the whole app. The decision lived in MainActivity, made only as it resumed:
  * playback started at home on the local address kept it after the phone left home with the screen
  * off, and every next song, retry, cover and scrobble went to an address with no route until the app
  * was opened again.

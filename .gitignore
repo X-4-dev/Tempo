@@ -20,3 +20,6 @@
 # JVM crash dumps (a compiler crash writes replay_pid*.log where it ran)
 hs_err_pid*.log
 replay_pid*.log
+
+# Kotlin compiler sessions
+.kotlin/

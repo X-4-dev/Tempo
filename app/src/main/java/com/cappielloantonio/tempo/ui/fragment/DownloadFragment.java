@@ -303,7 +303,7 @@ public class DownloadFragment extends Fragment implements Navigates {
     }
 
     private void shuffle() {
-        // A played list goes through the minimum rating (owner, 2026-11-12: downloads too), here and below
+        // A played list goes through the minimum rating (downloads too), here and below
         List<Child> songs = RatingRepository.withMinimum(downloadHorizontalAdapter.getShuffling());
 
         if (!songs.isEmpty()) {

@@ -79,7 +79,7 @@ class MainActivityTest {
         assertEquals(0, screen.server.calls("getAlbumList2").count { it.arg<String>(0) == "random" })
     }
 
-    // Only the playlist sample is prefetched (owner, 2026-10-17): the other samples read the local
+    // Only the playlist sample is prefetched: the other samples read the local
     // copy when Library opens, so none is taken early (an early read once kept an empty library's)
     @Test
     fun aSyncedLibrarysPlaylistSampleIsPrefetchedAtStartUp() {
@@ -390,7 +390,7 @@ class MainActivityTest {
     }
 
     // The listening check keeps Home's listening sections fresh: queued at every start, but only once
-    // there is a synced library to check (FOLLOWUPS 1.13, 2 and 8)
+    // there is a synced library to check (and 8)
     @Test
     fun aSetUpLibraryQueuesTheListeningCheckOnceStartUpHasSettled() {
         screen.signedIn().launch()

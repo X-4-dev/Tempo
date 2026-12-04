@@ -9,7 +9,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import java.util.function.Supplier;
 
 /**
- * One of Home's sections (code health UI-B6): its id (Constants.HOME_SECTOR_…), its panel, and how it
+ * One of Home's sections: its id (Constants.HOME_SECTOR_…), its panel, and how it
  * is set up. Setting up asks for its content and gives the adapter showing it. HomeTabMusicFragment keeps them in one table, in place of
  * three switches over the ids (set up, arrange, which adapter) and fourteen init methods.
  */

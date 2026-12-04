@@ -17,8 +17,8 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
  * "Tailscale is off": the server doesn't answer because Tailscale is off (TailscaleStatus), in
- * place of the generic ServerUnreachableDialog (docs/superpowers/specs/
- * 2026-11-19-tailscale-off-alert-design.md). Open Tailscale, Continue anyway, Go to login.
+ * place of the generic ServerUnreachableDialog (2026-11-19-tailscale-off-alert-design.md). Open
+ * Tailscale, Continue anyway, Go to login.
  */
 @OptIn(markerClass = [UnstableApi::class])
 class TailscaleOffDialog : DialogFragment() {

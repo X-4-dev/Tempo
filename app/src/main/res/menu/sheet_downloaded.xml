@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A downloaded group's sheet on the Downloads page (code health UI-B3); Shuffle for more than one song -->
+<!-- A downloaded group's sheet on the Downloads page; Shuffle for more than one song -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:id="@+id/sheet_group_play">
         <item android:id="@+id/sheet_shuffle" android:icon="@drawable/ic_shuffle" android:title="@string/downloaded_bottom_sheet_shuffle" />

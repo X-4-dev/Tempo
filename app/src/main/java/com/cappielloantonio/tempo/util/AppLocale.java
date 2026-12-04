@@ -19,7 +19,7 @@ import androidx.preference.PreferenceManager;
  * whole process. On Android 11 and 12 AppCompat applies it only to its activities, so the
  * application's and the services' strings stayed in the phone's language: queue names saved that
  * way ("Manual queue", "Mix: …", "Shuffle: …"), the share sheet's "no expiry", toasts and
- * notifications (v1 review UTIL-3).
+ * notifications.
  *
  * <p>Each such context keeps a {@link Holder} and answers {@link Holder#resources} from
  * {@code getResources()}, which {@code getString} and the rest read.

@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.util.prefs
 
 import androidx.media3.common.Player
 
-/** How playback behaves: speed, modes, the queue, mixes, ratings (code health ARCH-2). */
+/** How playback behaves: speed, modes, the queue, mixes, ratings. */
 object PlaybackPrefs {
     var playbackSpeed by floatPref("playback_speed", 1f)
 

@@ -67,8 +67,8 @@ public class AlbumRepository {
     }
 
     /**
-     * From the local copy once a listening check has run, which also makes it work offline
-     * (FOLLOWUPS 1.13, 2); from the server until then.
+     * From the local copy once a listening check has run, which also makes it work offline;
+     * from the server until then.
      */
     private void getRecentlyPlayedAlbums(int size, MutableLiveData<List<AlbumID3>> listLiveAlbums) {
         LocalLibrary library = LocalLibrary.get();
@@ -327,7 +327,7 @@ public class AlbumRepository {
             for (AlbumRow row : new RandomSample(db.browseDao(), new Random()).albums(count, lib, fromYear, toYear, shown)) {
                 albums.add(LocalMapping.album(row));
             }
-            // With their stars, as the same sample for Library and Home (code health DATA-6)
+            // With their stars, as the same sample for Library and Home
             return LocalStarred.apply(albums, FavoriteRegistry.Kind.ALBUM);
         }, onAlbums::onAlbums, onFailure);
     }

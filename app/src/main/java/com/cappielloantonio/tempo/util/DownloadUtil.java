@@ -161,7 +161,7 @@ public final class DownloadUtil {
     }
 
     /**
-     * After the first frame (code health ST-2): on the io lane, the download cache (the storage
+     * After the first frame: on the io lane, the download cache (the storage
      * volumes, the cache's own files and its database: the slow part); then on the main thread the
      * manager itself, whose handlers run there and whose requirements (Wi-Fi only) must be set there
      * before its first downloads are weighed; then, once it has read its downloads, {@code startService}
@@ -221,7 +221,7 @@ public final class DownloadUtil {
 
     /**
      * The tracker, built on first use. Once built it is handed out without the class lock, which the
-     * io lane holds at start-up while it opens the caches (v1 review PB-8): the main thread's callers
+     * io lane holds at start-up while it opens the caches: the main thread's callers
      * (the pre-cache, a song's address, the song sheet) no longer wait for that.
      */
     public static DownloaderManager getDownloadTracker(Context context) {
@@ -268,8 +268,8 @@ public final class DownloadUtil {
     }
 
     // Whether the player reads through the streaming cache: read once per process, as the cache's
-    // size is, so the player and the pre-cache agree until the next start (code health PB-5).
-    // Without the class lock, which the io lane holds while it opens the caches (v1 review PB-8);
+    // size is, so the player and the pre-cache agree until the next start.
+    // Without the class lock, which the io lane holds while it opens the caches;
     // two first reads at once read the same setting
     private static volatile Boolean streamingCacheOn;
 
@@ -337,8 +337,8 @@ public final class DownloadUtil {
     /**
      * Switches downloads to {@code preference} (0: the phone, 1: the SD card). The songs downloaded so
      * far are removed. The download cache and its manager stay on the location they were opened on
-     * until the app restarts, so new downloads wrote to the old place and were lost on the next start
-     * (v1 review UTIL-2): downloads are held until then, and go to the new place. Switching back
+     * until the app restarts, so new downloads wrote to the old place and were lost on the next start:
+     * downloads are held until then, and go to the new place. Switching back
      * before a restart lets them run again. Answers whether anything changed. On the main thread.
      */
     public static boolean switchDownloadStorage(Context context, int preference) {
@@ -371,7 +371,7 @@ public final class DownloadUtil {
     /**
      * Android 15 gives data-sync foreground services 6 hours a day, shared with the library sync.
      * When they are used up the download service must stop within seconds, or the app is killed
-     * (v1 review PB-7, BUILD-1; Media3 1.5.1's DownloadService doesn't handle it): the downloads are
+     * (Media3 1.5.1's DownloadService doesn't handle it): the downloads are
      * held until the app is opened again ({@link #resumeAfterTimeout}).
      */
     public static void holdForTimeout(DownloadManager manager) {

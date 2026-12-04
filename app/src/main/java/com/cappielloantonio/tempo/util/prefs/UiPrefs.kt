@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.util.prefs
 
 import com.cappielloantonio.tempo.model.HomeSector
 
-/** What the screens show and remember (code health ARCH-2). */
+/** What the screens show and remember. */
 object UiPrefs {
     private const val SEARCH_RECENTS = "search_recents"
     private const val SONIC_BLEND = "sonic_blend"

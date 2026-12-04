@@ -12,7 +12,7 @@ import org.junit.runner.RunWith
 
 /**
  * A server address stored earlier (a queued download's) opened on the address and credentials in use
- * now (v1 review NET-3): a batch queued at home went on asking the local address after leaving.
+ * now: a batch queued at home went on asking the local address after leaving.
  */
 @RunWith(AndroidJUnit4::class)
 class MediaUrlsInUseTest {

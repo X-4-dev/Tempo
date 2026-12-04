@@ -12,7 +12,7 @@ import com.cappielloantonio.tempo.subsonic.models.Share;
 import com.google.common.util.concurrent.ListenableFuture;
 
 /**
- * What the pages, sheets and dialogs ask of the activity they live in (code health UI-B4): its player
+ * What the pages, sheets and dialogs ask of the activity they live in: its player
  * (the browser, the mini player and its sheet), the bottom navigation, and the login. MainActivity is
  * the one host; the pages reach it through {@link #of} instead of casting to MainActivity.
  */

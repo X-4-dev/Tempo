@@ -38,12 +38,12 @@ public class PlaylistEditorDialog extends DialogFragment {
     private String playlistName;
     private boolean viewSetUp;
     // Restored after a rotation (a new fragment, so viewSetUp is false again): the views put back
-    // what was typed, and filling them from the arguments would overwrite it (v1 review COMP-2)
+    // what was typed, and filling them from the arguments would overwrite it
     private boolean restored;
     private PlaylistDialogSongHorizontalAdapter playlistDialogSongHorizontalAdapter;
 
     // The fragment manager re-creates a dialog left open across a rotation or a theme change
-    // with no arguments, so it has no other constructor (code health ARCH-4)
+    // with no arguments, so it has no other constructor
     public PlaylistEditorDialog() {
     }
 
@@ -68,7 +68,7 @@ public class PlaylistEditorDialog extends DialogFragment {
         super.onStart();
 
         // Once per view: onStart runs again on every return to the app, which typed the saved name
-        // back over the user's and attached another swipe handler (code health UI-C2)
+        // back over the user's and attached another swipe handler
         if (!viewSetUp) {
             viewSetUp = true;
             setParameterInfo();

@@ -27,7 +27,7 @@ public final class Chunks {
         return chunks;
     }
 
-    /** {@code read} of each chunk of at most {@code size} items, the answers in order (code health LIB-D6). */
+    /** {@code read} of each chunk of at most {@code size} items, the answers in order. */
     public static <T, R> List<R> collect(List<T> items, int size, Function<List<T>, List<R>> read) {
         List<R> all = new ArrayList<>();
         for (List<T> chunk : of(items, size)) all.addAll(read.apply(chunk));

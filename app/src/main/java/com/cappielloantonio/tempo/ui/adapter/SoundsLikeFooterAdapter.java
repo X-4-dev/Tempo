@@ -17,7 +17,7 @@ import com.cappielloantonio.tempo.subsonic.models.AlbumID3;
 import java.util.List;
 
 /**
- * The album page's "Sounds like" row (spec 2026-11-09 T7, owner 2026-11-12): one footer after the
+ * The album page's "Sounds like" row: one footer after the
  * songs, in the page's ConcatAdapter, holding AudioMuse's similar-sounding albums as a sideways row
  * of Home's album cards. No row while the list is empty, so the song list's count is the songs'.
  */

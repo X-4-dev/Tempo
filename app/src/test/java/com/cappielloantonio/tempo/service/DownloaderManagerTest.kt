@@ -25,7 +25,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.`when`
 
 /**
- * What the download tracker reports as downloaded (code health PB-10): the downloads Media3 knows
+ * What the download tracker reports as downloaded: the downloads Media3 knows
  * of, kept in one map shared by every manager and read from several threads.
  */
 @RunWith(AndroidJUnit4::class)
@@ -201,7 +201,7 @@ class DownloaderManagerTest {
         assertFalse(tracker.isDownloaded("old"))
     }
 
-    // ---- By id, without mapping the songs (code health DATA-8, UI-3) ------------------------------
+    // ---- By id, without mapping the songs ------------------------------
 
     @Test
     fun anyDownloadedIsAskedByIds() {

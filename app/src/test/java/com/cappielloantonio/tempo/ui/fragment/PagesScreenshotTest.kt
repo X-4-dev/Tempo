@@ -33,7 +33,7 @@ import org.robolectric.annotation.SQLiteMode
  * The pages no other screenshot test draws, as images (Roborazzi): Library, the Albums catalogue, an
  * album, an artist, a playlist, a genre's songs, Settings, the login page and the open player; some
  * dark and in Greek. With Home, Search, Downloads, the bars and the sheets, every page: what a
- * Material Components upgrade (code health BLD-2b) is checked against. Images in src/test/screenshots/pages.
+ * Material Components upgrade is checked against. Images in src/test/screenshots/pages.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

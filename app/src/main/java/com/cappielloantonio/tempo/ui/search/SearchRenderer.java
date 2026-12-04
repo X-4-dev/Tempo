@@ -39,7 +39,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * The search page's result list (code health UI-D, out of SearchFragment): for where the search
+ * The search page's result list (out of SearchFragment): for where the search
  * stands (the start page, a hint, results, nothing found) it builds the list's parts, a
  * ConcatAdapter of the page's own rows ({@link SearchRowBinders}) and the result adapters, each
  * section on a panel. One per view of the page: {@link #release()} when the view goes.

@@ -7,8 +7,8 @@ import kotlin.properties.ReadWriteProperty
 import kotlin.reflect.KProperty
 
 /**
- * The app's settings store and the property delegates the topic objects are written with
- * (code health ARCH-2): one place that reads with a default and writes with `apply()`, in place of
+ * The app's settings store and the property delegates the topic objects are written with:
+ * one place that reads with a default and writes with `apply()`, in place of
  * a getter/setter pair per setting.
  */
 internal object PrefStore {

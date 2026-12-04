@@ -19,7 +19,7 @@ import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 /**
- * Home's sections in the order the user arranged them (code health UI-D, out of HomeTabMusicFragment):
+ * Home's sections in the order the user arranged them (out of HomeTabMusicFragment):
  * set up in that order (the first on screen asks first), laid out in it, and the first screen's covers
  * loaded first. The arrangement is the view model's {@code getHomeSectorList()}; null until the user
  * has arranged Home, when the layout's own order holds.

@@ -73,7 +73,7 @@ class SongListPageViewModelTest {
         viewModel = newPage()
     }
 
-    // Each page has its own view model (code health VM-4)
+    // Each page has its own view model
     private fun newPage() = SongListPageViewModel(mock(Application::class.java), songs, artists, albums)
 
     @After

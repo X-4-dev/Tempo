@@ -56,7 +56,7 @@ public class MappingUtil {
 
     public static List<MediaItem> mapMediaItems(List<Child> items) {
         ArrayList<MediaItem> mediaItems = new ArrayList<>();
-        // Once per batch, not per song (code health PB-3b)
+        // Once per batch, not per song
         int artworkSize = sessionArtworkSize();
 
         for (int i = 0; i < items.size(); i++) {
@@ -95,7 +95,7 @@ public class MappingUtil {
 
     private static MediaItem mapMediaItem(Child media, int artworkSize) {
         Uri uri = getUri(media);
-        // No credentials: any app connected to the session can read it (v1 review NET-1)
+        // No credentials: any app connected to the session can read it
         Uri artworkUri = CoverUri.of(media.getCoverArtId(), artworkSize, true);
 
         Bundle bundle = new Bundle();
@@ -200,7 +200,7 @@ public class MappingUtil {
                 .build();
     }
 
-    // Resolved to the download or the stream when the player opens it (SongUri, code health PB-4)
+    // Resolved to the download or the stream when the player opens it (SongUri)
     private static Uri getUri(Child media) {
         return SongUri.of(media.getId());
     }

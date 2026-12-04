@@ -104,7 +104,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
     }
 
     // The storage dialogs' choice, as a result so a dialog re-created after a rotation still
-    // updates the summary (code health ARCH-4)
+    // updates the summary
     private void listenForStorageChanges() {
         getChildFragmentManager().setFragmentResultListener(StreamingCacheStorageDialog.RESULT, this, (requestKey, result) -> {
             Preference preference = findPreference("streaming_cache_storage");
@@ -160,7 +160,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         // The topic list holds every screen's rows too, so the list itself only fills in its summaries
         if (isTopicList()) {
             setTopicSummaries();
-            // Library statistics is a row of the list itself, above About (owner, 2026-10-31)
+            // Library statistics is a row of the list itself, above About
             bindLocalLibrary();
             return;
         }
@@ -373,7 +373,7 @@ public class SettingsFragment extends PreferenceFragmentCompat {
         streamingCachePreference.setSummaryProvider(summary);
 
         // Off the main thread: the first ask opens the cache (a SimpleCache reads its whole index from
-        // disk), which the summary did on the main thread (code health UI-A11)
+        // disk), which the summary did on the main thread
         Context context = requireContext().getApplicationContext();
         AppExecutors.io().execute(() -> {
             long usedMb = DownloadUtil.getStreamingCacheSize(context) / (1024 * 1024);

@@ -35,8 +35,8 @@ data class QueueState(
         }
 
         // Several events per transition read the same timeline: its order is encoded once per
-        // timeline, not each time (code health PB-12). The player's thread only. Held weakly, so
-        // the last timeline and its items don't outlive the player (v1 review PB-13)
+        // timeline, not each time. The player's thread only. Held weakly, so
+        // the last timeline and its items don't outlive the player
         private var lastTimeline = WeakReference<Timeline>(null)
         private var lastOrder: String? = null
 

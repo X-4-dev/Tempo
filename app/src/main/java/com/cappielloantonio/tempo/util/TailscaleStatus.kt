@@ -11,8 +11,8 @@ import java.net.InetAddress
 import java.net.NetworkInterface
 
 /**
- * Whether Tailscale is what keeps the server out of reach (docs/superpowers/specs/
- * 2026-11-19-tailscale-off-alert-design.md): the Tailscale app is installed and the phone holds no
+ * Whether Tailscale is what keeps the server out of reach
+ * (2026-11-19-tailscale-off-alert-design.md): the Tailscale app is installed and the phone holds no
  * tailnet address. A connected Tailscale gives the phone an address in 100.64.0.0/10 and in
  * fd7a:115c:a1e0::/48; reading the phone's addresses needs no permission, and tells Tailscale apart
  * from any other VPN. The Android app exposes no status of its own to other apps.

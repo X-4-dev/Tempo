@@ -142,7 +142,7 @@ public class SearchViewModel extends AndroidViewModel {
     private int soundGeneration = 0;
     private boolean soundWarmed = false;
 
-    /** Where the search is kept for a process death (v1 review VM-10). */
+    /** Where the search is kept for a process death. */
     static final String KEY_SPEC = "search_spec";
     /** Whether the search was By sound, kept with it. */
     static final String KEY_SOUND = "search_sound";
@@ -158,7 +158,7 @@ public class SearchViewModel extends AndroidViewModel {
      * Sets up the search a page opened, once per view model (a rotation keeps what the user did
      * since): its scope and kind, or a fresh start. Answers whether this was the first: the page focuses
      * the field and opens the filter sheet only then, not on a return from the back stack or a
-     * rotation (v1 review FRAG-5).
+     * rotation.
      */
     public boolean start(@Nullable SearchScope scope, @Nullable SearchType type, @Nullable SearchSpec preset) {
         if (started) return false;
@@ -625,7 +625,7 @@ public class SearchViewModel extends AndroidViewModel {
         }, onSongs::accept, "search-play", null);
     }
 
-    // ---- Songs to play, from the local copy (they were read by the page itself: code health UI-C6) ----
+    // ---- Songs to play, from the local copy (they were read by the page itself) ----
 
     /** A song as the local copy has it now, or null if it isn't there; on the main thread. */
     public void localSong(String id, @NonNull Consumer<Child> onSong) {
@@ -649,7 +649,7 @@ public class SearchViewModel extends AndroidViewModel {
         }, onSongs::accept, () -> { });
     }
 
-    // ---- Plays (they were the page's: code health UI-D) ----
+    // ---- Plays (they were the page's) ----
     //
     // Each starts a queue on [browser]'s answer, then runs [onStarted] (the page shows the mini player).
     // [browser] answers null once the page has no view: a play whose songs come after that starts nothing.
@@ -660,7 +660,7 @@ public class SearchViewModel extends AndroidViewModel {
         Supplier<ListenableFuture<MediaBrowser>> tapped = atTap(browser);
         if (tapped == null) return;
         if (isSound()) {
-            // A played list goes through the minimum rating (owner, 2026-11-11), here and below
+            // A played list goes through the minimum rating, here and below
             List<Child> shown = RatingRepository.withMinimum(shownSongs());
             if (shown.isEmpty()) return;
             List<Child> queue = new ArrayList<>(shown.subList(0, Math.min(shown.size(), PLAY_LIMIT)));
@@ -769,7 +769,7 @@ public class SearchViewModel extends AndroidViewModel {
         SearchSpec now = current();
         if (answer == null) {
             // Couldn't be loaded: asked again by the next search, rather than read as "no playlists"
-            // for the rest of the visit (v1 review VM-3). The playlists kind says it failed
+            // for the rest of the visit. The playlists kind says it failed
             playlistsCall = null;
             playlists = null;
             // By sound shows AudioMuse's answer, not a word search's failure

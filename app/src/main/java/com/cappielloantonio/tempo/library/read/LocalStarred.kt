@@ -21,7 +21,7 @@ object LocalStarred {
     @Volatile private var snapshot: Snapshot? = null
     private val asked = AtomicBoolean(false)
 
-    // Another account's loves aren't this one's (code health NET-3)
+    // Another account's loves aren't this one's
     init {
         com.cappielloantonio.tempo.util.AccountScope.onSwitch { clear() }
     }

@@ -5,7 +5,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre
 import org.junit.Assert.assertEquals
 import org.junit.Test
 
-/** The "See all" genres page as a tree (owner 2026-11-22, board 4). */
+/** The "See all" genres page as a tree. */
 class GenreTreeRowsTest {
     private fun node(name: String, parent: String?, level: Int) = GenreNodeRow(name, name.lowercase(), parent, level, false)
 

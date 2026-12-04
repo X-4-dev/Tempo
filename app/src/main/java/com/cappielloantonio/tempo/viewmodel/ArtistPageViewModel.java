@@ -44,7 +44,7 @@ public class ArtistPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     ArtistPageViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle) {
         super(application);
 

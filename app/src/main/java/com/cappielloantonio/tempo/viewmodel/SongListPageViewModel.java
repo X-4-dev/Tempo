@@ -89,7 +89,7 @@ public class SongListPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().songs(), AppContainer.get().artists(), AppContainer.get().albums());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     SongListPageViewModel(@NonNull Application application, SongRepository songRepository, ArtistRepository artistRepository, AlbumRepository albumRepository) {
         super(application);
 
@@ -100,7 +100,7 @@ public class SongListPageViewModel extends AndroidViewModel {
 
     /**
      * The page's view drawn, its title and arguments set. A genre's or decade's random list stays as
-     * it was through Back and a rotation (code health VM-4: this view model is the page's own). One
+     * it was through Back and a rotation (this view model is the page's own). One
      * that failed, or that can change while the page is away (stars, plays), is read afresh by the
      * next {@link #getSongList()}.
      */
@@ -215,7 +215,7 @@ public class SongListPageViewModel extends AndroidViewModel {
         return songs;
     }
 
-    // The library's readers may finish in any order: only the newest answer is kept (v1 review VM-7)
+    // The library's readers may finish in any order: only the newest answer is kept
     private int topSongsAnswer;
 
     /** Your top songs for the period, in the local copy only, as Home has them (UI polish, 2026-10-28). */

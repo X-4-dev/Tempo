@@ -45,7 +45,7 @@ public interface QueueDao {
     @Query("SELECT EXISTS (SELECT 1 FROM queue WHERE queue_id = :queueId AND id = :songId)")
     boolean hasSong(String queueId, String songId);
 
-    // ---- Edits that touch only the rows they change (code health PB-2) ------------------------
+    // ---- Edits that touch only the rows they change ------------------------
 
     /** Moves the rows from {@code from} to {@code to} (inclusive) by {@code by} places. */
     @Query("UPDATE queue SET track_order = track_order + :by WHERE queue_id = :queueId AND track_order BETWEEN :from AND :to")
@@ -100,7 +100,7 @@ public interface QueueDao {
         return true;
     }
 
-    // ---- Resume points: a table of their own (code health DB-1) --------------------------------
+    // ---- Resume points: a table of their own --------------------------------
 
     @Query("INSERT OR IGNORE INTO queue_resume (queue_id, song_id, last_play, position_ms) VALUES (:queueId, :id, 0, 0)")
     void addResumeRow(String queueId, String id);

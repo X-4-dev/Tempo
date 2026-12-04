@@ -13,8 +13,8 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * A read made on a background lane of its own (the generators'), through the library (code health
- * LIB-T2): counted as a read, and dropped when the account changes while it runs.
+ * A read made on a background lane of its own (the generators'), through the library: counted as a
+ * read, and dropped when the account changes while it runs.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

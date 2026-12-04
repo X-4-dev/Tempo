@@ -159,7 +159,7 @@ public class ArtistIndexFragment extends Fragment implements ArtistIndexAdapter.
         });
 
         // Outlines of artist rows while the index loads (a few seconds on a big library), instead of
-        // an empty page (owner, 2026-10-31)
+        // an empty page
         OutlineFrames.frame(bind.artistIndexRecyclerView, bind.artistIndexRecyclerView, R.layout.item_artist_index, OUTLINE_KEY, OUTLINE_ROWS);
 
         viewModel.getResults().observe(getViewLifecycleOwner(), results -> {

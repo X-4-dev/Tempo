@@ -82,7 +82,7 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
         this(application, AppContainer.get().songs(), AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().queues(), AppContainer.get().favoriteToggle(), AppContainer.get().open(), AppContainer.get().lyrics());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     PlayerBottomSheetViewModel(@NonNull Application application, SongRepository songRepository, AlbumRepository albumRepository, ArtistRepository artistRepository, QueueRepository queueRepository, FavoriteToggle favoriteToggle, OpenRepository openRepository, LyricsRepository lyricsRepository) {
         super(application);
 
@@ -325,13 +325,13 @@ public class PlayerBottomSheetViewModel extends AndroidViewModel {
 
     /**
      * Saves the queue on the server, playing song first; false (nothing sent) without one.
-     * {@code onSaved} hears whether the server stored it (v1 review NET-4).
+     * {@code onSaved} hears whether the server stored it.
      */
     public boolean savePlayQueue(@NonNull Consumer<Boolean> onSaved) {
         Child media = getLiveMedia().getValue();
         if (media == null) return false;
 
-        // The queue is read off the main thread (code health DATA-2), then sent
+        // The queue is read off the main thread, then sent
         queueRepository.getMedia(queue -> {
             List<String> ids = queue.stream().map(Child::getId).collect(Collectors.toList());
             queueRepository.savePlayQueue(ids, media.getId(), 0, onSaved);

@@ -5,7 +5,7 @@ import android.widget.ImageView;
 /**
  * A row's five rating stars (song rows, the player queue). Each star's image is the
  * {@code ic_rating_star} level-list, so showing a rating sets levels: it used to load one of two
- * drawables for each of the five stars on every bind (code health UI-A10).
+ * drawables for each of the five stars on every bind.
  */
 final class RatingStars {
     private RatingStars() {

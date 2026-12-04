@@ -8,7 +8,7 @@ import java.io.IOException
 import java.net.SocketException
 
 /**
- * Subsonic API requests that fail for a moment get one more try (code health NET-6), and none go
+ * Subsonic API requests that fail for a moment get one more try, and none go
  * out with no network.
  *
  * - **Offline:** fails at once, as the OkHttp cache's "only if cached" did (it held nothing:

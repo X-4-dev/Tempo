@@ -28,8 +28,8 @@ import java.util.concurrent.CancellationException;
 import java.util.function.Function;
 
 /**
- * The one browser connected to the playback service for an activity and every screen in it (code
- * health UI-4). Each fragment and sheet used to connect a browser of its own: 18 binder binds, each
+ * The one browser connected to the playback service for an activity and every screen in it. Each
+ * fragment and sheet used to connect a browser of its own: 18 binder binds, each
  * told of every player event, and three ways of releasing them.
  *
  * The browser connects when the activity starts (or when a screen first asks for it) and is released

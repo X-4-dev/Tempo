@@ -151,7 +151,7 @@ public class LibraryViewModelTest {
         return albums.stream().map(AlbumID3::getId).collect(Collectors.toList());
     }
 
-    // Only the playlist sample is prefetched (owner, 2026-10-17, plan Task 6.1 step 2): it is the one
+    // Only the playlist sample is prefetched (plan Task 6.1 step 2): it is the one
     // server request. The other samples read the local copy when Library opens.
     @Test
     public void prefetchAsksOnlyForThePlaylists() {
@@ -194,7 +194,7 @@ public class LibraryViewModelTest {
         assertEquals(ids(random), ids(artistSources.get(0)));
     }
 
-    // A failed local read answers null (code health DATA-1b): neither sample shows, and both are read
+    // A failed local read answers null: neither sample shows, and both are read
     // again next time, where the split threw on the null list
     @Test
     public void aRandomListThatCantBeReadLeavesBothSamplesToBeReadAgain() {
@@ -241,7 +241,7 @@ public class LibraryViewModelTest {
 
     @Test
     public void anUnansweredPlaylistPrefetchIsWaitedForHoweverLong() {
-        // Every read answers (code health DATA-1): no resend after a timeout
+        // Every read answers: no resend after a timeout
         viewModel.prefetch();
         now += 31_000;
 

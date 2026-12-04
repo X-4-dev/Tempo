@@ -89,7 +89,7 @@ public class FavoriteRepository {
         }
 
         // The login making the change: a failure answered after a logout and another login still
-        // queues it for this one (v1 review DATA-1)
+        // queues it for this one
         String serverId = Preferences.getServerId();
         String user = Preferences.getUser();
         StarCallback queueOnError = new StarCallback() {
@@ -147,9 +147,9 @@ public class FavoriteRepository {
     private static void toSavedSongs(String id, Date starred) {
         AppDatabase database = AppDatabase.getInstance();
         // The queues on their own lane, as ratings are: on the main lane a rewrite of their rows asked
-        // for before (a reorder, a shuffle) could land after and put the old star back (v1 review DATA-4)
+        // for before (a reorder, a shuffle) could land after and put the old star back
         DatabaseWorker.queue().write(() -> database.queueDao().setStarred(id, starred));
-        // One transaction for the other two, one commit (code health LIB-P10)
+        // One transaction for the other two, one commit
         DatabaseWorker.write(() -> database.runInTransaction(() -> {
             database.chronologyDao().setStarred(id, starred);
             database.downloadDao().setStarred(id, starred);
@@ -178,8 +178,8 @@ public class FavoriteRepository {
      * Sends the star changes made offline (the retry queue), the latest per item, and drops the rest.
      * A change the server answers, or refuses, is dropped too: retrying a refusal would be refused
      * again (Tempus d2d8da7b). Run once at start-up (MainActivity); Home's view model did it, on the
-     * main thread, blocking on the read (code health DATA-2). Only the logged-in login's changes: each
-     * is sent with the account that made it (v1 review DATA-1).
+     * main thread, blocking on the read. Only the logged-in login's changes: each
+     * is sent with the account that made it.
      */
     public void replayQueued() {
         String serverId = Preferences.getServerId();
@@ -238,7 +238,7 @@ public class FavoriteRepository {
     /**
      * At logout: drops the star changes that have no login (from before version 20, never claimed),
      * which the next login would otherwise claim as its own. The rest wait for their own login to come
-     * back (v1 review DATA-1).
+     * back.
      */
     public void forgetUnowned() {
         DatabaseWorker.write(favoriteDao::deleteUnowned);

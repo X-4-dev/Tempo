@@ -83,7 +83,7 @@ public class IPv6StringLoader implements ModelLoader<String, InputStream> {
 
         /**
          * @param patient for a cover asked for at its view's size: the client that asks once more, waiting
-         *     longer, when the first answer took longer than {@code client} waits (code health PERF-2).
+         *     longer, when the first answer took longer than {@code client} waits.
          *     A cover the server was still resizing then failed, and Glide's fallback downloaded the
          *     original instead (370–680 KB where the sized one is 50–200 KB): a genre page's first
          *     covers took about 20 s to fill on the emulator (2026-11-02).

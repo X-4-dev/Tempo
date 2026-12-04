@@ -29,7 +29,7 @@ import org.robolectric.annotation.SQLiteMode
 /**
  * The five item sheets as images (Roborazzi), light and dark, and the song sheet in Greek: what UI-B3
  * must leave as it was, row for row. The images are in src/test/screenshots/sheets; record them with
- * -Proborazzi.record=true and check against them with -Proborazzi.verify=true (handoff/TESTING.md).
+ * -Proborazzi.record=true and check against them with -Proborazzi.verify=true (docs/testing.md).
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

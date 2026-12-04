@@ -6,16 +6,27 @@
   <b>A fast Navidrome client for Android that keeps your library on the phone</b>
 </p>
 
-**Tempo** is an open-source music client for [Navidrome](https://www.navidrome.org/), built natively for Android. It keeps a copy of your library's details on the phone, so even a very large library (well over a million songs) opens, browses and searches at once instead of waiting on the server. Music still streams from your server, or plays from your downloads when you're offline.
+<p align="center">
+  <a href="https://github.com/X-4-dev/Tempo/actions/workflows/test.yml"><img alt="tests" src="https://github.com/X-4-dev/Tempo/actions/workflows/test.yml/badge.svg"></a>
+  <a href="LICENSE"><img alt="license: GPL-3.0" src="https://img.shields.io/badge/license-GPL--3.0-blue.svg"></a>
+</p>
+
+**Tempo** is an open-source music client for [Navidrome](https://www.navidrome.org/), built natively for Android. It keeps a copy of your library's details on the phone, so even a very large library opens, browses and searches at once instead of waiting on the server. Music still streams from your server, or plays from your downloads when you're offline.
 
 This is a fork of [Tempo by Antonio Cappiello](https://github.com/CappielloAntonio/tempo), with fixes and features from the [Tempus](https://github.com/eddyizm/tempus) fork, rebuilt around Navidrome. Version 1.0.0 is its first release.
 
 <p align="center">
   <img src="mockup/screenshots/home.png" width="200">
-  <img src="mockup/screenshots/library.png" width="200">
   <img src="mockup/screenshots/album.png" width="200">
   <img src="mockup/screenshots/player.png" width="200">
 </p>
+
+## What this fork adds
+
+- **A local library.** The server's catalogue is synced to a database on the phone, so browsing and search don't wait for the network.
+- **Separate play queues**, each with its own position, shuffle and repeat.
+- **A smart playlist builder** that runs its rules on the phone.
+- **A test suite.** Upstream has no tests; this fork has over 300 test classes, including tests that start whole screens. See [testing](docs/testing.md).
 
 ## Requirements
 
@@ -95,7 +106,6 @@ Podcasts, internet radio stations, Chromecast, Android Auto, ReplayGain and supp
 
 <p align="center">
   <img src="mockup/screenshots/home_dark.png" width="200">
-  <img src="mockup/screenshots/library_dark.png" width="200">
   <img src="mockup/screenshots/player_dark.png" width="200">
 </p>
 
@@ -108,7 +118,7 @@ Tempo builds with the Gradle wrapper and JDK 17:
 ./gradlew testDegoogledDebugUnitTest      # the unit and screen tests
 ```
 
-`handoff/TESTING.md` describes the tests, the JVM screenshots and the test helpers. `handoff/RELEASE.md` lists the steps of a release; builds are signed with `handoff/tools/sign-release.sh`. Older design notes and the development history are in `archive/`.
+[Testing](docs/testing.md) describes the tests, the screenshot checks and the baseline profile.
 
 ## Credits
 

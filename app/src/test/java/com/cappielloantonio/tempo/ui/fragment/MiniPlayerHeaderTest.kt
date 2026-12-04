@@ -17,7 +17,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 
 /**
- * The mini player's buttons and header (v1 review FRAG-8): play and next pressed the full player's
+ * The mini player's buttons and header: play and next pressed the full player's
  * buttons, built only after the first frame, so a tap just after a cold start found none and
  * crashed; they now go to the player. The header asked for a view the sheet might not have.
  */

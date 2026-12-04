@@ -26,9 +26,9 @@ import java.io.File
 import java.util.concurrent.Executor
 
 /**
- * Reads around a switch of account or server (archive/handoff/CODE_HEALTH_ROADMAP.md LIB-R2, LIB-R4):
+ * Reads around a switch of account or server:
  * what a read sent for one library answers once another is open, and what a library whose state
- * can't be read leaves behind. Pinned before Phase 5 and changed by it (code health LIB-R2, LIB-R4).
+ * can't be read leaves behind. Pinned before Phase 5 and changed by it.
  */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)

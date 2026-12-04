@@ -16,7 +16,7 @@ import org.mockito.Mockito.mock
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.shadows.ShadowNetworkCapabilities
 
-/** The app's one view of the network (code health NET-4). */
+/** The app's one view of the network. */
 @RunWith(AndroidJUnit4::class)
 class NetworkMonitorTest {
     private val context: Context = ApplicationProvider.getApplicationContext()

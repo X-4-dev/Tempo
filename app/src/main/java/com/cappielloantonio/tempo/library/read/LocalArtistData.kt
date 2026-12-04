@@ -14,7 +14,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child
 object LocalArtistData {
     /**
      * The bio and the synced similar artists, in similarity order; null when the artist has no data
-     * yet. With a library ([lib]), only similar artists with an album in it (owner, 2026-11-12).
+     * yet. With a library ([lib]), only similar artists with an album in it.
      */
     @JvmStatic
     @JvmOverloads

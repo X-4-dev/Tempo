@@ -19,7 +19,7 @@ import org.mockito.Mockito.mock
 import org.mockito.Mockito.never
 import org.mockito.Mockito.times
 
-/** The app-wide choice between the server's local and public addresses (v1 review NET-2). */
+/** The app-wide choice between the server's local and public addresses. */
 @RunWith(AndroidJUnit4::class)
 class ServerAddressTest {
     @get:Rule

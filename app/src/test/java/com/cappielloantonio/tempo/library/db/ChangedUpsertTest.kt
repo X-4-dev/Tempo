@@ -9,7 +9,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
-/** The sync's row writes (code health LIB-P1): every column stored, and unchanged rows only stamped. */
+/** The sync's row writes: every column stored, and unchanged rows only stamped. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class ChangedUpsertTest {

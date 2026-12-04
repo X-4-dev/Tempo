@@ -2,7 +2,7 @@ package com.cappielloantonio.tempo.library.db
 
 import androidx.room.TypeConverter
 
-/** How the last or running sync ended (`sync_state.result`), stored by name (code health LIB-D4). */
+/** How the last or running sync ended (`sync_state.result`), stored by name. */
 enum class ScanResult {
     RUNNING, DONE, DONE_PARTIAL, STOPPED, FAILED, UP_TO_DATE;
 

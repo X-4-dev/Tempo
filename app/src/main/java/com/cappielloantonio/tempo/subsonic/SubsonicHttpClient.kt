@@ -29,7 +29,7 @@ internal object SubsonicHttpClient {
     private val inBackground = ThreadLocal<Boolean>()
 
     // One for every API request: one dispatcher, so the 16-at-once limit is the app's, not each
-    // client's (code health NET-1)
+    // client's
     private val foregroundBuilt = lazy { derive(base) }
     private val foreground: OkHttpClient by foregroundBuilt
     private val callFactory: Call.Factory by lazy { laneCallFactory(foreground, backgroundClient) }
@@ -115,8 +115,8 @@ internal object SubsonicHttpClient {
     val artistPhotoClient: OkHttpClient by lazy { artistPhotos(imageClient) }
 
     /**
-     * A sized cover asked for again after [imageClient]'s wait ran out (Glide's IPv6StringLoader,
-     * code health PERF-2): as [artistPhotoClient], waiting longer on a dispatcher of its own, so a
+     * A sized cover asked for again after [imageClient]'s wait ran out (Glide's IPv6StringLoader):
+     * as [artistPhotoClient], waiting longer on a dispatcher of its own, so a
      * cover the server is still resizing comes at its size instead of falling back to the original.
      */
     @JvmStatic
@@ -182,7 +182,7 @@ internal object SubsonicHttpClient {
 
     internal fun nativeClient(connections: OkHttpClient, lane: BackgroundLane): OkHttpClient {
         val builder = connections.newBuilder().dispatcher(Dispatcher())
-        // On a connection of its own (code health PERF-5), as the streams are: on the API's HTTP/2
+        // On a connection of its own, as the streams are: on the API's HTTP/2
         // connection the server sends a page (1–17 MB) as fast as the link takes it, and an answer
         // someone waits for queued behind it. A 546 KB playlist took 20 s during a Full Scan,
         // 0.9 s without. Out of the connection gate too, which would take the sync's HTTP/1.1 for

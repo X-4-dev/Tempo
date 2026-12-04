@@ -279,7 +279,7 @@ class SmallViewModelsTest {
         assertEquals(listOf("s1", "s2"), tracks.value!!.map { it.id })
     }
 
-    // A second tap on the go-back button lands before the button hides (v1 review VM-8)
+    // A second tap on the go-back button lands before the button hides
     @Test
     fun goingBackAtTheTopLevelStaysThere() {
         val viewModel = com.cappielloantonio.tempo.testing.Sections.observed(DownloadViewModel(application, downloadRepository))

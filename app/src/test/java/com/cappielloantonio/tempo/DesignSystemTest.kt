@@ -6,7 +6,7 @@ import org.junit.Test
 import java.io.File
 
 /**
- * The design rules from archive/handoff/ui-review (tier 2), checked over the resource files themselves so
+ * The app's design rules, checked over the resource files themselves so
  * a new layout can't quietly break them: a type scale of four sizes and three weights whose colours
  * follow the theme, and spacing on the 4dp grid.
  */

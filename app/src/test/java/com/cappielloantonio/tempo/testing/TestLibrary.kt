@@ -7,7 +7,7 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase
 import java.util.concurrent.Executor
 
 /**
- * A test's local library (code health LIB-X2): a [LocalLibrary] built with lanes, an opener and a
+ * A test's local library: a [LocalLibrary] built with lanes, an opener and a
  * context the test chooses, installed as the app's. The lanes can be changed mid-test (a held read,
  * answers in place), as the old `executorsForTesting` did, without a hook in the app's class.
  */

@@ -6,8 +6,8 @@ import org.junit.Test
 
 /**
  * The line under the title on the phone's own player (notification shade, lock screen): some phones
- * joined the artist and album with no space between them (owner, 2026-10-22), so the app gives the
- * line itself: the artist alone (owner, 2026-10-30).
+ * joined the artist and album with no space between them, so the app gives the
+ * line itself: the artist alone.
  */
 class MediaSubtitleTest {
     @Test

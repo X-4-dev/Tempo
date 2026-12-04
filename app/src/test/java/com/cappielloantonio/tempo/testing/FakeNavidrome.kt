@@ -198,7 +198,7 @@ class FakeNavidrome : AutoCloseable {
             addProperty("orderArtistName", name.lowercase())
         }
 
-    /** An `/api/artistdata` row as the server sends it (archive/handoff/OFFLINE_ARTIST_DATA.md 5.2): "" for no bio. */
+    /** An `/api/artistdata` row as the server sends it: "" for no bio. */
     fun artistData(
         id: String,
         bio: String = "",
@@ -265,7 +265,7 @@ class FakeNavidrome : AutoCloseable {
         addProperty("name", name)
     }
 
-    /** A playlist row with the fields the server sends (archive/handoff/SMART_PLAYLISTS.md); [rules] null for an ordinary one. */
+    /** A playlist row with the fields the server sends; [rules] null for an ordinary one. */
     fun playlist(
         id: String,
         name: String,
@@ -460,7 +460,7 @@ class FakeNavidrome : AutoCloseable {
     private fun playlistApi(request: RecordedRequest, path: String): MockResponse {
         if (path == "/api/playlist") {
             var rows = synchronized(playlists) { playlists.map { it.deepCopy() } }
-            // As the real server: any `smart` value selects the ordinary playlists (archive/handoff/SMART_PLAYLISTS.md)
+            // As the real server: any `smart` value selects the ordinary playlists
             if (request.url.queryParameter("smart") != null) rows = rows.filter { it["rules"].isJsonNull }
             return json(JsonArray().apply { rows.forEach(::add) }.toString(), rows.size)
         }

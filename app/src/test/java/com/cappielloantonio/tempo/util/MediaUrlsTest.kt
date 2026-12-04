@@ -12,7 +12,7 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Media addresses and what caches key them on (code health NET-5, GL-3). */
+/** Media addresses and what caches key them on. */
 @RunWith(AndroidJUnit4::class)
 class MediaUrlsTest {
     private lateinit var screens: Screens

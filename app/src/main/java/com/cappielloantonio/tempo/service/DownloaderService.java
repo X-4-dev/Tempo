@@ -33,7 +33,7 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
 
     private final AppLocale.Holder locale = new AppLocale.Holder();
 
-    // Its notifications in the in-app language on Android 11 and 12 too (v1 review UTIL-3)
+    // Its notifications in the in-app language on Android 11 and 12 too
     @Override
     public Resources getResources() {
         return locale.resources(getBaseContext(), super.getResources());
@@ -42,7 +42,7 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
     @Override
     public void onCreate() {
         super.onCreate();
-        // Media3 resumed the manager just now, the first time in this process (v1 review UTIL-2, PB-7)
+        // Media3 resumed the manager just now, the first time in this process
         DownloadUtil.keepHolds(DownloadUtil.getDownloadManager(this));
     }
 
@@ -62,7 +62,7 @@ public class DownloaderService extends androidx.media3.exoplayer.offline.Downloa
 
     /**
      * Android 15's daily limit for data-sync foreground services is used up (6 hours, shared with the
-     * library sync): stop within seconds or the app is killed (v1 review PB-7, BUILD-1). The downloads
+     * library sync): stop within seconds or the app is killed. The downloads
      * are held until the app is opened again (BaseActivity).
      */
     @Override

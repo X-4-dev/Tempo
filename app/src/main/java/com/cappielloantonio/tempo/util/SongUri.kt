@@ -8,7 +8,7 @@ import androidx.media3.datasource.DataSource
 import androidx.media3.datasource.ResolvingDataSource
 
 /**
- * A queue item's address is `tempo://song/{id}`, resolved when its stream opens (code health PB-4):
+ * A queue item's address is `tempo://song/{id}`, resolved when its stream opens:
  * the download if the song is downloaded by then, else the stream from the server address,
  * credentials and transcode settings in use at that moment. Mapping a queue no longer looks up
  * downloads or builds URLs, and a queue mapped on one network plays on another.

@@ -21,7 +21,7 @@ import java.util.List;
 
 /**
  * The saved servers. The table keeps an empty password; the real one is in {@link SecretStore},
- * encrypted (v1 review NET-9), so the {@link Server}s handed out and taken in carry it as before.
+ * encrypted, so the {@link Server}s handed out and taken in carry it as before.
  */
 public class ServerRepository {
     private static final String TAG = "ServerRepository";
@@ -49,8 +49,8 @@ public class ServerRepository {
 
     /**
      * Deletes a saved server with what this database keeps for it: its smart playlist generators,
-     * its queued star changes and its Home pins, which no login could reach again (v1 review DATA-10;
-     * pins since they are kept per login). Its queues went at logout. A pin without a login (from
+     * its queued star changes and its Home pins, which no login could reach again (pins since they
+     * are kept per login). Its queues went at logout. A pin without a login (from
      * before app database 21) stays, for the login whose server lists it.
      */
     public void delete(Server server) {
@@ -66,7 +66,7 @@ public class ServerRepository {
 
     /**
      * A saved server moved to an address that may be another Navidrome: its queued star changes name
-     * the old server's songs and must not be sent to the new one (v1 review DATA-1, DATA-10).
+     * the old server's songs and must not be sent to the new one.
      */
     public void forgetQueuedStars(String serverId) {
         DatabaseWorker.write(() -> database.favoriteDao().deleteForServer(serverId));

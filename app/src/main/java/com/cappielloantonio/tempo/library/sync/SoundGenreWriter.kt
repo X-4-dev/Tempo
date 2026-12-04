@@ -17,7 +17,7 @@ import java.util.Locale
  * from its tracks ([AlbumGenres]), genres no song has any more removed, and the counts of every genre
  * touched. Callers run it inside their page's transaction. [recount] false leaves the removal and the
  * counts to the caller's end (Full Scan's finish recounts every genre): recounting the families on
- * every page read their whole (genre, song) index each time (v1 review LIB-4). [deferAlbums] (Quick
+ * every page read their whole (genre, song) index each time. [deferAlbums] (Quick
  * Scan's tags pass) writes only the songs' genres and collects the albums of the songs whose genres
  * changed in [changedAlbums]: an album's tracks lie on many pages, so refreshing albums per page
  * re-derived each album many times; [finishDeferred] derives them once at the pass's end (device

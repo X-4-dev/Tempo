@@ -395,7 +395,7 @@ public class HomeTabMusicFragment extends Fragment {
         return adapter;
     }
 
-    // A paged grid whose rows are numbered (a ranking, owner 2026-10-31), its taps playing "Your top songs"
+    // A paged grid whose rows are numbered (a ranking), its taps playing "Your top songs"
     private RecyclerView.Adapter<?> initTopSongsView() {
         ClickCallback home = clicks;
         SongHorizontalAdapter adapter = new SongHorizontalAdapter(new ClickCallback() {

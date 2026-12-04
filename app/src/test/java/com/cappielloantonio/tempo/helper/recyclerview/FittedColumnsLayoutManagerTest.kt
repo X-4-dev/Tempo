@@ -9,7 +9,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 import org.junit.runner.RunWith
 
-/** Genre and decade tiles on a section panel: exactly two columns fill the list, padding and all (owner, 2026-10-22). */
+/** Genre and decade tiles on a section panel: exactly two columns fill the list, padding and all. */
 @RunWith(AndroidJUnit4::class)
 class FittedColumnsLayoutManagerTest {
     private val context = ApplicationProvider.getApplicationContext<android.content.Context>()

@@ -1,7 +1,7 @@
 package com.cappielloantonio.tempo.library.db
 
 /**
- * SQL written more than once across the DAOs and the search (code health LIB-D5). Constants, so
+ * SQL written more than once across the DAOs and the search. Constants, so
  * Room's `@Query` annotations can use them.
  */
 object LibrarySql {

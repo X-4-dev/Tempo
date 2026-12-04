@@ -37,7 +37,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
         this(application, AppContainer.get().playlists(), AppContainer.get().sharing());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     PlaylistEditorViewModel(@NonNull Application application, PlaylistRepository playlistRepository, SharingRepository sharingRepository) {
         super(application);
 
@@ -87,7 +87,7 @@ public class PlaylistEditorViewModel extends AndroidViewModel {
     }
 
     /**
-     * The editor shown again after a rotation (v1 review VM-2 / COMP-3): when it is the playlist
+     * The editor shown again after a rotation (/ COMP-3): when it is the playlist
      * already being edited, the edited songs and the instance the calling page shows are kept;
      * setting it again threw the removals and the new order away and asked the server again.
      */

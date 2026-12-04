@@ -19,8 +19,8 @@ import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 
 /**
- * A section's outlines and its answer. Null is an answer too since every read answers (code health
- * DATA-1): a section whose read couldn't load is hidden at once (VM-2), where it used to keep its
+ * A section's outlines and its answer. Null is an answer too since every read answers: a section
+ * whose read couldn't load is hidden at once (VM-2), where it used to keep its
  * outlines until the 35 s give-up.
  */
 @RunWith(AndroidJUnit4::class)

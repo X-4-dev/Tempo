@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Android 12+: nothing of the app's leaves the phone, neither in a cloud backup nor in a
      device-to-device transfer (allowBackup="false" stops only the first). Settings, playback state and
-     the library stay on this phone (v1 review BUILD-3). -->
+     the library stay on this phone. -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="root" path="." />

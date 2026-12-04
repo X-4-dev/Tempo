@@ -23,7 +23,7 @@ import com.google.android.material.color.MaterialColors;
 import java.util.function.Supplier;
 
 /**
- * The player's bottom sheet (code health UI-D, out of MainActivity): hidden, the mini player's peek,
+ * The player's bottom sheet (out of MainActivity): hidden, the mini player's peek,
  * or open; the bottom navigation sliding away as it opens; the system bars in the player's colours
  * while it is open; and how much of the screen's foot the pages must leave free.
  */

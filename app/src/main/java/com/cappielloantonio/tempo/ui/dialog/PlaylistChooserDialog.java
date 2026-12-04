@@ -136,7 +136,7 @@ public class PlaylistChooserDialog extends BottomSheetDialogFragment implements 
         super.onStart();
 
         // Once per view: onStart runs again on every return to the app, which built a new list and
-        // added another observer (code health UI-C2)
+        // added another observer
         if (viewSetUp) return;
         viewSetUp = true;
         initPlaylistView();

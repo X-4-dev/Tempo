@@ -45,8 +45,8 @@ import org.robolectric.Shadows.shadowOf
 import org.robolectric.android.controller.ServiceController
 
 /**
- * The playback service, characterised before the playback refactor (archive/handoff/CODE_HEALTH_ROADMAP.md
- * Phase 4): what it restores and saves, what it tells MediaManager (scrobbles, history, the queue's
+ * The playback service, characterised before the playback refactor (Phase 4): what it restores and
+ * saves, what it tells MediaManager (scrobbles, history, the queue's
  * state, the resume point), the app's custom commands, what other apps may add, and when it stops.
  *
  * The real service with a real ExoPlayer and session; MediaManager's statics, the download caches
@@ -559,7 +559,7 @@ class MediaServiceTest {
 
     @Test
     fun anotherAppMayNotAddItems() {
-        // Code health PB-13: any other app's address went straight to the player
+        // Any other app's address went straight to the player
         val service = start()
         val sent = MediaItem.Builder().setMediaId("x")
             .setRequestMetadata(MediaItem.RequestMetadata.Builder().setMediaUri(Uri.parse("https://elsewhere.example/x")).build())
@@ -571,7 +571,7 @@ class MediaServiceTest {
         assertEquals(1, service.sessionCallback.onAddMediaItems(service.session(), ownApp(), listOf(sent)).get().size)
     }
 
-    // ---- Where the queue is left (code health PB-6, PB-8) -----------------------------------------
+    // ---- Where the queue is left -----------------------------------------
 
     @Test
     fun whilePlayingThePositionIsSavedEveryHalfMinute() {

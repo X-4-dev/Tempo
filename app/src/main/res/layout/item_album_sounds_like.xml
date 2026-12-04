@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- The album page's last row: AudioMuse's "Sounds like" albums after the songs (spec 2026-11-09 T7,
-     owner 2026-11-12, board 4). The page's PanelDecoration draws its panel, as it does each disc's. -->
+<!-- The album page's last row: AudioMuse's "Sounds like" albums after the songs. The page's PanelDecoration draws its panel, as it does each disc's. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"

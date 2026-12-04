@@ -6,7 +6,7 @@ import com.cappielloantonio.tempo.subsonic.models.Starred2
 import java.util.Date
 
 /**
- * Home's listening sections from the local copy instead of the server (FOLLOWUPS 1.13, 2): the loves
+ * Home's listening sections from the local copy instead of the server: the loves
  * as getStarred2 answers them, and the recently played albums. Both answer null until a listening
  * check has run, as only it stores album and artist loves; the local copy then lags plays and loves
  * made in other apps until the next check. Never on the main thread.

@@ -87,7 +87,7 @@ class ArtistPageFragmentTest {
         assertEquals(View.GONE, screen.activity.findViewById<View>(R.id.artist_page_bio_sector).visibility)
     }
 
-    // "More like this" and "Sounds like" (spec 2026-11-09 T7, owner 2026-11-12)
+    // "More like this" and "Sounds like"
 
     private fun seedArtists(vararg ids: String) = library.seed {
         ids.forEach { artist(ArtistRow(id = it, name = "Artist $it", sortName = it.lowercase())) }

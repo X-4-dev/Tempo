@@ -12,7 +12,7 @@ import com.cappielloantonio.tempo.util.NetworkUtil
 import com.cappielloantonio.tempo.viewmodel.LibraryRearrangementViewModel
 
 /**
- * The work a start leaves for after it has settled, instead of fixed delays (FOLLOWUPS 1.13): once
+ * The work a start leaves for after it has settled, instead of fixed delays: once
  * the first screen has drawn and nothing loads (no local-library read, no API request or cover),
  * the listening check is queued, the generators due at start-up that don't read listening data
  * regenerate, and those that do regenerate once the check has finished, so none is a start behind.

@@ -15,7 +15,7 @@ import org.robolectric.RuntimeEnvironment
 import org.robolectric.Shadows.shadowOf
 
 /**
- * The finished-download notices (v1 review PB-6, BUILD-6): one for the songs downloaded and one for
+ * The finished-download notices: one for the songs downloaded and one for
  * those that failed, on fixed ids, instead of one per song on ever-growing ids.
  */
 @RunWith(AndroidJUnit4::class)

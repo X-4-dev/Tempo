@@ -86,7 +86,7 @@ class GeneratorRunnerTest {
 
     @Test
     fun startUpRegeneratesOneGeneratorEachTimeTheAppIsIdle() {
-        // Every due generator at once competed for the disk with the app's own start-up (FOLLOWUPS 1.13, 5)
+        // Every due generator at once competed for the disk with the app's own start-up
         generator(1)
         generator(2)
         withQueue(1)

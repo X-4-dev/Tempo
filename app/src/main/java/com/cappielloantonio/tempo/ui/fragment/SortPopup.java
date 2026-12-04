@@ -16,7 +16,7 @@ import java.util.function.Consumer;
 import java.util.function.IntSupplier;
 
 /**
- * A page's Sort button (code health UI-B5: six pages each built the same popup): a tap opens the
+ * A page's Sort button (six pages each built the same popup): a tap opens the
  * page's sort menu; an order picked is named on the button ("Year", "Most played", as the See all
  * mock showed) and handed to the page. Set up with {@link #on}, the orders, then {@link #attach()}.
  */

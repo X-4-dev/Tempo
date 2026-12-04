@@ -149,7 +149,7 @@
                     android:layout_marginTop="@dimen/spacing_sm" />
             </LinearLayout>
 
-            <!-- Variety: whole numbers 0–10, half a step of AudioMuse's temperature each (owner 2026-11-11) -->
+            <!-- Variety: whole numbers 0–10, half a step of AudioMuse's temperature each -->
             <LinearLayout
                 android:id="@+id/blend_variety_panel"
                 style="@style/Widget.Tempo.HeaderPanel"

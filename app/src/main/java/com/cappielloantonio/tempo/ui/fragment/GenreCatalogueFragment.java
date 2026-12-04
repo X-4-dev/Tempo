@@ -48,7 +48,7 @@ public class GenreCatalogueFragment extends Fragment implements Navigates {
     private GenreCatalogueViewModel genreCatalogueViewModel;
 
     private GenreCatalogueAdapter genreCatalogueAdapter;
-    // Once the library has sound genres, the page is the tree instead of the tiles (owner 2026-11-22, board 4)
+    // Once the library has sound genres, the page is the tree instead of the tiles
     private GenreTreeAdapter genreTreeAdapter;
     private RecyclerView.ItemDecoration gridSpacing;
     private boolean treeShown = false;

@@ -29,7 +29,7 @@ public class LoginViewModel extends AndroidViewModel {
         this(application, AppContainer.get().servers());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     LoginViewModel(@NonNull Application application, ServerRepository serverRepository) {
         super(application);
 

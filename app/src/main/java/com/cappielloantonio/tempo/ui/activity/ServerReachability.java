@@ -28,7 +28,7 @@ import com.cappielloantonio.tempo.viewmodel.MainViewModel;
 import java.util.function.Supplier;
 
 /**
- * Whether the server answers (code health UI-D, out of MainActivity), checked as the activity starts
+ * Whether the server answers (out of MainActivity), checked as the activity starts
  * and comes back: the local address tried first when there is one, the one in use otherwise. A server
  * that doesn't answer asks the user once (ServerUnreachableDialog); one that isn't Navidrome logs out.
  * A lifecycle observer of the activity: it checks on start and on resume, and stops on destroy.
@@ -185,7 +185,7 @@ final class ServerReachability implements DefaultLifecycleObserver {
 
     /**
      * A server that refuses the saved login (its password changed) answers every request with an
-     * error, and only the library's sync status said so (v1 review NET-6): asks to sign in again,
+     * error, and only the library's sync status said so: asks to sign in again,
      * once (not again within a day of "Not now", nor over one already up). True when refused.
      */
     private boolean askToSignInAgainIfRejected(SubsonicResponse response) {

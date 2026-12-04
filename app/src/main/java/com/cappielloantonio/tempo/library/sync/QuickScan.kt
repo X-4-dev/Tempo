@@ -36,7 +36,7 @@ class QuickScan(
     private val soundGenres = SoundGenreWriter(dao)
 
     /**
-     * The genres whose counts this run may have changed (v1 review LIB-4): those of every album and
+     * The genres whose counts this run may have changed: those of every album and
      * song it rewrote or deleted, read before and after. A pass started again keeps what the first
      * one touched.
      */

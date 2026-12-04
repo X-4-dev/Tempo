@@ -22,7 +22,7 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
     private final GenreRepository genreRepository;
     private final MusicFolderScope musicFolder = new MusicFolderScope();
     private LiveData<List<Genre>> genres;
-    // AudioMuse's genre tree once the library has sound genres, else empty (owner 2026-11-22, board 4)
+    // AudioMuse's genre tree once the library has sound genres, else empty
     private LiveData<List<GenreNodeRow>> tree;
     // The genres opened on the tree, lower-cased; kept across rotation
     private final Set<String> openGenres = new HashSet<>();
@@ -31,7 +31,7 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
         this(application, AppContainer.get().genres());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     GenreCatalogueViewModel(@NonNull Application application, GenreRepository genreRepository) {
         super(application);
 
@@ -46,7 +46,7 @@ public class GenreCatalogueViewModel extends AndroidViewModel {
         boolean otherLibrary = musicFolder.changed();
         // So does a sync that has ended since (new genres, other counts), and a read that failed:
         // the list read first, or its failure, stayed until the app was restarted, as the artist
-        // browser's did (v1 review VM-6)
+        // browser's did
         int version = LocalLibrary.contentVersion();
         boolean failed = genres != null && genres.isInitialized() && genres.getValue() == null;
         if (genres == null || otherLibrary || failed || version != readAt) {

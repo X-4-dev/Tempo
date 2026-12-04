@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A song's sheet (code health UI-B3): its rows, built by ActionSheet.addRows under the sheet's header.
+<!-- A song's sheet: its rows, built by ActionSheet.addRows under the sheet's header.
      SongBottomSheetDialog hides what doesn't apply (Download or Remove, the playlist row, Share, where to go). -->
 <menu xmlns:android="http://schemas.android.com/apk/res/android">
     <group android:id="@+id/sheet_group_play">

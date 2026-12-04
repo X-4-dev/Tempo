@@ -21,7 +21,7 @@ import com.google.common.util.concurrent.ListenableFuture;
 import java.util.function.Supplier;
 
 /**
- * Share links (code health UI-D, out of MainActivity): a link opened in Tempo or sent to it from the
+ * Share links (out of MainActivity): a link opened in Tempo or sent to it from the
  * Share menu plays the share's songs, as does a share tapped in the Shares section.
  */
 @UnstableApi

@@ -3,7 +3,7 @@ package com.cappielloantonio.tempo.smartplaylist
 /**
  * Runs work once the app has settled: after [gapMs], then as soon as [busy] says no, checking every
  * [checkMs]; after [maxWaitMs] in all it runs anyway. Start-up's regenerations each wait here, so
- * they don't compete for the disk with the pages' own reads on a cold phone (FOLLOWUPS 1.13, 5).
+ * they don't compete for the disk with the pages' own reads on a cold phone.
  */
 class IdleWait(
     private val post: (Long, Runnable) -> Unit,

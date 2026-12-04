@@ -41,7 +41,7 @@ import java.util.Collections;
 
 /**
  * A song's sheet: its header (cover, title, artist, the star; a long press on the star rates it),
- * then the rows of {@code R.menu.sheet_song} (code health UI-B3), each done through {@link MediaActions}.
+ * then the rows of {@code R.menu.sheet_song}, each done through {@link MediaActions}.
  */
 @UnstableApi
 public class SongBottomSheetDialog extends BottomSheetDialogFragment {

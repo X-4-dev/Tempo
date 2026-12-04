@@ -5,7 +5,7 @@ import androidx.room.ColumnInfo
 import androidx.room.Entity
 
 /**
- * When a queue's song was last played, and how far into it (code health DB-1). The fallback resume
+ * When a queue's song was last played, and how far into it. The fallback resume
  * point for a queue whose `queue_list.current_song_id` is unset. A table of its own, so that a track
  * change no longer rewrites a `queue` row and re-runs every observer of the queue's songs.
  * Rows of songs no longer in the queue are ignored, and go with the queue's next full rewrite.

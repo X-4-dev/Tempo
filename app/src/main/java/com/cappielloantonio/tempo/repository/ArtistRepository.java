@@ -151,7 +151,7 @@ public class ArtistRepository {
 
     /** The stored artists among {@code ids}, in their order, with their stars. Blocking. */
     private static List<ArtistID3> artistsByIds(LibraryDatabase db, List<String> ids) {
-        // One IN query (chunked), not one per artist (code health LIB-P10); in the order asked
+        // One IN query (chunked), not one per artist; in the order asked
         java.util.Map<String, ArtistRow> byId = new java.util.HashMap<>();
         for (ArtistRow row : db.browseDao().artistsByIds(ids)) byId.put(row.getId(), row);
         List<ArtistID3> artists = new ArrayList<>();

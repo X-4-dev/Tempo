@@ -1,8 +1,7 @@
-// The app's Baseline Profile and its start-up benchmark (code health BLD-1, owner approved
-// 2026-10-31). Runs on a device or emulator, not in the JVM suite:
+// The app's Baseline Profile and its start-up benchmark. Runs on a device or emulator, not in the JVM suite:
 //   ./gradlew :app:generateDegoogledReleaseBaselineProfile      (writes the profile into app/src)
 //   ./gradlew :baselineprofile:connectedDegoogledBenchmarkReleaseAndroidTest   (StartupBenchmark)
-// See handoff/TESTING.md, "Baseline profile".
+// See docs/testing.md, "Baseline profile".
 apply plugin: 'com.android.test'
 apply plugin: 'kotlin-android'
 apply plugin: 'androidx.baselineprofile'

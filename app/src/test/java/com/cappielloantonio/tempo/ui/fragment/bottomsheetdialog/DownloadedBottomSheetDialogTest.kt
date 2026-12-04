@@ -18,7 +18,7 @@ class DownloadedBottomSheetDialogTest {
     @After
     fun tearDown() = screens.close()
 
-    // A random cover from an empty group threw (v1 review FRAG-10)
+    // A random cover from an empty group threw
     @Test
     fun anEmptyGroupClosesTheSheet() {
         val sheet = DownloadedBottomSheetDialog().apply {

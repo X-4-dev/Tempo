@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
-/** What a page's section does for its view model, which holds no LifecycleOwner (code health VM-5). */
+/** What a page's section does for its view model, which holds no LifecycleOwner. */
 class SectionTest {
     @get:Rule
     val rule = InstantTaskExecutorRule()

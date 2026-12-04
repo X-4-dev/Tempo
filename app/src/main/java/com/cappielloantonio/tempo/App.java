@@ -32,8 +32,8 @@ public class App extends Application implements androidx.work.Configuration.Prov
 
     /**
      * WorkManager's configuration, read when it is first used (on-demand initialisation): its
-     * start-up initializer is removed in the manifest, which took 59 ms before the first frame
-     * (code health PERF-3). The defaults, as before.
+     * start-up initializer is removed in the manifest, which took 59 ms before the first frame.
+     * The defaults, as before.
      */
     @NonNull
     @Override
@@ -46,7 +46,7 @@ public class App extends Application implements androidx.work.Configuration.Prov
     /**
      * In the in-app language on Android 11 and 12 too, where AppCompat applies it only to its
      * activities: queue names, toasts, notifications and the workers' texts read their strings
-     * here (v1 review UTIL-3).
+     * here.
      */
     @Override
     public Resources getResources() {
@@ -57,7 +57,7 @@ public class App extends Application implements androidx.work.Configuration.Prov
     public void onCreate() {
         super.onCreate();
 
-        // First: whatever start-up code reads a setting finds this application (v1 review UTIL-8)
+        // First: whatever start-up code reads a setting finds this application
         instance = this;
         context = getApplicationContext();
 
@@ -75,7 +75,7 @@ public class App extends Application implements androidx.work.Configuration.Prov
         com.cappielloantonio.tempo.repository.DownloadIndex.load();
         preferences = PreferenceManager.getDefaultSharedPreferences(context);
 
-        // Before anything reads the password: an earlier build kept these in plain text (v1 review NET-9)
+        // Before anything reads the password: an earlier build kept these in plain text
         com.cappielloantonio.tempo.util.prefs.SecretStore.movePassword(preferences, this::getSecrets);
         com.cappielloantonio.tempo.repository.ServerRepository.movePasswords();
 
@@ -184,7 +184,7 @@ public class App extends Application implements androidx.work.Configuration.Prov
         subsonic = replacement;
         subsonicAccount = account;
 
-        // Another server or user (code health NET-2, NET-3): requests on their way for the old one
+        // Another server or user: requests on their way for the old one
         // are cancelled, their late answers dropped, and its caches cleared (AccountScope). Only
         // once the new client is in place: clearing resends a waiting starred load, which asks for
         // the client again. An address switch (local <-> public) is the same account: nothing is

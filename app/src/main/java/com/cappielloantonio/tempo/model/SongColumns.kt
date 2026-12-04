@@ -10,7 +10,7 @@ import java.util.Date
 /**
  * A song's columns in the app database: the `queue`, `download` and `chronology` tables (Queue,
  * Download and Chronology extend it). Owned by the database, not by the server's response model
- * [Child], so a field the API gains can't change a table (v1 review DATA-2). A field added, removed
+ * [Child], so a field the API gains can't change a table. A field added, removed
  * or renamed here changes the schema: that needs a new AppDatabase version and a migration
  * (AppDatabaseBaselineTest fails otherwise).
  *

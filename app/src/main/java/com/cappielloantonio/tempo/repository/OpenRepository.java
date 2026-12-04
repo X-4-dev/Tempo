@@ -23,7 +23,7 @@ public class OpenRepository {
                 .enqueue(new Callback<ApiResponse>() {
                     @Override
                     public void onResponse(@NonNull Call<ApiResponse> call, @NonNull Response<ApiResponse> response) {
-                        // A reply with "subsonic-response": null parses to null (code health DATA-5)
+                        // A reply with "subsonic-response": null parses to null
                         SubsonicResponse answer = response.isSuccessful() && response.body() != null ? response.body().getSubsonicResponse() : null;
                         if (answer != null && answer.getLyricsList() != null) {
                             lyricsList.setValue(answer.getLyricsList());

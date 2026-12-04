@@ -24,7 +24,7 @@ public class RatingViewModel extends AndroidViewModel {
         this(application, AppContainer.get().songs(), AppContainer.get().ratings());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     RatingViewModel(@NonNull Application application, SongRepository songRepository, RatingRepository ratingRepository) {
         super(application);
 

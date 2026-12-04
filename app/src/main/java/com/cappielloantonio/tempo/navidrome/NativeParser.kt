@@ -153,7 +153,7 @@ object NativeParser {
                 "orderTitle" -> row.sortTitle = text(json)
                 "genre" -> row.genre = text(json)
                 // A song's own first scan time on every Navidrome. Unlike albums, songs keep it, not
-                // birthTime (owner, 2026-12-03): song "Recently added" and the "date added" rule use it
+                // birthTime: song "Recently added" and the "date added" rule use it
                 "createdAt" -> row.createdAt = NativeRules.epochMillis(text(json))
                 "genres" -> genres = genreRefs(json)
                 "libraryId" -> row.libraryId = intOrNull(json)

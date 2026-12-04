@@ -10,8 +10,8 @@ import java.util.function.Supplier;
 /**
  * One request kept for one key, such as the album or artist a page shows, so that redrawing the
  * page or coming back to it doesn't ask again. The request is sent again for a new key, or when its
- * answer isn't worth keeping: by default a null one, which every read answers when it couldn't load
- * (code health DATA-1). Every read answers, so one still unanswered is waited for, not resent.
+ * answer isn't worth keeping: by default a null one, which every read answers when it couldn't load.
+ * Every read answers, so one still unanswered is waited for, not resent.
  *
  * A repository LiveData may start out holding a placeholder (an empty list); until that is
  * replaced the request counts as unanswered. Answers are always new objects.

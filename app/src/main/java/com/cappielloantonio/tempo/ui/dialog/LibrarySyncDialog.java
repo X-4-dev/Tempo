@@ -38,8 +38,8 @@ import java.util.List;
 /**
  * "Sync now" (spec §6.3): when the last sync was, then one choice, started by Sync: Resume when a
  * stopped full sync can carry on, quick sync once a full sync has finished, and full sync. The
- * first that can run is chosen to begin with, so a stray tap never starts a full sync (owner,
- * 2026-10-30). Navidrome not having scanned since the last sync makes quick sync say so and full
+ * first that can run is chosen to begin with, so a stray tap never starts a full sync. Navidrome
+ * not having scanned since the last sync makes quick sync say so and full
  * sync ask first.
  */
 public class LibrarySyncDialog extends DialogFragment {

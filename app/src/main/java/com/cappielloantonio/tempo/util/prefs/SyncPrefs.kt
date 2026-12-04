@@ -1,6 +1,6 @@
 package com.cappielloantonio.tempo.util.prefs
 
-/** The starred-for-offline syncs and the local library's sync (code health ARCH-2). */
+/** The starred-for-offline syncs and the local library's sync. */
 object SyncPrefs {
     private const val LIBRARY_SYNC_WAITING_SETTING = "library_sync_waiting_setting"
     private const val LIBRARY_SYNC_WAITING_KIND = "library_sync_waiting_kind"

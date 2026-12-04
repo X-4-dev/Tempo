@@ -30,7 +30,7 @@ import org.mockito.ArgumentMatchers.eq
 import org.robolectric.annotation.SQLiteMode
 
 /**
- * What each of Home's taps plays or opens (code health UI-D: pinned before the taps left the
+ * What each of Home's taps plays or opens (pinned before the taps left the
  * fragment for HomeClickRouter). The sections hand their taps to one ClickCallback; these call it.
  */
 @RunWith(AndroidJUnit4::class)

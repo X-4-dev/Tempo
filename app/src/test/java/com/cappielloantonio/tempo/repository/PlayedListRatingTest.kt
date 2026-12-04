@@ -10,7 +10,7 @@ import org.junit.Before
 import org.junit.Test
 
 /**
- * A list played from a tapped song goes through "Skip low-rated songs" (owner, 2026-11-11): the
+ * A list played from a tapped song goes through "Skip low-rated songs": the
  * songs under the minimum go, the tapped one stays, and the queue still starts at it.
  */
 class PlayedListRatingTest {

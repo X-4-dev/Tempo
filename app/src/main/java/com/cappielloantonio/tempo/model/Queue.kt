@@ -10,7 +10,7 @@ import com.cappielloantonio.tempo.subsonic.models.Child
 @Keep
 // id: the star fan-out (QueueDao.setStarred) updates by song id. row_id is the key, not
 // (queue_id, track_order), so an insert or a move shifts track_order in one statement without
-// clashing with itself (code health PB-2)
+// clashing with itself
 @Entity(tableName = "queue", indices = [Index("id"), Index("queue_id", "track_order")])
 class Queue(override val id: String) : SongColumns(id) {
     @PrimaryKey(autoGenerate = true)

@@ -73,7 +73,7 @@
         </service>
 
         <!-- A headset's or the system's play button with the app closed resumes the queue
-             (MediaService.onPlaybackResumption, code health PB-6) -->
+             (MediaService.onPlaybackResumption) -->
         <receiver
             android:name="androidx.media3.session.MediaButtonReceiver"
             android:exported="true">
@@ -114,7 +114,7 @@
                 android:value="true" />
         </service>
         <!-- WorkManager starts when first used (App is its Configuration.Provider), not before the first
-             frame: its initializer took 59 ms of bindApplication (code health PERF-3) -->
+             frame: its initializer took 59 ms of bindApplication -->
         <provider
             android:name="androidx.startup.InitializationProvider"
             android:authorities="${applicationId}.androidx-startup"

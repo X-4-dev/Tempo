@@ -17,7 +17,7 @@ import java.util.function.Function;
 import java.util.stream.Collectors;
 
 /**
- * The Downloads page's rows for one level (code health UI-D: worked out by DownloadViewModel, once
+ * The Downloads page's rows for one level (worked out by DownloadViewModel, once
  * per list of downloads and level, not by the adapter): songs, or one row per album, artist, genre
  * or year, each with the songs it stands for, how many, and where its group starts.
  */
@@ -153,7 +153,7 @@ public final class DownloadRows {
     }
 
     // Every download by group, in the downloads' order (counted once: each row counted its group by
-    // walking every download, code health UI-1)
+    // walking every download)
     private static Map<Object, List<Child>> byGroup(Function<Child, Object> key, List<Child> songs) {
         Map<Object, List<Child>> groups = new LinkedHashMap<>();
         for (Child song : songs) {

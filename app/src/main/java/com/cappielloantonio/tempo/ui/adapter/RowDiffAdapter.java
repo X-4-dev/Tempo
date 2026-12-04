@@ -30,7 +30,7 @@ public abstract class RowDiffAdapter<VH extends RecyclerView.ViewHolder> extends
         if (rowsBefore != after.size()) for (RecyclerView list : lists) list.requestLayout();
     }
 
-    /** The covers on a row, cleared when it is recycled so a row off screen holds no bitmap (v1 review COMP-11). */
+    /** The covers on a row, cleared when it is recycled so a row off screen holds no bitmap. */
     @NonNull
     protected ImageView[] covers(@NonNull VH holder) {
         return new ImageView[0];

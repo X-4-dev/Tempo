@@ -180,7 +180,7 @@ class FreshStartTest {
         assertEquals(1, storedEpoch())
     }
 
-    // A real install from before the epoch has settings; a new one has nothing to reset (v1 review UTIL-5)
+    // A real install from before the epoch has settings; a new one has nothing to reset
     @Test
     fun aFreshInstallDoesntStartWorkManager() {
         FreshStart.runIfDue(context, 1, cancelWork, inline)

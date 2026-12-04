@@ -13,7 +13,7 @@ import androidx.recyclerview.widget.RecyclerView;
 /**
  * A sideways grid of tiles (genres, decades) whose columns are sized so that exactly
  * {@code columns} of them fill the list, with the list's padding on both sides. On a section
- * panel the fixed-width tiles used to run past the panel's right edge (owner, 2026-10-22).
+ * panel the fixed-width tiles used to run past the panel's right edge.
  * Each tile's root sets its own gap with its end padding.
  */
 public class FittedColumnsLayoutManager extends GridLayoutManager {

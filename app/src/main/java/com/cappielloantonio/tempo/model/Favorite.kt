@@ -9,7 +9,7 @@ import kotlinx.parcelize.Parcelize
 
 /**
  * A star change made while it couldn't be sent, waiting for the next start-up's replay. It belongs to
- * the login that made it ([serverId], [user]) and is sent only with that login (v1 review DATA-1).
+ * the login that made it ([serverId], [user]) and is sent only with that login.
  * Rows from before version 20 have an empty login: the next replay claims them for the login it runs
  * as (logout dropped every row then, so they can only be that login's).
  */

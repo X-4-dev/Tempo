@@ -7,7 +7,7 @@ import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
-/** The filter sheet's Genre chips, layout A (owner 2026-11-22, spec §5.6). */
+/** The filter sheet's Genre chips, layout A. */
 class GenreChoicesTest {
     private val tree = listOf(
         node("Jazz", null, 1),

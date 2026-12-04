@@ -459,7 +459,7 @@ class LocalLibraryTest {
         assertTrue(answered.isEmpty())
     }
 
-    // ---- Busy: what start-up's regenerations wait out (FOLLOWUPS 1.13, 5) -------------------------
+    // ---- Busy: what start-up's regenerations wait out -------------------------
 
     @Test
     fun busyWhileAReadOrWriteIsWaitingOrRunning() {

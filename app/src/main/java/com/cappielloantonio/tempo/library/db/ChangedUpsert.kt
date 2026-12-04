@@ -4,7 +4,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.sqlite.db.SupportSQLiteStatement
 
 /**
- * The sync's row writes, in two compiled statements (code health LIB-P1):
+ * The sync's row writes, in two compiled statements:
  *
  * 1. `INSERT … ON CONFLICT(id) DO UPDATE SET … WHERE <a content column differs>`: a new row is
  *    inserted, a changed one rewritten, an unchanged one left alone. Room's `@Upsert` tried an

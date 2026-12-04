@@ -36,7 +36,7 @@ class LocalLibrary(
     private val contextSource: () -> android.content.Context? = { App.getContext() },
 ) {
     /**
-     * Where the library's work runs (code health LIB-X2): reads ([reads], a few at once: SQLite in
+     * Where the library's work runs: reads ([reads], a few at once: SQLite in
      * WAL mode reads concurrently, and on one thread a slow read held every other page's reads up
      * behind it), writes in order on a lane of their own (they used to take a reader thread, behind
      * a sync's transactions), searches, and the main thread answers go to (LIB-T2).
@@ -60,7 +60,7 @@ class LocalLibrary(
     }
 
     private val lock = Any()
-    // Opening, closing and deleting a library, one at a time (code health LIB-R3): two activations
+    // Opening, closing and deleting a library, one at a time: two activations
     // at once each opened the file, and one connection pool leaked. Apart from [lock], which reads
     // take: nobody waits on it behind a file being opened or closed.
     private val lifecycle = Any()
@@ -133,7 +133,7 @@ class LocalLibrary(
             synced = opened.syncDao().syncedLibraryIds().toSet()
         } catch (e: Exception) {
             // Said, not left unset for good: "not set up" offers a Full Scan, and the status line
-            // says why (code health LIB-R2)
+            // says why
             LibraryHealth.unreadable(e)
             val unset = synchronized(lock) {
                 if (current != generation) return
@@ -396,7 +396,7 @@ class LocalLibrary(
      */
     fun <T> read(query: Callable<T>, onResult: Consumer<T>, onFailure: Runnable) {
         // The library when asked: an answer from one that changed meanwhile (an account switch) is
-        // another account's, so it answers as a failure (code health LIB-R4)
+        // another account's, so it answers as a failure
         val current = synchronized(lock) { generation }
         counted(lanes.reads) {
             // Not run on a library closed meanwhile: Room would open its file again to answer
@@ -595,7 +595,7 @@ class LocalLibrary(
 
         /**
          * Moves each time a sync ends, whatever it wrote: a list read once and kept (the artist
-         * index) reads again when this has moved since (v1 review VM-6).
+         * index) reads again when this has moved since.
          */
         @JvmStatic
         fun contentVersion(): Int = syncsEnded.get()

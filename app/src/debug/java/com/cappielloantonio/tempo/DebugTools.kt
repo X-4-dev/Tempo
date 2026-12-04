@@ -8,7 +8,7 @@ import com.cappielloantonio.tempo.library.sync.DebugSync
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 
 /**
- * What only a debug build has (code health LIB-X1): the library sync prototype's measuring run
+ * What only a debug build has: the library sync prototype's measuring run
  * ([DebugSync]) on Settings › About. The release build's DebugTools has none of it, and clears
  * the run's database if a debug build left one.
  */

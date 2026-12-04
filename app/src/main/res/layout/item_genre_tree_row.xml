@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- A row of the "See all" genres tree (owner 2026-11-22, board 4): the name opens the genre's page,
+<!-- A row of the "See all" genres tree: the name opens the genre's page,
      the arrow its subgenres. GenreTreeAdapter indents it by depth and names the arrow. -->
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"

@@ -36,7 +36,7 @@ class ListeningCheckWorker(context: Context, params: WorkerParameters) : Worker(
             val check = ListeningCheck(
                 db, api, SubsonicListening,
                 clock = { System.currentTimeMillis() },
-                // Every start (owner, 2026-10-29), so a rating set elsewhere reaches the search's Rated 4+
+                // Every start, so a rating set elsewhere reaches the search's Rated 4+
                 // at once: the pass reads every rated song and album (2.8 s and 0.7 s a page on the test
                 // server) through the background lane, after start-up has settled, and a Home request
                 // took the same 0.53–0.59 s while it ran on the server (emulator pass 2026-10-29)

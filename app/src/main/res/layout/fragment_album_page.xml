@@ -32,7 +32,7 @@
                 app:layout_scrollFlags="scroll|exitUntilCollapsed">
 
                 <!-- The page in panels, as Home and Library: the artwork, its title and info, then Play,
-                     Shuffle and the star, all on one (owner, 2026-10-31; the buttons had a panel of their
+                     Shuffle and the star, all on one (the buttons had a panel of their
                      own); drawn behind the views it holds -->
                 <View
                     android:id="@+id/album_info_panel"

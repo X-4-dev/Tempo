@@ -55,8 +55,8 @@ public final class DatabaseWorker {
     /**
      * One database thread and the calls that run on it, in the order asked for. The app database's
      * default lane is {@link DatabaseWorker}'s static methods; the play queues have a lane of their
-     * own ({@link #queue()}), so a tap's queue work doesn't wait behind library and sync writes
-     * (code health PB-1). Room serialises the writes of both lanes on the file itself.
+     * own ({@link #queue()}), so a tap's queue work doesn't wait behind library and sync writes.
+     * Room serialises the writes of both lanes on the file itself.
      */
     public static final class Lane {
         private final ExecutorService own;
@@ -172,7 +172,7 @@ public final class DatabaseWorker {
     /**
      * Runs {@code read} on the database thread after the work already asked for, and hands its
      * answer to {@code onAnswer} on the main thread; {@code fallback} when SQLite fails (a full disk,
-     * a corrupt or locked file). The form for the main thread (code health DATA-2).
+     * a corrupt or locked file). The form for the main thread.
      */
     public static <T> void read(Callable<T> read, T fallback, Consumer<T> onAnswer) {
         APP.read(read, fallback, onAnswer);

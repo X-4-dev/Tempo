@@ -24,7 +24,7 @@ import org.mockito.Mockito.verify
 import org.mockito.Mockito.`when`
 import org.mockito.ArgumentMatchers.any
 
-/** A server's password lives in the encrypted store, not the database (v1 review NET-9). */
+/** A server's password lives in the encrypted store, not the database. */
 class ServerRepositoryTest {
     @get:Rule val instantTaskExecutorRule = InstantTaskExecutorRule()
     @get:Rule val app = AppRule()

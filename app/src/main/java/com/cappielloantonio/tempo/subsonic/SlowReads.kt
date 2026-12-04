@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
  * be listening to hear it.
  *
  * Each is Navidrome's limit plus 10 s (Navidrome `ee0c27e6`, plugin 1.1.1; its
- * `docs/audiomuse-tempo-sync-handoff.md` §7.2, and handoff/AUDIOMUSE-SERVER-FIXES.md). A cold journey
+ * `docs/audiomuse-tempo-sync-handoff.md` §7.2, and). A cold journey
  * took 21 s during AudioMuse's import.
  * `createPromptPlaylist` (130 s) also needs more than the client's 2-minute call timeout: plan 5 raises
  * that on the call itself (`SonicRepository.prompt`), no second client. An application interceptor:

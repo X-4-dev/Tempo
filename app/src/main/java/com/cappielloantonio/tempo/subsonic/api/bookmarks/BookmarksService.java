@@ -15,7 +15,7 @@ public interface BookmarksService {
 
     /**
      * A form POST: every song id in the address went over a proxy's header limit (nginx's 8 KB,
-     * about 300 songs) and the queue wasn't saved (v1 review NET-4). Navidrome reads the form as
+     * about 300 songs) and the queue wasn't saved. Navidrome reads the form as
      * it reads the query; the credentials stay in the address.
      */
     @FormUrlEncoded

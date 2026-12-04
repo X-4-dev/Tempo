@@ -291,7 +291,7 @@ class LocalReadsTest {
         assertTrue(artistAlbums.all { it.id!!.removePrefix("a").toInt() % 2 == 0 })
     }
 
-    // Code health DATA-6: the decade page's albums came without their stars, unlike the same sample
+    // The decade page's albums came without their stars, unlike the same sample
     // read for Library and Home
     @Test
     fun aDecadesAlbumsCarryTheirStarsAsTheRandomSampleDoes() {
@@ -346,7 +346,7 @@ class LocalReadsTest {
         return seen
     }
 
-    // The album page's Play, Shuffle and taps go through the minimum rating (owner, 2026-11-12),
+    // The album page's Play, Shuffle and taps go through the minimum rating,
     // which judges a song by the rating it carries: the local copy's, with no server needed
     @Test
     fun anAlbumsSongsCarryTheUsersRatings() {
@@ -743,7 +743,7 @@ class LocalReadsTest {
     }
 
     // Sorted with the read, on the library's thread: Home and the New releases page each sorted
-    // them on the main thread (code health VM-3)
+    // them on the main thread
     @Test
     fun newReleasesWithoutAnAddedDateComeLast() {
         val thisYear = Calendar.getInstance().get(Calendar.YEAR)

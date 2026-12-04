@@ -129,7 +129,7 @@ class MainScreen : AutoCloseable {
 
     /**
      * Lets the database thread finish what the main thread asked of it, and delivers its answers
-     * (reads that answer on the main thread: DatabaseWorker.read with a callback, code health DATA-2).
+     * (reads that answer on the main thread: DatabaseWorker.read with a callback).
      */
     fun settleDatabase() {
         repeat(3) {

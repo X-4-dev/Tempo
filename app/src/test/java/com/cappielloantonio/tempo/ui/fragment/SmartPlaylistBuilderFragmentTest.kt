@@ -304,7 +304,7 @@ class SmartPlaylistBuilderFragmentTest {
         assertEquals(4, cards())
     }
 
-    // ---- The prompts after a rotation (v1 review FRAG-6) ----------------------------------------
+    // ---- The prompts after a rotation ----------------------------------------
     // Plain dialogs were gone after a rotation, the text typed with them; the date picker came back
     // without its listener and dropped the date
 

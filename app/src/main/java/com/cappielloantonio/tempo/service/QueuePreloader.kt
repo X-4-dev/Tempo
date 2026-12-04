@@ -68,14 +68,14 @@ object QueuePreloader {
         }
 
         // Not before the io lane has read the downloads at start-up: building the tracker here would
-        // wait on this thread for the caches it opens (v1 review PB-8). The service calls again
+        // wait on this thread for the caches it opens. The service calls again
         // when it is built (DownloadChanges)
         val tracker = DownloadUtil.trackerIfBuilt() ?: return
 
         val uris = collectUpcomingStreamUris(appContext, player, count, tracker)
 
         // Not while the player is still fetching the song it is on: the pre-cache would take its
-        // bandwidth, and a tap or skip would wait for it (code health PB-12). A task for other
+        // bandwidth, and a tap or skip would wait for it. A task for other
         // tracks (the queue changed) stops now; one for these tracks (a seek) carries on. The
         // service calls again once the player is ready and done loading.
         if (player.playbackState != Player.STATE_READY || player.isLoading) {

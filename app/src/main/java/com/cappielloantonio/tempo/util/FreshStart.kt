@@ -41,13 +41,13 @@ object FreshStart {
         val marker = context.getSharedPreferences(MARKER, Context.MODE_PRIVATE)
         if (marker.getInt(KEY, 0) >= epoch) {
             // Nothing to reset: only the epoch is read here. Finding the volumes and an interrupted
-            // delete's leftovers reads the disk, so it waits for the background lane (code health ST-1)
+            // delete's leftovers reads the disk, so it waits for the background lane
             deleter.execute { clearTrash(roots(context), deleter) }
             return false
         }
 
         // No marker and no settings: a new install. Nothing to delete, and no WorkManager to start
-        // before the first frame (v1 review UTIL-5)
+        // before the first frame
         if (marker.getInt(KEY, 0) == 0 && !hasOtherPreferences(context)) {
             marker.edit().putInt(KEY, epoch).commit()
             return false

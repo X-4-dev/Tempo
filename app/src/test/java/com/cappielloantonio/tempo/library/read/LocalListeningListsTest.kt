@@ -15,7 +15,7 @@ import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 import java.util.Date
 
-/** Home's Starred and Recently played sections from the local copy, once a listening check has run (FOLLOWUPS 1.13, 2). */
+/** Home's Starred and Recently played sections from the local copy, once a listening check has run. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class LocalListeningListsTest {

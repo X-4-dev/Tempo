@@ -45,7 +45,7 @@ public class UIUtil {
     /**
      * Shows {@code title} in a page's toolbar that {@link AppCompatActivity#setSupportActionBar} made
      * the activity's action bar. Set on the toolbar alone, the title gave way to the activity's own
-     * ("Tempo") when the activity was re-created, and on some pages at once (code health UI-B5a):
+     * ("Tempo") when the activity was re-created, and on some pages at once:
      * the action bar takes the window title unless its own title was set, which this does.
      */
     public static void setPageTitle(AppCompatActivity activity, Toolbar toolbar, @Nullable CharSequence title) {

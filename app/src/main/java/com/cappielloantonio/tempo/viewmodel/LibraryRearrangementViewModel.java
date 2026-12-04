@@ -116,7 +116,7 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
         List<HomeSector> sectors = new ArrayList<>();
 
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ARTISTS_ENTRY, application.getString(R.string.library_artists_az), true, 1));
-        // AudioMuse's Song Alchemy (spec 2026-11-09 T5): under Artists A–Z, its own section (owner, 2026-11-11)
+        // AudioMuse's Song Alchemy (spec 2026-11-09 T5): under Artists A–Z, its own section
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_BLEND, application.getString(R.string.blend_title), true, 2));
         // AudioMuse's LLM (spec 2026-11-09 T6, plan 5): right under the Blend
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_ASK, application.getString(R.string.ask_title), true, 3));
@@ -126,7 +126,7 @@ public class LibraryRearrangementViewModel extends AndroidViewModel {
         // Above Playlists on a fresh install (smart playlists spec §1); a saved arrangement gets it at the end
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SMART_PLAYLISTS, application.getString(R.string.smart_section_title), true, 7));
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_PLAYLISTS, application.getString(R.string.library_title_playlist), true, 8));
-        // Moved from Home (owner, 2026-10-30); a saved arrangement gets it at the end, below Playlists unless moved
+        // Moved from Home; a saved arrangement gets it at the end, below Playlists unless moved
         sectors.add(new HomeSector(Constants.LIBRARY_SECTOR_SHARES, application.getString(R.string.home_title_shares), true, 9));
 
         return sectors;

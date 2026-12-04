@@ -19,8 +19,8 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * What the API's JSON parsing gives for a reply without a usable "subsonic-response" (code health
- * DATA-5): a body that leaves it out keeps ApiResponse's FAILED default, but one that sends it as
+ * What the API's JSON parsing gives for a reply without a usable "subsonic-response": a body that
+ * leaves it out keeps ApiResponse's FAILED default, but one that sends it as
  * null replaces the default with null, although Kotlin declares the property non-null. Callbacks
  * that read `getSubsonicResponse().getX()` then throw a NullPointerException.
  */

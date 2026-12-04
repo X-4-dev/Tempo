@@ -69,7 +69,7 @@ public class LibraryViewModel extends AndroidViewModel {
                 AppContainer.get().genres(), AppContainer.get().playlists(), AppContainer.get().sharing());
     }
 
-    /** With its clock and repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its clock and repositories given: the app's from {@link AppContainer}, a test's mocks. */
     LibraryViewModel(@NonNull Application application, LongSupplier clock, DirectoryRepository directoryRepository, AlbumRepository albumRepository,
                      ArtistRepository artistRepository, GenreRepository genreRepository, PlaylistRepository playlistRepository, SharingRepository sharingRepository) {
         super(application);

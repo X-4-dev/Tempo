@@ -161,7 +161,7 @@ class LocalSearchTest {
 
     @Test
     fun wordsCanMixATitleWithItsArtistOrAlbum() {
-        // "Nightmare Halsey" found nothing: only the title was indexed, as the server's search does not (owner, 2026-10-29)
+        // "Nightmare Halsey" found nothing: only the title was indexed, as the server's search does not
         seedHalsey()
         assertEquals(listOf("nightmare"), songIds(SearchSpec("Nightmare Halsey")))
         assertEquals(listOf("nightmare"), songIds(SearchSpec("halsey nightm")))

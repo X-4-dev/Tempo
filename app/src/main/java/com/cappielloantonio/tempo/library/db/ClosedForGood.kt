@@ -7,7 +7,7 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 class LibraryClosedException : IllegalStateException("The local library was closed")
 
 /**
- * Room's open helper, which stays closed once closed (v1 review LIB-3). Room opens the file again for
+ * Room's open helper, which stays closed once closed. Room opens the file again for
  * any query made after [SupportSQLiteOpenHelper.close] (checked on Room 2.7.2): a sync page, the
  * listening check or a list's next page that outlived an account switch reopened the old account's
  * file and kept its connections for the rest of the process. Each such use now throws

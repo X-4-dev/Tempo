@@ -11,7 +11,7 @@ import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import com.cappielloantonio.tempo.testing.eventually
 
-/** The app's background threads (code health ARCH-1). */
+/** The app's background threads. */
 class AppExecutorsTest {
     @Test
     fun aLaneIsKeptByNameAndRunsItsTasksInOrder() {

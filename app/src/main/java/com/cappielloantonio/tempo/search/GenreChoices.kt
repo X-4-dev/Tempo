@@ -4,8 +4,8 @@ import com.cappielloantonio.tempo.library.db.GenreNodeRow
 import java.util.Locale
 
 /**
- * The filter sheet's Genre chips once the library has sound genres, layout A (owner 2026-11-22, spec
- * 2026-11-22 §5.6): the families (the tree's level-1 genres, Electronic included) in name order; one
+ * The filter sheet's Genre chips once the library has sound genres, layout A: the families (the
+ * tree's level-1 genres, Electronic included) in name order; one
  * family open at a time, showing an "All" chip and its subgenres, most songs first; under a subgenre that
  * is chosen (or holds a chosen genre) its specifics. Only genres the library has songs in are offered.
  * Names compare without case; chips carry the tree's spelling.

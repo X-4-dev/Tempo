@@ -40,7 +40,7 @@ public class RatingDialog extends DialogFragment {
         super.onStart();
 
         // Once per view: onStart runs again on every return to the app, which asked the server for
-        // the song again and added another observer (code health UI-C2)
+        // the song again and added another observer
         if (viewSetUp) return;
         viewSetUp = true;
         setElementInfo();

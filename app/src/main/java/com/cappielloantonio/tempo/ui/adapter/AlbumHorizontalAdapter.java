@@ -78,12 +78,12 @@ public class AlbumHorizontalAdapter extends RowDiffAdapter<AlbumHorizontalAdapte
     }
 
     // Shown at once: it went through a filter nothing used, on another thread, so a sort right after
-    // sorted the old list (code health UI-A7). A copy, since sort() reorders it.
+    // sorted the old list. A copy, since sort() reorders it.
     public void setItems(List<AlbumID3> albums) {
         List<AlbumID3> before = this.albums;
         this.albumsFull = albums != null ? albums : Collections.emptyList();
         this.albums = new ArrayList<>(albumsFull);
-        // In the order chosen: a refresh went back to the list's own while the Sort button named another (v1 review COMP-6)
+        // In the order chosen: a refresh went back to the list's own while the Sort button named another
         if (order != null) sortShown(order);
         showRows(before, this.albums, AlbumID3::getId, AlbumHorizontalAdapter::sameRow);
     }

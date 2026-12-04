@@ -19,7 +19,7 @@
         app:layout_constraintTop_toTopOf="parent">
 
         <!-- An album group's cover, once at its head; its songs show their track numbers instead
-             (owner, 2026-10-31) -->
+             -->
         <ImageView
             android:id="@+id/group_cover_image_view"
             android:layout_width="40dp"

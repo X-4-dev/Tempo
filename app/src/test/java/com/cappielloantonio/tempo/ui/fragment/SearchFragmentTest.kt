@@ -225,7 +225,7 @@ class SearchFragmentTest {
         assertTrue(Preferences.getSearchRecents()!!.contains("\"kob\""))
     }
 
-    // ---- Back from a result (v1 review FRAG-5) -----------------------------------------------------
+    // ---- Back from a result -----------------------------------------------------
 
     private fun keyboardUp(): Boolean {
         val keyboard = screen.activity.getSystemService(android.view.inputmethod.InputMethodManager::class.java)
@@ -350,7 +350,7 @@ class SearchFragmentTest {
         settle()
         val sheet = screen.page.childFragmentManager.findFragmentByTag(SearchFilterSheet.TAG) as SearchFilterSheet
         assertEquals(View.VISIBLE, sheet.requireView().findViewById<View>(R.id.filters_moods).visibility)
-        // Each of the three has its own title (owner, 2026-11-10: "Mood", not "Sound")
+        // Each of the three has its own title ("Mood", not "Sound")
         fun title(id: Int) = sheet.requireView().findViewById<android.widget.TextView>(id)
         assertEquals(listOf("Mood", "Vocals", "BPM"), listOf(R.id.filters_moods_title, R.id.filters_vocals_title, R.id.filters_bpm_title).map { title(it).text.toString() })
         assertEquals(View.VISIBLE, title(R.id.filters_moods_title).visibility)
@@ -394,7 +394,7 @@ class SearchFragmentTest {
 
     @Test
     fun soundGenresShowTheFamiliesThenTheOpenOnesSubgenres() {
-        // Layout A (owner 2026-11-22): families; tapping one opens it; a chosen subgenre shows its specifics
+        // Layout A: families; tapping one opens it; a chosen subgenre shows its specifics
         synced()
         library!!.seed {
             genreTree(Triple("Jazz", null, false), Triple("Bebop", "Jazz", false), Triple("Hard Bop", "Bebop", false), Triple("Blues", null, false), Triple("Polka", null, false))

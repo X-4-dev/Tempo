@@ -15,7 +15,7 @@ import java.util.concurrent.Executors
 /**
  * An older library opened by this version. None has a migration: version 11's word index needs every
  * name folded again (LIB-1), so anything older is rebuilt and synced again. Migrations 2 to 8 were
- * pruned once every device was on 9 or later (code health LIB-X1, owner 2026-11-04), 9 to 10 with
+ * pruned once every device was on 9 or later, 9 to 10 with
  * version 11.
  */
 @RunWith(AndroidJUnit4::class)
@@ -83,7 +83,7 @@ class LibraryMigrationTest {
 
     @Test
     fun aVersionFourLibraryIsRebuiltToo() {
-        // Migrations 2 to 8 are pruned (code health LIB-X1, owner 2026-11-04): a library below version
+        // Migrations 2 to 8 are pruned: a library below version
         // 9 starts empty and is synced again
         versionFour()
 

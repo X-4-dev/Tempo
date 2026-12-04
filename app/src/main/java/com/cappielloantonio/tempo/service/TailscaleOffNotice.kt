@@ -15,7 +15,7 @@ import com.cappielloantonio.tempo.R
 import com.cappielloantonio.tempo.util.TailscaleStatus
 
 /**
- * Playback stopped because Tailscale is off (docs/superpowers/specs/2026-11-19-tailscale-off-alert-design.md):
+ * Playback stopped because Tailscale is off:
  * a notification with Open Tailscale, and [playbackStopped] for the open app to ask the same
  * question (ServerReachability). One outage runs from the first [show] to [clear]: later shows
  * (each retry, the give-up) only update the notification's text, silently, and an answered

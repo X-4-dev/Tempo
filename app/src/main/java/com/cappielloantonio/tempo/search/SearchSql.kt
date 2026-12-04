@@ -12,7 +12,7 @@ import com.cappielloantonio.tempo.library.read.FtsQuery
  *
  * Lists of ids (a scope's items, the downloaded songs) are bound as one JSON array read by
  * `json_each` ([idSet]): a playlist or the downloads can hold thousands, past SQLite's 999 bound
- * values on Android 11, and none is left out (code health LIB-P7: written into the SQL as literals
+ * values on Android 11, and none is left out (written into the SQL as literals
  * they stopped at 20,000, and the rest were silently missing). Where SQLite has no JSON, they are
  * literals as before.
  */

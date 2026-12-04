@@ -394,7 +394,7 @@ class SyncEngineTest {
         assertEquals(5, storedState().stageReceived)
     }
 
-    // The listening check marks the row while a scan holds its own copy (code review of FOLLOWUPS 1.13, 2)
+    // The listening check marks the row while a scan holds its own copy (code review of)
     @Test
     fun aScansOlderCopyOfTheStateKeepsTheListeningCheckedMark() {
         val engine = engine()

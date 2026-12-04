@@ -19,7 +19,7 @@ import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
 
 /**
- * The app's background threads, in one place (code health ARCH-1). Every thread is a named daemon,
+ * The app's background threads, in one place. Every thread is a named daemon,
  * and one that dies of an uncaught exception says which lane it was before the app's default handler
  * runs. Before, about fifteen classes made their own, some never shut down and one unbounded.
  *

@@ -204,7 +204,7 @@ class AlbumPageFragmentTest {
         assertEquals(0, start)
     }
 
-    // AudioMuse's "Sounds like" albums after the songs (spec 2026-11-09 T7, owner 2026-11-12, board 4)
+    // AudioMuse's "Sounds like" albums after the songs
 
     /** Albums y and z by another artist, and al-1's "Sounds like" list. */
     private fun soundsLike(vararg others: String) = library.seed {

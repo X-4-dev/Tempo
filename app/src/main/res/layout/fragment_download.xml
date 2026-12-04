@@ -126,7 +126,7 @@
                 android:src="@drawable/ic_close"
                 android:visibility="gone" />
 
-            <!-- The style of every other panel's title, as Home's and Library's sections (owner, 2026-10-31) -->
+            <!-- The style of every other panel's title, as Home's and Library's sections -->
             <TextView
                 android:id="@+id/downloaded_text_view_refreshable"
                 style="@style/TextTitle"

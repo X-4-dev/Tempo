@@ -16,7 +16,7 @@
         app:contentInsetStart="@dimen/spacing_lg"
         app:layout_scrollFlags="scroll|enterAlways|snap">
 
-        <!-- On a panel, 16dp in on both sides as the panels' own content (owner, 2026-11-06): the
+        <!-- On a panel, 16dp in on both sides as the panels' own content: the
              logo by the start inset; the gear's ink stops 2.67dp short of its 24dp icon and the
              icon 12dp short of its 48dp button, so 1.33dp at the end makes the 16dp.
              B15: the active music library shows under the name; tap the title to switch it.
@@ -38,7 +38,7 @@
                 android:orientation="horizontal">
 
                 <!-- Filling the square, as Tempo always drew it: at its own 1.1:1 shape it stood
-                     2.6dp shorter and stopped above the foot of the "p" (owner, 2026-10-30) -->
+                     2.6dp shorter and stopped above the foot of the "p" -->
                 <ImageView
                     android:layout_width="28dp"
                     android:layout_height="28dp"
@@ -88,7 +88,7 @@
     </com.google.android.material.appbar.MaterialToolbar>
 
     <!-- The unified search's way in on Home, Library and Downloads (board 1); on Downloads it
-         searches the downloads. On a panel of its own, as every section (owner, 2026-10-29) -->
+         searches the downloads. On a panel of its own, as every section -->
     <FrameLayout
         android:id="@+id/toolbar_search_panel"
         style="@style/Widget.Tempo.ToolbarPanel"

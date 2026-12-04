@@ -75,7 +75,7 @@ public abstract class BrowseDao {
 
     /**
      * The artist's similar artists ("More like this") that are synced, in the server's order; with a
-     * library, those with an album in it (owner, 2026-11-12: as "Sounds like").
+     * library, those with an album in it (as "Sounds like").
      */
     @Query("SELECT artist.* FROM artist_similar s JOIN artist ON artist.id = s.similar_id "
             + "WHERE s.artist_id = :artistId AND " + LibrarySql.ARTIST_IN_LIB_OR_ALL + " ORDER BY s.position")
@@ -440,7 +440,7 @@ public abstract class BrowseDao {
 
     /**
      * The sound genre families (the tree's level-1 genres, Electronic included) with songs, most songs
-     * first; with a library, those with albums in it: the Library page's Genres tiles (owner 2026-11-22).
+     * first; with a library, those with albums in it: the Library page's Genres tiles.
      */
     @Query("SELECT genre.* FROM genre JOIN genre_node n ON genre.id = 'am:' || n.name_key WHERE n.level = 1 AND genre.song_count > 0 "
             + "AND (:lib IS NULL OR EXISTS (SELECT 1 FROM album_genre ag JOIN album a ON a.id = ag.album_id WHERE ag.genre_id = genre.id AND a.library_id = :lib)) "

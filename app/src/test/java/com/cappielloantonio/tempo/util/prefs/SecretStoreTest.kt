@@ -6,7 +6,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Test
 
-/** The login's password leaves the plain settings file (v1 review NET-9). */
+/** The login's password leaves the plain settings file. */
 class SecretStoreTest {
     private val settings = FakePreferences()
     private val secrets = FakePreferences()

@@ -26,7 +26,7 @@ public class ArtistListPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().artists());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     ArtistListPageViewModel(@NonNull Application application, ArtistRepository artistRepository) {
         super(application);
 

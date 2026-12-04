@@ -43,7 +43,7 @@ import java.util.function.Consumer;
 
 /**
  * An album's sheet: its header (cover, name, artist, the star), then the rows of
- * {@code R.menu.sheet_album} (code health UI-B3). Most rows act on the album's songs, read when tapped.
+ * {@code R.menu.sheet_album}. Most rows act on the album's songs, read when tapped.
  */
 @UnstableApi
 public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
@@ -149,7 +149,7 @@ public class AlbumBottomSheetDialog extends BottomSheetDialogFragment {
         if (id == R.id.sheet_instant_mix) {
             instantMix();
         } else if (id == R.id.sheet_shuffle) {
-            // A played list goes through the minimum rating (owner, 2026-11-12: albums too)
+            // A played list goes through the minimum rating (albums too)
             withSongs(songs -> {
                 later.shuffle(RatingRepository.withMinimum(songs), source);
                 close();

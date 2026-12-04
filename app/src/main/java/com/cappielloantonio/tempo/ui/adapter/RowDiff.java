@@ -13,7 +13,7 @@ import java.util.function.Function;
 /**
  * Tells a list's adapter which rows a new list changed, for the adapters that can't be a
  * {@link BindingListAdapter} (several row types, two layouts): only those rows are drawn again, and
- * Glide keeps the covers in flight (code health UI-B1). On the main thread, so a very long list is
+ * Glide keeps the covers in flight. On the main thread, so a very long list is
  * simply redrawn, as a list on no rows is: a list of fixed size isn't measured again for inserted rows.
  * Adapters go through {@link RowDiffAdapter}, which measures such a list again for rows added later.
  */

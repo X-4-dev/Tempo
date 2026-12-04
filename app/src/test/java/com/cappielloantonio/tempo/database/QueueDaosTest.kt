@@ -168,7 +168,7 @@ class QueueDaosTest {
         assertNull(songs.getLastPlayed("B"))
     }
 
-    // ---- Edits that write only the rows they change (code health PB-2) --------------------------
+    // ---- Edits that write only the rows they change --------------------------
 
     private fun ids(queueId: String = "A") = songs.getAllSimple(queueId).map { "${it.trackOrder}:${it.id}" }
 
@@ -241,7 +241,7 @@ class QueueDaosTest {
         assertEquals(listOf("0:a", "1:b"), ids())
     }
 
-    // ---- Resume points (code health DB-1) -------------------------------------------------------
+    // ---- Resume points -------------------------------------------------------
 
     @Test
     fun aReorderKeepsTheResumePointsAndNewSongsDropThem() {

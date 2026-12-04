@@ -28,7 +28,7 @@ import java.util.function.Consumer;
 import java.util.function.Predicate;
 
 /**
- * The skeleton most of the app's lists shared (code health UI-B1): one row layout bound to one kind
+ * The skeleton most of the app's lists shared: one row layout bound to one kind
  * of item, a list set as a whole, taps that look the row's item up (or do nothing while the list is
  * changing under the finger), and covers loaded at the list's priority.
  *
@@ -68,7 +68,7 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     private List<T> items = Collections.emptyList();
     // Each setItems moves it, and only setItems: a diff worked out for an older list is dropped. A
     // row moved or removed, or a sort, meanwhile doesn't drop the list: every local change moved it
-    // too, so the new list was lost (v1 review COMP-5). Main thread only
+    // too, so the new list was lost. Main thread only
     private int generation;
     // The order chosen with a sort, kept for the lists set after it (sortRows, shuffleRows); null keeps theirs
     @Nullable
@@ -112,7 +112,7 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     public void setItems(@Nullable List<T> list) {
         List<T> fresh = list != null ? new ArrayList<>(list) : new ArrayList<>();
         // In the order chosen with a sort: a refresh showed the server's order again while the Sort
-        // button still named the chosen one (v1 review COMP-6)
+        // button still named the chosen one
         if (order != null) fresh.sort(order);
         Comparator<? super T> sortedBy = order;
         List<T> old = items;
@@ -189,8 +189,8 @@ public abstract class BindingListAdapter<T, VB extends ViewBinding> extends Recy
     }
 
     /**
-     * Sorts the rows by {@code by}, and every list set from now on (a refresh) the same (v1 review
-     * COMP-6). Null keeps the order lists come in, from the next one on.
+     * Sorts the rows by {@code by}, and every list set from now on (a refresh) the same. Null keeps
+     * the order lists come in, from the next one on.
      */
     @MainThread
     protected void sortRows(@Nullable Comparator<? super T> by) {

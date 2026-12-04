@@ -306,7 +306,7 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
     }
 
     /**
-     * A prompt answered (v1 review FRAG-6): the card is read again by its place, as the page may be
+     * A prompt answered: the card is read again by its place, as the page may be
      * a new one since (a rotation).
      */
     private void onPromptAnswered(@NonNull String key, @NonNull Bundle result) {
@@ -357,7 +357,7 @@ public class SmartPlaylistBuilderFragment extends Fragment implements ConditionC
 
     /**
      * The picker is a DialogFragment, restored after a rotation, but not the listener added when it
-     * was shown: the date picked then was dropped (v1 review FRAG-6). Listened to again, for the card
+     * was shown: the date picked then was dropped. Listened to again, for the card
      * kept in {@link #datePosition}.
      */
     @SuppressWarnings("unchecked")

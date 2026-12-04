@@ -114,7 +114,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             return true;
         }
         if (item.getItemId() == R.id.action_download_playlist) {
-            // Once, with the server's songs (v1 review FRAG-4, VM-4)
+            // Once, with the server's songs
             Playlist playlist = playlistPageViewModel.getPlaylist();
             if (playlist == null) return true;
             playlistPageViewModel.whenSongsCurrent(getViewLifecycleOwner(), songs -> {
@@ -213,7 +213,7 @@ public class PlaylistPageFragment extends Fragment implements ClickCallback {
             bind.songRecyclerViewPlaceholder.setVisibility(View.GONE);
             bind.emptyPlaylistLabel.setVisibility(songs.isEmpty() ? View.VISIBLE : View.GONE);
 
-            // A played list goes through the minimum rating (owner, 2026-11-12: playlists too), here and below
+            // A played list goes through the minimum rating (playlists too), here and below
             bind.playlistPagePlayButton.setOnClickListener(v -> {
                 List<Child> kept = RatingRepository.withMinimum(songs);
                 if (kept.isEmpty()) return;

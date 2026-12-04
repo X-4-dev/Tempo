@@ -12,7 +12,7 @@
         android:orientation="vertical"
         app:layout_constraintGuide_percent="0.45" />
 
-    <!-- Playback speed and track info at the top of the controls' side (owner, 2026-10-22) -->
+    <!-- Playback speed and track info at the top of the controls' side -->
     <Button
         android:id="@+id/player_playback_speed_button"
         style="@style/Widget.Material3.Button.TextButton"

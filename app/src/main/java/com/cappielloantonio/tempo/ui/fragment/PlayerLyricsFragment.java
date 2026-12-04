@@ -289,7 +289,7 @@ public class PlayerLyricsFragment extends Fragment {
      * song's lyrics are synced. The lyrics observer used to be added again on every resume, and one
      * of them started the loop when synced lyrics arrived while the page was only started (the
      * player collapsed): nothing stopped it then, so it woke the main thread for as long as music
-     * played and held the fragment after it was gone (v1 review FRAG-2).
+     * played and held the fragment after it was gone.
      */
     private void startTickerIfSynced() {
         if (syncLyricsHandler != null || !isResumed() || bind == null || !isSynced(currentLyricsList)) return;

@@ -185,7 +185,7 @@ class SettingsFragmentTest {
         assertEquals(R.string.streaming_cache_storage_internal_dialog_negative_button, SettingsFragment.cacheStorageSummary())
     }
 
-    // Code health ARCH-4: the storage dialogs answered through a constructor callback, which a
+    // The storage dialogs answered through a constructor callback, which a
     // dialog re-created after a rotation (no-argument constructor) no longer had, so the row kept
     // its old summary. The choice now comes back as a fragment result.
     @Test
@@ -263,7 +263,7 @@ class SettingsFragmentTest {
             for (key in listOf("local_library_status", "local_library_sync_now", "library_sync_network", "local_library_delete")) {
                 assertTrue(key, settings.findPreference<Preference>(key) != null)
             }
-            // Library statistics is on the topic list, above About (owner, 2026-10-31)
+            // Library statistics is on the topic list, above About
             assertNull(settings.findPreference<Preference>("local_library_size"))
             val network = settings.findPreference<ListPreference>("library_sync_network")!!
             assertEquals("wifi_charging", network.value)
@@ -306,7 +306,7 @@ class SettingsFragmentTest {
             library.seed { album(AlbumRow(id = "a1", name = "A")) }
             library.db.syncDao().saveState(com.cappielloantonio.tempo.library.db.SyncStateRow(
                 kind = ScanKind.FULL, result = ScanResult.DONE, lastSuccessKind = ScanKind.FULL, lastSuccessAt = 1_792_183_800_000L, fullScanDone = true))
-            // Library statistics is on the topic list, above About (owner, 2026-10-31)
+            // Library statistics is on the topic list, above About
             val list = openTopicListWith(library)
             assertEquals("settings_root", list.preferenceScreen.key)
             val size = list.findPreference<Preference>("local_library_size")!!

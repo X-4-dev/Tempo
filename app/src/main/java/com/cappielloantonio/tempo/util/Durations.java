@@ -3,7 +3,7 @@ package com.cappielloantonio.tempo.util;
 import java.util.Locale;
 
 /**
- * The one duration formatter (code health ARCH-3), for {@link MediaText}, the sleep timer and the
+ * The one duration formatter, for {@link MediaText}, the sleep timer and the
  * smart playlist's Length field. Two shapes, as each screen showed before.
  */
 public final class Durations {

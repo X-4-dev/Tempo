@@ -61,8 +61,8 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
     private static final Object PLAYING_CHANGED = new Object();
 
     // The rows follow the player's track changes. They used to be re-drawn by the queue being read
-    // again on every track change, which code health DB-1 stopped (the played rows then stayed
-    // bright until something else re-drew them, emulator check H4).
+    // again on every track change; once that stopped, the played rows stayed bright until
+    // something else re-drew them.
     // Only the rows between the song that played and the one playing now change (UI-A5); with no
     // song known from before (the page just opened, the queue just changed), every row.
     private final Player.Listener playingListener = new Player.Listener() {
@@ -145,7 +145,7 @@ public class PlayerSongQueueAdapter extends RowDiffAdapter<PlayerSongQueueAdapte
         if (showRatings) {
             boolean isStarred = FavoriteRegistry.resolve(FavoriteRegistry.Kind.SONG, song.getId(), song.getStarred() != null);
             // As the song lists: a rating set elsewhere (the playing song's sheet) isn't in the
-            // stored row, so it's resolved now, as the star is (v1 review COMP-10)
+            // stored row, so it's resolved now, as the star is
             Integer rating = RatingRegistry.resolve(song.getId(), song.getUserRating());
             holder.item.ratingIndicatorImageView.setVisibility(isStarred || rating != null ? View.VISIBLE : View.GONE);
 

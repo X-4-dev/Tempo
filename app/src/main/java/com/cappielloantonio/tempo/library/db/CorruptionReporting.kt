@@ -5,8 +5,8 @@ import androidx.sqlite.db.SupportSQLiteOpenHelper
 import com.cappielloantonio.tempo.library.LibraryHealth
 
 /**
- * Room's open helper, telling [LibraryHealth] when SQLite finds the library damaged (code health
- * LIB-R2). SQLite then deletes the file with its -wal and -shm, as it did, and the library starts
+ * Room's open helper, telling [LibraryHealth] when SQLite finds the library damaged. SQLite then
+ * deletes the file with its -wal and -shm, as it did, and the library starts
  * empty; the status line now says why, where it went silently before.
  */
 class CorruptionReporting(private val delegate: SupportSQLiteOpenHelper.Factory) : SupportSQLiteOpenHelper.Factory {

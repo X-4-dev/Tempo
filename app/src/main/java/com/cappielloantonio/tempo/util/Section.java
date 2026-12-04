@@ -10,7 +10,7 @@ import androidx.lifecycle.Observer;
 import java.util.function.Supplier;
 
 /**
- * A section of a page held by its view model (code health VM-5): the list on show, how to ask for it
+ * A section of a page held by its view model: the list on show, how to ask for it
  * and whether it must be asked for again. The view model takes no LifecycleOwner: the page observes
  * this, and a request's answers reach it only while the page does, as they did when the view model
  * observed the request with the page's owner. An answer that comes while no page is showing is

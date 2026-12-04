@@ -49,7 +49,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
         this(application, AppContainer.get().playlists());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     PlaylistPageViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 
@@ -71,7 +71,7 @@ public class PlaylistPageViewModel extends AndroidViewModel {
      * Calls {@code onSongs} once with the playlist's songs as the server has them: at once when the
      * page shows them, otherwise when they arrive (the songs kept from a last visit may be stale).
      * For the Download action, which observed the list on every tap and downloaded the playlist
-     * again on every later update: the server's answer, each removal (v1 review FRAG-4, VM-4). A
+     * again on every later update: the server's answer, each removal. A
      * second tap while the first still waits takes its place: one download. If the server's songs
      * don't come (offline), the shown ones are taken, as before the fix; with none shown, nothing.
      */

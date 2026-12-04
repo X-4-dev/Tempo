@@ -21,7 +21,7 @@ import com.cappielloantonio.tempo.R;
 /**
  * Keeps the end of every page {@code spacing_lg} above what covers the screen's foot: the bottom
  * navigation, and the mini-player while there is one. Pages reserved a fixed 164dp, a gap under
- * their last item that grew when the player was closed (owner, 2026-10-22). A view marks itself in
+ * their last item that grew when the player was closed. A view marks itself in
  * its layout: {@code android:tag="end_above_bottom_bars"} takes the space as bottom padding (a list
  * or a page's scrolling column), {@code "clear_bottom_bars"} as a bottom margin (a fast scrollbar
  * beside a list). The player coming pushes the end of a page up, and it going takes the space away.

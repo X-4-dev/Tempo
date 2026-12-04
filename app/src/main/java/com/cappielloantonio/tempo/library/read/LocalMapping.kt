@@ -87,7 +87,7 @@ object LocalMapping {
 
     /**
      * Gives [songs] the user's ratings from the local copy, in place (a song not rated keeps none).
-     * A list that is played goes through the minimum rating (owner, 2026-11-11), which has nothing
+     * A list that is played goes through the minimum rating, which has nothing
      * to judge a song by without it. Synchronous: call it off the main thread.
      */
     @JvmStatic

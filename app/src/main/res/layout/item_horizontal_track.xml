@@ -47,7 +47,7 @@
             app:layout_constraintTop_toTopOf="@+id/disc_title_text_view"/>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
-    <!-- A ranking's place (Your top songs, owner 2026-10-31), gone everywhere else -->
+    <!-- A ranking's place (Your top songs), gone everywhere else -->
     <TextView
         android:id="@+id/rank_text_view"
         style="@style/TextBodySecondary"

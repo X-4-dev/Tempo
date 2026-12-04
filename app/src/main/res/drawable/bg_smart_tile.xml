@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- A smart playlist's tile under its cover, seen while it has none (a generator not yet
-     generated): a quiet surface, rounded as the playlist covers (owner, 2026-10-31; was the
+     generated): a quiet surface, rounded as the playlist covers (was the
      signature colour behind a sparkle) -->
 <shape xmlns:android="http://schemas.android.com/apk/res/android"
     android:shape="rectangle">

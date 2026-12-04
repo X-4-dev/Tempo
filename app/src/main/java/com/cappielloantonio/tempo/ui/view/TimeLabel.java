@@ -10,7 +10,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * The player's position and length (owner, 2026-10-31): Media3 writes them as "00:08" and "01:51";
+ * The player's position and length: Media3 writes them as "00:08" and "01:51";
  * this shows "0:08" and "1:51", as every other length in the app. Hours ("1:02:03") are left alone.
  */
 public class TimeLabel extends AppCompatTextView {

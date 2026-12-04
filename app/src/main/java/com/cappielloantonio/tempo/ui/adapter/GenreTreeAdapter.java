@@ -18,7 +18,7 @@ import com.cappielloantonio.tempo.util.Constants;
 import java.util.function.Consumer;
 
 /**
- * The "See all" genres page as a tree (owner 2026-11-22, board 4): a row's name opens the genre's
+ * The "See all" genres page as a tree: a row's name opens the genre's
  * page, as a tile did; its arrow opens or closes the genres under it.
  */
 public class GenreTreeAdapter extends BindingListAdapter<GenreTreeRows.Row, ItemGenreTreeRowBinding> {

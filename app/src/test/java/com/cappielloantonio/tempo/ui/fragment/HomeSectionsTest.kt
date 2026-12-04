@@ -38,7 +38,7 @@ import java.time.Year
 
 /**
  * How each of Home's sections is set up (its list, adapter, layout and snap), pinned before the
- * sections became a table (code health UI-B6), and that a tap in each album carousel opens that
+ * sections became a table, and that a tap in each album carousel opens that
  * carousel's album (the carousels may share their rows' views).
  */
 @RunWith(AndroidJUnit4::class)

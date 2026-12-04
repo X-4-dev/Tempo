@@ -11,7 +11,7 @@ import com.cappielloantonio.tempo.library.db.LibraryDatabase;
  * A read of the local copy into a LiveData, under the rule every read follows (SubsonicCallbacks):
  * it answers once, with the query's answer, and null when the read fails. About twenty reads spelled
  * this out each, and had drifted: on failure some answered an empty list, some null, some nothing,
- * which left their screens loading for good (code health DATA-1b).
+ * which left their screens loading for good.
  */
 final class LocalQuery {
     private LocalQuery() {}

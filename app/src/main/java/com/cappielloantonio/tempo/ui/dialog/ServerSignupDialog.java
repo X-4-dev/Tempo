@@ -65,7 +65,7 @@ public class ServerSignupDialog extends DialogFragment {
      * Once per dialog, from its arguments. The fields are filled only the first time: after a
      * rotation the restored dialog puts back what was typed. This ran in onStart, so every return to
      * the app (from a password manager, say) emptied the password and put the old name and address
-     * back (v1 review COMP-2).
+     * back.
      */
     private void setServerInfo(boolean fillFields) {
         if (getArguments() != null) {

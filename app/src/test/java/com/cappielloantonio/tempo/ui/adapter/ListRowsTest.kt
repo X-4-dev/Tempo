@@ -365,7 +365,7 @@ class ListRowsTest {
         assertEquals(listOf("playlist"), calls)
     }
 
-    // A diff rebind doesn't recycle the row, so it must not keep the cover of the share before (v1 review COMP-9)
+    // A diff rebind doesn't recycle the row, so it must not keep the cover of the share before
     @Test
     fun aShareWithNoEntriesDoesntKeepTheCoverBefore() = with(screens) {
         val adapter = ShareHorizontalAdapter(click).apply { setItems(listOf(Share().apply { id = "sh-1"; description = "Shared" })) }
@@ -383,7 +383,7 @@ class ListRowsTest {
         org.junit.Assert.assertNotSame(before, list.row<RecyclerView.ViewHolder>(0).itemView.findViewById<android.widget.ImageView>(R.id.share_cover_image_view).drawable)
     }
 
-    // A pooled row that showed a recent search's icon must show the next cover untinted (v1 review COMP-8)
+    // A pooled row that showed a recent search's icon must show the next cover untinted
     @Test
     fun aRecentRowDropsTheIconTintForACover() = with(screens) {
         val activity = activity().get()
@@ -400,7 +400,7 @@ class ListRowsTest {
         org.junit.Assert.assertNull(cover.imageTintList)
     }
 
-    // ViewPager2 reuses a page that left the screen: it must zoom again from the start (v1 review COMP-12)
+    // ViewPager2 reuses a page that left the screen: it must zoom again from the start
     @Test
     fun aDiscoverPageThatLeavesStartsItsZoomAgain() = with(screens) {
         val adapter = DiscoverSongAdapter(click).apply { setItems(listOf(Child(id = "s-1"))) }

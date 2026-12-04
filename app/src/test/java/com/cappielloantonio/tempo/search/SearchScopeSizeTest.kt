@@ -10,7 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.annotation.SQLiteMode
 
-/** A scope larger than SQL literals could carry (code health LIB-P7). */
+/** A scope larger than SQL literals could carry. */
 @RunWith(AndroidJUnit4::class)
 @SQLiteMode(SQLiteMode.Mode.NATIVE)
 class SearchScopeSizeTest {

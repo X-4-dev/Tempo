@@ -9,7 +9,7 @@ public class NetworkUtil {
      * (or behind a captive portal) is still reachable (Tempus 7fdffa7f).
      */
     public static boolean isOffline() {
-        // One place for the network now (code health NET-4)
+        // One place for the network now
         return !NetworkMonitor.state().getOnline();
     }
 }

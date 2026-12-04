@@ -76,7 +76,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
     private SearchViewModel viewModel;
     private ListenableFuture<MediaBrowser> mediaBrowserListenableFuture;
 
-    // The result list, one per view (code health UI-D: the list, its rows, and the plays left the page)
+    // The result list, one per view (the list, its rows, and the plays left the page)
     @Nullable
     private SearchRenderer renderer;
     @Nullable
@@ -114,7 +114,7 @@ public class SearchFragment extends Fragment implements SearchRowBinders.Actions
         String typeName = args.getString(Constants.SEARCH_TYPE);
         SearchSpec preset = (SearchSpec) args.getSerializable(Constants.SEARCH_PRESET);
         // The first opening only: savedInstanceState is null too when the page comes back from the back
-        // stack, so the keyboard (and a filter sheet asked for) came back on every Back (v1 review FRAG-5).
+        // stack, so the keyboard (and a filter sheet asked for) came back on every Back.
         // The view model is gone after process death, the saved state isn't
         boolean first = viewModel.start(scope, typeName != null ? SearchType.valueOf(typeName) : null, preset);
         boolean fresh = first && savedInstanceState == null;

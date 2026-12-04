@@ -12,7 +12,7 @@ import com.cappielloantonio.tempo.App
 import java.util.concurrent.CopyOnWriteArrayList
 
 /**
- * The network the app is on: one place for it (code health NET-4). Six checks each asked Android
+ * The network the app is on: one place for it. Six checks each asked Android
  * themselves before (NetworkUtil, MusicUtil's transport memo, the pre-cache's metered and network
  * checks, MediaService's and PlaybackRecovery's callbacks, MainActivity's NetworkInfo and its
  * CONNECTIVITY_ACTION receiver, both deprecated).

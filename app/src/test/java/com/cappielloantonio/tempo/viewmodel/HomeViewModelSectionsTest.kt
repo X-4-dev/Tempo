@@ -219,7 +219,7 @@ class HomeViewModelSectionsTest {
         verify(repository(AlbumRepository::class.java)).getAlbums("byYear", 500, Calendar.getInstance().get(Calendar.YEAR), Calendar.getInstance().get(Calendar.YEAR))
 
         // 22 dated albums, one a day from January 1st, and one without a date, newest first as the
-        // read answers them (sorted off the main thread: code health VM-3)
+        // read answers them (sorted off the main thread)
         answer.value = (22 downTo 1).map { album("d$it", date(1, it)) } + album("undated", null)
 
         assertEquals(20, releases.value!!.size)
@@ -304,7 +304,7 @@ class HomeViewModelSectionsTest {
         assertTrue(albumRequests.isEmpty())
     }
 
-    // ---- After a listening check that changed loves or plays (FOLLOWUPS 1.13, 2) ------------------
+    // ---- After a listening check that changed loves or plays ------------------
 
     @Test
     fun changedLovesReadTheStarredSectionsOnHomeAgainAndNothingElse() {

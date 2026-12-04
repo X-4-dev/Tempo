@@ -49,7 +49,7 @@ public class MainViewModel extends AndroidViewModel {
         this(application, AppContainer.get().system(), AppContainer.get().queues());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     MainViewModel(@NonNull Application application, SystemRepository systemRepository, QueueRepository queueRepository) {
         super(application);
 
@@ -80,7 +80,7 @@ public class MainViewModel extends AndroidViewModel {
 
     /**
      * How much of the screen's foot the bottom navigation and the mini-player cover now, in pixels,
-     * so a page can end just above them (owner, 2026-10-22: a fixed allowance left a gap).
+     * so a page can end just above them (a fixed allowance left a gap).
      */
     @NonNull
     public LiveData<Integer> getBottomCover() {

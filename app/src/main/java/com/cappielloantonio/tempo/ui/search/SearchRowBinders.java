@@ -46,7 +46,7 @@ import java.util.List;
 import java.util.Objects;
 
 /**
- * The search page's own rows (code health UI-D, out of SearchFragment): headers, the status and
+ * The search page's own rows (out of SearchFragment): headers, the status and
  * widen cards, the summary with its sort, the top result, a recent item and Browse. Each is a
  * {@link Row} for {@link com.cappielloantonio.tempo.ui.adapter.SearchRowsAdapter}; what a row's
  * taps do is the page's ({@link Actions}).
@@ -243,7 +243,7 @@ public final class SearchRowBinders {
         title.setText(item.getTitle());
         cover.setImageDrawable(null);
         cover.setPadding(0, 0, 0, 0);
-        cover.setImageTintList(null); // A pooled row may have shown an icon (v1 review COMP-8)
+        cover.setImageTintList(null); // A pooled row may have shown an icon
 
         switch (item.getKind()) {
             case QUERY:

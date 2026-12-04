@@ -22,7 +22,7 @@ data class SongGenreRow(
     @ColumnInfo(name = "song_id") var songId: String = "",
     @ColumnInfo(name = "genre_id") var genreId: String = "",
     /**
-     * The song's rowid (code health PERF-1): a genre's songs come as rowids straight from the
+     * The song's rowid: a genre's songs come as rowids straight from the
      * (genre_id, song_rowid) index, so the search tests a genre against its word matches without
      * reading a song row or id-index entry per match ("love" in Orchestral read 21 k scattered
      * id-index entries for 218 songs: 7.9 s cold). Songs keep their rowids (LIB-P3; never VACUUMed).

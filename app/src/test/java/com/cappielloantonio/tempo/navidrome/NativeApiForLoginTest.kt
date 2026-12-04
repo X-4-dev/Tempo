@@ -13,7 +13,7 @@ import org.mockito.MockedStatic
 import org.mockito.Mockito.mockStatic
 
 /**
- * A native API client bound to one login (code health LIB-R1): the library sync's address and
+ * A native API client bound to one login: the library sync's address and
  * password followed whichever login was current while its token stayed the first one's, so a
  * switch mid-sync sent one account's token to another's address.
  */

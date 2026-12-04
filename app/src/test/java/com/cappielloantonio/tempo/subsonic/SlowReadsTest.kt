@@ -15,7 +15,7 @@ import java.util.concurrent.TimeUnit
 
 /**
  * AudioMuse's journeys wait longer for their answer than the API's 30 s read: Navidrome gives
- * `findSonicPath` up to 50 s (server handoff 2026-11-10, handoff/AUDIOMUSE-SERVER-FIXES.md §3).
+ * `findSonicPath` up to 50 s (server handoff 2026-11-10).
  */
 class SlowReadsTest {
     private val server = MockWebServer()

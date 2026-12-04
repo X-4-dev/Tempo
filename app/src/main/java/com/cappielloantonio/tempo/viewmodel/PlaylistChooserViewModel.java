@@ -33,7 +33,7 @@ public class PlaylistChooserViewModel extends AndroidViewModel {
         this(application, AppContainer.get().playlists());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     PlaylistChooserViewModel(@NonNull Application application, PlaylistRepository playlistRepository) {
         super(application);
 

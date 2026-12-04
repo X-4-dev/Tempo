@@ -26,7 +26,7 @@ public interface PlaylistService {
 
     /**
      * Removes the songs at {@code indexes} (all of them, to empty it), in a form: one parameter per
-     * song went over a proxy's address limit past about 350 songs (v1 review NET-5). Navidrome reads
+     * song went over a proxy's address limit past about 350 songs. Navidrome reads
      * the form for every endpoint, as for savePlayQueue (NET-4).
      */
     @FormUrlEncoded

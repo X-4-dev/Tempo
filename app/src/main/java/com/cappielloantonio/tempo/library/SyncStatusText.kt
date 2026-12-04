@@ -47,8 +47,7 @@ object SyncStatusText {
 
     /**
      * The last sync on one line; a second only when something needs doing (waiting for its network,
-     * why it failed, removals skipped, Navidrome still scanning). The counts live behind Size
-     * (owner, 2026-10-30).
+     * why it failed, removals skipped, Navidrome still scanning). The counts live behind Size.
      */
     @JvmStatic
     fun describe(

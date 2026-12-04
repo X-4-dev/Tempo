@@ -5,7 +5,7 @@ import com.cappielloantonio.tempo.subsonic.models.Genre
 import java.util.Locale
 
 /**
- * The "See all" genres page as a tree (owner 2026-11-22, board 4): the families in name order, and
+ * The "See all" genres page as a tree: the families in name order, and
  * under each open genre its subgenres in name order, only genres with songs. A row's name opens the
  * genre's page; its arrow opens or closes what's under it.
  */

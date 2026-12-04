@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- One star of a row's rating: level 0 outlined, level 1 filled (code health UI-A10). A row sets
+<!-- One star of a row's rating: level 0 outlined, level 1 filled. A row sets
      the level instead of loading one of two drawables per star on every bind. -->
 <level-list xmlns:android="http://schemas.android.com/apk/res/android">
     <item android:drawable="@drawable/ic_star_outlined" android:maxLevel="0" />

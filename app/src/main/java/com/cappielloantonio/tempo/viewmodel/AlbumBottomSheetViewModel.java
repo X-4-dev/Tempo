@@ -40,7 +40,7 @@ public class AlbumBottomSheetViewModel extends AndroidViewModel {
         this(application, AppContainer.get().albums(), AppContainer.get().artists(), AppContainer.get().favoriteToggle(), AppContainer.get().sharing());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     AlbumBottomSheetViewModel(@NonNull Application application, AlbumRepository albumRepository, ArtistRepository artistRepository, FavoriteToggle favoriteToggle, SharingRepository sharingRepository) {
         super(application);
 

@@ -7,7 +7,7 @@ import android.view.ViewConfiguration;
 
 /**
  * Tells a sideways swipe from an upright drag and a tap, for the player's cover and lyrics pages
- * (CoverSwipeLayout, TrackSwipeLayout: code health UI-B7). A move past the touch slop that goes
+ * (CoverSwipeLayout, TrackSwipeLayout). A move past the touch slop that goes
  * sideways first makes the gesture a swipe, and the parent is asked to leave it alone; one that goes
  * upright first leaves it to whatever is around or inside (the player sheet, the lyrics' scrolling).
  *

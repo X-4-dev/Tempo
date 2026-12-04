@@ -34,7 +34,7 @@ import java.time.Duration
  * After a network error the player is prepared again on a growing delay (2 s, 5 s, 10 s, 20 s, 30 s,
  * then 60 s four times: about five minutes), at once when a network comes back, and not at all for
  * errors that aren't the network's. Characterises the behaviour before the playback refactor
- * (archive/handoff/CODE_HEALTH_ROADMAP.md, PB-11 will widen what is retried).
+ * (will widen what is retried).
  */
 @RunWith(AndroidJUnit4::class)
 class PlaybackRecoveryTest {
@@ -355,7 +355,7 @@ class PlaybackRecoveryTest {
         verify(player).addListener(recovery)
     }
 
-    // ---- Tailscale off (docs/superpowers/specs/2026-11-19-tailscale-off-alert-design.md) ----
+    // ---- Tailscale off ----
 
     private val notifications get() = shadowOf(context.getSystemService(android.app.NotificationManager::class.java))
 

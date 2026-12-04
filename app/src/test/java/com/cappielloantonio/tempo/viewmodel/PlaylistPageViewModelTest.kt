@@ -311,7 +311,7 @@ class PlaylistPageViewModelTest {
         assertEquals(-1, viewModel.indexInPlaylist(Child(id = "a")))
     }
 
-    // ---- Download: once, with the server's songs (v1 review FRAG-4, VM-4) ----------------------------
+    // ---- Download: once, with the server's songs ----------------------------
 
     private val page = object : androidx.lifecycle.LifecycleOwner {
         val registry = androidx.lifecycle.LifecycleRegistry.createUnsafe(this).apply { currentState = androidx.lifecycle.Lifecycle.State.RESUMED }

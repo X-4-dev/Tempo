@@ -37,7 +37,7 @@ public class DownloadViewModel extends AndroidViewModel {
         this(application, AppContainer.get().downloads());
     }
 
-    /** With its repositories given (code health VM-1): the app's from {@link AppContainer}, a test's mocks. */
+    /** With its repositories given: the app's from {@link AppContainer}, a test's mocks. */
     DownloadViewModel(@NonNull Application application, DownloadRepository downloadRepository) {
         super(application);
 
@@ -80,7 +80,7 @@ public class DownloadViewModel extends AndroidViewModel {
     private List<Child> rowsSongs;
 
     /**
-     * The rows of the level shown over {@code songs} (code health UI-D: the adapter grouped and counted
+     * The rows of the level shown over {@code songs} (the adapter grouped and counted
      * them): an artist opened shows its albums, any other group its songs, the first level its grouping.
      * Worked out again only when the downloads or the level change (a rotation, a pick, the header
      * asking again reuse them).
@@ -117,7 +117,7 @@ public class DownloadViewModel extends AndroidViewModel {
 
     public void popViewStack() {
         ArrayList<DownloadStack> current = viewStack.getValue();
-        // A second tap on go back lands before the button hides: the top level stays (v1 review VM-8)
+        // A second tap on go back lands before the button hides: the top level stays
         if (current == null || current.size() <= 1) return;
         ArrayList<DownloadStack> stack = new ArrayList<>(current);
         stack.remove(stack.size() - 1);

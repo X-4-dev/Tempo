@@ -269,7 +269,7 @@ public class AlbumPageFragment extends Fragment implements Navigates {
     private void initMusicButton() {
         albumPageViewModel.getAlbumSongLiveList().observe(getViewLifecycleOwner(), songs -> {
             if (bind != null && songs != null && !songs.isEmpty()) {
-                // A played list goes through the minimum rating (owner, 2026-11-12: albums too), here and below
+                // A played list goes through the minimum rating (albums too), here and below
                 bind.albumPagePlayButton.setOnClickListener(v -> {
                     List<Child> kept = RatingRepository.withMinimum(songs);
                     if (kept.isEmpty()) return;
@@ -310,8 +310,8 @@ public class AlbumPageFragment extends Fragment implements Navigates {
         bind.songRecyclerView.setHasFixedSize(true);
 
         songHorizontalAdapter = new SongHorizontalAdapter(this, false, false, albumPageViewModel.getAlbum().getValue());
-        // AudioMuse's "Sounds like" albums after the last song, as a footer (spec 2026-11-09 T7,
-        // owner 2026-11-12): the songs keep their own positions, so a tap still starts the album there
+        // AudioMuse's "Sounds like" albums after the last song, as a footer: the songs keep their
+        // own positions, so a tap still starts the album there
         SoundsLikeFooterAdapter footer = new SoundsLikeFooterAdapter(this);
         bind.songRecyclerView.setAdapter(new ConcatAdapter(songHorizontalAdapter, footer));
         // Each disc on its own panel under its label, as the other pages' sections (UI polish, 2026-10-28);

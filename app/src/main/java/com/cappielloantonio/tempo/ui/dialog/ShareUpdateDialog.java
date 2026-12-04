@@ -27,8 +27,8 @@ import java.util.Date;
 import java.util.Objects;
 
 /**
- * Edits a share link's description and expiry. The link comes in the arguments (v1 review COMP-1:
- * it was read from the share sheet's view model, filled just before the sheet closed, so after
+ * Edits a share link's description and expiry. The link comes in the arguments (it was read from
+ * the share sheet's view model, filled just before the sheet closed, so after
  * process death the dialog came back alone with none and crashed). A link with no expiry keeps
  * none unless a date is picked.
  */

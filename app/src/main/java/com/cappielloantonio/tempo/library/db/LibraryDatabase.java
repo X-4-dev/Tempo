@@ -37,7 +37,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
     /**
      * As {@link #open(Context, String)}, with Room's own queries (LiveData, paging) and transactions
      * on the given executors: LocalLibrary's reader and writer lanes, so they are bounded and counted
-     * with the app's (code health LIB-T2).
+     * with the app's.
      */
     public static LibraryDatabase open(Context context, String fileName, Executor queries, Executor transactions) {
         return builder(context, fileName).setQueryExecutor(queries).setTransactionExecutor(transactions).build();
@@ -66,7 +66,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
      * destructive migration recreates the tables without calling onCreate.
      *
      * The partial indexes Room can't declare are made here too: the loved and the played songs, a few
-     * rows among one per song, for Home's Starred tracks and Recently played (FOLLOWUPS 1.13, 2). Room
+     * rows among one per song, for Home's Starred tracks and Recently played. Room
      * checks a migrated table's indexes against the entities', so a migration must drop them first
      * ({@link #dropOpenIndexes}, as 12 to 13 does); this recreates them after it.
      *
@@ -222,7 +222,7 @@ public abstract class LibraryDatabase extends RoomDatabase {
 
     /**
      * A first Full Scan's songs are written without the song table's secondary indexes and its word
-     * index's triggers (code health LIB-P2): 100,000 songs took 20.9 s to write with them, 6.6 s
+     * index's triggers: 100,000 songs took 20.9 s to write with them, 6.6 s
      * without and 1.6 s to build them after (emulator, 2026-11-03). Only into an empty table: a
      * library already holding songs keeps them, so its pages and search never go without.
      * {@link #restoreSongIndexes} makes them again; every migration from version 10 on calls it

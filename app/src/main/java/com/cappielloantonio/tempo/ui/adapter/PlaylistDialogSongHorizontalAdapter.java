@@ -13,7 +13,7 @@ import com.cappielloantonio.tempo.glide.CustomGlideRequest;
 import com.cappielloantonio.tempo.subsonic.models.Child;
 import com.cappielloantonio.tempo.util.MediaText;
 
-/** The songs in the playlist editor, dragged to reorder (code health UI-B1). */
+/** The songs in the playlist editor, dragged to reorder. */
 @OptIn(markerClass = UnstableApi.class)
 public class PlaylistDialogSongHorizontalAdapter extends BindingListAdapter<Child, ItemHorizontalPlaylistDialogTrackBinding> {
     @NonNull

@@ -8,7 +8,7 @@ import android.view.ViewGroup;
 import androidx.annotation.Nullable;
 
 /**
- * A page header's one line (owner, 2026-10-30): its first child, the count, at the start, and the
+ * A page header's one line: its first child, the count, at the start, and the
  * other children, the page's buttons, at the end. When the buttons don't fit beside the count (a
  * long count, or the Greek labels), they drop to a line of their own under it, at the start.
  * Children are measured at their own size; gone children take no room.

@@ -19,7 +19,7 @@ public class DownloadStorageDialog extends DialogFragment {
     /**
      * The fragment result sent on the parent fragment manager when the storage changes, with
      * {@link #EXTERNAL}: a result, not a callback, so a dialog re-created after a rotation still
-     * reaches Settings (code health ARCH-4; the callback was lost then).
+     * reaches Settings (the callback was lost then).
      */
     public static final String RESULT = "download_storage_changed";
     public static final String EXTERNAL = "external";
@@ -58,7 +58,7 @@ public class DownloadStorageDialog extends DialogFragment {
         if (dialog != null) {
             Button positiveButton = dialog.getButton(Dialog.BUTTON_POSITIVE);
             positiveButton.setOnClickListener(v -> {
-                // Downloads wait for a restart, which moves the download cache (v1 review UTIL-2)
+                // Downloads wait for a restart, which moves the download cache
                 if (DownloadUtil.switchDownloadStorage(requireContext(), 1)) changed(true);
 
                 dialog.dismiss();
@@ -66,7 +66,7 @@ public class DownloadStorageDialog extends DialogFragment {
 
             Button negativeButton = dialog.getButton(Dialog.BUTTON_NEGATIVE);
             negativeButton.setOnClickListener(v -> {
-                // Downloads wait for a restart, which moves the download cache (v1 review UTIL-2)
+                // Downloads wait for a restart, which moves the download cache
                 if (DownloadUtil.switchDownloadStorage(requireContext(), 0)) changed(false);
 
                 dialog.dismiss();

@@ -399,7 +399,7 @@ class GeneratorQueryTest {
         assertEquals(listOf("here"), songs(card("year", Match.IS, CardValue.Number(1960)), lib = 1))
     }
 
-    // ---- Random order: the songs picked before any song row is read (FOLLOWUPS 1.13, 1) ------------
+    // ---- Random order: the songs picked before any song row is read ------------
 
     private fun sampleOf(vararg cards: Card, order: Order = Order.RANDOM, lib: Int? = null) =
         GeneratorQuery.sample(RulesForm(cards.toList(), order, 200, Refresh.DEFAULT), lib, now)
@@ -573,7 +573,7 @@ class GeneratorQueryTest {
         assertEquals(null, sampleOf(card("year", Match.IS, CardValue.Number(1960))))
     }
 
-    // A bpm test that can't be built is dropped, as for every other field: as text it read "AND null" (v1 review DATA-7)
+    // A bpm test that can't be built is dropped, as for every other field: as text it read "AND null"
     @Test
     fun aBpmConditionThatCantBeBuiltIsDropped() {
         library.seed { facts("nonino") { bpm = 120 } }

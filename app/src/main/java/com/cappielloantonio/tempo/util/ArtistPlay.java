@@ -75,7 +75,7 @@ public final class ArtistPlay {
         });
     }
 
-    /** The artist's songs that may play: those the minimum rating lets through (owner, 2026-11-12), in album order. */
+    /** The artist's songs that may play: those the minimum rating lets through, in album order. */
     private static List<Child> playable(LibraryDatabase db, String artistId, Integer lib) {
         List<Child> songs = new ArrayList<>();
         for (SongRow row : ArtistIndex.artistSongs(db, artistId, lib)) songs.add(LocalMapping.song(row));

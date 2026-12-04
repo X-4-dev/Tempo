@@ -17,8 +17,8 @@ import com.cappielloantonio.tempo.util.NavigationUtil;
 import com.cappielloantonio.tempo.util.UIUtil;
 
 /**
- * Where a tapped album, artist, song, genre, decade or playlist goes, the same from every page (code
- * health UI-B5: the routing was copied into a dozen pages). A page lists them, implements this and
+ * Where a tapped album, artist, song, genre, decade or playlist goes, the same from every page (the
+ * routing was copied into a dozen pages). A page lists them, implements this and
  * says where it navigates from; it overrides only what it does differently (playing, remembering).
  * Each opening hides the keyboard first, as the catalogue pages did after their search field.
  */

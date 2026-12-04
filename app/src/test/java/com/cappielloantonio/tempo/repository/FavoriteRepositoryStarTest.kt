@@ -106,7 +106,7 @@ class FavoriteRepositoryStarTest {
         assertFalse(shownStarred("s", false))
     }
 
-    // Home's starred sections read the local copy: a refusal takes the local love back (code review of FOLLOWUPS 1.13, 2)
+    // Home's starred sections read the local copy: a refusal takes the local love back (code review of)
     @Test
     fun aRefusedStarIsTakenBackFromTheLocalCopy() {
         mockStatic(com.cappielloantonio.tempo.library.LocalListening::class.java).use { local ->

@@ -150,7 +150,7 @@ class SyncEngine(
             outcomeOf(block)
         } catch (e: LibraryClosedException) {
             // An account switch closed this library under the run: nothing more is written to it,
-            // and it resumes as interrupted when that login syncs again (v1 review LIB-3)
+            // and it resumes as interrupted when that login syncs again
             SyncOutcome.Retry(e)
         } finally {
             LocalLibrary.syncEnded()
@@ -206,7 +206,7 @@ class SyncEngine(
     }
 
     /**
-     * Starts a new scan of [kind] in [state] (code health LIB-D3: Full and Quick Scan wrote this
+     * Starts a new scan of [kind] in [state] (Full and Quick Scan wrote this
      * each): a new scan id, Navidrome's lastScan and lastImport now, the first stage, nothing read of it yet, and
      * no failure or wait left from the last run. [pendingWatermark] is where the new watermark
      * starts: 0 for a Full Scan, the last one for a Quick Scan. Not saved: the caller saves.

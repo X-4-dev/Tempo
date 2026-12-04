@@ -49,14 +49,14 @@
         <item name="android:scrollbars">none</item>
     </style>
 
-    <!-- The one card style for tiles (genres, decades): a tonal surface, rounded, no shadow
-         (archive/handoff/ui-review, tier 2). Genre and decade tiles add their colour bar inside it. -->
+    <!-- The one card style for tiles (genres, decades): a tonal surface, rounded, no shadow.
+         Genre and decade tiles add their colour bar inside it. -->
     <style name="Widget.Tempo.Card" parent="Widget.Material3.CardView.Filled">
         <item name="cardCornerRadius">12dp</item>
     </style>
 
     <!-- A Home or Library section on its own panel, as the Artists A-Z card, so each reads as one
-         block and the pages match (owner, 2026-10-22). One rule since 2026-10-28: 16dp from the screen
+         block and the pages match. One rule since 2026-10-28: 16dp from the screen
          edge, 16dp between panels and 16dp inside, so the title row and the list set no vertical
          padding of their own (the list sits 12dp under the title). -->
     <style name="Widget.Tempo.SectionPanel" parent="">
@@ -68,8 +68,8 @@
         <item name="android:paddingBottom">@dimen/spacing_lg</item>
     </style>
 
-    <!-- A page's title, count and buttons on a panel of their own, above the page's content panel
-         (owner, 2026-10-29): the panel rule, under the back arrow -->
+    <!-- A page's title, count and buttons on a panel of their own, above the page's content panel:
+         the panel rule, under the back arrow -->
     <style name="Widget.Tempo.HeaderPanel" parent="">
         <item name="android:background">@drawable/bg_section_panel</item>
         <item name="android:layout_marginStart">@dimen/spacing_lg</item>
@@ -91,7 +91,7 @@
     </style>
 
     <!-- The back arrow and the page's buttons (search, ⋮) on a panel too, above the header's panel
-         (owner, 2026-10-29) -->
+         -->
     <style name="Widget.Tempo.ToolbarPanel" parent="">
         <item name="android:background">@drawable/bg_section_panel</item>
         <item name="android:layout_marginStart">@dimen/spacing_lg</item>

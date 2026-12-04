@@ -8,7 +8,7 @@ import androidx.annotation.NonNull;
 import com.cappielloantonio.tempo.databinding.ItemHorizontalHomeSectorBinding;
 import com.cappielloantonio.tempo.model.HomeSector;
 
-/** The sections in the Reorganize dialogs, dragged to reorder and ticked (code health UI-B1). */
+/** The sections in the Reorganize dialogs, dragged to reorder and ticked. */
 public class HomeSectorHorizontalAdapter extends BindingListAdapter<HomeSector, ItemHorizontalHomeSectorBinding> {
     @NonNull
     @Override

@@ -18,7 +18,7 @@ import retrofit2.Response;
  * anonymous callback and its own "successful, has a body, has a subsonic-response" test, with
  * slightly different null checks; a missed one crashed on a reply that left an element out.
  *
- * <p><b>Every read answers</b> (code health DATA-1): a repository read sets its LiveData, or calls
+ * <p><b>Every read answers</b>: a repository read sets its LiveData, or calls
  * back, exactly once, whatever happens. Its data when the server answered (an empty list when it
  * answered "none"), and null when it didn't: no reply, an HTTP error or a refusal. So a LiveData not
  * yet set means "still loading", null means "couldn't load", and a screen never waits for good.
@@ -65,7 +65,7 @@ public final class SubsonicCallbacks {
 
     /** As {@link #onReply(Reply, Runnable)}, for a caller that reports why there was no reply. */
     public static Callback<ApiResponse> onReply(Reply onReply, Failure onFailure) {
-        // An answer that lands after a switch of account is for the old one (code health NET-3): a
+        // An answer that lands after a switch of account is for the old one: a
         // read then answers as if there were no reply, so its screen shows "couldn't load", not
         // another account's data
         long account = AccountScope.epoch();

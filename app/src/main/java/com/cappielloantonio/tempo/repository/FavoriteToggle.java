@@ -10,7 +10,7 @@ import com.cappielloantonio.tempo.util.Preferences;
 
 /**
  * Stars or unstars an item and, when it is now starred and that kind's "sync starred" setting is
- * on, downloads it for offline use (code health VM-7). One of these serves every screen with a
+ * on, downloads it for offline use. One of these serves every screen with a
  * star button; it holds no state.
  */
 public class FavoriteToggle {

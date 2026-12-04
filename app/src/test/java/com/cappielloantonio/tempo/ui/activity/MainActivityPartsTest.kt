@@ -33,7 +33,7 @@ import org.robolectric.annotation.SQLiteMode
 import org.robolectric.shadows.ShadowToast
 
 /**
- * What MainActivity's parts do (code health UI-D: pinned before they left the activity for
+ * What MainActivity's parts do (pinned before they left the activity for
  * PlayerSheetController, ServerReachability, ShareLinkHandler and SessionController): the server
  * check on start, share links, the player sheet and Back, logging out.
  */
@@ -238,7 +238,7 @@ class MainActivityPartsTest {
         assertEquals(1, unreachableDialogs().size)
     }
 
-    // ---- The Tailscale check (docs/superpowers/specs/2026-11-19-tailscale-off-alert-design.md) ----
+    // ---- The Tailscale check ----
 
     private fun tailscaleDialogs() =
         screen.activity.supportFragmentManager.fragments.filterIsInstance<TailscaleOffDialog>()
